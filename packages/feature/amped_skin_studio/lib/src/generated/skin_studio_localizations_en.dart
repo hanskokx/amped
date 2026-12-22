@@ -167,4 +167,176 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioPreviewStopped => 'Preview stopped';
+
+  @override
+  String get skinStudioToolPencil => 'Pencil';
+
+  @override
+  String get skinStudioToolEraser => 'Eraser';
+
+  @override
+  String get skinStudioToolFill => 'Fill';
+
+  @override
+  String get skinStudioToolPicker => 'Pick color';
+
+  @override
+  String get skinStudioToolSelect => 'Select';
+
+  @override
+  String get skinStudioUndo => 'Undo';
+
+  @override
+  String get skinStudioRedo => 'Redo';
+
+  @override
+  String get skinStudioCopy => 'Copy selection';
+
+  @override
+  String get skinStudioPaste => 'Paste';
+
+  @override
+  String get skinStudioZoomIn => 'Zoom in';
+
+  @override
+  String get skinStudioZoomOut => 'Zoom out';
+
+  @override
+  String get skinStudioGrid => 'Pixel grid';
+
+  @override
+  String get skinStudioSpriteOutlines => 'Sprite outlines';
+
+  @override
+  String get skinStudioSprites => 'Sprites';
+
+  @override
+  String get skinStudioHexColor => 'Color';
+
+  @override
+  String get skinStudioCanvas => 'Drawing area';
+
+  @override
+  String get skinStudioToggleGraphics => 'Switch between graphics and code';
+
+  @override
+  String get skinStudioToModern => 'Make modern skin';
+
+  @override
+  String get skinStudioToClassic => 'Make classic skin';
+
+  @override
+  String get skinStudioConvertTitle => 'Change the kind of skin?';
+
+  @override
+  String get skinStudioConvertKeeps =>
+      'Your skin is not changed. The converted skin opens as a new, unsaved skin.';
+
+  @override
+  String get skinStudioConvertRefused =>
+      'This skin can’t become a classic skin:';
+
+  @override
+  String get skinStudioConvert => 'Convert';
+
+  @override
+  String get skinStudioClose => 'Close';
+
+  @override
+  String get skinStudioBlockerWrongKind => 'It is already that kind of skin.';
+
+  @override
+  String get skinStudioBlockerNoSkinXml => 'It has no skin.xml.';
+
+  @override
+  String get skinStudioBlockerScripts =>
+      'It has scripts, which classic skins can’t run.';
+
+  @override
+  String get skinStudioBlockerMissingFile => 'A file it names is missing.';
+
+  @override
+  String get skinStudioBlockerElement =>
+      'It has an element classic skins don’t have.';
+
+  @override
+  String get skinStudioBlockerAttribute =>
+      'An element has a setting classic skins can’t express.';
+
+  @override
+  String get skinStudioBlockerUnknownWindow =>
+      'It has a window classic skins don’t have.';
+
+  @override
+  String get skinStudioBlockerDuplicateWindow => 'It defines a window twice.';
+
+  @override
+  String get skinStudioBlockerNoMainWindow => 'It has no main window.';
+
+  @override
+  String get skinStudioBlockerExtraLayout =>
+      'A window has more than the one classic layout.';
+
+  @override
+  String get skinStudioBlockerWindowSize => 'A window is not the classic size.';
+
+  @override
+  String get skinStudioBlockerBitmap =>
+      'A bitmap is not one of the classic skin’s, or is not where the classic one is.';
+
+  @override
+  String get skinStudioBlockerAmbiguousSheet =>
+      'Two files stand for one classic bitmap.';
+
+  @override
+  String get skinStudioBlockerMismatch =>
+      'A part of a window differs from the classic one.';
+
+  @override
+  String get skinStudioBlockerMissingElement =>
+      'A part of a classic window is missing.';
+
+  @override
+  String skinStudioZoom(int zoom) {
+    return '$zoom×';
+  }
+
+  @override
+  String skinStudioBlocker(String path, String reason) {
+    return '$path: $reason';
+  }
+
+  @override
+  String skinStudioReportKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files and parts kept',
+      one: '1 file or part kept',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String skinStudioReportDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items are dropped:',
+      one: '1 item is dropped:',
+      zero: 'Nothing is dropped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String skinStudioReportGenerated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files and parts made',
+      one: '1 file or part made',
+    );
+    return '$_temp0';
+  }
 }

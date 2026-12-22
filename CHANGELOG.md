@@ -35,7 +35,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   player without choosing it, and Save and Export write the skin back as an
   archive. Closing the studio, or opening another skin, asks about changes that
   are not saved. A Console beside the problems lists what the studio did:
-  compile results, and the preview starting and stopping.
+  compile results, and the preview starting and stopping. A skin's `.bmp` and
+  `.png` images can be drawn on, pixel by pixel, with fill, selection, copy and
+  paste, undo, and the named parts of a classic skin's images to jump to. A
+  classic skin can be turned into a modern one, and a modern skin that only
+  redraws the classic windows into a classic one.
 
 ## Unreleased
 

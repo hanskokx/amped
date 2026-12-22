@@ -6,6 +6,7 @@ import "package:flutter/foundation.dart";
 import "package:flutter/painting.dart" show Axis;
 
 import "../editor/code_editor.dart";
+import "../graphics/bitmap_document.dart";
 
 /// How a compile of a script went, for the studio to word.
 sealed class CompileOutcome {
@@ -57,7 +58,8 @@ class SkinStudioController extends ChangeNotifier {
   SkinStudioController(
     this.project, {
     this.analyzeDelay = const Duration(milliseconds: 300),
-  }) {
+    bool unsaved = false,
+  }) : _neverSaved = unsaved {
     for (final path in project.files.paths) {
       if (isText(path)) _saved[path] = project.files.readText(path) ?? "";
     }
@@ -132,7 +134,8 @@ class SkinStudioController extends ChangeNotifier {
   bool get asking => _leaving != null;
 
   /// How many files have changes that are not saved.
-  int get unsavedCount => _dirty.length;
+  int get unsavedCount =>
+      _neverSaved ? project.files.paths.length : _dirty.length;
 
   /// Asks what to do with the changes that are not saved; completes when the
   /// person answers. A second ask while one is open cancels the first.
@@ -152,11 +155,70 @@ class SkinStudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // A project that is in no file yet, a converted one say.
+  bool _neverSaved;
+
+  final Map<String, BitmapDocument> _bitmaps = {};
+  // By path: the file's bytes as saved, and those bytes encoded again, which
+  // is what an unchanged bitmap encodes to.
+  final Map<String, (Uint8List, Uint8List)> _savedBitmaps = {};
+
+  /// The pixels copied in a bitmap, to paste in this or another one.
+  PixelPatch? get clipboard => _clipboard;
+  PixelPatch? _clipboard;
+
+  set clipboard(PixelPatch? patch) {
+    _clipboard = patch;
+    notifyListeners();
+  }
+
+  /// The bitmap of [path] to draw on, kept with its undo steps while the
+  /// studio is open; null for a file that is not a readable `.bmp` or `.png`.
+  BitmapDocument? bitmapFor(String path) {
+    final kept = _bitmaps[path];
+    if (kept != null) return kept;
+    final bytes = project.files.read(path);
+    if (bytes == null) return null;
+    final document = BitmapDocument.decode(path, bytes);
+    if (document == null) return null;
+    _savedBitmaps[path] = (bytes, document.encode());
+    return _bitmaps[path] = document;
+  }
+
+  /// Writes the drawn bitmap of [path] to the project. A bitmap drawn back to
+  /// how it was saved gets its own bytes again, and is not unsaved.
+  void commitBitmap(String path) {
+    final document = _bitmaps[path];
+    final saved = _savedBitmaps[path];
+    if (document == null || saved == null) return;
+    final encoded = document.encode();
+    if (listEquals(encoded, saved.$2)) {
+      project.files.write(path, saved.$1);
+      _dirty.remove(path);
+    } else {
+      project.files.write(path, encoded);
+      _dirty.add(path);
+    }
+    notifyListeners();
+  }
+
+  /// Goes from the bitmap shown to the code, or from the code to the bitmap:
+  /// the last such file that is open, else the first of the project.
+  void toggleGraphics() {
+    final active = _active;
+    final wantImage = active == null || !isImage(active);
+    bool wanted(String p) => wantImage ? isImage(p) : isText(p);
+    final path =
+        _open.reversed.where(wanted).firstOrNull ??
+        project.files.paths.where(wanted).firstOrNull;
+    if (path != null) open(path);
+  }
+
   /// Whether [path] has changes that are not saved.
   bool isDirty(String path) => _dirty.contains(path);
 
   /// Whether anything has changes that are not saved.
-  bool get hasUnsavedChanges => _dirty.isNotEmpty;
+  bool get hasUnsavedChanges => _neverSaved || _dirty.isNotEmpty;
 
   /// The problems of the script last analyzed, by the file they are in.
   Map<String, List<MakiDiagnostic>> get problems => _problems;
@@ -358,7 +420,11 @@ class SkinStudioController extends ChangeNotifier {
 
   /// Records that the project is saved: nothing is unsaved after this.
   void markSaved() {
+    _neverSaved = false;
     _dirty.clear();
+    for (final MapEntry(:key, :value) in _bitmaps.entries) {
+      _savedBitmaps[key] = (project.files.read(key)!, value.encode());
+    }
     for (final path in project.files.paths) {
       if (isText(path)) _saved[path] = textOf(path);
     }

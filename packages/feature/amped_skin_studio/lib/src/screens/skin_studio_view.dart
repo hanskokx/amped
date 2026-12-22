@@ -1,14 +1,15 @@
-import "dart:typed_data";
-
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../contracts/skin_studio_host.dart";
 import "../controller/skin_studio_controller.dart";
 import "../editor/code_editor.dart";
 import "../generated/skin_studio_localizations.dart";
+import "../graphics/bitmap_editor.dart";
 import "../panels/console_panel.dart";
+import "../panels/convert_panel.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/problems_panel.dart";
@@ -35,6 +36,21 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   String? _status;
 
   SkinStudioController get _c => widget.controller;
+
+  // The conversion being asked about.
+  ConversionResult? _conversion;
+
+  void _switchKind() => setState(
+    () => _conversion = _c.project.kind == SkinKind.classic
+        ? _c.project.toModern()
+        : _c.project.toClassic(),
+  );
+
+  /// Writes a drawn bitmap, and shows it in the player when the skin is on.
+  Future<void> _drawn(String path) async {
+    _c.commitBitmap(path);
+    if (_c.previewing) await widget.host.preview(_c.project);
+  }
 
   Future<void> _save() async {
     await widget.host.save(_c.project);
@@ -94,110 +110,133 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       child: Builder(
         builder: (context) {
           final l10n = SkinStudioLocalizations.of(context);
-          return ListenableBuilder(
-            listenable: _c,
-            builder: (context, _) => Column(
-              children: [
-                _Toolbar(
-                  kind: _c.project.kind,
-                  name: _c.project.name,
-                  status: _status,
-                  reference: _reference,
-                  previewing: _c.previewing,
-                  onPreview: () => _togglePreview(l10n),
-                  onNew: widget.host.create,
-                  onOpen: widget.host.open,
-                  split: _c.splitAxis,
-                  onSplit: (axis) =>
-                      axis == null ? _c.unsplit() : _c.split(axis),
-                  onSave: _save,
-                  onCompile: () => _compile(l10n),
-                  onFormat: _c.activePath == null
-                      ? null
-                      : () => _c.format(_c.activePath!),
-                  onExport: _export,
-                  onReference: () => setState(() => _reference = !_reference),
-                ),
-                if (_c.asking)
-                  _LeaveBanner(
-                    count: _c.unsavedCount,
-                    onAnswer: _c.answerLeave,
+          return CallbackShortcuts(
+            bindings: {
+              for (final meta in const [false, true])
+                SingleActivator(
+                  LogicalKeyboardKey.keyG,
+                  control: !meta,
+                  meta: meta,
+                  shift: true,
+                ): _c.toggleGraphics,
+            },
+            child: ListenableBuilder(
+              listenable: _c,
+              builder: (context, _) => Column(
+                children: [
+                  _Toolbar(
+                    kind: _c.project.kind,
+                    name: _c.project.name,
+                    status: _status,
+                    reference: _reference,
+                    previewing: _c.previewing,
+                    onPreview: () => _togglePreview(l10n),
+                    onNew: widget.host.create,
+                    onSwitchKind: _switchKind,
+                    onToggleGraphics: _c.toggleGraphics,
+                    onOpen: widget.host.open,
+                    split: _c.splitAxis,
+                    onSplit: (axis) =>
+                        axis == null ? _c.unsplit() : _c.split(axis),
+                    onSave: _save,
+                    onCompile: () => _compile(l10n),
+                    onFormat: _c.activePath == null
+                        ? null
+                        : () => _c.format(_c.activePath!),
+                    onExport: _export,
+                    onReference: () => setState(() => _reference = !_reference),
                   ),
-                const Divider(height: 1),
-                Expanded(
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 220,
-                        child: SkinFileTree(
-                          files: _c.project.files,
-                          activePath: _c.activePath,
-                          onOpen: _c.open,
+                  if (_conversion != null)
+                    ConvertPanel(
+                      result: _conversion!,
+                      onConvert: (project) {
+                        setState(() => _conversion = null);
+                        widget.host.adopt(project);
+                      },
+                      onClose: () => setState(() => _conversion = null),
+                    ),
+                  if (_c.asking)
+                    _LeaveBanner(
+                      count: _c.unsavedCount,
+                      onAnswer: _c.answerLeave,
+                    ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 220,
+                          child: SkinFileTree(
+                            files: _c.project.files,
+                            activePath: _c.activePath,
+                            onOpen: _c.open,
+                          ),
                         ),
-                      ),
-                      const VerticalDivider(width: 1),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            if (_c.openPaths.isNotEmpty)
-                              StudioTabStrip(
-                                tabs: [
-                                  for (final path in _c.openPaths)
-                                    StudioTab(
-                                      id: path,
-                                      title: path.split("/").last,
-                                      unsaved: _c.isDirty(path),
-                                    ),
-                                ],
-                                activeId: _c.activePath,
-                                onActivate: _c.activate,
-                                onClose: _c.close,
-                                unsavedLabel: l10n.skinStudioUnsaved,
-                                closeLabel: l10n.skinStudioCloseTab,
+                        const VerticalDivider(width: 1),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              if (_c.openPaths.isNotEmpty)
+                                StudioTabStrip(
+                                  tabs: [
+                                    for (final path in _c.openPaths)
+                                      StudioTab(
+                                        id: path,
+                                        title: path.split("/").last,
+                                        unsaved: _c.isDirty(path),
+                                      ),
+                                  ],
+                                  activeId: _c.activePath,
+                                  onActivate: _c.activate,
+                                  onClose: _c.close,
+                                  unsavedLabel: l10n.skinStudioUnsaved,
+                                  closeLabel: l10n.skinStudioCloseTab,
+                                ),
+                              Expanded(
+                                child: _Workspace(
+                                  controller: _c,
+                                  onSave: _save,
+                                  onCompile: () => _compile(l10n),
+                                  onDrawn: _drawn,
+                                ),
                               ),
-                            Expanded(
-                              child: _Workspace(
-                                controller: _c,
-                                onSave: _save,
-                                onCompile: () => _compile(l10n),
-                              ),
-                            ),
-                            const Divider(height: 1),
-                            SizedBox(
-                              height: 140,
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: ProblemsPanel(
-                                      problems: _c.allProblems,
-                                      onGoTo: (problem) => _c.revealAt(
-                                        problem.path ?? _c.activePath ?? "",
-                                        problem.line ?? 1,
-                                        problem.column ?? 1,
+                              const Divider(height: 1),
+                              SizedBox(
+                                height: 140,
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: ProblemsPanel(
+                                        problems: _c.allProblems,
+                                        onGoTo: (problem) => _c.revealAt(
+                                          problem.path ?? _c.activePath ?? "",
+                                          problem.line ?? 1,
+                                          problem.column ?? 1,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const VerticalDivider(width: 1),
-                                  Expanded(
-                                    child: ConsolePanel(
-                                      lines: _c.consoleLines,
-                                      onClear: _c.clearConsole,
+                                    const VerticalDivider(width: 1),
+                                    Expanded(
+                                      child: ConsolePanel(
+                                        lines: _c.consoleLines,
+                                        onClear: _c.clearConsole,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      if (_reference) ...[
-                        const VerticalDivider(width: 1),
-                        const SizedBox(width: 320, child: ReferencePanel()),
+                        if (_reference) ...[
+                          const VerticalDivider(width: 1),
+                          const SizedBox(width: 320, child: ReferencePanel()),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -253,6 +292,8 @@ class _Toolbar extends StatelessWidget {
     required this.previewing,
     required this.onPreview,
     required this.onNew,
+    required this.onSwitchKind,
+    required this.onToggleGraphics,
     required this.onOpen,
     required this.split,
     required this.onSplit,
@@ -270,6 +311,8 @@ class _Toolbar extends StatelessWidget {
   final bool previewing;
   final VoidCallback onPreview;
   final VoidCallback onNew;
+  final VoidCallback onSwitchKind;
+  final VoidCallback onToggleGraphics;
   final VoidCallback onOpen;
   final Axis? split;
   final ValueChanged<Axis?> onSplit;
@@ -313,6 +356,18 @@ class _Toolbar extends StatelessWidget {
           ),
           TextButton(onPressed: onExport, child: Text(l10n.skinStudioExport)),
           IconButton(
+            tooltip: l10n.skinStudioToggleGraphics,
+            icon: const Icon(Icons.brush_outlined),
+            onPressed: onToggleGraphics,
+          ),
+          IconButton(
+            tooltip: kind == SkinKind.classic
+                ? l10n.skinStudioToModern
+                : l10n.skinStudioToClassic,
+            icon: const Icon(Icons.swap_horiz),
+            onPressed: onSwitchKind,
+          ),
+          IconButton(
             tooltip: split == Axis.horizontal
                 ? l10n.skinStudioUnsplit
                 : l10n.skinStudioSplitRight,
@@ -349,11 +404,13 @@ class _Workspace extends StatelessWidget {
     required this.controller,
     required this.onSave,
     required this.onCompile,
+    required this.onDrawn,
   });
 
   final SkinStudioController controller;
   final VoidCallback onSave;
   final VoidCallback onCompile;
+  final ValueChanged<String> onDrawn;
 
   @override
   Widget build(BuildContext context) {
@@ -362,6 +419,7 @@ class _Workspace extends StatelessWidget {
       path: controller.activePath,
       onSave: onSave,
       onCompile: onCompile,
+      onDrawn: onDrawn,
     );
     final axis = controller.splitAxis;
     final second = controller.secondPath;
@@ -399,6 +457,7 @@ class _Workspace extends StatelessWidget {
               path: second,
               onSave: onSave,
               onCompile: onCompile,
+              onDrawn: onDrawn,
             ),
           ),
         ],
@@ -407,20 +466,22 @@ class _Workspace extends StatelessWidget {
   }
 }
 
-/// What fills a pane: the editor of the shown file, its image, or a
-/// word that there is nothing to show.
+/// What fills a pane: the code or drawing editor of the shown file, its
+/// image, or a word that there is nothing to show.
 class _FileArea extends StatelessWidget {
   const _FileArea({
     required this.controller,
     required this.path,
     required this.onSave,
     required this.onCompile,
+    required this.onDrawn,
   });
 
   final SkinStudioController controller;
   final String? path;
   final VoidCallback onSave;
   final VoidCallback onCompile;
+  final ValueChanged<String> onDrawn;
 
   @override
   Widget build(BuildContext context) {
@@ -442,6 +503,18 @@ class _FileArea extends StatelessWidget {
         onSave: onSave,
         onCompile: onCompile,
         onFormat: () => controller.format(path),
+      );
+    }
+    final document = controller.bitmapFor(path);
+    if (document != null) {
+      return BitmapEditor(
+        key: ValueKey(path),
+        path: path,
+        document: document,
+        clipboard: controller.clipboard,
+        onCopy: (patch) => controller.clipboard = patch,
+        onChanged: () => onDrawn(path),
+        onSave: onSave,
       );
     }
     final bytes = controller.project.files.read(path);

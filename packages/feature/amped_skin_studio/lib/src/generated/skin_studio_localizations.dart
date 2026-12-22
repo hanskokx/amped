@@ -357,6 +357,270 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Preview stopped'**
   String get skinStudioPreviewStopped;
+
+  /// Drawing tool that colors pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Pencil'**
+  String get skinStudioToolPencil;
+
+  /// Drawing tool that clears pixels: transparent in a PNG, black in a BMP.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get skinStudioToolEraser;
+
+  /// Drawing tool that colors a whole area of one color.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get skinStudioToolFill;
+
+  /// Drawing tool that takes the color of a pixel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick color'**
+  String get skinStudioToolPicker;
+
+  /// Drawing tool that marks a rectangle of pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get skinStudioToolSelect;
+
+  /// Takes back the last change to an image.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get skinStudioUndo;
+
+  /// Does again the change just undone.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get skinStudioRedo;
+
+  /// Copies the marked pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy selection'**
+  String get skinStudioCopy;
+
+  /// Puts the copied pixels on the image.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get skinStudioPaste;
+
+  /// Makes the image's pixels larger on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get skinStudioZoomIn;
+
+  /// Makes the image's pixels smaller on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get skinStudioZoomOut;
+
+  /// Toggle that draws lines between pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel grid'**
+  String get skinStudioGrid;
+
+  /// Toggle that draws boxes around the named parts of a classic skin's image.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprite outlines'**
+  String get skinStudioSpriteOutlines;
+
+  /// Hint of the list of named parts of a classic skin's image.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprites'**
+  String get skinStudioSprites;
+
+  /// Hint of the box where a color is typed as six hexadecimal digits.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get skinStudioHexColor;
+
+  /// Accessibility label of the area where an image is drawn on.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing area'**
+  String get skinStudioCanvas;
+
+  /// Button that goes from the image being drawn to the code being written, and back.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between graphics and code'**
+  String get skinStudioToggleGraphics;
+
+  /// Button that turns a classic skin into a modern one.
+  ///
+  /// In en, this message translates to:
+  /// **'Make modern skin'**
+  String get skinStudioToModern;
+
+  /// Button that turns a modern skin into a classic one.
+  ///
+  /// In en, this message translates to:
+  /// **'Make classic skin'**
+  String get skinStudioToClassic;
+
+  /// Heading of the question shown before a skin is converted.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the kind of skin?'**
+  String get skinStudioConvertTitle;
+
+  /// Explains that converting makes a new skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your skin is not changed. The converted skin opens as a new, unsaved skin.'**
+  String get skinStudioConvertKeeps;
+
+  /// Heading of the list of reasons a modern skin cannot be converted.
+  ///
+  /// In en, this message translates to:
+  /// **'This skin can’t become a classic skin:'**
+  String get skinStudioConvertRefused;
+
+  /// Button that does the conversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert'**
+  String get skinStudioConvert;
+
+  /// Button that closes a list of reasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get skinStudioClose;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It is already that kind of skin.'**
+  String get skinStudioBlockerWrongKind;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It has no skin.xml.'**
+  String get skinStudioBlockerNoSkinXml;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It has scripts, which classic skins can’t run.'**
+  String get skinStudioBlockerScripts;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'A file it names is missing.'**
+  String get skinStudioBlockerMissingFile;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It has an element classic skins don’t have.'**
+  String get skinStudioBlockerElement;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'An element has a setting classic skins can’t express.'**
+  String get skinStudioBlockerAttribute;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It has a window classic skins don’t have.'**
+  String get skinStudioBlockerUnknownWindow;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It defines a window twice.'**
+  String get skinStudioBlockerDuplicateWindow;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'It has no main window.'**
+  String get skinStudioBlockerNoMainWindow;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'A window has more than the one classic layout.'**
+  String get skinStudioBlockerExtraLayout;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'A window is not the classic size.'**
+  String get skinStudioBlockerWindowSize;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'A bitmap is not one of the classic skin’s, or is not where the classic one is.'**
+  String get skinStudioBlockerBitmap;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Two files stand for one classic bitmap.'**
+  String get skinStudioBlockerAmbiguousSheet;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'A part of a window differs from the classic one.'**
+  String get skinStudioBlockerMismatch;
+
+  /// Reason a conversion is refused.
+  ///
+  /// In en, this message translates to:
+  /// **'A part of a classic window is missing.'**
+  String get skinStudioBlockerMissingElement;
+
+  /// How many times larger than life an image is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'{zoom}×'**
+  String skinStudioZoom(int zoom);
+
+  /// One reason a conversion is refused, after the file it is about.
+  ///
+  /// In en, this message translates to:
+  /// **'{path}: {reason}'**
+  String skinStudioBlocker(String path, String reason);
+
+  /// How much of the skin a conversion keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file or part kept} other{{count} files and parts kept}}'**
+  String skinStudioReportKept(int count);
+
+  /// How much of the skin a conversion leaves out, before the list of them.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing is dropped.} =1{1 item is dropped:} other{{count} items are dropped:}}'**
+  String skinStudioReportDropped(int count);
+
+  /// How much a conversion adds to the skin.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file or part made} other{{count} files and parts made}}'**
+  String skinStudioReportGenerated(int count);
 }
 
 class _SkinStudioLocalizationsDelegate

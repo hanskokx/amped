@@ -224,6 +224,10 @@ Whether a skin project is `classic` (a set of bitmaps) or `modern` (XML with
 scripts). The studio edits one kind at a time; a conversion makes a new
 project of the other kind (see **Classic eligibility**).
 
+**Drawing editor**:
+The **Skin studio**'s editor for a `.bmp` or `.png` (`BitmapEditor` over a
+`BitmapDocument`): pixels drawn on at a whole-number zoom, with undo.
+
 **Sprite**:
 A named rectangle on a classic bitmap (`ClassicSprite` in `amped_skin_project`):
 the picture of one button state, one digit or one frame piece. The tables are
