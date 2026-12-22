@@ -262,7 +262,7 @@ abstract class SkinStudioLocalizations {
   /// **'Open...'**
   String get skinStudioOpen;
 
-  /// Button that starts a new, empty modern skin.
+  /// Button that opens the menu of kinds of skin to start a new one of.
   ///
   /// In en, this message translates to:
   /// **'New'**
@@ -879,6 +879,72 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'No element of the skin has an id yet.'**
   String get skinStudioNoTargets;
+
+  /// Status and console line when a skin has errors and is not exported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 problem blocks export} other{{count} problems block export}}'**
+  String skinStudioExportBlocked(int count);
+
+  /// A problem: a modern skin lacks its main file.
+  ///
+  /// In en, this message translates to:
+  /// **'The skin has no skin.xml'**
+  String get skinStudioIssueNoSkinXml;
+
+  /// A problem: a file the skin's XML names is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is named but is not there'**
+  String skinStudioIssueMissingFile(String file);
+
+  /// A problem: a script was never compiled.
+  ///
+  /// In en, this message translates to:
+  /// **'This script has no compiled {file}'**
+  String skinStudioIssueNotCompiled(String file);
+
+  /// A problem: a classic skin has a bitmap of an unknown name.
+  ///
+  /// In en, this message translates to:
+  /// **'The player has no use for {file}'**
+  String skinStudioIssueUnused(String file);
+
+  /// A problem: a classic skin is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'The skin has no files'**
+  String get skinStudioIssueEmpty;
+
+  /// A problem: the skin lacks a name.
+  ///
+  /// In en, this message translates to:
+  /// **'The skin has no name'**
+  String get skinStudioIssueNoName;
+
+  /// A problem: a bitmap is smaller than what the player draws from it. Sizes are like 275x116.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is {found}, too small for the player (usually {size})'**
+  String skinStudioIssueTooSmall(String file, String found, String size);
+
+  /// A problem: a bitmap is smaller than usual. Sizes are like 275x116.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is {found}, so some parts are missing (usually {size})'**
+  String skinStudioIssueIncomplete(String file, String found, String size);
+
+  /// A problem: a bitmap file is damaged or not an image.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} cannot be read as an image'**
+  String skinStudioIssueUnreadable(String file);
+
+  /// A problem: a script was changed after it was compiled.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is out of date: compile the script again'**
+  String skinStudioIssueOutOfDate(String file);
 }
 
 class _SkinStudioLocalizationsDelegate

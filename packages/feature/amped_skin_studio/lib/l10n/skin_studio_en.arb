@@ -150,7 +150,7 @@
   },
   "skinStudioNew": "New",
   "@skinStudioNew": {
-    "description": "Button that starts a new, empty modern skin."
+    "description": "Button that opens the menu of kinds of skin to start a new one of."
   },
   "skinStudioSplitRight": "Split side by side",
   "@skinStudioSplitRight": {
@@ -623,5 +623,101 @@
   "skinStudioNoTargets": "No element of the skin has an id yet.",
   "@skinStudioNoTargets": {
     "description": "Said when a skin has nothing a cursor can be given to."
+  },
+  "skinStudioExportBlocked": "{count, plural, =1{1 problem blocks export} other{{count} problems block export}}",
+  "@skinStudioExportBlocked": {
+    "description": "Status and console line when a skin has errors and is not exported.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioIssueNoSkinXml": "The skin has no skin.xml",
+  "@skinStudioIssueNoSkinXml": {
+    "description": "A problem: a modern skin lacks its main file."
+  },
+  "skinStudioIssueMissingFile": "{file} is named but is not there",
+  "@skinStudioIssueMissingFile": {
+    "description": "A problem: a file the skin's XML names is missing.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueNotCompiled": "This script has no compiled {file}",
+  "@skinStudioIssueNotCompiled": {
+    "description": "A problem: a script was never compiled.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueUnused": "The player has no use for {file}",
+  "@skinStudioIssueUnused": {
+    "description": "A problem: a classic skin has a bitmap of an unknown name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueEmpty": "The skin has no files",
+  "@skinStudioIssueEmpty": {
+    "description": "A problem: a classic skin is empty."
+  },
+  "skinStudioIssueNoName": "The skin has no name",
+  "@skinStudioIssueNoName": {
+    "description": "A problem: the skin lacks a name."
+  },
+  "skinStudioIssueTooSmall": "{file} is {found}, too small for the player (usually {size})",
+  "@skinStudioIssueTooSmall": {
+    "description": "A problem: a bitmap is smaller than what the player draws from it. Sizes are like 275x116.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "found": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueIncomplete": "{file} is {found}, so some parts are missing (usually {size})",
+  "@skinStudioIssueIncomplete": {
+    "description": "A problem: a bitmap is smaller than usual. Sizes are like 275x116.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "found": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueUnreadable": "{file} cannot be read as an image",
+  "@skinStudioIssueUnreadable": {
+    "description": "A problem: a bitmap file is damaged or not an image.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueOutOfDate": "{file} is out of date: compile the script again",
+  "@skinStudioIssueOutOfDate": {
+    "description": "A problem: a script was changed after it was compiled.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
   }
 }

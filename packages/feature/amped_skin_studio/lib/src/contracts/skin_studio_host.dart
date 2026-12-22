@@ -8,8 +8,8 @@ abstract interface class SkinStudioHost {
   /// Asks the person for a skin to open and shows it in the studio.
   Future<void> open();
 
-  /// Starts a new, empty modern skin in the studio.
-  void create();
+  /// Starts a new skin of [kind] in the studio.
+  void create(SkinKind kind);
 
   /// Puts [project] on in the player to see it work, without choosing it.
   Future<void> preview(

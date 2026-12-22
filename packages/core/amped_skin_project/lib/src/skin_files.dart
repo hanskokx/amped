@@ -30,8 +30,10 @@ class SkinFiles {
     }
   }
 
-  // Lower-cased path to the name it is kept under and its bytes.
-  final Map<String, (String, Uint8List)> _files = {};
+  // Lower-cased path to the name it is kept under, its bytes and the time it
+  // was written.
+  final Map<String, (String, Uint8List, DateTime)> _files = {};
+  DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
   final StreamController<SkinFileChange> _changes =
       StreamController<SkinFileChange>.broadcast(sync: true);
 
@@ -61,7 +63,7 @@ class SkinFiles {
 
   /// The paths, sorted, as they were written.
   List<String> get paths =>
-      [for (final (name, _) in _files.values) name]..sort(_compare);
+      [for (final (name, _, _) in _files.values) name]..sort(_compare);
 
   int get length => _files.length;
 
@@ -69,6 +71,11 @@ class SkinFiles {
 
   /// The bytes at [path], or null.
   Uint8List? read(String path) => _files[_key(path)]?.$2;
+
+  /// When the file was written, or null when there is no such file. A file
+  /// written here is always later than every one written before it; one
+  /// opened from a folder or an archive keeps the time it had there.
+  DateTime? modified(String path) => _files[_key(path)]?.$3;
 
   /// The file as text: UTF-8, or else Latin-1, which old skins' text is in.
   String? readText(String path) {
@@ -106,7 +113,8 @@ class SkinFiles {
 
   /// Puts [bytes] at [path], replacing what is there, and returns the path as
   /// kept. A path that leaves the root is refused with an [ArgumentError].
-  String write(String path, List<int> bytes) {
+  /// [modified] is the file's time when it comes from somewhere else.
+  String write(String path, List<int> bytes, {DateTime? modified}) {
     final clean = normalize(path);
     if (clean == null) throw ArgumentError.value(path, "path", "not a path");
     final key = clean.toLowerCase();
@@ -114,7 +122,7 @@ class SkinFiles {
     // Writing over a file keeps the name it already has, so a change of
     // contents does not rename it.
     final name = old?.$1 ?? clean;
-    _files[key] = (name, Uint8List.fromList(bytes));
+    _files[key] = (name, Uint8List.fromList(bytes), modified ?? _now());
     _note(
       name,
       old == null ? SkinFileChangeKind.added : SkinFileChangeKind.changed,
@@ -143,7 +151,7 @@ class SkinFiles {
     if (taken != null && clean.toLowerCase() != _key(from)) return false;
     _files.remove(_key(from));
     _note(old.$1, SkinFileChangeKind.removed);
-    _files[clean.toLowerCase()] = (clean, old.$2);
+    _files[clean.toLowerCase()] = (clean, old.$2, old.$3);
     _note(clean, SkinFileChangeKind.added);
     return true;
   }
@@ -151,10 +159,19 @@ class SkinFiles {
   /// A copy with its own files and no listeners.
   SkinFiles copy() {
     final copy = SkinFiles();
-    for (final (name, bytes) in _files.values) {
-      copy._files[name.toLowerCase()] = (name, bytes);
+    for (final file in _files.values) {
+      copy._files[file.$1.toLowerCase()] = file;
     }
+    copy._last = _last;
     return copy;
+  }
+
+  // The time now, moved on when the clock has not.
+  DateTime _now() {
+    final now = DateTime.now();
+    return _last = now.isAfter(_last)
+        ? now
+        : _last.add(const Duration(microseconds: 1));
   }
 
   void _note(String path, SkinFileChangeKind kind) {

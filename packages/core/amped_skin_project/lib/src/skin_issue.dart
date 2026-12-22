@@ -24,6 +24,27 @@ enum SkinIssueCode {
 
   /// A classic skin with no file at all.
   emptySkin,
+
+  /// The skin has no name.
+  missingName,
+
+  /// A classic bitmap is too small for what the player draws from it.
+  sheetTooSmall,
+
+  /// A classic bitmap is smaller than usual, so some extras are missing.
+  sheetIncomplete,
+
+  /// A classic bitmap's size cannot be read.
+  unreadableImage,
+
+  /// A script does not compile.
+  scriptError,
+
+  /// The compiler warns about a script.
+  scriptWarning,
+
+  /// A script, or a file it includes, is newer than its `.maki`.
+  scriptOutOfDate,
 }
 
 /// A problem found in a skin project.
@@ -33,7 +54,9 @@ class SkinIssue {
     this.code,
     this.path, {
     this.line,
+    this.column,
     this.subject,
+    this.found,
   });
 
   final SkinIssueSeverity severity;
@@ -45,8 +68,15 @@ class SkinIssue {
   /// The line (from 1) in [path], when the problem is in its text.
   final int? line;
 
-  /// What the problem names: the file a reference is to.
+  /// The column (from 1), for a problem the compiler found.
+  final int? column;
+
+  /// What the problem names: the file a reference is to, the size a bitmap
+  /// should have, or what the compiler says.
   final String? subject;
+
+  /// What there is in place of [subject]: the size a bitmap has.
+  final String? found;
 
   @override
   String toString() =>

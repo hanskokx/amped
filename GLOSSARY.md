@@ -210,6 +210,16 @@ memory (`SkinProject` in `amped_skin_project`). It is opened from a `.wsz` or
 `.wal` archive or from a folder, checked, and packed again; it is not the
 installed skin.
 
+**Starter skin**:
+What New makes in the skin studio: for a modern skin a `skin.xml` with its
+name, for a classic skin every bitmap the player draws, painted by the studio,
+and the playlist and visualizer colors (`SkinProject.blank`).
+
+**Skin issue**:
+A problem the check before export finds in a skin project (`SkinIssue`, from
+`SkinProject.validate()`): an error, which blocks export, or a warning, which
+does not.
+
 **Cursor frame**:
 One picture of a cursor, in one or more sizes, each with a hotspot (`CursorFrame`
 in `amped_cursor`). A `.cur` file is one frame; an animated `.ani` cursor is a

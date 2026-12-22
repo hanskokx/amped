@@ -1,10 +1,14 @@
 import "dart:convert";
 import "dart:typed_data";
 
+import "package:amped_maki/amped_maki_core.dart";
 import "package:archive/archive.dart";
 
+import "classic_sheets.dart";
+import "image_size.dart";
 import "skin_files.dart";
 import "skin_issue.dart";
+import "starter/classic_starter.dart";
 
 /// The two kinds of skin the studio makes.
 enum SkinKind {
@@ -63,12 +67,17 @@ class SkinProject {
   String name;
   final SkinFiles files;
 
-  /// A skin with nothing in it. A modern one has the `skin.xml` every modern
-  /// skin starts from, with its name.
+  /// A skin to start from. A modern one has the `skin.xml` every modern skin
+  /// starts from, with its name; a classic one has a plain picture for every
+  /// bitmap the player draws, ready to be drawn over.
   factory SkinProject.blank(SkinKind kind, String name) {
     final project = SkinProject(kind: kind, name: name);
     if (kind == SkinKind.modern) {
       project.files.writeText("skin.xml", _blankSkinXml(name));
+    } else {
+      for (final MapEntry(:key, :value) in classicStarterFiles().entries) {
+        project.files.write(key, value);
+      }
     }
     return project;
   }
@@ -104,17 +113,23 @@ class SkinProject {
       return const SkinOpenFailed(SkinOpenProblem.tooLarge);
     }
     final files = <String, List<int>>{};
+    final times = <String, DateTime>{};
     for (final entry in entries) {
       files[entry.name] = entry.content;
+      times[entry.name] = entry.lastModDateTime;
     }
-    return SkinOpened(SkinProject.fromFiles(files, fallbackName: fallbackName));
+    return SkinOpened(
+      SkinProject.fromFiles(files, fallbackName: fallbackName, modified: times),
+    );
   }
 
   /// A project from [files] (paths to bytes), told apart and named as
-  /// [openArchive] does.
+  /// [openArchive] does. [modified] gives the files' times, by the same
+  /// paths.
   factory SkinProject.fromFiles(
     Map<String, List<int>> files, {
     String? fallbackName,
+    Map<String, DateTime> modified = const {},
   }) {
     final root = _modernRoot(files.keys);
     final kept = SkinFiles();
@@ -125,7 +140,12 @@ class SkinProject {
         path = path.substring(root.length);
       }
       if (SkinFiles.normalize(path) == null) continue;
-      kept.write(path, entry.value);
+      // A file of unknown age is the oldest there is.
+      kept.write(
+        path,
+        entry.value,
+        modified: modified[entry.key] ?? DateTime.fromMillisecondsSinceEpoch(0),
+      );
     }
     final kind = root == null ? SkinKind.classic : SkinKind.modern;
     var name = kind == SkinKind.modern ? _skinInfoName(kept) : null;
@@ -188,14 +208,18 @@ class SkinProject {
   /// out the `.m` sources of a modern skin and keeps the compiled `.maki`.
   Uint8List exportArchive({bool includeScriptSources = true}) {
     final archive = Archive();
+    final stale = _staleBinaries();
     for (final path in files.paths) {
       if (!includeScriptSources &&
           kind == SkinKind.modern &&
           path.toLowerCase().endsWith(".m")) {
         continue;
       }
+      // A binary that is behind its source stays behind it in the archive,
+      // so the skin is still known to be out of date when opened again.
+      final time = stale.contains(path) ? _fixedTime - 2 : _fixedTime;
       archive.add(
-        ArchiveFile.bytes(path, files.read(path)!)..lastModTime = _fixedTime,
+        ArchiveFile.bytes(path, files.read(path)!)..lastModTime = time,
       );
     }
     return Uint8List.fromList(ZipEncoder().encode(archive));
@@ -205,9 +229,21 @@ class SkinProject {
   static const int _fixedTime = 946684800;
 
   /// The problems of the project, errors first.
-  List<SkinIssue> validate() =>
-      (kind == SkinKind.classic ? _validateClassic() : _validateModern())
-        ..sort((a, b) => a.severity.index.compareTo(b.severity.index));
+  ///
+  /// An error means the skin should not be exported as it is.
+  List<SkinIssue> validate() {
+    final issues = kind == SkinKind.classic
+        ? _validateClassic()
+        : _validateModern();
+    final errors = <SkinIssue>[];
+    final warnings = <SkinIssue>[];
+    for (final issue in issues) {
+      (issue.severity == SkinIssueSeverity.error ? errors : warnings).add(
+        issue,
+      );
+    }
+    return [...errors, ...warnings];
+  }
 
   // --- Classic -----------------------------------------------------------
 
@@ -235,10 +271,25 @@ class SkinProject {
     "genex",
   };
 
-  static const Set<String> _imageSuffixes = {".bmp", ".png", ".jpg", ".jpeg"};
+  // In the order the loader looks for them.
+  static const Set<String> _imageSuffixes = {
+    ".bmp",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+  };
 
   List<SkinIssue> _validateClassic() {
     final issues = <SkinIssue>[];
+    if (name.trim().isEmpty) {
+      issues.add(
+        const SkinIssue(SkinIssueSeverity.error, SkinIssueCode.missingName, ""),
+      );
+    }
+    for (final sheet in classicSheets) {
+      _checkSheet(sheet, issues);
+    }
     if (files.length == 0) {
       issues.add(
         const SkinIssue(SkinIssueSeverity.warning, SkinIssueCode.emptySkin, ""),
@@ -260,6 +311,38 @@ class SkinProject {
       }
     }
     return issues;
+  }
+
+  // The player takes the first of the suffixes there is a file for.
+  void _checkSheet(ClassicSheet sheet, List<SkinIssue> issues) {
+    final path = _imageSuffixes
+        .map((suffix) => files.resolve("${sheet.name}$suffix"))
+        .nonNulls
+        .firstOrNull;
+    if (path == null) return;
+    final size = imageSizeOf(files.read(path)!);
+    if (size == null) {
+      issues.add(
+        SkinIssue(
+          SkinIssueSeverity.error,
+          SkinIssueCode.unreadableImage,
+          path,
+        ),
+      );
+      return;
+    }
+    final (width, height) = size;
+    if (width >= sheet.width && height >= sheet.height) return;
+    final tooSmall = width < sheet.minWidth || height < sheet.minHeight;
+    issues.add(
+      SkinIssue(
+        tooSmall ? SkinIssueSeverity.error : SkinIssueSeverity.warning,
+        tooSmall ? SkinIssueCode.sheetTooSmall : SkinIssueCode.sheetIncomplete,
+        path,
+        subject: sheet.size,
+        found: "${width}x$height",
+      ),
+    );
   }
 
   // --- Modern ------------------------------------------------------------
@@ -291,12 +374,25 @@ class SkinProject {
         ),
       );
     }
+    if (files.exists("skin.xml") && _skinInfoName(files) == null) {
+      issues.add(
+        const SkinIssue(
+          SkinIssueSeverity.error,
+          SkinIssueCode.missingName,
+          "skin.xml",
+        ),
+      );
+    }
+    // Read once: telling which sources are scripts reads them all.
+    final sources = _scriptSources();
+    final scripts = _scriptsIn(sources);
+    _checkScripts(sources, scripts, issues);
     for (final path in files.paths) {
       final lower = path.toLowerCase();
       if (lower.endsWith(".xml")) {
         _checkReferences(path, issues);
-      } else if (lower.endsWith(".m")) {
-        final compiled = "${path.substring(0, path.length - 2)}.maki";
+      } else if (lower.endsWith(".m") && scripts.contains(path)) {
+        final compiled = _binaryOf(path);
         if (!files.exists(compiled)) {
           issues.add(
             SkinIssue(
@@ -312,9 +408,121 @@ class SkinProject {
     return issues;
   }
 
+  static String _binaryOf(String source) =>
+      "${source.substring(0, source.length - 2)}.maki";
+
+  static final RegExp _include = RegExp(
+    r'^[ \t]*#include[ \t]+["<]([^">]+)[">]',
+    multiLine: true,
+  );
+
+  MakiMemorySources _scriptSources() => MakiMemorySources({
+    for (final path in files.paths)
+      if (path.toLowerCase().endsWith(".m") ||
+          path.toLowerCase().endsWith(".mi"))
+        path: files.readText(path)!,
+  });
+
+  // The files of the project that [source] includes, however deep.
+  Set<String> _includesOf(String source, MakiMemorySources sources) {
+    final found = <String>{};
+    final queue = [source];
+    while (queue.isNotEmpty) {
+      final from = queue.removeLast();
+      final text = sources.read(from) ?? "";
+      for (final match in _include.allMatches(text)) {
+        final name = match[1]!;
+        final path = [
+          sources.join(sources.parent(from), name),
+          for (final base in sources.enclosingBases(from, name))
+            sources.join(base, name),
+          name,
+        ].map(files.resolve).nonNulls.firstOrNull;
+        if (path != null && found.add(path)) queue.add(path);
+      }
+    }
+    return found;
+  }
+
+  /// The script sources that are compiled to a `.maki` of their own: every
+  /// `.m` but those that only other scripts include.
+  List<String> get scripts => _scriptsIn(_scriptSources());
+
+  List<String> _scriptsIn(MakiMemorySources sources) {
+    final included = {
+      for (final path in sources.paths) ..._includesOf(path, sources),
+    };
+    return [
+      for (final path in files.paths)
+        if (path.toLowerCase().endsWith(".m") &&
+            (!included.contains(path) || files.exists(_binaryOf(path))))
+          path,
+    ];
+  }
+
+  // Whether the script or a file of the project it includes was written after
+  // its binary.
+  bool _isStale(String source, MakiMemorySources sources) {
+    final built = files.modified(_binaryOf(source));
+    if (built == null) return false;
+    return [source, ..._includesOf(source, sources)].any((path) {
+      final written = files.modified(path);
+      return written != null && written.isAfter(built);
+    });
+  }
+
+  Set<String> _staleBinaries() {
+    if (kind != SkinKind.modern) return const {};
+    final sources = _scriptSources();
+    return {
+      for (final path in _scriptsIn(sources))
+        if (_isStale(path, sources)) files.resolve(_binaryOf(path))!,
+    };
+  }
+
+  void _checkScripts(
+    MakiMemorySources sources,
+    List<String> scripts,
+    List<SkinIssue> issues,
+  ) {
+    for (final path in scripts) {
+      final result = analyzeMaki(sources, path);
+      for (final d in result.diagnostics) {
+        final error = d.severity == MakiSeverity.error;
+        issues.add(
+          SkinIssue(
+            error ? SkinIssueSeverity.error : SkinIssueSeverity.warning,
+            error ? SkinIssueCode.scriptError : SkinIssueCode.scriptWarning,
+            d.path ?? path,
+            line: d.line,
+            column: d.column,
+            subject: d.message,
+          ),
+        );
+      }
+      if (result.binary != null && _isStale(path, sources)) {
+        issues.add(
+          SkinIssue(
+            SkinIssueSeverity.error,
+            SkinIssueCode.scriptOutOfDate,
+            path,
+            subject: _binaryOf(path),
+          ),
+        );
+      }
+    }
+  }
+
+  static final RegExp _comment = RegExp("<!--.*?-->", dotAll: true);
+
   void _checkReferences(String xmlPath, List<SkinIssue> issues) {
-    final text = files.readText(xmlPath);
-    if (text == null) return;
+    final read = files.readText(xmlPath);
+    if (read == null) return;
+    // Comments are blanked, keeping their lines.
+    final text = read.replaceAllMapped(
+      _comment,
+      (m) => "\n" * "\n".allMatches(m[0]!).length,
+    );
     final folder = xmlPath.contains("/")
         ? xmlPath.substring(0, xmlPath.lastIndexOf("/") + 1)
         : "";

@@ -44,6 +44,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   moving preview, with a list of every cursor a classic skin can change.
   A debugger stops the previewed skin's scripts at breakpoints set on line
   numbers, steps through them and shows the call stack, variables and watches.
+- [desktop] The Skin Studio's New asks for a classic or a modern skin, and a
+  new classic skin starts with plain pictures of its own for every part of the
+  player, ready to be drawn over. Export first checks the skin (files its XML
+  names, scripts that do not compile or were changed since they were compiled,
+  classic pictures that are too small, a missing name) and lists what it finds
+  under Problems; errors stop the export, warnings do not.
 
 ## Unreleased
 

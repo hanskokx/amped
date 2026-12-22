@@ -10,7 +10,7 @@ class FakeHost implements SkinStudioHost {
   final List<(Uint8List, String)> exports = [];
 
   int opens = 0;
-  int creates = 0;
+  final List<SkinKind> creates = [];
 
   int previews = 0;
   int stops = 0;
@@ -33,7 +33,7 @@ class FakeHost implements SkinStudioHost {
   Future<void> open() async => opens++;
 
   @override
-  void create() => creates++;
+  void create(SkinKind kind) => creates.add(kind);
 
   final List<SkinProject> adopted = [];
 
