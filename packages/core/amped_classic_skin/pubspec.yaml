@@ -29,6 +29,8 @@ dependencies:
 dev_dependencies:
   amped_cursor:
     path: ../../core/amped_cursor
+  amped_skin_project:
+    path: ../../core/amped_skin_project
   arcane_analysis: ^1.0.5
   flutter_test:
     sdk: flutter

@@ -621,6 +621,108 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file or part made} other{{count} files and parts made}}'**
   String skinStudioReportGenerated(int count);
+
+  /// Tool that marks which pixel of a cursor is the pointer's position.
+  ///
+  /// In en, this message translates to:
+  /// **'Set hotspot'**
+  String get skinStudioToolHotspot;
+
+  /// Button and heading of the list of the skin's cursors.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursors'**
+  String get skinStudioCursors;
+
+  /// Button that makes a new cursor file.
+  ///
+  /// In en, this message translates to:
+  /// **'New cursor'**
+  String get skinStudioNewCursor;
+
+  /// Said of a cursor slot the skin has no file for.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the skin'**
+  String get skinStudioCursorMissing;
+
+  /// Button that makes an animated cursor from a still one.
+  ///
+  /// In en, this message translates to:
+  /// **'Make animated'**
+  String get skinStudioMakeAnimated;
+
+  /// Button that brings PNG pictures into a cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Import PNG'**
+  String get skinStudioImportPng;
+
+  /// Said when a picked file cannot become a cursor picture.
+  ///
+  /// In en, this message translates to:
+  /// **'That picture can’t be used in a cursor. It must be a PNG up to 256 by 256.'**
+  String get skinStudioImportFailed;
+
+  /// Button that copies the shown frame of an animated cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate frame'**
+  String get skinStudioDuplicateFrame;
+
+  /// Button that deletes the shown frame.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove frame'**
+  String get skinStudioRemoveFrame;
+
+  /// Button that moves the shown frame toward the start.
+  ///
+  /// In en, this message translates to:
+  /// **'Move frame earlier'**
+  String get skinStudioFrameEarlier;
+
+  /// Button that moves the shown frame toward the end.
+  ///
+  /// In en, this message translates to:
+  /// **'Move frame later'**
+  String get skinStudioFrameLater;
+
+  /// Button that takes back adding, removing, moving or timing a frame.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo frame change'**
+  String get skinStudioUndoFrames;
+
+  /// Label of the box for how long a frame shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in 1/60 s'**
+  String get skinStudioFrameTime;
+
+  /// Toggle that shows the frame before faintly under the one drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show previous frame'**
+  String get skinStudioOnionSkin;
+
+  /// Heading over the cursor shown at its real size.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get skinStudioCursorPreview;
+
+  /// Name of a frame of an animated cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame {number}'**
+  String skinStudioFrame(int number);
+
+  /// Where a cursor's pointer position is.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotspot {x}, {y}'**
+  String skinStudioHotspot(int x, int y);
 }
 
 class _SkinStudioLocalizationsDelegate

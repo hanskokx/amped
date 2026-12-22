@@ -337,6 +337,18 @@ abstract class AppLocalizations {
   /// **'Skin Studio...'**
   String get skinStudioMenu;
 
+  /// Title of the dialog that picks PNG files to make a cursor from.
+  ///
+  /// In en, this message translates to:
+  /// **'Import pictures'**
+  String get skinStudioImportTitle;
+
+  /// Name of the file type in the dialog that picks PNG files.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG pictures'**
+  String get skinStudioImages;
+
   /// Title of the file dialog that picks a skin to open in the skin studio.
   ///
   /// In en, this message translates to:

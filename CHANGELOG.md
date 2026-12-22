@@ -39,7 +39,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   `.png` images can be drawn on, pixel by pixel, with fill, selection, copy and
   paste, undo, and the named parts of a classic skin's images to jump to. A
   classic skin can be turned into a modern one, and a modern skin that only
-  redraws the classic windows into a classic one.
+  redraws the classic windows into a classic one. Cursors, still and animated,
+  can be drawn: the hotspot, the frames and their timing, PNG import and a
+  moving preview, with a list of every cursor a classic skin can change.
 
 ## Unreleased
 

@@ -135,6 +135,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinStudioMenu => 'Skin Studio...';
 
   @override
+  String get skinStudioImportTitle => 'Import pictures';
+
+  @override
+  String get skinStudioImages => 'PNG pictures';
+
+  @override
   String get skinStudioOpenTitle => 'Open Skin';
 
   @override

@@ -8,8 +8,10 @@ import "../controller/skin_studio_controller.dart";
 import "../editor/code_editor.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_editor.dart";
+import "../graphics/cursor_editor.dart";
 import "../panels/console_panel.dart";
 import "../panels/convert_panel.dart";
+import "../panels/cursor_panel.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/problems_panel.dart";
@@ -33,6 +35,7 @@ class SkinStudioView extends StatefulWidget {
 
 class _SkinStudioViewState extends State<SkinStudioView> {
   bool _reference = false;
+  bool _cursors = false;
   String? _status;
 
   SkinStudioController get _c => widget.controller;
@@ -48,7 +51,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
 
   /// Writes a drawn bitmap, and shows it in the player when the skin is on.
   Future<void> _drawn(String path) async {
-    _c.commitBitmap(path);
+    _c.commit(path);
     if (_c.previewing) await widget.host.preview(_c.project);
   }
 
@@ -134,6 +137,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                     onNew: widget.host.create,
                     onSwitchKind: _switchKind,
                     onToggleGraphics: _c.toggleGraphics,
+                    cursors: _cursors,
+                    onCursors: () => setState(() => _cursors = !_cursors),
                     onOpen: widget.host.open,
                     split: _c.splitAxis,
                     onSplit: (axis) =>
@@ -198,6 +203,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                   onSave: _save,
                                   onCompile: () => _compile(l10n),
                                   onDrawn: _drawn,
+                                  pickImages: widget.host.pickImages,
                                 ),
                               ),
                               const Divider(height: 1),
@@ -228,6 +234,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                             ],
                           ),
                         ),
+                        if (_cursors) ...[
+                          const VerticalDivider(width: 1),
+                          SizedBox(
+                            width: 220,
+                            child: CursorPanel(controller: _c),
+                          ),
+                        ],
                         if (_reference) ...[
                           const VerticalDivider(width: 1),
                           const SizedBox(width: 320, child: ReferencePanel()),
@@ -294,6 +307,8 @@ class _Toolbar extends StatelessWidget {
     required this.onNew,
     required this.onSwitchKind,
     required this.onToggleGraphics,
+    required this.cursors,
+    required this.onCursors,
     required this.onOpen,
     required this.split,
     required this.onSplit,
@@ -313,6 +328,8 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onNew;
   final VoidCallback onSwitchKind;
   final VoidCallback onToggleGraphics;
+  final bool cursors;
+  final VoidCallback onCursors;
   final VoidCallback onOpen;
   final Axis? split;
   final ValueChanged<Axis?> onSplit;
@@ -386,6 +403,12 @@ class _Toolbar extends StatelessWidget {
                 onSplit(split == Axis.vertical ? null : Axis.vertical),
           ),
           IconButton(
+            tooltip: l10n.skinStudioCursors,
+            isSelected: cursors,
+            icon: const Icon(Icons.mouse_outlined),
+            onPressed: onCursors,
+          ),
+          IconButton(
             tooltip: l10n.skinStudioReference,
             isSelected: reference,
             icon: const Icon(Icons.menu_book_outlined),
@@ -405,12 +428,14 @@ class _Workspace extends StatelessWidget {
     required this.onSave,
     required this.onCompile,
     required this.onDrawn,
+    required this.pickImages,
   });
 
   final SkinStudioController controller;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
+  final Future<List<Uint8List>> Function() pickImages;
 
   @override
   Widget build(BuildContext context) {
@@ -420,6 +445,7 @@ class _Workspace extends StatelessWidget {
       onSave: onSave,
       onCompile: onCompile,
       onDrawn: onDrawn,
+      pickImages: pickImages,
     );
     final axis = controller.splitAxis;
     final second = controller.secondPath;
@@ -458,6 +484,7 @@ class _Workspace extends StatelessWidget {
               onSave: onSave,
               onCompile: onCompile,
               onDrawn: onDrawn,
+              pickImages: pickImages,
             ),
           ),
         ],
@@ -475,6 +502,7 @@ class _FileArea extends StatelessWidget {
     required this.onSave,
     required this.onCompile,
     required this.onDrawn,
+    required this.pickImages,
   });
 
   final SkinStudioController controller;
@@ -482,6 +510,7 @@ class _FileArea extends StatelessWidget {
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
+  final Future<List<Uint8List>> Function() pickImages;
 
   @override
   Widget build(BuildContext context) {
@@ -514,6 +543,20 @@ class _FileArea extends StatelessWidget {
         clipboard: controller.clipboard,
         onCopy: (patch) => controller.clipboard = patch,
         onChanged: () => onDrawn(path),
+        onSave: onSave,
+      );
+    }
+    final cursor = controller.cursorFor(path);
+    if (cursor != null) {
+      return CursorEditor(
+        key: ValueKey(path),
+        path: path,
+        document: cursor,
+        clipboard: controller.clipboard,
+        onCopy: (patch) => controller.clipboard = patch,
+        onChanged: () => onDrawn(path),
+        onAnimate: () => controller.animateCursor(path),
+        pickImages: pickImages,
         onSave: onSave,
       );
     }

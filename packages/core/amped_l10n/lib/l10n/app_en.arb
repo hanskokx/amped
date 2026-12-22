@@ -167,6 +167,14 @@
   "@skinStudioMenu": {
     "description": "Menu entry that opens the skin studio, where skins and their Maki scripts are made. The trailing ellipsis marks that a window opens. Desktop only."
   },
+  "skinStudioImportTitle": "Import pictures",
+  "@skinStudioImportTitle": {
+    "description": "Title of the dialog that picks PNG files to make a cursor from."
+  },
+  "skinStudioImages": "PNG pictures",
+  "@skinStudioImages": {
+    "description": "Name of the file type in the dialog that picks PNG files."
+  },
   "skinStudioOpenTitle": "Open Skin",
   "@skinStudioOpenTitle": {
     "description": "Title of the file dialog that picks a skin to open in the skin studio."

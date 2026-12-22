@@ -9,7 +9,7 @@ import "bitmap_document.dart";
 import "bitmap_painter.dart";
 
 /// What the pointer does on the bitmap.
-enum PaintTool { pencil, eraser, fill, picker, select }
+enum PaintTool { pencil, eraser, fill, picker, select, hotspot }
 
 /// The drawing editor of one bitmap: tools, zoom, a grid, selection with copy
 /// and paste, the bitmap's colors, and on a classic skin's bitmap the sprites
@@ -22,6 +22,9 @@ class BitmapEditor extends StatefulWidget {
     required this.clipboard,
     required this.onCopy,
     this.onSave,
+    this.onion,
+    this.hotspot,
+    this.onHotspot,
     super.key,
   });
 
@@ -37,6 +40,13 @@ class BitmapEditor extends StatefulWidget {
   final ValueChanged<PixelPatch> onCopy;
 
   final VoidCallback? onSave;
+
+  /// The frame before this one, shown faintly under it.
+  final BitmapDocument? onion;
+
+  /// A cursor's pointer position. With [onHotspot] it can be moved.
+  final (int, int)? hotspot;
+  final void Function(int x, int y)? onHotspot;
 
   static const int maxZoom = 16;
 
@@ -100,6 +110,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
           widget.onChanged();
         case PaintTool.picker:
           _color = _doc.pixel(x, y);
+        case PaintTool.hotspot:
+          widget.onHotspot?.call(x, y);
         case PaintTool.select:
           _anchor = (x, y);
           _selection = PixelRect(x, y, 1, 1);
@@ -257,6 +269,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     Icons.highlight_alt,
                     l10n.skinStudioToolSelect,
                   ),
+                  if (widget.onHotspot != null)
+                    (
+                      PaintTool.hotspot,
+                      Icons.my_location,
+                      l10n.skinStudioToolHotspot,
+                    ),
                 ])
                   IconButton(
                     tooltip: label,
@@ -394,6 +412,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                           sprites: _sprites ? sprites : const [],
                           selection: _selection,
                           outline: theme.colorScheme.primary,
+                          onion: widget.onion,
+                          onionRevision: widget.onion?.revision ?? 0,
+                          hotspot: widget.hotspot,
                         ),
                       ),
                     ),

@@ -2,6 +2,7 @@
 /// modern, opened from an archive, checked and packed again.
 library;
 
+export "src/classic_cursors.dart";
 export "src/classic_layout.dart";
 export "src/classic_sprites.dart";
 export "src/skin_conversion.dart";

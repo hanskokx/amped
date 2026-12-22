@@ -7,6 +7,8 @@ import "package:flutter/painting.dart" show Axis;
 
 import "../editor/code_editor.dart";
 import "../graphics/bitmap_document.dart";
+import "../graphics/cursor_document.dart";
+import "../graphics/edited_file.dart";
 
 /// How a compile of a script went, for the studio to word.
 sealed class CompileOutcome {
@@ -158,10 +160,11 @@ class SkinStudioController extends ChangeNotifier {
   // A project that is in no file yet, a converted one say.
   bool _neverSaved;
 
-  final Map<String, BitmapDocument> _bitmaps = {};
+  // The pictures and cursors being drawn on.
+  final Map<String, EditedFile> _edited = {};
   // By path: the file's bytes as saved, and those bytes encoded again, which
-  // is what an unchanged bitmap encodes to.
-  final Map<String, (Uint8List, Uint8List)> _savedBitmaps = {};
+  // is what an unchanged one encodes to.
+  final Map<String, (Uint8List, Uint8List)> _savedEdited = {};
 
   /// The pixels copied in a bitmap, to paste in this or another one.
   PixelPatch? get clipboard => _clipboard;
@@ -174,25 +177,37 @@ class SkinStudioController extends ChangeNotifier {
 
   /// The bitmap of [path] to draw on, kept with its undo steps while the
   /// studio is open; null for a file that is not a readable `.bmp` or `.png`.
-  BitmapDocument? bitmapFor(String path) {
-    final kept = _bitmaps[path];
-    if (kept != null) return kept;
+  BitmapDocument? bitmapFor(String path) =>
+      _editedFor(path, (bytes) => BitmapDocument.decode(path, bytes));
+
+  /// The cursor of [path] to edit; null for a file that is not a readable
+  /// `.cur` or `.ani`.
+  CursorDocument? cursorFor(String path) =>
+      _editedFor(path, (bytes) => CursorDocument.decode(path, bytes));
+
+  T? _editedFor<T extends EditedFile>(
+    String path,
+    T? Function(Uint8List bytes) decode,
+  ) {
+    final kept = _edited[path];
+    if (kept != null) return kept is T ? kept : null;
     final bytes = project.files.read(path);
     if (bytes == null) return null;
-    final document = BitmapDocument.decode(path, bytes);
+    final document = decode(bytes);
     if (document == null) return null;
-    _savedBitmaps[path] = (bytes, document.encode());
-    return _bitmaps[path] = document;
+    _savedEdited[path] = (bytes, document.encode());
+    _edited[path] = document;
+    return document;
   }
 
-  /// Writes the drawn bitmap of [path] to the project. A bitmap drawn back to
-  /// how it was saved gets its own bytes again, and is not unsaved.
-  void commitBitmap(String path) {
-    final document = _bitmaps[path];
-    final saved = _savedBitmaps[path];
-    if (document == null || saved == null) return;
+  /// Writes the edited bitmap or cursor of [path] to the project. One changed
+  /// back to how it was saved gets its own bytes again, and is not unsaved.
+  void commit(String path) {
+    final document = _edited[path];
+    final saved = _savedEdited[path];
+    if (document == null) return;
     final encoded = document.encode();
-    if (listEquals(encoded, saved.$2)) {
+    if (saved != null && listEquals(encoded, saved.$2)) {
       project.files.write(path, saved.$1);
       _dirty.remove(path);
     } else {
@@ -202,12 +217,52 @@ class SkinStudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts a new file of [bytes] in the project, unsaved, and opens it.
+  void addFile(String path, Uint8List bytes) {
+    final kept = project.files.resolve(path) ?? path;
+    _edited.remove(kept);
+    _savedEdited.remove(kept);
+    project.files.write(kept, bytes);
+    _dirty.add(kept);
+    open(kept);
+  }
+
+  /// Draws a new cursor at [path], 32 pixels each way and see-through, or
+  /// opens the one that is there.
+  void createCursor(String path) {
+    if (project.files.resolve(path) != null) {
+      open(path);
+      return;
+    }
+    addFile(path, CursorDocument.blankBytes(path));
+  }
+
+  /// Makes an animated cursor beside the still one at [path], starting from
+  /// its picture. The classic player uses the animated one.
+  void animateCursor(String path) {
+    final still = cursorFor(path);
+    if (still == null || still.animated) return;
+    final target = "${path.substring(0, path.length - 4)}.ani";
+    if (project.files.resolve(target) != null) {
+      open(target);
+      return;
+    }
+    addFile(target, still.encodeAnimated());
+  }
+
+  /// Whether [path] is a cursor file.
+  static bool isCursor(String path) {
+    final lower = path.toLowerCase();
+    return lower.endsWith(".cur") || lower.endsWith(".ani");
+  }
+
   /// Goes from the bitmap shown to the code, or from the code to the bitmap:
   /// the last such file that is open, else the first of the project.
   void toggleGraphics() {
     final active = _active;
-    final wantImage = active == null || !isImage(active);
-    bool wanted(String p) => wantImage ? isImage(p) : isText(p);
+    bool picture(String p) => isImage(p) || isCursor(p);
+    final wantPicture = active == null || !picture(active);
+    bool wanted(String p) => wantPicture ? picture(p) : isText(p);
     final path =
         _open.reversed.where(wanted).firstOrNull ??
         project.files.paths.where(wanted).firstOrNull;
@@ -422,8 +477,8 @@ class SkinStudioController extends ChangeNotifier {
   void markSaved() {
     _neverSaved = false;
     _dirty.clear();
-    for (final MapEntry(:key, :value) in _bitmaps.entries) {
-      _savedBitmaps[key] = (project.files.read(key)!, value.encode());
+    for (final MapEntry(:key, :value) in _edited.entries) {
+      _savedEdited[key] = (project.files.read(key)!, value.encode());
     }
     for (final path in project.files.paths) {
       if (isText(path)) _saved[path] = textOf(path);

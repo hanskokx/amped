@@ -339,4 +339,60 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get skinStudioToolHotspot => 'Set hotspot';
+
+  @override
+  String get skinStudioCursors => 'Cursors';
+
+  @override
+  String get skinStudioNewCursor => 'New cursor';
+
+  @override
+  String get skinStudioCursorMissing => 'Not in the skin';
+
+  @override
+  String get skinStudioMakeAnimated => 'Make animated';
+
+  @override
+  String get skinStudioImportPng => 'Import PNG';
+
+  @override
+  String get skinStudioImportFailed =>
+      'That picture can’t be used in a cursor. It must be a PNG up to 256 by 256.';
+
+  @override
+  String get skinStudioDuplicateFrame => 'Duplicate frame';
+
+  @override
+  String get skinStudioRemoveFrame => 'Remove frame';
+
+  @override
+  String get skinStudioFrameEarlier => 'Move frame earlier';
+
+  @override
+  String get skinStudioFrameLater => 'Move frame later';
+
+  @override
+  String get skinStudioUndoFrames => 'Undo frame change';
+
+  @override
+  String get skinStudioFrameTime => 'Time in 1/60 s';
+
+  @override
+  String get skinStudioOnionSkin => 'Show previous frame';
+
+  @override
+  String get skinStudioCursorPreview => 'Preview';
+
+  @override
+  String skinStudioFrame(int number) {
+    return 'Frame $number';
+  }
+
+  @override
+  String skinStudioHotspot(int x, int y) {
+    return 'Hotspot $x, $y';
+  }
 }
