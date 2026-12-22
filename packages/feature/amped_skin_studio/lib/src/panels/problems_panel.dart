@@ -1,6 +1,5 @@
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
@@ -20,6 +19,20 @@ class ProblemsPanel extends StatelessWidget {
   final List<SkinIssue> issues;
   final void Function(String path, int line, int column) onGoTo;
 
+  /// How many problems the panel lists for [problems] and [issues].
+  static int count(List<MakiDiagnostic> problems, List<SkinIssue> issues) =>
+      issues.length + problems.where((d) => !_listed(d, issues)).length;
+
+  // The check compiles too, so a problem of the shown script it has already
+  // listed is not listed again.
+  static bool _listed(MakiDiagnostic d, List<SkinIssue> issues) => issues.any(
+    (i) =>
+        i.path == d.path &&
+        i.line == d.line &&
+        i.column == d.column &&
+        i.subject == d.message,
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
@@ -32,16 +45,8 @@ class ProblemsPanel extends StatelessWidget {
           line: issue.line,
           column: issue.column,
         ),
-      // The check compiles too, so a problem of the shown script it has
-      // already listed is not listed again.
       for (final d in problems)
-        if (!issues.any(
-          (i) =>
-              i.path == d.path &&
-              i.line == d.line &&
-              i.column == d.column &&
-              i.subject == d.message,
-        ))
+        if (!_listed(d, issues))
           _Problem(
             error: d.severity == MakiSeverity.error,
             message: d.message,
@@ -50,23 +55,19 @@ class ProblemsPanel extends StatelessWidget {
             column: d.column,
           ),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PanelHeader(title: l10n.skinStudioProblems),
-        Expanded(
-          child: found.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(l10n.skinStudioNoProblems),
-                )
-              : ListView(
-                  children: [
-                    for (final problem in found)
-                      _ProblemRow(problem: problem, onGoTo: onGoTo),
-                  ],
-                ),
+    if (found.isEmpty) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(l10n.skinStudioNoProblems),
         ),
+      );
+    }
+    return ListView(
+      children: [
+        for (final problem in found)
+          _ProblemRow(problem: problem, onGoTo: onGoTo),
       ],
     );
   }

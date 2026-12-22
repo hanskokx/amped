@@ -50,7 +50,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("art/a.png");
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Select"));
+    await tester.tap(toolButton("Select"));
     await tester.pump();
     final canvas = find.byWidgetPredicate(
       (w) => w is CustomPaint && w.size == const Size(64, 64),
@@ -70,7 +70,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("cbuttons.bmp");
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Show the window"));
+    await tester.tap(toolButton("Show the window"));
     await tester.pumpAndSettle();
     final view = find.byType(ClassicWindowView);
     expect(view, findsOneWidget);

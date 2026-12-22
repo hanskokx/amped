@@ -10,15 +10,16 @@ class ConsolePanel extends StatefulWidget {
   const ConsolePanel({
     required this.lines,
     required this.onClear,
-    this.onOpenInTab,
+    this.heading = true,
     super.key,
   });
 
   final List<ConsoleLine> lines;
   final VoidCallback onClear;
 
-  /// Puts the console in a tab; null where it is in one.
-  final VoidCallback? onOpenInTab;
+  /// Whether it has its own heading and Clear button: not where the tabs
+  /// above it have them.
+  final bool heading;
 
   @override
   State<ConsolePanel> createState() => _ConsolePanelState();
@@ -53,22 +54,16 @@ class _ConsolePanelState extends State<ConsolePanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PanelHeader(
-          title: l10n.skinStudioConsole,
-          actions: [
-            if (widget.onOpenInTab != null)
-              IconButton(
-                tooltip: l10n.skinStudioOpenInTab,
-                icon: const Icon(Icons.open_in_new, size: 16),
-                visualDensity: VisualDensity.compact,
-                onPressed: widget.onOpenInTab,
+        if (widget.heading)
+          PanelHeader(
+            title: l10n.skinStudioConsole,
+            actions: [
+              TextButton(
+                onPressed: widget.lines.isEmpty ? null : widget.onClear,
+                child: Text(l10n.skinStudioClearConsole),
               ),
-            TextButton(
-              onPressed: widget.lines.isEmpty ? null : widget.onClear,
-              child: Text(l10n.skinStudioClearConsole),
-            ),
-          ],
-        ),
+            ],
+          ),
         Expanded(
           child: widget.lines.isEmpty
               ? Padding(

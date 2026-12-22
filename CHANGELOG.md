@@ -26,6 +26,10 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio has a new layout: one dock at the right, a
+  Problems and console panel that collapses, buttons for the shown file under
+  the tabs, a code editor that fills its pane, and a drawing editor with its
+  tools beside a centered picture and a Fit button for the zoom.
 - [desktop] The Skin Studio names the parts of a classic skin's `eq_ex`, `gen`
   and `video` bitmaps, and a skin turned into a modern one has its equalizer's
   sliders.

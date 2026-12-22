@@ -1,13 +1,14 @@
 import "dart:math";
 
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
-import "layer_panel.dart";
+import "tool_rail.dart";
 
 /// What the pointer does on the bitmap.
 enum PaintTool {
@@ -35,13 +36,10 @@ class BitmapEditor extends StatefulWidget {
     this.onion,
     this.hotspot,
     this.onHotspot,
-    this.layers = false,
     this.regions = const [],
     this.picked,
     this.onPick,
     this.onShowSource,
-    this.windowShown = false,
-    this.onToggleWindow,
     super.key,
   });
 
@@ -65,9 +63,6 @@ class BitmapEditor extends StatefulWidget {
   final (int, int)? hotspot;
   final void Function(int x, int y)? onHotspot;
 
-  /// Whether the picture can be given layers.
-  final bool layers;
-
   /// The parts of a picture that is not a classic bitmap, to outline and pick.
   final List<ClassicSprite> regions;
 
@@ -79,11 +74,6 @@ class BitmapEditor extends StatefulWidget {
 
   /// Goes to where the picked part is defined.
   final ValueChanged<String>? onShowSource;
-
-  /// Whether the window the bitmap builds is shown, and the button for it,
-  /// for a bitmap that builds one.
-  final bool windowShown;
-  final VoidCallback? onToggleWindow;
 
   static const int maxZoom = 16;
 
@@ -97,7 +87,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   int _color = 0xFF000000;
   bool _grid = false;
   bool _sprites = true;
-  bool _layers = false;
+  // The room the canvas has, to fit the picture to.
+  Size _room = Size.zero;
   PixelRect? _selection;
   String? _sprite;
   (int, int)? _last;
@@ -253,12 +244,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
     widget.onChanged();
   }
 
-  // A change to the layers, shown and written.
-  void _restack(VoidCallback change) {
-    setState(change);
-    widget.onChanged();
-  }
-
   void _copy() {
     final selection = _selection;
     if (selection == null) return;
@@ -285,6 +270,29 @@ class _BitmapEditorState extends State<BitmapEditor> {
       BitmapEditor.maxZoom,
     ),
   );
+
+  // The largest zoom that shows the whole picture.
+  void _fit() => setState(
+    () => _zoom = min(
+      _room.width ~/ _doc.width,
+      _room.height ~/ _doc.height,
+    ).clamp(1, BitmapEditor.maxZoom),
+  );
+
+  // A classic sprite's id is read out as words: `main.playButton` is
+  // "Main · Play button". Other parts are named by the skin.
+  String _label(String id) {
+    if (classicSprite(id) == null) return id;
+    final words = id.split(".").map(_words).join(" · ");
+    return words[0].toUpperCase() + words.substring(1);
+  }
+
+  String _words(String part) => part
+      .replaceAll("_", " ")
+      .replaceAllMapped(
+        RegExp("([a-z0-9])([A-Z])"),
+        (m) => "${m[1]} ${m[2]!.toLowerCase()}",
+      );
 
   void _jumpTo(ClassicSprite sprite) {
     setState(() {
@@ -357,47 +365,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                for (final (tool, icon, label) in [
-                  (PaintTool.pencil, Icons.edit, l10n.skinStudioToolPencil),
-                  (
-                    PaintTool.eraser,
-                    Icons.auto_fix_normal,
-                    l10n.skinStudioToolEraser,
-                  ),
-                  (
-                    PaintTool.line,
-                    Icons.horizontal_rule,
-                    l10n.skinStudioToolLine,
-                  ),
-                  (
-                    PaintTool.rectangle,
-                    Icons.crop_square,
-                    l10n.skinStudioToolRectangle,
-                  ),
-                  (
-                    PaintTool.fill,
-                    Icons.format_color_fill,
-                    l10n.skinStudioToolFill,
-                  ),
-                  (PaintTool.picker, Icons.colorize, l10n.skinStudioToolPicker),
-                  (
-                    PaintTool.select,
-                    Icons.highlight_alt,
-                    l10n.skinStudioToolSelect,
-                  ),
-                  if (widget.onHotspot != null)
-                    (
-                      PaintTool.hotspot,
-                      Icons.my_location,
-                      l10n.skinStudioToolHotspot,
-                    ),
-                ])
-                  IconButton(
-                    tooltip: label,
-                    isSelected: _tool == tool,
-                    icon: Icon(icon, size: 18),
-                    onPressed: () => setState(() => _tool = tool),
-                  ),
                 IconButton(
                   tooltip: l10n.skinStudioUndo,
                   icon: const Icon(Icons.undo, size: 18),
@@ -419,38 +386,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   onPressed: widget.clipboard == null ? null : _paste,
                 ),
                 IconButton(
-                  tooltip: l10n.skinStudioZoomOut,
-                  icon: const Icon(Icons.zoom_out, size: 18),
-                  onPressed: _zoom > 1 ? () => _zoomBy(-1) : null,
-                ),
-                Text(l10n.skinStudioZoom(_zoom)),
-                IconButton(
-                  tooltip: l10n.skinStudioZoomIn,
-                  icon: const Icon(Icons.zoom_in, size: 18),
-                  onPressed: _zoom < BitmapEditor.maxZoom
-                      ? () => _zoomBy(1)
-                      : null,
-                ),
-                IconButton(
                   tooltip: l10n.skinStudioGrid,
                   isSelected: _grid,
                   icon: const Icon(Icons.grid_on, size: 18),
                   onPressed: () => setState(() => _grid = !_grid),
                 ),
-                if (widget.layers)
-                  IconButton(
-                    tooltip: l10n.skinStudioLayers,
-                    isSelected: _layers,
-                    icon: const Icon(Icons.layers_outlined, size: 18),
-                    onPressed: () => setState(() => _layers = !_layers),
-                  ),
-                if (widget.onToggleWindow != null)
-                  IconButton(
-                    tooltip: l10n.skinStudioShowWindow,
-                    isSelected: widget.windowShown,
-                    icon: const Icon(Icons.web_asset, size: 18),
-                    onPressed: widget.onToggleWindow,
-                  ),
                 if (widget.onShowSource != null && _sprite != null)
                   IconButton(
                     tooltip: l10n.skinStudioShowInXml,
@@ -470,7 +410,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     hint: Text(l10n.skinStudioSprites),
                     items: [
                       for (final s in sprites)
-                        DropdownMenuItem(value: s.id, child: Text(s.id)),
+                        DropdownMenuItem(
+                          value: s.id,
+                          child: Text(_label(s.id)),
+                        ),
                     ],
                     onChanged: (id) {
                       _jumpTo(sprites.firstWhere((s) => s.id == id));
@@ -479,6 +422,127 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   ),
                 ],
               ],
+            ),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    // It scrolls where the pane is short.
+                    child: SingleChildScrollView(
+                      child: ToolRail<PaintTool>(
+                        selected: _tool,
+                        onSelected: (tool) => setState(() => _tool = tool),
+                        footer: _Swatch(
+                          color: _color,
+                          selected: true,
+                          onTap: null,
+                        ),
+                        tools: [
+                          for (final (tool, icon, label) in [
+                            (
+                              PaintTool.pencil,
+                              Icons.edit,
+                              l10n.skinStudioToolPencil,
+                            ),
+                            (
+                              PaintTool.eraser,
+                              Icons.auto_fix_normal,
+                              l10n.skinStudioToolEraser,
+                            ),
+                            (
+                              PaintTool.line,
+                              Icons.horizontal_rule,
+                              l10n.skinStudioToolLine,
+                            ),
+                            (
+                              PaintTool.rectangle,
+                              Icons.crop_square,
+                              l10n.skinStudioToolRectangle,
+                            ),
+                            (
+                              PaintTool.fill,
+                              Icons.format_color_fill,
+                              l10n.skinStudioToolFill,
+                            ),
+                            (
+                              PaintTool.picker,
+                              Icons.colorize,
+                              l10n.skinStudioToolPicker,
+                            ),
+                            (
+                              PaintTool.select,
+                              Icons.highlight_alt,
+                              l10n.skinStudioToolSelect,
+                            ),
+                            if (widget.onHotspot != null)
+                              (
+                                PaintTool.hotspot,
+                                Icons.my_location,
+                                l10n.skinStudioToolHotspot,
+                              ),
+                          ])
+                            RailTool(value: tool, icon: icon, label: label),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        _room = constraints.biggest;
+                        return SingleChildScrollView(
+                          controller: _vertical,
+                          child: SingleChildScrollView(
+                            controller: _horizontal,
+                            scrollDirection: Axis.horizontal,
+                            // The picture sits in the middle of the room.
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minWidth: constraints.maxWidth,
+                                minHeight: constraints.maxHeight,
+                              ),
+                              child: Center(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: Semantics(
+                                  label: l10n.skinStudioCanvas,
+                                  child: Listener(
+                                    onPointerDown: _down,
+                                    onPointerMove: _move,
+                                    onPointerUp: (_) => _up(),
+                                    onPointerCancel: (_) => _up(),
+                                    child: CustomPaint(
+                                      size: Size(
+                                        (_doc.width * _zoom).toDouble(),
+                                        (_doc.height * _zoom).toDouble(),
+                                      ),
+                                      painter: BitmapPainter(
+                                        document: _doc,
+                                        revision: _doc.revision,
+                                        zoom: _zoom,
+                                        grid: _grid && _zoom >= 4,
+                                        sprites: _sprites ? sprites : const [],
+                                        selection: _selection,
+                                        outline: theme.colorScheme.primary,
+                                        onion: widget.onion,
+                                        onionRevision:
+                                            widget.onion?.revision ?? 0,
+                                        hotspot: widget.hotspot,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -523,57 +587,35 @@ class _BitmapEditorState extends State<BitmapEditor> {
                 ],
               ),
             ),
-            const SizedBox(height: 4),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: _vertical,
-                      child: SingleChildScrollView(
-                        controller: _horizontal,
-                        scrollDirection: Axis.horizontal,
-                        child: Semantics(
-                          label: l10n.skinStudioCanvas,
-                          child: Listener(
-                            onPointerDown: _down,
-                            onPointerMove: _move,
-                            onPointerUp: (_) => _up(),
-                            onPointerCancel: (_) => _up(),
-                            child: CustomPaint(
-                              size: Size(
-                                (_doc.width * _zoom).toDouble(),
-                                (_doc.height * _zoom).toDouble(),
-                              ),
-                              painter: BitmapPainter(
-                                document: _doc,
-                                revision: _doc.revision,
-                                zoom: _zoom,
-                                grid: _grid && _zoom >= 4,
-                                sprites: _sprites ? sprites : const [],
-                                selection: _selection,
-                                outline: theme.colorScheme.primary,
-                                onion: widget.onion,
-                                onionRevision: widget.onion?.revision ?? 0,
-                                hotspot: widget.hotspot,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_layers && widget.layers)
-                    LayerPanel(document: _doc, onChange: _restack),
-                ],
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.all(4),
-              child: Text(
-                l10n.skinStudioImageSize(_doc.width, _doc.height),
-                style: theme.textTheme.bodySmall,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  Text(
+                    l10n.skinStudioImageSize(_doc.width, _doc.height),
+                    style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                  ),
+                  const SizedBox(width: 12),
+                  IconButton(
+                    tooltip: l10n.skinStudioZoomOut,
+                    icon: const Icon(Icons.zoom_out, size: 18),
+                    onPressed: _zoom > 1 ? () => _zoomBy(-1) : null,
+                  ),
+                  Text(l10n.skinStudioZoom(_zoom)),
+                  IconButton(
+                    tooltip: l10n.skinStudioZoomIn,
+                    icon: const Icon(Icons.zoom_in, size: 18),
+                    onPressed: _zoom < BitmapEditor.maxZoom
+                        ? () => _zoomBy(1)
+                        : null,
+                  ),
+                  TextButton(
+                    onPressed: _fit,
+                    child: Text(l10n.skinStudioZoomFit),
+                  ),
+                ],
               ),
             ),
           ],

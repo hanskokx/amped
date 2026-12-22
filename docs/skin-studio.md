@@ -116,7 +116,23 @@ in a converted skin: a modern slider cannot change its track with its value.
 
 ## Workspace
 
-Each tab is one file or panel. The split pane and the tab strip are in
+The window has, from the edges in:
+
+- A top bar for the skin as a whole: New, Open, Save and Convert, then the
+  command palette, the preview pane, Preview and Export.
+- The file tree at the left.
+- In the middle the tabs, a line of what can be done with the shown file
+  (Compile and Format for a script, the split buttons) with what was last said
+  about it, and the editor.
+- Under the editor one panel with a tab each for Problems, the console and,
+  when names are looked up, the references. It is resized by its top edge and
+  collapses to its tabs.
+- At the right one dock, its panel picked by the icons at the window's edge:
+  layers, the classic window view, the reference, the outline, the debugger or
+  the cursors. Only those that apply to the shown file and the kind of skin are
+  offered.
+
+Each tab is one file or panel. The split pane, tab strip and buttons are in
 `amped_studio_ui`.
 
 - **Tabs.** Any number of files stay open at once. Tabs are dragged to reorder
@@ -145,16 +161,17 @@ Each tab is one file or panel. The split pane and the tab strip are in
   The parts of a modern picture are the `bitmap` elements that cut them
   (`skinBitmaps`): clicking a part with the select tool picks it, Show in XML
   goes to its element, and the caret in that element, or in one whose `image`
-  or `thumb` names it, picks it in the picture. A classic bitmap can be shown
-  beside the windows it builds (`ClassicWindowView`), where clicking a part
+  or `thumb` names it, picks it in the picture. The dock can show the windows a
+  classic bitmap builds (`ClassicWindowView`), where clicking a part
   opens its bitmap with that part picked. The windows are drawn from the
   layout tables of the conversion, with only what a slider or toggle shows at
   rest.
 
-A picture opens in the drawing editor (`BitmapDocument` holds the pixels):
-pencil, eraser, fill, color picker, rectangle selection with copy and paste,
-layers, undo and redo, whole-number zoom, a pixel grid, and on a classic bitmap
-the sprites' outlines and a list to jump to one. A `.bmp` is written as 24-bit
+A picture opens in the drawing editor (`BitmapDocument` holds the pixels): the
+tools in a rail beside a centered canvas (pencil, eraser, line, rectangle,
+fill, color picker, selection with copy and paste), layers in the dock, undo
+and redo, whole-number zoom with Fit, a pixel grid, and on a classic bitmap the
+sprites' outlines and a list to jump to one. A `.bmp` is written as 24-bit
 without transparency; a `.png` keeps its alpha.
 
 ## Editor

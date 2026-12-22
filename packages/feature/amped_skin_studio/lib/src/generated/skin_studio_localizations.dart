@@ -1227,6 +1227,42 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'This file has errors'**
   String get skinStudioFileHasErrors;
+
+  /// The Problems tab when there are problems.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems ({count})'**
+  String skinStudioProblemsCount(int count);
+
+  /// The tab listing where a name is used.
+  ///
+  /// In en, this message translates to:
+  /// **'References'**
+  String get skinStudioReferencesTab;
+
+  /// Collapses the bottom panel to its tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the panel'**
+  String get skinStudioCollapsePanel;
+
+  /// Opens the collapsed bottom panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the panel'**
+  String get skinStudioExpandPanel;
+
+  /// Screen reader label of the bar that resizes a panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize the panel'**
+  String get skinStudioResizePanel;
+
+  /// Button that zooms a picture to fit the space.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get skinStudioZoomFit;
 }
 
 class _SkinStudioLocalizationsDelegate
