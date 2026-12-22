@@ -90,21 +90,11 @@ class _ReferencePanelState extends State<ReferencePanel> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: SegmentedButton<_Part>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: _Part.guides,
-                label: Text(l10n.skinStudioGuides),
-              ),
-              ButtonSegment(
-                value: _Part.classes,
-                label: Text(l10n.skinStudioClasses),
-              ),
-            ],
-            selected: {_part},
-            onSelectionChanged: (picked) => setState(() {
-              _part = picked.single;
+          child: StudioTabs(
+            labels: [l10n.skinStudioGuides, l10n.skinStudioClasses],
+            selected: _part.index,
+            onSelected: (i) => setState(() {
+              _part = _Part.values[i];
               _guide = null;
             }),
           ),

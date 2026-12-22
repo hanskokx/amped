@@ -1,6 +1,5 @@
 import "dart:math";
 
-import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -78,22 +77,6 @@ class DrawingSurface extends StatelessWidget {
   /// the toolbar layout fails when the canvas would have less than nothing.
   static const Size minSize = Size(360, 420);
 
-  static const DockableToolbarThemeData theme = DockableToolbarThemeData(
-    frame: DockableToolbarFrameThemeData(
-      backgroundColor: AmpedColors.background,
-    ),
-    docked: DockableToolbarDockedThemeData(
-      borderRadius: BorderRadius.all(Radius.circular(4)),
-      border: BorderSide.none,
-      padding: EdgeInsets.zero,
-      spacing: 0,
-    ),
-    floating: DockableToolbarFloatingThemeData(
-      borderRadius: BorderRadius.all(Radius.circular(4)),
-      border: BorderSide(color: AmpedColors.line),
-    ),
-  );
-
   // The scroll views are always there, so that the editor under them keeps
   // its state as the pane is resized.
   @override
@@ -135,48 +118,46 @@ class _Toolbars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
-    return DockableToolbarTheme(
-      data: DrawingSurface.theme,
-      child: DockableToolbarSurface(
-        canvasPadding: EdgeInsets.zero,
-        toolbars: [
-          for (final bar in surface.toolbars)
-            DockableToolbarEntry(
-              id: bar.id,
-              expand: true,
-              dragHandleBuilder: (context, orientation) =>
-                  DotGridHandle(toolbar: _axis(orientation)),
-              dragHandleLabel: l10n.skinStudioMoveNamed(bar.title),
-              orientationToggleTooltip: l10n.skinStudioTurnToolbar,
-              initialPlacement: surface.layout.placementOf(
-                bar.id,
-                _docked(bar.edge),
-              ),
-              onPlacementChanged: (p) => surface.layout.place(bar.id, p),
-              builder: (context, orientation) =>
-                  bar.builder(context, _axis(orientation)),
+    // Themed by the [StudioTheme] around the studio.
+    return DockableToolbarSurface(
+      canvasPadding: EdgeInsets.zero,
+      toolbars: [
+        for (final bar in surface.toolbars)
+          DockableToolbarEntry(
+            id: bar.id,
+            expand: true,
+            dragHandleBuilder: (context, orientation) =>
+                DotGridHandle(toolbar: _axis(orientation)),
+            dragHandleLabel: l10n.skinStudioMoveNamed(bar.title),
+            orientationToggleTooltip: l10n.skinStudioTurnToolbar,
+            initialPlacement: surface.layout.placementOf(
+              bar.id,
+              _docked(bar.edge),
             ),
-          for (final panel in surface.panels)
-            if (panel.open)
-              DockablePanelEntry(
-                id: panel.id,
-                title: panel.title,
-                dragHandleLabel: l10n.skinStudioMoveNamed(panel.title),
-                closeLabel: l10n.skinStudioClose,
-                collapseLabel: l10n.skinStudioCollapsePanel,
-                expandLabel: l10n.skinStudioExpandPanel,
-                initialSize: Size(240, panel.height),
-                initialPlacement: surface.layout.placementOf(
-                  panel.id,
-                  _docked(panel.edge),
-                ),
-                onPlacementChanged: (p) => surface.layout.place(panel.id, p),
-                onClose: panel.onToggle,
-                builder: (context, _) => panel.builder(context),
+            onPlacementChanged: (p) => surface.layout.place(bar.id, p),
+            builder: (context, orientation) =>
+                bar.builder(context, _axis(orientation)),
+          ),
+        for (final panel in surface.panels)
+          if (panel.open)
+            DockablePanelEntry(
+              id: panel.id,
+              title: panel.title,
+              dragHandleLabel: l10n.skinStudioMoveNamed(panel.title),
+              closeLabel: l10n.skinStudioClose,
+              collapseLabel: l10n.skinStudioCollapsePanel,
+              expandLabel: l10n.skinStudioExpandPanel,
+              initialSize: Size(240, panel.height),
+              initialPlacement: surface.layout.placementOf(
+                panel.id,
+                _docked(panel.edge),
               ),
-        ],
-        child: surface.child,
-      ),
+              onPlacementChanged: (p) => surface.layout.place(panel.id, p),
+              onClose: panel.onToggle,
+              builder: (context, _) => panel.builder(context),
+            ),
+      ],
+      child: surface.child,
     );
   }
 }

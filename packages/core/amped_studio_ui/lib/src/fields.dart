@@ -178,6 +178,7 @@ class StudioSlider extends StatefulWidget {
     required this.min,
     required this.max,
     required this.onChanged,
+    this.onChangeEnd,
     this.semanticLabel,
     super.key,
   });
@@ -188,6 +189,9 @@ class StudioSlider extends StatefulWidget {
 
   /// Null makes the slider unavailable.
   final ValueChanged<int>? onChanged;
+
+  /// Says where the thumb was left, after a drag, a click or a key.
+  final ValueChanged<int>? onChangeEnd;
   final String? semanticLabel;
 
   @override
@@ -197,19 +201,32 @@ class StudioSlider extends StatefulWidget {
 class _StudioSliderState extends State<StudioSlider> {
   bool _focused = false;
 
+  // The last value reported and not yet left.
+  int? _moved;
+
+  void _leave() {
+    final value = _moved;
+    _moved = null;
+    if (value != null) widget.onChangeEnd?.call(value);
+  }
+
   void _at(double x, double width) {
     final onChanged = widget.onChanged;
     if (onChanged == null || width <= 16) return;
     final share = ((x - 8) / (width - 16)).clamp(0.0, 1.0);
     final value = widget.min + (share * (widget.max - widget.min)).round();
-    if (value != widget.value) onChanged(value);
+    if (value == widget.value) return;
+    _moved = value;
+    onChanged(value);
   }
 
   void _step(int by) {
     final onChanged = widget.onChanged;
     if (onChanged == null) return;
     final value = (widget.value + by).clamp(widget.min, widget.max);
-    if (value != widget.value) onChanged(value);
+    if (value == widget.value) return;
+    onChanged(value);
+    widget.onChangeEnd?.call(value);
   }
 
   @override
@@ -259,8 +276,11 @@ class _StudioSliderState extends State<StudioSlider> {
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (d) => _at(d.localPosition.dx, width),
+                  onTapUp: (_) => _leave(),
                   onHorizontalDragStart: (d) => _at(d.localPosition.dx, width),
                   onHorizontalDragUpdate: (d) => _at(d.localPosition.dx, width),
+                  onHorizontalDragEnd: (_) => _leave(),
+                  onHorizontalDragCancel: _leave,
                   child: SizedBox(
                     height: 20,
                     width: width,

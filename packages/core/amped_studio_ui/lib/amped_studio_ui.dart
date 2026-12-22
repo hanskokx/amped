@@ -5,6 +5,7 @@ library;
 
 export "src/buttons.dart";
 export "src/dialog_box.dart";
+export "src/document_tab.dart";
 export "src/fields.dart";
 export "src/icons.dart";
 export "src/markdown_view.dart";
@@ -15,6 +16,7 @@ export "src/pressable.dart";
 export "src/show_menu.dart";
 export "src/split_bar.dart";
 export "src/split_pane.dart";
+export "src/studio_theme.dart";
 export "src/tab_bar.dart";
 export "src/tab_strip.dart";
 export "src/tool_button.dart";

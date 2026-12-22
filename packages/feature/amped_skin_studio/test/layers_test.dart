@@ -2,8 +2,8 @@ import "dart:typed_data";
 
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart" show StudioSlider;
 import "package:flutter_test/flutter_test.dart";
-import "package:material_ui/material_ui.dart";
 
 import "support.dart";
 
@@ -129,7 +129,7 @@ void main() {
     expect(doc.layers.last.visible, isFalse);
     await press(find.text("Background"));
     expect(doc.active, 0);
-    await tester.drag(find.byType(Slider), const Offset(-200, 0));
+    await tester.drag(find.byType(StudioSlider), const Offset(-200, 0));
     await tester.pump();
     expect(doc.layers.first.opacity, lessThan(1));
     await press(find.byTooltip("Remove layer"));

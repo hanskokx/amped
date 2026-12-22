@@ -1,3 +1,4 @@
+import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The heading line of a panel: the [title], with [actions] across from it.
@@ -20,7 +21,7 @@ class PanelHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: Theme.of(context).textTheme.labelLarge,
+              style: AmpedText.rem(0.95, weight: FontWeight.w700, height: 1.2),
             ),
           ),
           ...actions,

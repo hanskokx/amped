@@ -14,7 +14,7 @@ it uses are defined in [../GLOSSARY.md](../GLOSSARY.md).
 | `amped_cursor` | core | Reading and writing `.cur` and `.ani`. Pure Dart. |
 | `amped_maki` | core | The compiler, the language tables, the language service and `makils`. The `amped_maki_core` library is web-safe. |
 | `amped_wasabi` | core | Loads and draws modern skins; its VM has the debugger. |
-| `amped_studio_ui` | core | The widgets shared with the visualizer studio: buttons, menus, fields, panels, icons, split pane, tab strip, dialog box and Markdown view. It holds no text. |
+| `amped_studio_ui` | core | The widgets shared with the visualizer studio: buttons, menus, fields, panels, icons, split pane, tabs, dialog box, Markdown view and `StudioTheme`, which the skin studio is built inside. It holds no text. |
 
 The classic sprite and layout tables (`classicSprites`,
 `ClassicWindow.elements`) are written from the window code of
