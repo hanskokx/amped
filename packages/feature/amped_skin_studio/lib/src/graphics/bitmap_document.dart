@@ -10,6 +10,7 @@ import "package:image/image.dart" as img;
 import "edited_file.dart";
 import "layer_art.dart";
 import "paint_state.dart";
+import "selection.dart";
 
 /// A rectangle of pixels, in pixels of the bitmap.
 class PixelRect {
@@ -52,6 +53,30 @@ class PixelPatch {
   final Uint8List? mask;
 }
 
+/// A group of layers, hidden and faded together. Its members are next to each
+/// other and share it.
+@immutable
+class LayerGroup {
+  const LayerGroup(
+    this.id, {
+    required this.name,
+    this.visible = true,
+    this.opacity = 1,
+  });
+
+  final int id;
+  final String name;
+  final bool visible;
+  final double opacity;
+
+  LayerGroup copyWith({bool? visible, double? opacity}) => LayerGroup(
+    id,
+    name: name,
+    visible: visible ?? this.visible,
+    opacity: opacity ?? this.opacity,
+  );
+}
+
 /// One layer of a [BitmapDocument].
 @immutable
 class BitmapLayer {
@@ -61,6 +86,8 @@ class BitmapLayer {
     this.visible = true,
     this.opacity = 1,
     this.art,
+    this.mask,
+    this.group,
   });
 
   final Uint32List pixels;
@@ -74,16 +101,30 @@ class BitmapLayer {
   /// a shape or gradient; null on one of plain pixels.
   final LayerArt? art;
 
+  /// What hides parts of the layer: a gray for each pixel, black hiding it
+  /// and white showing it. Null for a layer without one.
+  final Uint32List? mask;
+
+  final LayerGroup? group;
+
   BitmapLayer copyWith({
     Uint32List? pixels,
     bool? visible,
     double? opacity,
+    Uint32List? mask,
+    bool dropMask = false,
+    LayerGroup? group,
+    bool ungrouped = false,
+    LayerArt? art,
+    bool dropArt = false,
   }) => BitmapLayer(
     pixels ?? this.pixels,
     name: name,
     visible: visible ?? this.visible,
     opacity: opacity ?? this.opacity,
-    art: art,
+    art: dropArt ? null : art ?? this.art,
+    mask: dropMask ? null : mask ?? this.mask,
+    group: ungrouped ? null : group ?? this.group,
   );
 }
 
@@ -177,7 +218,19 @@ class BitmapDocument implements EditedFile {
   final List<(List<BitmapLayer>, int)> _undo = [];
   final List<(List<BitmapLayer>, int)> _redo = [];
 
-  Uint32List get _pixels => _layers[_active].pixels;
+  // What is drawn on: the active layer's pixels, or its mask.
+  Uint32List get _pixels =>
+      editingMask ? _layers[_active].mask! : _layers[_active].pixels;
+
+  bool _onMask = false;
+
+  /// Whether drawing changes the active layer's mask rather than its pixels.
+  bool get editingMask => _onMask && _layers[_active].mask != null;
+
+  set editingMask(bool value) {
+    _onMask = value;
+    _revision++;
+  }
 
   /// The layers, the bottom one first.
   List<BitmapLayer> get layers => List.unmodifiable(_layers);
@@ -186,12 +239,21 @@ class BitmapDocument implements EditedFile {
   int get active => _active;
 
   set active(int index) {
-    if (index >= 0 && index < _layers.length) _active = index;
+    if (index < 0 || index >= _layers.length || index == _active) return;
+    _active = index;
+    _onMask = false;
   }
 
   /// Whether there is more here than the flat picture.
-  bool get layered =>
-      _layers.length > 1 || !_layers[0].visible || _layers[0].opacity < 1;
+  bool get layered {
+    final BitmapLayer(:visible, :opacity, :art, :mask, :group) = _layers[0];
+    return _layers.length > 1 ||
+        !visible ||
+        opacity < 1 ||
+        art != null ||
+        mask != null ||
+        group != null;
+  }
 
   /// Changes whenever the pixels do, so a view can tell.
   int get revision => _revision;
@@ -310,11 +372,30 @@ class BitmapDocument implements EditedFile {
     if (!layered) return bottom.pixels;
     if (_seenAt == _revision && _seen != null) return _seen!;
     final out = Uint32List(width * height);
-    for (final layer in _layers) {
-      if (!layer.visible) continue;
-      for (var i = 0; i < out.length; i++) {
-        out[i] = _over(layer.pixels[i], layer.opacity, out[i]);
+    for (var i = 0; i < _layers.length; i++) {
+      final group = _layers[i].group;
+      if (group == null) {
+        _lay(_layers[i], out);
+        continue;
       }
+      var end = i;
+      while (end + 1 < _layers.length &&
+          _layers[end + 1].group?.id == group.id) {
+        end++;
+      }
+      if (group.visible) {
+        // A faded group is put together first, and faded as one.
+        final onto = group.opacity < 1 ? Uint32List(out.length) : out;
+        for (var at = i; at <= end; at++) {
+          _lay(_layers[at], onto);
+        }
+        if (!identical(onto, out)) {
+          for (var p = 0; p < out.length; p++) {
+            out[p] = _over(onto[p], group.opacity, out[p]);
+          }
+        }
+      }
+      i = end;
     }
     if (!isPng) {
       for (var i = 0; i < out.length; i++) {
@@ -323,6 +404,18 @@ class BitmapDocument implements EditedFile {
     }
     _seenAt = _revision;
     return _seen = out;
+  }
+
+  static void _lay(BitmapLayer layer, Uint32List out) {
+    if (!layer.visible) return;
+    final mask = layer.mask;
+    for (var i = 0; i < out.length; i++) {
+      out[i] = _over(
+        layer.pixels[i],
+        mask == null ? layer.opacity : layer.opacity * (mask[i] & 0xFF) / 255,
+        out[i],
+      );
+    }
   }
 
   static int _over(int top, double opacity, int under) {
@@ -359,13 +452,13 @@ class BitmapDocument implements EditedFile {
   void _own() {
     _layers = [..._layers];
     final layer = _layers[_active];
-    // Drawn on, art is plain pixels.
-    _layers[_active] = BitmapLayer(
-      Uint32List.fromList(_pixels),
-      name: layer.name,
-      visible: layer.visible,
-      opacity: layer.opacity,
-    );
+    _layers[_active] = editingMask
+        ? layer.copyWith(mask: Uint32List.fromList(_pixels))
+        // Drawn on, art is plain pixels.
+        : layer.copyWith(
+            pixels: Uint32List.fromList(_pixels),
+            dropArt: true,
+          );
   }
 
   /// Takes the pixels back to how the step under way began, to draw its
@@ -437,12 +530,15 @@ class BitmapDocument implements EditedFile {
   LayerArt? get art => _layers[_active].art;
 
   /// Puts a layer drawn from [art] above the active one, as one step.
-  void addArt(LayerArt art) => _restack(
-    (layers) => layers.insert(
-      ++_active,
-      BitmapLayer(art.render(width, height), art: art),
-    ),
-  );
+  void addArt(LayerArt art) =>
+      _insert(BitmapLayer(art.render(width, height), art: art));
+
+  // Above the active layer, in its group.
+  void _insert(BitmapLayer layer) => _restack((layers) {
+    final group = layers[_active].group;
+    layers.insert(++_active, layer.copyWith(group: group));
+    _onMask = false;
+  });
 
   /// Starts a step that changes the active layer's art.
   void beginArtStep() {
@@ -454,11 +550,8 @@ class BitmapDocument implements EditedFile {
   void setArt(LayerArt art) {
     final layer = _layers[_active];
     _layers = [..._layers];
-    _layers[_active] = BitmapLayer(
-      art.render(width, height),
-      name: layer.name,
-      visible: layer.visible,
-      opacity: layer.opacity,
+    _layers[_active] = layer.copyWith(
+      pixels: art.render(width, height),
       art: art,
     );
     _revision++;
@@ -479,12 +572,8 @@ class BitmapDocument implements EditedFile {
   }
 
   /// Puts a clear layer above the active one, and draws on it from now on.
-  void addLayer(String name) => _restack(
-    (layers) => layers.insert(
-      ++_active,
-      BitmapLayer(Uint32List(width * height), name: name),
-    ),
-  );
+  void addLayer(String name) =>
+      _insert(BitmapLayer(Uint32List(width * height), name: name));
 
   /// Moves the layer at [from] to be at [to], and draws on it.
   void moveLayerTo(int from, int to) {
@@ -498,7 +587,26 @@ class BitmapDocument implements EditedFile {
     _restack((layers) {
       layers.insert(to, layers.removeAt(from));
       _active = to;
+      _onMask = false;
+      _regroup(layers, to);
     });
+  }
+
+  // Moved between two layers of a group, a layer joins it; moved away from its
+  // own, it leaves it.
+  static void _regroup(List<BitmapLayer> layers, int at) {
+    final layer = layers[at];
+    final below = at > 0 ? layers[at - 1].group : null;
+    final above = at < layers.length - 1 ? layers[at + 1].group : null;
+    if (below != null && below.id == above?.id) {
+      layers[at] = layer.copyWith(group: below);
+      return;
+    }
+    final own = layer.group;
+    if (own == null || below?.id == own.id || above?.id == own.id) return;
+    if (layers.where((other) => other.group?.id == own.id).length > 1) {
+      layers[at] = layer.copyWith(ungrouped: true);
+    }
   }
 
   /// Takes the active layer out; the last one stays.
@@ -511,14 +619,7 @@ class BitmapDocument implements EditedFile {
   }
 
   /// Moves the active layer up (1) or down (-1).
-  void moveLayer(int by) {
-    final to = _active + by;
-    if (to < 0 || to >= _layers.length) return;
-    _restack((layers) {
-      layers.insert(to, layers.removeAt(_active));
-      _active = to;
-    });
-  }
+  void moveLayer(int by) => moveLayerTo(_active, _active + by);
 
   void showLayer(int index, {required bool visible}) => _restack(
     (layers) => layers[index] = layers[index].copyWith(visible: visible),
@@ -530,6 +631,106 @@ class BitmapDocument implements EditedFile {
     ),
   );
 
+  /// Puts the active layer in the group of the one below it, or in a new one
+  /// of [name] with it; the bottom layer gets one to itself.
+  void group(String name) {
+    if (_layers[_active].group != null) return;
+    final below = _active > 0 ? _layers[_active - 1] : null;
+    final group =
+        below?.group ??
+        LayerGroup(
+          _layers.fold(0, (most, layer) => max(most, layer.group?.id ?? 0)) + 1,
+          name: name,
+        );
+    _restack((layers) {
+      layers[_active] = layers[_active].copyWith(group: group);
+      if (below != null && below.group == null) {
+        layers[_active - 1] = below.copyWith(group: group);
+      }
+    });
+  }
+
+  /// Takes the active layer out of its group, to just above it.
+  void ungroup() {
+    final own = _layers[_active].group;
+    if (own == null) return;
+    _restack((layers) {
+      final layer = layers.removeAt(_active).copyWith(ungrouped: true);
+      var to = _active;
+      while (to < layers.length && layers[to].group?.id == own.id) {
+        to++;
+      }
+      layers.insert(to, layer);
+      _active = to;
+    });
+  }
+
+  void showGroup(int id, {required bool visible}) =>
+      _changeGroup(id, (group) => group.copyWith(visible: visible));
+
+  void setGroupOpacity(int id, double opacity) => _changeGroup(
+    id,
+    (group) => group.copyWith(opacity: opacity.clamp(0, 1)),
+  );
+
+  void _changeGroup(int id, LayerGroup Function(LayerGroup) change) {
+    final group = _layers.map((l) => l.group).nonNulls.where((g) => g.id == id);
+    if (group.isEmpty) return;
+    final next = change(group.first);
+    _restack((layers) {
+      for (final (i, layer) in layers.indexed) {
+        if (layer.group?.id == id) layers[i] = layer.copyWith(group: next);
+      }
+    });
+  }
+
+  /// Gives the active layer a mask, white but for what is outside [from], and
+  /// draws on it from now on.
+  void addMask([PixelSelection? from]) {
+    if (_layers[_active].mask != null) return;
+    final mask = Uint32List.fromList([
+      for (var i = 0; i < width * height; i++)
+        from == null || from.mask[i] != 0 ? 0xFFFFFFFF : 0xFF000000,
+    ]);
+    _restack((layers) {
+      layers[_active] = layers[_active].copyWith(mask: mask);
+    });
+    _onMask = true;
+  }
+
+  void removeMask() {
+    if (_layers[_active].mask == null) return;
+    _restack(
+      (layers) => layers[_active] = layers[_active].copyWith(dropMask: true),
+    );
+    _onMask = false;
+  }
+
+  /// Makes what the mask hides transparent in the layer itself, and drops it.
+  void applyMask() {
+    final layer = _layers[_active];
+    final mask = layer.mask;
+    if (mask == null) return;
+    final opaque = !isPng && _active == 0;
+    final pixels = Uint32List.fromList([
+      for (var i = 0; i < layer.pixels.length; i++)
+        () {
+          final pixel = layer.pixels[i];
+          final alpha = (pixel >>> 24) * (mask[i] & 0xFF) ~/ 255;
+          final masked = (pixel & 0x00FFFFFF) | (alpha << 24);
+          return opaque ? _over(masked, 1, 0xFF000000) : masked;
+        }(),
+    ]);
+    _restack(
+      (layers) => layers[_active] = layer.copyWith(
+        pixels: pixels,
+        dropMask: true,
+        dropArt: true,
+      ),
+    );
+    _onMask = false;
+  }
+
   /// The layers as a project file keeps them.
   List<SkinLayer> saveLayers() => [
     for (final layer in _layers)
@@ -537,33 +738,69 @@ class BitmapDocument implements EditedFile {
         name: layer.name,
         visible: layer.visible,
         opacity: layer.opacity,
-        png: img.encodePng(
-          img.Image.fromBytes(
-            width: width,
-            height: height,
-            bytes: _rgba(layer.pixels).buffer,
-            numChannels: 4,
+        png: _png(layer.pixels),
+        mask: layer.mask == null ? null : _png(layer.mask!),
+        group: switch (layer.group) {
+          final group? => SkinLayerGroup(
+            id: group.id,
+            name: group.name,
+            visible: group.visible,
+            opacity: group.opacity,
           ),
-        ),
+          null => null,
+        },
+        art: layer.art?.toJson(),
       ),
   ];
+
+  Uint8List _png(Uint32List pixels) => img.encodePng(
+    img.Image.fromBytes(
+      width: width,
+      height: height,
+      bytes: _rgba(pixels).buffer,
+      numChannels: 4,
+    ),
+  );
 
   /// Puts the layers of a project file in place of the flat picture, with
   /// nothing to undo. False, changing nothing, when one is not a picture of
   /// this size.
   bool loadLayers(List<SkinLayer> saved) {
     final loaded = <BitmapLayer>[];
+    final groups = <int, LayerGroup>{};
+    Uint32List? read(Uint8List png) {
+      final one = BitmapDocument.decode("layer.png", png);
+      return one == null || one.width != width || one.height != height
+          ? null
+          : one._layers.first.pixels;
+    }
+
     for (final layer in saved) {
-      final one = BitmapDocument.decode("layer.png", layer.png);
-      if (one == null || one.width != width || one.height != height) {
-        return false;
-      }
+      final pixels = read(layer.png);
+      final mask = layer.mask == null ? null : read(layer.mask!);
+      if (pixels == null || (layer.mask != null && mask == null)) return false;
+      final group = layer.group;
       loaded.add(
         BitmapLayer(
-          one._pixels,
+          pixels,
           name: layer.name,
           visible: layer.visible,
           opacity: layer.opacity,
+          mask: mask,
+          group: group == null
+              ? null
+              : groups.putIfAbsent(
+                  group.id,
+                  () => LayerGroup(
+                    group.id,
+                    name: group.name,
+                    visible: group.visible,
+                    opacity: group.opacity,
+                  ),
+                ),
+          art: layer.art == null
+              ? null
+              : LayerArt.fromJson(layer.art!, width, height),
         ),
       );
     }
@@ -574,8 +811,20 @@ class BitmapDocument implements EditedFile {
     return true;
   }
 
-  // The bottom layer of a bitmap without alpha takes every color as opaque.
-  int _stored(int color) => isPng || _active > 0 ? color : color | 0xFF000000;
+  // A mask takes grays, nothing painted as white; the bottom layer of a bitmap
+  // without alpha takes every color as opaque.
+  int _stored(int color) {
+    if (editingMask) {
+      if (color >>> 24 == 0) return 0xFFFFFFFF;
+      final gray =
+          (((color >> 16) & 0xFF) * 299 +
+              ((color >> 8) & 0xFF) * 587 +
+              (color & 0xFF) * 114) ~/
+          1000;
+      return 0xFF000000 | gray << 16 | gray << 8 | gray;
+    }
+    return isPng || _active > 0 ? color : color | 0xFF000000;
+  }
 
   /// Colors the pixel; outside the bitmap it does nothing.
   void setPixel(int x, int y, int color) {

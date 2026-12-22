@@ -466,6 +466,72 @@
   "@skinStudioRadialGradient": {
     "description": "Toggle between a straight and a circular gradient."
   },
+  "skinStudioGroupLayer": "Group with the layer below",
+  "@skinStudioGroupLayer": {
+    "description": "Button that puts layers in a group."
+  },
+  "skinStudioUngroupLayer": "Take out of the group",
+  "@skinStudioUngroupLayer": {
+    "description": "Button that removes a layer from its group."
+  },
+  "skinStudioGroupName": "Group {number}",
+  "@skinStudioGroupName": {
+    "description": "Name of a new layer group.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioGroupOpacity": "Group opacity: {percent}%",
+  "@skinStudioGroupOpacity": {
+    "description": "Slider of a layer group.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioHideGroup": "Hide group",
+  "@skinStudioHideGroup": {
+    "description": "Eye button of a layer group."
+  },
+  "skinStudioShowGroup": "Show group",
+  "@skinStudioShowGroup": {
+    "description": "Eye button of a hidden layer group."
+  },
+  "skinStudioCollapseGroup": "Collapse group",
+  "@skinStudioCollapseGroup": {
+    "description": "Button that hides a group's layers in the list."
+  },
+  "skinStudioExpandGroup": "Expand group",
+  "@skinStudioExpandGroup": {
+    "description": "Button that lists a group's layers."
+  },
+  "skinStudioAddMask": "Add a layer mask",
+  "@skinStudioAddMask": {
+    "description": "Button that gives a layer a mask."
+  },
+  "skinStudioRemoveMask": "Remove the mask",
+  "@skinStudioRemoveMask": {
+    "description": "Button that drops a layer's mask."
+  },
+  "skinStudioApplyMask": "Apply the mask",
+  "@skinStudioApplyMask": {
+    "description": "Button that bakes a mask into its layer."
+  },
+  "skinStudioEditMask": "Draw on the mask",
+  "@skinStudioEditMask": {
+    "description": "Button that directs drawing to the mask."
+  },
+  "skinStudioShapeLayer": "Shape",
+  "@skinStudioShapeLayer": {
+    "description": "Name of a layer holding a shape."
+  },
+  "skinStudioGradientLayer": "Gradient",
+  "@skinStudioGradientLayer": {
+    "description": "Name of a layer holding a gradient."
+  },
   "skinStudioHexColor": "Hex color",
   "@skinStudioHexColor": {
     "description": "Hint of the box where a color is typed as six hexadecimal digits."

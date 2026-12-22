@@ -221,6 +221,12 @@ picture leaves.
 **Selection** (skin studio):
 The pixels picked on a picture, of any shape, which Copy and Delete act on.
 
+**Layer group** (skin studio):
+Layers next to each other that are hidden and faded together.
+
+**Layer mask** (skin studio):
+Grays on a layer that hide it where they are dark, without changing its pixels.
+
 **Shape layer** (skin studio):
 A layer drawn from a shape or gradient (its **art**) that can still be changed.
 

@@ -694,6 +694,90 @@ abstract class SkinStudioLocalizations {
   /// **'Radial gradient'**
   String get skinStudioRadialGradient;
 
+  /// Button that puts layers in a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group with the layer below'**
+  String get skinStudioGroupLayer;
+
+  /// Button that removes a layer from its group.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of the group'**
+  String get skinStudioUngroupLayer;
+
+  /// Name of a new layer group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group {number}'**
+  String skinStudioGroupName(int number);
+
+  /// Slider of a layer group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group opacity: {percent}%'**
+  String skinStudioGroupOpacity(int percent);
+
+  /// Eye button of a layer group.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide group'**
+  String get skinStudioHideGroup;
+
+  /// Eye button of a hidden layer group.
+  ///
+  /// In en, this message translates to:
+  /// **'Show group'**
+  String get skinStudioShowGroup;
+
+  /// Button that hides a group's layers in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse group'**
+  String get skinStudioCollapseGroup;
+
+  /// Button that lists a group's layers.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand group'**
+  String get skinStudioExpandGroup;
+
+  /// Button that gives a layer a mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a layer mask'**
+  String get skinStudioAddMask;
+
+  /// Button that drops a layer's mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the mask'**
+  String get skinStudioRemoveMask;
+
+  /// Button that bakes a mask into its layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply the mask'**
+  String get skinStudioApplyMask;
+
+  /// Button that directs drawing to the mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw on the mask'**
+  String get skinStudioEditMask;
+
+  /// Name of a layer holding a shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get skinStudioShapeLayer;
+
+  /// Name of a layer holding a gradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get skinStudioGradientLayer;
+
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:

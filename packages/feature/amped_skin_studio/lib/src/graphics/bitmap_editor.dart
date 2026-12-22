@@ -188,8 +188,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
   );
 
   // Above the bottom layer, erasing clears.
-  int get _erased =>
-      _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
+  int get _erased {
+    // On a mask, erasing shows the layer again.
+    if (_doc.editingMask) return 0xFFFFFFFF;
+    return _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
+  }
 
   void _down(PointerDownEvent event) {
     if (_pointer != null) {
@@ -204,6 +207,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _styled = null;
     // What draws new pixels leaves shapes be, on a layer above them.
     if (_doc.art != null &&
+        !_doc.editingMask &&
         (_tool == PaintTool.pencil || _tool == PaintTool.line)) {
       _doc.addLayer("");
     }

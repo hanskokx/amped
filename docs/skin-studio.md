@@ -31,8 +31,9 @@ window.
 
 - **Studio projects.** Save writes a `.ampskin` file (`SkinStudioFile`): a
   zip with the skin's files under `skin/`, the layers of the pictures that
-  have them under `layers/`, and `studio.json` with the kind, name, file
-  times, open tabs and breakpoints. A picture among the skin's files is always
+  have them and their masks under `layers/`, and `studio.json` with the kind,
+  name, file times, open tabs and breakpoints, and each layer's group and
+  art. A picture among the skin's files is always
   its layers laid over each other, so Export and Preview read nothing else.
   Opening a skin archive or folder leaves it as it is: the first Save asks
   for a project file. A conversion to the other kind starts without layers.
@@ -230,7 +231,7 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   color into the background color, straight or radial, over the selection if
   there is one, and its two ends can be dragged. The pencil and line draw on a
   new layer above art; erasing, filling and pasting turn art into plain pixels.
-  Art is not kept in the skin's file, which has only the pixels.
+  A studio project keeps art; the skin's files have only the pixels.
 - **Colors.** A foreground and a background color (`ColorWells`), under the
   tools and in the Color panel: X swaps them and D goes back to black and
   white. Erasing on the bottom layer of a picture without transparency leaves
@@ -246,6 +247,14 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Layers.** Dragged to reorder, hidden with their eye and faded with the
   opacity slider. A hidden layer is left out of the file the skin is exported
   with; opacity is applied to it.
+- **Layer groups.** Group puts the layer in the group of the one below it, or
+  makes one; Ungroup takes it out. A layer moved between two of a group joins
+  it, and one moved away leaves it. A group is hidden and faded as one, and
+  its list can be folded. Groups do not nest.
+- **Layer masks.** A mask hides its layer where it is black and shows it where
+  white. Adding one over a selection hides the rest. While it is drawn on
+  (its button on the layer), the drawing tools paint grays on it and the
+  eraser shows the layer again. It can be removed, or applied to the pixels.
 - **Preview.** The whole picture, as large as fits (a cursor as it moves).
   While the canvas shows only a part, the rest is shaded, and a tap or drag
   moves the canvas there.
