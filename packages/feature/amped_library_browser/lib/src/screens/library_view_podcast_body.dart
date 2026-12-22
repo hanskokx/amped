@@ -1,5 +1,6 @@
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart" show Icons;
 
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
@@ -8,6 +9,7 @@ import "library_view_columns.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart";
 import "library_view_layouts.dart";
+import "library_view_music_body.dart";
 import "library_view_podcast.dart";
 import "library_view_split.dart";
 import "library_view_toolbar.dart";
@@ -100,34 +102,199 @@ class PodcastRows {
             ratingOf: host.ratingOf,
             articles: articles,
           );
-    final bookPanels =
-        books && host.viewSettings.bookLayout == MusicLayout.split
-        ? bookPanelSpecs(
-            view.localizations,
-            articles: articles,
-            display: nameDisplay(
-              articles,
-              atEnd: view.settings.articlesAtEnd,
-            ),
-            BookStats.of(
-              everything,
-              host.picks.artists,
-              host.picks.series,
-            ),
-            onMenu: (panel, name) => host.panelMenu(panel, name, everything),
-            sorts: host.viewSettings.panelSorts,
-            onSort: host.viewSettings.sortPanel,
-            authors: host.picks.artists,
-            series: host.picks.series,
-            books: host.picks.albums,
-            onAll: host.picks.pickAll,
-            onAuthor: host.picks.pickArtist,
-            onAllSeries: host.picks.pickNoSeries,
-            onSeries: host.picks.pickSeries,
-            onAllBooks: host.picks.pickNoAlbums,
-            onBook: host.picks.pickAlbumOnly,
-          )
-        : null;
+    List<PanelSpec>? bookPanels;
+    if (books && host.viewSettings.bookLayout == MusicLayout.split) {
+      final display = nameDisplay(
+        articles,
+        atEnd: view.settings.articlesAtEnd,
+      );
+      // How each panel shows what it lists: covers before the rows, or a
+      // grid of them in place of the rows.
+      final authorLook = view.settings.lookOf(PanelKeys.bookAuthors);
+      final seriesLook = view.settings.lookOf(PanelKeys.bookSeries);
+      final bookLook = view.settings.lookOf(PanelKeys.books);
+      // The tracks of each author, series and book the panels list, as
+      // BookStats counts them: the series of the authors picked, the books
+      // of the authors and series picked.
+      Map<String, List<TrackTags>> grouped(
+        String? Function(TrackTags track) nameOf,
+        bool Function(TrackTags track) listed,
+      ) {
+        final groups = <String, List<TrackTags>>{};
+        for (final track in everything) {
+          final name = nameOf(track);
+          if (name == null || !listed(track)) continue;
+          (groups[name] ??= []).add(track);
+        }
+        return groups;
+      }
+
+      const none = <String, List<TrackTags>>{};
+      final byPickedAuthor = host.picks.artists;
+      final pickedSeries = host.picks.series;
+      bool inPicks(TrackTags track) =>
+          (byPickedAuthor.isEmpty || byPickedAuthor.contains(track.artist)) &&
+          (pickedSeries.isEmpty || pickedSeries.contains(track.series));
+      final authorGroups = authorLook == PanelLook.list
+          ? none
+          : grouped((t) => t.artist, (_) => true);
+      final seriesGroups = seriesLook == PanelLook.list
+          ? none
+          : grouped((t) => t.series, (t) => inPicks(t) && t.album != null);
+      final bookGroups = bookLook == PanelLook.list
+          ? none
+          : grouped((t) => t.album, (t) => inPicks(t) && t.album != null);
+      // The picture a row's cover shows: the one most of its tracks have,
+      // loaded from its address, or none where it has no picture.
+      String? pictureOf(List<TrackTags> group) {
+        final counts = <String, int>{};
+        for (final track in group) {
+          if (track.imageUrl case final url?) {
+            counts[url] = (counts[url] ?? 0) + 1;
+          }
+        }
+        if (counts.isEmpty) return null;
+        return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+      }
+
+      Future<ImageProvider?> Function()? loaderOf(String? url) =>
+          url == null ? null : () async => view.coverProvider(url);
+      bookPanels = bookPanelSpecs(
+        view.localizations,
+        articles: articles,
+        display: display,
+        BookStats.of(everything, host.picks.artists, host.picks.series),
+        onMenu: (panel, name) => host.panelMenu(panel, name, everything),
+        sorts: host.viewSettings.panelSorts,
+        onSort: host.viewSettings.sortPanel,
+        authors: host.picks.artists,
+        series: host.picks.series,
+        books: host.picks.albums,
+        onAll: host.picks.pickAll,
+        onAuthor: host.picks.pickArtist,
+        onAllSeries: host.picks.pickNoSeries,
+        onSeries: host.picks.pickSeries,
+        onAllBooks: host.picks.pickNoAlbums,
+        onBook: host.picks.pickAlbumOnly,
+        authorCover: authorLook == PanelLook.list
+            ? null
+            : (name) => PaneCover(
+                key: ValueKey("pane-cover:author:$name"),
+                colors: host.colors,
+                icon: Icons.person_outline,
+                load: loaderOf(pictureOf(authorGroups[name] ?? const [])),
+              ),
+        seriesCover: seriesLook == PanelLook.list
+            ? null
+            : (name) => PaneCover(
+                key: ValueKey("pane-cover:series:$name"),
+                colors: host.colors,
+                icon: Icons.collections_bookmark_outlined,
+                load: loaderOf(pictureOf(seriesGroups[name] ?? const [])),
+              ),
+        bookCover: bookLook == PanelLook.list
+            ? null
+            : (name) => PaneCover(
+                key: ValueKey("pane-cover:book:$name"),
+                colors: host.colors,
+                icon: Icons.menu_book,
+                load: loaderOf(pictureOf(bookGroups[name] ?? const [])),
+              ),
+      );
+      // A panel the settings show as covers gets a grid of them in place
+      // of its rows, the tiles in the order the tracks list them.
+      if (authorLook == PanelLook.covers ||
+          seriesLook == PanelLook.covers ||
+          bookLook == PanelLook.covers) {
+        final l10n = lookupLibraryBrowserLocalizations(
+          Locale(view.localizations.localeName.split("_").first),
+        );
+        final size = host.coverSize("books", CoverGrid.defaultTileWidth);
+        List<CoverItem> tiles(
+          String kind,
+          Map<String, List<TrackTags>> groups,
+          String Function(List<TrackTags> group) subtitleOf,
+          bool Function(String name) pickedOf,
+          void Function(String name, List<String> names) pick,
+        ) => [
+          for (final entry in groups.entries)
+            () {
+              final group = entry.value;
+              final name = entry.key;
+              final first = group.first;
+              final groupPaths = [for (final t in group) t.path];
+              final picked = pickedOf(name);
+              void tap() => pick(name, [for (final g in groups.entries) g.key]);
+              return CoverItem(
+                key: "$kind:$name",
+                title: display(name),
+                subtitle: subtitleOf(group),
+                coverPath: first.path,
+                imageUrl: pictureOf(group),
+                picked: picked,
+                onTap: tap,
+                onPlay: () => view.onPlay(groupPaths),
+                onMenu: () {
+                  if (!picked) tap();
+                  view.onContextMenu(groupPaths);
+                },
+              );
+            }(),
+        ];
+        bookPanels = [
+          for (final panel in bookPanels)
+            switch (panel.id) {
+              "authors" when authorLook == PanelLook.covers => panel.withGrid(
+                host.coverGrid(
+                  tiles(
+                    "author",
+                    authorGroups,
+                    (group) => l10n.mlBookCount(
+                      {for (final t in group) t.album}.length,
+                    ),
+                    (name) => host.picks.artists.contains(name),
+                    host.picks.pickArtist,
+                  ),
+                  host.colors,
+                  id: "authors",
+                  tileWidth: size,
+                ),
+              ),
+              "series" when seriesLook == PanelLook.covers => panel.withGrid(
+                host.coverGrid(
+                  tiles(
+                    "series",
+                    seriesGroups,
+                    (group) => l10n.mlBookCount(
+                      {for (final t in group) t.album}.length,
+                    ),
+                    (name) => host.picks.series.contains(name),
+                    host.picks.pickSeries,
+                  ),
+                  host.colors,
+                  id: "series",
+                  tileWidth: size,
+                ),
+              ),
+              "books" when bookLook == PanelLook.covers => panel.withGrid(
+                host.coverGrid(
+                  tiles(
+                    "book",
+                    bookGroups,
+                    (group) => group.first.artist ?? "",
+                    (name) => host.picks.albums.contains(name),
+                    host.picks.pickAlbumOnly,
+                  ),
+                  host.colors,
+                  id: "books",
+                  tileWidth: size,
+                ),
+              ),
+              _ => panel,
+            },
+        ];
+      }
+    }
     // The panels the arrow keys move between, and
     // what each lists.
     host.panels.names = bookPanels != null
@@ -221,6 +388,16 @@ class PodcastBody extends StatelessWidget {
         final paths = rows.paths;
         final target = rows.target;
         final inBooks = rows.inBooks;
+        // How the list of podcasts or books beside the episodes shows
+        // what it lists: covers before the rows, or a grid in place of
+        // the list.
+        final listLook = view.settings.lookOf(
+          books ? PanelKeys.books : PanelKeys.podcasts,
+        );
+        final listSize = host.coverSize(
+          books ? "books" : "podcasts",
+          CoverGrid.defaultTileWidth,
+        );
         return Column(
           children: [
             SearchRow(
@@ -405,6 +582,26 @@ class PodcastBody extends StatelessWidget {
                 rowArtwork: books
                     ? host.view.settings.bookArtwork
                     : host.view.settings.podcastArtwork,
+                listCovers: listLook != PanelLook.list,
+                listGrid: listLook == PanelLook.covers
+                    ? host.coverGrid(
+                        host.coverItems(
+                          [
+                            for (final t in everything)
+                              if (inBooks(t)) t,
+                          ],
+                          paths,
+                          books: books,
+                          podcasts: true,
+                          movies: false,
+                          shows: false,
+                        ),
+                        colors,
+                        id: "list",
+                        tileWidth: listSize,
+                      )
+                    : null,
+                listTileWidth: listSize,
                 podcasts: titles,
                 counts: episodeCountsOf(
                   browsed.tracks,

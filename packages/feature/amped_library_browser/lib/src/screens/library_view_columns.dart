@@ -21,6 +21,10 @@ abstract final class PanelKeys {
   static const String seasons = "shows.seasons";
   static const String episodes = "shows.episodes";
   static const String movies = "movies.movies";
+  static const String podcasts = "podcasts.list";
+  static const String bookAuthors = "books.authors";
+  static const String bookSeries = "books.series";
+  static const String books = "books.books";
 
   /// Every panel with a choice, in the order the preferences list them.
   static const List<String> all = [
@@ -30,6 +34,10 @@ abstract final class PanelKeys {
     episodes,
     musicArtists,
     musicAlbums,
+    podcasts,
+    bookAuthors,
+    bookSeries,
+    books,
   ];
 }
 

@@ -525,6 +525,18 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mediaLibraryPrefsPanelAlbums => 'Music albums';
 
   @override
+  String get mediaLibraryPrefsPanelPodcasts => 'Podcasts';
+
+  @override
+  String get mediaLibraryPrefsPanelBookAuthors => 'Audiobook authors';
+
+  @override
+  String get mediaLibraryPrefsPanelBookSeries => 'Audiobook series';
+
+  @override
+  String get mediaLibraryPrefsPanelBooks => 'Audiobooks';
+
+  @override
   String get mediaLibraryPrefsLookList => 'List';
 
   @override

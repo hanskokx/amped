@@ -271,6 +271,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   to has an Unsubscribe button below the item: it removes the subscription
   after asking, as the Media Library's menu on the podcast does, and closes
   the window once the podcast is gone.
+- [desktop] The Covers in panels group reaches the podcasts and audiobooks
+  too: the podcast list, and the audiobooks' author, series and book panels,
+  can each be a plain list, a list with a cover before each row, or a grid of
+  covers. Until a choice is made the podcast list follows "Show podcast
+  artwork in lists" and the book panels follow "Show audiobook artwork in
+  lists", as before.
 
 ### [ios]
 

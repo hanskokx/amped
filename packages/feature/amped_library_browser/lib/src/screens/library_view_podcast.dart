@@ -77,6 +77,9 @@ class PodcastBrowser extends StatelessWidget {
     required this.empty,
     required this.emptyText,
     this.rowArtwork = false,
+    this.listCovers = false,
+    this.listGrid,
+    this.listTileWidth = 160,
   });
 
   final ClassicSkinData? skin;
@@ -115,6 +118,19 @@ class PodcastBrowser extends StatelessWidget {
   /// Whether the rows have pictures before them: the episodes and parts in
   /// the list, and the podcasts or books of the list beside it.
   final bool rowArtwork;
+
+  /// Whether the list beside the episodes shows covers before its rows, as
+  /// its [PanelLook] says; when the look is covers, [listGrid] takes the
+  /// place of the list.
+  final bool listCovers;
+
+  /// The grid of covers in place of the list of podcasts or books, when
+  /// its look is covers; null otherwise.
+  final Widget? listGrid;
+
+  /// How wide the covers of [listGrid] are, for the room the pane gives
+  /// them.
+  final double listTileWidth;
   final List<String> podcasts;
 
   /// How many episodes each podcast has, and how many of them are not
@@ -280,8 +296,8 @@ class PodcastBrowser extends StatelessWidget {
               ? null
               : count(counts[title]!),
           // The picture of the podcast or book, as the music panes have
-          // one, when the artwork option is on.
-          leading: rowArtwork
+          // one, when the list shows covers.
+          leading: rowArtwork || listCovers
               ? PaneCover(
                   key: ValueKey(
                     "pane-cover:${audiobooks ? "book" : "podcast"}:$title",
@@ -341,22 +357,31 @@ class PodcastBrowser extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 160,
-                child: PaneFocus(
-                  key: keyOf("list"),
-                  id: "list",
-                  focus: focus,
-                  onFocus: onFocus,
-                  colors: colors,
-                  child: SkinList(
-                    skin: skin,
-                    colors: colors,
-                    controller: scrollOf("list"),
-                    itemCount: rows.length,
-                    itemBuilder: (context, i) =>
-                        BrowserItem(row: rows[i], colors: colors),
-                  ),
-                ),
+                // Room for two covers side by side, when the list is a
+                // grid of them.
+                width: listGrid == null
+                    ? 160
+                    : max(
+                        160,
+                        2 * listTileWidth + 12 + SkinScrollbar.width,
+                      ),
+                child:
+                    listGrid ??
+                    PaneFocus(
+                      key: keyOf("list"),
+                      id: "list",
+                      focus: focus,
+                      onFocus: onFocus,
+                      colors: colors,
+                      child: SkinList(
+                        skin: skin,
+                        colors: colors,
+                        controller: scrollOf("list"),
+                        itemCount: rows.length,
+                        itemBuilder: (context, i) =>
+                            BrowserItem(row: rows[i], colors: colors),
+                      ),
+                    ),
               ),
               PaneDivider(color: colors.normal, onDrag: (_) {}),
               Expanded(child: episodes),
