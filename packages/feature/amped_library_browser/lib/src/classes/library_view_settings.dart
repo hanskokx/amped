@@ -152,16 +152,30 @@ class LibraryViewSettings {
 
   /// How each panel shows what it lists, by [PanelKeys]; a panel not here is
   /// a list (with covers for the artists and albums of music when
-  /// [albumArtwork] is on).
+  /// [albumArtwork] is on, for the podcast list when [podcastArtwork] is on,
+  /// and for the audiobook panels when [bookArtwork] is on).
   final Map<String, PanelLook> panelLooks;
 
   /// How the panel [key] shows what it lists.
-  PanelLook lookOf(String key) =>
-      panelLooks[key] ??
-      (albumArtwork &&
-              (key == PanelKeys.musicArtists || key == PanelKeys.musicAlbums)
-          ? PanelLook.listCovers
-          : PanelLook.list);
+  PanelLook lookOf(String key) => panelLooks[key] ?? _fallbackLook(key);
+
+  /// The look a panel falls back to when nothing was chosen for it: covers
+  /// in the list when the source's artwork toggle is on, a plain list
+  /// otherwise.
+  PanelLook _fallbackLook(String key) {
+    if (key == PanelKeys.musicArtists || key == PanelKeys.musicAlbums) {
+      return albumArtwork ? PanelLook.listCovers : PanelLook.list;
+    }
+    if (key == PanelKeys.podcasts) {
+      return podcastArtwork ? PanelLook.listCovers : PanelLook.list;
+    }
+    if (key == PanelKeys.bookAuthors ||
+        key == PanelKeys.bookSeries ||
+        key == PanelKeys.books) {
+      return bookArtwork ? PanelLook.listCovers : PanelLook.list;
+    }
+    return PanelLook.list;
+  }
 
   /// These settings with the panel [key] shown as [look].
   LibraryViewSettings withPanelLook(String key, PanelLook look) =>

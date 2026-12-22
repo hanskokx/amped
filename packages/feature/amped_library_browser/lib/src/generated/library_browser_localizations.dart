@@ -838,6 +838,30 @@ abstract class LibraryBrowserLocalizations {
   /// **'Music albums'**
   String get mediaLibraryPrefsPanelAlbums;
 
+  /// Label of the choice of how the list of podcasts shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get mediaLibraryPrefsPanelPodcasts;
+
+  /// Label of the choice of how the panel of audiobook authors shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobook authors'**
+  String get mediaLibraryPrefsPanelBookAuthors;
+
+  /// Label of the choice of how the panel of audiobook series shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobook series'**
+  String get mediaLibraryPrefsPanelBookSeries;
+
+  /// Label of the choice of how the panel of audiobooks shows covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobooks'**
+  String get mediaLibraryPrefsPanelBooks;
+
   /// Choice: a panel is a plain list.
   ///
   /// In en, this message translates to:

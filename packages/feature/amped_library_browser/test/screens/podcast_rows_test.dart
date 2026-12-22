@@ -2,6 +2,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/screens/library_view_columns.dart";
 import "package:amped_library_browser/src/screens/library_view_podcast_body.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -14,9 +15,11 @@ void main() {
 
   setUpAll(() async => skin = await testSkin());
 
-  LibraryView viewOf() => LibraryView(
+  LibraryView viewOf({
+    LibraryViewSettings settings = const LibraryViewSettings(),
+  }) => LibraryView(
     library: MediaLibrary(),
-    settings: const LibraryViewSettings(),
+    settings: settings,
     skin: skin,
     colors: skin.pledit,
     localizations: localizations,
@@ -223,6 +226,41 @@ void main() {
         host.panels.rows.keys,
         containsAll(["authors", "series", "books"]),
       );
+    });
+
+    test("swaps the panels whose look is covers for grids of them", () {
+      host = FakeHost(
+        viewOf(
+          settings: const LibraryViewSettings(
+            panelLooks: {
+              PanelKeys.bookAuthors: PanelLook.covers,
+              PanelKeys.books: PanelLook.covers,
+            },
+          ),
+        ),
+      );
+
+      rows();
+
+      // The panels in their order, the series one still a list.
+      expect(host.grids, ["authors", "books"]);
+    });
+
+    test("keeps the panels plain lists when their looks are not covers", () {
+      host = FakeHost(
+        viewOf(
+          settings: const LibraryViewSettings(
+            panelLooks: {
+              PanelKeys.bookAuthors: PanelLook.listCovers,
+              PanelKeys.bookSeries: PanelLook.covers,
+            },
+          ),
+        ),
+      );
+
+      rows();
+
+      expect(host.grids, ["series"]);
     });
 
     test("has a book list and the tracks in the other layouts", () {

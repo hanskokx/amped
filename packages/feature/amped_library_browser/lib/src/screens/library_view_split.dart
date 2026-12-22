@@ -715,6 +715,9 @@ List<PanelSpec> bookPanelSpecs(
   required void Function(String panel, String name) onMenu,
   List<String> articles = const [],
   String Function(String name)? display,
+  Widget? Function(String name)? authorCover,
+  Widget? Function(String name)? seriesCover,
+  Widget? Function(String name)? bookCover,
 }) {
   // The strings belong to the feature's own catalog; the callers only hold
   // the app's receiver, so the feature's is looked up by name.
@@ -793,6 +796,7 @@ List<PanelSpec> bookPanelSpecs(
               authors.contains(author.name),
               () => onAuthor(author.name, authorNames),
             ),
+            authorCover?.call(author.name),
           ),
       ],
     ),
@@ -822,6 +826,7 @@ List<PanelSpec> bookPanelSpecs(
               series.contains(item.name),
               () => onSeries(item.name, seriesNames),
             ),
+            seriesCover?.call(item.name),
           ),
       ],
     ),
@@ -851,6 +856,7 @@ List<PanelSpec> bookPanelSpecs(
               books.contains(book.name),
               () => onBook(book.name, bookNames),
             ),
+            bookCover?.call(book.name),
           ),
       ],
     ),

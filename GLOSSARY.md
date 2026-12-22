@@ -341,9 +341,10 @@ reused.
 **Panel look**:
 How one panel of the Media Library shows what it lists: a plain list, a list
 with a cover before each row, or a grid of covers in place of the list. Each
-panel (movies, shows, seasons, episodes, music artists, music albums) has its
-own, kept in the library's settings and chosen in Preferences, so a show panel
-can be covers while the season panel stays a list.
+panel (movies, shows, seasons, episodes, the music artists and albums, the
+podcast list, and the audiobook authors, series and books) has its own, kept
+in the library's settings and chosen in Preferences, so a show panel can be
+covers while the season panel stays a list.
 
 ### The app
 
