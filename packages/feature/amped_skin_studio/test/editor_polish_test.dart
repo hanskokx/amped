@@ -3,6 +3,7 @@ import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
 import "package:amped_skin_studio/src/graphics/color_picker.dart";
 import "package:amped_skin_studio/src/graphics/dot_grid_handle.dart";
+import "package:amped_skin_studio/src/graphics/drawing_surface.dart";
 import "package:amped_skin_studio/src/graphics/layer_panel.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/picture_preview.dart";
@@ -201,10 +202,29 @@ void main() {
     expect(painter().visible!.top, greaterThan(before.top));
   });
 
-  testWidgets("the drag handle is a grid of dots", (tester) async {
-    await tester.pumpWidget(
-      const Center(child: DotGridHandle()),
+  testWidgets("the drag handle's dots follow its toolbar", (tester) async {
+    for (final (toolbar, size) in [
+      (Axis.horizontal, const Size(8, 18)),
+      (Axis.vertical, const Size(18, 8)),
+    ]) {
+      await tester.pumpWidget(Center(child: DotGridHandle(toolbar: toolbar)));
+      expect(tester.getSize(find.byType(DotGridHandle)), size);
+    }
+  });
+
+  testWidgets("docked toolbars fill their edge and are gripped by dots", (
+    tester,
+  ) async {
+    final c = _classic();
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.pumpAndSettle();
+    expect(find.byType(DotGridHandle), findsNWidgets(3));
+    Rect toolbar(String id) => tester.getRect(
+      find.byKey(ValueKey("dockable_toolbar_positioned_$id")),
     );
-    expect(tester.getSize(find.byType(DotGridHandle)), const Size(8, 18));
+    final surface = tester.getRect(find.byType(DrawingSurface));
+    expect(toolbar("actions").width, surface.width);
+    expect(toolbar("zoom").width, surface.width);
   });
 }

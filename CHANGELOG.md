@@ -35,6 +35,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Window menu has a Studio submenu for the Skin Studio and the
   Visualizer Studio, and the Skins pages of Preferences have a button for the
   Skin Studio.
+- [desktop] The Skin Studio's docked toolbars fill the edge they are on.
 - [desktop] The Skin Studio's drawing editor draws rounded rectangles,
   ellipses, triangles and hexagons, outlined or filled; has foreground and
   background colors; reorders layers by dragging; and has a preview that fits

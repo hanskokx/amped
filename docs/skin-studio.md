@@ -180,7 +180,8 @@ Around the canvas are three toolbars (tools, editing, zoom) and the panels:
 Color, docked at the left, and Layers, Preview and, for a classic bitmap, the
 window view at the right. Each is dragged by its grip or title, docks to an edge
 or floats, and a panel is resized, collapsed or closed; the editing toolbar
-opens a closed one. This is the
+opens a closed one. A docked toolbar fills its edge, and is gripped by dots
+(`DotGridHandle`). This is the
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
 (`DrawingSurface`); panels docked to one side share its height. Where each was
 left is kept in the settings under `amped.skin_studio.layout` (`StudioLayout`).

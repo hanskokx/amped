@@ -3,6 +3,7 @@ import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "dot_grid_handle.dart";
 import "studio_layout.dart";
 
 /// A panel beside a picture, such as its layers.
@@ -87,6 +88,11 @@ class DrawingSurface extends StatelessWidget {
     ),
   );
 
+  static Axis _axis(DockableToolbarOrientation orientation) =>
+      orientation == DockableToolbarOrientation.horizontal
+      ? Axis.horizontal
+      : Axis.vertical;
+
   DockableToolbarPlacement _docked(DockableToolbarDockEdge edge) =>
       DockableToolbarPlacement(
         offset: const Offset(16, 16),
@@ -109,16 +115,15 @@ class DrawingSurface extends StatelessWidget {
           for (final bar in toolbars)
             DockableToolbarEntry(
               id: bar.id,
+              expand: true,
+              dragHandleBuilder: (context, orientation) =>
+                  DotGridHandle(toolbar: _axis(orientation)),
               dragHandleLabel: l10n.skinStudioMoveNamed(bar.title),
               orientationToggleTooltip: l10n.skinStudioTurnToolbar,
               initialPlacement: layout.placementOf(bar.id, _docked(bar.edge)),
               onPlacementChanged: (p) => layout.place(bar.id, p),
-              builder: (context, orientation) => bar.builder(
-                context,
-                orientation == DockableToolbarOrientation.horizontal
-                    ? Axis.horizontal
-                    : Axis.vertical,
-              ),
+              builder: (context, orientation) =>
+                  bar.builder(context, _axis(orientation)),
             ),
           for (final panel in panels)
             if (panel.open)
