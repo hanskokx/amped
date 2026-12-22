@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_studio_ui/amped_studio_ui.dart" show StudioCheck;
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 
@@ -7,6 +8,8 @@ import "../audio/audio.dart";
 import "../preview/renderer.dart";
 import "controller.dart";
 import "document.dart";
+
+export "package:amped_studio_ui/amped_studio_ui.dart" show StudioCheck;
 
 /// What a studio is, where it runs: the website's, which keeps a draft in
 /// the browser, or a window of the app, which edits the app's presets.
@@ -88,9 +91,6 @@ enum StudioAppOpen {
   /// Nothing answered: the app may not be installed.
   unavailable,
 }
-
-/// How a menu item stands to the document that is open.
-enum StudioCheck { none, checked, changed }
 
 /// A preset the menu offers.
 class StudioPresetItem {

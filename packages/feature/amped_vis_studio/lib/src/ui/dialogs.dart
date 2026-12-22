@@ -1,4 +1,4 @@
-import "package:flutter/services.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart" show StudioDialogBox;
 import "package:flutter/widgets.dart";
 
 import "../model/toast.dart";
@@ -16,77 +16,17 @@ class QuestionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = StudioScope.read(context);
-    return Stack(
-      children: [
-        // Nothing behind the box takes a click.
-        Positioned.fill(
-          child: ColoredBox(
-            color: AmpedColors.backdrop,
-            child: GestureDetector(behavior: HitTestBehavior.opaque),
+    return StudioDialogBox(
+      title: question.title,
+      body: question.body,
+      onCancel: () => controller.answer("cancel"),
+      actions: [
+        for (final choice in question.choices)
+          StudioButton(
+            label: choice.label,
+            autofocus: choice.focused,
+            onPressed: () => controller.answer(choice.value),
           ),
-        ),
-        Center(
-          child: FocusScope(
-            autofocus: true,
-            child: Focus(
-              onKeyEvent: (node, event) {
-                if (event is KeyDownEvent &&
-                    event.logicalKey == LogicalKeyboardKey.escape) {
-                  controller.answer("cancel");
-                  return KeyEventResult.handled;
-                }
-                return KeyEventResult.ignored;
-              },
-              child: LayoutBuilder(
-                builder: (context, box) => Container(
-                  width: box.maxWidth - 32 < 520 ? box.maxWidth - 32 : 520,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AmpedColors.dialog,
-                    border: Border.all(color: AmpedColors.overlayLine),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0xB3000000),
-                        blurRadius: 80,
-                        offset: Offset(0, 30),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        question.title,
-                        style: AmpedText.rem(
-                          1.5,
-                          weight: FontWeight.w700,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(question.body, style: AmpedText.base),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final choice in question.choices)
-                            StudioButton(
-                              label: choice.label,
-                              autofocus: choice.focused,
-                              onPressed: () => controller.answer(choice.value),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
