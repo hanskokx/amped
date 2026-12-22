@@ -131,6 +131,18 @@
       }
     }
   },
+  "skinStudioShowWindow": "Show the window",
+  "@skinStudioShowWindow": {
+    "description": "Button that shows the classic window a bitmap builds beside it."
+  },
+  "skinStudioShowInXml": "Show in XML",
+  "@skinStudioShowInXml": {
+    "description": "Button that goes to the XML element that defines the picked part of a picture."
+  },
+  "skinStudioWindowView": "The window the bitmap builds",
+  "@skinStudioWindowView": {
+    "description": "Label of the preview of a classic window."
+  },
   "skinStudioSave": "Save",
   "@skinStudioSave": {
     "description": "Button that saves the skin."

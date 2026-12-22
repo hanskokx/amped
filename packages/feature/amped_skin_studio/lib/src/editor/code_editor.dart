@@ -66,6 +66,7 @@ class MakiCodeEditor extends StatefulWidget {
     this.describe,
     this.request,
     this.xml,
+    this.onCaret,
     super.key,
   });
 
@@ -116,6 +117,9 @@ class MakiCodeEditor extends StatefulWidget {
   /// What completes at an offset of the text, for a skin's XML: the text is
   /// then colored as XML. Null for any other text.
   final SkinXmlSuggestions Function(String text, int offset)? xml;
+
+  /// Told where the caret is after it moves.
+  final ValueChanged<int>? onCaret;
 
   @override
   State<MakiCodeEditor> createState() => _MakiCodeEditorState();
@@ -261,8 +265,17 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
 
   String _lastText = "";
 
+  int _told = -1;
+
   void _changed() {
     final caret = _controller.selection.baseOffset;
+    if (widget.onCaret != null && caret >= 0 && caret != _told) {
+      _told = caret;
+      // The caret also moves while the editor is being rebuilt.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onCaret?.call(caret);
+      });
+    }
     if (_controller.text == _lastText) {
       // The hint follows the caret, and goes when it leaves the call.
       if (_signature != null && caret != _caret) {

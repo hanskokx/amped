@@ -258,6 +258,10 @@ The **Skin studio**'s editor for a `.cur` or `.ani` (`CursorEditor` over a
 `CursorDocument`): the picture, its **Hotspot**, and the frames of an animated
 one.
 
+**Window view** (skin studio):
+A classic bitmap's windows as the player lays them out (`ClassicWindowView`),
+shown beside the drawing editor; a click on a part opens its bitmap there.
+
 **Hotspot**:
 The pixel of a cursor picture that is the pointer's position.
 

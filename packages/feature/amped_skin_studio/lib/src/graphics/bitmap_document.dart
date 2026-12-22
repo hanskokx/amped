@@ -138,6 +138,13 @@ class BitmapDocument implements EditedFile {
     isPng,
   );
 
+  /// A separate copy with its layers, with no steps to undo.
+  BitmapDocument duplicate() =>
+      BitmapDocument._(width, height, _layers.first.pixels, isPng)
+        // The lists are never changed in place, so the copy may share them.
+        .._layers = List.of(_layers)
+        .._active = _active;
+
   /// How many steps can be undone.
   static const int undoLimit = 100;
 

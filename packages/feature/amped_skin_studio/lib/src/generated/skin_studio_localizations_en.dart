@@ -107,6 +107,15 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String get skinStudioShowWindow => 'Show the window';
+
+  @override
+  String get skinStudioShowInXml => 'Show in XML';
+
+  @override
+  String get skinStudioWindowView => 'The window the bitmap builds';
+
+  @override
   String get skinStudioSave => 'Save';
 
   @override

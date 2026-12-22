@@ -263,8 +263,11 @@ class SkinStudioController extends ChangeNotifier {
 
   /// The cursor of [path] to edit; null for a file that is not a readable
   /// `.cur` or `.ani`.
-  CursorDocument? cursorFor(String path) =>
-      _editedFor(path, (bytes) => CursorDocument.decode(path, bytes));
+  CursorDocument? cursorFor(String path) => _editedFor(path, (bytes) {
+    final document = CursorDocument.decode(path, bytes);
+    document?.loadLayers(path, _layers);
+    return document;
+  });
 
   T? _editedFor<T extends EditedFile>(
     String path,
@@ -288,16 +291,13 @@ class SkinStudioController extends ChangeNotifier {
     final saved = _savedEdited[path];
     if (document == null) return;
     final encoded = document.encode();
-    if (document is BitmapDocument) {
-      if (document.layered) {
-        _layers[path] = document.saveLayers();
-      } else {
-        _layers.remove(path);
-      }
+    _forgetLayers(path);
+    if (document is BitmapDocument && document.layered) {
+      _layers[path] = document.saveLayers();
+    } else if (document is CursorDocument) {
+      _layers.addAll(document.saveLayers(path));
     }
-    if (saved != null &&
-        listEquals(encoded, saved.$2) &&
-        _sameLayers(_layers[path], _savedLayers[path])) {
+    if (saved != null && listEquals(encoded, saved.$2) && _layersSaved(path)) {
       project.files.write(path, saved.$1);
       _dirty.remove(path);
     } else {
@@ -306,6 +306,25 @@ class SkinStudioController extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  // A picture's layers are under its path, a cursor frame's under its path
+  // and `#` with the frame.
+  static bool _isOf(String key, String path) =>
+      key == path || key.startsWith("$path#");
+
+  void _forgetLayers(String path) =>
+      _layers.removeWhere((key, _) => _isOf(key, path));
+
+  // Whether the layers of [path] are as they were saved.
+  bool _layersSaved(String path) =>
+      {
+            ..._layers.keys,
+            ..._savedLayers.keys,
+          }
+          .where((key) => _isOf(key, path))
+          .every(
+            (key) => _sameLayers(_layers[key], _savedLayers[key]),
+          );
 
   static bool _sameLayers(List<SkinLayer>? a, List<SkinLayer>? b) {
     if (a == null || b == null) return a == b;
@@ -326,7 +345,7 @@ class SkinStudioController extends ChangeNotifier {
     final kept = project.files.resolve(path) ?? path;
     _edited.remove(kept);
     _savedEdited.remove(kept);
-    _layers.remove(kept);
+    _forgetLayers(kept);
     project.files.write(kept, bytes);
     _dirty.add(kept);
     open(kept);
@@ -377,6 +396,7 @@ class SkinStudioController extends ChangeNotifier {
       close(animated);
       _edited.remove(animated);
       _savedEdited.remove(animated);
+      _forgetLayers(animated);
       _dirty.remove(animated);
       project.files.remove(animated);
     }
@@ -419,11 +439,96 @@ class SkinStudioController extends ChangeNotifier {
     final active = _active;
     bool picture(String p) => isImage(p) || isCursor(p);
     final wantPicture = active == null || !picture(active);
+    // Between an element of the XML and its picture.
+    final linked = _linked;
+    if (linked != null) {
+      final (image, id) = linked;
+      if (wantPicture) {
+        open(image);
+        return;
+      }
+      if (active == image && showSource(image, id)) return;
+    }
     bool wanted(String p) => wantPicture ? picture(p) : isText(p);
     final path =
         _open.reversed.where(wanted).firstOrNull ??
         project.files.paths.where(wanted).firstOrNull;
     if (path != null) open(path);
+  }
+
+  // The picture and the part of it last picked, on either side.
+  (String, String)? _linked;
+
+  /// The part of the picture [path] picked last, here or from the XML.
+  String? linkedRegion(String path) => _linked?.$1 == path ? _linked!.$2 : null;
+
+  /// Picks the part [id] of the picture [path].
+  void pickRegion(String path, String id) {
+    if (_linked == (path, id)) return;
+    _linked = (path, id);
+    notifyListeners();
+  }
+
+  /// Picks what the XML of [path] is about at [offset], for the picture
+  /// beside it to show.
+  void followCaret(String path, int offset) {
+    final found = skinBitmapAt(project.files, path, textOf(path), offset);
+    if (found != null) pickRegion(found.file, found.id);
+  }
+
+  /// The parts of the picture [path] that a modern skin's XML cuts from it.
+  List<ClassicSprite> regionsOf(String path) {
+    if (project.kind != SkinKind.modern) return const [];
+    final document = bitmapFor(path);
+    if (document == null) return const [];
+    final byId = <String, ClassicSprite>{
+      for (final b in skinBitmaps(project.files))
+        if (b.file == path &&
+            b.x >= 0 &&
+            b.y >= 0 &&
+            b.x < document.width &&
+            b.y < document.height)
+          b.id: ClassicSprite(
+            b.id,
+            path,
+            b.x,
+            b.y,
+            (b.w ?? document.width).clamp(0, document.width - b.x),
+            (b.h ?? document.height).clamp(0, document.height - b.y),
+          ),
+    };
+    return byId.values.toList();
+  }
+
+  /// Goes to the XML element that cuts [id] from the picture [path]; false
+  /// when none does.
+  bool showSource(String path, String id) {
+    final found = skinBitmaps(
+      project.files,
+    ).where((b) => b.file == path && b.id == id).lastOrNull;
+    if (found == null) return false;
+    _linked = (path, id);
+    revealAt(found.xmlPath, found.line, found.column);
+    return true;
+  }
+
+  bool _windowShown = false;
+
+  /// Whether a classic bitmap is shown beside the window it builds.
+  bool get windowShown => _windowShown;
+
+  void toggleWindow() {
+    _windowShown = !_windowShown;
+    notifyListeners();
+  }
+
+  /// The bitmap of a classic skin called [sheet] (`cbuttons`), or null.
+  String? sheetPath(String sheet) {
+    for (final suffix in classicImageSuffixes) {
+      final path = project.files.resolve("$sheet$suffix");
+      if (path != null) return path;
+    }
+    return null;
   }
 
   /// Whether [path] has changes that are not saved.

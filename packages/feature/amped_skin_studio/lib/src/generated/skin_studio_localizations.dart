@@ -256,6 +256,24 @@ abstract class SkinStudioLocalizations {
   /// **'{count, plural, =0{No references} =1{1 reference} other{{count} references}}'**
   String skinStudioReferenceCount(int count);
 
+  /// Button that shows the classic window a bitmap builds beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the window'**
+  String get skinStudioShowWindow;
+
+  /// Button that goes to the XML element that defines the picked part of a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in XML'**
+  String get skinStudioShowInXml;
+
+  /// Label of the preview of a classic window.
+  ///
+  /// In en, this message translates to:
+  /// **'The window the bitmap builds'**
+  String get skinStudioWindowView;
+
   /// Button that saves the skin.
   ///
   /// In en, this message translates to:

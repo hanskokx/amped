@@ -36,6 +36,12 @@ class BitmapEditor extends StatefulWidget {
     this.hotspot,
     this.onHotspot,
     this.layers = false,
+    this.regions = const [],
+    this.picked,
+    this.onPick,
+    this.onShowSource,
+    this.windowShown = false,
+    this.onToggleWindow,
     super.key,
   });
 
@@ -61,6 +67,23 @@ class BitmapEditor extends StatefulWidget {
 
   /// Whether the picture can be given layers.
   final bool layers;
+
+  /// The parts of a picture that is not a classic bitmap, to outline and pick.
+  final List<ClassicSprite> regions;
+
+  /// The part picked, by id: from here or from where it is used.
+  final String? picked;
+
+  /// Says a part was picked here.
+  final ValueChanged<String>? onPick;
+
+  /// Goes to where the picked part is defined.
+  final ValueChanged<String>? onShowSource;
+
+  /// Whether the window the bitmap builds is shown, and the button for it,
+  /// for a bitmap that builds one.
+  final bool windowShown;
+  final VoidCallback? onToggleWindow;
 
   static const int maxZoom = 16;
 
@@ -93,6 +116,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final name = widget.path.split("/").last.toLowerCase();
     final dot = name.lastIndexOf(".");
     final stem = dot < 0 ? name : name.substring(0, dot);
+    if (widget.regions.isNotEmpty) return widget.regions;
     return [
       for (final s in classicSprites)
         if (s.sheet == stem &&
@@ -166,7 +190,51 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _showPicked();
+  }
+
+  @override
+  void didUpdateWidget(BitmapEditor old) {
+    super.didUpdateWidget(old);
+    if (old.picked != widget.picked && widget.picked != _sprite) {
+      _showPicked();
+    }
+  }
+
+  // Selects and scrolls to the part picked elsewhere, once this is laid out.
+  void _showPicked() {
+    final id = widget.picked;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final sprite = _onSheet.where((s) => s.id == id).firstOrNull;
+      if (sprite != null) _jumpTo(sprite);
+    });
+  }
+
+  // A click with the selection tool picks the smallest part under it.
+  void _pickAt(int x, int y) {
+    final under = [
+      for (final s in _onSheet)
+        if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) s,
+    ]..sort((a, b) => (a.w * a.h).compareTo(b.w * b.h));
+    if (under.isEmpty) return;
+    final sprite = under.first;
+    setState(() {
+      _sprite = sprite.id;
+      _selection = PixelRect(sprite.x, sprite.y, sprite.w, sprite.h);
+    });
+    widget.onPick?.call(sprite.id);
+  }
+
   void _up() {
+    final anchor = _anchor;
+    if (anchor != null && _selection == PixelRect(anchor.$1, anchor.$2, 1, 1)) {
+      _pickAt(anchor.$1, anchor.$2);
+    }
     if (_last != null || _from != null) widget.onChanged();
     _last = null;
     _from = null;
@@ -376,6 +444,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     icon: const Icon(Icons.layers_outlined, size: 18),
                     onPressed: () => setState(() => _layers = !_layers),
                   ),
+                if (widget.onToggleWindow != null)
+                  IconButton(
+                    tooltip: l10n.skinStudioShowWindow,
+                    isSelected: widget.windowShown,
+                    icon: const Icon(Icons.web_asset, size: 18),
+                    onPressed: widget.onToggleWindow,
+                  ),
+                if (widget.onShowSource != null && _sprite != null)
+                  IconButton(
+                    tooltip: l10n.skinStudioShowInXml,
+                    icon: const Icon(Icons.code, size: 18),
+                    onPressed: () => widget.onShowSource!(_sprite!),
+                  ),
                 if (sprites.isNotEmpty) ...[
                   IconButton(
                     tooltip: l10n.skinStudioSpriteOutlines,
@@ -384,15 +465,17 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     onPressed: () => setState(() => _sprites = !_sprites),
                   ),
                   DropdownButton<String>(
-                    value: _sprite,
+                    value: sprites.any((s) => s.id == _sprite) ? _sprite : null,
                     isDense: true,
                     hint: Text(l10n.skinStudioSprites),
                     items: [
                       for (final s in sprites)
                         DropdownMenuItem(value: s.id, child: Text(s.id)),
                     ],
-                    onChanged: (id) =>
-                        _jumpTo(sprites.firstWhere((s) => s.id == id)),
+                    onChanged: (id) {
+                      _jumpTo(sprites.firstWhere((s) => s.id == id));
+                      widget.onPick?.call(id!);
+                    },
                   ),
                 ],
               ],

@@ -201,9 +201,15 @@ its own tab.
   resize and double-click resets it to half. The common case is the graphics
   editor beside the code editor. Still to do: the live preview, the console
   and the reference as panes, dragging a tab to split, and remembering sizes.
-- **Linked panes.** Beside each other, a graphics pane and a code pane act
-  on the same project: selecting an element in a graphic reveals its XML,
-  and the caret in an XML element selects its graphic.
+- **Linked panes.** A graphics pane and a code pane act on the same project.
+  The parts of a modern picture are the `bitmap` elements that cut them
+  (`skinBitmaps`): clicking a part with the select tool picks it, Show in XML
+  goes to its element, and the caret in that element, or in one whose `image`
+  or `thumb` names it, picks it in the picture. A classic bitmap can be shown
+  beside the windows it builds (`ClassicWindowView`), where clicking a part
+  opens its bitmap with that part picked. The windows are drawn from the
+  layout tables of the conversion, with only what a slider or toggle shows at
+  rest.
 
 The split pane and the tab bar live in `amped_studio_ui`, where the visualizer
 studio can also use them. A narrow window should collapse a split to tabs,
@@ -360,6 +366,10 @@ writes:
 - PNG: `cursorImageFromPng`, `cursorImageToPng` and
   `animatedCursorFromPngs` convert single images and frame sets. Sprite strips
   and GIF import are left to the editor.
+
+A frame's picture can have layers like any other picture's. The project file
+keeps them under the cursor's path and the frame's number (`path#3`); the
+cursor file holds the layers laid over each other.
 
 Authoring is the drawing editor with a hotspot tool (`CursorDocument` holds
 the frames, `CursorEditor` shows them), a strip of frames for an animated
@@ -608,7 +618,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 1b. Language service, editing | `MakiLanguageService` (symbols, completion, hover, go to definition, references, outline) and `formatMaki`; heuristic on tokens, no compile | `amped_maki` |
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. The tabs, split pane and panel header are in `amped_studio_ui`, shared with the visualizer studio; the console (compile results, preview start and stop, later the debugger's output) sits beside Problems. Left for later: the web build | `amped_skin_studio`, `amped_studio_ui`, app |
-| 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. Done in the studio: the drawing editor for sprite sheets, the switch between image and code (side by side with the split), and kind conversion with its report. To do: the sheet beside the window it builds, linked selection, XML editor service | studio |
+| 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. Done in the studio: the drawing editor for sprite sheets, the switch between image and code (side by side with the split), and kind conversion with its report, the sheet beside the window it builds, linked selection and the XML editor service (`completeSkinXml`) | studio |
 | 5. Debugger | Done: line-table sidecar (`MakiDebugInfo`), `MakiDebugger` and `MakiDebugController` on `MakiVm`, and the studio's debugger (`SkinDebugSession`: breakpoints on line numbers, current line, step, call stack, variables, watches) on the skin being previewed | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion), `.ani` support in the classic loader, and the studio's cursor editor with the classic cursor list. | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
