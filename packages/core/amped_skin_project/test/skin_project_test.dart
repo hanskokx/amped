@@ -285,18 +285,11 @@ void main() {
         final bytes = File(path).readAsBytesSync();
         final project = _open(bytes, name: path.split("/").last);
         expect(project.kind, kind);
-        // The bundled modern skin's playlist script includes a file it does
-        // not carry, so it does not compile.
-        expect(
-          [
-            for (final issue in project.validate())
-              if (issue.severity == SkinIssueSeverity.error)
-                "${issue.path} ${issue.subject}",
-          ],
-          kind == SkinKind.modern
-              ? ["scripts/init_Playlist.m cannot find include gen_pageguids.m"]
-              : isEmpty,
-        );
+        expect([
+          for (final issue in project.validate())
+            if (issue.severity == SkinIssueSeverity.error)
+              "${issue.path} ${issue.subject}",
+        ], isEmpty);
         final again = _open(project.exportArchive());
         expect(again.kind, kind);
         expect(again.files.paths, project.files.paths);
