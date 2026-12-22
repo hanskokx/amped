@@ -1,6 +1,7 @@
 import "dart:math";
 
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -64,6 +65,7 @@ class MakiCodeEditor extends StatefulWidget {
     this.onFindReferences,
     this.describe,
     this.request,
+    this.xml,
     super.key,
   });
 
@@ -111,6 +113,10 @@ class MakiCodeEditor extends StatefulWidget {
   /// A command to run; a new request runs it again.
   final EditorRequest? request;
 
+  /// What completes at an offset of the text, for a skin's XML: the text is
+  /// then colored as XML. Null for any other text.
+  final SkinXmlSuggestions Function(String text, int offset)? xml;
+
   @override
   State<MakiCodeEditor> createState() => _MakiCodeEditorState();
 }
@@ -149,6 +155,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     super.initState();
     _controller.problems = widget.problems;
     _controller.highlight = widget.isScript;
+    _controller.xml = widget.xml != null;
     _controller.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -242,6 +249,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     }
     _controller.problems = widget.problems;
     _controller.highlight = widget.isScript;
+    _controller.xml = widget.xml != null;
     if (!identical(widget.reveal, old.reveal)) _reveal();
     if (!identical(widget.request, old.request)) {
       // The editor is told while it is being rebuilt, so it acts after.
@@ -289,6 +297,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     final offset = _controller.selection.baseOffset;
     if (offset < 0) return;
     final text = _controller.text;
+    final xml = widget.xml;
+    if (xml != null) return _completeXml(xml(text, offset), offset, force);
     var start = offset;
     while (start > 0 && RegExp("[A-Za-z_0-9]").hasMatch(text[start - 1])) {
       start--;
@@ -312,6 +322,25 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     });
   }
 
+  // Offered as a name is typed, after `<` and inside new quotes; by hand
+  // anywhere.
+  void _completeXml(SkinXmlSuggestions found, int offset, bool force) {
+    final text = _controller.text;
+    final last = offset > 0 ? text[offset - 1] : "";
+    if (!force && found.start == offset && last != "<" && last != '"') {
+      return _hide();
+    }
+    final typed = text.substring(found.start.clamp(0, offset), offset);
+    setState(() {
+      _completions = [
+        for (final c in found.completions)
+          if (c.label != typed) _XmlCompletion(c),
+      ];
+      _selected = 0;
+      _wordStart = found.start;
+    });
+  }
+
   void _accept(MakiCompletion completion) {
     final offset = _controller.selection.baseOffset;
     final text = _controller.text;
@@ -319,12 +348,15 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         text.substring(0, _wordStart) +
         completion.insertText +
         text.substring(offset);
-    final at = _wordStart + completion.insertText.length;
+    final back = completion is _XmlCompletion ? completion.caretBack : 0;
+    final at = _wordStart + completion.insertText.length - back;
     _controller.value = TextEditingValue(
       text: updated,
       selection: TextSelection.collapsed(offset: at),
     );
     _hide();
+    // Between the quotes of a new attribute, its values are offered.
+    if (back > 0) _complete(force: false);
   }
 
   // Changes the text the way a command does, as if typed.
@@ -695,6 +727,25 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       ),
     );
   }
+}
+
+/// A suggestion for XML, in the editor's list.
+class _XmlCompletion extends MakiCompletion {
+  _XmlCompletion(SkinXmlCompletion from)
+    : caretBack = from.caretBack,
+      super(
+        from.label,
+        switch (from.kind) {
+          SkinXmlCompletionKind.element ||
+          SkinXmlCompletionKind.closingTag => MakiCompletionKind.className,
+          SkinXmlCompletionKind.attribute => MakiCompletionKind.member,
+          SkinXmlCompletionKind.value => MakiCompletionKind.variable,
+        },
+        insertText: from.insertText,
+      );
+
+  /// How far before the end of the inserted text the caret goes.
+  final int caretBack;
 }
 
 /// The line numbers, with the breakpoints and the line a script is stopped

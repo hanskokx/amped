@@ -14,3 +14,5 @@ export "src/skin_files.dart";
 export "src/skin_issue.dart";
 export "src/skin_project.dart";
 export "src/skin_studio_file.dart";
+export "src/skin_xml_elements.g.dart";
+export "src/skin_xml_service.dart";

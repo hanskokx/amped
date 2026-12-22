@@ -8,6 +8,7 @@ import "classic_sheets.dart";
 import "image_size.dart";
 import "skin_files.dart";
 import "skin_issue.dart";
+import "skin_xml_service.dart";
 import "starter/classic_starter.dart";
 
 /// The two kinds of skin the studio makes.
@@ -358,11 +359,6 @@ class SkinProject {
     "colorthemes",
   };
 
-  static final RegExp _reference = RegExp(
-    r'<([A-Za-z_][\w:.-]*)\b[^>]*?\b(?:file|filename)\s*=\s*"([^"]*)"',
-    dotAll: true,
-  );
-
   List<SkinIssue> _validateModern() {
     final issues = <SkinIssue>[];
     if (!files.exists("skin.xml")) {
@@ -513,43 +509,19 @@ class SkinProject {
     }
   }
 
-  static final RegExp _comment = RegExp("<!--.*?-->", dotAll: true);
-
   void _checkReferences(String xmlPath, List<SkinIssue> issues) {
     final read = files.readText(xmlPath);
     if (read == null) return;
-    // Comments are blanked, keeping their lines.
-    final text = read.replaceAllMapped(
-      _comment,
-      (m) => "\n" * "\n".allMatches(m[0]!).length,
-    );
-    final folder = xmlPath.contains("/")
-        ? xmlPath.substring(0, xmlPath.lastIndexOf("/") + 1)
-        : "";
-    for (final match in _reference.allMatches(text)) {
-      final target = match[2]!.trim();
-      if (target.isEmpty ||
-          target.contains("://") ||
-          target.contains("@") ||
-          target.contains(r"$") ||
-          target.contains("%") ||
-          target.contains("*")) {
-        continue;
-      }
-      // A file is looked for beside the XML that names it, then from the
-      // skin's root.
-      if (files.exists("$folder$target") || files.exists(target)) continue;
-      final line = "\n".allMatches(text.substring(0, match.start)).length + 1;
-      final tag = match[1]!.toLowerCase();
+    for (final missing in skinXmlMissingFiles(files, xmlPath, read)) {
       issues.add(
         SkinIssue(
-          _mustExist.contains(tag)
+          _mustExist.contains(missing.tag)
               ? SkinIssueSeverity.error
               : SkinIssueSeverity.warning,
           SkinIssueCode.missingReference,
           xmlPath,
-          line: line,
-          subject: target,
+          line: missing.line,
+          subject: missing.file,
         ),
       );
     }

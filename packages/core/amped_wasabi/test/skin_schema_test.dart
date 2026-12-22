@@ -41,6 +41,14 @@ void main() {
     );
   });
 
+  test("the committed Dart table is what the generator makes", () {
+    expect(
+      File(tablePath).readAsStringSync(),
+      renderTable(scanLoader(".")),
+      reason: "run: dart run tool/gen_skin_schema.dart",
+    );
+  });
+
   test("the loader's structural elements and attributes are in it", () {
     final knowledge = scanLoader(".");
     expect(

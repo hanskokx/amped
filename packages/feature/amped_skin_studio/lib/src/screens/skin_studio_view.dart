@@ -441,7 +441,14 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                           onClose: _c.closeReferences,
                                         ),
                                         null => ProblemsPanel(
-                                          problems: _c.allProblems,
+                                          problems: [
+                                            ..._c.allProblems,
+                                            ..._xmlProblems(
+                                              _c,
+                                              l10n,
+                                              _c.activePath,
+                                            ),
+                                          ],
                                           issues: _c.issues,
                                           onGoTo: _c.revealAt,
                                         ),
@@ -799,6 +806,29 @@ class _Workspace extends StatelessWidget {
   }
 }
 
+/// The files the XML [path] names that are not there, as problems of it: a
+/// script's is an error, as is anything else the skin cannot load without.
+List<MakiDiagnostic> _xmlProblems(
+  SkinStudioController controller,
+  SkinStudioLocalizations l10n,
+  String? path,
+) => [
+  for (final missing in controller.missingFiles(path ?? ""))
+    MakiDiagnostic(
+      severity:
+          const {"include", "bitmap", "script", "cursor"}.contains(
+            missing.tag,
+          )
+          ? MakiSeverity.error
+          : MakiSeverity.warning,
+      message: l10n.skinStudioIssueMissingFile(missing.file),
+      path: path,
+      line: missing.line,
+      column: missing.column,
+      length: missing.file.length,
+    ),
+];
+
 /// What fills a pane: the code or drawing editor of the shown file, its
 /// image, or a word that there is nothing to show.
 class _FileArea extends StatelessWidget {
@@ -848,7 +878,13 @@ class _FileArea extends StatelessWidget {
         path: path,
         text: controller.textOf(path),
         onChanged: (text) => controller.setText(path, text),
-        problems: controller.problemsIn(path),
+        problems: [
+          ...controller.problemsIn(path),
+          ..._xmlProblems(controller, l10n, path),
+        ],
+        xml: controller.isSkinXml(path)
+            ? (text, offset) => controller.completeXml(path, text, offset)
+            : null,
         service: () => controller.languageFor(path),
         isScript: SkinStudioController.isScript(path),
         reveal: controller.reveal,

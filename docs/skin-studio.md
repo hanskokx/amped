@@ -242,10 +242,12 @@ the console. The outline (Ctrl or Cmd+Shift+O) lists what the open script
 declares, Ctrl or Cmd+T goes to a declaration of any script, and Ctrl or
 Cmd+Shift+P opens the command palette.
 
-- **XML** files get the same shell with a lighter service: tag and attribute
-  highlighting, id and attribute completion from the element table the
-  loaders know, and a check that a `script file=` names an existing `.maki`.
-  This is phase 4; before it XML is edited as plain text with highlighting.
+- **XML** of a modern skin is colored and completed (`completeSkinXml` in
+  `amped_skin_project`): element names, the closing tag, attribute names, and
+  inside quotes the ids of bitmaps, cursors, fonts and groups and the files of
+  the skin. A `file` that names nothing is underlined and listed with the
+  problems. The element and attribute names are generated from the skin loader
+  with the schema (`skin_xml_elements.g.dart`).
 
 The language service is a pure API in `amped_maki`, so it is tested without a
 widget and can later move to a worker isolate (web: a web worker) without
