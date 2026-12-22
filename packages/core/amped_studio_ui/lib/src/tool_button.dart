@@ -95,7 +95,11 @@ class _ToolButtonState extends State<ToolButton>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.held != widget.held ||
         (oldWidget.onPressed == null) != (widget.onPressed == null)) {
-      _follow();
+      // An overlay can't be shown while its button is being rebuilt, and the
+      // button may be opened with no pointer on it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _follow();
+      });
     }
   }
 
