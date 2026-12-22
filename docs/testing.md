@@ -13,6 +13,11 @@ first rule: they live with the code they test, in `macos/CursorPreviewTests/`,
 and `tool/dev/test_cursor_preview.sh` builds and runs them. CI's
 `cursor_preview` job runs them whenever Mac code changes.
 
+No iOS tests run in CI; the `ios` job checks that the app builds. On a pull
+request it runs only for changes to the Xcode project, a pubspec, `.metadata`,
+native code or a build hook (the `ios` filter in `ci.yml`). `ios.yml` builds
+`main` weekly, and by hand on any branch, for what those paths cannot show.
+
 ## What a test does
 
 Tests describe the requirements of a package's public entry point and use the
