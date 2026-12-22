@@ -266,6 +266,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   each image's own delay sets how long it shows, and a tenth of a second
   stays for an image that names none. Every image showed for a tenth of a
   second before.
+- [macos] The About panel has a Buy Me a Coffee button too: it opens the
+  developer's page in the browser, as the About window's and the update
+  dialog's button does.
 
 ## 0.5.1
 

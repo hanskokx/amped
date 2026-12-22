@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -71,6 +73,27 @@ void main() {
     await call("shareColorThemes");
   });
 
+  test("the About panel's coffee button opens the page", () async {
+    final launched = <MethodCall>[];
+    const urlLauncher = MethodChannel("plugins.flutter.io/url_launcher");
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(urlLauncher, (call) async {
+          launched.add(call);
+          return true;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(urlLauncher, null);
+    });
+    await call("buyMeACoffee");
+    await pumpEventQueue();
+    expect(launched, hasLength(1));
+    expect(
+      (launched.single.arguments as Map)["url"],
+      "https://buymeacoffee.com/amped.player",
+    );
+  });
+
   test("what the menu bar shows is sent to it", () async {
     await h.shell.menuBar.sync();
     final methods = sent.map((c) => c.method).toList();
@@ -87,4 +110,12 @@ void main() {
     final skins = sent.firstWhere((c) => c.method == "setSkins").arguments;
     expect((skins as Map)["names"], contains("Amped Classic"));
   });
+
+  test("the About panel's button labels go with them", () async {
+    await h.shell.menuBar.sync();
+    final call = sent.firstWhere((c) => c.method == "setNativeMenuLabels");
+    final labels = (call.arguments as Map)["labels"] as Map;
+    expect(labels, containsPair("buyMeACoffee", isNotEmpty));
+    expect(labels, containsPair("aboutReportBug", isNotEmpty));
+  }, skip: Platform.isMacOS ? false : "labels are only sent on macOS");
 }
