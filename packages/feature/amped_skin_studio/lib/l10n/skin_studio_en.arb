@@ -498,6 +498,91 @@
       }
     }
   },
+  "skinStudioDebugger": "Debugger",
+  "@skinStudioDebugger": {
+    "description": "Button and heading of the script debugger."
+  },
+  "skinStudioResume": "Continue",
+  "@skinStudioResume": {
+    "description": "Debugger button that lets a stopped script run on."
+  },
+  "skinStudioStepOver": "Step over",
+  "@skinStudioStepOver": {
+    "description": "Debugger button that runs one statement."
+  },
+  "skinStudioStepInto": "Step into",
+  "@skinStudioStepInto": {
+    "description": "Debugger button that goes into a function."
+  },
+  "skinStudioStepOut": "Step out",
+  "@skinStudioStepOut": {
+    "description": "Debugger button that runs to the end of the function."
+  },
+  "skinStudioPause": "Pause",
+  "@skinStudioPause": {
+    "description": "Debugger button that stops at the next statement."
+  },
+  "skinStudioDebugRunning": "Scripts are running.",
+  "@skinStudioDebugRunning": {
+    "description": "Debugger state while nothing is stopped."
+  },
+  "skinStudioDebugIdle": "Preview the skin to debug its scripts.",
+  "@skinStudioDebugIdle": {
+    "description": "Debugger state while no skin with scripts is on."
+  },
+  "skinStudioCallStack": "Call stack",
+  "@skinStudioCallStack": {
+    "description": "Heading of the functions a stopped script is inside."
+  },
+  "skinStudioLocals": "Local variables",
+  "@skinStudioLocals": {
+    "description": "Heading of the variables of the chosen function."
+  },
+  "skinStudioGlobals": "Global variables",
+  "@skinStudioGlobals": {
+    "description": "Heading of the script's global variables."
+  },
+  "skinStudioWatches": "Watches",
+  "@skinStudioWatches": {
+    "description": "Heading of the variables the user keeps an eye on."
+  },
+  "skinStudioAddWatch": "Variable to watch",
+  "@skinStudioAddWatch": {
+    "description": "Hint of the box that adds a watch."
+  },
+  "skinStudioNoValue": "not available",
+  "@skinStudioNoValue": {
+    "description": "Shown for a watched variable that has no value now."
+  },
+  "skinStudioBreakpoints": "Breakpoints",
+  "@skinStudioBreakpoints": {
+    "description": "Heading of the places a script stops at."
+  },
+  "skinStudioRemove": "Remove",
+  "@skinStudioRemove": {
+    "description": "Button that removes a watch or breakpoint."
+  },
+  "skinStudioPausedAt": "Stopped at {file}, line {line}",
+  "@skinStudioPausedAt": {
+    "description": "Where a script is stopped.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioPausedIn": "Stopped in {script}",
+  "@skinStudioPausedIn": {
+    "description": "Which script is stopped, when the line is unknown.",
+    "placeholders": {
+      "script": {
+        "type": "String"
+      }
+    }
+  },
   "skinStudioImportImages": "Import PNG or GIF",
   "@skinStudioImportImages": {
     "description": "Button that brings pictures into a cursor."

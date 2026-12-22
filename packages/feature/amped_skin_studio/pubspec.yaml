@@ -22,6 +22,8 @@ dependencies:
     path: ../../core/amped_skin_project
   amped_studio_ui:
     path: ../../core/amped_studio_ui
+  amped_wasabi:
+    path: ../../core/amped_wasabi
   flutter:
     sdk: flutter
   flutter_localizations:

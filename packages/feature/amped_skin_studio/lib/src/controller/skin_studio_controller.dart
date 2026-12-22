@@ -5,6 +5,7 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/painting.dart" show Axis;
 
+import "../debug/skin_debug_session.dart";
 import "../editor/code_editor.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/cursor_document.dart";
@@ -69,6 +70,9 @@ class SkinStudioController extends ChangeNotifier {
   }
 
   final SkinProject project;
+
+  /// The debugger of this project's scripts.
+  final SkinDebugSession debug = SkinDebugSession();
 
   /// How long after the last change a script is analyzed.
   final Duration analyzeDelay;
@@ -345,13 +349,7 @@ class SkinStudioController extends ChangeNotifier {
   /// Whether [path] is text the studio edits.
   static bool isText(String path) {
     final lower = path.toLowerCase();
-    return const [
-      ".m",
-      ".mi",
-      ".xml",
-      ".txt",
-      ".md",
-    ].any(lower.endsWith);
+    return const [".m", ".mi", ".xml", ".txt", ".md"].any(lower.endsWith);
   }
 
   /// Whether [path] is a script source.
@@ -480,7 +478,8 @@ class SkinStudioController extends ChangeNotifier {
     var errors = 0;
     for (final path in project.files.paths) {
       if (!path.toLowerCase().endsWith(".m")) continue;
-      final result = analyzeMaki(sources, path);
+      final result = analyzeMaki(sources, path, debugInfo: true);
+      _keepLines(path, result);
       diagnostics.addAll(result.diagnostics);
       final binary = result.binary;
       if (binary == null) {
@@ -504,7 +503,8 @@ class SkinStudioController extends ChangeNotifier {
     if (path == null || !path.toLowerCase().endsWith(".m")) {
       return const NotAScript();
     }
-    final result = analyzeMaki(_sources(), path);
+    final result = analyzeMaki(_sources(), path, debugInfo: true);
+    _keepLines(path, result);
     _problems = _group(result.diagnostics);
     notifyListeners();
     final binary = result.binary;
@@ -513,6 +513,13 @@ class SkinStudioController extends ChangeNotifier {
     project.files.write(target, binary);
     notifyListeners();
     return Compiled(target);
+  }
+
+  void _keepLines(String source, MakiCompilation result) {
+    final info = result.debugInfo;
+    if (info != null) {
+      debug.setInfo("${source.substring(0, source.length - 2)}.maki", info);
+    }
   }
 
   /// The language service for the project as it is now, seen from the script
@@ -575,6 +582,7 @@ class SkinStudioController extends ChangeNotifier {
   void dispose() {
     _leaving?.complete(LeaveAnswer.cancel);
     _timer?.cancel();
+    debug.dispose();
     unawaited(_subscription?.cancel());
     super.dispose();
   }

@@ -11,6 +11,7 @@ export "src/maki/maki_binary.dart" show MakiBinary;
 export "src/maki/maki_debug_controller.dart";
 export "src/maki/maki_debugger.dart";
 export "src/maki/maki_runtime.dart";
+export "src/maki/maki_script_observer.dart";
 export "src/maki/maki_vm.dart"
     show
         MakiDebugHook,

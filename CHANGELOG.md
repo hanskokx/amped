@@ -42,6 +42,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   redraws the classic windows into a classic one. Cursors, still and animated,
   can be drawn: the hotspot, the frames and their timing, PNG import and a
   moving preview, with a list of every cursor a classic skin can change.
+  A debugger stops the previewed skin's scripts at breakpoints set on line
+  numbers, steps through them and shows the call stack, variables and watches.
 
 ## Unreleased
 

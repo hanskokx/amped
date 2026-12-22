@@ -394,6 +394,64 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String get skinStudioDebugger => 'Debugger';
+
+  @override
+  String get skinStudioResume => 'Continue';
+
+  @override
+  String get skinStudioStepOver => 'Step over';
+
+  @override
+  String get skinStudioStepInto => 'Step into';
+
+  @override
+  String get skinStudioStepOut => 'Step out';
+
+  @override
+  String get skinStudioPause => 'Pause';
+
+  @override
+  String get skinStudioDebugRunning => 'Scripts are running.';
+
+  @override
+  String get skinStudioDebugIdle => 'Preview the skin to debug its scripts.';
+
+  @override
+  String get skinStudioCallStack => 'Call stack';
+
+  @override
+  String get skinStudioLocals => 'Local variables';
+
+  @override
+  String get skinStudioGlobals => 'Global variables';
+
+  @override
+  String get skinStudioWatches => 'Watches';
+
+  @override
+  String get skinStudioAddWatch => 'Variable to watch';
+
+  @override
+  String get skinStudioNoValue => 'not available';
+
+  @override
+  String get skinStudioBreakpoints => 'Breakpoints';
+
+  @override
+  String get skinStudioRemove => 'Remove';
+
+  @override
+  String skinStudioPausedAt(String file, int line) {
+    return 'Stopped at $file, line $line';
+  }
+
+  @override
+  String skinStudioPausedIn(String script) {
+    return 'Stopped in $script';
+  }
+
+  @override
   String get skinStudioImportImages => 'Import PNG or GIF';
 
   @override
