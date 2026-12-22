@@ -140,10 +140,17 @@ class SkinStudio implements SkinStudioHost {
   Future<void> _previews = Future.value();
 
   @override
-  Future<void> preview(SkinProject project) =>
-      _previews = _previews.catchError((_) {}).then((_) => _preview(project));
+  Future<void> preview(
+    SkinProject project, {
+    void Function(String folder)? onFolder,
+  }) => _previews = _previews
+      .catchError((_) {})
+      .then((_) => _preview(project, onFolder));
 
-  Future<void> _preview(SkinProject project) async {
+  Future<void> _preview(
+    SkinProject project,
+    void Function(String folder)? onFolder,
+  ) async {
     await _removePreviewFolder();
     final folder = _previewFolder = await Directory.systemTemp.createTemp(
       "amped-skin-preview",
@@ -153,6 +160,7 @@ class SkinStudio implements SkinStudioHost {
       await file.parent.create(recursive: true);
       await file.writeAsBytes(project.files.read(path)!);
     }
+    onFolder?.call(folder.path);
     await skins.preview(
       SkinInfo(
         name: "${project.name} (${_localizations().skinStudioPreviewSuffix})",

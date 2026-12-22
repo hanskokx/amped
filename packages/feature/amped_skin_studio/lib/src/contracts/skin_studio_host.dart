@@ -12,7 +12,10 @@ abstract interface class SkinStudioHost {
   void create();
 
   /// Puts [project] on in the player to see it work, without choosing it.
-  Future<void> preview(SkinProject project);
+  Future<void> preview(
+    SkinProject project, {
+    void Function(String folder)? onFolder,
+  });
 
   /// Puts the player's own skin back.
   Future<void> stopPreview();

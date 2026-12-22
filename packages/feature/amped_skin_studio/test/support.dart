@@ -16,7 +16,15 @@ class FakeHost implements SkinStudioHost {
   int stops = 0;
 
   @override
-  Future<void> preview(SkinProject project) async => previews++;
+  Future<void> preview(
+    SkinProject project, {
+    void Function(String folder)? onFolder,
+  }) async {
+    previews++;
+    onFolder?.call(folder);
+  }
+
+  String folder = "/preview";
 
   @override
   Future<void> stopPreview() async => stops++;

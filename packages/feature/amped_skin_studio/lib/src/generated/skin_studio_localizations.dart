@@ -718,6 +718,114 @@ abstract class SkinStudioLocalizations {
   /// **'Hotspot {x}, {y}'**
   String skinStudioHotspot(int x, int y);
 
+  /// Button and heading of the script debugger.
+  ///
+  /// In en, this message translates to:
+  /// **'Debugger'**
+  String get skinStudioDebugger;
+
+  /// Debugger button that lets a stopped script run on.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get skinStudioResume;
+
+  /// Debugger button that runs one statement.
+  ///
+  /// In en, this message translates to:
+  /// **'Step over'**
+  String get skinStudioStepOver;
+
+  /// Debugger button that goes into a function.
+  ///
+  /// In en, this message translates to:
+  /// **'Step into'**
+  String get skinStudioStepInto;
+
+  /// Debugger button that runs to the end of the function.
+  ///
+  /// In en, this message translates to:
+  /// **'Step out'**
+  String get skinStudioStepOut;
+
+  /// Debugger button that stops at the next statement.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get skinStudioPause;
+
+  /// Debugger state while nothing is stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Scripts are running.'**
+  String get skinStudioDebugRunning;
+
+  /// Debugger state while no skin with scripts is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview the skin to debug its scripts.'**
+  String get skinStudioDebugIdle;
+
+  /// Heading of the functions a stopped script is inside.
+  ///
+  /// In en, this message translates to:
+  /// **'Call stack'**
+  String get skinStudioCallStack;
+
+  /// Heading of the variables of the chosen function.
+  ///
+  /// In en, this message translates to:
+  /// **'Local variables'**
+  String get skinStudioLocals;
+
+  /// Heading of the script's global variables.
+  ///
+  /// In en, this message translates to:
+  /// **'Global variables'**
+  String get skinStudioGlobals;
+
+  /// Heading of the variables the user keeps an eye on.
+  ///
+  /// In en, this message translates to:
+  /// **'Watches'**
+  String get skinStudioWatches;
+
+  /// Hint of the box that adds a watch.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable to watch'**
+  String get skinStudioAddWatch;
+
+  /// Shown for a watched variable that has no value now.
+  ///
+  /// In en, this message translates to:
+  /// **'not available'**
+  String get skinStudioNoValue;
+
+  /// Heading of the places a script stops at.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakpoints'**
+  String get skinStudioBreakpoints;
+
+  /// Button that removes a watch or breakpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get skinStudioRemove;
+
+  /// Where a script is stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped at {file}, line {line}'**
+  String skinStudioPausedAt(String file, int line);
+
+  /// Which script is stopped, when the line is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped in {script}'**
+  String skinStudioPausedIn(String script);
+
   /// Button that brings pictures into a cursor.
   ///
   /// In en, this message translates to:

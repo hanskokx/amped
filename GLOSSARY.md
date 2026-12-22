@@ -236,6 +236,10 @@ one.
 **Hotspot**:
 The pixel of a cursor picture that is the pointer's position.
 
+**Debug session**:
+The **Skin studio**'s hold on the scripts of the skin being previewed
+(`SkinDebugSession`): breakpoints, watches and the one stopped handler.
+
 **Sprite**:
 A named rectangle on a classic bitmap (`ClassicSprite` in `amped_skin_project`):
 the picture of one button state, one digit or one frame piece. The tables are

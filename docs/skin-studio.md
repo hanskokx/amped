@@ -587,7 +587,7 @@ Each phase is a pull request that is green and shippable on its own.
 | 2. Project model | `SkinFiles`, `SkinProject` (open from an archive or a folder), validation, `.wsz`/`.wal` export; round trips of the bundled skins. Conversion between kinds needs the classic sprite tables and comes with the graphics editor (phase 4) | `amped_skin_project` |
 | 3. Studio, first slice (desktop) | `amped_skin_studio` behind the `skinStudio` flag: project open, new, save and export; tabs; a split of two files, vertical or horizontal, resizable; Maki editor (colors, problems underlined, completion, format); file tree; reference panel; compile; preview in the player without choosing the skin; a prompt for unsaved changes. The tabs, split pane and panel header are in `amped_studio_ui`, shared with the visualizer studio; the console (compile results, preview start and stop, later the debugger's output) sits beside Problems. Left for later: the web build | `amped_skin_studio`, `amped_studio_ui`, app |
 | 4. Classic editing and kind switching (the conversions land here) | Done in `amped_skin_project`: sprite tables, `toModern`, `ClassicEligibility`, `toClassic`, `ConversionReport`, tested on the bundled skins and with the modern loader. Done in the studio: the drawing editor for sprite sheets, the switch between image and code (side by side with the split), and kind conversion with its report. To do: the sheet beside the window it builds, linked selection, XML editor service | studio |
-| 5. Debugger | Core done: line-table sidecar (`MakiDebugInfo`), `MakiDebugger` and `MakiDebugController` on `MakiVm` (breakpoints, step, call stack, variables, watch). Later: the studio's debugger panel (gutter breakpoints, current line, stack, variables, watch list) | `amped_wasabi`, `amped_maki`, studio |
+| 5. Debugger | Done: line-table sidecar (`MakiDebugInfo`), `MakiDebugger` and `MakiDebugController` on `MakiVm`, and the studio's debugger (`SkinDebugSession`: breakpoints on line numbers, current line, step, call stack, variables, watches) on the skin being previewed | `amped_wasabi`, `amped_maki`, studio |
 | 6. Cursors | Done: `amped_cursor` (`.cur`, `.ani` read and write, PNG conversion), `.ani` support in the classic loader, and the studio's cursor editor with the classic cursor list. | `amped_cursor`, studio, `amped_classic_skin` |
 | 7. Website | Flutter web app and page, web worker for compile, draft storage, download | `website/` |
 | 8. Other editors | `makils`, a Maki language server over stdio (diagnostics, completion, hover, definition, references, outline, formatting), and an XML Schema for modern skin files generated from the loader; setup for VS Code, Neovim, Helix and other editors (below) | `amped_maki`, `amped_wasabi`, `editors/vscode-maki` |
@@ -606,3 +606,11 @@ script (header comment, includes, globals, load and unload handlers, event
 handlers, `script` elements in groups). Those documents are not part of the
 repository and are not redistributed; the guides in the studio are written
 fresh.
+
+**The debugger on a preview.** `SkinDebugSession` is the
+`WasabiScriptRuntime.observer` while a preview is on. It takes only the
+runtimes of the preview's folder, gives each loaded `.maki` the line table the
+studio's own compile made (nothing extra is written into the skin), and
+attaches a `MakiDebugController`. Breakpoints and watches stay between
+previews. The limits of the engine apply: one handler stops at a time and the
+others run through.

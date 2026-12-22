@@ -68,6 +68,9 @@ class MakiCodeEditor extends StatefulWidget {
     this.onSave,
     this.onCompile,
     this.onFormat,
+    this.breakpoints = const {},
+    this.onToggleBreakpoint,
+    this.currentLine,
     super.key,
   });
 
@@ -92,6 +95,15 @@ class MakiCodeEditor extends StatefulWidget {
   final VoidCallback? onSave;
   final VoidCallback? onCompile;
   final VoidCallback? onFormat;
+
+  /// The lines, from 1, with a breakpoint.
+  final Set<int> breakpoints;
+
+  /// Says a line number was tapped.
+  final ValueChanged<int>? onToggleBreakpoint;
+
+  /// The line a script is stopped at.
+  final int? currentLine;
 
   @override
   State<MakiCodeEditor> createState() => _MakiCodeEditorState();
@@ -312,7 +324,13 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _Gutter(lines: lines, style: style),
+                            _Gutter(
+                              lines: lines,
+                              style: style,
+                              breakpoints: widget.breakpoints,
+                              currentLine: widget.currentLine,
+                              onTap: widget.onToggleBreakpoint,
+                            ),
                             SizedBox(
                               width: width,
                               child: Focus(
@@ -361,26 +379,77 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   }
 }
 
-/// The line numbers.
+/// The line numbers, with the breakpoints and the line a script is stopped
+/// at.
 class _Gutter extends StatelessWidget {
-  const _Gutter({required this.lines, required this.style});
+  const _Gutter({
+    required this.lines,
+    required this.style,
+    required this.breakpoints,
+    required this.currentLine,
+    required this.onTap,
+  });
 
   final int lines;
   final TextStyle style;
+  final Set<int> breakpoints;
+  final int? currentLine;
+  final ValueChanged<int>? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurface.withValues(
-      alpha: 0.4,
-    );
-    return Container(
-      width: 48,
-      padding: const EdgeInsets.only(right: 8),
-      alignment: Alignment.topRight,
-      child: Text(
-        [for (var i = 1; i <= lines; i++) "$i"].join("\n"),
-        textAlign: TextAlign.right,
-        style: style.copyWith(color: muted),
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.4);
+    final height = (TextPainter(
+      text: TextSpan(text: "1", style: style),
+      textDirection: TextDirection.ltr,
+    )..layout()).preferredLineHeight;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (tap) {
+        final line = (tap.localPosition.dy / height).floor() + 1;
+        if (line >= 1 && line <= lines) onTap?.call(line);
+      },
+      child: SizedBox(
+        width: 48,
+        child: Stack(
+          children: [
+            if (currentLine != null)
+              Positioned(
+                top: (currentLine! - 1) * height,
+                left: 0,
+                right: 0,
+                height: height,
+                child: ColoredBox(
+                  color: theme.colorScheme.tertiary.withValues(alpha: 0.35),
+                ),
+              ),
+            for (final line in breakpoints)
+              Positioned(
+                top: (line - 1) * height + (height - 8) / 2,
+                left: 4,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Text(
+                  [for (var i = 1; i <= lines; i++) "$i"].join("\n"),
+                  textAlign: TextAlign.right,
+                  style: style.copyWith(color: muted),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

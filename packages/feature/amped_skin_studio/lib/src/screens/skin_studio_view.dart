@@ -12,6 +12,7 @@ import "../graphics/cursor_editor.dart";
 import "../panels/console_panel.dart";
 import "../panels/convert_panel.dart";
 import "../panels/cursor_panel.dart";
+import "../panels/debug_panel.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/problems_panel.dart";
@@ -36,6 +37,30 @@ class SkinStudioView extends StatefulWidget {
 class _SkinStudioViewState extends State<SkinStudioView> {
   bool _reference = false;
   bool _cursors = false;
+  bool _debugger = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _watch(_c);
+  }
+
+  @override
+  void didUpdateWidget(SkinStudioView old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) _watch(_c);
+  }
+
+  // A script that stops brings the debugger up at its line.
+  void _watch(SkinStudioController controller) {
+    controller.debug.onPaused = () {
+      if (!mounted) return;
+      final at = controller.debug.stop?.position;
+      if (at != null) controller.revealAt(at.file, at.line, at.column);
+      setState(() => _debugger = true);
+    };
+  }
+
   String? _status;
 
   SkinStudioController get _c => widget.controller;
@@ -49,10 +74,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         : _c.project.toClassic(),
   );
 
+  Future<void> _putOn() =>
+      widget.host.preview(_c.project, onFolder: _c.debug.debugIn);
+
   /// Writes a drawn bitmap, and shows it in the player when the skin is on.
   Future<void> _drawn(String path) async {
     _c.commit(path);
-    if (_c.previewing) await widget.host.preview(_c.project);
+    if (_c.previewing) await _putOn();
   }
 
   Future<void> _save() async {
@@ -70,6 +98,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
 
   Future<void> _togglePreview(SkinStudioLocalizations l10n) async {
     if (_c.previewing) {
+      _c.debug.detach();
       await widget.host.stopPreview();
       _c.previewing = false;
       _c.log(l10n.skinStudioPreviewStopped);
@@ -82,7 +111,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       setState(() => _status = message);
       return;
     }
-    await widget.host.preview(_c.project);
+    _c.debug.attach();
+    await _putOn();
     _c.previewing = true;
     _c.log(l10n.skinStudioPreviewStarted);
     setState(() => _status = null);
@@ -124,7 +154,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                 ): _c.toggleGraphics,
             },
             child: ListenableBuilder(
-              listenable: _c,
+              listenable: Listenable.merge([_c, _c.debug]),
               builder: (context, _) => Column(
                 children: [
                   _Toolbar(
@@ -139,6 +169,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                     onToggleGraphics: _c.toggleGraphics,
                     cursors: _cursors,
                     onCursors: () => setState(() => _cursors = !_cursors),
+                    debugger: _debugger,
+                    onDebugger: () => setState(() => _debugger = !_debugger),
                     onOpen: widget.host.open,
                     split: _c.splitAxis,
                     onSplit: (axis) =>
@@ -244,6 +276,16 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                             ),
                           ),
                         ],
+                        if (_debugger) ...[
+                          const VerticalDivider(width: 1),
+                          SizedBox(
+                            width: 260,
+                            child: DebugPanel(
+                              session: _c.debug,
+                              onGoTo: _c.revealAt,
+                            ),
+                          ),
+                        ],
                         if (_reference) ...[
                           const VerticalDivider(width: 1),
                           const SizedBox(width: 320, child: ReferencePanel()),
@@ -312,6 +354,8 @@ class _Toolbar extends StatelessWidget {
     required this.onToggleGraphics,
     required this.cursors,
     required this.onCursors,
+    required this.debugger,
+    required this.onDebugger,
     required this.onOpen,
     required this.split,
     required this.onSplit,
@@ -333,6 +377,8 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onToggleGraphics;
   final bool cursors;
   final VoidCallback onCursors;
+  final bool debugger;
+  final VoidCallback onDebugger;
   final VoidCallback onOpen;
   final Axis? split;
   final ValueChanged<Axis?> onSplit;
@@ -348,7 +394,9 @@ class _Toolbar extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
+      // The buttons go to a second line where the window is narrow.
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(name, style: theme.textTheme.titleSmall),
           const SizedBox(width: 8),
@@ -359,10 +407,7 @@ class _Toolbar extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(width: 16),
-          if (status != null)
-            Expanded(child: Text(status!))
-          else
-            const Spacer(),
+          if (status != null) ...[Text(status!), const SizedBox(width: 16)],
           TextButton(onPressed: onNew, child: Text(l10n.skinStudioNew)),
           TextButton(onPressed: onOpen, child: Text(l10n.skinStudioOpen)),
           TextButton(onPressed: onSave, child: Text(l10n.skinStudioSave)),
@@ -410,6 +455,12 @@ class _Toolbar extends StatelessWidget {
             isSelected: cursors,
             icon: const Icon(Icons.mouse_outlined),
             onPressed: onCursors,
+          ),
+          IconButton(
+            tooltip: l10n.skinStudioDebugger,
+            isSelected: debugger,
+            icon: const Icon(Icons.bug_report_outlined),
+            onPressed: onDebugger,
           ),
           IconButton(
             tooltip: l10n.skinStudioReference,
@@ -523,8 +574,21 @@ class _FileArea extends StatelessWidget {
       return Center(child: Text(l10n.skinStudioNothingOpen));
     }
     if (SkinStudioController.isText(path)) {
+      final script = SkinStudioController.isScript(path);
+      final debug = controller.debug;
+      final stopped = debug.stop?.position;
       return MakiCodeEditor(
         key: ValueKey(path),
+        breakpoints: {
+          for (final b in debug.breakpoints)
+            if (b.file == path) b.line,
+        },
+        onToggleBreakpoint: script
+            ? (line) => debug.toggleBreakpoint(path, line)
+            : null,
+        currentLine: stopped != null && stopped.file == path
+            ? stopped.line
+            : null,
         path: path,
         text: controller.textOf(path),
         onChanged: (text) => controller.setText(path, text),

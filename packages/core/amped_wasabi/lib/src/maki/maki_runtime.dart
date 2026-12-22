@@ -37,6 +37,7 @@ import "../wasabi_view.dart"
 import "../xml.dart";
 import "builtin_scripts.dart";
 import "maki_binary.dart";
+import "maki_script_observer.dart";
 import "maki_vm.dart";
 
 const List<String> _months = [
@@ -70,6 +71,9 @@ class WasabiScriptRuntime extends ChangeNotifier {
   final WasabiSkinData skin;
   final WasabiHost host;
   final void Function(String) _log;
+
+  /// Told of every runtime that starts, for a debugger.
+  static WasabiScriptObserver? observer;
 
   late final MakiVm vm = MakiVm(instantiate: _instantiate, log: _log);
 
@@ -112,6 +116,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     for (final layout in _layouts.values) {
       _restoreFrames(layout.$2.root);
     }
+    observer?.runtimeStarted(this);
     for (final script in skin.scripts) {
       _load(script, null);
     }
@@ -499,6 +504,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     for (final script in List.of(vm.scripts)) {
       vm.unload(script);
     }
+    observer?.runtimeDisposed(this);
     super.dispose();
   }
 
@@ -531,7 +537,8 @@ class WasabiScriptRuntime extends ChangeNotifier {
         skin.expandPathVariables(script["param"] ?? ""),
       );
       _systems.add(system);
-      vm.load(binary, system: system, name: file);
+      final loaded = vm.load(binary, system: system, name: file);
+      observer?.scriptLoaded(this, loaded, path);
     } on Object catch (error) {
       _log("MAKI: could not load $file: $error");
     }
@@ -4487,10 +4494,7 @@ class _MakiPlEdit extends MakiObject {
         }
         return -1;
       case "enqueuefile":
-        _host.openPath(
-          wasabiNativePath(args[0] as String? ?? ""),
-          play: false,
-        );
+        _host.openPath(wasabiNativePath(args[0] as String? ?? ""), play: false);
         return null;
       case "clear":
         _host.clearPlaylist();
