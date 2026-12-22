@@ -23,7 +23,8 @@ class LayerPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final layers = document.layers;
     final active = document.active;
-    return Column(
+    // One list, so that a short panel scrolls.
+    return ListView(
       children: [
         Wrap(
           children: [
@@ -64,37 +65,31 @@ class LayerPanel extends StatelessWidget {
           value: layers[active].opacity,
           onChanged: (value) => onChange(() => document.setOpacity(value)),
         ),
-        Expanded(
-          child: ListView(
-            children: [
-              for (var i = layers.length - 1; i >= 0; i--)
-                ListTile(
-                  dense: true,
-                  selected: i == active,
-                  selectedTileColor: theme.colorScheme.primary.withValues(
-                    alpha: 0.14,
-                  ),
-                  leading: Checkbox(
-                    value: layers[i].visible,
-                    semanticLabel: l10n.skinStudioLayerShown,
-                    onChanged: (visible) => onChange(
-                      () => document.showLayer(
-                        i,
-                        visible: visible ?? true,
-                      ),
-                    ),
-                  ),
-                  title: Text(
-                    layers[i].name.isEmpty
-                        ? l10n.skinStudioBackgroundLayer
-                        : layers[i].name,
-                  ),
-                  // Picking a layer changes no pixel.
-                  onTap: () => onChange(() => document.active = i),
+        for (var i = layers.length - 1; i >= 0; i--)
+          ListTile(
+            dense: true,
+            selected: i == active,
+            selectedTileColor: theme.colorScheme.primary.withValues(
+              alpha: 0.14,
+            ),
+            leading: Checkbox(
+              value: layers[i].visible,
+              semanticLabel: l10n.skinStudioLayerShown,
+              onChanged: (visible) => onChange(
+                () => document.showLayer(
+                  i,
+                  visible: visible ?? true,
                 ),
-            ],
+              ),
+            ),
+            title: Text(
+              layers[i].name.isEmpty
+                  ? l10n.skinStudioBackgroundLayer
+                  : layers[i].name,
+            ),
+            // Picking a layer changes no pixel.
+            onTap: () => onChange(() => document.active = i),
           ),
-        ),
       ],
     );
   }

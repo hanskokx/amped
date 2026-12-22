@@ -814,12 +814,6 @@ abstract class SkinStudioLocalizations {
   /// **'Show previous frame'**
   String get skinStudioOnionSkin;
 
-  /// Heading over the cursor shown at its real size.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview'**
-  String get skinStudioCursorPreview;
-
   /// Name of a frame of an animated cursor.
   ///
   /// In en, this message translates to:
@@ -1449,6 +1443,42 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'In this picture'**
   String get skinStudioPictureColors;
+
+  /// Name of the drawing tools' toolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get skinStudioTools;
+
+  /// Name of the toolbar with undo, copy and the panels.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get skinStudioActions;
+
+  /// Name of the zoom toolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get skinStudioZoomBar;
+
+  /// What a toolbar's or panel's drag handle does.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name}'**
+  String skinStudioMoveNamed(String name);
+
+  /// Button that switches a floating toolbar between across and down.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the toolbar'**
+  String get skinStudioTurnToolbar;
+
+  /// Heading of the panel with the picture at its real size.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get skinStudioPicturePreview;
 }
 
 class _SkinStudioLocalizationsDelegate

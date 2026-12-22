@@ -8,6 +8,7 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_project/amped_skin_project_io.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skins/amped_skins.dart" show SkinManager;
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:flutter/widgets.dart" show WidgetsBinding;
@@ -21,6 +22,7 @@ import "file_actions.dart";
 /// writing that project's files and archives.
 class SkinStudio implements SkinStudioHost {
   SkinStudio({
+    required this.store,
     required this.files,
     required this.skins,
     required this.dialogs,
@@ -28,6 +30,8 @@ class SkinStudio implements SkinStudioHost {
     required this._changed,
   });
 
+  @override
+  final KeyValueStore store;
   final FileActions files;
   final SkinManager skins;
   final DialogManager dialogs;

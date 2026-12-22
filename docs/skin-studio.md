@@ -132,9 +132,8 @@ The window has, from the edges in:
   when names are looked up, the references. It is resized by its top edge and
   collapses to its tabs.
 - At the right one dock, its panel picked by the icons at the window's edge:
-  color, layers, the classic window view, the reference, the outline, the debugger or
-  the cursors. Only those that apply to the shown file and the kind of skin are
-  offered.
+  the reference, the outline, the debugger or the cursors. Only those that
+  apply to the shown file and the kind of skin are offered.
 
 Each tab is one file or panel. The split pane, tab strip and buttons are in
 `amped_studio_ui`.
@@ -165,24 +164,32 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
   The parts of a modern picture are the `bitmap` elements that cut them
   (`skinBitmaps`): clicking a part with the select tool picks it, Show in XML
   goes to its element, and the caret in that element, or in one whose `image`
-  or `thumb` names it, picks it in the picture. The dock can show the windows a
+  or `thumb` names it, picks it in the picture. A panel can show the windows a
   classic bitmap builds (`ClassicWindowView`), where clicking a part
   opens its bitmap with that part picked. The windows are drawn from the
   layout tables of the conversion, with only what a slider or toggle shows at
   rest.
 
-A picture opens in the drawing editor (`BitmapDocument` holds the pixels): the
-tools in a rail beside a centered canvas (pencil, eraser, line, rectangle,
-fill, color picker, selection with copy and paste), color and layers in the dock, undo
-and redo, whole-number zoom with Fit, a pixel grid, and on a classic bitmap the
-sprites' outlines and a list to jump to one. A `.bmp` is written as 24-bit
-without transparency; a `.png` keeps its alpha.
+A picture opens in the drawing editor (`BitmapDocument` holds the pixels): a
+centered canvas (pencil, eraser, line, rectangle, fill, color picker, selection
+with copy and paste, undo and redo, whole-number zoom with Fit, a pixel grid,
+and on a classic bitmap the sprites' outlines and a list to jump to one). A
+`.bmp` is written as 24-bit without transparency; a `.png` keeps its alpha.
+
+Around the canvas are three toolbars (tools, editing, zoom) and the panels:
+Color, Layers, Preview (the picture at its real size and twice it, or a cursor
+as it moves) and, for a classic bitmap, the window view. Each is dragged by its
+grip or title, docks to an edge or floats, and a panel is resized, collapsed or
+closed; the editing toolbar opens a closed one. This is the
+[`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
+(`DrawingSurface`). Where each was left is kept in the settings under
+`amped.skin_studio.layout` (`StudioLayout`). In a split, the panels are in the
+last pane that shows a picture.
 
 The color picker (`ColorPicker`) chooses on a wheel, from the picture's colors
 or by RGB, HSL or HSV sliders, with a hex field, the current and previous color
-and those used lately. The tool and color (`PaintState`) are shared by every
-drawing editor. The picker, the layers, the window view and the preview each
-fill whatever box they are given.
+and those used lately. The tool, color and picker mode (`PaintState`) are shared
+by every drawing editor.
 
 ## Editor
 

@@ -9,9 +9,6 @@ import "../generated/skin_studio_localizations.dart";
 import "color_swatch.dart";
 import "paint_state.dart";
 
-/// The ways to choose a color.
-enum ColorMode { wheel, swatches, rgb, hsl, hsv }
-
 /// Chooses the color of [paint]: on a wheel, from swatches or by its parts,
 /// with its hex code, the color before and those used lately. It fills the
 /// box it is given.
@@ -28,7 +25,7 @@ class ColorPicker extends StatefulWidget {
 }
 
 class _ColorPickerState extends State<ColorPicker> {
-  ColorMode _mode = ColorMode.wheel;
+  ColorMode get _mode => widget.paint.mode;
   // Kept beside the color, so that a gray or black keeps the hue and
   // saturation it was reached by.
   late HSVColor _hsv = HSVColor.fromColor(Color(widget.paint.color));
@@ -144,7 +141,7 @@ class _ColorPickerState extends State<ColorPicker> {
                   label: label,
                   compact: true,
                   pressed: mode == _mode,
-                  onPressed: () => setState(() => _mode = mode),
+                  onPressed: () => setState(() => widget.paint.mode = mode),
                 ),
             ],
           ),

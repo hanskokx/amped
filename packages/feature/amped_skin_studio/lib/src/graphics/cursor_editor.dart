@@ -6,7 +6,9 @@ import "bitmap_document.dart";
 import "bitmap_editor.dart";
 import "cursor_document.dart";
 import "cursor_preview.dart";
+import "drawing_surface.dart";
 import "paint_state.dart";
+import "studio_layout.dart";
 
 /// The editor of one cursor: its picture with the hotspot, the preview, and
 /// for an animated cursor the strip of its frames.
@@ -20,6 +22,8 @@ class CursorEditor extends StatefulWidget {
     required this.onAnimate,
     required this.paint,
     required this.pickImages,
+    required this.layout,
+    this.panels = const [],
     this.onSave,
     this.onShowColors,
     this.onFrame,
@@ -42,6 +46,10 @@ class CursorEditor extends StatefulWidget {
   final VoidCallback onAnimate;
   final Future<List<Uint8List>> Function() pickImages;
   final VoidCallback? onSave;
+
+  /// Where the toolbars and panels are, and the panels about the frame.
+  final StudioLayout layout;
+  final List<EditorPanel> panels;
 
   /// Another frame is shown.
   final VoidCallback? onFrame;
@@ -86,13 +94,6 @@ class _CursorEditorState extends State<CursorEditor> {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(l10n.skinStudioCursorPreview),
-              CursorPreview(
-                frames: [
-                  for (var i = 0; i < _doc.length; i++)
-                    (_doc.artAt(i).picture, _doc.jiffiesAt(i)),
-                ],
-              ),
               Text(l10n.skinStudioHotspot(art.hotspotX, art.hotspotY)),
               TextButton(
                 onPressed: _import,
@@ -232,6 +233,8 @@ class _CursorEditorState extends State<CursorEditor> {
             clipboard: widget.clipboard,
             onCopy: widget.onCopy,
             paint: widget.paint,
+            layout: widget.layout,
+            panels: widget.panels,
             onShowColors: widget.onShowColors,
             onChanged: () => _change(() {}),
             onSave: widget.onSave,

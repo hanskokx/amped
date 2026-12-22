@@ -206,7 +206,11 @@ own; the studio that mounts one passes its labels in.
 
 **Dock** (skin studio):
 The one panel at the right of the window, picked by the icons at its edge:
-color, layers, window view, reference, outline, debugger or cursors.
+reference, outline, debugger or cursors.
+
+**Panel** (skin studio drawing editor):
+A titled box docked beside the picture or floating over it: color, layers,
+preview or window view.
 
 **Console** (skin studio):
 The tab of the bottom panel that lists what the studio reports as it works:
@@ -276,7 +280,7 @@ one.
 
 **Window view** (skin studio):
 A classic bitmap's windows as the player lays them out (`ClassicWindowView`),
-shown in the dock; a click on a part opens its bitmap.
+shown in a panel; a click on a part opens its bitmap.
 
 **Hotspot**:
 The pixel of a cursor picture that is the pointer's position.

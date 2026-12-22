@@ -111,13 +111,15 @@ void main() {
     final c = SkinStudioController(project)..open("art/a.png");
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
-    await tester.tap(toolButton("Layers"));
-    await tester.pump();
     Future<void> press(Finder what) async {
       await tester.tap(what);
       await tester.pump();
     }
 
+    // The layers have the column to themselves.
+    await press(find.byTooltip("Color"));
+    await press(find.byTooltip("Preview").last);
+    await tester.pumpAndSettle();
     await press(find.byTooltip("Add layer"));
     final doc = c.bitmapFor("art/a.png")!;
     expect(doc.layers, hasLength(2));

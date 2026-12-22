@@ -7,6 +7,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skins/amped_skins.dart" show SkinManager;
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -41,6 +42,7 @@ void main() {
         SkinStudioFile(SkinProject.blank(SkinKind.classic, "Other")).encode(),
       );
       final studio = SkinStudio(
+        store: MemoryKeyValueStore(),
         files: _Files(),
         skins: _Skins(),
         dialogs: _Dialogs(),
@@ -71,6 +73,7 @@ void main() {
     ) async {
       await tester.runAsync(() async {
         final studio = SkinStudio(
+          store: MemoryKeyValueStore(),
           files: _Files(),
           skins: _Skins(),
           dialogs: _Dialogs(),

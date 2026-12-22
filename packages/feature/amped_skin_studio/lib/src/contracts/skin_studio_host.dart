@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 
 /// A modern skin loaded to be looked at, and what gives it up.
@@ -20,6 +21,9 @@ class SkinRender {
 /// What the studio asks of the place it is shown in: the app saves a project
 /// where it came from and hands an exported archive to the person.
 abstract interface class SkinStudioHost {
+  /// The settings, for where the studio's toolbars and panels are.
+  KeyValueStore get store;
+
   /// Asks the person for a skin to open and shows it in the studio.
   Future<void> open();
 

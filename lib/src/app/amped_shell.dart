@@ -1483,6 +1483,7 @@ class AmpedShell extends ChangeNotifier
 
   /// The skin studio and the skin it edits.
   late final SkinStudio skinStudio = SkinStudio(
+    store: injector<KeyValueStore>(),
     files: files,
     skins: skins,
     dialogs: dialogManager,

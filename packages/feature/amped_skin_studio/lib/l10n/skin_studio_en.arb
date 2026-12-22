@@ -559,10 +559,6 @@
   "@skinStudioOnionSkin": {
     "description": "Toggle that shows the frame before faintly under the one drawn."
   },
-  "skinStudioCursorPreview": "Preview",
-  "@skinStudioCursorPreview": {
-    "description": "Heading over the cursor shown at its real size."
-  },
   "skinStudioFrame": "Frame {number}",
   "@skinStudioFrame": {
     "description": "Name of a frame of an animated cursor.",
@@ -1095,5 +1091,34 @@
   "skinStudioPictureColors": "In this picture",
   "@skinStudioPictureColors": {
     "description": "Heading of the colors of the shown picture."
+  },
+  "skinStudioTools": "Tools",
+  "@skinStudioTools": {
+    "description": "Name of the drawing tools' toolbar."
+  },
+  "skinStudioActions": "Edit",
+  "@skinStudioActions": {
+    "description": "Name of the toolbar with undo, copy and the panels."
+  },
+  "skinStudioZoomBar": "Zoom",
+  "@skinStudioZoomBar": {
+    "description": "Name of the zoom toolbar."
+  },
+  "skinStudioMoveNamed": "Move {name}",
+  "@skinStudioMoveNamed": {
+    "description": "What a toolbar's or panel's drag handle does.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioTurnToolbar": "Turn the toolbar",
+  "@skinStudioTurnToolbar": {
+    "description": "Button that switches a floating toolbar between across and down."
+  },
+  "skinStudioPicturePreview": "Preview",
+  "@skinStudioPicturePreview": {
+    "description": "Heading of the panel with the picture at its real size."
   }
 }

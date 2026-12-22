@@ -52,7 +52,7 @@ void main() {
     c.open("volume.bmp");
     await tester.pumpAndSettle();
     expect(find.text("4×"), findsOneWidget);
-    await tester.tap(find.text("Fit"));
+    await tester.tap(find.byTooltip("Fit"));
     await tester.pumpAndSettle();
     expect(find.text("1×"), findsOneWidget);
   });
