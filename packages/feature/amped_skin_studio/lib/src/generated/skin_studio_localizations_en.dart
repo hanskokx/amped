@@ -276,9 +276,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioSpriteOutlines => 'Sprite outlines';
 
   @override
-  String get skinStudioSprites => 'Sprites';
-
-  @override
   String get skinStudioHexColor => 'Hex color';
 
   @override

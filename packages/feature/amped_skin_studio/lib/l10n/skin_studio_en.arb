@@ -355,10 +355,6 @@
   "@skinStudioSpriteOutlines": {
     "description": "Toggle that draws boxes around the named parts of a classic skin's image."
   },
-  "skinStudioSprites": "Sprites",
-  "@skinStudioSprites": {
-    "description": "Hint of the list of named parts of a classic skin's image."
-  },
   "skinStudioHexColor": "Hex color",
   "@skinStudioHexColor": {
     "description": "Hint of the box where a color is typed as six hexadecimal digits."

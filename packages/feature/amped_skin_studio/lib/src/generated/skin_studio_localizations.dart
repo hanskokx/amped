@@ -550,12 +550,6 @@ abstract class SkinStudioLocalizations {
   /// **'Sprite outlines'**
   String get skinStudioSpriteOutlines;
 
-  /// Hint of the list of named parts of a classic skin's image.
-  ///
-  /// In en, this message translates to:
-  /// **'Sprites'**
-  String get skinStudioSprites;
-
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:
