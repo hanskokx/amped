@@ -1191,6 +1191,42 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Opacity {percent}%'**
   String skinStudioOpacity(int percent);
+
+  /// No description provided for @skinStudioPreviewPane.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview pane'**
+  String get skinStudioPreviewPane;
+
+  /// No description provided for @skinStudioPreviewUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This skin cannot be drawn here'**
+  String get skinStudioPreviewUnavailable;
+
+  /// No description provided for @skinStudioRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get skinStudioRefresh;
+
+  /// No description provided for @skinStudioOpenInTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in a tab'**
+  String get skinStudioOpenInTab;
+
+  /// No description provided for @skinStudioOpenInTabNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in a tab: {panel}'**
+  String skinStudioOpenInTabNamed(String panel);
+
+  /// No description provided for @skinStudioFileHasErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'This file has errors'**
+  String get skinStudioFileHasErrors;
 }
 
 class _SkinStudioLocalizationsDelegate

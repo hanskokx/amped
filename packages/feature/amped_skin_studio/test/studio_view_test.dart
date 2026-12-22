@@ -18,7 +18,14 @@ void main() {
     await tester.tap(find.text("notes.txt"));
     await tester.pumpAndSettle();
     expect(c.openPaths, ["notes.txt"]);
+    // A file looked at takes the preview tab until it is asked for again.
     await tester.tap(find.text("main.m"));
+    await tester.pumpAndSettle();
+    expect(c.openPaths, ["scripts/main.m"]);
+    await tester.tap(find.text("main.m").first);
+    await tester.pumpAndSettle();
+    expect(c.isPreviewTab("scripts/main.m"), isFalse);
+    await tester.tap(find.text("notes.txt"));
     await tester.pumpAndSettle();
     expect(c.openPaths, hasLength(2));
     expect(find.text("Modern skin"), findsOneWidget);

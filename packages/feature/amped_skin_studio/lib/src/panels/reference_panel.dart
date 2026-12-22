@@ -12,7 +12,10 @@ import "../reference/reference_library.dart";
 /// table, with every class, the class it extends, its events and functions,
 /// and what is written about them.
 class ReferencePanel extends StatefulWidget {
-  const ReferencePanel({this.bundle, super.key});
+  const ReferencePanel({this.bundle, this.onOpenInTab, super.key});
+
+  /// Puts the reference in a tab; null where it is in one.
+  final VoidCallback? onOpenInTab;
 
   /// Where the guides and descriptions are read from; the app's when null.
   final AssetBundle? bundle;
@@ -73,12 +76,17 @@ class _ReferencePanelState extends State<ReferencePanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: Text(
-            l10n.skinStudioReference,
-            style: theme.textTheme.labelLarge,
-          ),
+        PanelHeader(
+          title: l10n.skinStudioReference,
+          actions: [
+            if (widget.onOpenInTab != null)
+              IconButton(
+                tooltip: l10n.skinStudioOpenInTab,
+                icon: const Icon(Icons.open_in_new, size: 16),
+                visualDensity: VisualDensity.compact,
+                onPressed: widget.onOpenInTab,
+              ),
+          ],
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),

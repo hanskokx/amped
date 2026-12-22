@@ -61,6 +61,25 @@ class ConsoleLine {
 /// saved.
 enum LeaveAnswer { save, discard, cancel }
 
+/// What can have a tab that is not a file of the skin.
+enum StudioPanel {
+  /// The skin as it looks.
+  preview,
+
+  /// What the studio reports as it works.
+  console,
+
+  /// The guides and the classes of the language.
+  reference;
+
+  /// The id of its tab; no file of a skin is named like this.
+  String get tabId => "::$name";
+
+  /// The panel whose tab is [id], or null for a file.
+  static StudioPanel? of(String? id) =>
+      values.where((panel) => panel.tabId == id).firstOrNull;
+}
+
 /// The state of a studio window: the project, the files open in tabs, the
 /// problems found in the scripts, and what has changed since the last save.
 ///
@@ -92,7 +111,7 @@ class SkinStudioController extends ChangeNotifier {
     _layers.addAll(saved.layers);
     _savedLayers = Map.of(_layers);
     for (final path in saved.openPaths) {
-      final kept = project.files.resolve(path);
+      final kept = _tabFor(path);
       if (kept != null && !_open.contains(kept)) _open.add(kept);
     }
     final active = saved.activePath;
@@ -181,6 +200,7 @@ class SkinStudioController extends ChangeNotifier {
   /// when it is picked already.
   void pick(String path) {
     if (!_open.contains(path) || path == _active) return;
+    keep(path);
     _picked = _picked == path ? null : path;
     notifyListeners();
   }
@@ -191,6 +211,7 @@ class SkinStudioController extends ChangeNotifier {
     final active = _active;
     final picked = _picked;
     if (active != null && picked != null) {
+      keep(active);
       _pair = (active, picked);
       _picked = null;
     } else if (splitPair == null) {
@@ -291,6 +312,7 @@ class SkinStudioController extends ChangeNotifier {
     final saved = _savedEdited[path];
     if (document == null) return;
     final encoded = document.encode();
+    keep(path);
     _forgetLayers(path);
     if (document is BitmapDocument && document.layered) {
       _layers[path] = document.saveLayers();
@@ -598,25 +620,87 @@ class SkinStudioController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Opens [path] in a tab and shows it.
+  // The tab that the next file looked at replaces.
+  String? _previewTab;
+
+  /// Whether the tab [path] is replaced by the next file [browse] shows.
+  bool isPreviewTab(String path) => _previewTab == path;
+
+  // The id of the tab of [path]: a panel's, or the file's own name.
+  String? _tabFor(String path) =>
+      StudioPanel.of(path) != null ? path : project.files.resolve(path);
+
+  /// Opens [path] in a tab that stays, and shows it.
   void open(String path) {
-    final kept = project.files.resolve(path);
+    final kept = _tabFor(path);
     if (kept == null) return;
     if (!_open.contains(kept)) _open.add(kept);
-    _active = kept;
+    keep(kept);
+    _show(kept);
+  }
+
+  /// Opens [panel] in a tab and shows it.
+  void openPanel(StudioPanel panel) => open(panel.tabId);
+
+  /// Shows [path] to be looked at: in the tab already open for it, or else in
+  /// the preview tab, which the next file looked at takes over. Asked for
+  /// again while it is shown, the tab stays.
+  void browse(String path) {
+    final kept = _tabFor(path);
+    if (kept == null) return;
+    if (_open.contains(kept)) {
+      if (_active == kept) keep(kept);
+    } else {
+      final last = _previewTab;
+      final at = last == null ? -1 : _open.indexOf(last);
+      if (at < 0) {
+        _open.add(kept);
+      } else {
+        _open[at] = kept;
+        _forget(last!);
+      }
+      _previewTab = kept;
+    }
+    _show(kept);
+  }
+
+  /// Keeps the tab [path], when it is the preview tab.
+  void keep(String path) {
+    if (_previewTab != path) return;
+    _previewTab = null;
+    notifyListeners();
+  }
+
+  void _show(String path) {
+    _active = path;
     _picked = null;
     _scheduleAnalysis();
     notifyListeners();
   }
 
-  /// Shows the open tab [path].
+  /// Shows the open tab [path]; one already shown stays open for good.
   void activate(String path) {
     if (!_open.contains(path)) return;
-    if (_active == path && _picked == null) return;
-    _active = path;
-    _picked = null;
-    _scheduleAnalysis();
+    if (_active == path && _picked == null) return keep(path);
+    _show(path);
+  }
+
+  /// Puts the tab [path] where the tab [onto] is.
+  void move(String path, String onto) {
+    final from = _open.indexOf(path);
+    final to = _open.indexOf(onto);
+    if (from < 0 || to < 0 || from == to) return;
+    _open
+      ..removeAt(from)
+      ..insert(to, path);
     notifyListeners();
+  }
+
+  // Lets go of what hangs on the tab [path], which is gone.
+  void _forget(String path) {
+    _errorsByScript.remove(path);
+    if (_picked == path) _picked = null;
+    if (_pair?.$1 == path || _pair?.$2 == path) _pair = null;
   }
 
   /// Closes the tab [path]; the one beside it is shown.
@@ -627,10 +711,29 @@ class SkinStudioController extends ChangeNotifier {
     if (_active == path) {
       _active = _open.isEmpty ? null : _open[at.clamp(0, _open.length - 1)];
     }
-    if (_picked == path || _picked == _active) _picked = null;
-    if (_pair?.$1 == path || _pair?.$2 == path) _pair = null;
+    if (_previewTab == path) _previewTab = null;
+    _forget(path);
+    if (_picked == _active) _picked = null;
     notifyListeners();
   }
+
+  // The files with errors, as each analyzed script last found them.
+  final Map<String, Set<String>> _errorsByScript = {};
+
+  /// Whether [path] is known to have an error: from the compiler when its
+  /// script was last analyzed, from the files its XML names, or from the last
+  /// check of the project.
+  bool hasError(String path) =>
+      _errorsByScript.values.any((files) => files.contains(path)) ||
+      missingFiles(path).any((m) => isRequiredFile(m.tag)) ||
+      _issues.any(
+        (i) => i.path == path && i.severity == SkinIssueSeverity.error,
+      );
+
+  /// Whether the skin cannot load without the file an element named [tag]
+  /// names.
+  static bool isRequiredFile(String tag) =>
+      const {"include", "bitmap", "script", "cursor"}.contains(tag);
 
   /// The text of [path], or an empty text for a file that is not there.
   String textOf(String path) => project.files.readText(path) ?? "";
@@ -639,6 +742,7 @@ class SkinStudioController extends ChangeNotifier {
   void setText(String path, String text) {
     if (text == textOf(path)) return;
     project.files.writeText(path, text);
+    keep(path);
     _languageStale = true;
     if (text == _saved[path]) {
       _dirty.remove(path);
@@ -853,6 +957,10 @@ class SkinStudioController extends ChangeNotifier {
       return;
     }
     _problems = _group(analyzeMaki(_sources(), path).diagnostics);
+    _errorsByScript[path] = {
+      for (final MapEntry(:key, :value) in _problems.entries)
+        if (value.any((d) => d.severity == MakiSeverity.error)) key,
+    };
     notifyListeners();
   }
 

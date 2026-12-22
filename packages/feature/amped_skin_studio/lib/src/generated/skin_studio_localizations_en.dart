@@ -676,4 +676,24 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioOpacity(int percent) {
     return 'Opacity $percent%';
   }
+
+  @override
+  String get skinStudioPreviewPane => 'Preview pane';
+
+  @override
+  String get skinStudioPreviewUnavailable => 'This skin cannot be drawn here';
+
+  @override
+  String get skinStudioRefresh => 'Refresh';
+
+  @override
+  String get skinStudioOpenInTab => 'Open in a tab';
+
+  @override
+  String skinStudioOpenInTabNamed(String panel) {
+    return 'Open in a tab: $panel';
+  }
+
+  @override
+  String get skinStudioFileHasErrors => 'This file has errors';
 }

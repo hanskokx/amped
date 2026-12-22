@@ -26,6 +26,15 @@ class FakeHost implements SkinStudioHost {
 
   String folder = "/preview";
 
+  int renders = 0;
+  SkinRender? Function()? rendered;
+
+  @override
+  Future<SkinRender?> render(SkinProject project) async {
+    renders++;
+    return rendered?.call();
+  }
+
   @override
   Future<void> stopPreview() async => stops++;
 
