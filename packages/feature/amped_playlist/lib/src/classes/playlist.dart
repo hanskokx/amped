@@ -12,6 +12,8 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:audio_metadata_reader/audio_metadata_reader.dart";
 import "package:flutter/foundation.dart";
 
+import "../contracts/station_names.dart";
+
 /// One playlist entry: a local file or a URL.
 class PlaylistEntry implements ClassicPlaylistEntry {
   PlaylistEntry(this.location) : title = _defaultTitle(location);
@@ -151,6 +153,11 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   /// none (or it failed), and every file is read.
   TagCache? tagCache;
 
+  /// How the stream entries take the name of the station that plays at
+  /// their address, when the app has one to offer. Set before entries are
+  /// added, like [tagCache].
+  StationNames? stationNames;
+
   static const Set<String> audioExtensions = MediaFiles.audioExtensions;
   static const Set<String> decodedExtensions = MediaFiles.decodedExtensions;
   static const Set<String> videoExtensions = MediaFiles.videoExtensions;
@@ -273,8 +280,9 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     return first;
   }
 
-  /// Appends [items] as entries and queues their tags to be read. Returns
-  /// the index of the first one.
+  /// Appends [items] as entries and queues their tags and, for the streams
+  /// whose title is still their address, their station names, to be read.
+  /// Returns the index of the first one.
   int _append(List<ListItem> items, {required bool trustListTitles}) {
     final first = _entries.length;
     final added = [
@@ -295,6 +303,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     modified = true;
     notifyListeners();
     _readTags(added);
+    _queueStationNames(added);
     return first;
   }
 
@@ -633,6 +642,91 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     );
     tagCache = null;
     unawaited(cache.close().catchError((Object _) {}));
+  }
+
+  /// How many entries one station name lookup covers. The directory is
+  /// asked one address at a time, so this only bounds one round.
+  static const _nameBatchSize = 25;
+
+  /// Entries whose title is still their stream address, still to be named,
+  /// in order.
+  final Queue<PlaylistEntry> _nameQueue = Queue();
+  bool _readingNames = false;
+
+  /// Queues the [entries] whose title is still their location — the stream
+  /// addresses — to take the name of the station that plays there.
+  void _queueStationNames(List<PlaylistEntry> entries) {
+    if (stationNames == null) return;
+    _nameQueue.addAll(
+      entries.where(
+        (entry) =>
+            entry.isUrl &&
+            !entry.isSource &&
+            entry.title == PlaylistEntry._defaultTitle(entry.location),
+      ),
+    );
+    if (!_readingNames) unawaited(_drainNameQueue());
+  }
+
+  Future<void> _drainNameQueue() async {
+    _readingNames = true;
+    // The names this drain has found, by url, so an address the queue holds
+    // twice is asked once and both entries take the name.
+    final resolved = <String, String>{};
+    try {
+      while (_nameQueue.isNotEmpty) {
+        final batch = <PlaylistEntry>[];
+        var changed = false;
+        while (batch.length < _nameBatchSize && _nameQueue.isNotEmpty) {
+          final entry = _nameQueue.removeFirst();
+          if (entry.title != PlaylistEntry._defaultTitle(entry.location)) {
+            continue; // Named meanwhile.
+          }
+          final name = resolved[entry.location];
+          if (name != null) {
+            entry.title = name;
+            changed = true;
+          } else {
+            batch.add(entry);
+          }
+        }
+        if (batch.isNotEmpty) {
+          final names = stationNames;
+          if (names == null) return;
+          final Map<String, String> found;
+          try {
+            found = await names.namesFor([
+              for (final entry in batch) entry.location,
+            ]);
+          } on Object catch (error) {
+            Arcane.log(
+              "Could not read the station names",
+              metadata: {"error": "$error", "urls": batch.length},
+              level: Level.warning,
+              module: "Playlist",
+            );
+            // The batch goes back to the front, for a later add to try
+            // again.
+            for (final entry in batch.reversed) {
+              _nameQueue.addFirst(entry);
+            }
+            return;
+          }
+          for (final entry in batch) {
+            final name = found[entry.location];
+            if (name == null || name.isEmpty) continue;
+            resolved[entry.location] = name;
+            if (entry.title == PlaylistEntry._defaultTitle(entry.location)) {
+              entry.title = name;
+              changed = true;
+            }
+          }
+        }
+        if (changed) notifyListeners();
+      }
+    } finally {
+      _readingNames = false;
+    }
   }
 
   /// Tag reads that have started but not yet been applied.
@@ -1020,6 +1114,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     _selected.clear();
     _tagQueue.clear();
     _fileQueue.clear();
+    _nameQueue.clear();
     _current = -1;
     _currentChosen = false;
     notifyListeners();

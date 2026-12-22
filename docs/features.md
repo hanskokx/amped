@@ -94,7 +94,8 @@ A feature that needs something only the app can do (open a window, start
 another flow, read the player) declares a small contract in
 `lib/src/contracts/` and the app layer implements it. Examples:
 `NotificationsHost`, `VisSource`, `SkinsPreferencesHost`, `LibraryMenuActions`,
-`TrayControllerHost`. A contract holds what that feature uses and no more.
+`TrayControllerHost`, `StationNames`. A contract holds what that feature uses
+and no more.
 
 A feature that would otherwise need two features joins them in the app layer,
 never in either feature. The visualizer studio is an example: it joins

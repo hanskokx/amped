@@ -59,6 +59,12 @@ class RadioBrowserApi {
   Future<Result<List<RadioStation>, AppError>> search(String query) =>
       _stations({"name": query, "order": "clickcount"});
 
+  /// The station(s) the directory knows at the stream address [url], so a
+  /// stream in the playlist can be named. Unlike the lists this asks no
+  /// ordering and keeps offline stations, whose name still resolves.
+  Future<Result<List<RadioStation>, AppError>> byUrl(String url) =>
+      _call("/json/stations/byurl", {"url": url}, _stationList);
+
   /// Whether a tag is worth listing: a word, not a stray symbol or a string
   /// of digits.
   static bool _plain(String tag) =>
@@ -69,11 +75,13 @@ class RadioBrowserApi {
   ) => _call(
     "/json/stations/search",
     {"reverse": "true", "hidebroken": "true", "limit": "$limit", ...query},
-    (json) => [
-      for (final item in json)
-        if (_station(item) case final station?) station,
-    ],
+    _stationList,
   );
+
+  static List<RadioStation> _stationList(List<Object?> json) => [
+    for (final item in json)
+      if (_station(item) case final station?) station,
+  ];
 
   static RadioStation? _station(Object? item) {
     if (item is! Map) return null;

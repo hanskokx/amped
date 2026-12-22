@@ -71,6 +71,18 @@ void main() {
       expect(requests[1].queryParameters["name"], "jazz");
     });
 
+    test("names a stream by its address, keeping offline stations", () async {
+      answer = (_) => stations;
+      final list = (await api().byUrl("http://x/stream")).value;
+      expect(list.map((s) => s.name), ["Jazz One", "Plain"]);
+      expect(requests.single.path, "/json/stations/byurl");
+      expect(requests.single.queryParameters["url"], "http://x/stream");
+      expect(
+        requests.single.queryParameters.containsKey("hidebroken"),
+        isFalse,
+      );
+    });
+
     test("lists the genres that are words", () async {
       answer = (_) => '[{"name":"jazz"},{"name":"90"},{"name":"x"},{"x":1}]';
       expect((await api().genres()).value, ["jazz"]);
@@ -130,6 +142,15 @@ void main() {
       expect(made.name, "Jazz FM");
       expect(made.id, "stream:http://a.test/live");
       expect(bloc.stationFor("http://a.test/live").name, "a.test");
+    });
+
+    test("knows the streams it keeps, and none it does not", () async {
+      expect(bloc.knownStationFor("http://a.test/live"), isNull);
+      final jazz = bloc.stationFor("http://a.test/live", title: "Jazz FM");
+      bloc.add(RadioStationsKept([jazz]));
+      await bloc.stream.firstWhere((s) => s.favorites.isNotEmpty);
+      expect(bloc.knownStationFor("http://a.test/live"), jazz);
+      expect(bloc.knownStationFor("http://b.test/live"), isNull);
     });
 
     test("keeps and drops streams, each once, and remembers them", () async {
