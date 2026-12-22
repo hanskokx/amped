@@ -16,6 +16,7 @@ import "../panels/debug_panel.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/problems_panel.dart";
+import "../panels/quick_open.dart";
 import "../panels/reference_panel.dart";
 
 /// The studio window: the skin's files, the open files in tabs, the editor,
@@ -38,6 +39,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   bool _reference = false;
   bool _cursors = false;
   bool _debugger = false;
+  bool _quickOpen = false;
 
   @override
   void initState() {
@@ -160,6 +162,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                   meta: meta,
                   shift: true,
                 ): _c.toggleGraphics,
+              for (final meta in const [false, true])
+                SingleActivator(
+                  LogicalKeyboardKey.keyP,
+                  control: !meta,
+                  meta: meta,
+                ): () =>
+                    setState(() => _quickOpen = true),
             },
             child: ListenableBuilder(
               listenable: Listenable.merge([_c, _c.debug]),
@@ -199,6 +208,15 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                         widget.host.adopt(project);
                       },
                       onClose: () => setState(() => _conversion = null),
+                    ),
+                  if (_quickOpen)
+                    QuickOpen(
+                      paths: _c.project.files.paths.toList(),
+                      onOpen: (path) {
+                        setState(() => _quickOpen = false);
+                        _c.open(path);
+                      },
+                      onClose: () => setState(() => _quickOpen = false),
                     ),
                   if (_c.asking)
                     _LeaveBanner(
@@ -619,6 +637,7 @@ class _FileArea extends StatelessWidget {
         onSave: onSave,
         onCompile: onCompile,
         onFormat: () => controller.format(path),
+        onGoTo: controller.revealAt,
       );
     }
     final document = controller.bitmapFor(path);

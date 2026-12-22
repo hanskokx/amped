@@ -719,5 +719,53 @@
         "type": "String"
       }
     }
+  },
+  "skinStudioFind": "Find",
+  "@skinStudioFind": {
+    "description": "Hint of the field to search a file."
+  },
+  "skinStudioReplaceWith": "Replace with",
+  "@skinStudioReplaceWith": {
+    "description": "Hint of the field with the replacement."
+  },
+  "skinStudioReplace": "Replace",
+  "@skinStudioReplace": {
+    "description": "Button that replaces the match stood on."
+  },
+  "skinStudioReplaceAll": "Replace all",
+  "@skinStudioReplaceAll": {
+    "description": "Button that replaces every match."
+  },
+  "skinStudioFindNext": "Next match",
+  "@skinStudioFindNext": {
+    "description": "Button to the next match of a search."
+  },
+  "skinStudioFindPrevious": "Previous match",
+  "@skinStudioFindPrevious": {
+    "description": "Button to the match before."
+  },
+  "skinStudioMatchCase": "Match case",
+  "@skinStudioMatchCase": {
+    "description": "Toggle: capitals must match in a search."
+  },
+  "skinStudioNoMatches": "No matches",
+  "@skinStudioNoMatches": {
+    "description": "Said when a search finds nothing."
+  },
+  "skinStudioMatchCount": "{current} of {total}",
+  "@skinStudioMatchCount": {
+    "description": "Which match of a search is stood on.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioQuickOpen": "Open a file by name",
+  "@skinStudioQuickOpen": {
+    "description": "Hint of the field that opens a file."
   }
 }

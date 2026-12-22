@@ -945,6 +945,66 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'{file} is out of date: compile the script again'**
   String skinStudioIssueOutOfDate(String file);
+
+  /// Hint of the field to search a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get skinStudioFind;
+
+  /// Hint of the field with the replacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get skinStudioReplaceWith;
+
+  /// Button that replaces the match stood on.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get skinStudioReplace;
+
+  /// Button that replaces every match.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all'**
+  String get skinStudioReplaceAll;
+
+  /// Button to the next match of a search.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get skinStudioFindNext;
+
+  /// Button to the match before.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get skinStudioFindPrevious;
+
+  /// Toggle: capitals must match in a search.
+  ///
+  /// In en, this message translates to:
+  /// **'Match case'**
+  String get skinStudioMatchCase;
+
+  /// Said when a search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get skinStudioNoMatches;
+
+  /// Which match of a search is stood on.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String skinStudioMatchCount(int current, int total);
+
+  /// Hint of the field that opens a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a file by name'**
+  String get skinStudioQuickOpen;
 }
 
 class _SkinStudioLocalizationsDelegate

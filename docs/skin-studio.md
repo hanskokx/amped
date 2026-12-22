@@ -237,6 +237,13 @@ language it does not know saves little. It is a custom editor with:
 - **Editing**: line numbers, bracket matching, auto-indent and auto-close,
   comment toggle, multiple documents in tabs, find and replace, undo/redo (the
   text field's own).
+
+Built of the above: coloring, diagnostics, completion, hover, go to
+definition, formatting, line numbers, bracket matching, auto-indent and
+auto-close (`MakiTyping`), comment toggle, indent and outdent with Tab, find
+and replace, and opening a file by name (Ctrl or Cmd and P). Still to do:
+signature help, find references, the outline and a command palette.
+
 - **XML** files get the same shell with a lighter service: tag and attribute
   highlighting, id and attribute completion from the element table the
   loaders know, and a check that a `script file=` names an existing `.maki`.
