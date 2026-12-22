@@ -953,5 +953,67 @@
   "skinStudioZoomFit": "Fit",
   "@skinStudioZoomFit": {
     "description": "Button that zooms a picture to fit the space."
+  },
+  "skinStudioNewScript": "New Maki script",
+  "@skinStudioNewScript": {
+    "description": "Menu entry that makes a script file."
+  },
+  "skinStudioNewXml": "New XML file",
+  "@skinStudioNewXml": {
+    "description": "Menu entry that makes an XML file."
+  },
+  "skinStudioNewFile": "New file",
+  "@skinStudioNewFile": {
+    "description": "Menu entry and button that make a file."
+  },
+  "skinStudioDuplicate": "Duplicate",
+  "@skinStudioDuplicate": {
+    "description": "Menu entry that copies a file beside itself."
+  },
+  "skinStudioRename": "Rename",
+  "@skinStudioRename": {
+    "description": "Menu entry and button that rename a file."
+  },
+  "skinStudioCopyFile": "Copy",
+  "@skinStudioCopyFile": {
+    "description": "Menu entry that copies a file to paste."
+  },
+  "skinStudioPasteFile": "Paste",
+  "@skinStudioPasteFile": {
+    "description": "Menu entry that pastes the copied file."
+  },
+  "skinStudioDelete": "Delete",
+  "@skinStudioDelete": {
+    "description": "Menu entry and button that delete a file."
+  },
+  "skinStudioFilePath": "Name, with folders separated by /",
+  "@skinStudioFilePath": {
+    "description": "Label of the field for a new file's path."
+  },
+  "skinStudioCreate": "Create",
+  "@skinStudioCreate": {
+    "description": "Button that makes the named file."
+  },
+  "skinStudioDeleteTitle": "Delete {name}?",
+  "@skinStudioDeleteTitle": {
+    "description": "Asks before a file is deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioDeleteBody": "This can't be undone in the studio.",
+  "@skinStudioDeleteBody": {
+    "description": "Says what deleting a file means."
+  },
+  "skinStudioNameTaken": "{name} can't be used: it is taken or not a file name.",
+  "@skinStudioNameTaken": {
+    "description": "Why a file was not made or renamed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

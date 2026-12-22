@@ -1263,6 +1263,84 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Fit'**
   String get skinStudioZoomFit;
+
+  /// Menu entry that makes a script file.
+  ///
+  /// In en, this message translates to:
+  /// **'New Maki script'**
+  String get skinStudioNewScript;
+
+  /// Menu entry that makes an XML file.
+  ///
+  /// In en, this message translates to:
+  /// **'New XML file'**
+  String get skinStudioNewXml;
+
+  /// Menu entry and button that make a file.
+  ///
+  /// In en, this message translates to:
+  /// **'New file'**
+  String get skinStudioNewFile;
+
+  /// Menu entry that copies a file beside itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get skinStudioDuplicate;
+
+  /// Menu entry and button that rename a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get skinStudioRename;
+
+  /// Menu entry that copies a file to paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get skinStudioCopyFile;
+
+  /// Menu entry that pastes the copied file.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get skinStudioPasteFile;
+
+  /// Menu entry and button that delete a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get skinStudioDelete;
+
+  /// Label of the field for a new file's path.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, with folders separated by /'**
+  String get skinStudioFilePath;
+
+  /// Button that makes the named file.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get skinStudioCreate;
+
+  /// Asks before a file is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String skinStudioDeleteTitle(String name);
+
+  /// Says what deleting a file means.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone in the studio.'**
+  String get skinStudioDeleteBody;
+
+  /// Why a file was not made or renamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t be used: it is taken or not a file name.'**
+  String skinStudioNameTaken(String name);
 }
 
 class _SkinStudioLocalizationsDelegate

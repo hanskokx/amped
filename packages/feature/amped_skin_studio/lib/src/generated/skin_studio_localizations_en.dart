@@ -716,4 +716,47 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioZoomFit => 'Fit';
+
+  @override
+  String get skinStudioNewScript => 'New Maki script';
+
+  @override
+  String get skinStudioNewXml => 'New XML file';
+
+  @override
+  String get skinStudioNewFile => 'New file';
+
+  @override
+  String get skinStudioDuplicate => 'Duplicate';
+
+  @override
+  String get skinStudioRename => 'Rename';
+
+  @override
+  String get skinStudioCopyFile => 'Copy';
+
+  @override
+  String get skinStudioPasteFile => 'Paste';
+
+  @override
+  String get skinStudioDelete => 'Delete';
+
+  @override
+  String get skinStudioFilePath => 'Name, with folders separated by /';
+
+  @override
+  String get skinStudioCreate => 'Create';
+
+  @override
+  String skinStudioDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get skinStudioDeleteBody => 'This can\'t be undone in the studio.';
+
+  @override
+  String skinStudioNameTaken(String name) {
+    return '$name can\'t be used: it is taken or not a file name.';
+  }
 }

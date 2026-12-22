@@ -12,6 +12,7 @@ export "src/menu.dart";
 export "src/panel.dart";
 export "src/panel_header.dart";
 export "src/pressable.dart";
+export "src/show_menu.dart";
 export "src/split_bar.dart";
 export "src/split_pane.dart";
 export "src/tab_strip.dart";
