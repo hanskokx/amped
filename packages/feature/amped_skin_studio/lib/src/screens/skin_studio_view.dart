@@ -176,6 +176,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   @override
   void initState() {
     super.initState();
+    _c.paint.keepIn(widget.host.store);
     _watch(_c);
   }
 
@@ -189,7 +190,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   @override
   void didUpdateWidget(SkinStudioView old) {
     super.didUpdateWidget(old);
-    if (old.controller != widget.controller) _watch(_c);
+    if (old.controller != widget.controller) {
+      _c.paint.keepIn(widget.host.store);
+      _watch(_c);
+    }
   }
 
   // A script that stops brings the debugger up at its line.

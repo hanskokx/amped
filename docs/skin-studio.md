@@ -210,8 +210,13 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   tools and in the Color panel: X swaps them and D goes back to black and
   white. Erasing on the bottom layer of a picture without transparency leaves
   the background color. The picker (`ColorPicker`) changes the chosen one on a
-  wheel, from the picture's colors or by RGB, HSL or HSV sliders, with a hex
-  field, the color before and those used lately. The tool, colors, shape and
+  wheel, from swatches or by RGB, HSL or HSV sliders, each with a number to
+  type, with the color before and those used lately. Its value field reads
+  hex, `rgb()`, `hsl()` or `transparent` (`parseColor`), with buttons to copy
+  and paste, and a checked swatch picks transparent, which is black on the
+  bottom layer of a bitmap. The person's own swatches are added with the `+`
+  or a color's menu, removed from the menu or by Alt-click, and kept in the
+  settings under `amped.skin_studio.swatches`. The tool, colors, shape and
   picker mode (`PaintState`) are shared by every drawing editor.
 - **Layers.** Dragged to reorder, hidden with their eye and faded with the
   opacity slider. A hidden layer is left out of the file the skin is exported

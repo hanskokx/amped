@@ -276,6 +276,24 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioSpriteOutlines => 'Sprite outlines';
 
   @override
+  String get skinStudioTransparent => 'Transparent';
+
+  @override
+  String get skinStudioCopyColor => 'Copy the color';
+
+  @override
+  String get skinStudioPasteColor => 'Paste a color';
+
+  @override
+  String get skinStudioMySwatches => 'My swatches';
+
+  @override
+  String get skinStudioAddSwatch => 'Add to my swatches';
+
+  @override
+  String get skinStudioRemoveSwatch => 'Remove swatch';
+
+  @override
   String get skinStudioHexColor => 'Hex color';
 
   @override

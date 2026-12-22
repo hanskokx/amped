@@ -355,6 +355,30 @@
   "@skinStudioSpriteOutlines": {
     "description": "Toggle that draws boxes around the named parts of a classic skin's image."
   },
+  "skinStudioTransparent": "Transparent",
+  "@skinStudioTransparent": {
+    "description": "Swatch that picks no color."
+  },
+  "skinStudioCopyColor": "Copy the color",
+  "@skinStudioCopyColor": {
+    "description": "Button that copies the color's hex code."
+  },
+  "skinStudioPasteColor": "Paste a color",
+  "@skinStudioPasteColor": {
+    "description": "Button that takes a color from the clipboard."
+  },
+  "skinStudioMySwatches": "My swatches",
+  "@skinStudioMySwatches": {
+    "description": "Heading of the colors the person keeps."
+  },
+  "skinStudioAddSwatch": "Add to my swatches",
+  "@skinStudioAddSwatch": {
+    "description": "Button and menu entry that keeps a color."
+  },
+  "skinStudioRemoveSwatch": "Remove swatch",
+  "@skinStudioRemoveSwatch": {
+    "description": "Menu entry that stops keeping a color."
+  },
   "skinStudioHexColor": "Hex color",
   "@skinStudioHexColor": {
     "description": "Hint of the box where a color is typed as six hexadecimal digits."
