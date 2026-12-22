@@ -6,6 +6,7 @@ import "package:flutter/foundation.dart";
 import "package:image/image.dart" as img;
 
 import "edited_file.dart";
+import "paint_state.dart";
 
 /// A rectangle of pixels, in pixels of the bitmap.
 class PixelRect {
@@ -314,12 +315,57 @@ class BitmapDocument implements EditedFile {
     _revision++;
   }
 
-  /// Colors the outline of the rectangle with the two pixels as corners.
-  void rectangle(int x1, int y1, int x2, int y2, int color) {
-    line(x1, y1, x2, y1, color);
-    line(x2, y1, x2, y2, color);
-    line(x2, y2, x1, y2, color);
-    line(x1, y2, x1, y1, color);
+  /// Colors the [kind] of shape in the box with the two pixels as corners,
+  /// its outline or, [filled], all of it.
+  void shape(
+    ShapeKind kind,
+    int x1,
+    int y1,
+    int x2,
+    int y2,
+    int color, {
+    bool filled = false,
+  }) {
+    final box = PixelRect.between(x1, y1, x2, y2);
+    bool inside(int x, int y) =>
+        x >= 0 &&
+        y >= 0 &&
+        x < box.width &&
+        y < box.height &&
+        _inShape(kind, x + 0.5, y + 0.5, box.width, box.height);
+    for (var y = 0; y < box.height; y++) {
+      for (var x = 0; x < box.width; x++) {
+        if (!inside(x, y)) continue;
+        if (filled ||
+            !inside(x - 1, y) ||
+            !inside(x + 1, y) ||
+            !inside(x, y - 1) ||
+            !inside(x, y + 1)) {
+          setPixel(box.left + x, box.top + y, color);
+        }
+      }
+    }
+  }
+
+  // Whether the point is in the shape that fills a box of this size.
+  static bool _inShape(ShapeKind kind, double x, double y, int w, int h) {
+    final dx = (x - w / 2).abs() / (w / 2);
+    final dy = (y - h / 2).abs() / (h / 2);
+    switch (kind) {
+      case ShapeKind.rectangle:
+        return true;
+      case ShapeKind.roundedRectangle:
+        final r = min(w, h) / 4;
+        final cx = x.clamp(r, w - r);
+        final cy = y.clamp(r, h - r);
+        return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r + 0.25;
+      case ShapeKind.ellipse:
+        return dx * dx + dy * dy <= 1;
+      case ShapeKind.triangle:
+        return (x - w / 2).abs() <= max(0.5, y / h * w / 2);
+      case ShapeKind.hexagon:
+        return dx <= 1 - dy / 2;
+    }
   }
 
   void undo() => _step(_undo, _redo);
@@ -353,6 +399,21 @@ class BitmapDocument implements EditedFile {
       BitmapLayer(Uint32List(width * height), name: name),
     ),
   );
+
+  /// Moves the layer at [from] to be at [to], and draws on it.
+  void moveLayerTo(int from, int to) {
+    if (from == to ||
+        from < 0 ||
+        from >= _layers.length ||
+        to < 0 ||
+        to >= _layers.length) {
+      return;
+    }
+    _restack((layers) {
+      layers.insert(to, layers.removeAt(from));
+      _active = to;
+    });
+  }
 
   /// Takes the active layer out; the last one stays.
   void removeLayer() {

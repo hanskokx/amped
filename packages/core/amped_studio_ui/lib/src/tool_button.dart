@@ -22,6 +22,7 @@ class ToolButton extends StatefulWidget {
     this.tapGroup,
     this.shortcut,
     this.iconWidget,
+    this.onHold,
     super.key,
   }) : assert(icon != null || iconWidget != null, "a button needs a picture");
 
@@ -58,6 +59,10 @@ class ToolButton extends StatefulWidget {
 
   /// A picture to show in place of [icon], 18 pixels square.
   final Widget? iconWidget;
+
+  /// What a long press or a right click does, such as opening the other tools
+  /// of its group. A button with it has a mark in its corner.
+  final VoidCallback? onHold;
 
   @override
   State<ToolButton> createState() => _ToolButtonState();
@@ -144,35 +149,57 @@ class _ToolButtonState extends State<ToolButton>
             ),
           ),
         ),
-        child: Opacity(
-          opacity: enabled ? 1 : 0.45,
-          child: SizedBox(
-            width: _cell,
-            height: _cell,
-            child: Pressable(
-              onPressed: widget.onPressed,
-              semanticLabel: widget.label,
-              toggled: widget.pressedIcon != null ? widget.lit : null,
-              onHover: (on) => _hover(on: on),
-              builder: (context, state) {
-                if (state.focused != _focused) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!mounted) return;
-                    _focused = state.focused;
-                    _follow();
-                  });
-                }
-                return _ToolFace(
-                  widget,
-                  state: state,
-                  lit: widget.lit,
-                  label: 0,
-                );
-              },
+        child: _Holdable(
+          onHold: widget.onHold,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.45,
+            child: SizedBox(
+              width: _cell,
+              height: _cell,
+              child: Pressable(
+                onPressed: widget.onPressed,
+                semanticLabel: widget.label,
+                toggled: widget.pressedIcon != null ? widget.lit : null,
+                onHover: (on) => _hover(on: on),
+                builder: (context, state) {
+                  if (state.focused != _focused) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      _focused = state.focused;
+                      _follow();
+                    });
+                  }
+                  return _ToolFace(
+                    widget,
+                    state: state,
+                    lit: widget.lit,
+                    label: 0,
+                  );
+                },
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// [child] taking a long press or right click, marked as doing so.
+class _Holdable extends StatelessWidget {
+  const _Holdable({required this.onHold, required this.child});
+
+  final VoidCallback? onHold;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final hold = onHold;
+    if (hold == null) return child;
+    return GestureDetector(
+      onLongPress: hold,
+      onSecondaryTap: hold,
+      child: child,
     );
   }
 }
@@ -256,7 +283,13 @@ class _ToolFace extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           textDirection: widget.atEnd ? TextDirection.rtl : TextDirection.ltr,
-          children: [icon, text],
+          children: [
+            if (widget.onHold == null)
+              icon
+            else
+              CustomPaint(foregroundPainter: const _HoldMark(), child: icon),
+            text,
+          ],
         ),
       ),
     );
@@ -278,6 +311,8 @@ class _Expanded extends StatelessWidget {
         final tapped = GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onPressed,
+          onLongPress: widget.onHold,
+          onSecondaryTap: widget.onHold,
           child: SizedBox(
             height: _ToolButtonState._cell,
             child: Semantics(
@@ -375,4 +410,22 @@ class _Foot extends StatelessWidget {
       },
     );
   }
+}
+
+/// The small triangle that says there is more under a button.
+class _HoldMark extends CustomPainter {
+  const _HoldMark();
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()
+      ..moveTo(size.width + 4, size.height - 1)
+      ..lineTo(size.width + 4, size.height + 4)
+      ..lineTo(size.width - 1, size.height + 4)
+      ..close(),
+    Paint()..color = AmpedColors.text,
+  );
+
+  @override
+  bool shouldRepaint(_HoldMark old) => false;
 }

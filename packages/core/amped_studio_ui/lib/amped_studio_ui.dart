@@ -15,5 +15,6 @@ export "src/pressable.dart";
 export "src/show_menu.dart";
 export "src/split_bar.dart";
 export "src/split_pane.dart";
+export "src/tab_bar.dart";
 export "src/tab_strip.dart";
 export "src/tool_button.dart";

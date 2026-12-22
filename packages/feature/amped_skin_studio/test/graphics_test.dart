@@ -165,7 +165,8 @@ void main() {
       await pick("Redo");
       await pick("Eraser");
       await tester.tapAt(at(1, 1));
-      expect(doc.pixel(1, 1), _black);
+      // Erasing an opaque picture leaves the background color.
+      expect(doc.pixel(1, 1), c.paint.background);
       await pick("Pick color");
       await tester.tapAt(at(2, 1));
       await pick("Fill");

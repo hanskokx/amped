@@ -117,8 +117,14 @@ Future<void> pumpStudio(
 Finder toolButton(String label) =>
     find.byWidgetPredicate((w) => w is ToolButton && w.label == label);
 
+/// The tab of that name in a tab bar.
+Finder tabLabel(String label) => find.descendant(
+  of: find.byType(StudioTabs),
+  matching: find.text(label),
+);
+
 /// Shows the console in the panel under the editor.
 Future<void> showConsole(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(StudioButton, "Console"));
+  await tester.tap(tabLabel("Console"));
   await tester.pump();
 }

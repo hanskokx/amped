@@ -15,6 +15,9 @@ enum PaintTool {
 /// The ways to choose a color.
 enum ColorMode { wheel, swatches, rgb, hsl, hsv }
 
+/// What the shape tool draws.
+enum ShapeKind { rectangle, roundedRectangle, ellipse, triangle, hexagon }
+
 /// What is drawn with: the tool, the color and the colors used before. One is
 /// shared by the drawing editors and the color picker.
 class PaintState extends ChangeNotifier {
@@ -23,6 +26,10 @@ class PaintState extends ChangeNotifier {
 
   PaintTool _tool = PaintTool.pencil;
   int _color = 0xFF000000;
+  int _background = 0xFFFFFFFF;
+  bool _editingBackground = false;
+  ShapeKind _shape = ShapeKind.rectangle;
+  bool _filled = false;
   int _previous = 0xFFFFFFFF;
   final List<int> _recent = [];
 
@@ -43,6 +50,61 @@ class PaintState extends ChangeNotifier {
   set color(int color) {
     if (color == _color) return;
     _color = color;
+    notifyListeners();
+  }
+
+  /// The color behind: what erasing an opaque picture leaves.
+  int get background => _background;
+
+  set background(int color) {
+    if (color == _background) return;
+    _background = color;
+    notifyListeners();
+  }
+
+  /// Whether the picker changes the background color, not the foreground.
+  bool get editingBackground => _editingBackground;
+
+  set editingBackground(bool value) {
+    if (value == _editingBackground) return;
+    _editingBackground = value;
+    notifyListeners();
+  }
+
+  /// The color the picker changes.
+  int get edited => _editingBackground ? _background : _color;
+
+  set edited(int value) =>
+      _editingBackground ? background = value : color = value;
+
+  /// Gives each color the other's place.
+  void swap() {
+    final front = _color;
+    _color = _background;
+    _background = front;
+    notifyListeners();
+  }
+
+  /// Black in front of white.
+  void reset() {
+    _color = 0xFF000000;
+    _background = 0xFFFFFFFF;
+    notifyListeners();
+  }
+
+  ShapeKind get shape => _shape;
+
+  set shape(ShapeKind shape) {
+    _shape = shape;
+    _tool = PaintTool.rectangle;
+    notifyListeners();
+  }
+
+  /// Whether shapes are filled in, not only outlined.
+  bool get filled => _filled;
+
+  set filled(bool value) {
+    _filled = value;
     notifyListeners();
   }
 

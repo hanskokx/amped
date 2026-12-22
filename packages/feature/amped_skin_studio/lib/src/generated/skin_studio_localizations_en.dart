@@ -659,9 +659,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioLayerDown => 'Move layer down';
 
   @override
-  String get skinStudioLayerShown => 'Show layer';
-
-  @override
   String get skinStudioBackgroundLayer => 'Background';
 
   @override
@@ -802,9 +799,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
-  String get skinStudioCurrentColor => 'Current color';
-
-  @override
   String get skinStudioPreviousColor => 'Previous color';
 
   @override
@@ -832,4 +826,37 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioPicturePreview => 'Preview';
+
+  @override
+  String get skinStudioForegroundColor => 'Foreground color';
+
+  @override
+  String get skinStudioBackgroundColor => 'Background color';
+
+  @override
+  String get skinStudioSwapColors => 'Swap colors (X)';
+
+  @override
+  String get skinStudioDefaultColors => 'Black and white (D)';
+
+  @override
+  String get skinStudioHideLayer => 'Hide layer';
+
+  @override
+  String get skinStudioShowLayer => 'Show layer';
+
+  @override
+  String get skinStudioFilledShapes => 'Filled';
+
+  @override
+  String get skinStudioShapeRounded => 'Rounded rectangle';
+
+  @override
+  String get skinStudioShapeEllipse => 'Ellipse';
+
+  @override
+  String get skinStudioShapeTriangle => 'Triangle';
+
+  @override
+  String get skinStudioShapeHexagon => 'Hexagon';
 }

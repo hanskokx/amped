@@ -212,6 +212,10 @@ reference, outline, debugger or cursors.
 A titled box docked beside the picture or floating over it: color, layers,
 preview or window view.
 
+**Foreground and background color** (skin studio):
+The color the tools draw with, and the one behind it that erasing an opaque
+picture leaves.
+
 **Console** (skin studio):
 The tab of the bottom panel that lists what the studio reports as it works:
 compile results and the preview starting and stopping, later the debugger's

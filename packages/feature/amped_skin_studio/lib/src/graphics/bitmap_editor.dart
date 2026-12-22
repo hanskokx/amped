@@ -1,6 +1,8 @@
+import "dart:async";
 import "dart:math";
 
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:flutter/services.dart";
@@ -9,7 +11,8 @@ import "package:material_ui/material_ui.dart";
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
-import "color_swatch.dart";
+import "canvas_view.dart";
+import "color_wells.dart";
 import "drawing_surface.dart";
 import "paint_state.dart";
 import "studio_layout.dart";
@@ -28,6 +31,7 @@ class BitmapEditor extends StatefulWidget {
     required this.paint,
     required this.layout,
     this.panels = const [],
+    this.view,
     this.onShowColors,
     this.onSave,
     this.onion,
@@ -55,6 +59,9 @@ class BitmapEditor extends StatefulWidget {
 
   /// The panels about this picture.
   final List<EditorPanel> panels;
+
+  /// Told which part of the picture is shown, and asked to show another.
+  final CanvasView? view;
 
   /// Brings up the color picker.
   final VoidCallback? onShowColors;
@@ -139,7 +146,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   );
 
   // Above the bottom layer, erasing clears.
-  int get _erased => _doc.isPng || _doc.active > 0 ? 0x00000000 : 0xFF000000;
+  int get _erased =>
+      _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
 
   void _down(PointerDownEvent event) {
     _focus.requestFocus();
@@ -189,9 +197,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (from != null) {
       setState(() {
         _doc.revertStep();
-        _tool == PaintTool.line
-            ? _doc.line(from.$1, from.$2, x, y, _color)
-            : _doc.rectangle(from.$1, from.$2, x, y, _color);
+        if (_tool == PaintTool.line) {
+          _doc.line(from.$1, from.$2, x, y, _color);
+        } else {
+          _shape(from, x, y);
+        }
       });
     } else if (last != null) {
       final color = _tool == PaintTool.eraser ? _erased : _color;
@@ -204,12 +214,127 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
   }
 
+  // Shift keeps a shape as wide as it is tall.
+  void _shape((int, int) from, int x, int y) {
+    var (tx, ty) = (x, y);
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      final side = max((x - from.$1).abs(), (y - from.$2).abs());
+      tx = from.$1 + (x < from.$1 ? -side : side);
+      ty = from.$2 + (y < from.$2 ? -side : side);
+    }
+    _doc.shape(
+      _paint.shape,
+      from.$1,
+      from.$2,
+      tx,
+      ty,
+      _color,
+      filled: _paint.filled,
+    );
+  }
+
+  // The other shapes, on a long press of the shape tool.
+  Future<void> _shapes(Offset at) async {
+    final l10n = SkinStudioLocalizations.of(context);
+    final chosen = await showStudioMenu<Object>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        for (final kind in ShapeKind.values)
+          StudioMenuEntry(
+            value: kind,
+            label: _shapeName(l10n, kind),
+            check: kind == _paint.shape
+                ? StudioCheck.checked
+                : StudioCheck.none,
+            radio: true,
+          ),
+        const StudioMenuEntry.separator(),
+        StudioMenuEntry(
+          value: #filled,
+          label: l10n.skinStudioFilledShapes,
+          check: _paint.filled ? StudioCheck.checked : StudioCheck.none,
+        ),
+      ],
+    );
+    if (chosen is ShapeKind) _paint.shape = chosen;
+    if (chosen == #filled) _paint.filled = !_paint.filled;
+  }
+
+  static String _shapeName(SkinStudioLocalizations l10n, ShapeKind kind) =>
+      switch (kind) {
+        ShapeKind.rectangle => l10n.skinStudioToolRectangle,
+        ShapeKind.roundedRectangle => l10n.skinStudioShapeRounded,
+        ShapeKind.ellipse => l10n.skinStudioShapeEllipse,
+        ShapeKind.triangle => l10n.skinStudioShapeTriangle,
+        ShapeKind.hexagon => l10n.skinStudioShapeHexagon,
+      };
+
+  static IconData _shapeIcon(ShapeKind kind) => switch (kind) {
+    ShapeKind.rectangle => Icons.crop_square,
+    ShapeKind.roundedRectangle => Icons.rounded_corner,
+    ShapeKind.ellipse => Icons.circle_outlined,
+    ShapeKind.triangle => Icons.change_history,
+    ShapeKind.hexagon => Icons.hexagon_outlined,
+  };
+
+  // X swaps the colors and D brings back black and white, as long as nothing
+  // is being typed into.
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        !node.hasPrimaryFocus ||
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.keyX) {
+      _paint.swap();
+    } else if (event.logicalKey == LogicalKeyboardKey.keyD) {
+      _paint.reset();
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  // What of the picture the canvas shows, told after it is laid out.
+  void _report() {
+    final view = widget.view;
+    if (view == null) return;
+    view.pan = _panTo;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.view != view) return;
+      final left = _horizontal.hasClients ? _horizontal.offset : 0.0;
+      final top = _vertical.hasClients ? _vertical.offset : 0.0;
+      view.visible = Rect.fromLTWH(
+        left / _zoom,
+        top / _zoom,
+        min(_room.width / _zoom, _doc.width.toDouble()),
+        min(_room.height / _zoom, _doc.height.toDouble()),
+      );
+    });
+  }
+
+  void _panTo(Offset pixel) {
+    for (final (controller, to) in [
+      (_horizontal, pixel.dx * _zoom - _room.width / 2),
+      (_vertical, pixel.dy * _zoom - _room.height / 2),
+    ]) {
+      if (controller.hasClients) {
+        controller.jumpTo(to.clamp(0.0, controller.position.maxScrollExtent));
+      }
+    }
+  }
+
   void _repaint() => setState(() {});
 
   @override
   void initState() {
     super.initState();
     _paint.addListener(_repaint);
+    _horizontal.addListener(_report);
+    _vertical.addListener(_report);
     _showPicked();
   }
 
@@ -390,6 +515,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       child: Focus(
         focusNode: _focus,
         autofocus: true,
+        onKeyEvent: _key,
         child: DrawingSurface(
           layout: widget.layout,
           panels: widget.panels,
@@ -403,12 +529,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
                 selected: _tool,
                 onSelected: (tool) => _paint.tool = tool,
                 footer: Padding(
-                  padding: const EdgeInsets.all(5),
-                  child: PaintSwatch(
-                    color: _color,
-                    label: l10n.skinStudioCurrentColor,
-                    size: 28,
-                    onTap: widget.onShowColors,
+                  padding: const EdgeInsets.all(2),
+                  child: ColorWells(
+                    paint: _paint,
+                    onChoose: widget.onShowColors,
                   ),
                 ),
                 tools: [
@@ -430,8 +554,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     ),
                     (
                       PaintTool.rectangle,
-                      Icons.crop_square,
-                      l10n.skinStudioToolRectangle,
+                      _shapeIcon(_paint.shape),
+                      _shapeName(l10n, _paint.shape),
                     ),
                     (
                       PaintTool.fill,
@@ -455,7 +579,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         l10n.skinStudioToolHotspot,
                       ),
                   ])
-                    RailTool(value: tool, icon: icon, label: label),
+                    RailTool(
+                      value: tool,
+                      icon: icon,
+                      label: label,
+                      onHold: tool == PaintTool.rectangle
+                          ? (at) => unawaited(_shapes(at))
+                          : null,
+                    ),
                 ],
               ),
             ),
@@ -575,6 +706,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               _room = constraints.biggest;
+              _report();
               return SingleChildScrollView(
                 controller: _vertical,
                 child: SingleChildScrollView(

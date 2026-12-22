@@ -15,6 +15,7 @@ class EditorPanel {
     required this.onToggle,
     required this.builder,
     this.height = 220,
+    this.edge = DockableToolbarDockEdge.right,
   });
 
   final String id;
@@ -30,6 +31,9 @@ class EditorPanel {
 
   /// How tall it is until it is resized.
   final double height;
+
+  /// The side it starts docked to.
+  final DockableToolbarDockEdge edge;
 }
 
 /// A toolbar of the drawing editor, laid out along the edge it is at.
@@ -128,7 +132,7 @@ class DrawingSurface extends StatelessWidget {
                 initialSize: Size(240, panel.height),
                 initialPlacement: layout.placementOf(
                   panel.id,
-                  _docked(DockableToolbarDockEdge.right),
+                  _docked(panel.edge),
                 ),
                 onPlacementChanged: (p) => layout.place(panel.id, p),
                 onClose: panel.onToggle,

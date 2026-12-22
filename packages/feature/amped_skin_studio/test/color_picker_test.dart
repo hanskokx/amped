@@ -71,7 +71,9 @@ void main() {
     await tester.pump();
     expect(paint.color, 0xFF00FF00);
     await tester.tap(
-      find.byWidgetPredicate((w) => w is PaintSwatch && w.size == 32).last,
+      find.byWidgetPredicate(
+        (w) => w is PaintSwatch && w.label == "Previous color",
+      ),
     );
     await tester.pump();
     expect(paint.color, paint.previous);

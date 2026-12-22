@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "bitmap_editor.dart";
+import "canvas_view.dart";
 import "cursor_document.dart";
 import "cursor_preview.dart";
 import "drawing_surface.dart";
@@ -24,6 +25,7 @@ class CursorEditor extends StatefulWidget {
     required this.pickImages,
     required this.layout,
     this.panels = const [],
+    this.view,
     this.onSave,
     this.onShowColors,
     this.onFrame,
@@ -50,6 +52,7 @@ class CursorEditor extends StatefulWidget {
   /// Where the toolbars and panels are, and the panels about the frame.
   final StudioLayout layout;
   final List<EditorPanel> panels;
+  final CanvasView? view;
 
   /// Another frame is shown.
   final VoidCallback? onFrame;
@@ -235,6 +238,7 @@ class _CursorEditorState extends State<CursorEditor> {
             paint: widget.paint,
             layout: widget.layout,
             panels: widget.panels,
+            view: widget.view,
             onShowColors: widget.onShowColors,
             onChanged: () => _change(() {}),
             onSave: widget.onSave,

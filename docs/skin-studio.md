@@ -177,19 +177,31 @@ and on a classic bitmap the sprites' outlines and a list to jump to one). A
 `.bmp` is written as 24-bit without transparency; a `.png` keeps its alpha.
 
 Around the canvas are three toolbars (tools, editing, zoom) and the panels:
-Color, Layers, Preview (the picture at its real size and twice it, or a cursor
-as it moves) and, for a classic bitmap, the window view. Each is dragged by its
-grip or title, docks to an edge or floats, and a panel is resized, collapsed or
-closed; the editing toolbar opens a closed one. This is the
+Color, docked at the left, and Layers, Preview and, for a classic bitmap, the
+window view at the right. Each is dragged by its grip or title, docks to an edge
+or floats, and a panel is resized, collapsed or closed; the editing toolbar
+opens a closed one. This is the
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
-(`DrawingSurface`). Where each was left is kept in the settings under
-`amped.skin_studio.layout` (`StudioLayout`). In a split, the panels are in the
-last pane that shows a picture.
+(`DrawingSurface`); panels docked to one side share its height. Where each was
+left is kept in the settings under `amped.skin_studio.layout` (`StudioLayout`).
+In a split, the panels are in the last pane that shows a picture.
 
-The color picker (`ColorPicker`) chooses on a wheel, from the picture's colors
-or by RGB, HSL or HSV sliders, with a hex field, the current and previous color
-and those used lately. The tool, color and picker mode (`PaintState`) are shared
-by every drawing editor.
+- **Shapes.** A long press or right click on the shape tool picks a rectangle,
+  rounded rectangle, ellipse, triangle or hexagon, outlined or filled. Shift
+  keeps it as wide as it is tall.
+- **Colors.** A foreground and a background color (`ColorWells`), under the
+  tools and in the Color panel: X swaps them and D goes back to black and
+  white. Erasing on the bottom layer of a picture without transparency leaves
+  the background color. The picker (`ColorPicker`) changes the chosen one on a
+  wheel, from the picture's colors or by RGB, HSL or HSV sliders, with a hex
+  field, the color before and those used lately. The tool, colors, shape and
+  picker mode (`PaintState`) are shared by every drawing editor.
+- **Layers.** Dragged to reorder, hidden with their eye and faded with the
+  opacity slider. A hidden layer is left out of the file the skin is exported
+  with; opacity is applied to it.
+- **Preview.** The whole picture, as large as fits (a cursor as it moves).
+  While the canvas shows only a part, the rest is shaded, and a tap or drag
+  moves the canvas there.
 
 ## Editor
 
