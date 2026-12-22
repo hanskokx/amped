@@ -166,10 +166,11 @@ trip returns the same files byte for byte. A skin that fails is never
 converted approximately; the studio offers to start a blank classic project
 instead.
 
-Not yet in the tables: sprites of `eq_ex`, `gen`, `genex`, `mb`, `avs` and
-`video` (a conversion carries the files untouched), the equalizer band
-sliders, the shaded layouts, the playlist's resize pieces, and the image size
-in the eligibility check (a bitmap file's pixel size is not compared there).
+Not in the tables: `genex`, `mb` and `avs`. The player draws nothing from them,
+so they are carried over as they are. The band sliders' tracks show one picture
+in a converted skin: a modern slider cannot change its track with its value. Also not in the
+tables or checks yet: the shaded layouts, the playlist's resize pieces, and a
+bitmap file's pixel size in the eligibility check.
 
 Classic skins from Bamp and Audacious already convert into the classic file
 set on import (`SkinFileConverter`); the studio opens them as classic
