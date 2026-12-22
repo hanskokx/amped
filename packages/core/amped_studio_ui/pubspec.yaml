@@ -15,7 +15,7 @@ environment:
 dependencies:
   amped_theme:
     path: ../amped_theme
-  dockable_toolbar: ^1.1.0
+  dockable_toolbar: ^1.2.0
   flutter:
     sdk: flutter
   flutter_svg: ^2.2.0

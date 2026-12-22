@@ -286,6 +286,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       IconData icon,
       WidgetBuilder builder, {
       double height = 220,
+      double? contentHeight,
       DockableToolbarDockEdge edge = DockableToolbarDockEdge.right,
     }) => EditorPanel(
       edge: edge,
@@ -293,6 +294,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       title: title,
       icon: icon,
       height: height,
+      contentHeight: contentHeight,
       open: _layout.isOpen(id),
       onToggle: () => _layout.setOpen(id, open: !_layout.isOpen(id)),
       builder: builder,
@@ -306,6 +308,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         l10n.skinStudioColor,
         Icons.palette_outlined,
         height: 400,
+        contentHeight: ColorPicker.minSize.height,
         // A column of its own: panels docked to a side share its height.
         edge: DockableToolbarDockEdge.left,
         (context) => ColorPicker(paint: _c.paint, palette: picture.palette()),

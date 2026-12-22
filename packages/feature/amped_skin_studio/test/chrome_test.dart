@@ -70,9 +70,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final picker = tester.getSize(find.byType(ColorPicker));
-    expect(picker.height, lessThan(ColorPicker.minSize.height));
-    await tester.drag(find.byType(ColorPicker), const Offset(0, -200));
+    expect(picker.height, ColorPicker.minSize.height);
+    final top = tester.getTopLeft(find.byType(ColorPicker));
+    await tester.dragFrom(top + const Offset(4, 40), const Offset(0, -200));
     await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(ColorPicker)).dy, lessThan(top.dy));
     expect(tester.takeException(), isNull);
   });
 }

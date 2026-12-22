@@ -30,7 +30,7 @@ dependencies:
     path: ../../core/amped_theme
   amped_wasabi:
     path: ../../core/amped_wasabi
-  dockable_toolbar: ^1.1.0
+  dockable_toolbar: ^1.2.0
   flutter:
     sdk: flutter
   flutter_localizations:

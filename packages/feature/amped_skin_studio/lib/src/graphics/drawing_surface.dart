@@ -17,6 +17,7 @@ class EditorPanel {
     required this.onToggle,
     required this.builder,
     this.height = 220,
+    this.contentHeight,
     this.edge = DockableToolbarDockEdge.right,
   });
 
@@ -33,6 +34,10 @@ class EditorPanel {
 
   /// How tall it is until it is resized.
   final double height;
+
+  /// The height its content needs to be whole; a shorter panel scrolls. Null
+  /// where the content fits itself to the panel.
+  final double? contentHeight;
 
   /// The side it starts docked to.
   final DockableToolbarDockEdge edge;
@@ -121,6 +126,8 @@ class _Toolbars extends StatelessWidget {
     // Themed by the [StudioTheme] around the studio.
     return DockableToolbarSurface(
       canvasPadding: EdgeInsets.zero,
+      tabbedPanels: true,
+      resizablePanels: true,
       toolbars: [
         for (final bar in surface.toolbars)
           DockableToolbarEntry(
@@ -148,6 +155,7 @@ class _Toolbars extends StatelessWidget {
               collapseLabel: l10n.skinStudioCollapsePanel,
               expandLabel: l10n.skinStudioExpandPanel,
               initialSize: Size(240, panel.height),
+              contentHeight: panel.contentHeight,
               initialPlacement: surface.layout.placementOf(
                 panel.id,
                 _docked(panel.edge),
