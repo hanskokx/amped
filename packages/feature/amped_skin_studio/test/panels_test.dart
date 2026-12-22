@@ -15,14 +15,14 @@ void main() {
       path: "scripts/a.m",
       line: 3,
     );
-    MakiDiagnostic? went;
+    (String, int, int)? went;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [SkinStudioLocalizations.delegate],
         home: Scaffold(
           body: ProblemsPanel(
             problems: const [warning],
-            onGoTo: (p) => went = p,
+            onGoTo: (path, line, column) => went = (path, line, column),
           ),
         ),
       ),
@@ -33,7 +33,7 @@ void main() {
     );
     expect(find.text("a.m, line 3"), findsOneWidget);
     await tester.tap(find.text("unused"));
-    expect(went, warning);
+    expect(went, ("scripts/a.m", 3, 1));
   });
 
   test("offsetOf finds a line and column, or nothing past the end", () {

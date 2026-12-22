@@ -88,7 +88,15 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     _c.markSaved();
   }
 
-  Future<void> _export() async {
+  Future<void> _export(SkinStudioLocalizations l10n) async {
+    final errors = _c.check();
+    if (errors > 0) {
+      final message = l10n.skinStudioExportBlocked(errors);
+      _c.log(message, ConsoleSeverity.error);
+      setState(() => _status = message);
+      return;
+    }
+    setState(() => _status = null);
     final Uint8List bytes = _c.project.exportArchive();
     await widget.host.export(
       bytes,
@@ -180,7 +188,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                     onFormat: _c.activePath == null
                         ? null
                         : () => _c.format(_c.activePath!),
-                    onExport: _export,
+                    onExport: () => _export(l10n),
                     onReference: () => setState(() => _reference = !_reference),
                   ),
                   if (_conversion != null)
@@ -246,11 +254,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                     Expanded(
                                       child: ProblemsPanel(
                                         problems: _c.allProblems,
-                                        onGoTo: (problem) => _c.revealAt(
-                                          problem.path ?? _c.activePath ?? "",
-                                          problem.line ?? 1,
-                                          problem.column ?? 1,
-                                        ),
+                                        issues: _c.issues,
+                                        onGoTo: _c.revealAt,
                                       ),
                                     ),
                                     const VerticalDivider(width: 1),
@@ -372,7 +377,7 @@ class _Toolbar extends StatelessWidget {
   final bool reference;
   final bool previewing;
   final VoidCallback onPreview;
-  final VoidCallback onNew;
+  final ValueChanged<SkinKind> onNew;
   final VoidCallback onSwitchKind;
   final VoidCallback onToggleGraphics;
   final bool cursors;
@@ -408,7 +413,22 @@ class _Toolbar extends StatelessWidget {
           ),
           const SizedBox(width: 16),
           if (status != null) ...[Text(status!), const SizedBox(width: 16)],
-          TextButton(onPressed: onNew, child: Text(l10n.skinStudioNew)),
+          MenuAnchor(
+            menuChildren: [
+              MenuItemButton(
+                onPressed: () => onNew(SkinKind.classic),
+                child: Text(l10n.skinStudioKindClassic),
+              ),
+              MenuItemButton(
+                onPressed: () => onNew(SkinKind.modern),
+                child: Text(l10n.skinStudioKindModern),
+              ),
+            ],
+            builder: (context, menu, _) => TextButton(
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              child: Text(l10n.skinStudioNew),
+            ),
+          ),
           TextButton(onPressed: onOpen, child: Text(l10n.skinStudioOpen)),
           TextButton(onPressed: onSave, child: Text(l10n.skinStudioSave)),
           TextButton(onPressed: onCompile, child: Text(l10n.skinStudioCompile)),

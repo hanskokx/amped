@@ -90,10 +90,76 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost();
     await pumpStudio(tester, c, host);
-    await tester.tap(find.text("New"));
+    for (final label in ["Classic skin", "Modern skin"]) {
+      await tester.tap(find.text("New"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, label));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text("Open..."));
-    expect(host.creates, 1);
+    expect(host.creates, [SkinKind.classic, SkinKind.modern]);
     expect(host.opens, 1);
+  });
+
+  testWidgets("errors block export and list what to fix", (tester) async {
+    final project = sampleProject()
+      ..files.writeText("extra.xml", '<bitmap file="gone.png"/>');
+    final c = SkinStudioController(project);
+    addTearDown(c.dispose);
+    final host = FakeHost();
+    await pumpStudio(tester, c, host);
+    await tester.tap(find.text("Export"));
+    await tester.pumpAndSettle();
+    expect(host.exports, isEmpty);
+    // In the toolbar's status and in the console.
+    expect(find.text("1 problem blocks export"), findsNWidgets(2));
+    expect(find.text("gone.png is named but is not there"), findsOneWidget);
+    expect(find.text("extra.xml, line 1"), findsOneWidget);
+    await tester.tap(find.text("gone.png is named but is not there"));
+    await tester.pumpAndSettle();
+    expect(c.activePath, "extra.xml");
+
+    // Fixing it takes it off the list, and the skin exports.
+    c.setText("extra.xml", "<groupdef/>");
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("gone.png is named but is not there"), findsNothing);
+    await tester.tap(find.text("Export"));
+    await tester.pumpAndSettle();
+    expect(host.exports, hasLength(1));
+  });
+
+  testWidgets("warnings are listed and do not block export", (tester) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    final host = FakeHost();
+    await pumpStudio(tester, c, host);
+    await tester.tap(find.text("Export"));
+    await tester.pumpAndSettle();
+    expect(host.exports, hasLength(1));
+    expect(
+      find.text("This script has no compiled main.maki"),
+      findsOneWidget,
+    );
+    // A problem with no line still names its file, and goes to it.
+    expect(find.text("main.m"), findsNWidgets(2));
+    await tester.tap(find.text("This script has no compiled main.maki"));
+    await tester.pumpAndSettle();
+    expect(c.activePath, "scripts/main.m");
+  });
+
+  testWidgets("a problem in the open script is listed once", (tester) async {
+    final c = SkinStudioController(
+      sampleProject(script: "System.onScriptLoaded() { nope = 1; }"),
+    );
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c
+      ..open("scripts/main.m")
+      ..analyzeNow();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Export"));
+    await tester.pumpAndSettle();
+    expect(find.text("main.m, line 1"), findsOneWidget);
   });
 
   testWidgets("a split shows two files and the bar resizes them", (
@@ -429,7 +495,7 @@ void main() {
   testWidgets("a classic skin says so, and an image follows its file", (
     tester,
   ) async {
-    final project = SkinProject.blank(SkinKind.classic, "Old")
+    final project = SkinProject(kind: SkinKind.classic, name: "Old")
       ..files.write("one.gif", Uint8List.fromList(_onePixelPng));
     final c = SkinStudioController(project);
     addTearDown(c.dispose);

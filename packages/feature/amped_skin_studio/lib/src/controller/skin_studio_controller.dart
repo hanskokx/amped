@@ -66,7 +66,13 @@ class SkinStudioController extends ChangeNotifier {
     for (final path in project.files.paths) {
       if (isText(path)) _saved[path] = project.files.readText(path) ?? "";
     }
-    _subscription = project.files.changes.listen((_) => _languageStale = true);
+    _subscription = project.files.changes.listen((_) {
+      _languageStale = true;
+      // Once the problems are listed, the list follows the files.
+      if (!_checked) return;
+      _recheck?.cancel();
+      _recheck = Timer(analyzeDelay, check);
+    });
   }
 
   final SkinProject project;
@@ -86,6 +92,9 @@ class SkinStudioController extends ChangeNotifier {
   StreamSubscription<SkinFileChange>? _subscription;
   MakiLanguageService? _language;
   bool _languageStale = true;
+  List<SkinIssue> _issues = const [];
+  bool _checked = false;
+  Timer? _recheck;
 
   /// The files open in tabs, in the order of the tabs.
   List<String> get openPaths => List.unmodifiable(_open);
@@ -346,6 +355,21 @@ class SkinStudioController extends ChangeNotifier {
     return all;
   }
 
+  /// What [check] found wrong with the project, errors first; empty before it
+  /// has been asked.
+  List<SkinIssue> get issues => _issues;
+
+  /// Looks over the whole project for what would keep the exported skin from
+  /// working, and lists it. Returns how many errors there are: a skin with
+  /// any is not to be exported.
+  int check() {
+    _recheck?.cancel();
+    _checked = true;
+    _issues = project.validate();
+    notifyListeners();
+    return _issues.where((i) => i.severity == SkinIssueSeverity.error).length;
+  }
+
   /// Whether [path] is text the studio edits.
   static bool isText(String path) {
     final lower = path.toLowerCase();
@@ -476,8 +500,7 @@ class SkinStudioController extends ChangeNotifier {
     final sources = _sources();
     final diagnostics = <MakiDiagnostic>[];
     var errors = 0;
-    for (final path in project.files.paths) {
-      if (!path.toLowerCase().endsWith(".m")) continue;
+    for (final path in project.scripts) {
       final result = analyzeMaki(sources, path, debugInfo: true);
       _keepLines(path, result);
       diagnostics.addAll(result.diagnostics);
@@ -582,6 +605,7 @@ class SkinStudioController extends ChangeNotifier {
   void dispose() {
     _leaving?.complete(LeaveAnswer.cancel);
     _timer?.cancel();
+    _recheck?.cancel();
     debug.dispose();
     unawaited(_subscription?.cancel());
     super.dispose();

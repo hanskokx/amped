@@ -21,7 +21,7 @@ Uint8List _gif() {
   return img.encodeGif(gif);
 }
 
-SkinProject _classic() => SkinProject.blank(SkinKind.classic, "Old");
+SkinProject _classic() => SkinProject(kind: SkinKind.classic, name: "Old");
 
 void main() {
   group("CursorDocument", () {

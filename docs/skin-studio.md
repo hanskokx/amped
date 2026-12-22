@@ -169,7 +169,7 @@ instead.
 Not yet in the tables: sprites of `eq_ex`, `gen`, `genex`, `mb`, `avs` and
 `video` (a conversion carries the files untouched), the equalizer band
 sliders, the shaded layouts, the playlist's resize pieces, and the image size
-check (a bitmap file's pixel size is not compared).
+in the eligibility check (a bitmap file's pixel size is not compared there).
 
 Classic skins from Bamp and Audacious already convert into the classic file
 set on import (`SkinFileConverter`); the studio opens them as classic
@@ -396,18 +396,37 @@ points below).
 - Modern: a zip with the `.wal` suffix, `skin.xml` at the root or in one top
   folder, the compiled scripts included, sources optionally included
   (default: yes, so the next author can read them).
-- Validation before export: every file `skin.xml` names exists, every script
-  compiles, every classic sprite sheet has the size the loader expects, the
-  manifest has a name. Problems list with jump-to links; errors block,
-  warnings do not.
+- Validation before export (`SkinProject.validate()`, listed in the studio's
+  Problems list, each with a jump to its file): errors block Export, warnings
+  do not. Save writes the project as it is.
+  - Every file `skin.xml` and its includes name exists (comments aside). A
+    missing file of an `include`, `bitmap`, `script`, `cursor` or color theme
+    is an error; any other (a font the system may have) is a warning.
+  - Every script compiles. A script is a `.m` that has a `.maki` beside it or
+    that no other script includes (`SkinProject.scripts`).
+  - No script, and no file of the project it includes, is newer than its
+    `.maki`. `SkinFiles` keeps each file's time, from the folder or archive it
+    was opened from; a stale `.maki` is packed with an earlier time, so it is
+    still known to be stale when the archive is opened again.
+  - Every classic bitmap the loader reads is large enough (`classicSheets`):
+    smaller than the player can draw from is an error, smaller than usual (a
+    volume strip without its thumb) is a warning. A bitmap whose size cannot be
+    read is an error.
+  - The skin has a name; a modern skin's is in `skin.xml`.
+
+  The bundled modern skin fails the script check: its `init_Playlist.m`
+  includes a `gen_pageguids.m` it does not carry.
 - **Install**: in the app, "Use this skin" hands the exported bytes to
   `SkinManager` through a studio contract the app implements (a feature never
   depends on `amped_skins`), then the skin is active. On the web, the archive
   downloads.
 - Open from: a folder (desktop), an installed skin, a dropped archive, or a
-  blank starter. Starters are original skins written for the studio, the
-  smallest valid classic and modern skin. The bundled base skins can be
-  offered as editable templates (decided).
+  blank starter. New asks for the kind. A new modern skin is a `skin.xml` with
+  its name. A new classic skin has every bitmap the player draws, at its full
+  size, painted by the studio's own code (`classicStarterFiles`), with
+  `pledit.txt` and `viscolor.txt`; it has no `nums_ex.bmp`, `region.txt` or
+  cursors. The bundled base skins can be offered as editable templates
+  (decided).
 
 ### Hosts
 

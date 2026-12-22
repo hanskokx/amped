@@ -480,4 +480,59 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioNoTargets => 'No element of the skin has an id yet.';
+
+  @override
+  String skinStudioExportBlocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problems block export',
+      one: '1 problem blocks export',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get skinStudioIssueNoSkinXml => 'The skin has no skin.xml';
+
+  @override
+  String skinStudioIssueMissingFile(String file) {
+    return '$file is named but is not there';
+  }
+
+  @override
+  String skinStudioIssueNotCompiled(String file) {
+    return 'This script has no compiled $file';
+  }
+
+  @override
+  String skinStudioIssueUnused(String file) {
+    return 'The player has no use for $file';
+  }
+
+  @override
+  String get skinStudioIssueEmpty => 'The skin has no files';
+
+  @override
+  String get skinStudioIssueNoName => 'The skin has no name';
+
+  @override
+  String skinStudioIssueTooSmall(String file, String found, String size) {
+    return '$file is $found, too small for the player (usually $size)';
+  }
+
+  @override
+  String skinStudioIssueIncomplete(String file, String found, String size) {
+    return '$file is $found, so some parts are missing (usually $size)';
+  }
+
+  @override
+  String skinStudioIssueUnreadable(String file) {
+    return '$file cannot be read as an image';
+  }
+
+  @override
+  String skinStudioIssueOutOfDate(String file) {
+    return '$file is out of date: compile the script again';
+  }
 }

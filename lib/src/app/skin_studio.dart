@@ -55,11 +55,11 @@ class SkinStudio implements SkinStudioHost {
   }
 
   @override
-  void create() {
+  void create(SkinKind kind) {
     unawaited(() async {
       final current = controller;
       if (current != null && !await _settle(current)) return;
-      _show(SkinProject.blank(SkinKind.modern, "Skin"), null);
+      _show(SkinProject.blank(kind, "Skin"), null);
     }());
   }
 

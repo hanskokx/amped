@@ -15,7 +15,7 @@ const _red = 0xFFFF0000;
 
 Uint8List _bmp(int w, int h) => BitmapDocument.filled(w, h, _white).encode();
 
-SkinProject _classic() => SkinProject.blank(SkinKind.classic, "Old")
+SkinProject _classic() => SkinProject(kind: SkinKind.classic, name: "Old")
   ..files.write("main.bmp", _bmp(275, 116))
   ..files.writeText("notes.txt", "hi");
 

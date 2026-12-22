@@ -1,78 +1,168 @@
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 
-/// The problems the compiler found: each with its file and line, a tap going
-/// to it.
+/// The problems found: the compiler's in the script shown and, once the
+/// project has been checked, everything wrong with the skin. A tap on one
+/// that names a file goes to it.
 class ProblemsPanel extends StatelessWidget {
   const ProblemsPanel({
     required this.problems,
     required this.onGoTo,
+    this.issues = const [],
     super.key,
   });
 
   final List<MakiDiagnostic> problems;
-  final void Function(MakiDiagnostic problem) onGoTo;
+  final List<SkinIssue> issues;
+  final void Function(String path, int line, int column) onGoTo;
 
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
-    final theme = Theme.of(context);
+    final found = [
+      for (final issue in issues)
+        _Problem(
+          error: issue.severity == SkinIssueSeverity.error,
+          message: _message(l10n, issue),
+          path: issue.path,
+          line: issue.line,
+          column: issue.column,
+        ),
+      // The check compiles too, so a problem of the shown script it has
+      // already listed is not listed again.
+      for (final d in problems)
+        if (!issues.any(
+          (i) =>
+              i.path == d.path &&
+              i.line == d.line &&
+              i.column == d.column &&
+              i.subject == d.message,
+        ))
+          _Problem(
+            error: d.severity == MakiSeverity.error,
+            message: d.message,
+            path: d.path ?? "",
+            line: d.line,
+            column: d.column,
+          ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PanelHeader(title: l10n.skinStudioProblems),
         Expanded(
-          child: problems.isEmpty
+          child: found.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(l10n.skinStudioNoProblems),
                 )
               : ListView(
                   children: [
-                    for (final problem in problems)
-                      InkWell(
-                        onTap: () => onGoTo(problem),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 3,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                problem.severity == MakiSeverity.error
-                                    ? Icons.error_outline
-                                    : Icons.warning_amber,
-                                semanticLabel:
-                                    problem.severity == MakiSeverity.error
-                                    ? null
-                                    : l10n.skinStudioWarning,
-                                size: 16,
-                                color: problem.severity == MakiSeverity.error
-                                    ? theme.colorScheme.error
-                                    : theme.colorScheme.tertiary,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(problem.message)),
-                              if (problem.line != null)
-                                Text(
-                                  l10n.skinStudioProblemPlace(
-                                    (problem.path ?? "").split("/").last,
-                                    problem.line!,
-                                  ),
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
+                    for (final problem in found)
+                      _ProblemRow(problem: problem, onGoTo: onGoTo),
                   ],
                 ),
         ),
       ],
+    );
+  }
+
+  static String _message(SkinStudioLocalizations l10n, SkinIssue issue) {
+    final file = issue.path.split("/").last;
+    final subject = issue.subject ?? "";
+    final found = issue.found ?? "";
+    return switch (issue.code) {
+      SkinIssueCode.noSkinXml => l10n.skinStudioIssueNoSkinXml,
+      SkinIssueCode.missingReference => l10n.skinStudioIssueMissingFile(
+        subject,
+      ),
+      SkinIssueCode.scriptNotCompiled => l10n.skinStudioIssueNotCompiled(
+        subject.split("/").last,
+      ),
+      SkinIssueCode.unrecognizedFile => l10n.skinStudioIssueUnused(file),
+      SkinIssueCode.emptySkin => l10n.skinStudioIssueEmpty,
+      SkinIssueCode.missingName => l10n.skinStudioIssueNoName,
+      SkinIssueCode.sheetTooSmall => l10n.skinStudioIssueTooSmall(
+        file,
+        found,
+        subject,
+      ),
+      SkinIssueCode.sheetIncomplete => l10n.skinStudioIssueIncomplete(
+        file,
+        found,
+        subject,
+      ),
+      SkinIssueCode.unreadableImage => l10n.skinStudioIssueUnreadable(file),
+      // What the compiler says, as in the editor.
+      SkinIssueCode.scriptError || SkinIssueCode.scriptWarning => subject,
+      SkinIssueCode.scriptOutOfDate => l10n.skinStudioIssueOutOfDate(
+        subject.split("/").last,
+      ),
+    };
+  }
+}
+
+class _Problem {
+  const _Problem({
+    required this.error,
+    required this.message,
+    required this.path,
+    this.line,
+    this.column,
+  });
+
+  final bool error;
+  final String message;
+
+  /// The file it is in, or empty when it is about the skin as a whole.
+  final String path;
+  final int? line;
+  final int? column;
+}
+
+class _ProblemRow extends StatelessWidget {
+  const _ProblemRow({required this.problem, required this.onGoTo});
+
+  final _Problem problem;
+  final void Function(String path, int line, int column) onGoTo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    final theme = Theme.of(context);
+    final file = problem.path.split("/").last;
+    return InkWell(
+      onTap: problem.path.isEmpty
+          ? null
+          : () => onGoTo(problem.path, problem.line ?? 1, problem.column ?? 1),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        child: Row(
+          children: [
+            Icon(
+              problem.error ? Icons.error_outline : Icons.warning_amber,
+              semanticLabel: problem.error ? null : l10n.skinStudioWarning,
+              size: 16,
+              color: problem.error
+                  ? theme.colorScheme.error
+                  : theme.colorScheme.tertiary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(problem.message)),
+            if (file.isNotEmpty)
+              Text(
+                problem.line == null
+                    ? file
+                    : l10n.skinStudioProblemPlace(file, problem.line!),
+                style: theme.textTheme.bodySmall,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

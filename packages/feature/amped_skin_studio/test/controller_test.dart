@@ -1,3 +1,4 @@
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:flutter/painting.dart" show Axis;
 import "package:flutter_test/flutter_test.dart";
@@ -218,5 +219,36 @@ void main() {
     expect(c.consoleLines.first.text, "line 0");
     c.clearConsole();
     expect(c.consoleLines, isEmpty);
+  });
+
+  test("check lists the project's problems and follows the files", () async {
+    final c = SkinStudioController(
+      SkinProject.blank(SkinKind.classic, "Mine"),
+      analyzeDelay: Duration.zero,
+    );
+    addTearDown(c.dispose);
+    expect(c.check(), 0);
+    expect(c.issues, isEmpty);
+    c.project.files.write("main.bmp", [1, 2, 3]);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(c.issues.single.code, SkinIssueCode.unreadableImage);
+    expect(c.check(), 1);
+  });
+
+  test("compileAll leaves out the files that are only included", () {
+    final c = SkinStudioController(
+      sampleProject(
+          script:
+              '#include <lib/std.mi>\n#include "part.m"\n'
+              "System.onScriptLoaded() {}\n",
+        )
+        ..files.writeText(
+          "scripts/part.m",
+          "#ifndef included\n#error include only\n#endif\n",
+        ),
+    );
+    addTearDown(c.dispose);
+    expect(c.compileAll(), 0);
+    expect(c.project.files.exists("scripts/part.maki"), isFalse);
   });
 }
