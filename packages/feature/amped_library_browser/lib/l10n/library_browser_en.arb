@@ -602,6 +602,22 @@
   "@mediaLibraryPrefsPanelAlbums": {
     "description": "Label of the choice of how the panel of music albums shows covers."
   },
+  "mediaLibraryPrefsPanelPodcasts": "Podcasts",
+  "@mediaLibraryPrefsPanelPodcasts": {
+    "description": "Label of the choice of how the list of podcasts shows covers."
+  },
+  "mediaLibraryPrefsPanelBookAuthors": "Audiobook authors",
+  "@mediaLibraryPrefsPanelBookAuthors": {
+    "description": "Label of the choice of how the panel of audiobook authors shows covers."
+  },
+  "mediaLibraryPrefsPanelBookSeries": "Audiobook series",
+  "@mediaLibraryPrefsPanelBookSeries": {
+    "description": "Label of the choice of how the panel of audiobook series shows covers."
+  },
+  "mediaLibraryPrefsPanelBooks": "Audiobooks",
+  "@mediaLibraryPrefsPanelBooks": {
+    "description": "Label of the choice of how the panel of audiobooks shows covers."
+  },
   "mediaLibraryPrefsLookList": "List",
   "@mediaLibraryPrefsLookList": {
     "description": "Choice: a panel is a plain list."

@@ -217,10 +217,12 @@ sorting and filtering is one `LibraryViewSettings` object
 and the phone's page, and each notifies the other through the shell's
 `libraryPreferencesChanged`. Its `panelLooks` map keeps, per panel of the
 library (`PanelKeys`: movies, shows, seasons, episodes, music artists and
-albums), whether the panel is a list, a list with a cover before each row or
-a grid of covers; a panel not in the map is a list, and the music panels
-follow the older music-artwork switch until chosen. Desktop only, since a
-phone has no panels. Crossfade and the time-remaining display are
+albums, podcasts, and the audiobook authors, series and books), whether the
+panel is a list, a list with a cover before each row or a grid of covers; a
+panel not in the map is a list, and the podcast and audiobook panels follow
+the older artwork switches (podcast artwork, book artwork) until chosen, the
+music panels the music-artwork switch. Desktop only, since a phone has no
+panels. Crossfade and the time-remaining display are
 `PlaybackSettings` on both platforms. How settings are stored and migrated is
 in [storage.md](storage.md).
 

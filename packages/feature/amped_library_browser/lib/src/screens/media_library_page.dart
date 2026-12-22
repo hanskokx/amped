@@ -301,6 +301,26 @@ List<PreferenceGroup> mediaLibraryPreferences({
               l10n.mediaLibraryPrefsPanelAlbums,
               Icons.album,
             ),
+            (
+              PanelKeys.podcasts,
+              l10n.mediaLibraryPrefsPanelPodcasts,
+              Icons.podcasts,
+            ),
+            (
+              PanelKeys.bookAuthors,
+              l10n.mediaLibraryPrefsPanelBookAuthors,
+              Icons.person_outline,
+            ),
+            (
+              PanelKeys.bookSeries,
+              l10n.mediaLibraryPrefsPanelBookSeries,
+              Icons.collections_bookmark_outlined,
+            ),
+            (
+              PanelKeys.books,
+              l10n.mediaLibraryPrefsPanelBooks,
+              Icons.menu_book,
+            ),
           ])
             PreferenceChoice<PanelLook>(
               id: "panelLook.$key",
