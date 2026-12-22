@@ -1,0 +1,329 @@
+import "dart:math";
+import "dart:typed_data";
+import "dart:ui" show Offset, Rect;
+
+import "package:flutter/foundation.dart";
+
+import "paint_state.dart";
+import "selection.dart";
+
+/// What a layer is drawn from, kept so that it can be changed afterwards.
+/// Positions are in pixels of the picture, a pixel's middle being at its
+/// half.
+@immutable
+sealed class LayerArt {
+  const LayerArt();
+
+  /// The points that can be dragged one by one.
+  List<Offset> get points;
+
+  /// This with the point at [index] at [to].
+  LayerArt withPoint(int index, Offset to);
+
+  /// This moved by [by].
+  LayerArt moved(Offset by);
+
+  /// The pixels this draws on a picture of [width] by [height]; 0 where it
+  /// draws nothing.
+  Uint32List render(int width, int height);
+}
+
+/// A shape with an outline and, unless [fill] is 0, its inside filled.
+class ShapeArt extends LayerArt {
+  const ShapeArt({
+    required this.kind,
+    required this.points,
+    required this.radii,
+    required this.stroke,
+    this.fill = 0,
+    this.width = 1,
+  });
+
+  /// The [kind] of shape that fills [box].
+  factory ShapeArt.box(
+    ShapeKind kind,
+    Rect box, {
+    required int stroke,
+    int fill = 0,
+    int width = 1,
+  }) {
+    final Rect(:left, :top, :right, :bottom) = box;
+    final middle = box.center;
+    final points = switch (kind) {
+      ShapeKind.triangle => [
+        Offset(middle.dx, top),
+        box.bottomRight,
+        box.bottomLeft,
+      ],
+      ShapeKind.hexagon => [
+        Offset(left + box.width / 4, top),
+        Offset(right - box.width / 4, top),
+        Offset(right, middle.dy),
+        Offset(right - box.width / 4, bottom),
+        Offset(left + box.width / 4, bottom),
+        Offset(left, middle.dy),
+      ],
+      _ => [box.topLeft, box.topRight, box.bottomRight, box.bottomLeft],
+    };
+    final radius = kind == ShapeKind.roundedRectangle
+        ? min(box.width, box.height) / 4
+        : 0.0;
+    return ShapeArt(
+      kind: kind,
+      points: points,
+      radii: List.filled(points.length, radius),
+      stroke: stroke,
+      fill: fill,
+      width: width,
+    );
+  }
+
+  final ShapeKind kind;
+
+  /// The corners; of an ellipse, those of the box it fills.
+  @override
+  final List<Offset> points;
+
+  /// How far each corner is rounded.
+  final List<double> radii;
+
+  final int stroke;
+  final int fill;
+
+  /// How many pixels wide the outline is.
+  final int width;
+
+  /// The rectangle around the corners.
+  Rect get bounds {
+    final xs = points.map((p) => p.dx);
+    final ys = points.map((p) => p.dy);
+    return Rect.fromLTRB(
+      xs.reduce(min),
+      ys.reduce(min),
+      xs.reduce(max),
+      ys.reduce(max),
+    );
+  }
+
+  /// Whether its corners can be rounded.
+  bool get roundable =>
+      kind == ShapeKind.rectangle || kind == ShapeKind.roundedRectangle;
+
+  ShapeArt copyWith({
+    List<Offset>? points,
+    List<double>? radii,
+    int? stroke,
+    int? fill,
+    int? width,
+  }) => ShapeArt(
+    kind: kind,
+    points: points ?? this.points,
+    radii: radii ?? this.radii,
+    stroke: stroke ?? this.stroke,
+    fill: fill ?? this.fill,
+    width: width ?? this.width,
+  );
+
+  /// Stretched so that the corner [corner] of [bounds], clockwise from the top
+  /// left, is at [to] and the one across from it stays.
+  ShapeArt stretched(int corner, Offset to) {
+    final box = bounds;
+    final corners = [
+      box.topLeft,
+      box.topRight,
+      box.bottomRight,
+      box.bottomLeft,
+    ];
+    final from = corners[corner];
+    final held = corners[(corner + 2) % 4];
+    double scale(double to, double from, double held) =>
+        from == held ? 1 : (to - held) / (from - held);
+    final sx = scale(to.dx, from.dx, held.dx);
+    final sy = scale(to.dy, from.dy, held.dy);
+    return copyWith(
+      points: [
+        for (final p in points)
+          Offset(
+            held.dx + (p.dx - held.dx) * sx,
+            held.dy + (p.dy - held.dy) * sy,
+          ),
+      ],
+    );
+  }
+
+  @override
+  ShapeArt withPoint(int index, Offset to) {
+    // An ellipse fills its box, which a corner stretches.
+    if (kind == ShapeKind.ellipse) return stretched(index, to);
+    return copyWith(points: [...points]..[index] = to);
+  }
+
+  @override
+  ShapeArt moved(Offset by) =>
+      copyWith(points: [for (final p in points) p + by]);
+
+  // The corners, each rounded one as the points of its arc.
+  List<Offset> get _outline {
+    final out = <Offset>[];
+    for (var i = 0; i < points.length; i++) {
+      final at = points[i];
+      final before = points[(i - 1 + points.length) % points.length] - at;
+      final after = points[(i + 1) % points.length] - at;
+      final radius = radii[i];
+      if (radius <= 0 || before.distance == 0 || after.distance == 0) {
+        out.add(at);
+        continue;
+      }
+      final a = before / before.distance;
+      final b = after / after.distance;
+      final angle = acos((a.dx * b.dx + a.dy * b.dy).clamp(-1.0, 1.0));
+      final slope = tan(angle / 2);
+      if (slope < 1e-6 || angle > pi - 1e-3) {
+        out.add(at);
+        continue;
+      }
+      // A corner takes no more than half of either side.
+      final cut = min(
+        radius / slope,
+        min(before.distance, after.distance) / 2,
+      );
+      final fitted = cut * slope;
+      final half = (a + b) / (a + b).distance;
+      final center = at + half * (fitted / sin(angle / 2));
+      final start = (at + a * cut - center).direction;
+      var sweep = (at + b * cut - center).direction - start;
+      if (sweep > pi) sweep -= 2 * pi;
+      if (sweep < -pi) sweep += 2 * pi;
+      for (var step = 0; step <= 8; step++) {
+        out.add(
+          center + Offset.fromDirection(start + sweep * step / 8, fitted),
+        );
+      }
+    }
+    return out;
+  }
+
+  @override
+  Uint32List render(int width, int height) {
+    final box = bounds;
+    final outline = kind == ShapeKind.ellipse ? const <Offset>[] : _outline;
+    bool inside(int x, int y) {
+      final px = x + 0.5, py = y + 0.5;
+      if (kind == ShapeKind.ellipse) {
+        if (box.width == 0 || box.height == 0) return false;
+        final dx = (px - box.center.dx) / (box.width / 2);
+        final dy = (py - box.center.dy) / (box.height / 2);
+        return dx * dx + dy * dy <= 1;
+      }
+      var within = false;
+      for (var i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+        final a = outline[i], b = outline[j];
+        if ((a.dy > py) != (b.dy > py) &&
+            px < (b.dx - a.dx) * (py - a.dy) / (b.dy - a.dy) + a.dx) {
+          within = !within;
+        }
+      }
+      return within;
+    }
+
+    final out = Uint32List(width * height);
+    final top = max(0, box.top.floor()),
+        bottom = min(height, box.bottom.ceil());
+    final left = max(0, box.left.floor()), right = min(width, box.right.ceil());
+    for (var y = top; y < bottom; y++) {
+      for (var x = left; x < right; x++) {
+        if (!inside(x, y)) continue;
+        // The outline is the pixels this close to the outside.
+        var edge = false;
+        for (var d = 1; d <= this.width && !edge; d++) {
+          edge =
+              !inside(x - d, y) ||
+              !inside(x + d, y) ||
+              !inside(x, y - d) ||
+              !inside(x, y + d);
+        }
+        out[y * width + x] = edge ? stroke : fill;
+      }
+    }
+    return out;
+  }
+}
+
+/// One color running into another from [from] to [to], along the line or,
+/// [radial], in circles around [from].
+class GradientArt extends LayerArt {
+  const GradientArt({
+    required this.from,
+    required this.to,
+    required this.start,
+    required this.end,
+    this.radial = false,
+    this.within,
+  });
+
+  final Offset from;
+  final Offset to;
+  final int start;
+  final int end;
+  final bool radial;
+
+  /// The pixels it covers; null for all of them.
+  final PixelSelection? within;
+
+  @override
+  List<Offset> get points => [from, to];
+
+  GradientArt copyWith({
+    Offset? from,
+    Offset? to,
+    int? start,
+    int? end,
+    bool? radial,
+  }) => GradientArt(
+    from: from ?? this.from,
+    to: to ?? this.to,
+    start: start ?? this.start,
+    end: end ?? this.end,
+    radial: radial ?? this.radial,
+    within: within,
+  );
+
+  @override
+  GradientArt withPoint(int index, Offset to) =>
+      index == 0 ? copyWith(from: to) : copyWith(to: to);
+
+  @override
+  GradientArt moved(Offset by) => copyWith(from: from + by, to: to + by);
+
+  @override
+  Uint32List render(int width, int height) {
+    final out = Uint32List(width * height);
+    final line = to - from;
+    final length = line.distance;
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        if (within != null && !within!.contains(x, y)) continue;
+        final at = Offset(x + 0.5, y + 0.5) - from;
+        final t = length == 0
+            ? 0.0
+            : radial
+            ? at.distance / length
+            : (at.dx * line.dx + at.dy * line.dy) / (length * length);
+        out[y * width + x] = _mix(t.clamp(0, 1));
+      }
+    }
+    return out;
+  }
+
+  // A color run into transparent keeps its hue on the way.
+  int _mix(double t) {
+    final a = start >>> 24, b = end >>> 24;
+    final first = a == 0 ? end : start;
+    final second = b == 0 ? start : end;
+    int channel(int x, int y) => (x + (y - x) * t).round();
+    return channel(a, b) << 24 |
+        channel((first >> 16) & 0xFF, (second >> 16) & 0xFF) << 16 |
+        channel((first >> 8) & 0xFF, (second >> 8) & 0xFF) << 8 |
+        channel(first & 0xFF, second & 0xFF);
+  }
+}

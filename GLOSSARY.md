@@ -221,6 +221,9 @@ picture leaves.
 **Selection** (skin studio):
 The pixels picked on a picture, of any shape, which Copy and Delete act on.
 
+**Shape layer** (skin studio):
+A layer drawn from a shape or gradient (its **art**) that can still be changed.
+
 **Flyout** (skin studio):
 The small menu of a tool group's other tools, opened by holding its button.
 

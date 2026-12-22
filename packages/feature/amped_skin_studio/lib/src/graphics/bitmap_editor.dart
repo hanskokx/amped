@@ -17,6 +17,7 @@ import "canvas_view.dart";
 import "color_wells.dart";
 import "drawing_surface.dart";
 import "flyout.dart";
+import "layer_art.dart";
 import "paint_state.dart";
 import "selection.dart";
 import "selection_painter.dart";
@@ -124,6 +125,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
   // The selection a drag adds to or takes from, and the lasso being drawn.
   PixelSelection? _before;
   final List<(int, int)> _lasso = [];
+  // The art being dragged: which of its handles, none for all of it, as it
+  // was, where the drag began, and whether a step was started for it.
+  _Grab? _grab;
+  // The corner the direct select tool picked last.
+  int? _vertex;
+  // The colors and settings last seen, to tell which one was changed, and the
+  // picture's revision after it was applied to a shape.
+  late (int, int, int, bool, bool) _settings;
+  int? _styled;
   // How far the selection's ants have walked.
   final ValueNotifier<int> _ants = ValueNotifier(0);
   Timer? _walk;
@@ -191,10 +201,17 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _device = event.device;
     _focus.requestFocus();
     final (x, y) = _at(event.localPosition);
+    _styled = null;
+    // What draws new pixels leaves shapes be, on a layer above them.
+    if (_doc.art != null &&
+        (_tool == PaintTool.pencil || _tool == PaintTool.line)) {
+      _doc.addLayer("");
+    }
     if (_tool
         case PaintTool.pencil ||
             PaintTool.line ||
             PaintTool.rectangle ||
+            PaintTool.gradient ||
             PaintTool.fill) {
       _paint.used();
     }
@@ -204,10 +221,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
           _doc.beginStep();
           _dab(x, y, x, y);
           _last = (x, y);
-        case PaintTool.line || PaintTool.rectangle:
+        case PaintTool.line:
           _doc.beginStep();
           _dab(x, y, x, y);
           _from = (x, y);
+        case PaintTool.rectangle:
+          _from = (x, y);
+          _doc.addArt(_shape((x, y), x, y));
+        case PaintTool.gradient:
+          if (_doc.art is! GradientArt || !_grabHandle(event.localPosition)) {
+            _from = (x, y);
+            _doc.addArt(_gradient((x, y), x, y));
+          }
+        case PaintTool.move || PaintTool.direct:
+          _grabArt(event.localPosition, x, y);
         case PaintTool.fill:
           _doc
             ..beginStep()
@@ -257,15 +284,21 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final last = _last;
     final anchor = _anchor;
     final from = _from;
+    final grab = _grab;
     if (_hotspot != null) {
       setState(() => _hotspot = _within(x, y));
+    } else if (grab != null) {
+      _drag(grab, event.localPosition);
     } else if (from != null) {
       setState(() {
-        _doc.revertStep();
-        if (_tool == PaintTool.line) {
-          _dab(from.$1, from.$2, x, y);
-        } else {
-          _shape(from, x, y);
+        switch (_tool) {
+          case PaintTool.rectangle:
+            _doc.setArt(_shape(from, x, y));
+          case PaintTool.gradient:
+            _doc.setArt(_gradient(from, x, y));
+          default:
+            _doc.revertStep();
+            _dab(from.$1, from.$2, x, y);
         }
       });
     } else if (last != null) {
@@ -342,22 +375,170 @@ class _BitmapEditorState extends State<BitmapEditor> {
       (x.clamp(0, _doc.width - 1), y.clamp(0, _doc.height - 1));
 
   // Shift keeps a shape as wide as it is tall.
-  void _shape((int, int) from, int x, int y) {
+  // The shape dragged from one pixel to another. Shift keeps it as wide as it
+  // is tall, and Alt draws it out from its middle.
+  ShapeArt _shape((int, int) from, int x, int y) {
+    final keys = HardwareKeyboard.instance;
+    var (fx, fy) = from;
     var (tx, ty) = (x, y);
-    if (HardwareKeyboard.instance.isShiftPressed) {
-      final side = max((x - from.$1).abs(), (y - from.$2).abs());
-      tx = from.$1 + (x < from.$1 ? -side : side);
-      ty = from.$2 + (y < from.$2 ? -side : side);
+    if (keys.isShiftPressed) {
+      final side = max((x - fx).abs(), (y - fy).abs());
+      tx = fx + (x < fx ? -side : side);
+      ty = fy + (y < fy ? -side : side);
     }
-    _doc.shape(
+    if (keys.isAltPressed) (fx, fy) = (2 * fx - tx, 2 * fy - ty);
+    final box = PixelRect.between(fx, fy, tx, ty);
+    return ShapeArt.box(
       _paint.shape,
-      from.$1,
-      from.$2,
-      tx,
-      ty,
-      _color,
-      filled: _paint.filled,
+      Rect.fromLTWH(
+        box.left.toDouble(),
+        box.top.toDouble(),
+        box.width.toDouble(),
+        box.height.toDouble(),
+      ),
+      stroke: _color,
+      fill: _paint.filled ? _paint.background : 0,
       width: _paint.brushSize,
+    );
+  }
+
+  // Over the selection, where there is one.
+  GradientArt _gradient((int, int) from, int x, int y) => GradientArt(
+    from: Offset(from.$1 + 0.5, from.$2 + 0.5),
+    to: Offset(x + 0.5, y + 0.5),
+    start: _color,
+    end: _paint.background,
+    radial: _paint.radial,
+    within: _selection,
+  );
+
+  // The handles of the active layer's art, for the tool in hand.
+  List<Offset> get _handles {
+    if (!_tool.arranges && _tool != PaintTool.gradient) return const [];
+    return switch (_doc.art) {
+      final ShapeArt shape when _tool == PaintTool.move => [
+        shape.bounds.topLeft,
+        shape.bounds.topRight,
+        shape.bounds.bottomRight,
+        shape.bounds.bottomLeft,
+      ],
+      final ShapeArt shape when _tool == PaintTool.direct => shape.points,
+      final GradientArt gradient => gradient.points,
+      _ => const [],
+    };
+  }
+
+  // Takes hold of the handle at the place on the canvas, if there is one.
+  bool _grabHandle(Offset at) {
+    for (final (i, handle) in _handles.indexed) {
+      if ((handle * _zoom.toDouble() - at).distance <= 7) {
+        _grab = _Grab(i, _doc.art!, at);
+        if (_tool == PaintTool.direct) _vertex = i;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // A handle of the art picked before, or the art under the pointer.
+  void _grabArt(Offset at, int x, int y) {
+    if (_grabHandle(at)) return;
+    final layer = _doc.artAt(x, y);
+    if (layer == null) return;
+    if (layer != _doc.active) _vertex = null;
+    _doc.active = layer;
+    _grab = _Grab(null, _doc.art!, at);
+  }
+
+  void _drag(_Grab grab, Offset at) {
+    final by = (at - grab.from) / _zoom.toDouble();
+    if (by == Offset.zero && !grab.stepped) return;
+    if (!grab.stepped) {
+      grab.stepped = true;
+      _doc.beginArtStep();
+    }
+    final art = grab.art;
+    final handle = grab.handle;
+    // Whole pixels, so that edges stay where they can be drawn.
+    final whole = Offset(by.dx.roundToDouble(), by.dy.roundToDouble());
+    setState(() {
+      if (handle == null) {
+        _doc.setArt(art.moved(whole));
+      } else if (art is ShapeArt && _tool == PaintTool.move) {
+        final box = art.bounds;
+        final corner = [
+          box.topLeft,
+          box.topRight,
+          box.bottomRight,
+          box.bottomLeft,
+        ][handle];
+        _doc.setArt(art.stretched(handle, corner + whole));
+      } else {
+        _doc.setArt(art.withPoint(handle, art.points[handle] + whole));
+      }
+    });
+  }
+
+  // Gives the shape or gradient picked the color or setting just changed.
+  void _restyle() {
+    final before = _settings;
+    final now = _settings = _seen();
+    if (now == before || (!_tool.arranges && _tool != PaintTool.gradient)) {
+      return;
+    }
+    final art = _doc.art;
+    final (color, background, width, filled, radial) = now;
+    final next = switch (art) {
+      final ShapeArt shape => shape.copyWith(
+        stroke: color != before.$1 ? color : null,
+        width: width != before.$3 ? width : null,
+        fill: filled != before.$4
+            ? (filled ? background : 0)
+            : background != before.$2 && shape.fill != 0
+            ? background
+            : null,
+      ),
+      final GradientArt gradient => gradient.copyWith(
+        start: color != before.$1 ? color : null,
+        end: background != before.$2 ? background : null,
+        radial: radial != before.$5 ? radial : null,
+      ),
+      null => null,
+    };
+    if (next != null) _apply(next);
+  }
+
+  // Changes the art picked. Changes one after another, as a color dragged on
+  // the wheel makes, are undone at once.
+  void _apply(LayerArt art) {
+    if (_styled != _doc.revision) _doc.beginArtStep();
+    _doc.setArt(art);
+    _styled = _doc.revision;
+    widget.onChanged();
+  }
+
+  (int, int, int, bool, bool) _seen() => (
+    _paint.color,
+    _paint.background,
+    _paint.brushSize,
+    _paint.filled,
+    _paint.radial,
+  );
+
+  // Rounds the corner the direct select tool picked, or all of them.
+  void _round(double by) {
+    final art = _doc.art;
+    if (art is! ShapeArt) return;
+    final one = _tool == PaintTool.direct ? _vertex : null;
+    setState(
+      () => _apply(
+        art.copyWith(
+          radii: [
+            for (final (i, radius) in art.radii.indexed)
+              one == null || one == i ? max(0.0, radius + by) : radius,
+          ],
+        ),
+      ),
     );
   }
 
@@ -413,6 +594,24 @@ class _BitmapEditorState extends State<BitmapEditor> {
         selected: kind == _paint.shape,
         pictureOnly: true,
         onChosen: () => _paint.shape = kind,
+      ),
+  ];
+
+  static IconData _arrangeIcon(PaintTool tool) =>
+      tool == PaintTool.direct ? Icons.near_me_outlined : Icons.open_with;
+
+  static String _arrangeName(SkinStudioLocalizations l10n, PaintTool tool) =>
+      tool == PaintTool.direct
+      ? l10n.skinStudioToolDirect
+      : l10n.skinStudioToolMove;
+
+  List<FlyoutItem> _arrangeItems(SkinStudioLocalizations l10n) => [
+    for (final tool in [PaintTool.move, PaintTool.direct])
+      FlyoutItem(
+        icon: Icon(_arrangeIcon(tool), size: 18),
+        label: _arrangeName(l10n, tool),
+        selected: tool == _paint.arrangeTool,
+        onChosen: () => _paint.tool = tool,
       ),
   ];
 
@@ -482,6 +681,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
             event.logicalKey == LogicalKeyboardKey.backspace) &&
         _selection != null) {
       _delete();
+    } else if ((event.logicalKey == LogicalKeyboardKey.delete ||
+            event.logicalKey == LogicalKeyboardKey.backspace) &&
+        _tool.arranges &&
+        _doc.art != null) {
+      setState(_doc.removeLayer);
+      widget.onChanged();
     } else if (event.logicalKey == LogicalKeyboardKey.escape &&
         _selection != null) {
       setState(() => _selection = null);
@@ -525,11 +730,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
   }
 
-  void _repaint() => setState(() {});
+  void _repaint() => setState(_restyle);
 
   @override
   void initState() {
     super.initState();
+    _settings = _seen();
     _paint.addListener(_repaint);
     _horizontal.addListener(_report);
     _vertical.addListener(_report);
@@ -542,12 +748,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (old.paint != widget.paint) {
       old.paint.removeListener(_repaint);
       _paint.addListener(_repaint);
+      _settings = _seen();
     }
     // A selection belongs to the picture it was made on.
     if (old.document != widget.document) {
       _selection = null;
       _lasso.clear();
       _march();
+      _vertex = null;
+      _styled = null;
     }
     if (old.picked != widget.picked && widget.picked != _sprite) {
       _showPicked();
@@ -601,7 +810,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
         _lasso.clear();
       });
     }
-    if (_last != null || _from != null) widget.onChanged();
+    if (_last != null || _from != null || (_grab?.stepped ?? false)) {
+      widget.onChanged();
+    }
+    _grab = null;
     if (_hotspot case (final x, final y)) {
       widget.onHotspot?.call(x, y);
       _hotspot = null;
@@ -837,6 +1049,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       l10n.skinStudioToolLine,
                     ),
                     (
+                      PaintTool.gradient,
+                      Icons.gradient,
+                      l10n.skinStudioToolGradient,
+                    ),
+                    (
                       PaintTool.rectangle,
                       _shapeIcon(_paint.shape),
                       _shapeName(l10n, _paint.shape),
@@ -850,6 +1067,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       PaintTool.picker,
                       Icons.colorize,
                       l10n.skinStudioToolPicker,
+                    ),
+                    (
+                      _paint.arrangeTool,
+                      _arrangeIcon(_paint.arrangeTool),
+                      _arrangeName(l10n, _paint.arrangeTool),
                     ),
                     (
                       _paint.selectTool,
@@ -869,6 +1091,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       label: label,
                       onHold: tool == PaintTool.rectangle
                           ? (at) => _flyout(at, _shapeItems(l10n))
+                          : tool.arranges
+                          ? (at) => _flyout(at, _arrangeItems(l10n))
                           : tool.selects
                           ? (at) => _flyout(at, _selectItems(l10n))
                           : null,
@@ -925,7 +1149,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       },
                     ),
                   ),
-                  ToolOptions(paint: _paint, tool: _tool, axis: axis),
+                  ToolOptions(
+                    paint: _paint,
+                    tool: _tool,
+                    axis: axis,
+                    art: _doc.art,
+                    vertex: _vertex,
+                    onRound: _round,
+                  ),
                 ],
               ),
             ),
@@ -1035,6 +1266,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                 ),
                                 foregroundPainter: SelectionPainter(
                                   selection: _selection,
+                                  handles: _handles,
                                   lasso: _lasso,
                                   zoom: _zoom,
                                   step: _ants,
@@ -1054,4 +1286,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
       ),
     );
   }
+}
+
+/// A drag of a shape or gradient: by one handle, or all of it.
+class _Grab {
+  _Grab(this.handle, this.art, this.from);
+
+  final int? handle;
+  final LayerArt art;
+  final Offset from;
+  bool stepped = false;
 }

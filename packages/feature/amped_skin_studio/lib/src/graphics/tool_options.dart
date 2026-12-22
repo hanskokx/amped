@@ -2,6 +2,7 @@ import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "layer_art.dart";
 import "paint_state.dart";
 
 /// What can be set about the tool in hand, along [axis]: the brush's size and
@@ -11,6 +12,9 @@ class ToolOptions extends StatelessWidget {
     required this.paint,
     required this.tool,
     required this.axis,
+    this.art,
+    this.vertex,
+    this.onRound,
     super.key,
   });
 
@@ -18,9 +22,21 @@ class ToolOptions extends StatelessWidget {
   final PaintTool tool;
   final Axis axis;
 
+  /// What the active layer is drawn from, for the tools that change it.
+  final LayerArt? art;
+
+  /// The corner picked, whose rounding is changed alone.
+  final int? vertex;
+
+  /// Told how much further to round.
+  final ValueChanged<double>? onRound;
+
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
+    final picked = tool.arranges ? art : null;
+    final gradient = tool == PaintTool.gradient || picked is GradientArt;
+    final shape = picked is ShapeArt ? picked : null;
     final brush = switch (tool) {
       PaintTool.pencil ||
       PaintTool.eraser ||
@@ -33,7 +49,7 @@ class ToolOptions extends StatelessWidget {
       direction: axis,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (brush) ...[
+        if (brush || shape != null) ...[
           _Stepper(
             axis: axis,
             value: l10n.skinStudioBrushSize(paint.brushSize),
@@ -70,12 +86,30 @@ class ToolOptions extends StatelessWidget {
             onPressed: () => paint.contiguous = !paint.contiguous,
           ),
         ],
-        if (tool == PaintTool.rectangle)
+        if (tool == PaintTool.rectangle || shape != null)
           IconButton(
             tooltip: l10n.skinStudioFilledShapes,
             isSelected: paint.filled,
             icon: const Icon(Icons.format_color_fill, size: 18),
             onPressed: () => paint.filled = !paint.filled,
+          ),
+        if (shape != null && shape.roundable)
+          _Stepper(
+            axis: axis,
+            value: l10n.skinStudioCornerRadius(
+              shape.radii[tool == PaintTool.direct ? vertex ?? 0 : 0].round(),
+            ),
+            less: l10n.skinStudioLessRounded,
+            more: l10n.skinStudioMoreRounded,
+            onLess: () => onRound?.call(-1),
+            onMore: () => onRound?.call(1),
+          ),
+        if (gradient)
+          IconButton(
+            tooltip: l10n.skinStudioRadialGradient,
+            isSelected: paint.radial,
+            icon: const Icon(Icons.blur_circular, size: 18),
+            onPressed: () => paint.radial = !paint.radial,
           ),
       ],
     );

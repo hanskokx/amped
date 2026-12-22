@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] Shapes in the Skin Studio stay editable on layers of their own:
+  move and resize them, drag single corners, round corners and draw from the
+  middle. A new gradient tool stays editable too.
 - [desktop] The Skin Studio gains a brush size and shape, a fill tolerance,
   elliptical, lasso and magic wand selections with marching ants, and tool
   flyouts you can press, drag over and release.
