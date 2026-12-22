@@ -366,12 +366,13 @@ Color libraryLinkColor(PlEditConfig colors) {
   return legible(colors);
 }
 
-/// The covers button with a little arrow on its right that opens a slider
-/// for how big the covers are.
+/// A covers layout's button: its covers half, and a little arrow on its
+/// right that opens a slider for how big the covers are.
 class CoverSplitButton extends StatefulWidget {
   const CoverSplitButton({
     super.key,
     required this.colors,
+    required this.own,
     required this.label,
     required this.sizeLabel,
     required this.on,
@@ -381,6 +382,9 @@ class CoverSplitButton extends StatefulWidget {
   });
 
   final PlEditConfig colors;
+
+  /// Which covers layout this button is for.
+  final MusicLayout own;
   final String label;
   final String sizeLabel;
   final bool on;
@@ -466,8 +470,8 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
                   tip: widget.label,
                   width: barButtonWidth,
                   child: Icon(
-                    layoutIcons[MusicLayout.covers],
-                    key: const ValueKey("layout-button:covers"),
+                    layoutIcons[widget.own],
+                    key: ValueKey("layout-button:${widget.own.name}"),
                     size: barIconSize,
                     color: tint,
                   ),
@@ -486,7 +490,7 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
                   width: barButtonWidth * 0.7,
                   child: Icon(
                     Icons.arrow_drop_down,
-                    key: const ValueKey("cover-size-toggle"),
+                    key: ValueKey("cover-size-toggle:${widget.own.name}"),
                     size: barIconSize,
                     color: tint,
                   ),
@@ -569,7 +573,14 @@ class LayoutButtons extends StatelessWidget {
     required this.localizations,
     required this.layout,
     required this.onLayout,
-    this.layouts = MusicLayout.values,
+    // Every layout but the covers-only one, which is for movies alone.
+    this.layouts = const [
+      MusicLayout.drill,
+      MusicLayout.browser,
+      MusicLayout.split,
+      MusicLayout.tracks,
+      MusicLayout.covers,
+    ],
     this.kind = LayoutKind.music,
     this.coverSize,
     this.onCoverSize,
@@ -641,6 +652,8 @@ class LayoutButtons extends StatelessWidget {
       LayoutKind.shows => _featureStrings.mlLayoutShowCovers,
       LayoutKind.music => _featureStrings.mlLayoutCovers,
     },
+    // Only movies offer it, so its name needs no switch on the kind.
+    MusicLayout.coversOnly => _featureStrings.mlLayoutMovieCoversOnly,
   };
 
   /// The Media Library's own strings, looked up from the app's
@@ -664,13 +677,16 @@ class LayoutButtons extends StatelessWidget {
             MusicLayout.browser,
             MusicLayout.split,
             MusicLayout.covers,
+            MusicLayout.coversOnly,
           ])
             if (layouts.contains(candidate)) candidate,
         ].indexed) ...[
           if (i > 0) const SizedBox(width: 2),
-          if (own == MusicLayout.covers && onCoverSize != null)
+          if ((own == MusicLayout.covers || own == MusicLayout.coversOnly) &&
+              onCoverSize != null)
             CoverSplitButton(
               colors: colors,
+              own: own,
               label: labelOf(own),
               sizeLabel: _featureStrings.mlCoverSize,
               on: layout == own,

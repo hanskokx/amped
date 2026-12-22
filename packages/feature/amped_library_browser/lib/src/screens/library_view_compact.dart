@@ -383,6 +383,7 @@ class SheetLayoutsState extends State<SheetLayouts> {
           MusicLayout.browser,
           MusicLayout.split,
           MusicLayout.covers,
+          MusicLayout.coversOnly,
         ])
           if (b.layouts.contains(own)) ...[
             SheetRow(
@@ -396,7 +397,7 @@ class SheetLayoutsState extends State<SheetLayouts> {
                 b.onPicked?.call();
               },
             ),
-            if (own == MusicLayout.covers &&
+            if ((own == MusicLayout.covers || own == MusicLayout.coversOnly) &&
                 b.layout == own &&
                 b.onCoverSize != null)
               Padding(
@@ -439,6 +440,7 @@ const layoutIcons = {
   MusicLayout.browser: Icons.view_sidebar,
   MusicLayout.split: Icons.view_agenda,
   MusicLayout.covers: Icons.grid_view,
+  MusicLayout.coversOnly: Icons.grid_on,
 };
 
 /// The arrow of a column sorted ascending or descending.

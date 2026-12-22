@@ -249,6 +249,42 @@ void main() {
     );
   });
 
+  testWidgets("the movie covers-only layout is the grid with no panels", (
+    tester,
+  ) async {
+    await show(
+      tester,
+      movies,
+      (library) =>
+          LibrarySource(id: "m", label: "Plex", library: library, movies: true),
+    );
+    await tester.tap(find.byKey(const ValueKey("layout-button:coversOnly")));
+    await tester.pump(const Duration(milliseconds: 400));
+    final grid = find.byType(CoverGrid);
+    expect(grid, findsOneWidget);
+    expect(
+      find.descendant(of: grid, matching: find.text("Heat")),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: grid, matching: find.text("Alien")),
+      findsOneWidget,
+    );
+    // No category or playlist panels, and no table of movies.
+    expect(find.textContaining(l10n.mlColumnCategory), findsNothing);
+    expect(find.textContaining(l10n.mlColumnPlaylist), findsNothing);
+    expect(find.textContaining(l10n.mlColumnTitle), findsNothing);
+    // The covers of this layout size with a slider of their own.
+    await tester.tap(
+      find.byKey(const ValueKey("cover-size-toggle:coversOnly")),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.byWidgetPredicate((w) => w.runtimeType.toString() == "SizeSlider"),
+      findsOneWidget,
+    );
+  });
+
   testWidgets("show covers fill the show, season and episode panels", (
     tester,
   ) async {
@@ -354,7 +390,9 @@ void main() {
     );
     await tester.tap(find.text("Plex"));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byKey(const ValueKey("cover-size-toggle")));
+    await tester.tap(
+      find.byKey(const ValueKey("cover-size-toggle:covers")),
+    );
     await tester.pump(const Duration(milliseconds: 400));
     // Pressing at the left end of the slider makes the covers smallest.
     final slider = find.byWidgetPredicate(
@@ -392,6 +430,12 @@ void main() {
       find.byKey(const ValueKey("layout-button:covers")),
     );
     expect(find.text(l10n.mlLayoutMovieCovers), findsOneWidget);
+    await hover(
+      tester,
+      mouse,
+      find.byKey(const ValueKey("layout-button:coversOnly")),
+    );
+    expect(find.text(l10n.mlLayoutMovieCoversOnly), findsOneWidget);
     await hover(
       tester,
       mouse,

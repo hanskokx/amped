@@ -66,6 +66,12 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
         copyrightLine(), font: .systemFont(ofSize: 11),
         color: .secondaryLabelColor),
     ]
+    if let coffee = nativeMenuLabels["buyMeACoffee"], !coffee.isEmpty {
+      let button = NSButton(title: coffee, target: self, action: #selector(buyMeACoffee(_:)))
+      button.bezelStyle = .rounded
+      button.controlSize = .small
+      views.append(button)
+    }
     if let report = nativeMenuLabels["aboutReportBug"], !report.isEmpty {
       let button = NSButton(title: report, target: self, action: #selector(reportBug(_:)))
       button.bezelStyle = .rounded
@@ -104,6 +110,11 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   /// The About window's Report a bug button: Dart opens the issue page.
   @objc func reportBug(_ sender: Any?) {
     send("reportBug")
+  }
+
+  /// The About window's Buy me a coffee button: Dart opens the page.
+  @objc func buyMeACoffee(_ sender: Any?) {
+    send("buyMeACoffee")
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

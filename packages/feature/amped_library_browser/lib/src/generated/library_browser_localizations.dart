@@ -406,6 +406,12 @@ abstract class LibraryBrowserLocalizations {
   /// **'Category and playlist panels above the movie covers'**
   String get mlLayoutMovieCovers;
 
+  /// Tooltip of the Media Library button that shows movies as only a grid of covers, with no category or playlist panels.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie covers only'**
+  String get mlLayoutMovieCoversOnly;
+
   /// Tooltip of the Media Library button that shows TV shows, their seasons and their episodes as grids of covers.
   ///
   /// In en, this message translates to:

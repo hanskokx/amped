@@ -217,6 +217,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   as they are, while a Chromecast still cannot. The list's empty message now
   reads "No devices found" instead of "No Chromecast found", as the list holds
   both kinds of device.
+- [desktop] The Media Library's movies have a new layout, Movie covers only:
+  the grid of covers on its own, with none of the category and playlist
+  panels the Covers layout shows above them. The layout buttons offer it
+  among the movie layouts, and the choice is kept like the others.
 
 ### [ios]
 
@@ -267,6 +271,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   each image's own delay sets how long it shows, and a tenth of a second
   stays for an image that names none. Every image showed for a tenth of a
   second before.
+- [macos] The About panel has a Buy Me a Coffee button too: it opens the
+  developer's page in the browser, as the About window's and the update
+  dialog's button does.
 
 ## 0.5.1
 
