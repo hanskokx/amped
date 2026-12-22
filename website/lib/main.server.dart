@@ -25,6 +25,13 @@ void main() {
         link(href: "/favicon.ico", rel: "icon", attributes: {"sizes": "any"}),
         link(href: "/icon-192.png", rel: "icon", type: "image/png", attributes: {"sizes": "192x192"}),
         link(href: "/apple-touch-icon.png", rel: "apple-touch-icon"),
+        // The picture in a link preview. The address is absolute because
+        // the apps that draw previews do not resolve a relative one.
+        meta(attributes: {"property": "og:image", "content": "https://www.amped-player.com/images/amped-square.png"}),
+        meta(attributes: {"property": "og:image:width", "content": "512"}),
+        meta(attributes: {"property": "og:image:height", "content": "512"}),
+        meta(attributes: {"property": "og:image:alt", "content": "The Amped icon"}),
+        meta(name: "twitter:card", content: "summary"),
         // Before the first paint, so content waiting to be revealed never flashes.
         script(content: RevealObserver.headScript),
       ],
