@@ -219,6 +219,7 @@ class _CursorEditorState extends State<CursorEditor> {
             onCopy: widget.onCopy,
             onChanged: () => _change(() {}),
             onSave: widget.onSave,
+            layers: true,
           ),
         ),
       ],

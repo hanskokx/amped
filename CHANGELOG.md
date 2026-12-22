@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio shows a classic skin's bitmap beside the window it
+  builds, goes from a part of a modern skin's picture to the XML that cuts it
+  and back, and keeps the layers of each cursor frame.
 - [desktop] The Skin Studio colors a modern skin's XML, completes its elements,
   attributes, ids and file names, and marks a file it names that is not
   there.

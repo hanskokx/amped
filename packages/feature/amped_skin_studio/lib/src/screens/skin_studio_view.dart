@@ -12,6 +12,7 @@ import "../editor/code_editor.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_editor.dart";
 import "../graphics/cursor_editor.dart";
+import "../graphics/window_view.dart";
 import "../panels/console_panel.dart";
 import "../panels/convert_panel.dart";
 import "../panels/cursor_panel.dart";
@@ -829,6 +830,13 @@ List<MakiDiagnostic> _xmlProblems(
     ),
 ];
 
+/// The name of a bitmap without its folder and suffix.
+String _sheetName(String path) {
+  final name = path.split("/").last.toLowerCase();
+  final dot = name.lastIndexOf(".");
+  return dot < 0 ? name : name.substring(0, dot);
+}
+
 /// What fills a pane: the code or drawing editor of the shown file, its
 /// image, or a word that there is nothing to show.
 class _FileArea extends StatelessWidget {
@@ -892,6 +900,9 @@ class _FileArea extends StatelessWidget {
         onCompile: onCompile,
         onFormat: () => controller.format(path),
         onGoTo: controller.revealAt,
+        onCaret: controller.isSkinXml(path)
+            ? (offset) => controller.followCaret(path, offset)
+            : null,
         onFindReferences: (offset) => controller.findReferences(path, offset),
         describe: describe,
         request: request,
@@ -899,15 +910,48 @@ class _FileArea extends StatelessWidget {
     }
     final document = controller.bitmapFor(path);
     if (document != null) {
-      return BitmapEditor(
+      final sheet = _sheetName(path);
+      final windows = controller.project.kind == SkinKind.classic
+          ? windowsOf(sheet)
+          : const <ClassicWindow>[];
+      final editor = BitmapEditor(
         key: ValueKey(path),
         path: path,
         document: document,
+        regions: controller.regionsOf(path),
+        picked: controller.linkedRegion(path),
+        onPick: (id) => controller.pickRegion(path, id),
+        onShowSource: controller.project.kind == SkinKind.modern
+            ? (id) => controller.showSource(path, id)
+            : null,
+        windowShown: controller.windowShown,
+        onToggleWindow: windows.isEmpty ? null : controller.toggleWindow,
         clipboard: controller.clipboard,
         onCopy: (patch) => controller.clipboard = patch,
         onChanged: () => onDrawn(path),
         onSave: onSave,
         layers: true,
+      );
+      if (!controller.windowShown || windows.isEmpty) return editor;
+      return SplitPane(
+        axis: Axis.horizontal,
+        resizeLabel: l10n.skinStudioResizeSplit,
+        first: editor,
+        second: ClassicWindowView(
+          windows: windows,
+          sheet: (name) {
+            final at = controller.sheetPath(name);
+            return at == null ? null : controller.bitmapFor(at);
+          },
+          picked: controller.linkedRegion(path),
+          onPick: (sprite) {
+            final at = controller.sheetPath(sprite.sheet);
+            if (at == null) return;
+            controller
+              ..open(at)
+              ..pickRegion(at, sprite.id);
+          },
+        ),
       );
     }
     final cursor = controller.cursorFor(path);

@@ -1,6 +1,7 @@
 import "dart:typed_data";
 
 import "package:amped_cursor/amped_cursor.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:image/image.dart" as img;
 
 import "bitmap_document.dart";
@@ -26,7 +27,8 @@ class CursorArt {
   int hotspotX;
   int hotspotY;
 
-  CursorArt clone() => CursorArt(source, picture.clone(), hotspotX, hotspotY);
+  CursorArt clone() =>
+      CursorArt(source, picture.duplicate(), hotspotX, hotspotY);
 
   CursorFrame toFrame() {
     final largest = source.largest;
@@ -288,6 +290,27 @@ class CursorDocument implements EditedFile {
       rgba: Uint8List.fromList(rgba),
     );
     return (art: CursorArt.of(CursorFrame.single(image)), jiffies: jiffies);
+  }
+
+  // The frames as the file holds them: each once, in the order first shown.
+  List<CursorArt> get _arts => {for (final step in _steps) step.art}.toList();
+
+  /// The layers of the frames that have more than a flat picture, as a
+  /// project file keeps them: under `[path]#[frame]`.
+  Map<String, List<SkinLayer>> saveLayers(String path) {
+    final arts = animated ? _arts : [_steps.first.art];
+    return {
+      for (final (frame, art) in arts.indexed)
+        if (art.picture.layered) "$path#$frame": art.picture.saveLayers(),
+    };
+  }
+
+  /// Gives the frames the layers a project file kept for [path].
+  void loadLayers(String path, Map<String, List<SkinLayer>> saved) {
+    for (final (frame, art) in _arts.indexed) {
+      final layers = saved["$path#$frame"];
+      if (layers != null) art.picture.loadLayers(layers);
+    }
   }
 
   @override
