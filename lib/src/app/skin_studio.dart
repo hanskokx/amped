@@ -8,6 +8,7 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_project/amped_skin_project_io.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skins/amped_skins.dart" show SkinManager;
+import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart" show VoidCallback;
 import "package:flutter/widgets.dart" show WidgetsBinding;
 
@@ -213,14 +214,7 @@ class SkinStudio implements SkinStudioHost {
     void Function(String folder)? onFolder,
   ) async {
     await _removePreviewFolder();
-    final folder = _previewFolder = await Directory.systemTemp.createTemp(
-      "amped-skin-preview",
-    );
-    for (final path in project.files.paths) {
-      final file = File("${folder.path}/$path");
-      await file.parent.create(recursive: true);
-      await file.writeAsBytes(project.files.read(path)!);
-    }
+    final folder = _previewFolder = await _writeFolder(project);
     onFolder?.call(folder.path);
     await skins.preview(
       SkinInfo(
@@ -231,6 +225,33 @@ class SkinStudio implements SkinStudioHost {
             : SkinFormat.wasabi,
       ),
     );
+  }
+
+  @override
+  Future<SkinRender?> render(SkinProject project) async {
+    final folder = await _writeFolder(project);
+    return SkinRender(
+      WasabiSkinPreviewController(
+        directory: folder,
+        name: project.name,
+        title: _localizations().skinStudioPreviewSuffix,
+        settings: () async => (null, const <WasabiGammaSet>[]),
+      ),
+      onDispose: () async {
+        if (folder.existsSync()) await folder.delete(recursive: true);
+      },
+    );
+  }
+
+  // The files of [project] in a new temporary folder.
+  Future<Directory> _writeFolder(SkinProject project) async {
+    final folder = await Directory.systemTemp.createTemp("amped-skin-preview");
+    for (final path in project.files.paths) {
+      final file = File("${folder.path}/$path");
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(project.files.read(path)!);
+    }
+    return folder;
   }
 
   @override

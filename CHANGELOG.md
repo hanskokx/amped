@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio's tabs are dragged to reorder them, mark files with
+  errors and reuse one tab for files that are only looked at. The preview, the
+  console and the reference can each be opened in a tab and split like a file.
 - [desktop] The Skin Studio shows a classic skin's bitmap beside the window it
   builds, goes from a part of a modern skin's picture to the XML that cuts it
   and back, and keeps the layers of each cursor frame.

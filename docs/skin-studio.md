@@ -182,12 +182,13 @@ of the project, whatever its kind: a Maki or XML file in the code editor, an
 image in the graphics editor, a cursor in the cursor editor, the reference in
 its own tab.
 
-- **Tabs.** Any number of files stay open at once. Tabs can be reordered,
-  closed (a middle click or a close button), and show a dot for unsaved
-  changes and an error mark for a file with problems. Opening a file from the
-  tree reuses its tab; a preview tab (italic title) is replaced by the next
-  single click, as in code editors. Open tabs and their positions are
-  restored with the project.
+- **Tabs.** Any number of files stay open at once. Tabs are dragged to reorder
+  them, closed with a middle click or a close button, and show a dot for
+  unsaved changes and an error mark for a file with errors
+  (`SkinStudioController.hasError`). A file tapped in the tree opens in the
+  preview tab (italic title), which the next file tapped takes over; tapping it
+  again, changing the file or splitting it keeps the tab. Open tabs and their
+  positions are restored with the project.
 - **Quick switching.** Each file that has both a graphic and a code side
   (a modern skin's XML and the images it names, a classic sprite sheet and
   its text file) offers a one-key switch between its graphics view and its
@@ -199,8 +200,14 @@ its own tab.
   own, and going back to either one shows the pair again, each in its pane.
   Working in a pane makes its file the active one. The divider is dragged to
   resize and double-click resets it to half. The common case is the graphics
-  editor beside the code editor. Still to do: the live preview, the console
-  and the reference as panes, dragging a tab to split, and remembering sizes.
+  editor beside the code editor. Still to do: dragging a tab to split, and
+  remembering sizes.
+- **Panels in tabs.** The preview, the console and the reference
+  (`StudioPanel`) can each have a tab, and so be split with a file or with each
+  other. The preview pane draws the skin without playing it: a classic skin's
+  windows from its bitmaps (`ClassicWindowView`), a modern skin loaded by the
+  host from a folder of its own and shown by `WasabiSkinPreview`, loaded again
+  a moment after a file changes.
 - **Linked panes.** A graphics pane and a code pane act on the same project.
   The parts of a modern picture are the `bitmap` elements that cut them
   (`skinBitmaps`): clicking a part with the select tool picks it, Show in XML
@@ -341,8 +348,8 @@ is for from `assets/reference/<language>/members.json`, keyed `Class.member`;
 a member without a description shows its signature alone. Only English is
 written so far.
 
-Still to do: opening the reference as a tab or pane, and linking a member from
-the editor's hover to its entry.
+It sits beside the editor or in a tab of its own. Still to do: linking a
+member from the editor's hover to its entry.
 
 ### Cursors
 

@@ -240,4 +240,44 @@ void main() {
       expect(find.byIcon(Icons.clear), findsOneWidget);
     });
   });
+
+  testWidgets("StudioTabStrip marks preview tabs and errors, and moves tabs", (
+    tester,
+  ) async {
+    final moves = <(String, String)>[];
+    final closed = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StudioTabStrip(
+            tabs: const [
+              StudioTab(id: "a", title: "A", preview: true),
+              StudioTab(id: "b", title: "B", error: true),
+            ],
+            activeId: "a",
+            onActivate: (_) {},
+            onClose: closed.add,
+            onMove: (id, onto) => moves.add((id, onto)),
+            unsavedLabel: "Unsaved",
+            errorLabel: "Errors",
+            closeLabel: (title) => "Close $title",
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Text>(find.text("A")).style?.fontStyle,
+      FontStyle.italic,
+    );
+    expect(find.byTooltip("Errors"), findsOneWidget);
+    final to = tester.getCenter(find.text("B"));
+    final drag = await tester.startGesture(tester.getCenter(find.text("A")));
+    await drag.moveTo(to);
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(moves, [("a", "b")]);
+    await tester.tap(find.text("B"), buttons: kTertiaryButton);
+    expect(closed, ["b"]);
+  });
 }

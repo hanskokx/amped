@@ -1,6 +1,21 @@
+import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_wasabi/amped_wasabi.dart";
+
+/// A modern skin loaded to be looked at, and what gives it up.
+class SkinRender {
+  SkinRender(this.controller, {this.onDispose});
+
+  final WasabiSkinPreviewController controller;
+  final Future<void> Function()? onDispose;
+
+  void dispose() {
+    controller.dispose();
+    unawaited(onDispose?.call());
+  }
+}
 
 /// What the studio asks of the place it is shown in: the app saves a project
 /// where it came from and hands an exported archive to the person.
@@ -19,6 +34,10 @@ abstract interface class SkinStudioHost {
     SkinProject project, {
     void Function(String folder)? onFolder,
   });
+
+  /// The modern skin [project] loaded to be drawn in the studio, or null
+  /// where it cannot be.
+  Future<SkinRender?> render(SkinProject project);
 
   /// Puts the player's own skin back.
   Future<void> stopPreview();

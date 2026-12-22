@@ -911,5 +911,12 @@
         "type": "int"
       }
     }
-  }
+  },
+  "skinStudioPreviewPane": "Preview pane",
+  "skinStudioPreviewUnavailable": "This skin cannot be drawn here",
+  "skinStudioRefresh": "Refresh",
+  "skinStudioOpenInTab": "Open in a tab",
+  "skinStudioOpenInTabNamed": "Open in a tab: {panel}",
+  "@skinStudioOpenInTabNamed": {"placeholders": {"panel": {"type": "String"}}},
+  "skinStudioFileHasErrors": "This file has errors"
 }

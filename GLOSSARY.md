@@ -204,7 +204,15 @@ that mounts one passes its labels in.
 The panel beside Problems that lists what the studio reports as it works:
 compile results and the preview starting and stopping, later the debugger's
 output. It keeps the last 500 lines and has a Clear button
-(`SkinStudioController.log`).
+(`SkinStudioController.log`). It can also have a tab.
+
+**Preview tab** (skin studio):
+The one tab, in italics, that a file tapped in the tree opens in and the next
+one takes over (`SkinStudioController.browse`).
+
+**Preview pane** (skin studio):
+The tab that draws the skin without playing it (`PreviewPanel`). It is not the
+preview that puts the skin on in the player.
 
 **Debug info**:
 The line table and names a compiler run can write beside a `.maki` binary

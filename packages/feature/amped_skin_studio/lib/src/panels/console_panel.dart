@@ -7,10 +7,18 @@ import "../generated/skin_studio_localizations.dart";
 /// The console: what the studio reports as it works, oldest line first, with
 /// a button that clears it. The newest line is kept in view.
 class ConsolePanel extends StatefulWidget {
-  const ConsolePanel({required this.lines, required this.onClear, super.key});
+  const ConsolePanel({
+    required this.lines,
+    required this.onClear,
+    this.onOpenInTab,
+    super.key,
+  });
 
   final List<ConsoleLine> lines;
   final VoidCallback onClear;
+
+  /// Puts the console in a tab; null where it is in one.
+  final VoidCallback? onOpenInTab;
 
   @override
   State<ConsolePanel> createState() => _ConsolePanelState();
@@ -48,6 +56,13 @@ class _ConsolePanelState extends State<ConsolePanel> {
         PanelHeader(
           title: l10n.skinStudioConsole,
           actions: [
+            if (widget.onOpenInTab != null)
+              IconButton(
+                tooltip: l10n.skinStudioOpenInTab,
+                icon: const Icon(Icons.open_in_new, size: 16),
+                visualDensity: VisualDensity.compact,
+                onPressed: widget.onOpenInTab,
+              ),
             TextButton(
               onPressed: widget.lines.isEmpty ? null : widget.onClear,
               child: Text(l10n.skinStudioClearConsole),

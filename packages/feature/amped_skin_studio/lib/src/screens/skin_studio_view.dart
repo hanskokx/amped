@@ -20,6 +20,7 @@ import "../panels/debug_panel.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/outline_panel.dart";
+import "../panels/preview_panel.dart";
 import "../panels/problems_panel.dart";
 import "../panels/quick_open.dart";
 import "../panels/reference_panel.dart";
@@ -128,6 +129,11 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         l10n.skinStudioReference,
         () => setState(() => _reference = !_reference),
       ),
+      for (final panel in StudioPanel.values)
+        StudioCommand(
+          l10n.skinStudioOpenInTabNamed(_panelTitle(l10n, panel)),
+          () => _c.openPanel(panel),
+        ),
       if (text) ...[
         StudioCommand(l10n.skinStudioFind, () => _ask(EditorCommand.find)),
         StudioCommand(
@@ -337,6 +343,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                         : () => _c.format(_c.activePath!),
                     onExport: () => _export(l10n),
                     onReference: () => setState(() => _reference = !_reference),
+                    onPreviewPane: () => _c.openPanel(StudioPanel.preview),
                   ),
                   if (_conversion != null)
                     ConvertPanel(
@@ -393,7 +400,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                           child: SkinFileTree(
                             files: _c.project.files,
                             activePath: _c.activePath,
-                            onOpen: _c.open,
+                            onOpen: _c.browse,
                           ),
                         ),
                         const VerticalDivider(width: 1),
@@ -406,10 +413,20 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                     for (final path in _c.openPaths)
                                       StudioTab(
                                         id: path,
-                                        title: path.split("/").last,
+                                        title: switch (StudioPanel.of(path)) {
+                                          final panel? => _panelTitle(
+                                            l10n,
+                                            panel,
+                                          ),
+                                          null => path.split("/").last,
+                                        },
                                         unsaved: _c.isDirty(path),
+                                        preview: _c.isPreviewTab(path),
+                                        error: _c.hasError(path),
                                       ),
                                   ],
+                                  onMove: _c.move,
+                                  errorLabel: l10n.skinStudioFileHasErrors,
                                   activeId: _c.activePath,
                                   markedIds: _c.markedPaths,
                                   onMark: _c.pick,
@@ -421,6 +438,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                               Expanded(
                                 child: _Workspace(
                                   controller: _c,
+                                  host: widget.host,
                                   onSave: _save,
                                   onCompile: () => _compile(l10n),
                                   onDrawn: _drawn,
@@ -460,6 +478,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                       child: ConsolePanel(
                                         lines: _c.consoleLines,
                                         onClear: _c.clearConsole,
+                                        onOpenInTab: () =>
+                                            _c.openPanel(StudioPanel.console),
                                       ),
                                     ),
                                   ],
@@ -500,7 +520,15 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                         ],
                         if (_reference) ...[
                           const VerticalDivider(width: 1),
-                          const SizedBox(width: 320, child: ReferencePanel()),
+                          SizedBox(
+                            width: 320,
+                            child: ReferencePanel(
+                              onOpenInTab: () {
+                                setState(() => _reference = false);
+                                _c.openPanel(StudioPanel.reference);
+                              },
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -581,6 +609,7 @@ class _Toolbar extends StatelessWidget {
     required this.onFormat,
     required this.onExport,
     required this.onReference,
+    required this.onPreviewPane,
   });
 
   final SkinKind kind;
@@ -609,6 +638,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback? onFormat;
   final VoidCallback onExport;
   final VoidCallback onReference;
+  final VoidCallback onPreviewPane;
 
   @override
   Widget build(BuildContext context) {
@@ -710,6 +740,11 @@ class _Toolbar extends StatelessWidget {
                 : null,
           ),
           IconButton(
+            tooltip: l10n.skinStudioPreviewPane,
+            icon: const Icon(Icons.preview_outlined),
+            onPressed: onPreviewPane,
+          ),
+          IconButton(
             tooltip: l10n.skinStudioCommands,
             icon: const Icon(Icons.terminal),
             onPressed: onCommands,
@@ -749,6 +784,7 @@ class _Toolbar extends StatelessWidget {
 class _Workspace extends StatelessWidget {
   const _Workspace({
     required this.controller,
+    required this.host,
     required this.onSave,
     required this.onCompile,
     required this.onDrawn,
@@ -758,6 +794,7 @@ class _Workspace extends StatelessWidget {
   });
 
   final SkinStudioController controller;
+  final SkinStudioHost host;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
@@ -772,6 +809,7 @@ class _Workspace extends StatelessWidget {
     if (pair == null || axis == null) {
       return _FileArea(
         controller: controller,
+        host: host,
         path: controller.activePath,
         onSave: onSave,
         onCompile: onCompile,
@@ -788,6 +826,7 @@ class _Workspace extends StatelessWidget {
           onPointerDown: (_) => controller.activate(path),
           child: _FileArea(
             controller: controller,
+            host: host,
             path: path,
             onSave: onSave,
             onCompile: onCompile,
@@ -816,10 +855,7 @@ List<MakiDiagnostic> _xmlProblems(
 ) => [
   for (final missing in controller.missingFiles(path ?? ""))
     MakiDiagnostic(
-      severity:
-          const {"include", "bitmap", "script", "cursor"}.contains(
-            missing.tag,
-          )
+      severity: SkinStudioController.isRequiredFile(missing.tag)
           ? MakiSeverity.error
           : MakiSeverity.warning,
       message: l10n.skinStudioIssueMissingFile(missing.file),
@@ -829,6 +865,14 @@ List<MakiDiagnostic> _xmlProblems(
       length: missing.file.length,
     ),
 ];
+
+/// The title of the tab of [panel].
+String _panelTitle(SkinStudioLocalizations l10n, StudioPanel panel) =>
+    switch (panel) {
+      StudioPanel.preview => l10n.skinStudioPreview,
+      StudioPanel.console => l10n.skinStudioConsole,
+      StudioPanel.reference => l10n.skinStudioReference,
+    };
 
 /// The name of a bitmap without its folder and suffix.
 String _sheetName(String path) {
@@ -842,6 +886,7 @@ String _sheetName(String path) {
 class _FileArea extends StatelessWidget {
   const _FileArea({
     required this.controller,
+    required this.host,
     required this.path,
     required this.onSave,
     required this.onCompile,
@@ -852,6 +897,7 @@ class _FileArea extends StatelessWidget {
   });
 
   final SkinStudioController controller;
+  final SkinStudioHost host;
   final String? path;
   final String? Function(String className, String member) describe;
   final EditorRequest? request;
@@ -866,6 +912,22 @@ class _FileArea extends StatelessWidget {
     final path = this.path;
     if (path == null) {
       return Center(child: Text(l10n.skinStudioNothingOpen));
+    }
+    switch (StudioPanel.of(path)) {
+      case StudioPanel.preview:
+        return PreviewPanel(
+          key: ValueKey(controller),
+          controller: controller,
+          host: host,
+        );
+      case StudioPanel.console:
+        return ConsolePanel(
+          lines: controller.consoleLines,
+          onClear: controller.clearConsole,
+        );
+      case StudioPanel.reference:
+        return const ReferencePanel();
+      case null:
     }
     if (SkinStudioController.isText(path)) {
       final script = SkinStudioController.isScript(path);

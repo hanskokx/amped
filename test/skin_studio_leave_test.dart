@@ -63,4 +63,28 @@ void main() {
       expect(studio.controller!.hasUnsavedChanges, isFalse);
     });
   });
+
+  testWidgets(
+    "the studio's preview pane gets the skin in a folder of its own",
+    (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final studio = SkinStudio(
+          files: _Files(),
+          skins: _Skins(),
+          dialogs: _Dialogs(),
+          localizations: () => lookupAppLocalizations(const Locale("en")),
+          changed: () {},
+        );
+        final project = SkinProject.blank(SkinKind.modern, "Mine");
+        final render = (await studio.render(project))!;
+        final folder = render.controller.directory;
+        expect(File("${folder.path}/skin.xml").existsSync(), isTrue);
+        render.dispose();
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(folder.existsSync(), isFalse);
+      });
+    },
+  );
 }
