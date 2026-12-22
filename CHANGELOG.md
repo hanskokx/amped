@@ -94,6 +94,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   on a right click or a long press. A radio stream in the playlist has the
   same choice in its menu, so a station you opened some other way can be kept
   too.
+- [all] The radio explorer's search box filters as you type: the directory is
+  asked once the typing pauses, and Enter still searches at once. Picking a
+  list clears the box, so the typing never searches over the pick.
 
 ### [android]
 
