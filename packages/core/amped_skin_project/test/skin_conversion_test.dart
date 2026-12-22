@@ -54,6 +54,15 @@ void main() {
   });
 
   group("classic to modern", () {
+    test("the equalizer has its preamp and ten band sliders", () {
+      final done = _classic().toModern() as ConversionDone;
+      final eq = done.project.files.readText("xml/eq.xml")!;
+      expect(eq, contains('id="Preamp"'));
+      expect(eq, contains('action="EQ_PREAMP" orientation="v"'));
+      expect(eq, contains('id="Band.10"'));
+      expect(eq, contains('action="EQ_BAND" param="10" orientation="v"'));
+    });
+
     test("the bundled skin becomes a valid modern skin with no script", () {
       final source = _classic();
       final result = source.toModern();

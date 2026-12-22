@@ -25,11 +25,11 @@ and lists them, so you can jump to one.
 
 | Bitmap | What is on it |
 | --- | --- |
-| `eqmain` | The equalizer window: background, title bar, the on, auto and presets buttons, the slider thumb and the graph. |
-| `eq_ex` | The equalizer in its shaded size. |
+| `eqmain` | The equalizer window: background, title bar, the on, auto and presets buttons, 28 pictures of a band slider's track, the slider thumb and the graph. |
+| `eq_ex` | The equalizer in its shaded size, with its buttons and the little volume and speed thumbs. |
 | `pledit` | The pieces of the playlist window's frame, which the player repeats to make it any size, and its scroll bar. |
-| `gen` | The frame of the other windows. |
-| `video` | The frame of the video window. |
+| `gen` | The frame of the other windows, and the letters of their titles. |
+| `video` | The frame of the video window and its buttons. |
 
 ## Text files
 

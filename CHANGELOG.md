@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio names the parts of a classic skin's `eq_ex`, `gen`
+  and `video` bitmaps, and a skin turned into a modern one has its equalizer's
+  sliders.
 - [desktop] The Skin Studio's tabs are dragged to reorder them, mark files with
   errors and reuse one tab for files that are only looked at. The preview, the
   console and the reference can each be opened in a tab and split like a file.

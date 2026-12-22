@@ -32,9 +32,9 @@ const List<String> classicImageSuffixes = [".bmp", ".png", ".jpg", ".jpeg"];
 
 /// The bitmaps that have sprites in [classicSprites].
 ///
-/// `eq_ex`, `gen`, `genex`, `mb`, `avs` and `video` are bitmaps too (see
-/// `SkinProject.classicBitmaps`); their sprites are not tabled yet, so a
-/// conversion carries those files over untouched.
+/// `genex`, `mb` and `avs` are bitmaps a skin may carry too (see
+/// `SkinProject.classicBitmaps`). The player draws nothing from them, so they
+/// have no table and a conversion carries those files over untouched.
 const List<String> classicSpriteSheets = [
   "main",
   "titlebar",
@@ -49,7 +49,10 @@ const List<String> classicSpriteSheets = [
   "monoster",
   "text",
   "eqmain",
+  "eq_ex",
   "pledit",
+  "gen",
+  "video",
 ];
 
 /// The sprites of the classic bitmaps.
@@ -179,6 +182,26 @@ final List<ClassicSprite> classicSprites = List.unmodifiable([
   const ClassicSprite("eqmain.thumb", "eqmain", 0, 164, 11, 11),
   const ClassicSprite("eqmain.thumb.pressed", "eqmain", 0, 176, 11, 11),
   const ClassicSprite("eqmain.graph", "eqmain", 0, 294, 113, 19),
+  // The band sliders' tracks: 28 pictures in two rows, one for each height
+  // of the thumb. The lowest, the middle and the highest are tabled.
+  const ClassicSprite("eqmain.slider.low", "eqmain", 13, 164, 14, 63),
+  const ClassicSprite("eqmain.slider.middle", "eqmain", 13, 229, 14, 63),
+  const ClassicSprite("eqmain.slider.high", "eqmain", 208, 229, 14, 63),
+
+  // eq_ex: the windowshade equalizer, its buttons pressed, and the little
+  // thumbs of its volume and speed sliders.
+  const ClassicSprite("eq_ex.shade.active", "eq_ex", 0, 0, 275, 14),
+  const ClassicSprite("eq_ex.shade.inactive", "eq_ex", 0, 15, 275, 14),
+  const ClassicSprite("eq_ex.shade.pressed", "eq_ex", 1, 38, 9, 9),
+  const ClassicSprite("eq_ex.close", "eq_ex", 11, 38, 9, 9),
+  const ClassicSprite("eq_ex.close.pressed", "eq_ex", 11, 47, 9, 9),
+  const ClassicSprite("eq_ex.unshade.pressed", "eq_ex", 1, 47, 9, 9),
+  const ClassicSprite("eq_ex.volume.thumb.low", "eq_ex", 1, 30, 3, 7),
+  const ClassicSprite("eq_ex.volume.thumb.middle", "eq_ex", 4, 30, 3, 7),
+  const ClassicSprite("eq_ex.volume.thumb.high", "eq_ex", 7, 30, 3, 7),
+  const ClassicSprite("eq_ex.speed.thumb.low", "eq_ex", 11, 30, 3, 7),
+  const ClassicSprite("eq_ex.speed.thumb.middle", "eq_ex", 14, 30, 3, 7),
+  const ClassicSprite("eq_ex.speed.thumb.high", "eq_ex", 17, 30, 3, 7),
 
   // pledit: the playlist window's frame. The title bar is a left corner, a
   // title, a right corner and a tile between; each in two states.
@@ -197,6 +220,59 @@ final List<ClassicSprite> classicSprites = List.unmodifiable([
   const ClassicSprite("pledit.scroll.track", "pledit", 36, 42, 8, 29),
   const ClassicSprite("pledit.scroll.thumb", "pledit", 52, 53, 8, 18),
   const ClassicSprite("pledit.scroll.thumb.pressed", "pledit", 61, 53, 8, 18),
+
+  // gen: the frame of the other windows. The title bar's pieces in two
+  // states, the sides, the bottom, the close button and the title's letters.
+  const ClassicSprite("gen.top.left.active", "gen", 0, 0, 25, 20),
+  const ClassicSprite("gen.top.left.inactive", "gen", 0, 21, 25, 20),
+  const ClassicSprite("gen.top.title.left.active", "gen", 26, 0, 25, 20),
+  const ClassicSprite("gen.top.title.left.inactive", "gen", 26, 21, 25, 20),
+  const ClassicSprite("gen.top.title.tile.active", "gen", 52, 0, 25, 20),
+  const ClassicSprite("gen.top.title.tile.inactive", "gen", 52, 21, 25, 20),
+  const ClassicSprite("gen.top.title.right.active", "gen", 78, 0, 25, 20),
+  const ClassicSprite("gen.top.title.right.inactive", "gen", 78, 21, 25, 20),
+  const ClassicSprite("gen.top.tile.active", "gen", 104, 0, 25, 20),
+  const ClassicSprite("gen.top.tile.inactive", "gen", 104, 21, 25, 20),
+  const ClassicSprite("gen.top.right.active", "gen", 130, 0, 25, 20),
+  const ClassicSprite("gen.top.right.inactive", "gen", 130, 21, 25, 20),
+  const ClassicSprite("gen.side.left", "gen", 127, 42, 11, 29),
+  const ClassicSprite("gen.side.right", "gen", 139, 42, 8, 29),
+  const ClassicSprite("gen.side.left.lower", "gen", 158, 42, 11, 24),
+  const ClassicSprite("gen.side.right.lower", "gen", 170, 42, 8, 24),
+  const ClassicSprite("gen.bottom.left", "gen", 0, 42, 125, 14),
+  const ClassicSprite("gen.bottom.tile", "gen", 127, 72, 25, 14),
+  const ClassicSprite("gen.bottom.right", "gen", 0, 57, 125, 14),
+  const ClassicSprite("gen.close", "gen", 144, 3, 9, 9),
+  const ClassicSprite("gen.close.pressed", "gen", 148, 42, 9, 9),
+  const ClassicSprite("gen.letters.active", "gen", 0, 88, 194, 7),
+  const ClassicSprite("gen.letters.inactive", "gen", 0, 96, 194, 7),
+
+  // video: the video window's frame and its five buttons.
+  const ClassicSprite("video.top.left.active", "video", 0, 0, 25, 20),
+  const ClassicSprite("video.top.left.inactive", "video", 0, 21, 25, 20),
+  const ClassicSprite("video.top.title.active", "video", 26, 0, 100, 20),
+  const ClassicSprite("video.top.title.inactive", "video", 26, 21, 100, 20),
+  const ClassicSprite("video.top.tile.active", "video", 127, 0, 25, 20),
+  const ClassicSprite("video.top.tile.inactive", "video", 127, 21, 25, 20),
+  const ClassicSprite("video.top.right.active", "video", 153, 0, 25, 20),
+  const ClassicSprite("video.top.right.inactive", "video", 153, 21, 25, 20),
+  const ClassicSprite("video.side.left", "video", 127, 42, 11, 29),
+  const ClassicSprite("video.side.right", "video", 139, 42, 8, 29),
+  const ClassicSprite("video.bottom.left", "video", 0, 42, 125, 38),
+  const ClassicSprite("video.bottom.tile", "video", 127, 81, 25, 38),
+  const ClassicSprite("video.bottom.right", "video", 0, 81, 125, 38),
+  const ClassicSprite("video.fullscreen", "video", 9, 51, 15, 18),
+  const ClassicSprite("video.fullscreen.pressed", "video", 158, 42, 15, 18),
+  const ClassicSprite("video.single", "video", 24, 51, 15, 18),
+  const ClassicSprite("video.single.pressed", "video", 173, 42, 15, 18),
+  const ClassicSprite("video.double", "video", 39, 51, 15, 18),
+  const ClassicSprite("video.double.pressed", "video", 188, 42, 15, 18),
+  const ClassicSprite("video.tv", "video", 54, 51, 15, 18),
+  const ClassicSprite("video.tv.pressed", "video", 203, 42, 15, 18),
+  const ClassicSprite("video.misc", "video", 69, 51, 15, 18),
+  const ClassicSprite("video.misc.pressed", "video", 218, 42, 15, 18),
+  const ClassicSprite("video.close", "video", 167, 3, 9, 9),
+  const ClassicSprite("video.close.pressed", "video", 148, 42, 9, 9),
 ]);
 
 final Map<String, ClassicSprite> _byId = {
