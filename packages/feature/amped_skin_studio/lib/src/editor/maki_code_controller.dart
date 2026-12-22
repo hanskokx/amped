@@ -2,6 +2,7 @@ import "package:amped_maki/amped_maki_core.dart";
 import "package:material_ui/material_ui.dart";
 
 import "edits.dart";
+import "xml_tokens.dart";
 
 /// The colors a script's parts are shown in, taken from the theme.
 class MakiSyntaxColors {
@@ -54,7 +55,10 @@ class MakiSyntaxColors {
 /// A text controller that shows a script in color, with its problems
 /// underlined where the compiler put them.
 class MakiCodeController extends TextEditingController {
-  MakiCodeController({super.text, this.highlight = true});
+  MakiCodeController({super.text, this.highlight = true, this.xml = false});
+
+  /// Whether the text is XML, colored as such.
+  bool xml;
 
   /// Whether the text is a script, shown in color. Any other text is shown
   /// plain.
@@ -90,7 +94,7 @@ class MakiCodeController extends TextEditingController {
   List<MakiToken> get _tokensNow {
     if (_tokenized != text) {
       _tokenized = text;
-      _tokens = tokenizeMaki(text);
+      _tokens = xml ? tokenizeXml(text) : tokenizeMaki(text);
     }
     return _tokens;
   }
@@ -128,14 +132,14 @@ class MakiCodeController extends TextEditingController {
         TextStyle(backgroundColor: scheme.tertiary.withValues(alpha: alpha)),
       ));
     }
-    if (!highlight) {
+    if (!highlight && !xml) {
       return TextSpan(
         style: style,
         children: _mark([TextSpan(text: source)], marks),
       );
     }
     final tokens = _tokensNow;
-    if (selection.isValid && selection.isCollapsed) {
+    if (!xml && selection.isValid && selection.isCollapsed) {
       final pair = matchingBrackets(source, tokens, selection.baseOffset);
       if (pair != null) {
         final back = TextStyle(

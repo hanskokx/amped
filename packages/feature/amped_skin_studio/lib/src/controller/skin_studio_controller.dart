@@ -649,6 +649,19 @@ class SkinStudioController extends ChangeNotifier {
     return _language = MakiLanguageService(_sources(), path);
   }
 
+  /// Whether [path] is XML of a modern skin, which is completed and checked.
+  bool isSkinXml(String path) =>
+      project.kind == SkinKind.modern && path.toLowerCase().endsWith(".xml");
+
+  /// What completes at [offset] of [text], the XML of [path].
+  SkinXmlSuggestions completeXml(String path, String text, int offset) =>
+      completeSkinXml(project.files, path, text, offset);
+
+  /// The `file` attributes of the XML [path] that name no file of the skin.
+  List<SkinXmlMissingFile> missingFiles(String path) => isSkinXml(path)
+      ? skinXmlMissingFiles(project.files, path, textOf(path))
+      : const [];
+
   /// What the script [path] declares, in the order of its text.
   List<MakiSymbol> outlineOf(String path) =>
       languageFor(path)?.outline(path) ?? const [];
