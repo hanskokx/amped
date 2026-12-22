@@ -1,0 +1,77 @@
+import "dart:convert";
+
+import "package:flutter/services.dart";
+
+/// The guides of the reference, in the order they are listed: the name of each
+/// Markdown file under `assets/guides/<language>/`.
+const List<String> guideIds = [
+  "script-anatomy",
+  "events-and-handlers",
+  "attaching-scripts",
+  "animation",
+  "drawers",
+  "classic-bitmaps",
+  "cursors",
+];
+
+/// The languages the guides and member descriptions are written in. The first
+/// is used for any other.
+const List<String> referenceLanguages = ["en"];
+
+/// One how-to of the reference.
+class Guide {
+  const Guide(this.id, this.title, this.markdown);
+
+  final String id;
+
+  /// The text of the guide's first heading.
+  final String title;
+  final String markdown;
+}
+
+/// What is written by hand in the reference: the guides and what each member of
+/// a class is for. The classes themselves come from the language's table.
+class ReferenceLibrary {
+  ReferenceLibrary(this.guides, this._descriptions);
+
+  /// With no guides and no descriptions, while they are not loaded.
+  const ReferenceLibrary.empty() : guides = const [], _descriptions = const {};
+
+  final List<Guide> guides;
+
+  // By lower-cased `class.member`.
+  final Map<String, String> _descriptions;
+
+  static const String _root = "packages/amped_skin_studio/assets";
+
+  /// Reads the library in [language] from [bundle].
+  static Future<ReferenceLibrary> load(
+    AssetBundle bundle,
+    String language,
+  ) async {
+    final folder = referenceLanguages.contains(language)
+        ? language
+        : referenceLanguages.first;
+    final guides = <Guide>[];
+    for (final id in guideIds) {
+      final markdown = await bundle.loadString("$_root/guides/$folder/$id.md");
+      final title = markdown.split("\n").first.replaceFirst("# ", "").trim();
+      guides.add(Guide(id, title, markdown));
+    }
+    final members = jsonDecode(
+      await bundle.loadString("$_root/reference/$folder/members.json"),
+    ) as Map<String, dynamic>;
+    return ReferenceLibrary(guides, {
+      for (final MapEntry(:key, :value) in members.entries)
+        key.toLowerCase(): value as String,
+    });
+  }
+
+  /// What [member] of the class [className] is for, or null when nothing is
+  /// written about it. Case does not matter.
+  String? describe(String className, String member) =>
+      _descriptions["$className.$member".toLowerCase()];
+
+  /// The guide called [id], or null.
+  Guide? guide(String id) => guides.where((g) => g.id == id).firstOrNull;
+}

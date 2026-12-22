@@ -57,6 +57,18 @@
   "@skinStudioNoReferenceMatches": {
     "description": "Shown when the reference search finds nothing."
   },
+  "skinStudioGuides": "Guides",
+  "@skinStudioGuides": {
+    "description": "The reference's how-to guides."
+  },
+  "skinStudioClasses": "Classes",
+  "@skinStudioClasses": {
+    "description": "The reference's list of Maki classes."
+  },
+  "skinStudioAllGuides": "All guides",
+  "@skinStudioAllGuides": {
+    "description": "Button that goes from one guide back to the list."
+  },
   "skinStudioSave": "Save",
   "@skinStudioSave": {
     "description": "Button that saves the skin."

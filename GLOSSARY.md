@@ -187,9 +187,13 @@ edited: its files in tabs beside a code editor for Maki scripts, with problems
 from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
 
+**Guide** (skin studio):
+One how-to of the reference: a Markdown file under the studio's
+`assets/guides/<language>/`, listed by `guideIds`.
+
 **Studio UI**:
 The widgets the two studios share (`amped_studio_ui`): the split bar and pane,
-the tab strip and the panel header. They hold no text of their own; the studio
+the tab strip, the panel header and a Markdown view. They hold no text of their own; the studio
 that mounts one passes its labels in.
 
 **Console** (skin studio):
