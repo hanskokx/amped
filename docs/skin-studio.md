@@ -424,6 +424,13 @@ points below).
   `SkinManager` through a studio contract the app implements (a feature never
   depends on `amped_skins`), then the skin is active. On the web, the archive
   downloads.
+- **Studio projects.** Save writes a `.ampskin` file (`SkinStudioFile`): a
+  zip with the skin's files under `skin/`, the layers of the pictures that
+  have them under `layers/`, and `studio.json` with the kind, name, file
+  times, open tabs and breakpoints. A picture among the skin's files is always
+  its layers laid over each other, so Export and Preview read nothing else.
+  Opening a skin archive or folder leaves it as it is: the first Save asks
+  for a project file. A conversion to the other kind starts without layers.
 - Open from: a folder (desktop), an installed skin, a dropped archive, or a
   blank starter. New asks for the kind. A new modern skin is a `skin.xml` with
   its name. A new classic skin has every bitmap the player draws, at its full

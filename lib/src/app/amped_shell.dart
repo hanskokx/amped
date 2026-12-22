@@ -678,6 +678,7 @@ class AmpedShell extends ChangeNotifier
     addPreset: addVisPreset,
     appLink: openAppLink,
     discTracks: openedDiscTracks,
+    openProject: (path) => skinStudio.openProject(path),
   );
 
   /// The dialogs the app can open.

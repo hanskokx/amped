@@ -55,7 +55,14 @@ class FakeHost implements SkinStudioHost {
   Future<void> adopt(SkinProject project) async => adopted.add(project);
 
   @override
-  Future<void> save(SkinProject project) async => saves++;
+  Future<bool> save(SkinStudioFile file) async {
+    saves++;
+    saved = file;
+    return saves > 0 && !cancelSave;
+  }
+
+  SkinStudioFile? saved;
+  bool cancelSave = false;
 
   @override
   Future<void> export(Uint8List bytes, String fileName) async =>

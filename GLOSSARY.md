@@ -253,6 +253,15 @@ one.
 **Hotspot**:
 The pixel of a cursor picture that is the pointer's position.
 
+**Studio project**:
+The `.ampskin` file the **Skin studio** saves (`SkinStudioFile`): the skin's
+files, the **layers** of its pictures, and what was open. A skin is what is
+exported from it.
+
+**Layer**:
+One of the pictures laid over each other to make a bitmap in a **Studio
+project**, the bottom one first.
+
 **Debug session**:
 The **Skin studio**'s hold on the scripts of the skin being previewed
 (`SkinDebugSession`): breakpoints, watches and the one stopped handler.

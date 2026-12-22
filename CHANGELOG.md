@@ -58,6 +58,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio opens a skin dropped on its window, and Open asks
   for a skin file or a folder. A split is of two tabs: Shift, Ctrl or Cmd
   click a second one, then split.
+- [desktop] The Skin Studio saves its work as a project (`.ampskin`, with the
+  skull icon), which keeps the skin, the layers of its pictures, the open tabs
+  and the breakpoints; Export makes the `.wsz` or `.wal`. A skin that was
+  opened is no longer written over by Save. Pictures can have layers, to add,
+  remove, reorder, hide and set the opacity of.
 
 ## Unreleased
 

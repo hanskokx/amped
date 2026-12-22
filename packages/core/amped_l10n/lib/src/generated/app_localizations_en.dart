@@ -1876,4 +1876,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String skinStudioOpenFailed(String name) {
     return 'Could not open $name as a skin.';
   }
+
+  @override
+  String get skinStudioProjectFiles => 'Skin studio projects';
 }

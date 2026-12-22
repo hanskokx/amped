@@ -43,6 +43,7 @@ void main() {
   late MemoryKeyValueStore store;
   late FileActions files;
   late List<String> skins;
+  late List<String> projects;
   late List<String> presets;
   late List<Uri> links;
   late List<MethodCall> calls;
@@ -55,6 +56,7 @@ void main() {
     store = MemoryKeyValueStore();
     player = PlayerState(store: store, engine: engine);
     skins = [];
+    projects = [];
     presets = [];
     links = [];
     calls = [];
@@ -77,6 +79,7 @@ void main() {
       addPreset: (path) async => presets.add(path),
       appLink: (link) async => links.add(link),
       discTracks: (path) async => discs[path],
+      openProject: (path) async => projects.add(path),
       viaChannel: true,
     );
   });
@@ -103,6 +106,12 @@ void main() {
       expect(files.saveFormats.map((f) => f.$2.first), ["m3u", "pls", "m3u8"]);
       expect(FileActions.openableExtensions, contains("m3u8"));
     });
+  });
+
+  test("a skin studio project is opened, not played", () async {
+    await files.openPaths(["/skins/mine.ampskin"], play: true);
+    expect(projects, ["/skins/mine.ampskin"]);
+    expect(skins, isEmpty);
   });
 
   group("openPaths", () {

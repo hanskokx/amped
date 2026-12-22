@@ -3113,6 +3113,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open {name} as a skin.'**
   String skinStudioOpenFailed(String name);
+
+  /// Name of the file type of a skin studio project in a save dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin studio projects'**
+  String get skinStudioProjectFiles;
 }
 
 class _AppLocalizationsDelegate
