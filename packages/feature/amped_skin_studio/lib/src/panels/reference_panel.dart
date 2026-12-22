@@ -1,24 +1,57 @@
+import "dart:async";
+
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "../reference/guide_style.dart";
+import "../reference/reference_library.dart";
 
-/// The Maki language reference, made from the language's class table: every
-/// class with the class it extends, its events and its functions with their
-/// parameter and return types.
+/// The reference: how-to guides, and the Maki language made from its class
+/// table, with every class, the class it extends, its events and functions,
+/// and what is written about them.
 class ReferencePanel extends StatefulWidget {
-  const ReferencePanel({super.key});
+  const ReferencePanel({this.bundle, super.key});
+
+  /// Where the guides and descriptions are read from; the app's when null.
+  final AssetBundle? bundle;
 
   @override
   State<ReferencePanel> createState() => _ReferencePanelState();
 }
 
+/// The two halves of the reference.
+enum _Part { guides, classes }
+
 class _ReferencePanelState extends State<ReferencePanel> {
   String _query = "";
+  _Part _part = _Part.guides;
+  // The guide being read, or null for the list.
+  String? _guide;
+  ReferenceLibrary _library = const ReferenceLibrary.empty();
+  String? _language;
 
   static final List<MakiClassInfo> _classes = [
     ...makiClasses.values,
   ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Localizations.localeOf(context).languageCode;
+    if (language == _language) return;
+    _language = language;
+    unawaited(_load(language));
+  }
+
+  Future<void> _load(String language) async {
+    final library = await ReferenceLibrary.load(
+      widget.bundle ?? DefaultAssetBundle.of(context),
+      language,
+    );
+    if (mounted) setState(() => _library = library);
+  }
 
   bool _matches(MakiClassInfo klass) {
     if (_query.isEmpty) return true;
@@ -27,11 +60,16 @@ class _ReferencePanelState extends State<ReferencePanel> {
         klass.members.values.any((m) => m.name.toLowerCase().contains(q));
   }
 
+  // A link from one guide to another.
+  void _follow(String href) {
+    if (_library.guide(href) != null) setState(() => _guide = href);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
-    final shown = _classes.where(_matches).toList();
+    final guide = _guide == null ? null : _library.guide(_guide!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -44,40 +82,158 @@ class _ReferencePanelState extends State<ReferencePanel> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: TextField(
-            decoration: InputDecoration(
-              isDense: true,
-              prefixIcon: const Icon(Icons.search, size: 18),
-              hintText: l10n.skinStudioSearchReference,
-            ),
-            onChanged: (value) => setState(() => _query = value.trim()),
+          child: SegmentedButton<_Part>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: _Part.guides,
+                label: Text(l10n.skinStudioGuides),
+              ),
+              ButtonSegment(
+                value: _Part.classes,
+                label: Text(l10n.skinStudioClasses),
+              ),
+            ],
+            selected: {_part},
+            onSelectionChanged: (picked) => setState(() {
+              _part = picked.single;
+              _guide = null;
+            }),
           ),
         ),
         const SizedBox(height: 6),
+        if (guide == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: TextFormField(
+              key: ValueKey(_part),
+              initialValue: _query,
+              decoration: InputDecoration(
+                isDense: true,
+                prefixIcon: const Icon(Icons.search, size: 18),
+                hintText: l10n.skinStudioSearchReference,
+              ),
+              onChanged: (value) => setState(() => _query = value.trim()),
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: TextButton.icon(
+              onPressed: () => setState(() => _guide = null),
+              icon: const Icon(Icons.arrow_back, size: 16),
+              label: Text(l10n.skinStudioAllGuides),
+            ),
+          ),
+        const SizedBox(height: 6),
         Expanded(
-          child: shown.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(l10n.skinStudioNoReferenceMatches),
-                )
-              : ListView.builder(
-                  itemCount: shown.length,
-                  itemBuilder: (context, i) => _ClassEntry(
-                    klass: shown[i],
-                    query: _query,
-                  ),
-                ),
+          child: switch (_part) {
+            _Part.classes => _ClassList(
+              classes: _classes.where(_matches).toList(),
+              query: _query,
+              library: _library,
+            ),
+            _Part.guides when guide != null => SingleChildScrollView(
+              key: ValueKey(guide.id),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+              child: MarkdownView(
+                markdown: guide.markdown,
+                style: guideStyle(theme),
+                onLink: _follow,
+              ),
+            ),
+            _Part.guides => _GuideList(
+              guides: [
+                for (final g in _library.guides)
+                  if (g.markdown.toLowerCase().contains(_query.toLowerCase()))
+                    g,
+              ],
+              loaded: _library.guides.isNotEmpty,
+              onOpen: (id) => setState(() => _guide = id),
+            ),
+          },
         ),
       ],
     );
   }
 }
 
+/// The guides, by their titles.
+class _GuideList extends StatelessWidget {
+  const _GuideList({
+    required this.guides,
+    required this.loaded,
+    required this.onOpen,
+  });
+
+  final List<Guide> guides;
+  final bool loaded;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    if (loaded && guides.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(l10n.skinStudioNoReferenceMatches),
+      );
+    }
+    return ListView(
+      children: [
+        for (final guide in guides)
+          ListTile(
+            dense: true,
+            title: Text(guide.title),
+            onTap: () => onOpen(guide.id),
+          ),
+      ],
+    );
+  }
+}
+
+/// The classes of the language that match the search.
+class _ClassList extends StatelessWidget {
+  const _ClassList({
+    required this.classes,
+    required this.query,
+    required this.library,
+  });
+
+  final List<MakiClassInfo> classes;
+  final String query;
+  final ReferenceLibrary library;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    if (classes.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(l10n.skinStudioNoReferenceMatches),
+      );
+    }
+    return ListView.builder(
+      itemCount: classes.length,
+      itemBuilder: (context, i) =>
+          _ClassEntry(klass: classes[i], query: query, library: library),
+    );
+  }
+}
+
 class _ClassEntry extends StatelessWidget {
-  const _ClassEntry({required this.klass, required this.query});
+  const _ClassEntry({
+    required this.klass,
+    required this.query,
+    required this.library,
+  });
 
   final MakiClassInfo klass;
   final String query;
+  final ReferenceLibrary library;
+
+  String? _describe(MakiMemberInfo member) =>
+      library.describe(klass.name, member.name);
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +260,7 @@ class _ClassEntry extends StatelessWidget {
         : (makiClasses[klass.parent]?.name ?? klass.parent);
     return ExpansionTile(
       key: PageStorageKey<String>(klass.name),
+      expandedAlignment: Alignment.centerLeft,
       initiallyExpanded: q.isNotEmpty,
       dense: true,
       shape: const Border(),
@@ -115,11 +272,12 @@ class _ClassEntry extends StatelessWidget {
       children: [
         if (events.isNotEmpty) ...[
           Text(l10n.skinStudioEvents, style: theme.textTheme.labelMedium),
-          for (final m in events) _Member(member: m),
+          for (final m in events) _Member(member: m, description: _describe(m)),
         ],
         if (functions.isNotEmpty) ...[
           Text(l10n.skinStudioFunctions, style: theme.textTheme.labelMedium),
-          for (final m in functions) _Member(member: m),
+          for (final m in functions)
+            _Member(member: m, description: _describe(m)),
         ],
       ],
     );
@@ -127,22 +285,37 @@ class _ClassEntry extends StatelessWidget {
 }
 
 class _Member extends StatelessWidget {
-  const _Member({required this.member});
+  const _Member({required this.member, required this.description});
 
   final MakiMemberInfo member;
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
     final returns = member.returns == null ? "" : ": ${member.returns}";
+    final description = this.description;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Text(
-        "${member.name}(${member.paramTypes.join(", ")})$returns",
-        style: const TextStyle(
-          fontFamily: "monospace",
-          fontFamilyFallback: ["Menlo", "Consolas", "Courier New"],
-          fontSize: 12,
-        ),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "${member.name}(${member.paramTypes.join(", ")})$returns",
+            style: const TextStyle(
+              fontFamily: "monospace",
+              fontFamilyFallback: ["Menlo", "Consolas", "Courier New"],
+              fontSize: 12,
+            ),
+          ),
+          if (description != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                description,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -338,6 +338,8 @@ void main() {
     await tester.tap(find.byTooltip("Reference"));
     await tester.pumpAndSettle();
     expect(find.text("Search the reference"), findsOneWidget);
+    await tester.tap(find.text("Classes"));
+    await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, ""), "setdelay");
     await tester.pumpAndSettle();
     expect(find.textContaining("setDelay"), findsWidgets);

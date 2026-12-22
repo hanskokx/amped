@@ -48,6 +48,15 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
       'Nothing in the reference matches.';
 
   @override
+  String get skinStudioGuides => 'Guides';
+
+  @override
+  String get skinStudioClasses => 'Classes';
+
+  @override
+  String get skinStudioAllGuides => 'All guides';
+
+  @override
   String get skinStudioSave => 'Save';
 
   @override

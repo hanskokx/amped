@@ -1,7 +1,7 @@
 name: amped_studio_ui
 description: >-
   The widgets the studios share: the draggable bar and split pane, the tab
-  strip and the panel header. Every string comes in as a parameter.
+  strip, the panel header and a Markdown view. Every string comes in as a parameter.
 version: 0.1.0
 publish_to: "none"
 
@@ -14,6 +14,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  markdown: ^7.3.0
   material_ui: ^1.0.0
 
 dev_dependencies:

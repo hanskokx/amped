@@ -324,27 +324,16 @@ String formatMaki(String source);
 
 ### Reference guide
 
-Generated, not hand-written, where the data is already structured:
+Built. The reference panel has two halves. **Guides** are how-tos written for
+this repository, Markdown under `amped_skin_studio/assets/guides/<language>/`,
+shown by `MarkdownView` (`amped_studio_ui`); a test compiles every `maki`
+example in them. **Classes** is made from `makiClasses`, with what each member
+is for from `assets/reference/<language>/members.json`, keyed `Class.member`;
+a member without a description shows its signature alone. Only English is
+written so far.
 
-- **Language reference** from `makiClasses`: each class with parent chain,
-  members (functions, events), parameter types and return types, which
-  members Amped's runtime implements (`runtime_members.g.dart`) and which it
-  accepts but ignores (the compiler already reports those as warnings). A
-  search box and an index; a member in the editor's hover links to its entry.
-- **Guides** written for this repository, as Markdown in the studio package,
-  rendered by the same Markdown view the visual studio's reference uses:
-  anatomy of a script (header comment, includes, globals, `onScriptUnloading`,
-  `onScriptLoaded`, handlers), events and handlers, how a script is attached to
-  a group in `skin.xml`, animation by script, drawers, the classic bitmap
-  sheets and what each sprite is for, and cursors. Every guide is original
-  text with original examples; none is copied from another document.
-- **Member descriptions** are the one piece that is not generated: the
-  headers carry signatures and no prose. Descriptions are added over time as a
-  small Markdown or JSON file keyed by `Class.member` and merged in at
-  display, so the generated reference is complete on day one and gets better.
-
-The reference opens as a drawer beside the editor (as in the visual studio)
-and as its own tab, so it can stay open while working.
+Still to do: opening the reference as a tab or pane, and linking a member from
+the editor's hover to its entry.
 
 ### Cursors
 

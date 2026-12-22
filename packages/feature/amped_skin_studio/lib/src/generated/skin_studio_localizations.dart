@@ -160,6 +160,24 @@ abstract class SkinStudioLocalizations {
   /// **'Nothing in the reference matches.'**
   String get skinStudioNoReferenceMatches;
 
+  /// The reference's how-to guides.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides'**
+  String get skinStudioGuides;
+
+  /// The reference's list of Maki classes.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get skinStudioClasses;
+
+  /// Button that goes from one guide back to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'All guides'**
+  String get skinStudioAllGuides;
+
   /// Button that saves the skin.
   ///
   /// In en, this message translates to:

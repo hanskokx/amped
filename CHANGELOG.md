@@ -26,6 +26,10 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio's reference has how-to guides (a script's parts,
+  events, attaching a script, animation, drawers, classic bitmaps and cursors)
+  and says what many of the language's functions and events are for. Links in a
+  studio's reference now open when tapped.
 - [desktop] A Skin Studio opens from the Skins menu. It opens a skin
   (a `.wsz` or `.wal` file, or a folder) or starts a new modern one, shows its
   files in tabs, and edits Maki scripts with colors, problems underlined as you

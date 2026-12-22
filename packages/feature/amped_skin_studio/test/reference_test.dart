@@ -1,0 +1,122 @@
+import "dart:io";
+
+import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_skin_studio/src/generated/skin_studio_localizations.dart";
+import "package:amped_skin_studio/src/panels/reference_panel.dart";
+import "package:amped_skin_studio/src/reference/reference_library.dart";
+import "package:flutter/services.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late ReferenceLibrary library;
+
+  setUpAll(() async {
+    library = await ReferenceLibrary.load(rootBundle, "xx");
+  });
+
+  test("every guide is listed and loads with a title", () {
+    final files = Directory(
+      "assets/guides/en",
+    ).listSync().map((f) => f.uri.pathSegments.last.replaceAll(".md", ""));
+    expect(files.toSet(), guideIds.toSet());
+    expect(library.guides.map((g) => g.title), everyElement(isNotEmpty));
+  });
+
+  test("every Maki example in the guides compiles", () {
+    final blocks = RegExp(r"```maki\n(.*?)```", dotAll: true);
+    var count = 0;
+    for (final guide in library.guides) {
+      for (final match in blocks.allMatches(guide.markdown)) {
+        count++;
+        final result = analyzeMaki(
+          MakiMemorySources({"a.m": match.group(1)!}),
+          "a.m",
+        );
+        expect(
+          result.diagnostics.map((d) => "${d.line}: ${d.message}"),
+          isEmpty,
+          reason: "${guide.id}:\n${match.group(1)}",
+        );
+      }
+    }
+    expect(count, greaterThan(5));
+  });
+
+  test("every link between guides leads to a guide", () {
+    final links = RegExp(r"\]\(([^)]+)\)");
+    for (final guide in library.guides) {
+      for (final match in links.allMatches(guide.markdown)) {
+        expect(library.guide(match.group(1)!), isNotNull, reason: guide.id);
+      }
+    }
+  });
+
+  test("every description is of a member a class declares", () {
+    final declared = {
+      for (final c in makiClasses.values)
+        for (final m in c.members.values) "${c.name}.${m.name}".toLowerCase(),
+    };
+    final written = File("assets/reference/en/members.json").readAsStringSync();
+    final keys = RegExp(
+      r'^  "([^"]+)":',
+      multiLine: true,
+    ).allMatches(written).map((m) => m.group(1)!.toLowerCase()).toList();
+    expect(keys, isNotEmpty);
+    expect(keys.where((k) => !declared.contains(k)), isEmpty);
+    expect(library.describe("guiobject", "SHOW"), isNotNull);
+    expect(library.describe("GuiObject", "nothing"), isNull);
+  });
+
+  Future<void> pump(WidgetTester tester) async {
+    // A string cached outside the test's clock would never arrive in it.
+    rootBundle.clear();
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: [SkinStudioLocalizations.delegate],
+        home: Scaffold(body: ReferencePanel()),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("a guide opens, links on to another and goes back", (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text("Anatomy of a script"));
+    await tester.pumpAndSettle();
+    final link = find.textContaining("Events and handlers", findRichText: true);
+    await tester.ensureVisible(link);
+    await tester.pumpAndSettle();
+    await tester.tapOnText(find.textRange.ofSubstring("Events and handlers"));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining("Writing a handler", findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tap(find.text("All guides"));
+    await tester.pumpAndSettle();
+    expect(find.text("Drawers"), findsOneWidget);
+  });
+
+  testWidgets("the search filters the guides and the classes", (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextField), "no such words here");
+    await tester.pumpAndSettle();
+    expect(find.text("Nothing in the reference matches."), findsOneWidget);
+    await tester.tap(find.text("Classes"));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), "gotoTarget");
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Starts moving toward the targets; onTargetReached follows."),
+      findsOneWidget,
+    );
+  });
+}
