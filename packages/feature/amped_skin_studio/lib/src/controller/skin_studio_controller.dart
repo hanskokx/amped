@@ -38,6 +38,16 @@ class NotAScript extends CompileOutcome {
 /// How serious a line of the console is.
 enum ConsoleSeverity { info, warning, error }
 
+/// One use of a name: where it is, and the text of its line.
+class SkinReference {
+  const SkinReference(this.path, this.line, this.column, this.text);
+
+  final String path;
+  final int line;
+  final int column;
+  final String text;
+}
+
 /// One line of the console: what happened, how serious it is, and when.
 class ConsoleLine {
   const ConsoleLine(this.text, this.severity, this.time);
@@ -637,6 +647,66 @@ class SkinStudioController extends ChangeNotifier {
     if (!_languageStale && kept != null && kept.entry == path) return kept;
     _languageStale = false;
     return _language = MakiLanguageService(_sources(), path);
+  }
+
+  /// What the script [path] declares, in the order of its text.
+  List<MakiSymbol> outlineOf(String path) =>
+      languageFor(path)?.outline(path) ?? const [];
+
+  /// What every script of the project declares.
+  List<MakiSymbol> projectSymbols() {
+    final sources = _sources();
+    return [
+      for (final path in project.files.paths)
+        if (isScript(path)) ...MakiLanguageService(sources, path).outline(path),
+    ];
+  }
+
+  List<SkinReference> _references = const [];
+  bool _listingReferences = false;
+
+  /// The uses found by [findReferences]; null while none were asked for.
+  List<SkinReference>? get references =>
+      _listingReferences ? _references : null;
+
+  /// Lists every use of the name at [offset] of [path], in any script of the
+  /// project that sees its declaration.
+  void findReferences(String path, int offset) {
+    final found = languageFor(path)?.definitionAt(path, offset);
+    final out = <SkinReference>[];
+    if (found != null) {
+      final sources = _sources();
+      final seen = <(String, int)>{};
+      for (final script in project.files.paths.where(isScript)) {
+        final service = MakiLanguageService(sources, script);
+        if (!service.paths.contains(found.path)) continue;
+        for (final use in service.referencesTo(found.path, found.offset)) {
+          if (!seen.add((use.path, use.offset))) continue;
+          out.add(
+            SkinReference(
+              use.path,
+              use.line,
+              use.column,
+              textOf(use.path).split("\n")[use.line - 1].trim(),
+            ),
+          );
+        }
+      }
+    }
+    out.sort((a, b) {
+      final by = a.path.compareTo(b.path);
+      return by != 0 ? by : a.line.compareTo(b.line);
+    });
+    _references = out;
+    _listingReferences = true;
+    notifyListeners();
+  }
+
+  /// Puts the list of references away.
+  void closeReferences() {
+    if (!_listingReferences) return;
+    _listingReferences = false;
+    notifyListeners();
   }
 
   /// Records that the project is saved: nothing is unsaved after this.

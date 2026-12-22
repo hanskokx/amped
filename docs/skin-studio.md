@@ -235,11 +235,12 @@ language it does not know saves little. It is a custom editor with:
   comment toggle, multiple documents in tabs, find and replace, undo/redo (the
   text field's own).
 
-Built of the above: coloring, diagnostics, completion, hover, go to
-definition, formatting, line numbers, bracket matching, auto-indent and
-auto-close (`MakiTyping`), comment toggle, indent and outdent with Tab, find
-and replace, and opening a file by name (Ctrl or Cmd and P). Still to do:
-signature help, find references, the outline and a command palette.
+All of the above is built. Signature help shows under the editor while the
+caret is in a call (Ctrl+Shift+Space asks for it). Find references (Shift+F12)
+looks through every script that sees the declaration and lists the uses beside
+the console. The outline (Ctrl or Cmd+Shift+O) lists what the open script
+declares, Ctrl or Cmd+T goes to a declaration of any script, and Ctrl or
+Cmd+Shift+P opens the command palette.
 
 - **XML** files get the same shell with a lighter service: tag and attribute
   highlighting, id and attribute completion from the element table the

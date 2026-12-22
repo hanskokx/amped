@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio's editor shows the parameters of the function being
+  called, lists every use of a name, has an outline of the open script and a
+  command palette, and can go to any name declared in the skin's scripts.
 - [desktop] The Skin Studio's reference has how-to guides (a script's parts,
   events, attaching a script, animation, drawers, classic bitmaps and cursors)
   and says what many of the language's functions and events are for. Links in a

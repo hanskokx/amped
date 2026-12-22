@@ -115,6 +115,33 @@ class MakiHover {
   final String text;
 }
 
+/// What is being called where the caret is, and which parameter is being
+/// written.
+class MakiSignature {
+  const MakiSignature({
+    required this.label,
+    required this.parameters,
+    required this.active,
+    this.className,
+    this.member,
+  });
+
+  /// The whole declaration, as one line.
+  final String label;
+
+  /// Each parameter as it is written in [label]: its type, and for a function
+  /// of the script its name too.
+  final List<String> parameters;
+
+  /// The parameter being written, from 0; it may be past the last one.
+  final int active;
+
+  /// For a member of a class of the language: the class that declares it and
+  /// the member's name, to look up what it is for.
+  final String? className;
+  final String? member;
+}
+
 /// Where a name is declared.
 class MakiLocation {
   const MakiLocation(
@@ -691,6 +718,80 @@ class MakiLanguageService {
       return MakiHover(at.start, at.length, "type ${name.toLowerCase()}");
     }
     return null;
+  }
+
+  /// The call whose brackets [offset] is inside, or null: a member of a
+  /// class, a function of the script, or a function of `System` called
+  /// without naming it.
+  MakiSignature? signatureAt(String path, int offset) {
+    final doc = _docs[path];
+    if (doc == null) return null;
+    // The nearest bracket before the caret that is still open, counting the
+    // commas after it.
+    var depth = 0;
+    var commas = 0;
+    var open = -1;
+    for (var i = doc.code.length - 1; i >= 0; i--) {
+      final token = doc.code[i];
+      if (token.start >= offset) continue;
+      if (token.kind != MakiTokenKind.operator) continue;
+      final v = doc.text(token);
+      if (v == ")" || v == "]") {
+        depth++;
+      } else if (v == "[") {
+        depth--;
+      } else if (v == "(") {
+        if (depth == 0) {
+          open = i;
+          break;
+        }
+        depth--;
+      } else if (v == "," && depth == 0) {
+        commas++;
+      } else if ((v == "{" || v == "}" || v == ";") && depth == 0) {
+        break;
+      }
+    }
+    if (open < 1) return null;
+    final name = doc.text(doc.code[open - 1]);
+    MakiSignature? member(MakiClassInfo? klass) {
+      MakiClassInfo? at = klass;
+      while (at != null) {
+        final found = at.members[name.toLowerCase()];
+        if (found != null) {
+          return MakiSignature(
+            label: _memberText(at, found),
+            parameters: found.paramTypes,
+            active: commas,
+            className: at.name,
+            member: found.name,
+          );
+        }
+        at = at.parent == null ? null : makiClasses[at.parent];
+      }
+      return null;
+    }
+
+    if (open > 2 && doc.text(doc.code[open - 2]) == ".") {
+      return member(_targetClass(doc, open - 3, offset));
+    }
+    final symbol = _lookup(name, path, doc.code[open - 1].start);
+    if (symbol != null && symbol.kind == MakiSymbolKind.function) {
+      final detail = symbol.detail;
+      final from = detail.indexOf("(");
+      final to = detail.lastIndexOf(")");
+      final inside = from < 0 || to < from
+          ? ""
+          : detail.substring(from + 1, to).trim();
+      return MakiSignature(
+        label: detail,
+        parameters: inside.isEmpty
+            ? const []
+            : [for (final p in inside.split(",")) p.trim()],
+        active: commas,
+      );
+    }
+    return member(makiClasses["system"]);
   }
 
   String _memberText(MakiClassInfo klass, MakiMemberInfo member) {

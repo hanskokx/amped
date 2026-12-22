@@ -22,6 +22,24 @@ class EditorReveal {
   bool taken = false;
 }
 
+/// What the studio can ask the editor to do, from its command palette.
+enum EditorCommand {
+  find,
+  goToDefinition,
+  findReferences,
+  parameterHints,
+  toggleComment,
+}
+
+/// A request for the editor showing [path] to run a command, taken once.
+class EditorRequest {
+  EditorRequest(this.path, this.command);
+
+  final String path;
+  final EditorCommand command;
+  bool taken = false;
+}
+
 /// The editor of one script: line numbers, colors, problems underlined,
 /// completion and the keys a code editor has.
 ///
@@ -43,6 +61,9 @@ class MakiCodeEditor extends StatefulWidget {
     this.onToggleBreakpoint,
     this.currentLine,
     this.onGoTo,
+    this.onFindReferences,
+    this.describe,
+    this.request,
     super.key,
   });
 
@@ -80,6 +101,16 @@ class MakiCodeEditor extends StatefulWidget {
   /// Says a place was asked for: where a name is declared.
   final void Function(String path, int line, int column)? onGoTo;
 
+  /// Says the uses of the name at an offset were asked for.
+  final ValueChanged<int>? onFindReferences;
+
+  /// What a member of a class of the language is for, said with its
+  /// parameters.
+  final String? Function(String className, String member)? describe;
+
+  /// A command to run; a new request runs it again.
+  final EditorRequest? request;
+
   @override
   State<MakiCodeEditor> createState() => _MakiCodeEditorState();
 }
@@ -109,6 +140,10 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   (String, Offset)? _hover;
   TextStyle _style = const TextStyle();
 
+  // The call the caret is in, while its parameters are being shown.
+  MakiSignature? _signature;
+  int _caret = -1;
+
   @override
   void initState() {
     super.initState();
@@ -116,8 +151,45 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _controller.highlight = widget.isScript;
     _controller.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _reveal();
+      if (!mounted) return;
+      _reveal();
+      _obey();
     });
+  }
+
+  void _obey() {
+    final request = widget.request;
+    if (request == null || request.taken || request.path != widget.path) return;
+    request.taken = true;
+    _focus.requestFocus();
+    switch (request.command) {
+      case EditorCommand.find:
+        _openFind();
+      case EditorCommand.goToDefinition:
+        _goToDefinition();
+      case EditorCommand.findReferences:
+        _findReferences();
+      case EditorCommand.parameterHints:
+        _hint();
+      case EditorCommand.toggleComment:
+        _edit(toggleComment);
+    }
+  }
+
+  // Shows the parameters of the call the caret is in, if it is in one.
+  void _hint() {
+    final offset = _controller.selection.baseOffset;
+    final found = offset < 0 || !widget.isScript
+        ? null
+        : widget.service()?.signatureAt(widget.path, offset);
+    if (found != null || _signature != null) {
+      setState(() => _signature = found);
+    }
+  }
+
+  void _findReferences() {
+    final offset = _controller.selection.baseOffset;
+    if (offset >= 0 && widget.isScript) widget.onFindReferences?.call(offset);
   }
 
   void _reveal() {
@@ -171,17 +243,36 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _controller.problems = widget.problems;
     _controller.highlight = widget.isScript;
     if (!identical(widget.reveal, old.reveal)) _reveal();
+    if (!identical(widget.request, old.request)) {
+      // The editor is told while it is being rebuilt, so it acts after.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _obey();
+      });
+    }
   }
 
   String _lastText = "";
 
   void _changed() {
-    if (_controller.text == _lastText) return;
+    final caret = _controller.selection.baseOffset;
+    if (_controller.text == _lastText) {
+      // The hint follows the caret, and goes when it leaves the call.
+      if (_signature != null && caret != _caret) {
+        _caret = caret;
+        _hint();
+      }
+      return;
+    }
+    _caret = caret;
     final typed = _lastText.length < _controller.text.length;
     _lastText = _controller.text;
     _hover = null;
     if (_finding) _search();
     widget.onChanged(_controller.text);
+    final last = caret > 0 ? _controller.text[caret - 1] : "";
+    if (_signature != null || (typed && (last == "(" || last == ","))) {
+      _hint();
+    }
     if (typed) {
       _complete(force: false);
     } else {
@@ -370,6 +461,10 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         _edit(HardwareKeyboard.instance.isShiftPressed ? outdent : indent);
         return KeyEventResult.handled;
       }
+      if (key == LogicalKeyboardKey.escape && _signature != null) {
+        setState(() => _signature = null);
+        return KeyEventResult.handled;
+      }
       if (key == LogicalKeyboardKey.escape && _finding) {
         _closeFind();
         return KeyEventResult.handled;
@@ -464,6 +559,13 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         const SingleActivator(LogicalKeyboardKey.slash, meta: true): () =>
             _edit(toggleComment),
         const SingleActivator(LogicalKeyboardKey.f12): _goToDefinition,
+        const SingleActivator(LogicalKeyboardKey.f12, shift: true):
+            _findReferences,
+        const SingleActivator(
+          LogicalKeyboardKey.space,
+          control: true,
+          shift: true,
+        ): _hint,
       },
       child: Semantics(
         label: l10n.skinStudioEditor,
@@ -571,6 +673,17 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                 },
               ),
             ),
+            if (_signature case final signature?)
+              _SignatureHint(
+                signature: signature,
+                description: switch ((signature.className, signature.member)) {
+                  (final name?, final member?) => widget.describe?.call(
+                    name,
+                    member,
+                  ),
+                  _ => null,
+                },
+              ),
             if (_completions.isNotEmpty)
               _Suggestions(
                 completions: _completions,
@@ -679,6 +792,74 @@ class _HoverCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(4),
         ),
         child: Text(text, style: theme.textTheme.bodySmall),
+      ),
+    );
+  }
+}
+
+/// The parameters of the call being written, the one the caret is at in
+/// bold, with what the call is for.
+class _SignatureHint extends StatelessWidget {
+  const _SignatureHint({required this.signature, required this.description});
+
+  final MakiSignature signature;
+  final String? description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = signature.label;
+    final parameters = signature.parameters;
+    // Where the parameter at the caret is written in the label.
+    var start = -1;
+    var from = label.indexOf("(") + 1;
+    for (var i = 0; i < parameters.length && i <= signature.active; i++) {
+      start = label.indexOf(parameters[i], from);
+      if (start < 0) break;
+      from = start + parameters[i].length;
+    }
+    final marked = signature.active < parameters.length && start >= 0;
+    final description = this.description;
+    return Semantics(
+      label: SkinStudioLocalizations.of(context).skinStudioParameterHints,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          border: Border(top: BorderSide(color: theme.dividerColor)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  if (!marked)
+                    TextSpan(text: label)
+                  else ...[
+                    TextSpan(text: label.substring(0, start)),
+                    TextSpan(
+                      text: parameters[signature.active],
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    TextSpan(
+                      text: label.substring(
+                        start + parameters[signature.active].length,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+            if (description != null)
+              Text(description, style: theme.textTheme.bodySmall),
+          ],
+        ),
       ),
     );
   }

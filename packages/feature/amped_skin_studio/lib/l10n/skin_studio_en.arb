@@ -69,6 +69,68 @@
   "@skinStudioAllGuides": {
     "description": "Button that goes from one guide back to the list."
   },
+  "skinStudioOutline": "Outline",
+  "@skinStudioOutline": {
+    "description": "Heading and button for the list of what a script declares."
+  },
+  "skinStudioNoOutline": "Nothing is declared here.",
+  "@skinStudioNoOutline": {
+    "description": "Shown in the outline of a file with no declarations."
+  },
+  "skinStudioCommands": "Commands",
+  "@skinStudioCommands": {
+    "description": "Button that opens the command palette."
+  },
+  "skinStudioCommandHint": "Type a command",
+  "@skinStudioCommandHint": {
+    "description": "Hint in the command palette's search box."
+  },
+  "skinStudioGoToFile": "Go to file",
+  "@skinStudioGoToFile": {
+    "description": "Command that picks a file of the skin to open."
+  },
+  "skinStudioGoToSymbol": "Go to symbol",
+  "@skinStudioGoToSymbol": {
+    "description": "Command that picks a name declared in a script to go to."
+  },
+  "skinStudioGoToDefinition": "Go to definition",
+  "@skinStudioGoToDefinition": {
+    "description": "Command that goes to where a name is declared."
+  },
+  "skinStudioFindReferences": "Find references",
+  "@skinStudioFindReferences": {
+    "description": "Command that lists where a name is used."
+  },
+  "skinStudioParameterHints": "Parameter hints",
+  "@skinStudioParameterHints": {
+    "description": "Command that shows the parameters of the call at the caret; also labels the hint."
+  },
+  "skinStudioToggleComment": "Toggle comment",
+  "@skinStudioToggleComment": {
+    "description": "Command that comments or uncomments the selected lines."
+  },
+  "skinStudioCloseReferences": "Close references",
+  "@skinStudioCloseReferences": {
+    "description": "Button that puts away the list of references."
+  },
+  "skinStudioNewKind": "New: {kind}",
+  "@skinStudioNewKind": {
+    "description": "Command that starts a new skin of a kind.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioReferenceCount": "{count, plural, =0{No references} =1{1 reference} other{{count} references}}",
+  "@skinStudioReferenceCount": {
+    "description": "Heading of the list of where a name is used.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "skinStudioSave": "Save",
   "@skinStudioSave": {
     "description": "Button that saves the skin."
