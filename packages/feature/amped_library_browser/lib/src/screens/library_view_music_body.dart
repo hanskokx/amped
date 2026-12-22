@@ -695,6 +695,7 @@ class MusicSearchRow extends StatelessWidget {
                 MusicLayout.tracks,
                 MusicLayout.split,
                 MusicLayout.covers,
+                MusicLayout.coversOnly,
               ]
             : video
             ? const [
@@ -703,7 +704,13 @@ class MusicSearchRow extends StatelessWidget {
                 MusicLayout.split,
                 MusicLayout.covers,
               ]
-            : MusicLayout.values,
+            : const [
+                MusicLayout.drill,
+                MusicLayout.browser,
+                MusicLayout.split,
+                MusicLayout.tracks,
+                MusicLayout.covers,
+              ],
         kind: isMovies
             ? LayoutKind.movies
             : video
@@ -950,15 +957,17 @@ class MusicPanes extends StatelessWidget {
             widest,
           );
           // Movies and episodes can be a grid of covers in place of the
-          // table, in every layout but the one that is a grid anyway.
+          // table, in every layout but the covers one; the covers-only
+          // layout is a grid whatever the panel looks are.
           final tracksGrid =
               (isMovies || video) &&
               layout != MusicLayout.covers &&
               !library.isEmpty &&
-              view.settings.lookOf(
-                    isMovies ? PanelKeys.movies : PanelKeys.episodes,
-                  ) ==
-                  PanelLook.covers;
+              (layout == MusicLayout.coversOnly ||
+                  view.settings.lookOf(
+                        isMovies ? PanelKeys.movies : PanelKeys.episodes,
+                      ) ==
+                      PanelLook.covers);
           final gridId = isMovies ? "movieCovers" : "episodeCovers";
           final Widget plainContent = MusicTrackTable(host: host, rows: rows);
           final Widget content = tracksGrid
@@ -1026,7 +1035,7 @@ class MusicPanes extends StatelessWidget {
           final drillHasAlbums = drillAlbums.toSet().length > 1;
           final bottom = tracksGrid ? gridId : "tracks";
           host.panels.names = switch (layout) {
-            MusicLayout.tracks => [bottom],
+            MusicLayout.tracks || MusicLayout.coversOnly => [bottom],
             MusicLayout.drill => [
               "artists",
               if (drillHasAlbums) "albums",
@@ -1188,7 +1197,7 @@ class MusicPanes extends StatelessWidget {
             covers: covers,
           );
           final Widget row = switch (layout) {
-            MusicLayout.tracks => content,
+            MusicLayout.tracks || MusicLayout.coversOnly => content,
             MusicLayout.drill => DrillLayout(host: host, kit: kit),
             MusicLayout.covers when isMovies => MovieCoversLayout(
               host: host,
