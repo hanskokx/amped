@@ -231,6 +231,37 @@ void main() {
       expect(find.text("Alpha"), findsOneWidget);
     });
 
+    testWidgets("typing filters the list once the typing pauses", (
+      tester,
+    ) async {
+      await open(tester);
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), "blues");
+      await tester.pump(const Duration(milliseconds: 200));
+      // The typing has not paused long enough to search yet.
+      expect(fake.calls, isEmpty);
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      expect(find.text("Found"), findsOneWidget);
+      expect(find.text("Alpha"), findsNothing);
+      expect(fake.calls.last, "search blues");
+    });
+
+    testWidgets("a list picked while the typing still waits wins", (
+      tester,
+    ) async {
+      await open(tester);
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), "blu");
+      await tester.tap(find.text("Jazz"));
+      await settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      expect(bloc.state.list, RadioList.genre);
+      expect(find.text("Jazz FM"), findsOneWidget);
+      expect(fake.calls.last, "genre Jazz");
+    });
+
     testWidgets("says when nothing was found", (tester) async {
       fake.stations = [];
       await open(tester);
