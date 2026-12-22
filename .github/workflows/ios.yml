@@ -1,0 +1,28 @@
+# Pull requests build for iOS only when they change something likely to break
+# it (see the changes job in ci.yml). This builds main once a week for what
+# those paths cannot show, such as a new stable Flutter release. It can also be
+# started by hand on any branch.
+name: iOS build
+
+on:
+  schedule:
+    - cron: "37 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Generate code
+        run: dart run build_runner build --workspace
+      - run: tool/release/retry.sh flutter build ios --release --no-codesign

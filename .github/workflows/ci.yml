@@ -67,9 +67,21 @@ jobs:
               - *shared
               - android/**
               - tool/release/retry.sh
+            # Only what can break the iOS build in a way the Linux tests and the
+            # Android build would not show: the Xcode project, dependencies, the
+            # Flutter version, and native code with the hooks that compile it.
+            # ios.yml builds main weekly for everything else.
             ios:
-              - *shared
+              - .github/workflows/ci.yml
+              - .metadata
               - ios/**
+              - pubspec.yaml
+              - pubspec.lock
+              - packages/*/*/pubspec.yaml
+              - packages/*/*/hook/**
+              - packages/*/*/src/**
+              - packages/core/amped_native_fetch/**
+              - native/**
               - tool/release/retry.sh
             # Only the cursor previewer's Objective-C has its own tests, and
             # only the Mac code can affect them.
