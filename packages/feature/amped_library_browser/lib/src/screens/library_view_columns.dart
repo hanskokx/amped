@@ -4,8 +4,9 @@ import "library_view_tracks.dart";
 
 /// How the Media Library lays out music: the artists, their albums and the
 /// tracks as panels to drill down through, the artists and albums in one list
-/// beside the tracks, in two panels above the tracks, or the tracks alone.
-enum MusicLayout { drill, browser, split, tracks, covers }
+/// beside the tracks, in two panels above the tracks, the tracks alone, or —
+/// for movies only — the grid of covers with no panels.
+enum MusicLayout { drill, browser, split, tracks, covers, coversOnly }
 
 /// How one panel of the Media Library shows what it lists: as a plain list,
 /// as a list with a cover before each row, or as a grid of covers in place

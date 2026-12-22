@@ -223,6 +223,10 @@
   "@mlLayoutMovieCovers": {
     "description": "Tooltip of the Media Library button that shows movies as a grid of covers under the category and playlist panels."
   },
+  "mlLayoutMovieCoversOnly": "Movie covers only",
+  "@mlLayoutMovieCoversOnly": {
+    "description": "Tooltip of the Media Library button that shows movies as only a grid of covers, with no category or playlist panels."
+  },
   "mlLayoutShowCovers": "Covers of the shows, seasons and episodes",
   "@mlLayoutShowCovers": {
     "description": "Tooltip of the Media Library button that shows TV shows, their seasons and their episodes as grids of covers."

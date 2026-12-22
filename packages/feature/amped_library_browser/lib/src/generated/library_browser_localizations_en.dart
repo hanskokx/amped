@@ -189,6 +189,9 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
       'Category and playlist panels above the movie covers';
 
   @override
+  String get mlLayoutMovieCoversOnly => 'Movie covers only';
+
+  @override
   String get mlLayoutShowCovers => 'Covers of the shows, seasons and episodes';
 
   @override
