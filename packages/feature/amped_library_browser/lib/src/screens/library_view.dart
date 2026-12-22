@@ -1098,8 +1098,13 @@ class LibraryViewState extends State<LibraryView> {
                             ? widget.onRefresh
                             : null;
                         final refresh = playlist == null ? onRefresh : null;
+                        // Podcasts are found and added where podcasts are
+                        // browsed: the views of music, movies and shows have
+                        // searches of their own and no add-podcast button.
                         final scoped = PodcastDiscoveryScope(
-                          discovery: widget.podcasts,
+                          discovery: (source?.podcast ?? false)
+                              ? widget.podcasts
+                              : null,
                           library: playlist == null && source?.playList == null
                               ? browsed
                               : null,

@@ -177,16 +177,18 @@ class DockManager<K extends Object> extends ChangeNotifier {
     if (repin) _repin(id, grown, moves, {id});
     // A window that grows past the screen's edge, or that was already off
     // it, ends up on the screen with its edges on the screen's.
-    final newRect = _onScreen(grown, id);
+    final newRect = onScreen(grown, id);
     _apply(id, newRect);
     for (final move in moves.entries) {
-      _apply(move.key, _onScreen(move.value, move.key));
+      _apply(move.key, onScreen(move.value, move.key));
     }
     notifyListeners();
   }
 
-  /// [rect] moved onto the screen it is on, when [keepOnScreen].
-  Rect _onScreen(Rect rect, [K? id]) => keepOnScreen
+  /// [rect] moved onto the screen it is on, when [keepOnScreen]: a window
+  /// that grows past an edge, or that sits off a screen, comes back with as
+  /// much of it visible as the screen allows.
+  Rect onScreen(Rect rect, [K? id]) => keepOnScreen
       ? _withEdges(id, DockGeometry.fitInto(_visible(id, rect), _workAreas()))
       : rect;
 

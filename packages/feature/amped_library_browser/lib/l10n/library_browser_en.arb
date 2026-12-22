@@ -874,9 +874,17 @@
   "@mlSectionPlaylists": {
     "description": "Heading of the Media Library's source tree section with the saved playlists."
   },
+  "mlMenuHideArtwork": "Hide artwork",
+  "@mlMenuHideArtwork": {
+    "description": "Item of a Media Library menu (right-click on tracks, or on the empty space of a view): hides the artwork of the kind of content the view shows, such as the album covers of music rows."
+  },
   "mlMenuRefresh": "Refresh",
   "@mlMenuRefresh": {
     "description": "Item of the menu of the empty space of a Media Library view (right-click, or long press by touch): reads what the view lists anew from its server, such as fetching the new episodes of the podcasts shown."
+  },
+  "mlMenuShowArtwork": "Show artwork",
+  "@mlMenuShowArtwork": {
+    "description": "Item of a Media Library menu (right-click on tracks, or on the empty space of a view): shows the artwork of the kind of content the view shows, such as the album covers of music rows."
   },
   "mlSourceConnecting": "Connecting...",
   "@mlSourceConnecting": {

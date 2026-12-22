@@ -52,6 +52,29 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   }
 
   @override
+  bool artworkShown(LibraryArtworkKind kind) => switch (kind) {
+    LibraryArtworkKind.music => _shell.libraryViewSettings.albumArtwork,
+    LibraryArtworkKind.books => _shell.libraryViewSettings.bookArtwork,
+    LibraryArtworkKind.podcasts => _shell.libraryViewSettings.podcastArtwork,
+  };
+
+  @override
+  void toggleArtwork(LibraryArtworkKind kind) =>
+      _shell.changeLibraryViewSettings(
+        (settings) => switch (kind) {
+          LibraryArtworkKind.music => settings.copyWith(
+            albumArtwork: !settings.albumArtwork,
+          ),
+          LibraryArtworkKind.books => settings.copyWith(
+            bookArtwork: !settings.bookArtwork,
+          ),
+          LibraryArtworkKind.podcasts => settings.copyWith(
+            podcastArtwork: !settings.podcastArtwork,
+          ),
+        },
+      );
+
+  @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) =>
       _shell.libraryActions.addToSavedPlaylist(id, paths);
   @override

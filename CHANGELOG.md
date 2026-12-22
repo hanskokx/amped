@@ -138,6 +138,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   directory — the one the Media Library's Radio section uses — or from a
   station the app already knows, and is kept when the playlist is saved. A
   stream the directory knows nothing about keeps showing its address.
+- [all] A podcast search no longer lists podcasts the device is already
+  subscribed to: the add-podcast dialog and the library's own search both
+  leave out a result whose feed matches a subscription.
+- [all] The plus button beside the Media Library's search field, and the
+  podcast search below it, only show where podcasts are browsed: a music or
+  video section no longer offers them.
 
 ### [android]
 
@@ -239,6 +245,32 @@ notes. When a flag is removed, its entry moves to Unreleased.
   the grid of covers on its own, with none of the category and playlist
   panels the Covers layout shows above them. The layout buttons offer it
   among the movie layouts, and the choice is kept like the others.
+- [desktop] Fixed windows ending up off the bottom of the screen: a window
+  that would hang off the screen at the new scale — the playlist editor near
+  the bottom of one, or one grown by toggling double-size mode — is moved
+  back onto it, instead of staying out of reach.
+- [desktop] Fixed a crash when switching view modes in the Media Library: a
+  tooltip's window is now destroyed once the frame is over, instead of
+  mid-frame, where destroying it re-entered the engine's frame machinery.
+- [desktop] Fixed podcast pictures disappearing when the Media Library
+  switches between its episodes-only and podcast-and-episodes layouts: the
+  pictures are worked out from every episode of the source, so picking one
+  podcast leaves the others' in place.
+- [desktop] A track from a server that is not a podcast or an audiobook —
+  music, a movie, a show — has Refresh in its menu, which loads its source
+  from its server again, as podcasts and books already had.
+- [desktop] Right-clicking tracks in the Media Library offers Show or Hide
+  artwork for the kind of content the view shows — music, audiobooks or
+  podcasts — the same switch the Media Library preferences hold.
+- [desktop] The Clear Library and Remove source dialogs have an emblem above
+  their question — a broom sweeping for clearing, a broken link for
+  removing — and center it, so the questions read as questions and not as
+  walls of text. Clear Library's button wears the error colour too, as
+  Remove source's already did.
+- [desktop] The Item information window of a podcast the device is subscribed
+  to has an Unsubscribe button below the item: it removes the subscription
+  after asking, as the Media Library's menu on the podcast does, and closes
+  the window once the podcast is gone.
 
 ### [ios]
 

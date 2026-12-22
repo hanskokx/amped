@@ -47,6 +47,7 @@ class PodcastBrowser extends StatelessWidget {
     required this.onAll,
     required this.onPodcast,
     required this.tracks,
+    required this.allTracks,
     required this.selected,
     required this.onSelect,
     required this.onPlay,
@@ -123,6 +124,11 @@ class PodcastBrowser extends StatelessWidget {
   final VoidCallback onAll;
   final ValueChanged<String> onPodcast;
   final List<TrackTags> tracks;
+
+  /// Every episode (or part) of the source, however the list is narrowed:
+  /// the pictures of the podcasts and books are worked out from these, so
+  /// that picking one leaves the pictures of the others in place.
+  final List<TrackTags> allTracks;
   final Set<String> selected;
   final ValueChanged<String> onSelect;
   final ValueChanged<String> onPlay;
@@ -421,10 +427,12 @@ class PodcastBrowser extends StatelessWidget {
   Cover? _urlCover(String? url) =>
       url == null ? null : Cover(url, () async => coverProvider(url));
 
-  /// The picture of the podcast [name]: the one most of its episodes have.
+  /// The picture of the podcast [name]: the one most of its episodes have,
+  /// worked out from every episode of the source, so that a pick narrows the
+  /// list without taking the pictures away.
   String? _podcastCover(String? name) {
     final counts = <String, int>{};
-    for (final track in tracks) {
+    for (final track in allTracks) {
       if (track.album != name) continue;
       if (track.imageUrl case final url?) {
         counts[url] = (counts[url] ?? 0) + 1;

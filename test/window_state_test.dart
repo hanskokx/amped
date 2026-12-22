@@ -202,6 +202,24 @@ void main() {
       await pumpEventQueue();
       expect(store.getDouble(WindowState.mainScaleKey), 2);
     });
+
+    test("a window docked near the bottom of the screen stays on it", () {
+      place(SkinWindow.main, const Rect.fromLTWH(100, 600, 275, 116));
+      place(SkinWindow.eq, const Rect.fromLTWH(100, 716, 275, 116));
+      state.rescale(2);
+      final eq = dock.rectOf(SkinWindow.eq)!;
+      expect(eq.width, 550);
+      expect(eq.bottom, lessThanOrEqualTo(screen.bottom));
+    });
+
+    test("a window grown past the bottom of the screen is pulled back", () {
+      place(SkinWindow.main, const Rect.fromLTWH(100, 100, 275, 116));
+      place(SkinWindow.pl, const Rect.fromLTWH(700, 800, 275, 116));
+      state.rescale(2);
+      final pl = dock.rectOf(SkinWindow.pl)!;
+      expect(pl.width, 550);
+      expect(pl.bottom, lessThanOrEqualTo(screen.bottom));
+    });
   });
 
   group("saving and loading", () {

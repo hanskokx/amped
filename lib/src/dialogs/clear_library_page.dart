@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Asks whether to remove every track from the library; [onAnswer] gets
@@ -20,15 +21,28 @@ class ClearLibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(localizations.mlClearLibraryConfirm),
+          // Clearing is destructive: the emblem wears the error colour.
+          DialogHero(
+            icon: Icons.delete_sweep_outlined,
+            foreground: scheme.error,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            localizations.mlClearLibraryConfirm,
+            textAlign: TextAlign.center,
+          ),
           if (watchFolders) ...[
             const SizedBox(height: 8),
-            Text(localizations.mlClearLibraryConfirmWatchFolders),
+            Text(
+              localizations.mlClearLibraryConfirmWatchFolders,
+              textAlign: TextAlign.center,
+            ),
           ],
           const Spacer(),
           Row(
@@ -41,6 +55,10 @@ class ClearLibraryPage extends StatelessWidget {
               const SizedBox(width: 8),
               FilledButton(
                 autofocus: true,
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                ),
                 onPressed: () => onAnswer(true),
                 child: Text(localizations.mlClearLibrary),
               ),

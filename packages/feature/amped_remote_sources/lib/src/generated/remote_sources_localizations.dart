@@ -334,6 +334,12 @@ abstract class RemoteSourcesLocalizations {
   /// **'No podcasts found.'**
   String get libraryPodcastNoResults;
 
+  /// Add podcast dialog: shown under the emblem before the first search, so the empty dialog is an invitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a podcast to subscribe to.'**
+  String get addPodcastEmptyPrompt;
+
   /// Preferences > Remote sources: shown between the podcast search and the address field.
   ///
   /// In en, this message translates to:

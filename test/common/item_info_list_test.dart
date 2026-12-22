@@ -82,6 +82,37 @@ void main() {
     );
   });
 
+  testWidgets("a subscription offers Unsubscribe below the item", (
+    tester,
+  ) async {
+    var unsubscribed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ItemInfoList(
+            items: const [
+              ItemInfo(
+                location: "https://example.com/feed.xml",
+                source: "Podcast: My Show",
+                title: "My Show",
+                episodes: 12,
+              ),
+            ],
+            onUnsubscribe: () => unsubscribed++,
+          ),
+        ),
+      ),
+    );
+    final text = AppLocalizations.of(tester.element(find.byType(Scaffold)));
+
+    final button = find.text(text.mlMenuUnsubscribe);
+    expect(button, findsOneWidget);
+    await tester.tap(button);
+    expect(unsubscribed, 1);
+  });
+
   testWidgets("the artwork replaces the icon once it is read", (tester) async {
     // A one pixel PNG.
     final png = base64Decode(

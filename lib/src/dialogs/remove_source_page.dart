@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Asks [question] about removing a remote source; [onAnswer] gets true to
@@ -22,7 +23,11 @@ class RemoveSourcePage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(question),
+          // Removing a source cuts it off: the emblem wears the error
+          // colour, like the button that does it.
+          DialogHero(icon: Icons.link_off, foreground: scheme.error),
+          const SizedBox(height: 16),
+          Text(question, textAlign: TextAlign.center),
           const Spacer(),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,

@@ -129,7 +129,10 @@ the subscription goes to this device or to the server.
 What the Media Library does to find and add podcasts: the matches of a
 search the library itself has no answer to, listed under the search field,
 and the plus button beside the field that opens the Add podcast dialog.
-Subscribing from either asks where it goes, as a Podcast subscriber asks.
+Discovery is only where podcasts are browsed: a music, video or radio
+section has no plus button and no podcast search. A search leaves out a
+podcast the device is already subscribed to. Subscribing from either asks
+where it goes, as a Podcast subscriber asks.
 
 **Subscription**:
 A podcast kept on this device: a Source of its own, with one feed. Unsubscribe

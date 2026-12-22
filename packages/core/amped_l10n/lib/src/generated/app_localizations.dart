@@ -1087,7 +1087,7 @@ abstract class AppLocalizations {
   /// **'Unsubscribe'**
   String get mlMenuUnsubscribe;
 
-  /// Context menu entry of a remote source in the Media Library's list of sources that loads it from its server again.
+  /// Media Library context menu entry that loads a remote source, or the tracks of one, from its server again.
   ///
   /// In en, this message translates to:
   /// **'Refresh'**

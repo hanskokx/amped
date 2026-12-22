@@ -1222,11 +1222,23 @@ abstract class LibraryBrowserLocalizations {
   /// **'Playlists'**
   String get mlSectionPlaylists;
 
+  /// Item of a Media Library menu (right-click on tracks, or on the empty space of a view): hides the artwork of the kind of content the view shows, such as the album covers of music rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide artwork'**
+  String get mlMenuHideArtwork;
+
   /// Item of the menu of the empty space of a Media Library view (right-click, or long press by touch): reads what the view lists anew from its server, such as fetching the new episodes of the podcasts shown.
   ///
   /// In en, this message translates to:
   /// **'Refresh'**
   String get mlMenuRefresh;
+
+  /// Item of a Media Library menu (right-click on tracks, or on the empty space of a view): shows the artwork of the kind of content the view shows, such as the album covers of music rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Show artwork'**
+  String get mlMenuShowArtwork;
 
   /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
   ///

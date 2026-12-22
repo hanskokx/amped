@@ -74,6 +74,16 @@ class DialogRequests {
     _dialogs.open(AmpedDialog.itemInfo);
   }
 
+  /// Closes the Item Information dialog, its item being gone: a podcast
+  /// unsubscribed from the window's own button.
+  void closeItemInfo() {
+    itemInfoCollection = null;
+    itemInfoLocations = const [];
+    if (_dialogs.windows.containsKey(AmpedDialog.itemInfo)) {
+      _dialogs.close(AmpedDialog.itemInfo);
+    }
+  }
+
   /// Playlist > View file info... (Alt+3 in the playlist): the selected
   /// entries.
   void showSelectedFileInfo() {

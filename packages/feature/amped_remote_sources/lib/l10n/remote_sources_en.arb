@@ -192,6 +192,10 @@
   "@libraryPodcastNoResults": {
     "description": "Preferences > Remote sources: shown when a podcast search finds nothing."
   },
+  "addPodcastEmptyPrompt": "Find a podcast to subscribe to.",
+  "@addPodcastEmptyPrompt": {
+    "description": "Add podcast dialog: shown under the emblem before the first search, so the empty dialog is an invitation."
+  },
   "libraryPodcastOrFeed": "Or enter the feed address yourself:",
   "@libraryPodcastOrFeed": {
     "description": "Preferences > Remote sources: shown between the podcast search and the address field."

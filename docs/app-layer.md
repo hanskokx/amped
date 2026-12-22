@@ -111,6 +111,14 @@ of it, so neither knows any dialog by name. The dialogs are registered in one
 place, `registerAmpedDialogs` (`lib/src/app/dialog_specs.dart`); the dialogs'
 own pages live in `lib/src/dialogs/`.
 
+A sparse dialog leads with a `DialogHero` (`amped_shared_ui`): an icon on a
+soft round plate, tinted with what it says — the error colour for a
+destructive question (Clear Library, Remove source), the primary colour for
+an invitation (the Add podcast dialog before its first search). The Item
+information window of a podcast the device is subscribed to has an
+Unsubscribe button below the item (`ItemInfoList.onUnsubscribe`), which
+removes the subscription after asking and closes the window.
+
 The Add podcast dialog (`AmpedDialog.addPodcast`) mounts `AddPodcastFlow`
 from the remote sources feature. The Media Library window never imports that
 feature: the app hands it a `PodcastDiscovery` (a search, what subscribing

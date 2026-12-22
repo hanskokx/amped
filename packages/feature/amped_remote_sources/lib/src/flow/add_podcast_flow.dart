@@ -169,7 +169,24 @@ class _AddPodcastView extends StatelessWidget {
             ),
           Expanded(
             child: results == null
-                ? const SizedBox.shrink()
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // An invitation, not an error: the emblem wears
+                        // the accent colour, like the search field.
+                        DialogHero(
+                          icon: Icons.podcasts,
+                          foreground: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.addPodcastEmptyPrompt,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  )
                 : results.isEmpty
                 ? Align(
                     alignment: Alignment.topLeft,

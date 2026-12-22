@@ -43,6 +43,12 @@ class _Actions implements LibraryMenuActions {
 
   final List<String> calls = [];
 
+  /// The kinds whose artwork the fake reports as being shown.
+  final Set<LibraryArtworkKind> shown = {};
+
+  /// The kinds [toggleArtwork] was called with.
+  final List<LibraryArtworkKind> toggled = [];
+
   @override
   int playsOf(String location) => 0;
 
@@ -82,6 +88,12 @@ class _Actions implements LibraryMenuActions {
   @override
   Future<void> removeSource(RemoteSourceConfig source) async =>
       calls.add("removeSource ${source.id}");
+
+  @override
+  bool artworkShown(LibraryArtworkKind kind) => shown.contains(kind);
+
+  @override
+  void toggleArtwork(LibraryArtworkKind kind) => toggled.add(kind);
 
   @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) async =>
@@ -214,6 +226,28 @@ void main() {
     expect(shell.calls, isNot(contains("reveal")));
   });
 
+  test("a server's music track offers Refresh", () async {
+    final config = await sources.addNavidrome(
+      name: "Home",
+      server: "http://127.0.0.1:1",
+      user: "hans",
+      password: "secret",
+    );
+    final items = LibraryMenu.context(shell, [
+      SourceLocation.build(config.id, "s1"),
+    ]);
+    // Running it would load the server, which is not there: the entry is
+    // the point.
+    expect(
+      items.any(
+        (item) =>
+            item.label == shell.localizations.mlMenuRefreshSource &&
+            item.onSelected != null,
+      ),
+      isTrue,
+    );
+  });
+
   test("podcast episodes can be marked played and refreshed", () async {
     final config = await sources.addAudiobookshelf(
       name: "Shelf",
@@ -284,6 +318,48 @@ void main() {
       items.any((i) => i.label == shell.localizations.mlMenuRefreshPodcast),
       isTrue,
     );
+    // The podcasts check for episodes; they have no plain Refresh of their
+    // own.
+    expect(
+      items.any((i) => i.label == shell.localizations.mlMenuRefreshSource),
+      isFalse,
+    );
+  });
+
+  test("tracks offer to show or hide the artwork of their kind", () {
+    final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
+    final items = LibraryMenu.context(shell, ["/a.mp3"]);
+    final show = items.firstWhere(
+      (item) => item.label == l10n.mlMenuShowArtwork,
+    );
+    show.onSelected!();
+    expect(shell.toggled, [LibraryArtworkKind.music]);
+
+    shell.shown.add(LibraryArtworkKind.music);
+    final hide = LibraryMenu.context(shell, ["/a.mp3"]).firstWhere(
+      (item) => item.label == l10n.mlMenuHideArtwork,
+    );
+    hide.onSelected!();
+    expect(shell.toggled, [
+      LibraryArtworkKind.music,
+      LibraryArtworkKind.music,
+    ]);
+  });
+
+  test("a podcast episode toggles the podcasts' artwork", () async {
+    final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
+    final config = await sources.addAudiobookshelf(
+      name: "Shelf",
+      server: "http://shelf",
+      token: "t",
+    );
+    final items = LibraryMenu.context(shell, [
+      SourceLocation.build(config.id, "ep1"),
+    ]);
+    items
+        .firstWhere((item) => item.label == l10n.mlMenuShowArtwork)
+        .onSelected!();
+    expect(shell.toggled, [LibraryArtworkKind.podcasts]);
   });
 
   test("the generate and rate menus run, and an empty selection is inert", () {
