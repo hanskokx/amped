@@ -521,5 +521,22 @@
   "skinStudioToolRectangle": "Rectangle",
   "@skinStudioToolRectangle": {
     "description": "Drawing tool for the outline of a rectangle."
+  },
+  "skinStudioAssignCursor": "Choose where it’s used",
+  "@skinStudioAssignCursor": {
+    "description": "Button that lists the parts of a skin a cursor can be given to."
+  },
+  "skinStudioUsedBy": "Use {file} over:",
+  "@skinStudioUsedBy": {
+    "description": "Heading of the list of parts of a skin, after the cursor file.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioNoTargets": "No element of the skin has an id yet.",
+  "@skinStudioNoTargets": {
+    "description": "Said when a skin has nothing a cursor can be given to."
   }
 }

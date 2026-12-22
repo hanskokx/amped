@@ -411,4 +411,15 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioToolRectangle => 'Rectangle';
+
+  @override
+  String get skinStudioAssignCursor => 'Choose where it’s used';
+
+  @override
+  String skinStudioUsedBy(String file) {
+    return 'Use $file over:';
+  }
+
+  @override
+  String get skinStudioNoTargets => 'No element of the skin has an id yet.';
 }

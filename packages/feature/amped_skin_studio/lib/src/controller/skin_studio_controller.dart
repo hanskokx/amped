@@ -280,6 +280,21 @@ class SkinStudioController extends ChangeNotifier {
     return true;
   }
 
+  /// Gives the cursor file [path] to [target], or takes it off when [use] is
+  /// false. The cursor is named in `skin.xml` first when nothing names it.
+  void assignCursor(String path, SkinCursorTarget target, {required bool use}) {
+    var id = skinCursorId(project.files, path);
+    if (id == null) {
+      _name(path);
+      id = skinCursorId(project.files, path);
+    }
+    if (id == null) return;
+    setText(
+      target.file,
+      withSkinCursor(textOf(target.file), target.index, use ? id : null),
+    );
+  }
+
   // A modern skin names its cursors in its XML.
   void _name(String path) {
     if (project.kind != SkinKind.modern) return;

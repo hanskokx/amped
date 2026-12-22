@@ -7,6 +7,7 @@ export "src/classic_layout.dart";
 export "src/classic_sprites.dart";
 export "src/skin_conversion.dart";
 export "src/skin_cursor_element.dart";
+export "src/skin_cursor_targets.dart";
 export "src/skin_files.dart";
 export "src/skin_issue.dart";
 export "src/skin_project.dart";

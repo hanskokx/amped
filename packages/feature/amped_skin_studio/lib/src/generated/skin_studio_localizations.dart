@@ -753,6 +753,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Rectangle'**
   String get skinStudioToolRectangle;
+
+  /// Button that lists the parts of a skin a cursor can be given to.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where it’s used'**
+  String get skinStudioAssignCursor;
+
+  /// Heading of the list of parts of a skin, after the cursor file.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {file} over:'**
+  String skinStudioUsedBy(String file);
+
+  /// Said when a skin has nothing a cursor can be given to.
+  ///
+  /// In en, this message translates to:
+  /// **'No element of the skin has an id yet.'**
+  String get skinStudioNoTargets;
 }
 
 class _SkinStudioLocalizationsDelegate

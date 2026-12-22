@@ -380,7 +380,9 @@ A classic project lists the cursor files a classic skin can carry
 one in from outside the skin. A modern project lists its cursor files and can
 add or import one under `cursors/`; each gets a `cursor` element in
 `skin.xml` (`skinXmlWithCursor`), and making it animated points that element
-at the `.ani`. Which object uses it is written by hand (`cursor="<id>"`). The
+at the `.ani`. A list of the skin's elements with an id sets and clears the
+`cursor` attribute that uses it (`skinCursorTargets`, `withSkinCursor`),
+leaving the rest of the XML as it was. The
 preview draws the frames itself, so it looks the same in a browser, where
 there is no native cursor from bytes.
 

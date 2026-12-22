@@ -268,4 +268,53 @@ void main() {
     await tester.pump();
     expect(c.activePath, "cursors/pointer.cur");
   });
+
+  test("sets and clears a cursor attribute, leaving the rest", () {
+    const xml =
+        '<a>\n<!-- <layer id="no"/> -->\n'
+        '<layer id="x"  cursor=\'old\' />\n<button id="y">\n</a>';
+    final files = SkinFiles()..writeText("skin.xml", xml);
+    final targets = skinCursorTargets(files);
+    expect([for (final t in targets) t.id], ["x", "y"]);
+    expect(targets.first.cursor, "old");
+    final set = withSkinCursor(xml, targets.first.index, "new");
+    expect(set, contains('<layer id="x" cursor="new" />'));
+    expect(set, contains('<!-- <layer id="no"/> -->'));
+    expect(
+      withSkinCursor(xml, targets.last.index, "new"),
+      contains('<button id="y" cursor="new">'),
+    );
+    expect(
+      withSkinCursor(xml, targets.first.index, null),
+      contains('<layer id="x" />'),
+    );
+    expect(withSkinCursor(xml, 99, "new"), xml);
+  });
+
+  testWidgets("picks where a modern skin's cursor is used", (tester) async {
+    final project = sampleProject()
+      ..files.writeText(
+        "extra.xml",
+        '<WasabiXML><button id="play"/></WasabiXML>',
+      )
+      // A file brought in without an element of its own.
+      ..files.write("cursors/hand.cur", CursorDocument.blankBytes("h.cur"));
+    final c = SkinStudioController(project);
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.tap(find.byTooltip("Cursors"));
+    await tester.pump();
+    await tester.tap(find.byTooltip("Choose where it’s used"));
+    await tester.pump();
+    await tester.tap(find.text("play"));
+    await tester.pump();
+    expect(c.textOf("extra.xml"), contains('cursor="hand"'));
+    expect(c.textOf("skin.xml"), contains('file="cursors/hand.cur"'));
+    await tester.tap(find.text("play"));
+    await tester.pump();
+    expect(c.textOf("extra.xml"), isNot(contains("cursor=")));
+    await tester.tap(find.byTooltip("Choose where it’s used"));
+    await tester.pump();
+    expect(find.text("play"), findsNothing);
+  });
 }
