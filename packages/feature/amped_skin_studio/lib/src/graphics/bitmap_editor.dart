@@ -114,6 +114,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
   Size _room = Size.zero;
   PixelRect? _selection;
   String? _sprite;
+  // The pointer drawing and the device it is of: others on the canvas are left
+  // alone, or the stroke would jump between them.
+  int? _pointer;
+  int _device = 0;
   (int, int)? _last;
   (int, int)? _anchor;
   // Where a line or a rectangle starts, while it is dragged.
@@ -150,6 +154,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
 
   void _down(PointerDownEvent event) {
+    if (_pointer != null) {
+      if (event.device != _device) return;
+      // A device cannot press twice: its release was lost.
+      _finish();
+    }
+    _pointer = event.pointer;
+    _device = event.device;
     _focus.requestFocus();
     final (x, y) = _at(event.localPosition);
     if (_tool
@@ -190,6 +201,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _move(PointerMoveEvent event) {
+    if (event.pointer != _pointer) return;
     final (x, y) = _at(event.localPosition);
     final last = _last;
     final anchor = _anchor;
@@ -376,7 +388,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
     widget.onPick?.call(sprite.id);
   }
 
-  void _up() {
+  void _up(PointerEvent event) {
+    if (event.pointer == _pointer) _finish();
+  }
+
+  void _finish() {
+    _pointer = null;
     final anchor = _anchor;
     if (anchor != null && _selection == PixelRect(anchor.$1, anchor.$2, 1, 1)) {
       _pickAt(anchor.$1, anchor.$2);
@@ -726,8 +743,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         child: Listener(
                           onPointerDown: _down,
                           onPointerMove: _move,
-                          onPointerUp: (_) => _up(),
-                          onPointerCancel: (_) => _up(),
+                          onPointerUp: _up,
+                          onPointerCancel: _up,
                           child: CustomPaint(
                             size: Size(
                               (_doc.width * _zoom).toDouble(),

@@ -485,10 +485,6 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.onOpenStudio case final open?) ...[
-                    _StudioButton(onPressed: open),
-                    const SizedBox(height: 8),
-                  ],
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: PreferencesPageHeader(
@@ -554,6 +550,10 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          if (widget.onOpenStudio case final open?) ...[
+                            _StudioButton(onPressed: open),
+                            const Spacer(),
+                          ],
                           FilledButton(
                             onPressed: () {
                               unawaited(_apply(selected));

@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -87,7 +89,7 @@ class _CursorEditorState extends State<CursorEditor> {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
     final art = _doc.art;
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -245,6 +247,15 @@ class _CursorEditorState extends State<CursorEditor> {
           ),
         ),
       ],
+    );
+    // A pane too short for the frames and the picture scrolls.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: SizedBox(
+          height: max(constraints.maxHeight, 360),
+          child: column,
+        ),
+      ),
     );
   }
 }
