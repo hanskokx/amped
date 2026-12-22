@@ -130,6 +130,20 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
+			<string>Amped Skin Studio Project</string>
+			<key>CFBundleTypeIconFile</key>
+			<string>AmpedSkull</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.ampedplayer.amped.skinproject</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
 			<string>Playlist</string>
 			<key>CFBundleTypeIconFile</key>
 			<string>AmpedDocument</string>
@@ -200,6 +214,26 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>aviz</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ampedplayer.amped.skinproject</string>
+			<key>UTTypeDescription</key>
+			<string>Amped Skin Studio Project</string>
+			<key>UTTypeIconFile</key>
+			<string>AmpedSkull</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>ampskin</string>
 				</array>
 			</dict>
 		</dict>

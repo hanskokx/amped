@@ -2469,5 +2469,9 @@
         "type": "String"
       }
     }
+  },
+  "skinStudioProjectFiles": "Skin studio projects",
+  "@skinStudioProjectFiles": {
+    "description": "Name of the file type of a skin studio project in a save dialog."
   }
 }

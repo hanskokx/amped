@@ -86,8 +86,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   }
 
   Future<void> _save() async {
-    await widget.host.save(_c.project);
-    _c.markSaved();
+    if (await widget.host.save(_c.snapshot())) _c.markSaved();
   }
 
   Future<void> _export(SkinStudioLocalizations l10n) async {
@@ -662,6 +661,7 @@ class _FileArea extends StatelessWidget {
         onCopy: (patch) => controller.clipboard = patch,
         onChanged: () => onDrawn(path),
         onSave: onSave,
+        layers: true,
       );
     }
     final cursor = controller.cursorFor(path);

@@ -7,6 +7,7 @@ import "package:material_ui/material_ui.dart";
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
+import "layer_panel.dart";
 
 /// What the pointer does on the bitmap.
 enum PaintTool {
@@ -34,6 +35,7 @@ class BitmapEditor extends StatefulWidget {
     this.onion,
     this.hotspot,
     this.onHotspot,
+    this.layers = false,
     super.key,
   });
 
@@ -57,6 +59,9 @@ class BitmapEditor extends StatefulWidget {
   final (int, int)? hotspot;
   final void Function(int x, int y)? onHotspot;
 
+  /// Whether the picture can be given layers.
+  final bool layers;
+
   static const int maxZoom = 16;
 
   @override
@@ -69,6 +74,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   int _color = 0xFF000000;
   bool _grid = false;
   bool _sprites = true;
+  bool _layers = false;
   PixelRect? _selection;
   String? _sprite;
   (int, int)? _last;
@@ -101,7 +107,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
     (position.dy / _zoom).floor().clamp(0, _doc.height - 1),
   );
 
-  int get _erased => _doc.isPng ? 0x00000000 : 0xFF000000;
+  // Above the bottom layer, erasing clears.
+  int get _erased => _doc.isPng || _doc.active > 0 ? 0x00000000 : 0xFF000000;
 
   void _down(PointerDownEvent event) {
     _focus.requestFocus();
@@ -175,6 +182,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _redo() {
     if (!_doc.canRedo) return;
     setState(_doc.redo);
+    widget.onChanged();
+  }
+
+  // A change to the layers, shown and written.
+  void _restack(VoidCallback change) {
+    setState(change);
     widget.onChanged();
   }
 
@@ -356,6 +369,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   icon: const Icon(Icons.grid_on, size: 18),
                   onPressed: () => setState(() => _grid = !_grid),
                 ),
+                if (widget.layers)
+                  IconButton(
+                    tooltip: l10n.skinStudioLayers,
+                    isSelected: _layers,
+                    icon: const Icon(Icons.layers_outlined, size: 18),
+                    onPressed: () => setState(() => _layers = !_layers),
+                  ),
                 if (sprites.isNotEmpty) ...[
                   IconButton(
                     tooltip: l10n.skinStudioSpriteOutlines,
@@ -422,39 +442,48 @@ class _BitmapEditorState extends State<BitmapEditor> {
             ),
             const SizedBox(height: 4),
             Expanded(
-              child: SingleChildScrollView(
-                controller: _vertical,
-                child: SingleChildScrollView(
-                  controller: _horizontal,
-                  scrollDirection: Axis.horizontal,
-                  child: Semantics(
-                    label: l10n.skinStudioCanvas,
-                    child: Listener(
-                      onPointerDown: _down,
-                      onPointerMove: _move,
-                      onPointerUp: (_) => _up(),
-                      onPointerCancel: (_) => _up(),
-                      child: CustomPaint(
-                        size: Size(
-                          (_doc.width * _zoom).toDouble(),
-                          (_doc.height * _zoom).toDouble(),
-                        ),
-                        painter: BitmapPainter(
-                          document: _doc,
-                          revision: _doc.revision,
-                          zoom: _zoom,
-                          grid: _grid && _zoom >= 4,
-                          sprites: _sprites ? sprites : const [],
-                          selection: _selection,
-                          outline: theme.colorScheme.primary,
-                          onion: widget.onion,
-                          onionRevision: widget.onion?.revision ?? 0,
-                          hotspot: widget.hotspot,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _vertical,
+                      child: SingleChildScrollView(
+                        controller: _horizontal,
+                        scrollDirection: Axis.horizontal,
+                        child: Semantics(
+                          label: l10n.skinStudioCanvas,
+                          child: Listener(
+                            onPointerDown: _down,
+                            onPointerMove: _move,
+                            onPointerUp: (_) => _up(),
+                            onPointerCancel: (_) => _up(),
+                            child: CustomPaint(
+                              size: Size(
+                                (_doc.width * _zoom).toDouble(),
+                                (_doc.height * _zoom).toDouble(),
+                              ),
+                              painter: BitmapPainter(
+                                document: _doc,
+                                revision: _doc.revision,
+                                zoom: _zoom,
+                                grid: _grid && _zoom >= 4,
+                                sprites: _sprites ? sprites : const [],
+                                selection: _selection,
+                                outline: theme.colorScheme.primary,
+                                onion: widget.onion,
+                                onionRevision: widget.onion?.revision ?? 0,
+                                hotspot: widget.hotspot,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                  if (_layers && widget.layers)
+                    LayerPanel(document: _doc, onChange: _restack),
+                ],
               ),
             ),
             Padding(

@@ -27,15 +27,16 @@ import "legacy_data.dart";
 // Android shows no icons that apps give their file types.
 // Then raise [_registrationVersion], so that Windows and Linux take it up.
 //
-// The guitar and skull icons ship too, ready for another file type:
-// AmpedGuitar.icns and AmpedSkull.icns on macOS, guitar.ico and skull.ico
-// beside the Windows ones, and guitar_*.png and skull_*.png in assets/icons.
+// A skin studio project has the skull icon. The guitar icon ships too, ready
+// for another file type: AmpedGuitar.icns on macOS, guitar.ico beside the
+// Windows ones, and guitar_*.png in assets/icons.
 
 /// Bumped when what [registerFileTypes] writes changes.
-const int _registrationVersion = 12;
+const int _registrationVersion = 13;
 
 const List<String> _playlistExtensions = ["m3u", "m3u8", "pls"];
 const List<String> _skinExtensions = ["wsz", "wal"];
+const String _projectExtension = "ampskin";
 
 /// What each of [Preset.extensions] is called, and the resource ID of its
 /// icon in the Windows executable (`windows/runner/resource.h`).
@@ -246,9 +247,17 @@ void _registerWindows(String executable) {
     _setValue("$preset\\shell\\Add\\command", null, '$exe "%1"');
   }
 
+  // IDI_SKULL (107) of the executable.
+  const project = "Amped.SkinProject";
+  _setValue(project, null, "Amped skin studio project");
+  _setValue("$project\\DefaultIcon", null, "$exe,-107");
+  _setValue("$project\\shell", null, "open");
+  _setValue("$project\\shell\\open\\command", null, '$exe "%1"');
+
   for (final (extensions, progId) in [
     (_playlistExtensions, playlist),
     (_skinExtensions, skin),
+    ([_projectExtension], project),
     for (final extension in _presetTypes.keys)
       ([extension], _presetProgId(extension)),
   ]) {
@@ -330,6 +339,12 @@ final String _mimeInfo =
     <glob pattern="*.wsz"/>
     <glob pattern="*.wal"/>
   </mime-type>
+  <mime-type type="$_projectType">
+    <comment>Amped skin studio project</comment>
+    <sub-class-of type="application/zip"/>
+    <icon name="amped-skin-project"/>
+    <glob pattern="*.$_projectExtension"/>
+  </mime-type>
   <mime-type type="audio/x-mpegurl">
     <icon name="amped-playlist"/>
     <glob pattern="*.m3u"/>
@@ -355,6 +370,7 @@ const List<String> _playlistTypes = [
   "audio/x-scpls",
 ];
 const String _skinType = "application/x-amped-skin";
+const String _projectType = "application/x-amped-skin-project";
 final List<String> _presetMimeTypes = [
   for (final extension in _presetTypes.keys) _presetMimeType(extension),
 ];
@@ -412,7 +428,7 @@ Icon=$_desktopId
 StartupWMClass=$_desktopId
 Terminal=false
 Categories=AudioVideo;Audio;Video;Player;
-MimeType=${[..._playlistTypes, _skinType, ..._presetMimeTypes, ..._audioTypes, ..._videoTypes].join(";")};
+MimeType=${[..._playlistTypes, _skinType, _projectType, ..._presetMimeTypes, ..._audioTypes, ..._videoTypes].join(";")};
 Actions=Enqueue;
 
 [Desktop Action Enqueue]
@@ -432,6 +448,7 @@ Future<void> _registerLinux(String executable) async {
     for (final (name, asset) in [
       ("amped-playlist", "document"),
       ("amped-skin", "document"),
+      ("amped-skin-project", "skull"),
       for (final extension in _presetTypes.keys)
         ("amped-preset-$extension", "preset_$extension"),
     ]) {
@@ -501,7 +518,7 @@ MimeType=$_skinType;application/zip;
   await run("gtk-update-icon-cache", ["-f", "-t", "$data/icons/hicolor"]);
   // Skins and presets are ours; playlists only when nothing else claims them.
   const desktop = "$_desktopId.desktop";
-  for (final type in [_skinType, ..._presetMimeTypes]) {
+  for (final type in [_skinType, _projectType, ..._presetMimeTypes]) {
     await run("xdg-mime", ["default", desktop, type]);
   }
   for (final type in _playlistTypes) {

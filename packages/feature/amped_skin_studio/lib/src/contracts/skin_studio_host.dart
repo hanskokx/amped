@@ -35,8 +35,9 @@ abstract interface class SkinStudioHost {
   /// cancel.
   Future<(String, Uint8List)?> pickCursor();
 
-  /// Writes [project] back to where it was opened from.
-  Future<void> save(SkinProject project);
+  /// Saves the project file, asking where when it has none. False when that
+  /// was cancelled.
+  Future<bool> save(SkinStudioFile file);
 
   /// Offers the person the packed skin [bytes] as a file named [fileName].
   Future<void> export(Uint8List bytes, String fileName);

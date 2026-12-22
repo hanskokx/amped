@@ -106,7 +106,7 @@ class SkinStudio implements SkinStudioHost {
     final picked = await files.openPanel(
       text.skinStudioOpenTitle,
       types: [
-        (text.skinStudioSkinFiles, const ["wsz", "wal", "zip"]),
+        (text.skinStudioSkinFiles, const ["ampskin", "wsz", "wal", "zip"]),
       ],
       multiple: false,
     );
@@ -135,10 +135,22 @@ class SkinStudio implements SkinStudioHost {
     await _load(path);
   }
 
+  /// Opens the project file at [path] that the system handed over, bringing
+  /// the studio's window up.
+  Future<void> openProject(String path) async {
+    if (!AmpedFeature.skinStudio.isAvailable) return;
+    openWindow();
+    await openPath(path);
+  }
+
   Future<void> _load(String path) async {
     final name = path.split(Platform.pathSeparator).last;
     SkinOpen? result;
-    if (FileSystemEntity.isDirectorySync(path)) {
+    SkinStudioFile? saved;
+    if (_isProject(path)) {
+      saved = SkinStudioFile.decode(await File(path).readAsBytes());
+      if (saved != null) result = SkinOpened(saved.project);
+    } else if (FileSystemEntity.isDirectorySync(path)) {
       // A folder far larger than any skin is not read into memory.
       final count = await Directory(path)
           .list(recursive: true, followLinks: false)
@@ -155,7 +167,7 @@ class SkinStudio implements SkinStudioHost {
       );
     }
     if (result case SkinOpened(:final project)) {
-      _show(project, path);
+      _show(project, path, restore: saved);
     } else {
       controller?.log(
         _localizations().skinStudioOpenFailed(name),
@@ -164,11 +176,20 @@ class SkinStudio implements SkinStudioHost {
     }
   }
 
-  void _show(SkinProject project, String? path, {bool unsaved = false}) {
+  void _show(
+    SkinProject project,
+    String? path, {
+    bool unsaved = false,
+    SkinStudioFile? restore,
+  }) {
     final old = controller;
     if (skins.isPreviewing) unawaited(stopPreview());
     _path = path;
-    controller = SkinStudioController(project, unsaved: unsaved);
+    controller = SkinStudioController(
+      project,
+      unsaved: unsaved,
+      restore: restore,
+    );
     _dispose(old);
     dialogs.open(AmpedDialog.skinStudio);
     _changed();
@@ -227,27 +248,29 @@ class SkinStudio implements SkinStudioHost {
   }
 
   @override
-  Future<void> save(SkinProject project) async {
+  Future<bool> save(SkinStudioFile file) async {
     var path = _path;
-    if (path == null) {
+    // A skin that was opened is left as it is: saving makes a project file.
+    if (path == null || !_isProject(path)) {
       final text = _localizations();
       final chosen = await files.dialogs.save(
         title: text.skinStudioSaveTitle,
         formatLabel: text.saveAsTypeLabel,
-        name: "${project.name}${project.archiveSuffix}",
+        name: "${file.project.name}$skinStudioFileSuffix",
         types: [
-          (text.skinStudioSkinFiles, [project.archiveSuffix.substring(1)]),
+          (text.skinStudioProjectFiles, [skinStudioFileSuffix.substring(1)]),
         ],
       );
-      if (chosen == null) return;
+      if (chosen == null) return false;
       path = _path = chosen.$1;
     }
-    if (FileSystemEntity.isDirectorySync(path)) {
-      writeSkinFolder(project, Directory(path));
-    } else {
-      await File(path).writeAsBytes(project.exportArchive());
-    }
+    await File(path).writeAsBytes(file.encode());
+    return true;
   }
+
+  static bool _isProject(String path) =>
+      path.toLowerCase().endsWith(skinStudioFileSuffix) &&
+      !FileSystemEntity.isDirectorySync(path);
 
   @override
   Future<void> export(Uint8List bytes, String fileName) async {
@@ -301,10 +324,7 @@ class SkinStudio implements SkinStudioHost {
       case LeaveAnswer.discard:
         return true;
       case LeaveAnswer.save:
-        await save(current.project);
-        // A save that was cancelled at the file dialog leaves the project
-        // new, and still unsaved.
-        if (_path == null) return false;
+        if (!await save(current.snapshot())) return false;
         current.markSaved();
         return true;
     }

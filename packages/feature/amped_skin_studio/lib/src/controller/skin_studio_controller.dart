@@ -62,6 +62,7 @@ class SkinStudioController extends ChangeNotifier {
     this.project, {
     this.analyzeDelay = const Duration(milliseconds: 300),
     bool unsaved = false,
+    SkinStudioFile? restore,
   }) : _neverSaved = unsaved {
     for (final path in project.files.paths) {
       if (isText(path)) _saved[path] = project.files.readText(path) ?? "";
@@ -73,7 +74,38 @@ class SkinStudioController extends ChangeNotifier {
       _recheck?.cancel();
       _recheck = Timer(analyzeDelay, check);
     });
+    if (restore != null) _restore(restore);
   }
+
+  // Takes up where a saved project was left.
+  void _restore(SkinStudioFile saved) {
+    _layers.addAll(saved.layers);
+    _savedLayers = Map.of(_layers);
+    for (final path in saved.openPaths) {
+      final kept = project.files.resolve(path);
+      if (kept != null && !_open.contains(kept)) _open.add(kept);
+    }
+    final active = saved.activePath;
+    _active = _open.contains(active) ? active : _open.firstOrNull;
+    for (final (file, line) in saved.breakpoints) {
+      debug.toggleBreakpoint(file, line);
+    }
+    if (_active != null) _scheduleAnalysis();
+  }
+
+  // The layers of pictures that have them, by path, as last written.
+  final Map<String, List<SkinLayer>> _layers = {};
+  // Those of the project file on disk.
+  Map<String, List<SkinLayer>> _savedLayers = const {};
+
+  /// The project as a project file keeps it.
+  SkinStudioFile snapshot() => SkinStudioFile(
+    project,
+    layers: Map.of(_layers),
+    openPaths: openPaths,
+    activePath: _active,
+    breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+  );
 
   final SkinProject project;
 
@@ -212,8 +244,12 @@ class SkinStudioController extends ChangeNotifier {
 
   /// The bitmap of [path] to draw on, kept with its undo steps while the
   /// studio is open; null for a file that is not a readable `.bmp` or `.png`.
-  BitmapDocument? bitmapFor(String path) =>
-      _editedFor(path, (bytes) => BitmapDocument.decode(path, bytes));
+  BitmapDocument? bitmapFor(String path) => _editedFor(path, (bytes) {
+    final document = BitmapDocument.decode(path, bytes);
+    final layers = _layers[path];
+    if (document != null && layers != null) document.loadLayers(layers);
+    return document;
+  });
 
   /// The cursor of [path] to edit; null for a file that is not a readable
   /// `.cur` or `.ani`.
@@ -242,7 +278,16 @@ class SkinStudioController extends ChangeNotifier {
     final saved = _savedEdited[path];
     if (document == null) return;
     final encoded = document.encode();
-    if (saved != null && listEquals(encoded, saved.$2)) {
+    if (document is BitmapDocument) {
+      if (document.layered) {
+        _layers[path] = document.saveLayers();
+      } else {
+        _layers.remove(path);
+      }
+    }
+    if (saved != null &&
+        listEquals(encoded, saved.$2) &&
+        _sameLayers(_layers[path], _savedLayers[path])) {
       project.files.write(path, saved.$1);
       _dirty.remove(path);
     } else {
@@ -252,11 +297,26 @@ class SkinStudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static bool _sameLayers(List<SkinLayer>? a, List<SkinLayer>? b) {
+    if (a == null || b == null) return a == b;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].name != b[i].name ||
+          a[i].visible != b[i].visible ||
+          a[i].opacity != b[i].opacity ||
+          !listEquals(a[i].png, b[i].png)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// Puts a new file of [bytes] in the project, unsaved, and opens it.
   void addFile(String path, Uint8List bytes) {
     final kept = project.files.resolve(path) ?? path;
     _edited.remove(kept);
     _savedEdited.remove(kept);
+    _layers.remove(kept);
     project.files.write(kept, bytes);
     _dirty.add(kept);
     open(kept);
@@ -583,6 +643,7 @@ class SkinStudioController extends ChangeNotifier {
   void markSaved() {
     _neverSaved = false;
     _dirty.clear();
+    _savedLayers = Map.of(_layers);
     for (final MapEntry(:key, :value) in _edited.entries) {
       _savedEdited[key] = (project.files.read(key)!, value.encode());
     }

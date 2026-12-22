@@ -6,6 +6,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart" show Preset;
 import "package:file_drop/file_drop.dart";
@@ -32,6 +33,7 @@ class FileActions {
     required this._addPreset,
     this._appLink,
     this._discTracks,
+    this._openProject,
     bool viaChannel = false,
   }) : _channel = channel,
        _viaChannel = viaChannel,
@@ -53,6 +55,9 @@ class FileActions {
   /// The tracks to play for [path] when the system handed over a disc (a
   /// mount folder, a drive letter, a device), or null when it is no disc.
   final Future<List<String>?> Function(String path)? _discTracks;
+
+  /// Opens a skin studio project.
+  final Future<void> Function(String path)? _openProject;
 
   /// The window the native dialogs attach to.
   final AppWindowController? Function() owner;
@@ -303,6 +308,8 @@ class FileActions {
         if (link != null) await _appLink?.call(link);
       } else if (Preset.extensionOf(path) != null) {
         await _addPreset(path);
+      } else if (path.toLowerCase().endsWith(skinStudioFileSuffix)) {
+        await _openProject?.call(path);
       } else if (_isSkinPath(path)) {
         await _installSkin(path);
       } else {
@@ -396,6 +403,7 @@ class FileActions {
       extensions: [
         "wsz",
         "wal",
+        "ampskin",
         "zip",
         "tar",
         "tgz",

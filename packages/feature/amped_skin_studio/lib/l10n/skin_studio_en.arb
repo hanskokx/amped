@@ -779,5 +779,51 @@
   "skinStudioOpenFolder": "Folder",
   "@skinStudioOpenFolder": {
     "description": "Menu item that opens a skin from a folder."
+  },
+  "skinStudioLayers": "Layers",
+  "@skinStudioLayers": {
+    "description": "Button that shows the layers of a picture."
+  },
+  "skinStudioAddLayer": "Add layer",
+  "@skinStudioAddLayer": {
+    "description": "Button."
+  },
+  "skinStudioRemoveLayer": "Remove layer",
+  "@skinStudioRemoveLayer": {
+    "description": "Button."
+  },
+  "skinStudioLayerUp": "Move layer up",
+  "@skinStudioLayerUp": {
+    "description": "Button."
+  },
+  "skinStudioLayerDown": "Move layer down",
+  "@skinStudioLayerDown": {
+    "description": "Button."
+  },
+  "skinStudioLayerShown": "Show layer",
+  "@skinStudioLayerShown": {
+    "description": "Checkbox that shows or hides a layer."
+  },
+  "skinStudioBackgroundLayer": "Background",
+  "@skinStudioBackgroundLayer": {
+    "description": "Name of the picture's first layer."
+  },
+  "skinStudioLayerName": "Layer {number}",
+  "@skinStudioLayerName": {
+    "description": "Name given to a new layer.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioOpacity": "Opacity {percent}%",
+  "@skinStudioOpacity": {
+    "description": "Value of a layer's opacity slider.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
   }
 }

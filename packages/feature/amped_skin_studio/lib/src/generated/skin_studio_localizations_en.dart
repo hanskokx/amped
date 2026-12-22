@@ -577,4 +577,35 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioOpenFolder => 'Folder';
+
+  @override
+  String get skinStudioLayers => 'Layers';
+
+  @override
+  String get skinStudioAddLayer => 'Add layer';
+
+  @override
+  String get skinStudioRemoveLayer => 'Remove layer';
+
+  @override
+  String get skinStudioLayerUp => 'Move layer up';
+
+  @override
+  String get skinStudioLayerDown => 'Move layer down';
+
+  @override
+  String get skinStudioLayerShown => 'Show layer';
+
+  @override
+  String get skinStudioBackgroundLayer => 'Background';
+
+  @override
+  String skinStudioLayerName(int number) {
+    return 'Layer $number';
+  }
+
+  @override
+  String skinStudioOpacity(int percent) {
+    return 'Opacity $percent%';
+  }
 }

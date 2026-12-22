@@ -14,6 +14,7 @@ void main() {
     }
     expect(entry, contains('Exec="/opt/amped/amped" %F'));
     final types = entry.firstWhere((l) => l.startsWith("MimeType="));
+    expect(types, contains("application/x-amped-skin-project;"));
     for (final extension in Preset.extensions) {
       expect(types, contains("application/x-amped-preset-$extension;"));
     }

@@ -1023,6 +1023,60 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Folder'**
   String get skinStudioOpenFolder;
+
+  /// Button that shows the layers of a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers'**
+  String get skinStudioLayers;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add layer'**
+  String get skinStudioAddLayer;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove layer'**
+  String get skinStudioRemoveLayer;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Move layer up'**
+  String get skinStudioLayerUp;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Move layer down'**
+  String get skinStudioLayerDown;
+
+  /// Checkbox that shows or hides a layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show layer'**
+  String get skinStudioLayerShown;
+
+  /// Name of the picture's first layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get skinStudioBackgroundLayer;
+
+  /// Name given to a new layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer {number}'**
+  String skinStudioLayerName(int number);
+
+  /// Value of a layer's opacity slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity {percent}%'**
+  String skinStudioOpacity(int percent);
 }
 
 class _SkinStudioLocalizationsDelegate
