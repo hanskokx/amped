@@ -53,6 +53,47 @@ Set<String> _names(MakiLanguageService s, [String? path]) => {
 };
 
 void main() {
+  group("signature", () {
+    // The signature where "|" is.
+    MakiSignature? at(String body) {
+      const head =
+          "#include <lib/std.mi>\n"
+          "Global Button play;\n"
+          "Int add(Int a, Int b) { return a + b; }\n"
+          "Function void none();\n"
+          "System.onScriptLoaded() {\n";
+      final source = "$head$body\n}\n";
+      final service = MakiLanguageService(
+        MakiMemorySources({"a.m": source.replaceFirst("|", "")}),
+        "a.m",
+      );
+      return service.signatureAt("a.m", source.indexOf("|"));
+    }
+
+    test("of a member, with the parameter being written", () {
+      final s = at("play.resize(1, getVolume(), |")!;
+      expect(s.label, "GuiObject.resize(int, int, int, int)");
+      expect(s.active, 2);
+      expect((s.className, s.member), ("GuiObject", "resize"));
+    });
+
+    test("of the inner call while inside it", () {
+      expect(at("play.resize(add(1, |), 2);")!.label, "Int add(Int a, Int b)");
+      expect(at("play.resize(add(1, |), 2);")!.parameters, ["Int a", "Int b"]);
+    });
+
+    test("of a System function called on its own, and of none", () {
+      expect(at("setVolume(|")!.member, "setVolume");
+      expect(at("none(|")!.parameters, isEmpty);
+    });
+
+    test("nowhere outside a call", () {
+      expect(at("add(1, 2);|"), isNull);
+      expect(at("nothing(|"), isNull);
+      expect(at("int x = (|"), isNull);
+    });
+  });
+
   group("symbols", () {
     test("globals, functions, handlers, classes and defines are found", () {
       final s = _service();

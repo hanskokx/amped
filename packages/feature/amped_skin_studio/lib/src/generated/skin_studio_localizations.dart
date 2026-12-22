@@ -178,6 +178,84 @@ abstract class SkinStudioLocalizations {
   /// **'All guides'**
   String get skinStudioAllGuides;
 
+  /// Heading and button for the list of what a script declares.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get skinStudioOutline;
+
+  /// Shown in the outline of a file with no declarations.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is declared here.'**
+  String get skinStudioNoOutline;
+
+  /// Button that opens the command palette.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get skinStudioCommands;
+
+  /// Hint in the command palette's search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a command'**
+  String get skinStudioCommandHint;
+
+  /// Command that picks a file of the skin to open.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to file'**
+  String get skinStudioGoToFile;
+
+  /// Command that picks a name declared in a script to go to.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to symbol'**
+  String get skinStudioGoToSymbol;
+
+  /// Command that goes to where a name is declared.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to definition'**
+  String get skinStudioGoToDefinition;
+
+  /// Command that lists where a name is used.
+  ///
+  /// In en, this message translates to:
+  /// **'Find references'**
+  String get skinStudioFindReferences;
+
+  /// Command that shows the parameters of the call at the caret; also labels the hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter hints'**
+  String get skinStudioParameterHints;
+
+  /// Command that comments or uncomments the selected lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle comment'**
+  String get skinStudioToggleComment;
+
+  /// Button that puts away the list of references.
+  ///
+  /// In en, this message translates to:
+  /// **'Close references'**
+  String get skinStudioCloseReferences;
+
+  /// Command that starts a new skin of a kind.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {kind}'**
+  String skinStudioNewKind(String kind);
+
+  /// Heading of the list of where a name is used.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No references} =1{1 reference} other{{count} references}}'**
+  String skinStudioReferenceCount(int count);
+
   /// Button that saves the skin.
   ///
   /// In en, this message translates to:

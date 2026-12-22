@@ -1,3 +1,6 @@
+import "dart:async";
+
+import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/services.dart";
@@ -15,9 +18,16 @@ import "../panels/cursor_panel.dart";
 import "../panels/debug_panel.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
+import "../panels/outline_panel.dart";
 import "../panels/problems_panel.dart";
 import "../panels/quick_open.dart";
 import "../panels/reference_panel.dart";
+import "../panels/references_panel.dart";
+import "../reference/reference_library.dart";
+import "studio_command.dart";
+
+/// What the field above the workspace is picking.
+enum _Picker { files, commands, symbols }
 
 /// The studio window: the skin's files, the open files in tabs, the editor,
 /// the problems, and the reference when it is asked for.
@@ -39,7 +49,107 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   bool _reference = false;
   bool _cursors = false;
   bool _debugger = false;
-  bool _quickOpen = false;
+  bool _outline = false;
+  _Picker? _picker;
+  // What the command palette asked of the editor last.
+  EditorRequest? _request;
+  ReferenceLibrary _library = const ReferenceLibrary.empty();
+  String? _language;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Localizations.localeOf(context).languageCode;
+    if (language == _language) return;
+    _language = language;
+    unawaited(() async {
+      final library = await ReferenceLibrary.load(
+        DefaultAssetBundle.of(context),
+        language,
+      );
+      if (mounted) setState(() => _library = library);
+    }());
+  }
+
+  void _pick(_Picker? picker) => setState(() => _picker = picker);
+
+  void _ask(EditorCommand command) {
+    final path = _c.activePath;
+    if (path == null) return;
+    setState(() => _request = EditorRequest(path, command));
+  }
+
+  List<StudioCommand> _commands(SkinStudioLocalizations l10n) {
+    final script = SkinStudioController.isScript(_c.activePath ?? "");
+    final text = SkinStudioController.isText(_c.activePath ?? "");
+    return [
+      StudioCommand(l10n.skinStudioSave, _save),
+      StudioCommand(l10n.skinStudioCompile, () => _compile(l10n)),
+      if (script)
+        StudioCommand(l10n.skinStudioFormat, () => _c.format(_c.activePath!)),
+      StudioCommand(
+        _c.previewing ? l10n.skinStudioStopPreview : l10n.skinStudioPreview,
+        () => _togglePreview(l10n),
+      ),
+      StudioCommand(l10n.skinStudioExport, () => _export(l10n)),
+      StudioCommand(
+        l10n.skinStudioNewKind(l10n.skinStudioKindClassic),
+        () => widget.host.create(SkinKind.classic),
+      ),
+      StudioCommand(
+        l10n.skinStudioNewKind(l10n.skinStudioKindModern),
+        () => widget.host.create(SkinKind.modern),
+      ),
+      StudioCommand(l10n.skinStudioOpenFile, widget.host.open),
+      StudioCommand(l10n.skinStudioOpenFolder, widget.host.openFolder),
+      StudioCommand(l10n.skinStudioGoToFile, () => _pick(_Picker.files)),
+      StudioCommand(l10n.skinStudioGoToSymbol, () => _pick(_Picker.symbols)),
+      StudioCommand(l10n.skinStudioToggleGraphics, _c.toggleGraphics),
+      StudioCommand(
+        _c.project.kind == SkinKind.classic
+            ? l10n.skinStudioToModern
+            : l10n.skinStudioToClassic,
+        _switchKind,
+      ),
+      StudioCommand(
+        l10n.skinStudioOutline,
+        () => setState(() => _outline = !_outline),
+      ),
+      StudioCommand(
+        l10n.skinStudioCursors,
+        () => setState(() => _cursors = !_cursors),
+      ),
+      StudioCommand(
+        l10n.skinStudioDebugger,
+        () => setState(() => _debugger = !_debugger),
+      ),
+      StudioCommand(
+        l10n.skinStudioReference,
+        () => setState(() => _reference = !_reference),
+      ),
+      if (text) ...[
+        StudioCommand(l10n.skinStudioFind, () => _ask(EditorCommand.find)),
+        StudioCommand(
+          l10n.skinStudioToggleComment,
+          () => _ask(EditorCommand.toggleComment),
+        ),
+      ],
+      if (script) ...[
+        StudioCommand(
+          l10n.skinStudioGoToDefinition,
+          () => _ask(EditorCommand.goToDefinition),
+        ),
+        StudioCommand(
+          l10n.skinStudioFindReferences,
+          () => _ask(EditorCommand.findReferences),
+        ),
+        StudioCommand(
+          l10n.skinStudioParameterHints,
+          () => _ask(EditorCommand.parameterHints),
+        ),
+      ],
+    ];
+  }
 
   @override
   void initState() {
@@ -167,7 +277,30 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                   control: !meta,
                   meta: meta,
                 ): () =>
-                    setState(() => _quickOpen = true),
+                    _pick(_Picker.files),
+              for (final meta in const [false, true])
+                SingleActivator(
+                  LogicalKeyboardKey.keyP,
+                  control: !meta,
+                  meta: meta,
+                  shift: true,
+                ): () =>
+                    _pick(_Picker.commands),
+              for (final meta in const [false, true])
+                SingleActivator(
+                  LogicalKeyboardKey.keyT,
+                  control: !meta,
+                  meta: meta,
+                ): () =>
+                    _pick(_Picker.symbols),
+              for (final meta in const [false, true])
+                SingleActivator(
+                  LogicalKeyboardKey.keyO,
+                  control: !meta,
+                  meta: meta,
+                  shift: true,
+                ): () =>
+                    setState(() => _outline = !_outline),
             },
             child: ListenableBuilder(
               listenable: Listenable.merge([_c, _c.debug]),
@@ -178,6 +311,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                     name: _c.project.name,
                     status: _status,
                     reference: _reference,
+                    outline: _outline,
+                    onOutline: () => setState(() => _outline = !_outline),
+                    onCommands: () => _pick(_Picker.commands),
                     previewing: _c.previewing,
                     onPreview: () => _togglePreview(l10n),
                     onNew: widget.host.create,
@@ -210,15 +346,38 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                       },
                       onClose: () => setState(() => _conversion = null),
                     ),
-                  if (_quickOpen)
-                    QuickOpen(
+                  switch (_picker) {
+                    null => const SizedBox.shrink(),
+                    _Picker.files => QuickOpen(
                       paths: _c.project.files.paths.toList(),
                       onOpen: (path) {
-                        setState(() => _quickOpen = false);
+                        _pick(null);
                         _c.open(path);
                       },
-                      onClose: () => setState(() => _quickOpen = false),
+                      onClose: () => _pick(null),
                     ),
+                    _Picker.commands => QuickPick<StudioCommand>(
+                      items: _commands(l10n),
+                      label: (command) => command.label,
+                      hint: l10n.skinStudioCommandHint,
+                      onPick: (command) {
+                        _pick(null);
+                        command.run();
+                      },
+                      onClose: () => _pick(null),
+                    ),
+                    _Picker.symbols => QuickPick<MakiSymbol>(
+                      items: _c.projectSymbols(),
+                      label: (symbol) => symbol.name,
+                      detail: (symbol) => symbol.path,
+                      hint: l10n.skinStudioGoToSymbol,
+                      onPick: (symbol) {
+                        _pick(null);
+                        _c.revealAt(symbol.path, symbol.line, symbol.column);
+                      },
+                      onClose: () => _pick(null),
+                    ),
+                  },
                   if (_c.asking)
                     _LeaveBanner(
                       count: _c.unsavedCount,
@@ -265,6 +424,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                   onCompile: () => _compile(l10n),
                                   onDrawn: _drawn,
                                   pickImages: widget.host.pickImages,
+                                  describe: _library.describe,
+                                  request: _request,
                                 ),
                               ),
                               const Divider(height: 1),
@@ -273,11 +434,18 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                 child: Row(
                                   children: [
                                     Expanded(
-                                      child: ProblemsPanel(
-                                        problems: _c.allProblems,
-                                        issues: _c.issues,
-                                        onGoTo: _c.revealAt,
-                                      ),
+                                      child: switch (_c.references) {
+                                        final references? => ReferencesPanel(
+                                          references: references,
+                                          onGoTo: _c.revealAt,
+                                          onClose: _c.closeReferences,
+                                        ),
+                                        null => ProblemsPanel(
+                                          problems: _c.allProblems,
+                                          issues: _c.issues,
+                                          onGoTo: _c.revealAt,
+                                        ),
+                                      },
                                     ),
                                     const VerticalDivider(width: 1),
                                     Expanded(
@@ -292,6 +460,16 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                             ],
                           ),
                         ),
+                        if (_outline) ...[
+                          const VerticalDivider(width: 1),
+                          SizedBox(
+                            width: 220,
+                            child: OutlinePanel(
+                              symbols: _c.outlineOf(_c.activePath ?? ""),
+                              onGoTo: _c.revealAt,
+                            ),
+                          ),
+                        ],
                         if (_cursors) ...[
                           const VerticalDivider(width: 1),
                           SizedBox(
@@ -373,6 +551,9 @@ class _Toolbar extends StatelessWidget {
     required this.name,
     required this.status,
     required this.reference,
+    required this.outline,
+    required this.onOutline,
+    required this.onCommands,
     required this.previewing,
     required this.onPreview,
     required this.onNew,
@@ -398,6 +579,9 @@ class _Toolbar extends StatelessWidget {
   final String name;
   final String? status;
   final bool reference;
+  final bool outline;
+  final VoidCallback onOutline;
+  final VoidCallback onCommands;
   final bool previewing;
   final VoidCallback onPreview;
   final ValueChanged<SkinKind> onNew;
@@ -518,6 +702,17 @@ class _Toolbar extends StatelessWidget {
                 : null,
           ),
           IconButton(
+            tooltip: l10n.skinStudioCommands,
+            icon: const Icon(Icons.terminal),
+            onPressed: onCommands,
+          ),
+          IconButton(
+            tooltip: l10n.skinStudioOutline,
+            isSelected: outline,
+            icon: const Icon(Icons.segment),
+            onPressed: onOutline,
+          ),
+          IconButton(
             tooltip: l10n.skinStudioCursors,
             isSelected: cursors,
             icon: const Icon(Icons.mouse_outlined),
@@ -550,6 +745,8 @@ class _Workspace extends StatelessWidget {
     required this.onCompile,
     required this.onDrawn,
     required this.pickImages,
+    required this.describe,
+    required this.request,
   });
 
   final SkinStudioController controller;
@@ -557,6 +754,8 @@ class _Workspace extends StatelessWidget {
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
+  final String? Function(String className, String member) describe;
+  final EditorRequest? request;
 
   @override
   Widget build(BuildContext context) {
@@ -570,6 +769,8 @@ class _Workspace extends StatelessWidget {
         onCompile: onCompile,
         onDrawn: onDrawn,
         pickImages: pickImages,
+        describe: describe,
+        request: request,
       );
     }
     // Working in a pane makes its file the active one.
@@ -584,6 +785,8 @@ class _Workspace extends StatelessWidget {
             onCompile: onCompile,
             onDrawn: onDrawn,
             pickImages: pickImages,
+            describe: describe,
+            request: request,
           ),
         ),
     ];
@@ -606,10 +809,14 @@ class _FileArea extends StatelessWidget {
     required this.onCompile,
     required this.onDrawn,
     required this.pickImages,
+    required this.describe,
+    required this.request,
   });
 
   final SkinStudioController controller;
   final String? path;
+  final String? Function(String className, String member) describe;
+  final EditorRequest? request;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
@@ -649,6 +856,9 @@ class _FileArea extends StatelessWidget {
         onCompile: onCompile,
         onFormat: () => controller.format(path),
         onGoTo: controller.revealAt,
+        onFindReferences: (offset) => controller.findReferences(path, offset),
+        describe: describe,
+        request: request,
       );
     }
     final document = controller.bitmapFor(path);

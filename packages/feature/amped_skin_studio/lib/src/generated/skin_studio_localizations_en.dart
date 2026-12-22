@@ -57,6 +57,56 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioAllGuides => 'All guides';
 
   @override
+  String get skinStudioOutline => 'Outline';
+
+  @override
+  String get skinStudioNoOutline => 'Nothing is declared here.';
+
+  @override
+  String get skinStudioCommands => 'Commands';
+
+  @override
+  String get skinStudioCommandHint => 'Type a command';
+
+  @override
+  String get skinStudioGoToFile => 'Go to file';
+
+  @override
+  String get skinStudioGoToSymbol => 'Go to symbol';
+
+  @override
+  String get skinStudioGoToDefinition => 'Go to definition';
+
+  @override
+  String get skinStudioFindReferences => 'Find references';
+
+  @override
+  String get skinStudioParameterHints => 'Parameter hints';
+
+  @override
+  String get skinStudioToggleComment => 'Toggle comment';
+
+  @override
+  String get skinStudioCloseReferences => 'Close references';
+
+  @override
+  String skinStudioNewKind(String kind) {
+    return 'New: $kind';
+  }
+
+  @override
+  String skinStudioReferenceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count references',
+      one: '1 reference',
+      zero: 'No references',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get skinStudioSave => 'Save';
 
   @override
