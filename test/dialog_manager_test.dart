@@ -63,6 +63,14 @@ void main() {
       ),
     )
     ..register(
+      AmpedDialog.skinStudio,
+      DialogSpec(
+        size: const Size(1100, 720),
+        title: (text) => "Skin studio",
+        body: (shell, dialog) => const SizedBox(),
+      ),
+    )
+    ..register(
       AmpedDialog.visStudio,
       DialogSpec(
         size: const Size(600, 400),
@@ -99,6 +107,7 @@ void main() {
         events.add("closed ${dialog.name} $current"),
     removed: (dialog) => events.add("removed ${dialog.name}"),
     mayClose: (dialog) => mayClose,
+    skinDropped: (_) {},
     studioDropped: (path) => events.add("dropped $path"),
     nativeOf: host.nativeOf,
     createWindow: host.create,
@@ -187,6 +196,11 @@ void main() {
     test("the studio takes presets dropped on it", () {
       manager.open(AmpedDialog.visStudio);
       expect(manager.windows.containsKey(AmpedDialog.visStudio), isTrue);
+    });
+
+    test("the skin studio's window opens for skins to be dropped on", () {
+      manager.open(AmpedDialog.skinStudio);
+      expect(manager.windows.containsKey(AmpedDialog.skinStudio), isTrue);
     });
 
     test("it opens beside the equalizer, or the main window", () {

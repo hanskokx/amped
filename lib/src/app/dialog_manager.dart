@@ -30,6 +30,7 @@ class DialogManager {
     required this._removed,
     required this._mayClose,
     required this._studioDropped,
+    required this._skinDropped,
     NativeWindow Function(AppWindowController)? nativeOf,
     AppWindowController Function({
       required Size size,
@@ -68,6 +69,9 @@ class DialogManager {
   /// A preset file was dropped on the studio's window, which opens it
   /// rather than adding it to the presets.
   final void Function(String path) _studioDropped;
+
+  /// A skin dropped on the skin studio's window.
+  final void Function(String path) _skinDropped;
 
   /// How the native windows are reached, made and measured: the real ones
   /// unless a test gives its own.
@@ -257,6 +261,13 @@ class DialogManager {
         controller,
         extensions: Preset.extensions,
         onDrop: _studioDropped,
+      );
+    } else if (dialog == AmpedDialog.skinStudio) {
+      FileDrop.enable(
+        controller,
+        extensions: const ["wsz", "wal", "zip"],
+        directories: true,
+        onDrop: _skinDropped,
       );
     } else {
       _files.acceptDrops(controller, playDropped: false);

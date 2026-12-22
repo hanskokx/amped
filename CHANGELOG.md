@@ -55,6 +55,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   says what a name is when pointed at, goes to where it is declared (F12, or a
   Ctrl or Cmd click), and opens a file by typing some of its name (Ctrl or Cmd
   and P).
+- [desktop] The Skin Studio opens a skin dropped on its window, and Open asks
+  for a skin file or a folder. A split is of two tabs: Shift, Ctrl or Cmd
+  click a second one, then split.
 
 ## Unreleased
 

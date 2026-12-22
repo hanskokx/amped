@@ -8,6 +8,9 @@ abstract interface class SkinStudioHost {
   /// Asks the person for a skin to open and shows it in the studio.
   Future<void> open();
 
+  /// Opens a skin from a folder the person picks.
+  Future<void> openFolder();
+
   /// Starts a new skin of [kind] in the studio.
   void create(SkinKind kind);
 

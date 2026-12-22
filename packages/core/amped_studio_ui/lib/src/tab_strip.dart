@@ -1,3 +1,4 @@
+import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 /// One tab of a [StudioTabStrip].
@@ -26,6 +27,8 @@ class StudioTabStrip extends StatelessWidget {
     required this.onClose,
     required this.unsavedLabel,
     required this.closeLabel,
+    this.markedIds = const {},
+    this.onMark,
     super.key,
   });
 
@@ -33,6 +36,13 @@ class StudioTabStrip extends StatelessWidget {
   final String? activeId;
   final ValueChanged<String> onActivate;
   final ValueChanged<String> onClose;
+
+  /// The tabs picked beside the active one.
+  final Set<String> markedIds;
+
+  /// Says a tab was clicked with Shift, Ctrl or Cmd held; without it such a
+  /// click is a plain one.
+  final ValueChanged<String>? onMark;
 
   /// The tooltip of the mark on a tab with unsaved changes.
   final String unsavedLabel;
@@ -58,7 +68,16 @@ class StudioTabStrip extends StatelessWidget {
               selected: tab.id == activeId,
               unsavedLabel: unsavedLabel,
               closeLabel: closeLabel(tab.title),
-              onTap: () => onActivate(tab.id),
+              marked: markedIds.contains(tab.id),
+              onTap: () {
+                final keys = HardwareKeyboard.instance;
+                final picking =
+                    keys.isShiftPressed ||
+                    keys.isControlPressed ||
+                    keys.isMetaPressed;
+                final mark = picking ? onMark : null;
+                (mark ?? onActivate)(tab.id);
+              },
               onClose: () => onClose(tab.id),
             ),
         ],
@@ -71,6 +90,7 @@ class _Tab extends StatelessWidget {
   const _Tab({
     required this.tab,
     required this.selected,
+    required this.marked,
     required this.unsavedLabel,
     required this.closeLabel,
     required this.onTap,
@@ -79,6 +99,7 @@ class _Tab extends StatelessWidget {
 
   final StudioTab tab;
   final bool selected;
+  final bool marked;
   final String unsavedLabel;
   final String closeLabel;
   final VoidCallback onTap;
@@ -92,11 +113,15 @@ class _Tab extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.only(left: 12, right: 4),
         decoration: BoxDecoration(
-          color: selected ? theme.colorScheme.surface : null,
+          color: selected || marked ? theme.colorScheme.surface : null,
           border: Border(
             top: BorderSide(
               width: 2,
-              color: selected ? theme.colorScheme.primary : Colors.transparent,
+              color: selected
+                  ? theme.colorScheme.primary
+                  : marked
+                  ? theme.colorScheme.secondary
+                  : Colors.transparent,
             ),
           ),
         ),

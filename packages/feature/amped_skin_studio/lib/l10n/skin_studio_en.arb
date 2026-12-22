@@ -767,5 +767,17 @@
   "skinStudioQuickOpen": "Open a file by name",
   "@skinStudioQuickOpen": {
     "description": "Hint of the field that opens a file."
+  },
+  "skinStudioSplitHint": "Shift or Ctrl/Cmd-click a second tab to split",
+  "@skinStudioSplitHint": {
+    "description": "Tooltip of a split button while only one tab is picked."
+  },
+  "skinStudioOpenFile": "Skin file",
+  "@skinStudioOpenFile": {
+    "description": "Menu item that opens a skin from an archive."
+  },
+  "skinStudioOpenFolder": "Folder",
+  "@skinStudioOpenFolder": {
+    "description": "Menu item that opens a skin from a folder."
   }
 }

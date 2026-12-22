@@ -131,25 +131,49 @@ void main() {
     expect(c.reveal!.line, 3);
   });
 
-  test("a split shows a second open file, never the active one", () {
-    final c = SkinStudioController(sampleProject());
+  test("a split is of two picked tabs", () {
+    final project = sampleProject()..files.writeText("more.txt", "");
+    final c = SkinStudioController(project);
     addTearDown(c.dispose);
     c
       ..open("scripts/main.m")
-      ..open("notes.txt")
       ..split(Axis.horizontal);
-    expect(c.splitAxis, Axis.horizontal);
-    expect(c.secondPath, "scripts/main.m");
-    // Showing the second file's tab swaps them.
+    expect(c.splitPair, isNull);
+    c
+      ..open("notes.txt")
+      ..open("more.txt")
+      // Nothing is picked, so there is nothing to split with.
+      ..split(Axis.horizontal)
+      ..pick("more.txt");
+    expect(c.canSplit, isFalse);
+    c
+      ..pick("notes.txt")
+      ..pick("notes.txt");
+    expect(c.canSplit, isFalse);
+    c
+      ..pick("scripts/main.m")
+      ..split(Axis.horizontal);
+    expect(c.splitPair, ("more.txt", "scripts/main.m"));
+    expect(c.markedPaths, {"scripts/main.m"});
+    // The other half keeps the panes where they are.
     c.activate("scripts/main.m");
-    expect(c.secondPath, "notes.txt");
-    c.showSecond("scripts/main.m");
-    expect(c.secondPath, "notes.txt");
-    c.close("notes.txt");
-    expect(c.secondPath, isNull);
-    c.unsplit();
+    expect(c.splitPair, ("more.txt", "scripts/main.m"));
+    c.split(Axis.vertical);
+    expect(c.splitAxis, Axis.vertical);
+    // A third tab is shown alone, and the split is there again after.
+    c.activate("notes.txt");
     expect(c.splitAxis, isNull);
-    c.unsplit();
+    expect(c.markedPaths, isEmpty);
+    c.activate("more.txt");
+    expect(c.splitAxis, Axis.vertical);
+    c.close("scripts/main.m");
+    expect(c.splitPair, isNull);
+    c
+      ..pick("notes.txt")
+      ..split(Axis.horizontal)
+      ..unsplit()
+      ..unsplit();
+    expect(c.splitPair, isNull);
   });
 
   test("asking about unsaved changes waits for an answer", () async {

@@ -189,7 +189,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                     debugger: _debugger,
                     onDebugger: () => setState(() => _debugger = !_debugger),
                     onOpen: widget.host.open,
+                    onOpenFolder: widget.host.openFolder,
                     split: _c.splitAxis,
+                    canSplit: _c.canSplit,
                     onSplit: (axis) =>
                         axis == null ? _c.unsplit() : _c.split(axis),
                     onSave: _save,
@@ -250,6 +252,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                       ),
                                   ],
                                   activeId: _c.activePath,
+                                  markedIds: _c.markedPaths,
+                                  onMark: _c.pick,
                                   onActivate: _c.activate,
                                   onClose: _c.close,
                                   unsavedLabel: l10n.skinStudioUnsaved,
@@ -380,7 +384,9 @@ class _Toolbar extends StatelessWidget {
     required this.debugger,
     required this.onDebugger,
     required this.onOpen,
+    required this.onOpenFolder,
     required this.split,
+    required this.canSplit,
     required this.onSplit,
     required this.onSave,
     required this.onCompile,
@@ -403,7 +409,9 @@ class _Toolbar extends StatelessWidget {
   final bool debugger;
   final VoidCallback onDebugger;
   final VoidCallback onOpen;
+  final VoidCallback onOpenFolder;
   final Axis? split;
+  final bool canSplit;
   final ValueChanged<Axis?> onSplit;
   final VoidCallback onSave;
   final VoidCallback onCompile;
@@ -447,7 +455,22 @@ class _Toolbar extends StatelessWidget {
               child: Text(l10n.skinStudioNew),
             ),
           ),
-          TextButton(onPressed: onOpen, child: Text(l10n.skinStudioOpen)),
+          MenuAnchor(
+            menuChildren: [
+              MenuItemButton(
+                onPressed: onOpen,
+                child: Text(l10n.skinStudioOpenFile),
+              ),
+              MenuItemButton(
+                onPressed: onOpenFolder,
+                child: Text(l10n.skinStudioOpenFolder),
+              ),
+            ],
+            builder: (context, menu, _) => TextButton(
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              child: Text(l10n.skinStudioOpen),
+            ),
+          ),
           TextButton(onPressed: onSave, child: Text(l10n.skinStudioSave)),
           TextButton(onPressed: onCompile, child: Text(l10n.skinStudioCompile)),
           TextButton(onPressed: onFormat, child: Text(l10n.skinStudioFormat)),
@@ -473,20 +496,27 @@ class _Toolbar extends StatelessWidget {
           IconButton(
             tooltip: split == Axis.horizontal
                 ? l10n.skinStudioUnsplit
-                : l10n.skinStudioSplitRight,
+                : canSplit
+                ? l10n.skinStudioSplitRight
+                : l10n.skinStudioSplitHint,
             isSelected: split == Axis.horizontal,
             icon: const Icon(Icons.vertical_split_outlined),
-            onPressed: () =>
-                onSplit(split == Axis.horizontal ? null : Axis.horizontal),
+            onPressed: canSplit
+                ? () =>
+                      onSplit(split == Axis.horizontal ? null : Axis.horizontal)
+                : null,
           ),
           IconButton(
             tooltip: split == Axis.vertical
                 ? l10n.skinStudioUnsplit
-                : l10n.skinStudioSplitDown,
+                : canSplit
+                ? l10n.skinStudioSplitDown
+                : l10n.skinStudioSplitHint,
             isSelected: split == Axis.vertical,
             icon: const Icon(Icons.horizontal_split_outlined),
-            onPressed: () =>
-                onSplit(split == Axis.vertical ? null : Axis.vertical),
+            onPressed: canSplit
+                ? () => onSplit(split == Axis.vertical ? null : Axis.vertical)
+                : null,
           ),
           IconButton(
             tooltip: l10n.skinStudioCursors,
@@ -531,56 +561,38 @@ class _Workspace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = _FileArea(
-      controller: controller,
-      path: controller.activePath,
-      onSave: onSave,
-      onCompile: onCompile,
-      onDrawn: onDrawn,
-      pickImages: pickImages,
-    );
+    final pair = controller.splitPair;
     final axis = controller.splitAxis;
-    final second = controller.secondPath;
-    if (axis == null || second == null) return first;
+    if (pair == null || axis == null) {
+      return _FileArea(
+        controller: controller,
+        path: controller.activePath,
+        onSave: onSave,
+        onCompile: onCompile,
+        onDrawn: onDrawn,
+        pickImages: pickImages,
+      );
+    }
+    // Working in a pane makes its file the active one.
+    final [first, second] = [
+      for (final path in [pair.$1, pair.$2])
+        Listener(
+          onPointerDown: (_) => controller.activate(path),
+          child: _FileArea(
+            controller: controller,
+            path: path,
+            onSave: onSave,
+            onCompile: onCompile,
+            onDrawn: onDrawn,
+            pickImages: pickImages,
+          ),
+        ),
+    ];
     return SplitPane(
       axis: axis,
       resizeLabel: SkinStudioLocalizations.of(context).skinStudioResizeSplit,
       first: first,
-      second: Column(
-        children: [
-          Container(
-            height: 28,
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: DropdownButton<String>(
-              value: second,
-              isDense: true,
-              underline: const SizedBox(),
-              items: [
-                for (final path in controller.openPaths)
-                  if (path != controller.activePath)
-                    DropdownMenuItem(
-                      value: path,
-                      child: Text(path.split("/").last),
-                    ),
-              ],
-              onChanged: (path) {
-                if (path != null) controller.showSecond(path);
-              },
-            ),
-          ),
-          Expanded(
-            child: _FileArea(
-              controller: controller,
-              path: second,
-              onSave: onSave,
-              onCompile: onCompile,
-              onDrawn: onDrawn,
-              pickImages: pickImages,
-            ),
-          ),
-        ],
-      ),
+      second: second,
     );
   }
 }
