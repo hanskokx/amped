@@ -23,6 +23,7 @@ import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/directory_station_names.dart";
 import "../app/playlist_persistence.dart";
 import "../app/radio_favorite_items.dart";
 import "../features/preferences/preferences_navigation.dart";
@@ -68,6 +69,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     DeviceBridge? bridge,
     DeviceMusic? music,
     this._presetStore,
+    this._stationNames,
   }) : bridge = bridge ?? DeviceBridge(),
        _musicOverride = music,
        persistence =
@@ -87,6 +89,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The music of a test, in place of the phone's.
   final DeviceMusic? _musicOverride;
+
+  /// How the playlist names its streams, or null to resolve them over the
+  /// Radio Browser directory.
+  final StationNames? _stationNames;
 
   /// Counts each time the feature guide is asked for again; the guide shows
   /// itself from the start whenever this changes.
@@ -411,6 +417,13 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Loads what the last run left and starts keeping the playlist.
   Future<void> restore() async {
+    // The playlist names its streams before anything is restored or added.
+    player.playlist.stationNames ??=
+        _stationNames ??
+        DirectoryStationNames(
+          directory: RadioBrowserApi(),
+          known: (url) => _radio?.knownStationFor(url),
+        );
     // First: the playlist's source tracks need their sources.
     await sources.restore();
     _watchBackgroundRefresh();

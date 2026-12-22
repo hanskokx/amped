@@ -10,6 +10,7 @@ import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
@@ -33,6 +34,27 @@ class QuietEngine extends AudioEngine {
 class SilentCast extends VideoCastController {
   @override
   void discover() {}
+}
+
+/// A [StationNames] that names nothing, so a test's playlist never asks the
+/// Radio Browser directory. Rows can be added to name the streams a test
+/// plays with.
+class FakeStationNames implements StationNames {
+  /// The names to give, by url.
+  final Map<String, String> names = {};
+
+  /// The urls looked up so far, in order.
+  final List<String> asked = [];
+
+  @override
+  Future<Map<String, String>> namesFor(Iterable<String> urls) async {
+    final found = <String, String>{};
+    for (final url in urls) {
+      asked.add(url);
+      if (names[url] case final name?) found[url] = name;
+    }
+    return found;
+  }
 }
 
 /// A video engine with tracks to choose from.

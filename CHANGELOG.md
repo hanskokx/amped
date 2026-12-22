@@ -115,6 +115,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] The radio explorer's search box filters as you type: the directory is
   asked once the typing pauses, and Enter still searches at once. Picking a
   list clears the box, so the typing never searches over the pick.
+- [all] A radio stream in the playlist shows the name of the station that
+  plays it, not its stream address. The name comes from the Radio Browser
+  directory — the one the Media Library's Radio section uses — or from a
+  station the app already knows, and is kept when the playlist is saved. A
+  stream the directory knows nothing about keeps showing its address.
 
 ### [android]
 

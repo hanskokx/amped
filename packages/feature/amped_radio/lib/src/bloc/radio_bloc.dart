@@ -169,21 +169,27 @@ class RadioBloc extends Bloc<RadioEvent, RadioState> {
     ]);
   }
 
-  /// The station to keep for the stream at [location], as a playlist entry
-  /// called [title] has it: the one the directory or the favorites know by
-  /// that address, else one made from the address itself.
-  RadioStation stationFor(String location, {String title = ""}) {
+  /// The station the bloc knows by the stream address [location] — one of
+  /// the favorites or of the list on show — or null when it knows none.
+  RadioStation? knownStationFor(String location) {
     for (final known in [...state.favorites, ...state.stations]) {
       if (known.streamUrl == location) return known;
     }
-    return RadioStation(
-      id: "stream:$location",
-      name: title.trim().isEmpty
-          ? Uri.tryParse(location)?.host ?? location
-          : title.trim(),
-      streamUrl: location,
-    );
+    return null;
   }
+
+  /// The station to keep for the stream at [location], as a playlist entry
+  /// called [title] has it: the one the directory or the favorites know by
+  /// that address, else one made from the address itself.
+  RadioStation stationFor(String location, {String title = ""}) =>
+      knownStationFor(location) ??
+      RadioStation(
+        id: "stream:$location",
+        name: title.trim().isEmpty
+            ? Uri.tryParse(location)?.host ?? location
+            : title.trim(),
+        streamUrl: location,
+      );
 
   static List<RadioStation> _readFavorites(KeyValueStore store) => [
     for (final line in store.getStringList(_favoritesKey) ?? const <String>[])

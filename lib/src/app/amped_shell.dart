@@ -53,6 +53,7 @@ import "dialog_registry.dart";
 import "dialog_requests.dart";
 import "dialog_specs.dart";
 import "dialog_windows.dart";
+import "directory_station_names.dart";
 import "disc_menus.dart";
 import "file_actions.dart";
 import "library_actions.dart";
@@ -110,6 +111,7 @@ class AmpedShell extends ChangeNotifier
     this._instance,
     this._thingerOpen,
     this._cast,
+    this._stationNames,
     this._albumArtLockAspect = true,
     this._platform = const WindowPlatform(),
     double? mainScale,
@@ -168,6 +170,7 @@ class AmpedShell extends ChangeNotifier
     SingleInstance? instance,
     WindowPlatform platform = const WindowPlatform(),
     VideoCastController? cast,
+    StationNames? stationNames,
   }) async {
     final KeyValueStore store = injector<KeyValueStore>();
     final saved = await WindowState.loadSaved(store);
@@ -185,6 +188,7 @@ class AmpedShell extends ChangeNotifier
       instance: instance,
       thingerOpen: store.getBool(WindowOpenness.thingerOpenKey),
       cast: cast,
+      stationNames: stationNames,
       albumArtLockAspect: store.getBool(_albumArtLockAspectKey) ?? true,
       mainScale: saved.mainScale,
       platform: platform,
@@ -275,6 +279,10 @@ class AmpedShell extends ChangeNotifier
 
   /// The cast controller to use, or null to make one on first use.
   final VideoCastController? _cast;
+
+  /// How the playlist names its streams, or null to resolve them over the
+  /// Radio Browser directory.
+  final StationNames? _stationNames;
 
   /// What modern skins' controls act on.
   @override
@@ -1026,6 +1034,13 @@ class AmpedShell extends ChangeNotifier
           ),
         );
     player.playCounter = _countPlay;
+    // The playlist names its streams before anything is restored or added.
+    player.playlist.stationNames ??=
+        _stationNames ??
+        DirectoryStationNames(
+          directory: RadioBrowserApi(),
+          known: (url) => _radio?.knownStationFor(url),
+        );
     sources.downloads?.inUse = (location) =>
         (player.playing || player.paused) &&
         player.playlist.currentEntry?.location == location;

@@ -56,6 +56,8 @@ class ShellHarness {
       // A silent cast controller: building the menus must not open the
       // mDNS socket the real one looks for devices with.
       cast: SilentCast(),
+      // Station names that never ask the directory.
+      stationNames: FakeStationNames(),
       platform: WindowPlatform(
         nativeOf: host.nativeOf,
         createWindow: host.create,

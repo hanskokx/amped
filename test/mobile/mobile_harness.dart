@@ -53,6 +53,8 @@ class MobileHarness {
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
       bridge: bridge,
       music: music,
+      // Station names that never ask the directory.
+      stationNames: FakeStationNames(),
     );
     await shell.savedPlaylists.open(cache);
     return MobileHarness._(shell, player, dir);

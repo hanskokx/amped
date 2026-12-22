@@ -171,6 +171,13 @@ The app's look, worn from a file. Three families: classic bitmap skins
 (`.wsz`), Audacious and Bamp skins (`.zip` and tarballs), and modern Wasabi
 skins (`.wal`).
 
+**Station names**:
+The name a radio stream in the playlist takes in place of its stream
+address. The `amped_playlist` feature declares the `StationNames` contract;
+the app implements it over the Radio Browser directory, and over a station
+the app's radio already knows. A stream the directory knows nothing about
+keeps showing its address.
+
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
 
