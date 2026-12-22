@@ -178,15 +178,14 @@ void main() {
       await pick("Copy selection");
       expect(c.clipboard, isNotNull);
       await pick("Paste");
-      await pick("Pixel grid");
-      await pick("Sprite outlines");
+      await pickView(tester, "Pixel grid");
+      await pickView(tester, "Sprite outlines");
       await pick("Zoom in");
       await pick("Zoom out");
       expect(find.text("4×"), findsOneWidget);
 
-      await tester.tap(find.byType(DropdownButton<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text("Main · background").last);
+      // The picked part is named beside the zoom.
+      c.pickRegion("main.bmp", "main.background");
       await tester.pumpAndSettle();
       expect(find.text("Main · background"), findsOneWidget);
 

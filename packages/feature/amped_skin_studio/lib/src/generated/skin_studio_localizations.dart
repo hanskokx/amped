@@ -1551,6 +1551,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Placeholder - Untitled Waltz'**
   String get skinStudioExampleThirdSong;
+
+  /// No description provided for @skinStudioHideFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the files'**
+  String get skinStudioHideFiles;
+
+  /// No description provided for @skinStudioShowFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the files'**
+  String get skinStudioShowFiles;
+
+  /// No description provided for @skinStudioViewMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get skinStudioViewMenu;
 }
 
 class _SkinStudioLocalizationsDelegate

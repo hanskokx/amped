@@ -122,6 +122,26 @@ class _CursorEditorState extends State<CursorEditor> {
             ],
           ),
         ),
+        Expanded(
+          child: BitmapEditor(
+            path: widget.path,
+            document: art.picture,
+            onion: _onion && _doc.selected > 0
+                ? _doc.artAt(_doc.selected - 1).picture
+                : null,
+            hotspot: (art.hotspotX, art.hotspotY),
+            onHotspot: (x, y) => _change(() => _doc.setHotspot(x, y)),
+            clipboard: widget.clipboard,
+            onCopy: widget.onCopy,
+            paint: widget.paint,
+            layout: widget.layout,
+            panels: widget.panels,
+            view: widget.view,
+            onShowColors: widget.onShowColors,
+            onChanged: () => _change(() {}),
+            onSave: widget.onSave,
+          ),
+        ),
         if (_doc.animated) ...[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -226,26 +246,6 @@ class _CursorEditorState extends State<CursorEditor> {
             ),
           ),
         ],
-        Expanded(
-          child: BitmapEditor(
-            path: widget.path,
-            document: art.picture,
-            onion: _onion && _doc.selected > 0
-                ? _doc.artAt(_doc.selected - 1).picture
-                : null,
-            hotspot: (art.hotspotX, art.hotspotY),
-            onHotspot: (x, y) => _change(() => _doc.setHotspot(x, y)),
-            clipboard: widget.clipboard,
-            onCopy: widget.onCopy,
-            paint: widget.paint,
-            layout: widget.layout,
-            panels: widget.panels,
-            view: widget.view,
-            onShowColors: widget.onShowColors,
-            onChanged: () => _change(() {}),
-            onSave: widget.onSave,
-          ),
-        ),
       ],
     );
     // A pane too short for the frames and the picture scrolls.

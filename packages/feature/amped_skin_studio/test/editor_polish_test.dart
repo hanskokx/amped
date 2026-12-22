@@ -153,8 +153,7 @@ void main() {
     final doc = c.bitmapFor("volume.bmp")!..addLayer("Top");
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Preview").last);
-    await tester.pumpAndSettle();
+    await pickView(tester, "Preview");
     expect(find.text("Opacity 100%"), findsOneWidget);
     final top = find.descendant(
       of: find.byType(LayerPanel),

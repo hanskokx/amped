@@ -55,8 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ColorPicker), findsOneWidget);
     expect(find.byType(LayerPanel), findsOneWidget);
-    await tester.tap(find.byTooltip("Color"));
-    await tester.pumpAndSettle();
+    await pickView(tester, "Color");
     expect(find.byType(ColorPicker), findsNothing);
     final kept = jsonDecode(host.store.getString(StudioLayout.storeKey)!);
     expect((kept as Map)["closed"], ["color"]);

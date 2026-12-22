@@ -1159,5 +1159,8 @@
   },
   "skinStudioExampleSong": "Ampersand - First Light",
   "skinStudioExampleSecondSong": "The Test Signals - Sine of Life",
-  "skinStudioExampleThirdSong": "Placeholder - Untitled Waltz"
+  "skinStudioExampleThirdSong": "Placeholder - Untitled Waltz",
+  "skinStudioHideFiles": "Hide the files",
+  "skinStudioShowFiles": "Show the files",
+  "skinStudioViewMenu": "View"
 }

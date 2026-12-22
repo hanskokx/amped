@@ -120,7 +120,7 @@ The window has, from the edges in:
 
 - A top bar for the skin as a whole: New, Open, Save and Convert, then the
   command palette, the preview pane, Preview and Export.
-- The file tree at the left. Its + button and right-click menu make a file (a
+- The file tree at the left, which its header hides. Its + button and right-click menu make a file (a
   script or XML file starts with what makes it one), and duplicate, rename,
   copy, paste and delete one, asking before a delete. F2 renames and Delete
   deletes the focused file. Renaming does not rewrite the XML that names the
@@ -130,7 +130,8 @@ The window has, from the edges in:
   about it, and the editor.
 - Under the editor one panel with a tab each for Problems, the console and,
   when names are looked up, the references. It is resized by its top edge and
-  collapses to its tabs.
+  collapses to its tabs. While every pane shows a drawing, the panel is put
+  away (`Reveal` slides it and the file tree).
 - At the right one dock, its panel picked by the icons at the window's edge:
   the reference, the outline, the debugger or the cursors. Only those that
   apply to the shown file and the kind of skin are offered.
@@ -146,7 +147,9 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
   again, changing the file or splitting it keeps the tab. Open tabs and their
   positions are restored with the project.
 - **Quick switching.** Ctrl or Cmd+Shift+G goes between a picture and code,
-  Ctrl or Cmd+P to any file, and the command palette to any command.
+  and the command palette, which floats over the studio until Escape or a press
+  beside it, to any command. Ctrl or Cmd+P opens it with the files listed too,
+  Ctrl or Cmd+Shift+P with the commands alone.
 - **Side by side.** Two tabs can be shown at once: Shift, Ctrl or Cmd click a
   second tab, then split vertically (left and right) or horizontally (top and
   bottom). The split belongs to those two tabs: another tab is shown on its
@@ -165,24 +168,24 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
   The parts of a modern picture are the `bitmap` elements that cut them
   (`skinBitmaps`): clicking a part with the select tool picks it, Show in XML
   goes to its element, and the caret in that element, or in one whose `image`
-  or `thumb` names it, picks it in the picture. A panel can show the windows a
-  classic bitmap builds (`ClassicWindowView`), where clicking a part
-  opens its bitmap with that part picked. The windows are drawn from the
-  layout tables of the conversion, with only what a slider or toggle shows at
-  rest.
+  or `thumb` names it, picks it in the picture. For a classic bitmap, the
+  Preview panel can show the windows it builds (`ClassicWindowView`), with
+  every layer, where clicking a part opens its bitmap with that part picked.
 
 A picture opens in the drawing editor (`BitmapDocument` holds the pixels): a
 centered canvas (pencil, eraser, line, rectangle, fill, color picker, selection
 with copy and paste, undo and redo, whole-number zoom with Fit, a pixel grid,
-and on a classic bitmap the sprites' outlines and a list to jump to one). A
+and on a classic bitmap the sprites' outlines, with the picked part named
+beside the zoom). A
 `.bmp` is read by the player's decoder (skins often compress theirs) and
 written as plain 24-bit without transparency; a `.png` keeps its alpha.
 
 Around the canvas are three toolbars (tools, editing, zoom) and the panels:
-Color, docked at the left, and Layers, Preview and, for a classic bitmap, the
-window view at the right. Each is dragged by its grip or title, docks to an edge
-or floats, and a panel is resized, collapsed or closed; the editing toolbar
-opens a closed one. A docked toolbar fills its edge, and is gripped by dots
+Color, docked at the left, and Layers and Preview at the right. Each is dragged
+by its grip or title, docks to an edge or floats, and a panel is resized,
+collapsed or closed. The editing toolbar's View menu shows the grid and the
+outlines and opens a closed panel; the zoom controls sit at the far end of
+their bar (`BarEnd`). A docked toolbar fills its edge, and is gripped by dots
 (`DotGridHandle`). This is the
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
 (`DrawingSurface`); panels docked to one side share its height. Where each was
@@ -215,9 +218,8 @@ skin's XML, pairs brackets, comments and indents, finds and replaces, and
 formats (`formatMaki`). Hover shows what a name is, and signature help shows
 under the editor while the caret is in a call (Ctrl+Shift+Space asks for it).
 F12 goes to a definition and Shift+F12 lists every use beside the console. The
-outline (Ctrl or Cmd+Shift+O) lists what the open script declares, Ctrl or
-Cmd+T goes to a declaration of any script, and Ctrl or Cmd+Shift+P opens the
-command palette.
+outline (Ctrl or Cmd+Shift+O) lists what the open script declares, and Ctrl or
+Cmd+T goes to a declaration of any script.
 
 A modern skin's XML is colored and completed (`completeSkinXml`): element
 names, the closing tag, attribute names, and inside quotes the ids of bitmaps,

@@ -3,6 +3,7 @@ import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "reveal.dart";
 
 /// One tab of the [StudioBottomPanel].
 class BottomTab {
@@ -65,14 +66,16 @@ class StudioBottomPanel extends StatelessWidget {
           child: Row(
             spacing: 6,
             children: [
-              Flexible(
-                child: StudioTabs(
-                  labels: [for (final tab in tabs) tab.label],
-                  selected: open ? tabs.indexOf(shown) : null,
-                  onSelected: onSelect,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: StudioTabs(
+                    labels: [for (final tab in tabs) tab.label],
+                    selected: open ? tabs.indexOf(shown) : null,
+                    onSelected: onSelect,
+                  ),
                 ),
               ),
-              const Spacer(),
               if (open) ...?shown.actions,
               IconButton(
                 tooltip: open
@@ -88,7 +91,11 @@ class StudioBottomPanel extends StatelessWidget {
             ],
           ),
         ),
-        if (open) SizedBox(height: height, child: shown.body),
+        Reveal(
+          open: open,
+          axis: Axis.vertical,
+          child: SizedBox(height: height, child: shown.body),
+        ),
       ],
     );
   }

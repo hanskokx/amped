@@ -117,9 +117,8 @@ void main() {
     }
 
     // The layers have the column to themselves.
-    await press(find.byTooltip("Color"));
-    await press(find.byTooltip("Preview").last);
-    await tester.pumpAndSettle();
+    await pickView(tester, "Color");
+    await pickView(tester, "Preview");
     await press(find.byTooltip("Add layer"));
     final doc = c.bitmapFor("art/a.png")!;
     expect(doc.layers, hasLength(2));

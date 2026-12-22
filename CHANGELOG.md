@@ -26,6 +26,11 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] In the Skin Studio the command palette floats and opens with Ctrl
+  or Cmd+P, the file list can be hidden, a drawing has no problems panel, the
+  drawing editor has a View menu, zoom controls at the right and quieter panels,
+  an animated cursor's frames are under the picture, and a cursor's hotspot can
+  be dragged.
 - [desktop] The Skin Studio's preview shows a classic skin with a song loaded
   and stopped at 0:00 and a playlist of example songs, opens compressed bitmaps,
   draws the playlist's right side correctly, and its button closes it again.

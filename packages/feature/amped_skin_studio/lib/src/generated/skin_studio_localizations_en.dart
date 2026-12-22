@@ -868,4 +868,13 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioExampleThirdSong => 'Placeholder - Untitled Waltz';
+
+  @override
+  String get skinStudioHideFiles => 'Hide the files';
+
+  @override
+  String get skinStudioShowFiles => 'Show the files';
+
+  @override
+  String get skinStudioViewMenu => 'View';
 }

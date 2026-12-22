@@ -9,6 +9,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "bar_end.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
 import "canvas_view.dart";
@@ -120,6 +121,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   int _device = 0;
   (int, int)? _last;
   (int, int)? _anchor;
+  // Where the hotspot is being dragged to; it is set when let go.
+  (int, int)? _hotspot;
   // Where a line or a rectangle starts, while it is dragged.
   (int, int)? _from;
 
@@ -147,6 +150,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
   (int, int) _at(Offset position) => (
     (position.dx / _zoom).floor().clamp(0, _doc.width - 1),
     (position.dy / _zoom).floor().clamp(0, _doc.height - 1),
+  );
+
+  static const DockableToolbarPlacement _zoomHome = DockableToolbarPlacement(
+    offset: Offset(16, 16),
+    orientation: DockableToolbarOrientation.horizontal,
+    dockEdge: DockableToolbarDockEdge.bottom,
   );
 
   // Above the bottom layer, erasing clears.
@@ -191,7 +200,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
         case PaintTool.picker:
           _paint.color = _doc.pixel(x, y);
         case PaintTool.hotspot:
-          widget.onHotspot?.call(x, y);
+          _hotspot = _within(x, y);
         case PaintTool.select:
           _anchor = (x, y);
           _selection = PixelRect(x, y, 1, 1);
@@ -206,7 +215,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final last = _last;
     final anchor = _anchor;
     final from = _from;
-    if (from != null) {
+    if (_hotspot != null) {
+      setState(() => _hotspot = _within(x, y));
+    } else if (from != null) {
       setState(() {
         _doc.revertStep();
         if (_tool == PaintTool.line) {
@@ -226,6 +237,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
   }
 
+  (int, int) _within(int x, int y) =>
+      (x.clamp(0, _doc.width - 1), y.clamp(0, _doc.height - 1));
+
   // Shift keeps a shape as wide as it is tall.
   void _shape((int, int) from, int x, int y) {
     var (tx, ty) = (x, y);
@@ -243,6 +257,41 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _color,
       filled: _paint.filled,
     );
+  }
+
+  // What is shown over and around the picture.
+  Future<void> _viewMenu(Offset at, {required bool outlines}) async {
+    final l10n = SkinStudioLocalizations.of(context);
+    StudioCheck check(bool on) => on ? StudioCheck.checked : StudioCheck.none;
+    final chosen = await showStudioMenu<Object>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        StudioMenuEntry(
+          value: #grid,
+          label: l10n.skinStudioGrid,
+          check: check(_grid),
+        ),
+        if (outlines)
+          StudioMenuEntry(
+            value: #outlines,
+            label: l10n.skinStudioSpriteOutlines,
+            check: check(_sprites),
+          ),
+        if (widget.panels.isNotEmpty) const StudioMenuEntry.separator(),
+        for (final panel in widget.panels)
+          StudioMenuEntry(
+            value: panel,
+            label: panel.title,
+            check: check(panel.open),
+          ),
+      ],
+    );
+    if (!mounted) return;
+    if (chosen == #grid) setState(() => _grid = !_grid);
+    if (chosen == #outlines) setState(() => _sprites = !_sprites);
+    if (chosen is EditorPanel) chosen.onToggle();
   }
 
   // The other shapes, on a long press of the shape tool.
@@ -399,6 +448,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _pickAt(anchor.$1, anchor.$2);
     }
     if (_last != null || _from != null) widget.onChanged();
+    if (_hotspot case (final x, final y)) {
+      widget.onHotspot?.call(x, y);
+      _hotspot = null;
+    }
     _last = null;
     _from = null;
     _anchor = null;
@@ -635,52 +688,27 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     icon: const Icon(Icons.paste, size: 18),
                     onPressed: widget.clipboard == null ? null : _paste,
                   ),
-                  IconButton(
-                    tooltip: l10n.skinStudioGrid,
-                    isSelected: _grid,
-                    icon: const Icon(Icons.grid_on, size: 18),
-                    onPressed: () => setState(() => _grid = !_grid),
-                  ),
                   if (widget.onShowSource != null && _sprite != null)
                     IconButton(
                       tooltip: l10n.skinStudioShowInXml,
                       icon: const Icon(Icons.code, size: 18),
                       onPressed: () => widget.onShowSource!(_sprite!),
                     ),
-                  if (sprites.isNotEmpty)
-                    IconButton(
-                      tooltip: l10n.skinStudioSpriteOutlines,
-                      isSelected: _sprites,
-                      icon: const Icon(Icons.border_clear, size: 18),
-                      onPressed: () => setState(() => _sprites = !_sprites),
-                    ),
-                  // The list is too wide for a bar at a side.
-                  if (sprites.isNotEmpty && axis == Axis.horizontal)
-                    DropdownButton<String>(
-                      value: sprites.any((s) => s.id == _sprite)
-                          ? _sprite
-                          : null,
-                      isDense: true,
-                      hint: Text(l10n.skinStudioSprites),
-                      items: [
-                        for (final s in sprites)
-                          DropdownMenuItem(
-                            value: s.id,
-                            child: Text(_label(s.id)),
+                  Builder(
+                    builder: (context) => IconButton(
+                      tooltip: l10n.skinStudioViewMenu,
+                      icon: const Icon(Icons.visibility_outlined, size: 18),
+                      onPressed: () {
+                        final box = context.findRenderObject()! as RenderBox;
+                        unawaited(
+                          _viewMenu(
+                            box.localToGlobal(Offset(0, box.size.height)),
+                            outlines: sprites.isNotEmpty,
                           ),
-                      ],
-                      onChanged: (id) {
-                        _jumpTo(sprites.firstWhere((s) => s.id == id));
-                        widget.onPick?.call(id!);
+                        );
                       },
                     ),
-                  for (final panel in widget.panels)
-                    IconButton(
-                      tooltip: panel.title,
-                      isSelected: panel.open,
-                      icon: Icon(panel.icon, size: 18),
-                      onPressed: panel.onToggle,
-                    ),
+                  ),
                 ],
               ),
             ),
@@ -688,36 +716,51 @@ class _BitmapEditorState extends State<BitmapEditor> {
               id: "zoom",
               title: l10n.skinStudioZoomBar,
               edge: DockableToolbarDockEdge.bottom,
-              builder: (context, axis) => Flex(
-                direction: axis,
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  if (axis == Axis.horizontal)
-                    Text(
-                      l10n.skinStudioImageSize(_doc.width, _doc.height),
-                      style: AmpedText.rem(0.8, color: AmpedColors.muted),
+              builder: (context, axis) {
+                final bar = Flex(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  direction: axis,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    if (axis == Axis.horizontal && _sprite != null)
+                      Text(
+                        _label(_sprite!),
+                        style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                      ),
+                    if (axis == Axis.horizontal)
+                      Text(
+                        l10n.skinStudioImageSize(_doc.width, _doc.height),
+                        style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                      ),
+                    IconButton(
+                      tooltip: l10n.skinStudioZoomOut,
+                      icon: const Icon(Icons.zoom_out, size: 18),
+                      onPressed: _zoom > 1 ? () => _zoomBy(-1) : null,
                     ),
-                  IconButton(
-                    tooltip: l10n.skinStudioZoomOut,
-                    icon: const Icon(Icons.zoom_out, size: 18),
-                    onPressed: _zoom > 1 ? () => _zoomBy(-1) : null,
-                  ),
-                  Text(l10n.skinStudioZoom(_zoom)),
-                  IconButton(
-                    tooltip: l10n.skinStudioZoomIn,
-                    icon: const Icon(Icons.zoom_in, size: 18),
-                    onPressed: _zoom < BitmapEditor.maxZoom
-                        ? () => _zoomBy(1)
-                        : null,
-                  ),
-                  IconButton(
-                    tooltip: l10n.skinStudioZoomFit,
-                    icon: const Icon(Icons.fit_screen, size: 18),
-                    onPressed: _fit,
-                  ),
-                ],
-              ),
+                    Text(l10n.skinStudioZoom(_zoom)),
+                    IconButton(
+                      tooltip: l10n.skinStudioZoomIn,
+                      icon: const Icon(Icons.zoom_in, size: 18),
+                      onPressed: _zoom < BitmapEditor.maxZoom
+                          ? () => _zoomBy(1)
+                          : null,
+                    ),
+                    IconButton(
+                      tooltip: l10n.skinStudioZoomFit,
+                      icon: const Icon(Icons.fit_screen, size: 18),
+                      onPressed: _fit,
+                    ),
+                  ],
+                );
+                // Docked, it sits at the far end of the bar.
+                final docked =
+                    widget.layout.placementOf("zoom", _zoomHome).dockEdge !=
+                    null;
+                return axis == Axis.horizontal && docked
+                    ? BarEnd(child: bar)
+                    : bar;
+              },
             ),
           ],
           child: LayoutBuilder(
@@ -760,7 +803,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                               outline: theme.colorScheme.primary,
                               onion: widget.onion,
                               onionRevision: widget.onion?.revision ?? 0,
-                              hotspot: widget.hotspot,
+                              hotspot: _hotspot ?? widget.hotspot,
                             ),
                           ),
                         ),

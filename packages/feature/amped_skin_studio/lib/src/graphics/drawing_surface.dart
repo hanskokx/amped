@@ -84,7 +84,7 @@ class DrawingSurface extends StatelessWidget {
     ),
     docked: DockableToolbarDockedThemeData(
       borderRadius: BorderRadius.all(Radius.circular(4)),
-      border: BorderSide(color: AmpedColors.line),
+      border: BorderSide.none,
       padding: EdgeInsets.zero,
       spacing: 0,
     ),
