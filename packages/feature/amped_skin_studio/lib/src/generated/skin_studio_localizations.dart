@@ -778,6 +778,24 @@ abstract class SkinStudioLocalizations {
   /// **'Gradient'**
   String get skinStudioGradientLayer;
 
+  /// Heading of a bitmap's picture in the reference.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}.bmp, {width} × {height}'**
+  String skinStudioSheetSize(String name, int width, int height);
+
+  /// What a screen reader says for a bitmap's picture.
+  ///
+  /// In en, this message translates to:
+  /// **'The pieces of {name}.bmp'**
+  String skinStudioSheetPicture(String name);
+
+  /// Where a piece is on a bitmap and how large it is.
+  ///
+  /// In en, this message translates to:
+  /// **'{x}, {y} · {width} × {height}'**
+  String skinStudioSpritePlace(int x, int y, int width, int height);
+
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:

@@ -1,0 +1,62 @@
+# The text files
+
+## Writing colors
+
+A color is three amounts of red, green and blue from 0 to 255. `viscolor.txt`
+writes them in that order with commas, such as `255,128,0`. `pledit.txt` writes
+the same as two hexadecimal digits each, after a `#`: `#FF8000`.
+
+## viscolor.txt
+
+24 lines of `r,g,b`, numbered from 0. Anything after the three numbers is a
+comment. A shorter file changes only the first colors.
+
+| Line | Color of |
+| --- | --- |
+| 0 | Background of the visualizer |
+| 1 | The dots behind it |
+| 2 to 17 | The spectrum analyzer, from the top of a full bar (2) to its foot (17) |
+| 18 to 22 | The oscilloscope, from the middle line (18) outward (22) |
+| 23 | The falling peak marks |
+
+## pledit.txt
+
+```
+[Text]
+Normal=#00FF00
+Current=#FFFFFF
+NormalBG=#000000
+SelectedBG=#0000C6
+Font=Arial
+MbFG=#00FF00
+MbBG=#000000
+```
+
+| Key | Sets |
+| --- | --- |
+| `Normal` | Text of songs in the list |
+| `Current` | Text of the song playing |
+| `NormalBG` | Background of the list |
+| `SelectedBG` | Background of selected songs |
+| `Font` | The font of the list, by name |
+| `MbFG`, `MbBG` | Text and background of the other windows' status line |
+
+The values above are what Amped uses for a key that is missing, and Arial when
+no font is named.
+
+## region.txt
+
+Cuts a window to a shape: what is outside it is not drawn. It has one section
+for each window it shapes: `[Normal]` (the main window), `[WindowShade]` (the
+main window shaded), `[Equalizer]` and `[EqualizerWS]` (shaded).
+
+```
+[Normal]
+NumPoints=4, 4
+PointList=0,1, 275,1, 275,14, 0,14,  3,15, 272,15, 272,116, 3,116
+```
+
+`PointList` is x,y pairs, measured from the window's top left corner.
+`NumPoints` says how many of them make each shape, in order: above, two shapes
+of four points. What is inside any of the shapes is shown. A section without
+both lines changes nothing.

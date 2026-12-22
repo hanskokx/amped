@@ -2,17 +2,30 @@ import "dart:convert";
 
 import "package:flutter/services.dart";
 
-/// The guides of the reference, in the order they are listed: the name of each
+/// The guides for a modern skin, in the order they are listed: the name of each
 /// Markdown file under `assets/guides/<language>/`.
-const List<String> guideIds = [
+const List<String> modernGuideIds = [
   "script-anatomy",
   "events-and-handlers",
   "attaching-scripts",
   "animation",
   "drawers",
-  "classic-bitmaps",
   "cursors",
 ];
+
+/// The guides for a classic skin, in the order they are listed.
+const List<String> classicGuideIds = [
+  "classic-overview",
+  "classic-main",
+  "classic-equalizer",
+  "classic-playlist",
+  "classic-other-windows",
+  "classic-text-files",
+  "cursors",
+];
+
+/// Every guide, each once.
+final List<String> guideIds = {...modernGuideIds, ...classicGuideIds}.toList();
 
 /// The languages the guides and member descriptions are written in. The first
 /// is used for any other.

@@ -1,8 +1,10 @@
 import "dart:io";
 
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/src/generated/skin_studio_localizations.dart";
 import "package:amped_skin_studio/src/panels/reference_panel.dart";
+import "package:amped_skin_studio/src/panels/sheet_figure.dart";
 import "package:amped_skin_studio/src/reference/reference_library.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -118,5 +120,43 @@ void main() {
       find.text("Starts moving toward the targets; onTargetReached follows."),
       findsOneWidget,
     );
+  });
+  test("every bitmap with pieces has a picture in the classic guides", () {
+    final shown = {
+      for (final id in classicGuideIds)
+        for (final part in guideParts(library.guide(id)!.markdown)) ?part.sheet,
+    };
+    // The extended digits are told with the plain ones, which the starter has.
+    expect(shown, classicSpriteSheets.toSet()..remove("nums_ex"));
+  });
+
+  testWidgets("a classic skin has its own guides, with pictures to point at", (
+    tester,
+  ) async {
+    rootBundle.clear();
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: [SkinStudioLocalizations.delegate],
+        home: Scaffold(body: ReferencePanel(kind: SkinKind.classic)),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Classes"), findsNothing);
+    expect(find.text("Drawers"), findsNothing);
+    await tester.tap(find.text("The main window"));
+    await tester.pumpAndSettle();
+    expect(find.byType(SheetFigure), findsWidgets);
+    expect(find.text("cbuttons.bmp, 136 × 36"), findsOneWidget);
+    final play = find.text("Cbuttons · play");
+    await tester.ensureVisible(play.first);
+    await tester.pumpAndSettle();
+    await tester.tap(play.first);
+    await tester.pump();
+    await tester.tap(play.first);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 }

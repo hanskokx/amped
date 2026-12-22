@@ -532,6 +532,48 @@
   "@skinStudioGradientLayer": {
     "description": "Name of a layer holding a gradient."
   },
+  "skinStudioSheetSize": "{name}.bmp, {width} × {height}",
+  "@skinStudioSheetSize": {
+    "description": "Heading of a bitmap's picture in the reference.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioSheetPicture": "The pieces of {name}.bmp",
+  "@skinStudioSheetPicture": {
+    "description": "What a screen reader says for a bitmap's picture.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioSpritePlace": "{x}, {y} · {width} × {height}",
+  "@skinStudioSpritePlace": {
+    "description": "Where a piece is on a bitmap and how large it is.",
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
   "skinStudioHexColor": "Hex color",
   "@skinStudioHexColor": {
     "description": "Hint of the box where a color is typed as six hexadecimal digits."
