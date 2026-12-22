@@ -183,6 +183,9 @@ player without choosing it, from a temporary folder, and again after each
 drawn change. The console lists compile results and the preview starting and
 stopping. The preview pane (a tab) draws the skin without running the player.
 
+The debugger stops the previewed skin's scripts at breakpoints on line numbers,
+steps, and shows the call stack, variables and watches.
+
 - `analyzeMaki(..., debugInfo: true)` returns a `MakiDebugInfo` beside the
   binary: the source files, an entry for the start of each statement (file,
   line, column per code offset), the functions and handlers with their code
