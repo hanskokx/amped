@@ -1,0 +1,66 @@
+import "dart:io";
+
+import "package:amped/src/app/file_actions.dart";
+import "package:amped/src/app/skin_studio.dart";
+import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skins/amped_skins.dart" show SkinManager;
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+
+import "shell_fakes.dart";
+
+class _Files implements FileActions {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Skins implements SkinManager {
+  @override
+  bool get isPreviewing => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Dialogs extends FakeDialogManager {
+  @override
+  Future<void> open(AmpedDialog dialog) async {}
+}
+
+void main() {
+  testWidgets("a dropped skin does not replace unsaved changes unasked", (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final folder = await Directory.systemTemp.createTemp("skin_studio");
+      addTearDown(() => folder.delete(recursive: true));
+      final dropped = File("${folder.path}/other.ampskin");
+      await dropped.writeAsBytes(
+        SkinStudioFile(SkinProject.blank(SkinKind.classic, "Other")).encode(),
+      );
+      final studio = SkinStudio(
+        files: _Files(),
+        skins: _Skins(),
+        dialogs: _Dialogs(),
+        localizations: () => lookupAppLocalizations(const Locale("en")),
+        changed: () {},
+      );
+      await studio.adopt(SkinProject.blank(SkinKind.modern, "Mine"));
+      final mine = studio.controller!;
+      addTearDown(() => studio.controller?.dispose());
+
+      var opened = studio.openPath(dropped.path);
+      mine.answerLeave(LeaveAnswer.cancel);
+      await opened;
+      expect(studio.controller, same(mine));
+
+      opened = studio.openPath(dropped.path);
+      mine.answerLeave(LeaveAnswer.discard);
+      await opened;
+      expect(studio.controller, isNot(same(mine)));
+      expect(studio.controller!.hasUnsavedChanges, isFalse);
+    });
+  });
+}
