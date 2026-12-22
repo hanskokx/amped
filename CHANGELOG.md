@@ -26,6 +26,10 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio's preview shows a classic skin with a song loaded
+  and stopped at 0:00 and a playlist of example songs, opens compressed bitmaps,
+  draws the playlist's right side correctly, and its button closes it again.
+- [desktop] Bitmaps saved by the Skin Studio load in the player.
 - [desktop] The Skin Studio has a new layout: one dock at the right, a
   Problems and console panel that collapses, buttons for the shown file under
   the tabs, a code editor that fills its pane, and a drawing editor with its

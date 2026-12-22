@@ -859,4 +859,13 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioShapeHexagon => 'Hexagon';
+
+  @override
+  String get skinStudioExampleSong => 'Ampersand - First Light';
+
+  @override
+  String get skinStudioExampleSecondSong => 'The Test Signals - Sine of Life';
+
+  @override
+  String get skinStudioExampleThirdSong => 'Placeholder - Untitled Waltz';
 }

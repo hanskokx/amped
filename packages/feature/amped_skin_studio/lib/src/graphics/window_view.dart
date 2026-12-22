@@ -1,8 +1,10 @@
+import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
+import "window_state.dart";
 
 /// The classic windows that show a part of the bitmap [sheet].
 List<ClassicWindow> windowsOf(String sheet) => [
@@ -13,23 +15,6 @@ List<ClassicWindow> windowsOf(String sheet) => [
       window,
 ];
 
-/// What a window draws of an element: its picture, or a slider's thumb, and
-/// where. A slider's track is a layer of its own, so only the thumb is drawn,
-/// in the middle.
-(ClassicSprite, int, int)? placedSprite(ClassicElement element) {
-  if (element.kind != ClassicElementKind.slider) {
-    final sprite = classicSprite(element.image);
-    return sprite == null ? null : (sprite, element.x, element.y);
-  }
-  final thumb = classicSprite(element.thumb ?? "");
-  if (thumb == null) return null;
-  return (
-    thumb,
-    element.x + ((element.w ?? thumb.w) - thumb.w) ~/ 2,
-    element.y + ((element.h ?? thumb.h) - thumb.h) ~/ 2,
-  );
-}
-
 /// The windows a classic bitmap builds, put together from the bitmaps as they
 /// are. A tap picks the part drawn there, on whichever bitmap it is, and the
 /// picked part is outlined.
@@ -39,8 +24,12 @@ class ClassicWindowView extends StatelessWidget {
     required this.sheet,
     required this.picked,
     required this.onPick,
+    this.listColors = const PlEditConfig(),
     super.key,
   });
+
+  /// The colors of the playlist's list, from the skin's `pledit.txt`.
+  final PlEditConfig listColors;
 
   final List<ClassicWindow> windows;
 
@@ -57,6 +46,20 @@ class ClassicWindowView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final outline = Theme.of(context).colorScheme.primary;
+    // The example songs of the playlist; the first is the one loaded.
+    final songs = <ExampleSong>[
+      (title: l10n.skinStudioExampleSong, length: "3:42"),
+      (title: l10n.skinStudioExampleSecondSong, length: "4:08"),
+      (title: l10n.skinStudioExampleThirdSong, length: "2:57"),
+    ];
+    final parts = {
+      for (final window in windows)
+        window: windowParts(
+          window,
+          has: (name) => sheet(name) != null,
+          title: "1. ${songs.first.title}",
+        ),
+    };
     return SingleChildScrollView(
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -72,7 +75,7 @@ class ClassicWindowView extends StatelessWidget {
                   child: GestureDetector(
                     onTapUp: (tap) {
                       final sprite = spriteAt(
-                        window,
+                        parts[window]!,
                         tap.localPosition.dx ~/ zoom,
                         tap.localPosition.dy ~/ zoom,
                       );
@@ -84,7 +87,11 @@ class ClassicWindowView extends StatelessWidget {
                         (window.height * zoom).toDouble(),
                       ),
                       painter: _WindowPainter(
-                        window: window,
+                        parts: parts[window]!,
+                        songs: window == ClassicWindow.playlist
+                            ? songs
+                            : const [],
+                        listColors: listColors,
                         sheet: sheet,
                         picked: picked,
                         outline: outline,
@@ -99,12 +106,9 @@ class ClassicWindowView extends StatelessWidget {
     );
   }
 
-  /// The sprite of the topmost element of [window] at [x], [y].
-  static ClassicSprite? spriteAt(ClassicWindow window, int x, int y) {
-    for (final element in window.elements.reversed) {
-      final placed = placedSprite(element);
-      if (placed == null) continue;
-      final (sprite, left, top) = placed;
+  /// The sprite of the topmost of [parts] at [x], [y].
+  static ClassicSprite? spriteAt(List<WindowPart> parts, int x, int y) {
+    for (final (sprite, left, top) in parts.reversed) {
       if (x >= left && x < left + sprite.w && y >= top && y < top + sprite.h) {
         return sprite;
       }
@@ -115,13 +119,19 @@ class ClassicWindowView extends StatelessWidget {
 
 class _WindowPainter extends CustomPainter {
   const _WindowPainter({
-    required this.window,
+    required this.parts,
+    required this.songs,
+    required this.listColors,
     required this.sheet,
     required this.picked,
     required this.outline,
   });
 
-  final ClassicWindow window;
+  final List<WindowPart> parts;
+
+  /// The playlist's rows; none for the other windows.
+  final List<ExampleSong> songs;
+  final PlEditConfig listColors;
   final BitmapDocument? Function(String name) sheet;
   final String? picked;
   final Color outline;
@@ -132,10 +142,9 @@ class _WindowPainter extends CustomPainter {
     final paint = Paint()..isAntiAlias = false;
     canvas.drawRect(Offset.zero & size, paint..color = Colors.black);
     final marks = <Rect>[];
-    for (final element in window.elements) {
-      final placed = placedSprite(element);
-      if (placed == null) continue;
-      final (sprite, left, top) = placed;
+    // The list is under the frame and the scroll thumb.
+    if (songs.isNotEmpty) _paintList(canvas, z);
+    for (final (sprite, left, top) in parts) {
       if (sprite.id == picked) {
         marks.add(
           Rect.fromLTWH(
@@ -179,6 +188,42 @@ class _WindowPainter extends CustomPainter {
           ..strokeWidth = 2
           ..color = outline,
       );
+    }
+  }
+
+  void _paintList(Canvas canvas, int z) {
+    const list = Rect.fromLTRB(12, 20, 255, 194);
+    final area = Rect.fromLTRB(
+      list.left * z,
+      list.top * z,
+      list.right * z,
+      list.bottom * z,
+    );
+    canvas.drawRect(area, Paint()..color = listColors.normalBg);
+    for (final (i, song) in songs.indexed) {
+      final top = (22 + i * 13) * z * 1.0;
+      final style = TextStyle(
+        color: i == 0 ? listColors.current : listColors.normal,
+        fontFamily: listColors.fontName.isEmpty ? null : listColors.fontName,
+        fontSize: 10.0 * z,
+        height: 1.2,
+      );
+      final length = TextPainter(
+        text: TextSpan(text: song.length, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final title = TextPainter(
+        text: TextSpan(text: "${i + 1}. ${song.title}", style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: "…",
+      )..layout(maxWidth: area.width - length.width - 8 * z);
+      title
+        ..paint(canvas, Offset(area.left + 2 * z, top))
+        ..dispose();
+      length
+        ..paint(canvas, Offset(area.right - length.width - 2 * z, top))
+        ..dispose();
     }
   }
 

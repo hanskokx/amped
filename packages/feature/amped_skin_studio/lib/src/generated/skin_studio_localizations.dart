@@ -1533,6 +1533,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Hexagon'**
   String get skinStudioShapeHexagon;
+
+  /// No description provided for @skinStudioExampleSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Ampersand - First Light'**
+  String get skinStudioExampleSong;
+
+  /// No description provided for @skinStudioExampleSecondSong.
+  ///
+  /// In en, this message translates to:
+  /// **'The Test Signals - Sine of Life'**
+  String get skinStudioExampleSecondSong;
+
+  /// No description provided for @skinStudioExampleThirdSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Placeholder - Untitled Waltz'**
+  String get skinStudioExampleThirdSong;
 }
 
 class _SkinStudioLocalizationsDelegate

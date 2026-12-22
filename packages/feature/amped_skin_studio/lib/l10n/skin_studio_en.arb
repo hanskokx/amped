@@ -1156,5 +1156,8 @@
   "skinStudioShapeHexagon": "Hexagon",
   "@skinStudioShapeHexagon": {
     "description": "A shape tool."
-  }
+  },
+  "skinStudioExampleSong": "Ampersand - First Light",
+  "skinStudioExampleSecondSong": "The Test Signals - Sine of Life",
+  "skinStudioExampleThirdSong": "Placeholder - Untitled Waltz"
 }

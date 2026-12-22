@@ -14,6 +14,8 @@ environment:
   flutter: ^3.50.3
 
 dependencies:
+  amped_classic_skin:
+    path: ../../core/amped_classic_skin
   amped_cursor:
     path: ../../core/amped_cursor
   amped_maki:

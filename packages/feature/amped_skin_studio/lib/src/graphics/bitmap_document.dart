@@ -1,6 +1,7 @@
 import "dart:math";
 import "dart:typed_data";
 
+import "package:amped_classic_skin/amped_classic_skin.dart" show decodeBmp;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/foundation.dart";
 import "package:image/image.dart" as img;
@@ -192,28 +193,50 @@ class BitmapDocument implements EditedFile {
     final png = lower.endsWith(".png");
     if (!png && !lower.endsWith(".bmp")) return null;
     try {
-      final image = png ? img.decodePng(bytes) : img.decodeBmp(bytes);
+      // Skins' bitmaps are often run-length encoded, which only the player's
+      // own decoder reads.
+      if (!png) {
+        final size = imageSizeOf(bytes);
+        if (size == null || size.$1 * size.$2 > maxPixels) return null;
+        final bmp = decodeBmp(bytes);
+        return BitmapDocument._(
+          bmp.width,
+          bmp.height,
+          _argb(bmp.rgba, opaque: true),
+          false,
+        );
+      }
+      final image = img.decodePng(bytes);
       if (image == null || image.width * image.height > maxPixels) return null;
       final rgba = image.convert(format: img.Format.uint8, numChannels: 4);
-      final pixels = Uint32List(image.width * image.height);
-      var i = 0;
-      for (final p in rgba) {
-        final alpha = png ? p.a.toInt() : 0xFF;
-        pixels[i++] =
-            (alpha << 24) |
-            (p.r.toInt() << 16) |
-            (p.g.toInt() << 8) |
-            p.b.toInt();
-      }
-      return BitmapDocument._(image.width, image.height, pixels, png);
+      return BitmapDocument._(
+        image.width,
+        image.height,
+        _argb(rgba.getBytes(order: img.ChannelOrder.rgba), opaque: false),
+        true,
+      );
     } on Object {
       // The decoder throws on a damaged file.
       return null;
     }
   }
 
+  static Uint32List _argb(Uint8List rgba, {required bool opaque}) {
+    final pixels = Uint32List(rgba.length ~/ 4);
+    for (var i = 0; i < pixels.length; i++) {
+      final at = i * 4;
+      pixels[i] =
+          ((opaque ? 0xFF : rgba[at + 3]) << 24) |
+          (rgba[at] << 16) |
+          (rgba[at + 1] << 8) |
+          rgba[at + 2];
+    }
+    return pixels;
+  }
+
   @override
-  /// The file's bytes: a 24-bit `.bmp`, or a `.png` with its transparency.
+  /// The file's bytes: a plain 24-bit `.bmp`, which every player reads, or a
+  /// `.png` with its transparency.
   Uint8List encode() {
     final image = img.Image(
       width: width,
@@ -234,7 +257,32 @@ class BitmapDocument implements EditedFile {
         );
       }
     }
-    return isPng ? img.encodePng(image) : img.encodeBmp(image);
+    return isPng ? img.encodePng(image) : _bmp(image);
+  }
+
+  static Uint8List _bmp(img.Image image) {
+    final stride = (image.width * 3 + 3) & ~3;
+    final size = 54 + stride * image.height;
+    final bytes = Uint8List(size);
+    ByteData.sublistView(bytes)
+      ..setUint8(0, 0x42)
+      ..setUint8(1, 0x4D)
+      ..setUint32(2, size, Endian.little)
+      ..setUint32(10, 54, Endian.little)
+      ..setUint32(14, 40, Endian.little)
+      ..setInt32(18, image.width, Endian.little)
+      ..setInt32(22, image.height, Endian.little)
+      ..setUint16(26, 1, Endian.little)
+      ..setUint16(28, 24, Endian.little)
+      ..setUint32(34, stride * image.height, Endian.little);
+    for (final p in image) {
+      // Rows go from the bottom up.
+      final at = 54 + (image.height - 1 - p.y) * stride + p.x * 3;
+      bytes[at] = p.b.toInt();
+      bytes[at + 1] = p.g.toInt();
+      bytes[at + 2] = p.r.toInt();
+    }
+    return bytes;
   }
 
   bool contains(int x, int y) => x >= 0 && y >= 0 && x < width && y < height;

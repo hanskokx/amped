@@ -1,6 +1,8 @@
 import "dart:async";
 import "dart:convert";
 
+import "package:amped_classic_skin/amped_classic_skin.dart"
+    show PlEditConfig, parsePlEditConfig;
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/foundation.dart";
@@ -713,6 +715,11 @@ System.onScriptLoaded() {
     return null;
   }
 
+  /// The colors the skin's `pledit.txt` gives the playlist's list.
+  PlEditConfig get listColors => parsePlEditConfig(
+    project.files.readText(project.files.resolve("pledit.txt") ?? "") ?? "",
+  );
+
   /// Whether [path] has changes that are not saved.
   bool isDirty(String path) => _dirty.contains(path);
 
@@ -802,6 +809,14 @@ System.onScriptLoaded() {
 
   /// Opens [panel] in a tab and shows it.
   void openPanel(StudioPanel panel) => open(panel.tabId);
+
+  /// Closes [panel]'s tab when it is on screen, and shows it otherwise.
+  void togglePanel(StudioPanel panel) {
+    final id = panel.tabId;
+    final pair = splitPair;
+    if (_active == id || pair?.$1 == id || pair?.$2 == id) return close(id);
+    openPanel(panel);
+  }
 
   /// Shows [path] to be looked at: in the tab already open for it, or else in
   /// the preview tab, which the next file looked at takes over. Asked for
