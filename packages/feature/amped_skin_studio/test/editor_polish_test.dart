@@ -203,8 +203,8 @@ void main() {
 
   testWidgets("the drag handle is a grid of dots", (tester) async {
     await tester.pumpWidget(
-      const Center(child: DotGridHandle(axis: Axis.horizontal)),
+      const Center(child: DotGridHandle()),
     );
-    expect(tester.getSize(find.byType(DotGridHandle)), const Size(18, 8));
+    expect(tester.getSize(find.byType(DotGridHandle)), const Size(8, 18));
   });
 }

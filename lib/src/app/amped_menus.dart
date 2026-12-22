@@ -223,6 +223,17 @@ abstract final class AmpedMenus {
     (SkinWindow.albumArt, "Alt+A"),
   ];
 
+  /// The studios, by the key the macOS menu bar names each with.
+  static List<(String, String, void Function())> studios(SkinMenus shell) => [
+    if (AmpedFeature.skinStudio.isAvailable)
+      (
+        "skin",
+        shell.localizations.skinStudioWindowTitle,
+        shell.openSkinStudio,
+      ),
+    ("vis", shell.localizations.visStudioTitle, shell.openVisStudio),
+  ];
+
   /// The main menu's window entries.
   static List<NativeMenuItem> windows(AppSkinMenus shell) => [
     for (final (window, _) in _menuWindows) windowToggle(shell, window),
@@ -233,6 +244,13 @@ abstract final class AmpedMenus {
         checked: shell.windowOpenness.isOpen(window),
         onSelected: () => shell.windowOpenness.toggle(window),
       ),
+    NativeMenuItem(
+      label: shell.localizations.studioMenu,
+      children: [
+        for (final (_, label, open) in studios(shell))
+          NativeMenuItem(label: label, onSelected: open),
+      ],
+    ),
   ];
 
   /// The entry that opens or closes [window].

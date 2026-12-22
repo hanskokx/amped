@@ -438,6 +438,9 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       }
       result(nil)
       refreshDockMenu()
+    case "setStudios":
+      updateStudioMenu(call.arguments as? [[String: String]] ?? [])
+      result(nil)
     case "setHiddenToTray":
       hiddenToTray = (call.arguments as? [String: Any])?["hidden"] as? Bool ?? false
       result(nil)
@@ -606,6 +609,10 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       let item = menuItem(id: id, title: fallback)
       item?.title = menuLabel(key)
       item?.submenu?.title = menuLabel(key)
+    }
+    if let studio = menuItem(identifier: "win-studio", in: NSApp.mainMenu) {
+      studio.title = menuLabel("studio")
+      studio.submenu?.title = menuLabel("studio")
     }
     dockMenu?.item(at: 0)?.title = menuLabel("windows")
     dockMenu?.item(at: 1)?.title = menuLabel("skins")
@@ -870,6 +877,26 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
 
   @IBAction func toggleUiScale(_ sender: NSMenuItem) {
     send("toggleUiScale")
+  }
+
+  /// Rebuilds Window > Studio with an item for each studio there is.
+  private func updateStudioMenu(_ studios: [[String: String]]) {
+    guard let menu = menuItem(identifier: "win-studio", in: NSApp.mainMenu)?.submenu
+    else { return }
+    menu.removeAllItems()
+    for studio in studios {
+      guard let key = studio["key"], let title = studio["title"] else { continue }
+      let item = NSMenuItem(title: title, action: #selector(openStudio(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = key
+      menu.addItem(item)
+    }
+  }
+
+  @objc func openStudio(_ sender: NSMenuItem) {
+    if let key = sender.representedObject as? String {
+      send("openStudio", key)
+    }
   }
 
   /// Rebuilds Window > Skin with one checkable item per installed skin.

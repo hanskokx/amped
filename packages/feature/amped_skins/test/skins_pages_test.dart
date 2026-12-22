@@ -136,6 +136,35 @@ void main() {
     expect(skinsOverviewPageSpec(host: host).page, skinsPreferences);
   });
 
+  testWidgets("both pages offer the skin studio when there is one", (
+    tester,
+  ) async {
+    await tester.runAsync(() async => host = await TestSkinsHost.create(temp));
+    var opened = 0;
+    for (final spec in [
+      skinsOverviewPageSpec(host: host, onOpenStudio: () => opened++),
+      skinsBrowserPageSpec(
+        host: host,
+        onAddSkin: () async {},
+        onOpenStudio: () => opened++,
+      ),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => spec.builder(context, active: true),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text(l.skinStudioMenu));
+    }
+    expect(opened, 2);
+  });
+
   testWidgets("every skin family has a name", (tester) async {
     expect(SkinFormat.classic.label(l10n), l10n.classicSkin);
     expect(SkinFormat.wasabi.label(l10n), l10n.modernSkin);

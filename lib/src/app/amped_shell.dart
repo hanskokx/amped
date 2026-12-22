@@ -1500,6 +1500,7 @@ class AmpedShell extends ChangeNotifier
   StudioController? get studio => visStudio.controller;
 
   /// Opens the studio window, or brings it forward.
+  @override
   void openVisStudio([PresetVisPlugin? preset, bool blank = false]) =>
       visStudio.open(preset, blank);
 

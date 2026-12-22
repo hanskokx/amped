@@ -111,6 +111,22 @@ void main() {
     expect((skins as Map)["names"], contains("Amped Classic"));
   });
 
+  test(
+    "the studios are listed for the Window menu and opened from it",
+    () async {
+      await h.shell.menuBar.sync();
+      final studios = sent
+          .firstWhere((c) => c.method == "setStudios")
+          .arguments;
+      expect(
+        [for (final studio in studios as List) (studio as Map)["key"]],
+        contains("vis"),
+      );
+      await h.shell.menuBar.handleCall(const MethodCall("openStudio", "vis"));
+      expect(h.shell.studio, isNotNull);
+    },
+  );
+
   test("the About panel's button labels go with them", () async {
     await h.shell.menuBar.sync();
     final call = sent.firstWhere((c) => c.method == "setNativeMenuLabels");

@@ -11,12 +11,16 @@ import "package:amped_visualization/amped_visualization.dart";
 import "../features/preferences/preferences_registry.dart";
 import "../player/player_vis_source.dart";
 import "amped_shell.dart";
+import "feature_flags.dart";
 
 /// Registers the pages of the Preferences dialog, in the order of its tree.
 /// Each feature says what its page is; this says where it goes and gives it
 /// what it shows.
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
+  final openSkinStudio = AmpedFeature.skinStudio.isAvailable
+      ? shell.openSkinStudio
+      : null;
   final registry = PreferencesRegistry()
     ..add(audioPageSpec(settings: shell.player))
     ..add(videoPageSpec(settings: shell.player))
@@ -58,11 +62,17 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onMiniPlayerChanged: shell.setTrayMiniPlayer,
       ),
     )
-    ..add(skinsOverviewPageSpec(host: shell.skinsHost))
+    ..add(
+      skinsOverviewPageSpec(
+        host: shell.skinsHost,
+        onOpenStudio: openSkinStudio,
+      ),
+    )
     ..add(
       skinsBrowserPageSpec(
         host: shell.skinsHost,
         onAddSkin: shell.skinInstaller.addSkins,
+        onOpenStudio: openSkinStudio,
       ),
       under: skinsPreferences,
     )

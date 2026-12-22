@@ -185,7 +185,8 @@ keeps showing its address.
 The modern skin format (`.wal`), with its own options and color themes.
 
 **Skin studio**:
-The desktop window, opened from Skins > Skin Studio..., where a skin project is
+The desktop window, opened from Skins > Skin Studio..., Window > Studio or a
+button on the Skins pages of Preferences, where a skin project is
 edited: its files in tabs beside a code editor for Maki scripts, with problems
 from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
