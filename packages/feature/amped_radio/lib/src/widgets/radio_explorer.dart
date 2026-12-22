@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -9,7 +11,7 @@ import "station_list.dart";
 
 /// The search field, the lists to pick from and the stations of the one on
 /// show.
-class RadioExplorer extends StatelessWidget {
+class RadioExplorer extends StatefulWidget {
   const RadioExplorer({
     required this.state,
     required this.search,
@@ -31,6 +33,44 @@ class RadioExplorer extends StatelessWidget {
   final bool showFavorites;
 
   @override
+  State<RadioExplorer> createState() => _RadioExplorerState();
+}
+
+class _RadioExplorerState extends State<RadioExplorer> {
+  /// How long typing must pause before the search runs.
+  static const _searchDelay = Duration(milliseconds: 400);
+
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  /// What is typed filters the list, once the typing pauses.
+  void _onChanged(String query) {
+    _debounce?.cancel();
+    _debounce = Timer(
+      _searchDelay,
+      () => context.read<RadioBloc>().add(RadioSearched(query)),
+    );
+  }
+
+  /// Enter searches at once, dropping the wait left by the typing.
+  void _onSubmitted(String query) {
+    _debounce?.cancel();
+    context.read<RadioBloc>().add(RadioSearched(query));
+  }
+
+  /// A list was picked, so the search text no longer describes the list, and
+  /// the typing that led here must not search over the pick.
+  void _pickList() {
+    _debounce?.cancel();
+    widget.search.clear();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = RadioLocalizations.of(context);
     return Column(
@@ -38,7 +78,7 @@ class RadioExplorer extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
-            controller: search,
+            controller: widget.search,
             decoration: InputDecoration(
               hintText: l10n.radioSearchHint,
               prefixIcon: const Icon(Icons.search),
@@ -46,8 +86,8 @@ class RadioExplorer extends StatelessWidget {
               border: const OutlineInputBorder(),
             ),
             textInputAction: TextInputAction.search,
-            onSubmitted: (query) =>
-                context.read<RadioBloc>().add(RadioSearched(query)),
+            onChanged: _onChanged,
+            onSubmitted: _onSubmitted,
           ),
         ),
         Expanded(
@@ -56,17 +96,17 @@ class RadioExplorer extends StatelessWidget {
               SizedBox(
                 width: 190,
                 child: RadioSidebar(
-                  state: state,
-                  onPick: search.clear,
-                  showFavorites: showFavorites,
+                  state: widget.state,
+                  onPick: _pickList,
+                  showFavorites: widget.showFavorites,
                 ),
               ),
               const VerticalDivider(width: 1),
               Expanded(
                 child: StationList(
-                  state: state,
-                  onPlay: onPlay,
-                  onAdd: onAdd,
+                  state: widget.state,
+                  onPlay: widget.onPlay,
+                  onAdd: widget.onAdd,
                 ),
               ),
             ],
