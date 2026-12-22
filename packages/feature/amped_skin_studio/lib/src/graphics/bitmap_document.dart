@@ -833,17 +833,73 @@ class BitmapDocument implements EditedFile {
     _revision++;
   }
 
-  /// Colors what a brush [size] pixels across covers at the pixel.
-  void stamp(int x, int y, int color, {int size = 1, bool round = false}) {
+  // The pixels a soft stroke draws on, as they were before it, and how much of
+  // its color each has taken so far. A step owns its pixels, so another list
+  // means another stroke.
+  Uint32List? _softOn;
+  late Uint32List _softBase;
+  late Float64List _softTaken;
+
+  /// Colors what a brush [size] pixels across covers at the pixel. Below full
+  /// [hardness] the brush fades toward its edge, and dabs of one step do not
+  /// build up where they overlap.
+  void stamp(
+    int x,
+    int y,
+    int color, {
+    int size = 1,
+    bool round = false,
+    double hardness = 1,
+  }) {
     final from = -(size ~/ 2);
     final middle = from + (size - 1) / 2;
+    final radius = size / 2;
+    final feather = radius * (1 - hardness);
     for (var dy = from; dy < from + size; dy++) {
       for (var dx = from; dx < from + size; dx++) {
         final (ox, oy) = (dx - middle, dy - middle);
-        if (round && ox * ox + oy * oy > size * size / 4) continue;
-        setPixel(x + dx, y + dy, color);
+        if (round && ox * ox + oy * oy > radius * radius) continue;
+        final distance = round
+            ? sqrt(ox * ox + oy * oy)
+            : max(ox.abs(), oy.abs());
+        final coverage = feather <= 0
+            ? 1.0
+            : ((radius - distance) / feather).clamp(0.0, 1.0);
+        if (hardness >= 1) {
+          setPixel(x + dx, y + dy, color);
+        } else {
+          _soften(x + dx, y + dy, color, coverage);
+        }
       }
     }
+  }
+
+  // Takes the pixel [coverage] of the way from what it was before the stroke to
+  // the color.
+  void _soften(int x, int y, int color, double coverage) {
+    if (!contains(x, y)) return;
+    if (!identical(_softOn, _pixels)) {
+      _softOn = _pixels;
+      _softBase = Uint32List.fromList(_pixels);
+      _softTaken = Float64List(_pixels.length);
+    }
+    final i = y * width + x;
+    if (coverage <= _softTaken[i]) return;
+    _softTaken[i] = coverage;
+    _pixels[i] = _between(_softBase[i], _stored(color), coverage);
+    _revision++;
+  }
+
+  // Alpha counts as weight, so a transparent end gives no color of its own.
+  static int _between(int from, int to, double amount) {
+    final a = (from >>> 24) * (1 - amount);
+    final b = (to >>> 24) * amount;
+    final alpha = a + b;
+    if (alpha == 0) return from & 0x00FFFFFF;
+    int mix(int shift) =>
+        ((((from >> shift) & 0xFF) * a + ((to >> shift) & 0xFF) * b) / alpha)
+            .round();
+    return (alpha.round() << 24) | (mix(16) << 16) | (mix(8) << 8) | mix(0);
   }
 
   /// Colors a straight line from one pixel to the other, both included, with a
@@ -856,6 +912,7 @@ class BitmapDocument implements EditedFile {
     int color, {
     int size = 1,
     bool round = false,
+    double hardness = 1,
   }) {
     final dx = (x2 - x1).abs();
     final dy = -(y2 - y1).abs();
@@ -865,7 +922,7 @@ class BitmapDocument implements EditedFile {
     var x = x1;
     var y = y1;
     while (true) {
-      stamp(x, y, color, size: size, round: round);
+      stamp(x, y, color, size: size, round: round, hardness: hardness);
       if (x == x2 && y == y2) return;
       final twice = 2 * error;
       if (twice >= dy) {

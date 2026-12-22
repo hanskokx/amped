@@ -610,6 +610,24 @@ abstract class SkinStudioLocalizations {
   /// **'{size} px'**
   String skinStudioBrushSize(int size);
 
+  /// How hard the edge of the brush is.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% hard'**
+  String skinStudioHardness(int percent);
+
+  /// Button that fades the brush's edge more.
+  ///
+  /// In en, this message translates to:
+  /// **'Softer brush'**
+  String get skinStudioSofterBrush;
+
+  /// Button that fades the brush's edge less.
+  ///
+  /// In en, this message translates to:
+  /// **'Harder brush'**
+  String get skinStudioHarderBrush;
+
   /// Button that narrows the brush.
   ///
   /// In en, this message translates to:

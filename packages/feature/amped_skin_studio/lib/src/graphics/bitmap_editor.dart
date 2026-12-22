@@ -324,6 +324,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _tool == PaintTool.eraser ? _erased : _color,
     size: _paint.brushSize,
     round: _paint.brushRound,
+    hardness: _paint.brushHardness / 100,
   );
 
   PixelSelection _box(int x1, int y1, int x2, int y2) {
@@ -677,9 +678,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
         HardwareKeyboard.instance.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    if (event.logicalKey == LogicalKeyboardKey.bracketLeft) {
+    // With Shift the brackets give braces, and soften and harden the brush.
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    final smaller =
+        event.logicalKey == LogicalKeyboardKey.bracketLeft ||
+        event.logicalKey == LogicalKeyboardKey.braceLeft;
+    final larger =
+        event.logicalKey == LogicalKeyboardKey.bracketRight ||
+        event.logicalKey == LogicalKeyboardKey.braceRight;
+    if ((smaller || larger) && shift) {
+      _paint.brushHardness += larger ? 25 : -25;
+    } else if (smaller) {
       _paint.brushSize--;
-    } else if (event.logicalKey == LogicalKeyboardKey.bracketRight) {
+    } else if (larger) {
       _paint.brushSize++;
     } else if ((event.logicalKey == LogicalKeyboardKey.delete ||
             event.logicalKey == LogicalKeyboardKey.backspace) &&
@@ -1245,6 +1256,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                             at: _hover,
                             pixel: _overPixel,
                             pixelSize: _zoom.toDouble(),
+                            brushSize: _paint.brushSize,
+                            brushRound: _paint.brushRound,
+                            brushHardness: _paint.brushHardness / 100,
                             onHover: (at) => setState(() => _hover = at),
                             child: Listener(
                               key: _canvas,

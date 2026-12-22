@@ -209,7 +209,13 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   and released to pick it. The shapes show as pictures alone. The options of
   the tool in hand (`ToolOptions`) are a toolbar of their own.
 - **Brush.** The pencil, eraser, line and shape outlines have a size of 1 to 32
-  pixels (`[` and `]`) and are square or round.
+  pixels (`[` and `]`) and are square or round. The pencil, eraser and line
+  also have a hardness (Shift with `[` and `]`): below 100% the brush fades from
+  that far out to its edge, and overlapping dabs of one stroke take the
+  strongest, so they do not build up. A brush of one pixel and shape outlines
+  stay hard. The pointer outlines the brush and its full-strength part. A soft
+  edge is saved as blended colors in a `.bmp` and as transparency in a `.png`;
+  over a color a skin treats as see-through, the blend is no longer that color.
 - **Fill.** The fill tool floods the pixels of the active layer within a
   tolerance of the one clicked, in any channel; with joined pixels off it takes
   them all over the picture.

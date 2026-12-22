@@ -70,6 +70,21 @@ class ToolOptions extends StatelessWidget {
             onPressed: () => paint.brushRound = !paint.brushRound,
           ),
         ],
+        // Outlines are shapes, not strokes of the brush, so they stay hard. So
+        // does a brush of one pixel.
+        if (brush && tool != PaintTool.rectangle)
+          _Stepper(
+            axis: axis,
+            value: l10n.skinStudioHardness(paint.brushHardness),
+            less: l10n.skinStudioSofterBrush,
+            more: l10n.skinStudioHarderBrush,
+            onLess: paint.brushSize > 1 && paint.brushHardness > 0
+                ? () => paint.brushHardness -= 25
+                : null,
+            onMore: paint.brushSize > 1 && paint.brushHardness < 100
+                ? () => paint.brushHardness += 25
+                : null,
+          ),
         if (matches) ...[
           _Stepper(
             axis: axis,

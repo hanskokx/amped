@@ -3,6 +3,7 @@ import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/selection.dart";
+import "package:amped_skin_studio/src/graphics/tool_pointer.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -142,6 +143,34 @@ void main() {
     await tester.tap(find.byTooltip("Round brush"));
     await tester.pump();
     expect((c.paint.brushSize, c.paint.brushRound), (2, true));
+    // Shift and the bracket keys soften and harden it, and the outline shows
+    // the faded part.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.bracketLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.bracketLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.bracketRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect((c.paint.brushSize, c.paint.brushHardness), (2, 75));
+    await tester.pump();
+    await tester.tap(find.byTooltip("Softer brush"));
+    await tester.pump();
+    await tester.tap(find.byTooltip("Harder brush"));
+    await tester.pump();
+    await tester.tap(find.byTooltip("Softer brush"));
+    await tester.pump();
+    expect(c.paint.brushHardness, 50);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(origin + const Offset(20, 20));
+    await tester.pump();
+    expect(
+      tester.widget<BrushOutline>(find.byType(BrushOutline)).hardness,
+      0.5,
+    );
+    await mouse.removePointer();
+    await tester.pump();
+    c.paint.brushHardness = 100;
+    await tester.pump();
     await tester.tapAt(origin + const Offset(20, 20));
     await tester.pump();
     expect(_count(doc, _red), greaterThan(1));
