@@ -359,7 +359,7 @@
   "@skinStudioSprites": {
     "description": "Hint of the list of named parts of a classic skin's image."
   },
-  "skinStudioHexColor": "Color",
+  "skinStudioHexColor": "Hex color",
   "@skinStudioHexColor": {
     "description": "Hint of the box where a color is typed as six hexadecimal digits."
   },
@@ -1015,5 +1015,85 @@
         "type": "String"
       }
     }
+  },
+  "skinStudioColor": "Color",
+  "@skinStudioColor": {
+    "description": "Heading of the color picker."
+  },
+  "skinStudioColorWheel": "Wheel",
+  "@skinStudioColorWheel": {
+    "description": "Color picker mode: hue and saturation on a wheel."
+  },
+  "skinStudioSwatches": "Swatches",
+  "@skinStudioSwatches": {
+    "description": "Color picker mode: squares of colors."
+  },
+  "skinStudioRgb": "RGB",
+  "@skinStudioRgb": {
+    "description": "Color picker mode: red, green and blue."
+  },
+  "skinStudioHsl": "HSL",
+  "@skinStudioHsl": {
+    "description": "Color picker mode: hue, saturation and lightness."
+  },
+  "skinStudioHsv": "HSV",
+  "@skinStudioHsv": {
+    "description": "Color picker mode: hue, saturation and value."
+  },
+  "skinStudioRed": "Red",
+  "@skinStudioRed": {
+    "description": "A part of a color, on a slider."
+  },
+  "skinStudioGreen": "Green",
+  "@skinStudioGreen": {
+    "description": "A part of a color, on a slider."
+  },
+  "skinStudioBlue": "Blue",
+  "@skinStudioBlue": {
+    "description": "A part of a color, on a slider."
+  },
+  "skinStudioHue": "Hue",
+  "@skinStudioHue": {
+    "description": "A part of a color, on a slider."
+  },
+  "skinStudioSaturation": "Saturation",
+  "@skinStudioSaturation": {
+    "description": "A part of a color, on a slider."
+  },
+  "skinStudioLightness": "Lightness",
+  "@skinStudioLightness": {
+    "description": "A part of a color, on a slider."
+  },
+  "skinStudioValue": "Brightness",
+  "@skinStudioValue": {
+    "description": "A part of a color, on a slider."
+  },
+  "skinStudioColorPart": "{name}: {value}",
+  "@skinStudioColorPart": {
+    "description": "A color slider's name and number.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioCurrentColor": "Current color",
+  "@skinStudioCurrentColor": {
+    "description": "The color drawn with."
+  },
+  "skinStudioPreviousColor": "Previous color",
+  "@skinStudioPreviousColor": {
+    "description": "The color used before."
+  },
+  "skinStudioRecentColors": "Recently used",
+  "@skinStudioRecentColors": {
+    "description": "Heading of the colors used lately."
+  },
+  "skinStudioPictureColors": "In this picture",
+  "@skinStudioPictureColors": {
+    "description": "Heading of the colors of the shown picture."
   }
 }

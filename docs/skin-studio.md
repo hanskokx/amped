@@ -132,7 +132,7 @@ The window has, from the edges in:
   when names are looked up, the references. It is resized by its top edge and
   collapses to its tabs.
 - At the right one dock, its panel picked by the icons at the window's edge:
-  layers, the classic window view, the reference, the outline, the debugger or
+  color, layers, the classic window view, the reference, the outline, the debugger or
   the cursors. Only those that apply to the shown file and the kind of skin are
   offered.
 
@@ -173,10 +173,16 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
 
 A picture opens in the drawing editor (`BitmapDocument` holds the pixels): the
 tools in a rail beside a centered canvas (pencil, eraser, line, rectangle,
-fill, color picker, selection with copy and paste), layers in the dock, undo
+fill, color picker, selection with copy and paste), color and layers in the dock, undo
 and redo, whole-number zoom with Fit, a pixel grid, and on a classic bitmap the
 sprites' outlines and a list to jump to one. A `.bmp` is written as 24-bit
 without transparency; a `.png` keeps its alpha.
+
+The color picker (`ColorPicker`) chooses on a wheel, from the picture's colors
+or by RGB, HSL or HSV sliders, with a hex field, the current and previous color
+and those used lately. The tool and color (`PaintState`) are shared by every
+drawing editor. The picker, the layers, the window view and the preview each
+fill whatever box they are given.
 
 ## Editor
 

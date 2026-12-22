@@ -1,6 +1,7 @@
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
+import "package:amped_skin_studio/src/graphics/color_picker.dart";
 import "package:amped_skin_studio/src/panels/convert_panel.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -148,7 +149,13 @@ void main() {
         await tester.pump();
       }
 
-      await tester.enterText(find.byType(TextField).last, "ff0000");
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(ColorPicker),
+          matching: find.byType(EditableText),
+        ),
+        "ff0000",
+      );
       await tester.dragFrom(at(1, 1), const Offset(20, 0));
       await tester.pump();
       expect(doc.pixel(1, 1), _red);
