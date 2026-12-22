@@ -611,6 +611,7 @@ class PodcastBody extends StatelessWidget {
                 onAll: host.picks.pickAll,
                 onPodcast: (title) => host.picks.pickAlbum(null, title, titles),
                 tracks: tracks,
+                allTracks: browsed.tracks,
                 selected: host.picks.selected,
                 onSelect: (path) => host.picks.selectTrack(path, paths),
                 onPlay: (path) => view.onPlay([path]),

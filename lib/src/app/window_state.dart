@@ -226,7 +226,9 @@ class WindowState {
       final topLeft = window == SkinWindow.main || !group.contains(window)
           ? rect.topLeft
           : mainRect.topLeft + (rect.topLeft - mainRect.topLeft) * factor;
-      dock.setRect(window, topLeft & size);
+      // Clamped onto a screen: a window near the bottom of one would
+      // otherwise end up off it when the scale grows, out of reach.
+      dock.setRect(window, dock.onScreen(topLeft & size, window));
     }
     // Saved now, not with the positions a moment later: the UI scale is saved
     // as soon as it is chosen, and a crash in between left the main window

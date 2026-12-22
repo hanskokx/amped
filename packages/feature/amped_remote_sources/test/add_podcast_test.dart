@@ -182,6 +182,13 @@ void main() {
       expect(find.text(l10n.libraryPodcastNoResults), findsOneWidget);
     });
 
+    testWidgets("before the first search, invites one", (tester) async {
+      await open(tester);
+      expect(find.text(l10n.addPodcastEmptyPrompt), findsOneWidget);
+      await search(tester);
+      expect(find.text(l10n.addPodcastEmptyPrompt), findsNothing);
+    });
+
     testWidgets("subscribes to the one picked, to this device", (tester) async {
       await open(tester);
       await search(tester);

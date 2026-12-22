@@ -166,6 +166,9 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   String get libraryPodcastNoResults => 'No podcasts found.';
 
   @override
+  String get addPodcastEmptyPrompt => 'Find a podcast to subscribe to.';
+
+  @override
   String get libraryPodcastOrFeed => 'Or enter the feed address yourself:';
 
   @override

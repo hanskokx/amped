@@ -6,6 +6,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/screens/library_view_compact.dart";
 import "package:amped_library_browser/src/screens/library_view_podcast.dart";
 import "package:amped_library_browser/src/screens/library_view_split.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -1307,6 +1308,98 @@ void main() {
     await shown(false);
     expect(paneCover("Show"), findsNothing);
     expect(paneCover("Other"), findsNothing);
+  });
+
+  testWidgets("toggling from episodes only to the list beside the episodes "
+      "keeps the podcasts' pictures", (tester) async {
+    final library = MediaLibrary();
+    await library.fill(
+      (add, _) async => add(const [
+        TrackTags(
+          "a",
+          album: "Show",
+          title: "Alpha",
+          imageUrl: "http://i/a",
+        ),
+        TrackTags(
+          "b",
+          album: "Show",
+          title: "Bravo",
+          imageUrl: "http://i/b",
+        ),
+        TrackTags("z", album: "Other", title: "Zulu", imageUrl: "http://i/z"),
+      ]),
+    );
+    await tester.pumpWidget(
+      Localizations(
+        locale: const Locale("en"),
+        delegates: _delegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(800, 300)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 800,
+                height: 300,
+                child: LibraryView(
+                  library: MediaLibrary(),
+                  settings: const LibraryViewSettings(
+                    sourceId: "p",
+                    podcastArtwork: true,
+                    podcastLayout: MusicLayout.tracks,
+                  ),
+                  coverProvider: (url) => MemoryImage(Uint8List(0)),
+                  sections: [
+                    LibrarySourceSection(
+                      id: "podcasts",
+                      kind: LibrarySourceKind.podcasts,
+                      sources: [
+                        LibrarySource(
+                          id: "p",
+                          label: "Server",
+                          library: library,
+                          podcast: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                  colors: const PlEditConfig(),
+                  localizations: l,
+                  onPlay: (_) {},
+                  onEnqueue: (_) {},
+                  onAddMedia: () {},
+                  onContextMenu: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    // Episodes only: every row carries its podcast's picture.
+    expect(find.byKey(const ValueKey("row-cover:http://i/a")), findsOneWidget);
+    // One episode of Show selected: toggling carries the pick to the panels.
+    await tester.tap(find.text("Alpha"));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    // Toggled to the list beside the episodes.
+    await tester.tap(find.byKey(const ValueKey("layout-button:browser")));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // The list shows the podcasts, each with its picture loaded.
+    for (final title in ["Show", "Other"]) {
+      final pane = find.byKey(ValueKey("pane-cover:podcast:$title"));
+      expect(pane, findsOneWidget, reason: "the $title picture is gone");
+      final state = tester.state<RowCoverState>(
+        find.descendant(of: pane, matching: find.byType(RowCover)),
+      );
+      expect(state.coverImage, isNotNull, reason: "$title never loaded");
+    }
+    // And the episode rows keep theirs.
+    expect(find.byKey(const ValueKey("row-cover:http://i/a")), findsOneWidget);
   });
 }
 

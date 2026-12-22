@@ -9,6 +9,19 @@ import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
 
+/// The kind of content an artwork menu entry toggles: the covers Preferences
+/// toggles for it, and no others — movies and shows have no artwork setting.
+enum LibraryArtworkKind {
+  /// Music: the album covers beside rows and albums.
+  music,
+
+  /// Audiobooks: the covers of their books.
+  books,
+
+  /// Podcasts: the artwork of their episodes.
+  podcasts,
+}
+
 /// What the Media Library's menus ask of the app.
 abstract interface class LibraryMenuActions {
   AppLocalizations get localizations;
@@ -35,6 +48,13 @@ abstract interface class LibraryMenuActions {
 
   /// Asks whether to remove [source], and removes it when confirmed.
   Future<void> removeSource(RemoteSourceConfig source);
+
+  /// Whether the Media Library shows the artwork of [kind] of content.
+  bool artworkShown(LibraryArtworkKind kind);
+
+  /// Shows or hides the artwork of [kind] of content in the Media Library,
+  /// as Preferences toggles it.
+  void toggleArtwork(LibraryArtworkKind kind);
 
   /// Adds [paths] to the saved playlist [id], or to a new one when null.
   Future<void> addToSavedPlaylist(int? id, List<String> paths);
@@ -172,6 +192,18 @@ abstract final class LibraryMenu {
     // the library, tag or reveal, and the playlists are generated from the
     // local library.
     final fromServer = paths.any(SourceLocation.isSource);
+    // The artwork these tracks' menu toggles: the kind of content they are.
+    // Movies and shows have no artwork setting of their own, so a selection
+    // with any of them gets no entry.
+    final artwork = switch (paths) {
+      [] => null,
+      _ when books => LibraryArtworkKind.books,
+      _ when paths.every(shell.sources.isPodcast) =>
+        LibraryArtworkKind.podcasts,
+      _ when paths.every((path) => !shell.sources.isVideo(path)) =>
+        LibraryArtworkKind.music,
+      _ => null,
+    };
     return [
       NativeMenuItem(
         label: localizations.mlMenuPlay(count),
@@ -261,8 +293,30 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuRate(count),
         children: ratingItems(shell.ratings, localizations, paths),
       ),
+      if (artwork case final kind?) ...[
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: shell.artworkShown(kind)
+              ? l10n.mlMenuHideArtwork
+              : l10n.mlMenuShowArtwork,
+          onSelected: () => shell.toggleArtwork(kind),
+        ),
+      ],
       if (fromServer) ...[
         const NativeMenuItem.separator(),
+        // Podcasts and books check for new episodes above; the other kinds
+        // of server track refresh the source they are on.
+        if (paths.isNotEmpty &&
+            paths.every(SourceLocation.isSource) &&
+            !paths.every(shell.sources.isPodcast))
+          NativeMenuItem(
+            label: localizations.mlMenuRefreshSource,
+            onSelected: () {
+              for (final id in LibrarySourceManager.sourcesOf(paths)) {
+                unawaited(shell.sources.reload(id));
+              }
+            },
+          ),
         if (shell.sources.collectionOf(paths) case final collection?)
           NativeMenuItem(
             label: collectionInfoLabel(localizations, collection),

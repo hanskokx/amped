@@ -51,6 +51,7 @@ void main() {
     WidgetTester tester, {
     bool discovery = true,
     bool touch = false,
+    bool podcastSource = false,
   }) async {
     final library = MediaLibrary(readTags: (files) async => const []);
     await library.fill(
@@ -71,9 +72,28 @@ void main() {
                 height: 450,
                 child: LibraryView(
                   library: library,
-                  settings: const LibraryViewSettings(
+                  // Without a podcast source the view makes the local music
+                  // library its own, which has no podcasts to add.
+                  sections: podcastSource
+                      ? [
+                          LibrarySourceSection(
+                            id: "podcasts",
+                            kind: LibrarySourceKind.podcasts,
+                            sources: [
+                              LibrarySource(
+                                id: "p",
+                                label: "Show",
+                                library: library,
+                                podcast: true,
+                              ),
+                            ],
+                          ),
+                        ]
+                      : null,
+                  settings: LibraryViewSettings(
                     musicLayout: MusicLayout.browser,
                     treeWidth: 80,
+                    sourceId: podcastSource ? "p" : localSourceId,
                   ),
                   skin: skin,
                   colors: skin.pledit,
@@ -121,7 +141,7 @@ void main() {
   testWidgets("the plus button beside the search field opens the dialog", (
     tester,
   ) async {
-    await pumpView(tester);
+    await pumpView(tester, podcastSource: true);
     await tester.tap(find.byKey(addButton));
     expect(added, 1);
   });
@@ -129,14 +149,27 @@ void main() {
   testWidgets("there is no plus button where podcasts can't be added", (
     tester,
   ) async {
-    await pumpView(tester, discovery: false);
+    await pumpView(tester, discovery: false, podcastSource: true);
     expect(find.byKey(addButton), findsNothing);
+  });
+
+  testWidgets("the plus button is only where podcasts are browsed", (
+    tester,
+  ) async {
+    // The local library is music: the discovery the app hands the view is
+    // for the podcast sections alone.
+    await pumpView(tester);
+    expect(find.byKey(addButton), findsNothing);
+    await type(tester, "quiet");
+    await rest(tester);
+    expect(searched, isEmpty);
+    expect(find.text(l10n.mlPodcastSearchHeading), findsNothing);
   });
 
   testWidgets("a search the library answers does not look for podcasts", (
     tester,
   ) async {
-    await pumpView(tester);
+    await pumpView(tester, podcastSource: true);
     await type(tester, "alp");
     await rest(tester);
     expect(searched, isEmpty);
@@ -146,7 +179,7 @@ void main() {
   testWidgets("a search with no local result lists the podcasts that match", (
     tester,
   ) async {
-    await pumpView(tester);
+    await pumpView(tester, podcastSource: true);
     await type(tester, "quiet");
     expect(find.text(l10n.mlPodcastSearching), findsOneWidget);
     await rest(tester);
@@ -162,7 +195,7 @@ void main() {
   });
 
   testWidgets("a term that is too short is not searched for", (tester) async {
-    await pumpView(tester);
+    await pumpView(tester, podcastSource: true);
     await type(tester, "q");
     await rest(tester);
     expect(searched, isEmpty);
@@ -170,7 +203,7 @@ void main() {
   });
 
   testWidgets("typing on searches for the last term only", (tester) async {
-    await pumpView(tester);
+    await pumpView(tester, podcastSource: true);
     await type(tester, "qui");
     await tester.pump(PodcastSearchResults.delay ~/ 2);
     await tester.enterText(find.byType(EditableText), "quiet");
@@ -180,7 +213,7 @@ void main() {
 
   testWidgets("a search that finds nothing, or fails, says so", (tester) async {
     answer = const Result.ok([]);
-    await pumpView(tester);
+    await pumpView(tester, podcastSource: true);
     await type(tester, "zzz");
     await rest(tester);
     expect(find.text(l10n.mlPodcastSearchNone), findsOneWidget);
@@ -194,7 +227,7 @@ void main() {
   testWidgets("by touch the plus button and the results are there too", (
     tester,
   ) async {
-    await pumpView(tester, touch: true);
+    await pumpView(tester, touch: true, podcastSource: true);
     expect(find.byKey(addButton), findsOneWidget);
     await type(tester, "quiet");
     await rest(tester);

@@ -132,6 +132,7 @@ class ItemInfoList extends StatefulWidget {
   const ItemInfoList({
     required this.items,
     this.readCover,
+    this.onUnsubscribe,
     super.key,
   });
 
@@ -140,6 +141,11 @@ class ItemInfoList extends StatefulWidget {
   /// Reads the cover of a location, shown in place of an icon when there is
   /// one.
   final Future<Uint8List?> Function(ItemInfo item)? readCover;
+
+  /// When not null, an Unsubscribe button below the items, which removes
+  /// the subscription the item is about: a whole podcast's info has one,
+  /// when the device is subscribed to it, and the list of items does not.
+  final VoidCallback? onUnsubscribe;
 
   @override
   State<ItemInfoList> createState() => _ItemInfoListState();
@@ -166,49 +172,86 @@ class _ItemInfoListState extends State<ItemInfoList> {
   @override
   Widget build(BuildContext context) {
     final items = widget.items;
+    final Widget content;
     if (items.length == 1) {
-      return _ItemCard(items.single, readCover: widget.readCover);
+      content = _ItemCard(items.single, readCover: widget.readCover);
+    } else {
+      final text = AppLocalizations.of(context);
+      final theme = Theme.of(context);
+      content = Column(
+        children: [
+          Expanded(
+            child: PageView(
+              key: const ValueKey("item-info-pages"),
+              controller: _pages,
+              onPageChanged: (page) => setState(() => _page = page),
+              children: [
+                for (final item in items)
+                  _ItemCard(item, readCover: widget.readCover),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: text.itemInfoPrevious,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: _page > 0 ? () => _go(_page - 1) : null,
+                ),
+                Text(
+                  text.itemInfoPosition(_page + 1, items.length),
+                  style: theme.textTheme.labelLarge,
+                ),
+                IconButton(
+                  tooltip: text.itemInfoNext,
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: _page < items.length - 1
+                      ? () => _go(_page + 1)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
     }
-    final text = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final onUnsubscribe = widget.onUnsubscribe;
+    if (onUnsubscribe == null) return content;
     return Column(
       children: [
-        Expanded(
-          child: PageView(
-            key: const ValueKey("item-info-pages"),
-            controller: _pages,
-            onPageChanged: (page) => setState(() => _page = page),
-            children: [
-              for (final item in items)
-                _ItemCard(item, readCover: widget.readCover),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: text.itemInfoPrevious,
-                icon: const Icon(Icons.chevron_left),
-                onPressed: _page > 0 ? () => _go(_page - 1) : null,
-              ),
-              Text(
-                text.itemInfoPosition(_page + 1, items.length),
-                style: theme.textTheme.labelLarge,
-              ),
-              IconButton(
-                tooltip: text.itemInfoNext,
-                icon: const Icon(Icons.chevron_right),
-                onPressed: _page < items.length - 1
-                    ? () => _go(_page + 1)
-                    : null,
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: content),
+        _UnsubscribeButton(onPressed: onUnsubscribe),
       ],
+    );
+  }
+}
+
+/// The Unsubscribe button below a subscribed podcast's info: pressing it
+/// removes the podcast, after the app's confirmation.
+class _UnsubscribeButton extends StatelessWidget {
+  const _UnsubscribeButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: scheme.error),
+            icon: const Icon(Icons.remove_circle_outline),
+            label: Text(AppLocalizations.of(context).mlMenuUnsubscribe),
+            onPressed: onPressed,
+          ),
+        ],
+      ),
     );
   }
 }

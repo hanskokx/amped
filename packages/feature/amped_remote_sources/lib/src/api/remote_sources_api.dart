@@ -241,13 +241,25 @@ class RemoteSourcesApi {
     map: _mapException,
   );
 
-  /// The podcasts that match [term].
+  /// The podcasts that match [term], without the ones the user is already
+  /// subscribed to: a podcast source's feed is the one it was added with, so
+  /// a result whose feed is one of them is a duplicate.
   Future<Result<List<PodcastSearchResult>, AppError>> searchPodcasts(
     String term,
   ) => guard(() async {
+    final subscribed = {
+      for (final remote in _sources.remotes)
+        if (remote.type == RemoteSourceType.podcast)
+          RssClient.normalizeFeed(remote.server),
+    };
     final search = _search();
     try {
-      return await search.search(term);
+      final results = await search.search(term);
+      return [
+        for (final result in results)
+          if (!subscribed.contains(RssClient.normalizeFeed(result.feed)))
+            result,
+      ];
     } finally {
       search.close();
     }

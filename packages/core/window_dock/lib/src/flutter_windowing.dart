@@ -8,6 +8,7 @@
 // ignore below then.
 // ignore_for_file: implementation_imports, invalid_use_of_internal_member
 
+import "dart:async";
 import "dart:ffi" hide Size;
 
 import "package:flutter/src/foundation/_features.dart";
@@ -283,8 +284,14 @@ class _AppTooltipWindowState extends State<AppTooltipWindow> {
 
   @override
   void dispose() {
-    _controller?.destroy();
+    final controller = _controller;
     _controller = null;
+    // The native destroy re-enters the engine's frame machinery, so it must
+    // not run inside a frame: a tip removed while the tree rebuilds — a
+    // view-mode toggle disposes a hovered one mid-frame — would otherwise
+    // trip the scheduler's phase assertion. The event loop runs it once the
+    // frame is over and the scheduler is idle again.
+    if (controller != null) Timer.run(controller.destroy);
     super.dispose();
   }
 

@@ -243,6 +243,13 @@ A feature's menu is a static builder in its own package that takes what it
 shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
+
+The Media Library's item menu (`LibraryMenu.context`) offers Show or Hide
+artwork for the kind of content the view shows — music, audiobooks or
+podcasts — through `LibraryMenuActions.artworkShown` and `toggleArtwork`, the
+same switches the Media Library preferences hold. It offers Refresh to a track
+of a server that is neither a podcast nor an audiobook (music, a movie, a
+show), which reloads that source, as podcasts and books already had.
 ## Discs
 
 `amped_disc` (core) knows which discs are in the drives: `DiscMonitor` lists
