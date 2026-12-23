@@ -71,6 +71,16 @@ class PixelSelection {
   final int height;
   final Uint8List mask;
 
+  /// Every pixel that is not picked; null when all of them were.
+  PixelSelection? get inverted {
+    final out = PixelSelection._(
+      width,
+      height,
+      Uint8List.fromList([for (final v in mask) v == 0 ? 1 : 0]),
+    );
+    return out.bounds == null ? null : out;
+  }
+
   /// The smallest rectangle holding every picked pixel; null when none is.
   final PixelRect? bounds;
 

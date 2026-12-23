@@ -151,6 +151,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio's drawing editors have a Properties panel: the
   selected shape's place, size, turn, stroke, fill and the rounding of each
   corner, or a gradient's ends and colors, all to be typed over.
+- [desktop] The Skin Studio's move tool drags picked pixels, Ctrl or Cmd and T
+  stretches and turns them, Ctrl or Cmd with A, D, Shift I and X selects all,
+  none or the rest and cuts, and a drag with Space held moves the view.
 
 ## Unreleased
 
