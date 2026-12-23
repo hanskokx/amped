@@ -2187,6 +2187,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Lines marked - are saved, lines marked + are new.'**
   String get skinStudioCompareBody;
+
+  /// Heading in the view menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get skinStudioViewShow;
+
+  /// Heading in the view menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Panels'**
+  String get skinStudioViewPanels;
+
+  /// Unit after a frame's time.
+  ///
+  /// In en, this message translates to:
+  /// **'/60 s'**
+  String get skinStudioFrameUnit;
 }
 
 class _SkinStudioLocalizationsDelegate

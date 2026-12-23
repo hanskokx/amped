@@ -12,6 +12,7 @@ class FlyoutItem {
     required this.selected,
     required this.onChosen,
     this.pictureOnly = false,
+    this.shortcut,
   });
 
   final Widget icon;
@@ -19,6 +20,9 @@ class FlyoutItem {
   final bool selected;
   final VoidCallback onChosen;
   final bool pictureOnly;
+
+  /// The key that picks it, shown after its name.
+  final String? shortcut;
 }
 
 /// Opens [items] beside [at]. The button may still be held: the item under the
@@ -198,6 +202,17 @@ class _FlyoutState extends State<_Flyout> {
                             children: [
                               item.icon,
                               Text(item.label, style: AmpedText.button),
+                              if (item.shortcut case final key?) ...[
+                                const SizedBox(width: 16),
+                                const Spacer(),
+                                Text(
+                                  key,
+                                  style: AmpedText.rem(
+                                    0.75,
+                                    color: AmpedColors.muted,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                   ),

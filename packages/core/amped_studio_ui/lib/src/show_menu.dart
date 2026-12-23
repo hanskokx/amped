@@ -10,6 +10,7 @@ Future<T?> showStudioMenu<T>({
   required List<StudioMenuEntry<T>> entries,
   required String barrierLabel,
   double width = 220,
+  bool checkColumn = false,
 }) => showGeneralDialog<T>(
   context: context,
   barrierDismissible: true,
@@ -21,6 +22,7 @@ Future<T?> showStudioMenu<T>({
     child: StudioMenuBox<T>(
       entries: entries,
       joined: false,
+      checkColumn: checkColumn,
       onSelected: (value) => Navigator.of(context).pop(value),
       onClose: () => Navigator.of(context).pop(),
     ),

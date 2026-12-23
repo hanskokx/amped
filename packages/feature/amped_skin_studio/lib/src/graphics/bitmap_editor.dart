@@ -50,6 +50,7 @@ class BitmapEditor extends StatefulWidget {
     this.onShowColors,
     this.onSave,
     this.footer,
+    this.actions = const [],
     this.onion = const [],
     this.hotspot,
     this.onHotspot,
@@ -65,6 +66,9 @@ class BitmapEditor extends StatefulWidget {
 
   /// Shown under the canvas, beside the panels and not under them.
   final Widget? footer;
+
+  /// Buttons of the file's own, after the editor's.
+  final List<Widget> actions;
 
   /// Called when a change is finished (a stroke, an undo, a paste), for the
   /// file to be written.
@@ -925,7 +929,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
       context: context,
       at: at,
       barrierLabel: l10n.skinStudioClose,
+      checkColumn: true,
       entries: [
+        StudioMenuEntry.heading(l10n.skinStudioViewShow),
         StudioMenuEntry(
           value: #grid,
           label: l10n.skinStudioGrid,
@@ -937,7 +943,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
             label: l10n.skinStudioSpriteOutlines,
             check: check(_sprites),
           ),
-        if (widget.panels.isNotEmpty) const StudioMenuEntry.separator(),
+        if (widget.panels.isNotEmpty) ...[
+          const StudioMenuEntry.separator(),
+          StudioMenuEntry.heading(l10n.skinStudioViewPanels),
+        ],
         for (final panel in widget.panels)
           StudioMenuEntry(
             value: panel,
@@ -975,11 +984,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
     FlyoutItem(
       icon: const Icon(Icons.horizontal_rule, size: 22),
       label: l10n.skinStudioToolLine,
+      shortcut: _keyOf(PaintTool.line),
       selected: _paint.shapeTool == PaintTool.line,
       pictureOnly: true,
       onChosen: () => _paint.tool = PaintTool.line,
     ),
   ];
+
+  // The letter that picks the tool; null for one without.
+  static String? _keyOf(PaintTool tool) => _toolKeys.entries
+      .where((e) => e.value.contains(tool))
+      .firstOrNull
+      ?.key
+      .keyLabel;
 
   static const List<PaintTool> _marqueeTools = [
     PaintTool.select,
@@ -1006,6 +1023,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       FlyoutItem(
         icon: ToolIcon(tool),
         label: _selectName(l10n, tool),
+        shortcut: _keyOf(tool),
         selected: tool == _paint.marqueeTool,
         onChosen: () => _paint.tool = tool,
       ),
@@ -1019,6 +1037,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       FlyoutItem(
         icon: Icon(icon, size: 18),
         label: label,
+        shortcut: _keyOf(tool),
         selected: tool == _paint.fillTool,
         onChosen: () => _paint.tool = tool,
       ),
@@ -1565,11 +1584,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       picture: tool == PaintTool.rectangle
                           ? null
                           : ToolIcon(tool),
-                      shortcut: _toolKeys.entries
-                          .where((e) => e.value.contains(tool))
-                          .firstOrNull
-                          ?.key
-                          .keyLabel,
+                      shortcut: _keyOf(tool),
                       startsGroup: starts,
                       onHold: switch (tool) {
                         PaintTool.select || PaintTool.selectEllipse => (
@@ -1604,6 +1619,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     icon: const Icon(Icons.redo, size: 18),
                     onPressed: _doc.canRedo ? _redo : null,
                   ),
+                  _Divider(axis),
                   IconButton(
                     tooltip: l10n.skinStudioCopy,
                     icon: const Icon(Icons.copy, size: 18),
@@ -1620,6 +1636,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       icon: const Icon(Icons.code, size: 18),
                       onPressed: () => widget.onShowSource!(_sprite!),
                     ),
+                  _Divider(axis),
                   Builder(
                     builder: (context) => IconButton(
                       tooltip: l10n.skinStudioAdjustments,
@@ -1652,6 +1669,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       },
                     ),
                   ),
+                  ...widget.actions,
+                  _Divider(axis),
                   ToolOptions(
                     paint: _paint,
                     tool: _tool,
@@ -1827,6 +1846,24 @@ class _WithFooter extends StatelessWidget {
             ],
           ),
         );
+}
+
+/// A line between groups of buttons in a bar running along [axis].
+class _Divider extends StatelessWidget {
+  const _Divider(this.axis);
+
+  final Axis axis;
+
+  @override
+  Widget build(BuildContext context) {
+    final across = axis == Axis.horizontal;
+    return Container(
+      width: across ? 1 : 20,
+      height: across ? 20 : 1,
+      margin: const EdgeInsets.all(4),
+      color: AmpedColors.overlayLine,
+    );
+  }
 }
 
 /// Whether the keyboard is in a text field, whose keys are its own.

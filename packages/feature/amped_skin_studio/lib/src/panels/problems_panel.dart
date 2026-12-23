@@ -60,7 +60,10 @@ class ProblemsPanel extends StatelessWidget {
         alignment: Alignment.topLeft,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Text(l10n.skinStudioNoProblems),
+          child: Text(
+            l10n.skinStudioNoProblems,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ),
       );
     }

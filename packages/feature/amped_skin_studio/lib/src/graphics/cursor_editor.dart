@@ -158,20 +158,6 @@ class _CursorEditorState extends State<CursorEditor> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(l10n.skinStudioHotspot(art.hotspotX, art.hotspotY)),
-              TextButton(
-                onPressed: _import,
-                child: Text(l10n.skinStudioImportImages),
-              ),
-              if (_doc.animated)
-                TextButton(
-                  onPressed: () => _import(strip: true),
-                  child: Text(l10n.skinStudioImportStrip),
-                ),
-              if (!_doc.animated)
-                TextButton(
-                  onPressed: widget.onAnimate,
-                  child: Text(l10n.skinStudioMakeAnimated),
-                ),
               if (_failed)
                 Text(
                   l10n.skinStudioImportFailed,
@@ -187,6 +173,28 @@ class _CursorEditorState extends State<CursorEditor> {
             child: BitmapEditor(
               path: widget.path,
               document: art.picture,
+              actions: [
+                IconButton(
+                  tooltip: l10n.skinStudioImportImages,
+                  icon: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 18,
+                  ),
+                  onPressed: _import,
+                ),
+                if (_doc.animated)
+                  IconButton(
+                    tooltip: l10n.skinStudioImportStrip,
+                    icon: const Icon(Icons.view_column_outlined, size: 18),
+                    onPressed: () => _import(strip: true),
+                  )
+                else
+                  IconButton(
+                    tooltip: l10n.skinStudioMakeAnimated,
+                    icon: const Icon(Icons.movie_creation_outlined, size: 18),
+                    onPressed: widget.onAnimate,
+                  ),
+              ],
               onion: _around,
               hotspot: (art.hotspotX, art.hotspotY),
               onHotspot: (x, y) => _change(() => _doc.setHotspot(x, y)),
@@ -302,7 +310,7 @@ class _CursorEditorState extends State<CursorEditor> {
                                     setState(() => _onion = !_onion),
                               ),
                               SizedBox(
-                                width: 110,
+                                width: 72,
                                 child: TextFormField(
                                   key: ValueKey((
                                     _doc.selected,
@@ -312,7 +320,9 @@ class _CursorEditorState extends State<CursorEditor> {
                                       "${_doc.jiffiesAt(_doc.selected)}",
                                   decoration: InputDecoration(
                                     isDense: true,
-                                    labelText: l10n.skinStudioFrameTime,
+                                    hintText: l10n.skinStudioFrameTime,
+                                    suffixText: l10n.skinStudioFrameUnit,
+                                    contentPadding: const EdgeInsets.all(6),
                                   ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.digitsOnly,
