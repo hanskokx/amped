@@ -273,6 +273,25 @@ void main() {
     expect(share.closed, 1);
   });
 
+  test(
+    "a server lost while listing the source's folder is not a refusal",
+    () async {
+      for (final Object failure in [
+        const SocketException("reset"),
+        TimeoutException("no answer"),
+      ]) {
+        share.failures["/Music"] = failure;
+        for (final call in [source().check(), read(source().load)]) {
+          await expectLater(call, throwsA(same(failure)), reason: "$failure");
+        }
+        share.failures.clear();
+        share.refuse = failure;
+        await expectLater(source().check(), throwsA(same(failure)));
+        share.refuse = null;
+      }
+    },
+  );
+
   test("a guest who is refused is told once", () async {
     share.refuse = const RemoteAuthException("Logon failure");
     final guest = source(user: "", password: "");

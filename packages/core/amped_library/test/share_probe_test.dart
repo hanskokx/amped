@@ -245,6 +245,16 @@ void main() {
       });
     }
 
+    test("times out when a Samba server never lists its shares", () async {
+      share.silent.add("/");
+      await expectLater(
+        probe(
+          timeout: const Duration(milliseconds: 50),
+        ).signIn(_at("smb://nas")),
+        failsWith(ShareStep.signIn, ShareProblem.timedOut),
+      );
+    });
+
     test("says a WebDAV folder is not there", () async {
       share.failures["/dav"] = const HttpException("HTTP 404");
       await expectLater(

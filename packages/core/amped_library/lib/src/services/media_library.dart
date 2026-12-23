@@ -118,7 +118,9 @@ class MediaLibrary extends ArcaneService {
   }
 
   /// Empties the library and lets go of a running [fill], whose tracks are no
-  /// longer wanted: another can start at once.
+  /// longer wanted: another can start at once. Only for a library whose tracks
+  /// come from a server ([fill], [replaceWith]). A scan of files is not let go
+  /// of but goes on adding ([cancel] stops it), and the store keeps its files.
   void abandon() {
     _fills++;
     _scanning = false;

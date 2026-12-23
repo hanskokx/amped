@@ -1,11 +1,14 @@
 import "dart:async";
+import "dart:convert";
 
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/main_window/presets_window.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
@@ -221,5 +224,59 @@ void main() {
       count(PlaylistEntry(SourceLocation.build("none", kind)));
     }
     await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+
+  group("a share source's track", () {
+    final track = SourceLocation.build("smb-1", "Album/a.mp3");
+
+    setUp(() async {
+      // No login is saved, so the share itself is never connected to.
+      await injector<KeyValueStore>().setString(
+        "amped.library_sources",
+        jsonEncode([
+          RemoteSourceConfig(
+            id: "smb-1",
+            type: RemoteSourceType.smb,
+            name: "Home",
+            server: "smb://nas/Music",
+            user: "ann",
+          ).toJson(),
+        ]),
+      );
+      await h.shell.sources.restore();
+    });
+
+    test("is known as one, and resolved by the shell's sources", () async {
+      expect(SourceLocation.isShare(track), isTrue);
+      expect(SourceLocation.isShare("/music/a.mp3"), isFalse);
+      expect(await SourceLocation.shareResolver!("/music/a.mp3"), isNull);
+      await expectLater(
+        SourceLocation.shareResolver!(track),
+        throwsA(isA<RemoteAuthException>()),
+      );
+    });
+
+    test("asks for its login in the sign-in dialog", () async {
+      final answer = SourceLocation.shareSignIn!(
+        track,
+        const RemoteAuthException("Logon failure"),
+        isWanted: () => true,
+        onChecking: ({required checking}) {},
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(
+        h.shell.dialogManager.windows,
+        contains(AmpedDialog.remoteLogin),
+      );
+      final request = h.shell.requests.remoteLoginRequest!;
+      expect(request.source, "Home");
+      expect(request.server, "smb://nas");
+      h.shell.requests.answerRemoteLogin(null);
+      expect(await answer, ShareSignIn.cancelled);
+      expect(
+        h.shell.dialogManager.windows,
+        isNot(contains(AmpedDialog.remoteLogin)),
+      );
+    });
   });
 }

@@ -76,6 +76,7 @@ void main() {
   late List<RemoteLocation> connections;
   late List<String> reached;
   Object? unreachable;
+  Object? refused;
 
   setUp(() {
     api = _Api();
@@ -83,6 +84,7 @@ void main() {
     connections = [];
     reached = [];
     unreachable = null;
+    refused = null;
   });
 
   ShareSetupBloc bloc({
@@ -91,6 +93,9 @@ void main() {
   }) {
     Future<RemoteFileSystem> connect(RemoteLocation location) async {
       connections.add(location);
+      // What is thrown is whatever the test says.
+      // ignore: only_throw_errors
+      if (refused case final error?) throw error;
       return share;
     }
 
@@ -270,6 +275,76 @@ void main() {
     expect(state.folders, ["Music"]);
     expect(state.form.path, isEmpty);
     expect(state.failure?.problem, ShareProblem.folderNotFound);
+  });
+
+  test("a WebDAV login is tried on the address's own folder", () async {
+    // The server answers nowhere above it.
+    share.tree.remove("/");
+    final setup = bloc(type: RemoteSourceType.webdav);
+    await change(setup, (form) => form.copyWith(host: "https://nas/Music"));
+    await next(setup);
+    final state = await next(setup);
+    expect(connections.map((at) => at.path), ["/Music"]);
+    expect(state.step, SetupStep.folder);
+    expect(state.failure, isNull);
+    expect(state.folders, ["Albums"]);
+  });
+
+  test("a Samba path typed wrong fails at the folder, not the login", () async {
+    final setup = bloc();
+    await change(setup, (form) => form.copyWith(host: "smb://nas/Gone"));
+    await next(setup);
+    final state = await next(setup);
+    expect(connections.first.path, "/");
+    expect(state.step, SetupStep.folder);
+    expect(state.busy, isFalse);
+    expect(state.failure?.step, ShareStep.folder);
+    expect(state.failure?.problem, ShareProblem.folderNotFound);
+    expect(state.folders, isNull);
+    expect(state.form.path, ["Gone"]);
+  });
+
+  test("a share can be typed where the server lists none", () async {
+    share.tree.remove("/");
+    final setup = bloc();
+    await change(setup, (form) => form.copyWith(host: "nas"));
+    await next(setup);
+    var state = await next(setup);
+    expect(state.step, SetupStep.folder);
+    expect((state.folders, state.failure), (null, null));
+    await change(setup, (form) => form.copyWith(path: ["Music"]));
+    state = await next(setup);
+    expect(state.step, SetupStep.finish);
+    expect(state.form.name, "Music");
+  });
+
+  test("another port clears why the server was not reached", () async {
+    unreachable = const SocketException("refused");
+    final setup = bloc(type: RemoteSourceType.webdav);
+    await change(setup, (form) => form.copyWith(host: "nas"));
+    expect((await next(setup)).failure, isNotNull);
+    final state = await change(setup, (form) => form.copyWith(port: "8443"));
+    expect(state.failure, isNull);
+    expect(state.step, SetupStep.server);
+  });
+
+  test("another login clears why the last one was refused", () async {
+    refused = const RemoteAuthException("Logon failure");
+    final setup = bloc();
+    await change(setup, (form) => form.copyWith(host: "nas"));
+    await next(setup);
+    var state = await next(setup);
+    expect(state.step, SetupStep.signIn);
+    expect(state.failure?.problem, ShareProblem.guestRefused);
+    state = await change(
+      setup,
+      (form) => form.copyWith(guest: false, user: "ann"),
+    );
+    expect(state.failure, isNull);
+    expect((await next(setup)).failure?.problem, ShareProblem.loginRefused);
+    state = await change(setup, (form) => form.copyWith(password: "new"));
+    expect(state.failure, isNull);
+    expect(state.step, SetupStep.signIn);
   });
 
   test("without a folder the name is the host", () async {
