@@ -4,6 +4,8 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 
+import "remote_location.dart";
+
 export "package:amped_media_source/amped_media_source.dart"
     show RemoteAuthException;
 
@@ -31,6 +33,7 @@ class RemoteLoginRequest {
     this.source,
     this.login,
     this.error,
+    this._isWanted,
   });
 
   /// The server, without credentials: `smb://nas`.
@@ -45,9 +48,32 @@ class RemoteLoginRequest {
 
   /// Why the earlier sign-in failed, when one did.
   final String? error;
+
+  final bool Function()? _isWanted;
+
+  /// Whether the answer is still of use. A question that is not is not asked,
+  /// and gives way to the next when it is open.
+  bool get isWanted => _isWanted?.call() ?? true;
+
+  /// Whether the login goes to the server unencrypted: over WebDAV without
+  /// HTTPS.
+  bool get sentOpenly {
+    final location = RemoteLocation.tryParse(server);
+    return location != null &&
+        location.scheme == RemoteScheme.webdav &&
+        !location.secure;
+  }
 }
 
-/// Asks the user to sign in; null when they cancel.
+/// The question for a login did not get to the user, or was taken from them:
+/// not wanted any more, or there was nobody to ask. Not a Cancel, which is the
+/// user's.
+class RemoteLoginNotAsked implements Exception {
+  const RemoteLoginNotAsked();
+}
+
+/// Asks the user to sign in; null when they cancel. Throws a
+/// [RemoteLoginNotAsked] when they did not get to answer.
 typedef RemoteLoginPrompt = Future<RemoteLogin?> Function(
   RemoteLoginRequest request,
 );

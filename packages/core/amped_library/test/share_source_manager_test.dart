@@ -533,6 +533,110 @@ void main() {
       expect(credentials.logins, isEmpty);
     });
 
+    group("of two sources, with one dialog", () {
+      late String other;
+      late RemoteLoginQueue dialog;
+      late List<String?> shown;
+
+      setUp(() async {
+        final b = await add(name: "Other", url: "smb://nas2/Music");
+        other = SourceLocation.build(b.id, "clip.mkv");
+        shown = [];
+        dialog = RemoteLoginQueue(
+          show: (request) {
+            shown.add(request.source);
+            return true;
+          },
+          close: () {},
+        );
+        manager.loginPrompt = dialog.ask;
+        takeOnly("new");
+      });
+
+      test("a refusal that comes late does not ask over the other", () async {
+        final slow = Completer<void>();
+        share.slowTo = (location) =>
+            location.host == "nas" ? slow.future : null;
+        var wanted = true;
+        final first = manager.signInToShare(
+          item,
+          refused,
+          isWanted: () => wanted,
+        );
+        await pumpEventQueue();
+        wanted = false;
+        ShareSignIn? second;
+        unawaited(
+          manager.signInToShare(other, refused).then((r) => second = r),
+        );
+        await pumpEventQueue();
+        expect(shown, ["Other"]);
+
+        slow.complete();
+        expect(await first, ShareSignIn.unavailable);
+        expect(shown, ["Other"]);
+        expect(second, isNull);
+
+        dialog.answer(const RemoteLogin("ann", "new"));
+        await pumpEventQueue();
+        expect(second, ShareSignIn.signedIn);
+      });
+
+      test("an open question not wanted any more gives way", () async {
+        var wanted = true;
+        final first = manager.signInToShare(
+          item,
+          refused,
+          isWanted: () => wanted,
+        );
+        await pumpEventQueue();
+        wanted = false;
+        final second = manager.signInToShare(other, refused);
+        expect(await first, ShareSignIn.unavailable);
+        dialog.answer(null);
+        expect(await second, ShareSignIn.cancelled);
+        expect(shown, ["NAS", "Other"]);
+      });
+
+      test("a question is asked while any request wants it", () async {
+        final slow = Completer<void>();
+        share.slowTo = (_) => slow.future;
+        final both = Future.wait([
+          manager.signInToShare(item, refused, isWanted: () => false),
+          manager.signInToShare(item, refused, isWanted: () => true),
+        ]);
+        slow.complete();
+        await pumpEventQueue();
+        expect(shown, ["NAS"]);
+        dialog.answer(null);
+        expect(await both, everyElement(ShareSignIn.cancelled));
+      });
+    });
+
+    test("tells when a login is being tried on the server", () async {
+      takeOnly("new");
+      final heard = <String>[];
+      manager.loginPrompt = (request) async {
+        heard.add("asked");
+        return const RemoteLogin("ann", "new");
+      };
+      await manager.signInToShare(
+        item,
+        refused,
+        onChecking: ({required checking}) => heard.add("$checking"),
+      );
+      expect(heard, ["true", "false", "asked", "true", "false"]);
+    });
+
+    test("with nobody to ask, it is no Cancel", () async {
+      takeOnly("new");
+      manager.loginPrompt = (_) async => throw const RemoteLoginNotAsked();
+      expect(
+        await manager.signInToShare(item, refused),
+        ShareSignIn.unavailable,
+      );
+    });
+
     test("loading and refreshing never ask", () async {
       takeOnly("new");
       await manager.open(config.id);

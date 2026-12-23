@@ -119,14 +119,19 @@ void main() {
       expect(dialogs.windows.containsKey(AmpedDialog.remoteLogin), isFalse);
     });
 
-    test("a new request cancels the one before", () async {
+    test("a new request waits for the one before", () async {
       final first = requests.promptRemoteLogin(
         const RemoteLoginRequest("smb://one"),
       );
       final second = requests.promptRemoteLogin(
         const RemoteLoginRequest("smb://two"),
       );
-      expect(await first, isNull);
+      expect(requests.remoteLoginRequest!.server, "smb://one");
+      requests.answerRemoteLogin(const RemoteLogin("me", "pw"));
+      expect(await first, const RemoteLogin("me", "pw"));
+      await pumpEventQueue();
+      expect(requests.remoteLoginRequest!.server, "smb://two");
+      expect(dialogs.windows.containsKey(AmpedDialog.remoteLogin), isTrue);
       requests.answerRemoteLogin(null);
       expect(await second, isNull);
       // Answering twice is harmless.

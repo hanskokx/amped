@@ -122,8 +122,14 @@ with the saved name and password.
   move on, since the next item may want the same login; playing again asks
   again. An item refused even after signing in is skipped, not asked about
   again.
-- One question is open for a source at a time, and requests made meanwhile
-  share its answer. A track chosen while the dialog is open wins.
+- One question is open at a time, typed addresses' included
+  (`RemoteLoginQueue`): the next waits for the answer. Requests for the same
+  source share one question. A track chosen while the dialog is open wins, and
+  a question for a track that is no longer to be played is not asked, or gives
+  way to the next. That is not a Cancel, and does not stop what plays now.
+- Over WebDAV without HTTPS the dialog warns that the password is sent
+  unencrypted, for a typed address too.
+- While a login is tried on the server, the player says it is buffering.
 - Samba answers for a share closed to the account as if the file were missing,
   so a missing or forbidden file has the source's folder checked with the saved
   login first; only when that is refused is the user asked.

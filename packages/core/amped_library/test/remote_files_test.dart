@@ -320,6 +320,14 @@ void main() {
       expect(store.logins, isEmpty);
     });
 
+    test("a question that was not put throws the refusal", () async {
+      final files = server((_) => throw const RemoteLoginNotAsked());
+      await expectLater(
+        files.fetch("smb://nas/Music%20Videos/a.mp3"),
+        throwsA(isA<RemoteAuthException>()),
+      );
+    });
+
     test("does not ask when the URL carries the login", () async {
       final files = server((_) => null);
       await files.listFiles(

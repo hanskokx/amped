@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_core/amped_core.dart";
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
@@ -56,6 +57,7 @@ class _Api implements RemoteSourcesApi {
 
 void main() {
   final l = lookupRemoteSourcesLocalizations(const Locale("en"));
+  final shared = lookupAppLocalizations(const Locale("en"));
   late _FakeShare share;
   Object? unreachable;
   var backs = 0;
@@ -197,9 +199,9 @@ void main() {
     await next(tester);
     await tap(tester, find.text(l.shareGuest));
     await fill(tester, "user", "ann");
-    expect(find.text(l.shareUnencrypted), findsNothing);
+    expect(find.text(shared.shareUnencrypted), findsNothing);
     await fill(tester, "password", "pw");
-    expect(find.text(l.shareUnencrypted), findsOneWidget);
+    expect(find.text(shared.shareUnencrypted), findsOneWidget);
     await next(tester);
     expect(find.text(l.shareStep(3, l.shareStepFolder)), findsOneWidget);
   });

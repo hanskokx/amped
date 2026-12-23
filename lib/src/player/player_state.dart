@@ -120,12 +120,22 @@ class PlayerState extends ArcaneService
   /// from a network share is coming along, which says more.
   final ValueNotifier<bool> streamLoading = ValueNotifier(false);
 
+  /// Whether the login of the share source being played from is being tried on
+  /// the server, which can take a while too.
+  bool _checkingLogin = false;
+
+  void _setCheckingLogin({required bool checking}) {
+    if (_checkingLogin == checking) return;
+    _checkingLogin = checking;
+    _engineLoadingChanged();
+  }
+
   /// Merges the engine's [AudioEngine.loading] with what the player knows:
   /// a cast, a crossfade and the detailed [buffering] progress each take
   /// the place of the simple notice.
   void _engineLoadingChanged() {
     streamLoading.value =
-        _engine.loading.value &&
+        (_engine.loading.value || _checkingLogin) &&
         !casting &&
         !_engine.crossfading &&
         buffering.value == null;
@@ -590,6 +600,7 @@ class PlayerState extends ArcaneService
     // Skipping away from a track: that is where it was left.
     if (playing || paused) _reportProgress();
     final request = ++_playRequest;
+    _setCheckingLogin(checking: false);
     _startingRequest = request;
     // A cast goes on with this track.
     if (casting) {
@@ -655,12 +666,12 @@ class PlayerState extends ArcaneService
       } on Object catch (error) {
         if (request != _playRequest) return;
         buffering.value = null;
-        final signIn = SourceLocation.shareSignIn;
         // Asked once for each time it is played.
-        final answer = entry.isSource && !signedIn && signIn != null
-            ? await signIn(entry.location, error)
+        final answer = entry.isSource && !signedIn
+            ? await _signIn(entry, request, error)
             : ShareSignIn.unavailable;
         if (request != _playRequest) return;
+        place = playlist.entries.indexWhere((e) => identical(e, entry));
         if (answer == ShareSignIn.unavailable) {
           _cannotOpen(entry, place, request, error);
           return;
@@ -673,7 +684,6 @@ class PlayerState extends ArcaneService
           return;
         }
         signedIn = true;
-        place = playlist.current;
       }
     }
     // A media server's AAC (audiobooks) is played by the video engine, from
@@ -806,9 +816,41 @@ class PlayerState extends ArcaneService
     return copy;
   }
 
-  /// Logs that [entry], at [index] when [request] asked for it, could not be
-  /// opened, and moves on, unless another track has been chosen meanwhile.
-  /// The playlist may no longer hold it.
+  /// Has the user asked for the login that opening [entry] for [request] failed
+  /// with [error] for want of, if that is what it was.
+  Future<ShareSignIn> _signIn(
+    PlaylistEntry entry,
+    int request,
+    Object error,
+  ) async {
+    try {
+      return await SourceLocation.shareSignIn?.call(
+            entry.location,
+            error,
+            isWanted: () => request == _playRequest,
+            onChecking: ({required checking}) {
+              if (request == _playRequest) {
+                _setCheckingLogin(checking: checking);
+              }
+            },
+          ) ??
+          ShareSignIn.unavailable;
+    } on Object catch (failure) {
+      Arcane.log(
+        "Could not ask for the login of a network share",
+        // An error from a share may quote its URL, password and all.
+        metadata: {"error": redactError(failure)},
+        level: Level.warning,
+        module: "PlayerState",
+      );
+      if (request == _playRequest) _setCheckingLogin(checking: false);
+      return ShareSignIn.unavailable;
+    }
+  }
+
+  /// Logs that [entry], now at [index], could not be opened for [request], and
+  /// moves on, unless another track has been chosen meanwhile. An [index] of
+  /// -1 says that the playlist no longer holds it.
   void _cannotOpen(
     PlaylistEntry entry,
     int index,
@@ -827,6 +869,11 @@ class PlayerState extends ArcaneService
       module: "PlayerState",
     );
     if (_startingRequest == request) _startingRequest = -1;
+    // Another entry was made current without playing it: that one stays.
+    if (index >= 0 && index != playlist.current) {
+      stop();
+      return;
+    }
     _skipUnplayable(index);
   }
 
@@ -1146,6 +1193,7 @@ class PlayerState extends ArcaneService
   void stop() {
     if (playing || paused) _reportProgress();
     _playRequest++;
+    _setCheckingLogin(checking: false);
     _fellBackTo = null;
     buffering.value = null;
     _castFollow = false;

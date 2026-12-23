@@ -387,6 +387,8 @@ void main() {
       late String login;
       late List<(String, Object)> asked;
       late Future<ShareSignIn> Function() answer;
+      late bool Function() wanted;
+      late void Function({required bool checking}) check;
 
       setUp(() {
         login = password;
@@ -399,10 +401,13 @@ void main() {
           login = newPassword;
           return ShareSignIn.signedIn;
         };
-        SourceLocation.shareSignIn = (location, error) {
-          asked.add((location, error));
-          return answer();
-        };
+        SourceLocation.shareSignIn =
+            (location, error, {required isWanted, required onChecking}) {
+              asked.add((location, error));
+              wanted = isWanted;
+              check = onChecking;
+              return answer();
+            };
         addTearDown(() => SourceLocation.shareSignIn = null);
       });
 
@@ -509,20 +514,99 @@ void main() {
         });
       }
 
-      test("a track made current meanwhile is not played over", () async {
+      for (final result in ShareSignIn.values) {
+        test("a track made current stays, after ${result.name}", () async {
+          final gate = Completer<ShareSignIn>();
+          answer = () => gate.future;
+          await state.playlist.add([
+            for (final name in ["a", "b", "c"]) track("$name.mp3"),
+          ]);
+          final first = state.playIndex(0);
+          await pumpEventQueue();
+
+          state.next();
+          login = newPassword;
+          gate.complete(result);
+          await first;
+          await settle();
+
+          expect(audio.played, isEmpty);
+          expect(state.playlist.current, 1);
+        });
+      }
+
+      test("not asked, it skips on from where the entry is now", () async {
         final gate = Completer<ShareSignIn>();
         answer = () => gate.future;
-        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
-        final first = state.playIndex(0);
+        await state.playlist.add([
+          for (final name in ["x", "a", "b"]) track("$name.mp3"),
+        ]);
+        final unreadable = <(String, int)>[];
+        state.onUnreadable = (entry, index) async {
+          unreadable.add((entry.location, index));
+          return true;
+        };
+        final first = state.playIndex(1);
         await pumpEventQueue();
 
-        state.next();
-        login = newPassword;
-        gate.complete(ShareSignIn.signedIn);
+        state.playlist.removeAt({0});
+        gate.complete(ShareSignIn.unavailable);
         await first;
 
-        expect(audio.played, isEmpty);
-        expect(state.playlist.current, 1);
+        expect(unreadable, [(track("a.mp3"), 0)]);
+      });
+
+      test("the question is wanted until another track plays", () async {
+        final gate = Completer<ShareSignIn>();
+        answer = () => gate.future;
+        final other = (File("${dir.path}/d.mp3")..createSync()).path;
+        await state.playlist.add([track("a.mp3"), other]);
+        final first = state.playIndex(0);
+        await pumpEventQueue();
+        expect(wanted(), isTrue);
+
+        await state.playIndex(1);
+        expect(wanted(), isFalse);
+        gate.complete(ShareSignIn.unavailable);
+        await first;
+      });
+
+      test("says it is loading while a login is tried", () async {
+        final gate = Completer<ShareSignIn>();
+        answer = () => gate.future;
+        await state.playlist.add([track("a.mp3")]);
+        final first = state.playIndex(0);
+        await pumpEventQueue();
+        expect(state.streamLoading.value, isFalse);
+
+        check(checking: true);
+        expect(state.streamLoading.value, isTrue);
+        check(checking: false);
+        expect(state.streamLoading.value, isFalse);
+
+        check(checking: true);
+        state.stop();
+        expect(state.streamLoading.value, isFalse);
+        // It is not the player's business any more.
+        check(checking: true);
+        expect(state.streamLoading.value, isFalse);
+        gate.complete(ShareSignIn.cancelled);
+        await first;
+      });
+
+      test("a question that fails is an entry that can't be opened", () async {
+        answer = () async {
+          remote.refused = null;
+          throw StateError("no dialog for smb://ann:$password@nas");
+        };
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(audio.played, ["/copy/b.mp3"]);
+        expect(log.text, contains("Could not ask for the login"));
+        expect(log.text, isNot(contains(password)));
       });
     });
 

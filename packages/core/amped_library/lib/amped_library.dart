@@ -18,6 +18,7 @@ export "src/remote/remote_credentials.dart";
 export "src/remote/remote_file_system.dart";
 export "src/remote/remote_files.dart";
 export "src/remote/remote_location.dart";
+export "src/remote/remote_login_queue.dart";
 export "src/remote/remote_progress_text.dart";
 export "src/remote/remote_stream_server.dart";
 export "src/remote/share_address.dart";

@@ -2077,6 +2077,12 @@ abstract class AppLocalizations {
   /// **'The media source “{source}” needs you to sign in. Enter the name and password for {server}:'**
   String remoteLoginSourcePrompt(String source, String server);
 
+  /// Warning in the network share sign-in window and in the setup of a WebDAV source, when the server's address does not use HTTPS.
+  ///
+  /// In en, this message translates to:
+  /// **'With HTTPS off, the password is sent unencrypted.'**
+  String get shareUnencrypted;
+
   /// Shown in the network share sign-in window when the saved or entered name and password were turned down.
   ///
   /// In en, this message translates to:

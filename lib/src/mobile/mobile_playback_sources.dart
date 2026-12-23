@@ -116,10 +116,16 @@ class MobilePlaybackSources {
     SourceLocation.resolver = _resolveLocation;
     SourceLocation.shareResolver = sources.shareUrl;
     sources.loginPrompt = promptLogin;
-    SourceLocation.shareSignIn = (location, error) async =>
-        _dialogContext == null
-        ? ShareSignIn.unavailable
-        : await sources.signInToShare(location, error);
+    SourceLocation.shareSignIn =
+        (location, error, {required isWanted, required onChecking}) async =>
+            _dialogContext == null
+            ? ShareSignIn.unavailable
+            : await sources.signInToShare(
+                location,
+                error,
+                isWanted: isWanted,
+                onChecking: onChecking,
+              );
     SourceLocation.shareCheck = sources.isShareItem;
     SourceLocation.artworkResolver = _artworkOf;
     player.keepsPlace = sources.keepsProgress;
@@ -156,18 +162,27 @@ class MobilePlaybackSources {
   }
 
   /// The sign-in dialog that is open.
-  DialogRoute<RemoteLogin>? _loginDialog;
+  DialogRoute<void>? _loginDialog;
+
+  late final RemoteLoginQueue _logins = RemoteLoginQueue(
+    show: _showLogin,
+    close: () {
+      final open = _loginDialog;
+      _loginDialog = null;
+      if (open != null && open.isActive) open.navigator?.removeRoute(open);
+    },
+  );
 
   /// Asks for the login of a network share in a dialog; null when it is
-  /// cancelled. A question that is still open is cancelled.
-  Future<RemoteLogin?> promptLogin(RemoteLoginRequest request) async {
+  /// cancelled. Asked one at a time ([RemoteLoginQueue]), and not at all while
+  /// there is nobody to ask.
+  Future<RemoteLogin?> promptLogin(RemoteLoginRequest request) =>
+      _logins.ask(request);
+
+  bool _showLogin(RemoteLoginRequest request) {
     final context = _dialogContext;
-    if (context == null) return null;
-    final navigator = Navigator.of(context, rootNavigator: true);
-    if (_loginDialog case final open? when open.isActive) {
-      navigator.removeRoute(open);
-    }
-    final dialog = _loginDialog = DialogRoute<RemoteLogin>(
+    if (context == null) return false;
+    final dialog = _loginDialog = DialogRoute<void>(
       context: context,
       // A tap beside it must not lose what was typed.
       barrierDismissible: false,
@@ -188,7 +203,7 @@ class MobilePlaybackSources {
               Expanded(
                 child: RemoteLoginPage(
                   request: request,
-                  onAnswer: (login) => Navigator.of(context).pop(login),
+                  onAnswer: _logins.answer,
                 ),
               ),
             ],
@@ -196,7 +211,17 @@ class MobilePlaybackSources {
         ),
       ),
     );
-    return navigator.push(dialog);
+    // Closed with the system's back button: a Cancel. After an answer, or when
+    // it gave way to another question, that is settled already.
+    unawaited(
+      Navigator.of(context, rootNavigator: true).push(dialog).then((_) {
+        if (identical(_loginDialog, dialog)) {
+          _loginDialog = null;
+          _logins.answer(null);
+        }
+      }),
+    );
+    return true;
   }
 
   Future<Duration?> offerResume(PlaylistEntry entry) async {

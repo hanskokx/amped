@@ -684,10 +684,6 @@
   "@shareSmbVersionHelp": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: line under the SMB version field."
   },
-  "shareUnencrypted": "With HTTPS off, the password is sent unencrypted.",
-  "@shareUnencrypted": {
-    "description": "Preferences > Remote sources > Samba or WebDAV setup: warning."
-  },
   "sharePasswordNeeded": "The server, port or encryption changed, so type the password again. Amped only sends a saved password to the server it was saved for.",
   "@sharePasswordNeeded": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: why the password must be typed again while editing."

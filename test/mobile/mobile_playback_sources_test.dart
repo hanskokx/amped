@@ -51,7 +51,12 @@ class _Sources implements LibrarySourceManager {
   RemoteLoginPrompt? loginPrompt;
 
   @override
-  Future<ShareSignIn> signInToShare(String location, Object error) async =>
+  Future<ShareSignIn> signInToShare(
+    String location,
+    Object error, {
+    bool Function()? isWanted,
+    void Function({required bool checking})? onChecking,
+  }) async =>
       await loginPrompt!(
             const RemoteLoginRequest("smb://nas", source: "Living room"),
           ) ==
@@ -112,6 +117,13 @@ class _Stats implements PlayStats {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<ShareSignIn> signIn() => SourceLocation.shareSignIn!(
+    "x",
+    "refused",
+    isWanted: () => true,
+    onChecking: ({required checking}) {},
+  );
 
   final text = lookupAppLocalizations(const Locale("en"));
   late PlayerState player;
@@ -266,7 +278,7 @@ void main() {
     playback.attach();
     // With no screen there is nobody to ask for a login.
     expect(
-      await SourceLocation.shareSignIn!("x", "refused"),
+      await signIn(),
       ShareSignIn.unavailable,
     );
     expect(SourceLocation.shareResolver, isNotNull);
@@ -372,7 +384,7 @@ void main() {
         playback.attach();
         ShareSignIn? result;
         unawaited(
-          SourceLocation.shareSignIn!("x", "refused").then((r) => result = r),
+          signIn().then((r) => result = r),
         );
         await tester.pumpAndSettle();
         expect(find.textContaining("Living room"), findsOneWidget);
@@ -393,19 +405,71 @@ void main() {
         expect(answer, isNull);
       });
 
-      testWidgets("asked anew, takes the place of the open one", (
+      testWidgets("closed with the back button, is null", (tester) async {
+        await show(tester);
+        RemoteLogin? answer = const RemoteLogin("x", "");
+        unawaited(playback.promptLogin(request).then((l) => answer = l));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(answer, isNull);
+        expect(find.byType(Dialog), findsNothing);
+      });
+
+      testWidgets("takes the place of one not wanted any more", (
         tester,
       ) async {
         await show(tester);
-        var cancelled = false;
+        var wanted = true;
+        Object? outcome;
         unawaited(
-          playback.promptLogin(request).then((l) => cancelled = l == null),
+          playback
+              .promptLogin(
+                RemoteLoginRequest("smb://old", isWanted: () => wanted),
+              )
+              .then<void>(
+                (login) => outcome = "cancelled",
+                onError: (Object error) => outcome = error,
+              ),
         );
         await tester.pumpAndSettle();
-        unawaited(playback.promptLogin(request));
+        wanted = false;
+        RemoteLogin? answer;
+        unawaited(playback.promptLogin(request).then((l) => answer = l));
         await tester.pumpAndSettle();
-        expect(cancelled, isTrue);
+        expect(outcome, isA<RemoteLoginNotAsked>());
         expect(find.byType(Dialog), findsOneWidget);
+        await tester.enterText(find.byType(TextField).first, "ann");
+        await tester.tap(find.text(text.remoteLoginSignIn));
+        await tester.pumpAndSettle();
+        expect(answer, const RemoteLogin("ann", ""));
+        expect(find.byType(Dialog), findsNothing);
+      });
+
+      testWidgets("in the background is not asked, not cancelled", (
+        tester,
+      ) async {
+        await show(tester);
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        addTearDown(() {
+          for (final state in [
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+        });
+        await expectLater(
+          playback.promptLogin(request),
+          throwsA(isA<RemoteLoginNotAsked>()),
+        );
       });
     });
   });

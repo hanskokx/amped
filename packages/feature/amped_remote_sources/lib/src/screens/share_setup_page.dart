@@ -567,7 +567,7 @@ class _ServerStep extends StatelessWidget {
             sourceGap,
             SourceNote(
               Icons.warning_amber,
-              l10n.shareUnencrypted,
+              AppLocalizations.of(context).shareUnencrypted,
               color: Theme.of(context).colorScheme.error,
             ),
           ],
@@ -711,7 +711,7 @@ class _SignInStep extends StatelessWidget {
             sourceGap,
             SourceNote(
               Icons.warning_amber,
-              l10n.shareUnencrypted,
+              AppLocalizations.of(context).shareUnencrypted,
               color: Theme.of(context).colorScheme.error,
             ),
           ],

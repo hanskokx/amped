@@ -932,12 +932,6 @@ abstract class RemoteSourcesLocalizations {
   /// **'Servers that only allow SMB 3 cannot be used.'**
   String get shareSmbVersionHelp;
 
-  /// Preferences > Remote sources > Samba or WebDAV setup: warning.
-  ///
-  /// In en, this message translates to:
-  /// **'With HTTPS off, the password is sent unencrypted.'**
-  String get shareUnencrypted;
-
   /// Preferences > Remote sources > Samba or WebDAV setup: why the password must be typed again while editing.
   ///
   /// In en, this message translates to:

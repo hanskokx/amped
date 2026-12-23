@@ -1311,8 +1311,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// it nobody is asked.
   RemoteLoginPrompt? loginPrompt;
 
-  /// The questions for the login of a source being asked, by its id.
-  final Map<String, Future<ShareSignIn>> _signingIn = {};
+  /// The sign-ins going on, by the id of the source.
+  final Map<String, _SignIn> _signingIn = {};
 
   /// Asks for the login of the share source the item at [location] is of,
   /// when [error], which opening the item threw, is for want of one: the
@@ -1321,8 +1321,15 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// for again until the server takes it or the user cancels.
   ///
   /// Only for an item the user plays: nothing else may ask. Requests for the
-  /// same source made meanwhile share the question and its answer.
-  Future<ShareSignIn> signInToShare(String location, Object error) async {
+  /// same source made meanwhile share the question and its answer. It is asked
+  /// while [isWanted] says so for any of them, and [onChecking] hears when a
+  /// login is being tried on the server.
+  Future<ShareSignIn> signInToShare(
+    String location,
+    Object error, {
+    bool Function()? isWanted,
+    void Function({required bool checking})? onChecking,
+  }) async {
     final config = _remoteOf(location)?.config;
     final folder = config == null || !config.type.isShare
         ? null
@@ -1340,13 +1347,21 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       _ => false,
     };
     if (!refused) return ShareSignIn.unavailable;
-    return _signingIn[config.id] ??= _askForLogin(config.id, folder, error)
-        .whenComplete(() {
-          _signingIn.remove(config.id);
-        });
+    final id = config.id;
+    if (_signingIn[id] case final running?) {
+      running.join(isWanted, onChecking);
+      return running.result;
+    }
+    final signIn = _signingIn[id] = _SignIn()..join(isWanted, onChecking);
+    return signIn.result = _askForLogin(signIn, id, folder, error).whenComplete(
+      () {
+        _signingIn.remove(id);
+      },
+    );
   }
 
   Future<ShareSignIn> _askForLogin(
+    _SignIn signIn,
     String id,
     RemoteLocation folder,
     Object error,
@@ -1363,7 +1378,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     // tells whether the login is at fault, or only the one file.
     if (saved != null && !(guest && clear)) {
       try {
-        await check(config, saved.password);
+        await signIn.checking(() => check(config, saved.password));
         // The login works. It may have been put right since the item was tried.
         return clear ? ShareSignIn.signedIn : ShareSignIn.unavailable;
       } on RemoteAuthException catch (refusal) {
@@ -1375,25 +1390,29 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     while (true) {
       final remote = _find(id);
       final prompt = loginPrompt;
-      if (_disposed || remote == null || prompt == null) {
+      if (_disposed || remote == null || prompt == null || !signIn.isWanted) {
         return ShareSignIn.unavailable;
       }
-      final entered = await prompt(
-        RemoteLoginRequest(
-          folder.server,
-          source: remote.config.name,
-          login: login,
-          error: problem,
-        ),
-      );
+      final RemoteLogin? entered;
+      try {
+        entered = await prompt(
+          RemoteLoginRequest(
+            folder.server,
+            source: remote.config.name,
+            login: login,
+            error: problem,
+            isWanted: () => signIn.isWanted,
+          ),
+        );
+      } on RemoteLoginNotAsked {
+        return ShareSignIn.unavailable;
+      }
       if (entered == null) return ShareSignIn.cancelled;
       if (_disposed || _find(id) == null) return ShareSignIn.unavailable;
       try {
-        await edit(
-          id,
-          user: entered.user,
-          password: entered.password,
-          awaitReread: false,
+        final RemoteLogin(:user, :password) = entered;
+        await signIn.checking(
+          () => edit(id, user: user, password: password, awaitReread: false),
         );
         return ShareSignIn.signedIn;
       } on RemoteAuthException catch (refusal) {
@@ -2978,6 +2997,45 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     allMovies.dispose();
     allShows.dispose();
     super.dispose();
+  }
+}
+
+/// The sign-in to one share source, and the requests that wait for it.
+class _SignIn {
+  late final Future<ShareSignIn> result;
+
+  final List<bool Function()?> _wanted = [];
+  final List<void Function({required bool checking})> _listeners = [];
+  bool _checking = false;
+
+  void join(
+    bool Function()? isWanted,
+    void Function({required bool checking})? onChecking,
+  ) {
+    _wanted.add(isWanted);
+    if (onChecking == null) return;
+    _listeners.add(onChecking);
+    if (_checking) onChecking(checking: true);
+  }
+
+  /// Whether any of the requests still wants the login.
+  bool get isWanted => _wanted.any((wanted) => wanted?.call() ?? true);
+
+  /// Runs [check], which tries a login on the server, telling the requests.
+  Future<void> checking(Future<void> Function() check) async {
+    _tell(checking: true);
+    try {
+      await check();
+    } finally {
+      _tell(checking: false);
+    }
+  }
+
+  void _tell({required bool checking}) {
+    _checking = checking;
+    for (final listener in _listeners) {
+      listener(checking: checking);
+    }
   }
 }
 

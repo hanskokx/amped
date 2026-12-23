@@ -69,6 +69,13 @@ class _RemoteLoginPageState extends State<RemoteLoginPage> {
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ],
+                  if (request?.sentOpenly ?? false) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      localizations.shareUnencrypted,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   TextField(
                     controller: _user,

@@ -540,10 +540,6 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
       'Servers that only allow SMB 3 cannot be used.';
 
   @override
-  String get shareUnencrypted =>
-      'With HTTPS off, the password is sent unencrypted.';
-
-  @override
   String get sharePasswordNeeded =>
       'The server, port or encryption changed, so type the password again. Amped only sends a saved password to the server it was saved for.';
 

@@ -1179,6 +1179,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shareUnencrypted =>
+      'With HTTPS off, the password is sent unencrypted.';
+
+  @override
   String remoteLoginFailed(String error) {
     return 'The server did not accept the sign-in: $error';
   }

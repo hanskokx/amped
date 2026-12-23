@@ -1550,6 +1550,10 @@
       }
     }
   },
+  "shareUnencrypted": "With HTTPS off, the password is sent unencrypted.",
+  "@shareUnencrypted": {
+    "description": "Warning in the network share sign-in window and in the setup of a WebDAV source, when the server's address does not use HTTPS."
+  },
   "remoteLoginFailed": "The server did not accept the sign-in: {error}",
   "@remoteLoginFailed": {
     "description": "Shown in the network share sign-in window when the saved or entered name and password were turned down.",

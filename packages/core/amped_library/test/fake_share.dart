@@ -35,6 +35,9 @@ class FakeShare implements RemoteFileSystem {
   /// Says what connecting to a location throws; null for nothing.
   Object? Function(RemoteLocation location)? accepts;
 
+  /// What connecting to a location waits for.
+  Future<void>? Function(RemoteLocation location)? slowTo;
+
   final List<RemoteLocation> connections = [];
   int closed = 0;
 
@@ -55,6 +58,7 @@ class FakeShare implements RemoteFileSystem {
   Future<RemoteFileSystem> connect(RemoteLocation location) async {
     connections.add(location);
     if (unreachable) return Completer<RemoteFileSystem>().future;
+    await slowTo?.call(location);
     // The share libraries throw strings and errors, not only exceptions.
     // ignore: only_throw_errors
     if (refuse ?? accepts?.call(location) case final error?) throw error;

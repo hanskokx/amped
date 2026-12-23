@@ -44,6 +44,14 @@ void main() {
     expect(find.textContaining("smb://nas"), findsOneWidget);
   });
 
+  testWidgets("warns when the password is sent unencrypted", (tester) async {
+    final warning = lookupAppLocalizations(const Locale("en")).shareUnencrypted;
+    await show(tester, const RemoteLoginRequest("webdav://nas"), (_) {});
+    expect(find.text(warning), findsOneWidget);
+    await show(tester, const RemoteLoginRequest("webdavs://nas"), (_) {});
+    expect(find.text(warning), findsNothing);
+  });
+
   testWidgets("a long error scrolls instead of overflowing", (tester) async {
     tester.view
       ..physicalSize = const Size(400, 200)

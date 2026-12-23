@@ -101,7 +101,12 @@ class RemoteFiles {
         final question = prompt;
         if (!ask || question == null) rethrow;
         final failed = login;
-        final entered = await _ask(question, server, failed, failure.message);
+        final RemoteLogin? entered;
+        try {
+          entered = await _ask(question, server, failed, failure.message);
+        } on RemoteLoginNotAsked {
+          throw failure;
+        }
         if (entered == null) rethrow;
         login = entered;
         asked = true;
