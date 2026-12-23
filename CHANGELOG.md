@@ -30,7 +30,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   from a hard edge to a soft one, and the pointer outlines the brush.
 - [desktop] The Skin Studio's reference follows the kind of skin you are
   making. For classic skins it has new guides to every window, bitmap and text
-  file, with each bitmap shown and its pieces outlined.
+  file, with each bitmap shown and its pieces outlined. Click a piece in the
+  picture or its row in the list to mark it in both.
 - [desktop] The Skin Studio gains layer groups and layer masks, and its
   project files keep them along with editable shapes and gradients.
 - [desktop] Shapes in the Skin Studio stay editable on layers of their own:
@@ -335,6 +336,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   covers. Until a choice is made the podcast list follows "Show podcast
   artwork in lists" and the book panels follow "Show audiobook artwork in
   lists", as before.
+- [desktop] Paragraphs in the Visualizer Studio's reference flow to the width of
+  the panel instead of breaking partway.
 
 ### [ios]
 
