@@ -205,6 +205,7 @@ void main() {
         path: "/music/a.mp3",
         read: (_) async => tags,
         readPictures: (_) async => const FilePictures([], editable: true),
+        readBook: (_) async => null,
       ),
     );
     await tester.pumpAndSettle();

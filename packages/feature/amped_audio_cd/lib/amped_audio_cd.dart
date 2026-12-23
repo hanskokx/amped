@@ -16,6 +16,7 @@ export "src/rip/lossless_encoders.dart";
 export "src/rip/mp3_encoder.dart";
 export "src/rip/rip_api.dart";
 export "src/rip/rip_step.dart";
+export "src/rip/rip_template.dart";
 export "src/screens/rip_button.dart";
 export "src/screens/rip_preferences_page.dart"
     show ripPage, ripPageSpec, ripPreferences;

@@ -294,7 +294,7 @@
   "@ripAddToLibrary": {
     "description": "Whether a finished rip is added to the Media Library."
   },
-  "ripAddToLibraryHint": "Adds the album folder when the rip is done.",
+  "ripAddToLibraryHint": "Adds them when the rip is done.",
   "@ripAddToLibraryHint": {
     "description": "Explains the add to library option."
   },
@@ -555,5 +555,66 @@
   "ripNoticeFolderBody": "The folder could not be written to. Pick another one and try again.",
   "@ripNoticeFolderBody": {
     "description": "Body of the notification when the folder can't be written."
+  },
+  "ripDefaultFolder": "Default folder",
+  "@ripDefaultFolder": {
+    "description": "Disc ripping preference: the folder discs are ripped to."
+  },
+  "ripDefaultFolderAsk": "Ask for each rip",
+  "@ripDefaultFolderAsk": {
+    "description": "Shown under Default folder when none is chosen."
+  },
+  "ripDefaultFolderClear": "Clear the default folder",
+  "@ripDefaultFolderClear": {
+    "description": "Disc ripping preference: forgets the default folder."
+  },
+  "ripTemplate": "Folder and file names",
+  "@ripTemplate": {
+    "description": "Disc ripping preference: the template naming ripped files."
+  },
+  "ripTemplateHint": "Example: {example}\nUse / for folders.",
+  "@ripTemplateHint": {
+    "description": "Explains the file name template.",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "ripTemplateFolders": "Use / for folders.",
+  "@ripTemplateFolders": {
+    "description": "Under the file name field of the rip window."
+  },
+  "ripTokenArtist": "Album artist",
+  "@ripTokenArtist": {
+    "description": "Meaning of a file name template token."
+  },
+  "ripTokenAlbum": "Album title",
+  "@ripTokenAlbum": {
+    "description": "Meaning of a file name template token."
+  },
+  "ripTokenYear": "Release year",
+  "@ripTokenYear": {
+    "description": "Meaning of a file name template token."
+  },
+  "ripTokenTrack": "Track number, two digits",
+  "@ripTokenTrack": {
+    "description": "Meaning of a file name template token."
+  },
+  "ripTokenTitle": "Track title",
+  "@ripTokenTitle": {
+    "description": "Meaning of a file name template token."
+  },
+  "ripTokenTrackArtist": "The track's own artist, for compilations",
+  "@ripTokenTrackArtist": {
+    "description": "Meaning of a file name template token."
+  },
+  "ripTokenType": "File extension: mp3, flac or wav",
+  "@ripTokenType": {
+    "description": "Meaning of a file name template token."
+  },
+  "ripTokenQuality": "MP3 quality, such as V2 or 320 kbps",
+  "@ripTokenQuality": {
+    "description": "Meaning of a file name template token."
   }
 }

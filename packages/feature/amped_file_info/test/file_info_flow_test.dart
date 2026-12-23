@@ -35,11 +35,15 @@ void main() {
   late List<EmbeddedPicture> exported;
   late List<Id3Edit?> savedId3;
 
+  /// The audiobook cover searches made, as "author / book".
+  late List<String> bookSearches;
+
   Future<(List<Map<TagField, String>>, List<bool>)> pump(
     WidgetTester tester, {
     FileTags fileTags = tags,
     FilePictures pictures = const FilePictures([], editable: true),
     bool canEdit = true,
+    AudiobookInfo? book,
     List<Uint8List?> opened = const [],
     TagLookupFn? lookup,
     Future<Uint8List?> Function({
@@ -53,6 +57,7 @@ void main() {
     savedPictures = [];
     savedId3 = [];
     exported = [];
+    bookSearches = [];
     final toOpen = [...opened];
     tester.view.physicalSize = const Size(600, 410);
     tester.view.devicePixelRatio = 1;
@@ -71,6 +76,11 @@ void main() {
             lookup: lookup,
             read: (_) async => fileTags,
             readPictures: (_) async => pictures,
+            readBook: (_) async => book,
+            downloadBookImage: ({required artist, required album}) async {
+              bookSearches.add("$artist / $album");
+              return null;
+            },
             save: (path, changes, {pictures, id3}) async {
               saved.add(changes);
               savedPictures.add(pictures);
@@ -110,6 +120,107 @@ void main() {
     expect(find.text("Book"), findsOneWidget);
     final lookUp = find.widgetWithText(OutlinedButton, "Look up tags...");
     expect(tester.widget<OutlinedButton>(lookUp).onPressed, isNull);
+  });
+
+  testWidgets("no picture type to choose when the file keeps none", (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      pictures: const FilePictures([], editable: true, keepsTypes: false),
+    );
+    await tester.tap(find.text("Artwork"));
+    await tester.pumpAndSettle();
+    final types = tester.widget<DropdownButton<ArtworkType>>(
+      find.byKey(const ValueKey("artworkType")),
+    );
+    expect(types.onChanged, isNull);
+  });
+
+  const novel = AudiobookInfo(
+    book: "The Magicians",
+    author: "Lev Grossman",
+    narrator: "Mark Bramhall",
+    series: "The Magicians #1",
+    year: "2009",
+    description: "Quentin is brilliant.",
+    chapters: [
+      Chapter(start: Duration.zero, title: "Opening Credits"),
+      Chapter(start: Duration(hours: 1, seconds: 5), title: "Brooklyn"),
+    ],
+  );
+
+  testWidgets("an audiobook shows its book instead of the music fields", (
+    tester,
+  ) async {
+    final (saved, _) = await pump(
+      tester,
+      book: novel,
+      lookup: (path, {cachedFingerprint = ""}) => Future.error("unused"),
+    );
+    for (final text in [
+      "Author",
+      "Lev Grossman",
+      "Narrator",
+      "Mark Bramhall",
+      "Series",
+      "The Magicians #1",
+      "Quentin is brilliant.",
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.text("BPM"), findsNothing);
+    expect(find.byKey(const ValueKey(TagField.title)), findsNothing);
+    expect(find.text("Look up tags..."), findsNothing);
+    // What nothing names has no row.
+    expect(find.text("Publisher"), findsNothing);
+
+    await tester.tap(find.text("Chapters (2)"));
+    await tester.pumpAndSettle();
+    expect(find.text("Brooklyn"), findsOneWidget);
+    expect(find.text("1:00:05"), findsOneWidget);
+
+    await tester.tap(find.text("OK"));
+    await tester.pumpAndSettle();
+    expect(saved, isEmpty);
+  });
+
+  testWidgets("an audiobook leaves out what only repeats itself", (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      book: const AudiobookInfo(
+        book: "Baptism of Fire",
+        title: "Baptism of Fire: The Witcher, Book 3 (Unabridged)",
+        genre: "Audiobook",
+      ),
+    );
+    expect(find.text("Baptism of Fire"), findsOneWidget);
+    expect(find.text("Title"), findsNothing);
+    expect(find.text("Genre"), findsNothing);
+  });
+
+  testWidgets("an audiobook keeps a title that names a part", (tester) async {
+    await pump(
+      tester,
+      book: const AudiobookInfo(
+        book: "Siege and Storm",
+        title: "Siege and Storm (Unabridged) Part 2",
+      ),
+    );
+    expect(find.text("Siege and Storm (Unabridged) Part 2"), findsOneWidget);
+  });
+
+  testWidgets("an audiobook's cover is searched by author and book", (
+    tester,
+  ) async {
+    await pump(tester, book: novel);
+    await tester.tap(find.text("Artwork"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Download"));
+    await tester.pumpAndSettle();
+    expect(bookSearches, ["Lev Grossman / The Magicians"]);
   });
 
   testWidgets("shows the tags and saves only what changed", (tester) async {

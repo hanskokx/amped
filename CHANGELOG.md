@@ -278,6 +278,15 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] A media source that can't be reached, such as a server at home while you
   are on another network, says it is unavailable and has a Retry button. Amped
   keeps trying to reconnect and shows the source once it is back.
+- [all] File Info can add, replace and remove the cover of M4A and M4B files,
+  so an audiobook's cover is embedded in the file itself. Chapters and tags
+  stay as they are, and a file that can't be rewritten safely is left
+  unchanged.
+- [all] File Info shows an audiobook as a book: author, narrator, series,
+  description, cover and a list of chapters, in place of the music fields and
+  the tag lookup. It reads the file's tags and an Audiobookshelf
+  `metadata.json` beside the file, and Download Artwork searches audiobook
+  covers.
 
 ### [android]
 
@@ -426,6 +435,14 @@ notes. When a flag is removed, its entry moves to Unreleased.
   where they were left.
 - [desktop] A video on a network share that lost its connection while playing can
   be sought in again once the share is back.
+- [desktop] Ripping a CD can go to a default folder, set in Preferences > Disc
+  ripping, with folders and files named your way. The default is now
+  `{artist}/{album} ({year})/{track} - {title}.{type}`, and `{track artist}` and
+  `{quality}` are there to use too. Click a token's chip to add it, or drag it
+  into the name, and drag the tokens already there to move them. A token is
+  stepped over and deleted as one piece. The rip window
+  shows where each track will go, and you can change the names there for just
+  that rip.
 
 ### [ios]
 

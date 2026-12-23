@@ -42,10 +42,14 @@ class FileInfoPictureDownloadRequested extends FileInfoEvent
   const FileInfoPictureDownloadRequested({
     required this.artist,
     required this.album,
+    this.audiobook = false,
   });
 
   final String artist;
   final String album;
+
+  /// Whether [artist] and [album] are an audiobook's author and name.
+  final bool audiobook;
 }
 
 /// Picks one of the pictures in the list.

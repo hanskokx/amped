@@ -1,10 +1,12 @@
 import "dart:async";
+import "dart:io";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_disc/amped_disc.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:path/path.dart" as p;
 
 import "fakes.dart";
 
@@ -157,6 +159,47 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining("Stopped."), findsOneWidget);
+  });
+
+  test("a rip starts with the folder it was given", () async {
+    final bloc = RipBloc(
+      disc: _album(),
+      api: _bloc(FakeReader()).api,
+      folder: "/music",
+    );
+    addTearDown(bloc.close);
+    expect(bloc.state.folder, "/music");
+  });
+
+  testWidgets("the paths are previewed, and follow the template typed", (
+    tester,
+  ) async {
+    final bloc = _bloc(FakeReader());
+    addTearDown(bloc.close);
+    await tester.pumpWidget(_host(bloc));
+    expect(
+      find.text("Kind of Blue/01 - Track 1.mp3"),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), "{album}/{title}");
+    await tester.pumpAndSettle();
+    expect(find.text("Kind of Blue/Track 1.mp3"), findsOneWidget);
+    expect(find.text("Kind of Blue/Track 2.mp3"), findsOneWidget);
+    expect(_settings.template, RipSettings.defaultTemplate);
+  });
+
+  testWidgets("the preview keeps clear of files already there", (tester) async {
+    final folder = tempFolder("flowrip");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    File(p.join(folder.path, "Track 1.mp3")).createSync();
+    final bloc = _bloc(FakeReader());
+    addTearDown(bloc.close);
+    await tester.pumpWidget(_host(bloc, choose: () async => folder.path));
+    await tester.enterText(find.byType(TextField), "{title}");
+    await tester.tap(find.text("Choose folder…"));
+    await tester.pumpAndSettle();
+    expect(find.text("Track 1 (2).mp3"), findsOneWidget);
   });
 }
 

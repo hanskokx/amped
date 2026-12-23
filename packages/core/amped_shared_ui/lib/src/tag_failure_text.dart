@@ -15,6 +15,9 @@ extension TagFailureText on TagFailure {
       TagProblem.oggBlockTooLarge => l10n.tagProblemOggBlockTooLarge,
       TagProblem.flacCommentsTooLarge => l10n.tagProblemFlacCommentsTooLarge,
       TagProblem.flacPictureTooLarge => l10n.tagProblemFlacPictureTooLarge,
+      TagProblem.unsupportedPictureType =>
+        l10n.tagProblemUnsupportedPictureType,
+      TagProblem.unsafeMp4Layout => l10n.tagProblemUnsafeMp4Layout,
     };
   }
 }

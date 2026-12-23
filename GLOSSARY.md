@@ -96,7 +96,13 @@ the sources tree and on each track.
 Copying an audio CD to tagged MP3, FLAC or WAV files in a folder the user picks (`RipApi`,
 `RipBloc`), at the quality in `RipSettings`. For discs the user owns, for
 their own use. The options of one rip (`RipOptions`) start as the settings and
-can be changed for that rip from the Rip Disc button.
+can be changed for that rip from the Rip Disc button, and the name template in
+the rip window.
+
+**Name template**:
+The text, such as `{artist}/{album}/{track} - {title}`, that names the folders
+and files of a rip (`renderRipTemplate`). Each `{…}` in it is a token
+(`RipToken`).
 
 **Result**:
 What every API call returns — success or a typed failure, as a value. APIs
@@ -140,6 +146,12 @@ A Source that could not be read for any reason but its login, such as a server
 on another network. The library shows a rainy cloud, the reason and a Retry
 button in its place, and it is tried again by itself. A source whose login was
 refused is not unavailable: it asks to be signed in again and is not retried.
+
+**Audiobook** (in File Info):
+A file that is shown as part of a book rather than as a song: an M4B, one whose
+genre or media type says so, one with an Audiobookshelf `metadata.json` beside
+it, or any file in a watched folder of audiobooks. The `metadata.json` is
+believed before the file's tags.
 
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:

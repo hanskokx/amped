@@ -69,7 +69,7 @@ copies, so metadata edits there would not update the original songs.
 | FLAC           | `.flac`                 | SoLoud    | Vorbis comments, APEv2 |
 | Ogg Vorbis     | `.ogg`, `.oga`          | SoLoud    | Vorbis comments        |
 | Opus           | `.opus`, `.ogg`, `.oga` | SoLoud    | Vorbis comments        |
-| AAC            | `.m4a`, `.m4b`, `.aac`  | see below | MP4 tags (read only)   |
+| AAC            | `.m4a`, `.m4b`, `.aac`  | see below | MP4 tags (read only), covers |
 | Ogg Speex      | `.spx`, `.ogg`, `.oga`  | media_kit | Vorbis comments        |
 | Ogg FLAC       | `.oga`, `.ogg`          | media_kit | Vorbis comments        |
 | Monkey's Audio | `.ape`, `.mac`          | media_kit | APEv2                  |

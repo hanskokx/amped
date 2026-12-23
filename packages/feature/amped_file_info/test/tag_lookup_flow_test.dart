@@ -80,6 +80,7 @@ void main() {
             path: "/music/a.wav",
             read: (_) async => fileTags,
             readPictures: (_) async => const FilePictures([], editable: true),
+            readBook: (_) async => null,
             save: (path, changes, {pictures, id3}) async => saved.add(changes),
             openImage: () async => null,
             downloadImage: ({required artist, required album}) async {

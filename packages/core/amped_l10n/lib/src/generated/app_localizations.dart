@@ -2982,6 +2982,18 @@ abstract class AppLocalizations {
   /// **'Picture too large for FLAC'**
   String get tagProblemFlacPictureTooLarge;
 
+  /// Why a picture can't be written to an MP4 file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file can\'t hold this image type. Use a JPEG or PNG image'**
+  String get tagProblemUnsupportedPictureType;
+
+  /// Why a picture can't be written to a damaged or unusual MP4 file.
+  ///
+  /// In en, this message translates to:
+  /// **'This MP4 file can\'t be rewritten safely, so it was left unchanged'**
+  String get tagProblemUnsafeMp4Layout;
+
   /// Why a network location can't be opened. {scheme} is the part of the address before the colon, such as ftp.
   ///
   /// In en, this message translates to:

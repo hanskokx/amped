@@ -96,7 +96,12 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
     ..add(updatePreferencesPageSpec(updates: shell.updates));
   // Only where discs can be read is there anything to rip.
   if (shell.audioCd != null) {
-    registry.add(ripPageSpec(settings: shell.ripSettings));
+    registry.add(
+      ripPageSpec(
+        settings: shell.ripSettings,
+        chooseFolder: shell.chooseRipFolder,
+      ),
+    );
   }
   return registry;
 }

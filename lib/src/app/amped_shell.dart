@@ -834,11 +834,12 @@ class AmpedShell extends ChangeNotifier
         reader: DiscAudioReader.forPlatform()!,
         encoder: encoderFor,
         settings: ripSettings,
-        addToLibrary: (folder) => library.add([folder.path]),
+        addToLibrary: library.add,
         trackName: text.discTrack,
         fallbackAlbumName: text.discTitle,
       ),
       options: options ?? ripSettings.options,
+      folder: ripSettings.folder,
     );
     _followRip(service, disc, bloc);
     requests.showRip(bloc, service.labelOf(disc));

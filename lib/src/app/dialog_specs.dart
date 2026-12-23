@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_file_info/amped_file_info.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow;
@@ -262,8 +263,8 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.ripDisc,
       DialogSpec(
-        size: const Size(520, 330),
-        resizable: false,
+        size: const Size(640, 620),
+        minSize: const Size(520, 520),
         title: (text) => lookupAudioCdLocalizations(
           Locale(text.localeName.split("_").first),
         ).ripTitle,
@@ -348,6 +349,9 @@ void registerAmpedDialogs(DialogRegistry registry) {
           openImage: shell.tags.openArtworkImage,
           storeImage: shell.covers.storeCover,
           exportImage: shell.tags.saveArtworkAs,
+          audiobookFolder:
+              shell.watchFolders.kindOf(shell.requests.fileInfoPath ?? "") ==
+              FolderKind.audiobooks,
           onClose: shell.requests.closeFileInfo,
           lookup: lookUpTags,
           source: ItemInfo.sourceLabel(
