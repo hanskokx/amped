@@ -294,14 +294,28 @@ half second is in it, so a track starts at once while the drive reads on (a
 its file without the disc). Where the disc is not read yet the file holds
 silence, so a seek past the read part is silent until the read arrives; a read
 error after the start ends the file there and is logged. A phone has no
-monitor, so no service and no section. The rip window (`RipFlow`) takes a
-folder from the app (`chooseFolder`) and shows the personal-use notice and the
-quality in force.
+monitor, so no service and no section. The rip window (`RipFlow`) starts with
+the default folder of `RipSettings`, takes another from the app
+(`chooseFolder`), and shows the personal-use notice, the quality in force, the
+name template for this rip and where it puts each track (`RipApi.preview`).
+
+Both places type the template in a `PreferenceTokenField` (`amped_preferences`),
+which a `PreferenceText` item with a legend uses: a text field that marks the
+tokens and lets them be dragged, over a `PreferenceLegend` of chips that add
+them.
+
+`renderRipTemplate` turns a template into the folders and file name of one
+track. The tokens are `RipToken`; `/` or `\` starts a folder; a token with no
+value takes its brackets and separator with it; and every name is cleaned, so
+nothing lands outside the destination. The format's extension is added when the
+template does not end in it, and a number is added rather than overwriting a
+file. When the rip goes into the Media Library, the folders the files went into
+are added, or just the files when they sit in the destination itself.
 
 `RipSettings` (kept in `KeyValueStore`) holds the file format (`RipFormat`: MP3,
 FLAC or WAV), the MP3 quality (variable or constant bitrate, the quality or
-the kbps; the page hides it for the lossless formats) and whether the cover
-goes into the files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
+the kbps; the page hides it for the lossless formats), the default folder, the
+name template and whether the cover goes into the files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
 registers only where there is a disc monitor. A rip reads the settings once,
 when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
 hook from the pinned release (`hook/lame.json`) on macOS, Linux and Windows. FLAC and WAV are

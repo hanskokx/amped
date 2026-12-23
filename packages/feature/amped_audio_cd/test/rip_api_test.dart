@@ -58,7 +58,10 @@ void main() {
     expect(summary.failed, isEmpty);
     final names = summary.written.map((f) => p.basename(f.path)).toList();
     expect(names, ["01 - So What.mp3", "02 - Freddie Freeloader.mp3"]);
-    expect(p.basename(summary.folder.path), "Miles Davis - Kind of Blue");
+    expect(
+      p.relative(summary.folder.path, from: folder.path),
+      p.join("Miles Davis", "Kind of Blue (1959)"),
+    );
     expect(summary.written.first.readAsBytesSync(), [
       0xff, 0xfb, 0xff, 0xfb, 0x54, 0x41, 0x47, //
     ], reason: "frames of the two chunks, then the flush");
@@ -189,6 +192,108 @@ void main() {
     expect(tagged.single.$2[TagField.track], "2/2");
   });
 
+  test("the template names folders and files inside the destination", () async {
+    await settings.setTemplate("{artist}/{album} ({year})/{track}. {title}");
+    final result = await api(FakeReader()).rip(
+      _album(),
+      folder,
+      onProgress: (_) {},
+      isCancelled: () => false,
+    );
+    final album = p.join(folder.path, "Miles Davis", "Kind of Blue (1959)");
+    expect(result.value.folder.path, album);
+    expect(result.value.written.map((f) => f.path), [
+      p.join(album, "01. So What.mp3"),
+      p.join(album, "02. Freddie Freeloader.mp3"),
+    ]);
+  });
+
+  test("tracks in different folders share the one above them", () async {
+    await settings.setTemplate("{album}/{title}/{track}");
+    final added = <String>[];
+    final result =
+        await RipApi(
+          reader: FakeReader(),
+          encoder: (format, quality) => FakeEncoder(quality),
+          settings: settings,
+          trackName: (n) => "Track $n",
+          fallbackAlbumName: "Audio CD",
+          writeTags: (path, changes, pictures) async {},
+          addToLibrary: (paths) async => added.addAll(paths),
+        ).rip(
+          _album(),
+          folder,
+          onProgress: (_) {},
+          isCancelled: () => false,
+          options: settings.options.copyWith(addToLibrary: true),
+        );
+    final album = p.join(folder.path, "Kind of Blue");
+    expect(result.value.folder.path, album);
+    expect(added, [
+      p.join(album, "So What"),
+      p.join(album, "Freddie Freeloader"),
+    ]);
+  });
+
+  test("without folders only the files are added to the library", () async {
+    await settings.setTemplate("{title}");
+    final added = <String>[];
+    final result =
+        await RipApi(
+          reader: FakeReader(),
+          encoder: (format, quality) => FakeEncoder(quality),
+          settings: settings,
+          trackName: (n) => "Track $n",
+          fallbackAlbumName: "Audio CD",
+          writeTags: (path, changes, pictures) async {},
+          addToLibrary: (paths) async => added.addAll(paths),
+        ).rip(
+          _album(),
+          folder,
+          onProgress: (_) {},
+          isCancelled: () => false,
+          options: settings.options.copyWith(addToLibrary: true),
+        );
+    expect(result.value.folder.path, folder.path);
+    expect(added, result.value.written.map((f) => f.path));
+  });
+
+  test("a template without {type} still gets the extension", () async {
+    await settings.setTemplate("{title}");
+    final result = await api(FakeReader()).rip(
+      _album(),
+      folder,
+      onProgress: (_) {},
+      isCancelled: () => false,
+      options: settings.options.copyWith(format: RipFormat.flac),
+    );
+    expect(p.basename(result.value.written.first.path), "So What.flac");
+  });
+
+  test("{quality} names an MP3's quality, and nothing when lossless", () async {
+    await settings.setTemplate("{album} [{quality}]/{title}");
+    Future<String> albumFolder(RipOptions options) async {
+      final result = await api(FakeReader()).rip(
+        _album(),
+        folder,
+        onProgress: (_) {},
+        isCancelled: () => false,
+        options: options,
+      );
+      return p.basename(result.value.folder.path);
+    }
+
+    expect(await albumFolder(settings.options), "Kind of Blue [V2]");
+    expect(
+      await albumFolder(settings.options.copyWith(vbr: false, bitrate: 320)),
+      "Kind of Blue [320 kbps]",
+    );
+    expect(
+      await albumFolder(settings.options.copyWith(format: RipFormat.flac)),
+      "Kind of Blue",
+    );
+  });
+
   test("options given for a rip win over the settings", () async {
     await settings.setVbr(false);
     final result = await api(FakeReader()).rip(
@@ -258,7 +363,7 @@ void main() {
     "an album is added to the library; a failing library is only logged",
     () async {
       final added = <String>[];
-      RipApi withLibrary(Future<void> Function(Directory) add) => RipApi(
+      RipApi withLibrary(Future<void> Function(List<String>) add) => RipApi(
         reader: FakeReader(),
         encoder: (format, quality) => FakeEncoder(quality),
         settings: settings,
@@ -269,13 +374,14 @@ void main() {
       );
       final options = settings.options.copyWith(addToLibrary: true);
 
-      final result = await withLibrary((f) async => added.add(f.path)).rip(
-        _album(),
-        folder,
-        onProgress: (_) {},
-        isCancelled: () => false,
-        options: options,
-      );
+      final result = await withLibrary((paths) async => added.addAll(paths))
+          .rip(
+            _album(),
+            folder,
+            onProgress: (_) {},
+            isCancelled: () => false,
+            options: options,
+          );
       expect(added, [result.value.folder.path]);
 
       final again =
@@ -291,6 +397,40 @@ void main() {
       expect(again.value.failed, isEmpty);
     },
   );
+
+  test("a preview is what the rip then writes", () async {
+    await settings.setTemplate("{album}/{artist}");
+    final ripper = api(FakeReader());
+    final planned = ripper.preview(
+      _album(),
+      settings.options,
+      destination: folder.path,
+    );
+    final result = await ripper.rip(
+      _album(),
+      folder,
+      onProgress: (_) {},
+      isCancelled: () => false,
+    );
+    expect(planned, [
+      p.join("Kind of Blue", "Miles Davis.mp3"),
+      p.join("Kind of Blue", "Miles Davis (2).mp3"),
+    ]);
+    expect(
+      result.value.written.map((f) => p.relative(f.path, from: folder.path)),
+      planned,
+    );
+  });
+
+  test("a blank template for one rip is the default one", () {
+    final planned = api(
+      FakeReader(),
+    ).preview(_album(), settings.options.copyWith(template: " "));
+    expect(
+      planned.first,
+      p.join("Miles Davis", "Kind of Blue (1959)", "01 - So What.mp3"),
+    );
+  });
 }
 
 class _FlakyReader extends FakeReader {

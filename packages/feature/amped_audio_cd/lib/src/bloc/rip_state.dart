@@ -26,6 +26,7 @@ class RipState with RipStateMappable {
   const RipState({
     this.phase = RipPhase.idle,
     this.folder,
+    this.template,
     this.track = 0,
     this.total = 0,
     this.fraction = 0,
@@ -39,6 +40,9 @@ class RipState with RipStateMappable {
 
   /// The folder the user chose.
   final String? folder;
+
+  /// The template typed for this rip, or null for the one it came with.
+  final String? template;
 
   /// The track being copied, counted from 1.
   final int track;

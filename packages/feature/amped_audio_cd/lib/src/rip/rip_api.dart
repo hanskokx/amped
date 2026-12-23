@@ -12,6 +12,7 @@ import "../classes/audio_disc.dart";
 import "../settings/rip_settings.dart";
 import "mp3_encoder.dart";
 import "rip_step.dart";
+import "rip_template.dart";
 
 /// Where the ripping is.
 class RipProgress {
@@ -63,7 +64,8 @@ Future<void> _defaultWriteTags(
 ) => writeFileTagsInBackground(path, changes, pictures: pictures);
 
 /// Copies an audio CD to MP3, FLAC or WAV files: the tracks as the disc gives them, tagged
-/// with what was found for the disc, in a folder named for the album.
+/// with what was found for the disc, in folders and files named by the
+/// template of the rip.
 class RipApi {
   RipApi({
     required this.reader,
@@ -81,9 +83,9 @@ class RipApi {
   /// The quality, and whether the cover goes in; read when each rip starts.
   final RipSettings settings;
 
-  /// Adds the folder of a finished rip to the Media Library; null where there
-  /// is none to add to. Called only when [settings] ask for it.
-  final Future<void> Function(Directory folder)? addToLibrary;
+  /// Adds the folders or files of a finished rip to the Media Library; null
+  /// where there is none to add to. Called only when the rip asks for it.
+  final Future<void> Function(List<String> locations)? addToLibrary;
 
   /// What a track nothing named is called.
   final String Function(int number) trackName;
@@ -95,7 +97,68 @@ class RipApi {
   /// How many times a track the drive failed to read is tried.
   static const attempts = 2;
 
-  /// Copies the tracks of [disc] into a folder of [destination]. A track the
+  /// Where [rip] would put each track of [disc] under [options], as paths
+  /// inside the destination. With the [destination] known, the numbers added to
+  /// keep clear of the files already there are included.
+  List<String> preview(
+    AudioDisc disc,
+    RipOptions options, {
+    String? destination,
+  }) {
+    final root = destination ?? "";
+    final taken = <String>{};
+    return [
+      for (final number in disc.trackNumbers)
+        () {
+          final (folder, name) = _place(disc, number, options, root);
+          final extension = options.format.extension;
+          final path = destination == null
+              ? p.join(folder.path, "$name.$extension")
+              : _free(folder, name, extension, taken: taken).path;
+          taken.add(path);
+          return destination == null ? path : p.relative(path, from: root);
+        }(),
+    ];
+  }
+
+  /// The folder and the file name, without its extension, that the template
+  /// of [options] gives track [number] inside [root].
+  (Directory, String) _place(
+    AudioDisc disc,
+    int number,
+    RipOptions options,
+    String root,
+  ) {
+    final metadata = disc.metadata;
+    final info = metadata.track(number);
+    final format = options.format;
+    final names = renderRipTemplate(
+      options.template.trim().isEmpty
+          ? RipSettings.defaultTemplate
+          : options.template,
+      {
+        RipToken.artist: metadata.artist,
+        RipToken.album: metadata.album ?? fallbackAlbumName,
+        RipToken.year: metadata.year?.toString(),
+        RipToken.track: number.toString().padLeft(2, "0"),
+        RipToken.title: info?.title ?? trackName(number),
+        RipToken.trackArtist: info?.artist ?? metadata.artist,
+        RipToken.type: format.extension,
+        RipToken.quality: format.lossy ? options.quality.label : null,
+      },
+    );
+    // The extension is added whether or not the template ends in it.
+    final suffix = ".${format.extension}";
+    final last = names.last;
+    return (
+      Directory(p.joinAll([root, ...names.take(names.length - 1)])),
+      last.toLowerCase().endsWith(suffix)
+          ? last.substring(0, last.length - suffix.length)
+          : last,
+    );
+  }
+
+  /// Copies the tracks of [disc] into [destination]. A track the
   /// disc cannot give (a scratch) is left out and reported in the summary;
   /// the rest are still copied. Stops with a [CancelledError] when
   /// [isCancelled] turns true, keeping the finished tracks. [options] say how
@@ -112,22 +175,8 @@ class RipApi {
       // What was chosen when the rip began holds for all of it: the options
       // given, else the user's settings.
       final chosen = options ?? settings.options;
-      final format = chosen.format;
-      final quality = chosen.quality;
       final embedCover = chosen.embedCover;
       final embedLibrary = chosen.addToLibrary;
-      final folder = Directory(
-        p.join(
-          destination.path,
-          _clean(
-            [
-              ?metadata.artist,
-              metadata.album ?? fallbackAlbumName,
-            ].join(" - "),
-          ),
-        ),
-      );
-      await folder.create(recursive: true);
       final numbers = disc.trackNumbers.toList();
       final written = <File>[];
       final failed = <int>[];
@@ -146,13 +195,11 @@ class RipApi {
         final file = await _track(
           disc,
           number,
-          position + 1,
           disc.toc.tracks.length,
-          folder,
+          destination,
+          chosen,
           report,
           isCancelled,
-          format,
-          quality,
           embedCover,
         );
         if (file == null) {
@@ -161,8 +208,14 @@ class RipApi {
           written.add(file);
         }
       }
-      if (embedLibrary && written.isNotEmpty) await _addToLibrary(folder);
-      return RipSummary(folder: folder, written: written, failed: failed);
+      if (embedLibrary && written.isNotEmpty) {
+        await _addToLibrary(destination, written);
+      }
+      return RipSummary(
+        folder: _sharedFolder(destination, written),
+        written: written,
+        failed: failed,
+      );
     },
     map: (error) => error is _Stopped ? const CancelledError("Stopped") : null,
   );
@@ -170,20 +223,18 @@ class RipApi {
   Future<File?> _track(
     AudioDisc disc,
     int number,
-    int position,
     int total,
-    Directory folder,
+    Directory destination,
+    RipOptions options,
     void Function(double, {RipStep step}) report,
     bool Function() isCancelled,
-    RipFormat format,
-    Mp3Quality quality,
     bool embedCover,
   ) async {
-    final info = disc.metadata.track(number);
-    final title = info?.title ?? trackName(number);
-    final name = _clean(
-      "${number.toString().padLeft(2, "0")} - $title",
-    );
+    final format = options.format;
+    final quality = options.quality;
+    final title = disc.metadata.track(number)?.title ?? trackName(number);
+    final (folder, name) = _place(disc, number, options, destination.path);
+    await folder.create(recursive: true);
     final target = _free(folder, name, format.extension);
     final part = File("${target.path}.part");
     for (var attempt = 1; attempt <= attempts; attempt++) {
@@ -314,16 +365,42 @@ class RipApi {
     }
   }
 
-  /// Adds the ripped folder to the library. The files are ripped and tagged by
-  /// now, so a library that can't take them is only logged.
-  Future<void> _addToLibrary(Directory folder) async {
+  /// The deepest folder that holds every file of [written].
+  Directory _sharedFolder(Directory destination, List<File> written) {
+    if (written.isEmpty) return destination;
+    var shared = p.split(written.first.parent.path);
+    for (final file in written.skip(1)) {
+      final parts = p.split(file.parent.path);
+      var same = 0;
+      while (same < shared.length &&
+          same < parts.length &&
+          shared[same] == parts[same]) {
+        same++;
+      }
+      shared = shared.sublist(0, same);
+    }
+    return Directory(p.joinAll(shared));
+  }
+
+  /// Adds what was ripped to the library: the folders the files went into, but
+  /// only the files themselves of those put straight in [destination], which
+  /// may hold much else. The files are ripped and tagged by now, so a library
+  /// that can't take them is only logged.
+  Future<void> _addToLibrary(Directory destination, List<File> written) async {
     final add = addToLibrary;
     if (add == null) return;
     try {
-      await add(folder);
+      await add(
+        {
+          for (final file in written)
+            p.equals(file.parent.path, destination.path)
+                ? file.path
+                : file.parent.path,
+        }.toList(),
+      );
     } on Object catch (error) {
       Arcane.log(
-        "Could not add the ripped folder to the library",
+        "Could not add the ripped files to the library",
         level: Level.warning,
         module: "RipApi",
         metadata: {"error": "$error"},
@@ -348,22 +425,18 @@ class RipApi {
     }
   }
 
-  /// A file in [folder] called [name] that is not there yet.
-  File _free(Directory folder, String name, String extension) {
+  /// A file in [folder] called [name] that is not there yet, nor [taken].
+  File _free(
+    Directory folder,
+    String name,
+    String extension, {
+    Set<String> taken = const {},
+  }) {
     var file = File(p.join(folder.path, "$name.$extension"));
-    for (var n = 2; file.existsSync(); n++) {
+    for (var n = 2; taken.contains(file.path) || file.existsSync(); n++) {
       file = File(p.join(folder.path, "$name ($n).$extension"));
     }
     return file;
-  }
-
-  /// [name] without what a file name can't hold.
-  static String _clean(String name) {
-    final clean = name
-        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), "_")
-        .trim()
-        .replaceAll(RegExp(r"^\.+"), "");
-    return clean.isEmpty ? "_" : clean;
   }
 }
 

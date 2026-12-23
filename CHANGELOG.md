@@ -402,6 +402,13 @@ notes. When a flag is removed, its entry moves to Unreleased.
   lists", as before.
 - [desktop] Paragraphs in the Visualizer Studio's reference flow to the width of
   the panel instead of breaking partway.
+- [desktop] Ripping a CD can go to a default folder, set in Preferences > Disc
+  ripping, with folders and files named your way. The default is now
+  `{artist}/{album} ({year})/{track} - {title}.{type}`, and `{track artist}` and
+  `{quality}` are there to use too. Click a token's chip to add it, or drag it
+  into the name, and drag the tokens already there to move them. The rip window
+  shows where each track will go, and you can change the names there for just
+  that rip.
 
 ### [ios]
 

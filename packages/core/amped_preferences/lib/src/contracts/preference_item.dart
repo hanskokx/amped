@@ -162,6 +162,35 @@ final class PreferenceSegmented<T> extends PreferenceItem {
   void pick(Object? value) => _onChanged?.call(value as T);
 }
 
+/// A setting typed as a line of text, shown as a field under its label. The
+/// [placeholder] shows in the field while nothing is typed. A null
+/// [onChanged] makes it read-only here.
+final class PreferenceText extends PreferenceItem {
+  const PreferenceText({
+    required super.id,
+    required super.label,
+    required this.value,
+    required this.onChanged,
+    this.placeholder,
+    this.legend = const [],
+    super.subtitle,
+    super.icon,
+  });
+
+  /// What is typed now.
+  final String value;
+
+  /// Shown, dimmed, while [value] is empty.
+  final String? placeholder;
+
+  /// What the words that may be typed stand for, as (word, meaning), listed
+  /// under the field.
+  final List<(String, String)> legend;
+
+  /// Takes what is typed, as it is typed; null when it cannot be changed here.
+  final ValueChanged<String>? onChanged;
+}
+
 /// A setting that is not a value but something to do — opening a page or a
 /// window — shown as a button or a link. [onPressed] null makes it take no
 /// action here.

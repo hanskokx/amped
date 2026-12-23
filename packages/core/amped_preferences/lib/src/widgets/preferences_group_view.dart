@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "../contracts/preference_group.dart";
 import "../contracts/preference_item.dart";
 import "item_dividers.dart";
+import "preference_token_field.dart";
 import "preferences_widgets.dart";
 
 /// One [PreferenceGroup] as the desktop shows it, in the style of the System
@@ -53,6 +54,7 @@ class _ItemRow extends StatelessWidget {
     final PreferenceChoice<Object?> item => _ChoiceColumn(item),
     final PreferenceSegmented<Object?> item => _SegmentedRow(item),
     final PreferenceSlider item => PreferenceStopSlider(item),
+    final PreferenceText item => PreferenceTextField(item, key: Key(item.id)),
     final PreferenceAction item => ListTile(
       enabled: item.onPressed != null,
       leading: item.icon == null ? null : Icon(item.icon),
@@ -384,6 +386,37 @@ class PreferenceStopSlider extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A [PreferenceText]: the label over its field, the explanation and the
+/// tokens under it.
+class PreferenceTextField extends StatelessWidget {
+  const PreferenceTextField(this.item, {super.key});
+
+  final PreferenceText item;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(item.label, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        PreferenceTokenField(
+          value: item.value,
+          onChanged: item.onChanged,
+          legend: item.legend,
+          note: item.subtitle,
+          decoration: InputDecoration(
+            isDense: true,
+            border: const OutlineInputBorder(),
+            hintText: item.placeholder,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// A [PreferenceChoice] as the desktop shows it: its label over one radio row

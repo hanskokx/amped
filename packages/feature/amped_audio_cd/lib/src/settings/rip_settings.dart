@@ -40,6 +40,9 @@ class Mp3Quality {
   /// LAME's variable-bitrate quality, 0 (best, largest) to 9, when [vbr] is
   /// true.
   final int vbrQuality;
+
+  /// The quality as a file name carries it: "V2", or "192 kbps".
+  String get label => vbr ? "V$vbrQuality" : "$bitrate kbps";
 }
 
 /// How one rip is made: the settings of the user, as they stand when the rip is
@@ -53,6 +56,7 @@ class RipOptions {
     required this.embedCover,
     required this.addToLibrary,
     this.format = RipFormat.mp3,
+    this.template = RipSettings.defaultTemplate,
   });
 
   final RipFormat format;
@@ -61,6 +65,9 @@ class RipOptions {
   final int vbrQuality;
   final bool embedCover;
   final bool addToLibrary;
+
+  /// How the folders and files are named; see [renderRipTemplate].
+  final String template;
 
   Mp3Quality get quality =>
       Mp3Quality(vbr: vbr, bitrate: bitrate, vbrQuality: vbrQuality);
@@ -72,6 +79,7 @@ class RipOptions {
     int? vbrQuality,
     bool? embedCover,
     bool? addToLibrary,
+    String? template,
   }) => RipOptions(
     format: format ?? this.format,
     vbr: vbr ?? this.vbr,
@@ -79,6 +87,7 @@ class RipOptions {
     vbrQuality: vbrQuality ?? this.vbrQuality,
     embedCover: embedCover ?? this.embedCover,
     addToLibrary: addToLibrary ?? this.addToLibrary,
+    template: template ?? this.template,
   );
 
   @override
@@ -89,11 +98,19 @@ class RipOptions {
       other.bitrate == bitrate &&
       other.vbrQuality == vbrQuality &&
       other.embedCover == embedCover &&
-      other.addToLibrary == addToLibrary;
+      other.addToLibrary == addToLibrary &&
+      other.template == template;
 
   @override
-  int get hashCode =>
-      Object.hash(format, vbr, bitrate, vbrQuality, embedCover, addToLibrary);
+  int get hashCode => Object.hash(
+    format,
+    vbr,
+    bitrate,
+    vbrQuality,
+    embedCover,
+    addToLibrary,
+    template,
+  );
 }
 
 /// What the user chose for ripping: the MP3 quality and whether the cover goes
@@ -110,6 +127,8 @@ class RipSettings extends ChangeNotifier {
   static const _vbrQualityKey = "amped.rip_vbr_quality";
   static const _coverKey = "amped.rip_embed_cover";
   static const _libraryKey = "amped.rip_add_to_library";
+  static const _folderKey = "amped.rip_folder";
+  static const _templateKey = "amped.rip_template";
 
   /// The constant bitrates offered, in kbps.
   static const bitrates = [128, 160, 192, 256, 320];
@@ -119,6 +138,8 @@ class RipSettings extends ChangeNotifier {
 
   static const defaultBitrate = 192;
   static const defaultVbrQuality = 2;
+  static const defaultTemplate =
+      "{artist}/{album} ({year})/{track} - {title}.{type}";
 
   /// The kind of file ripped: MP3 unless chosen otherwise.
   RipFormat get format {
@@ -151,6 +172,21 @@ class RipSettings extends ChangeNotifier {
   /// done. Off by default: the folder may not be one the user keeps music in.
   bool get addToLibrary => _store.getBool(_libraryKey) ?? false;
 
+  /// The folder discs are ripped to unless another is picked for a rip, or
+  /// null to ask each time.
+  String? get folder {
+    final saved = _store.getString(_folderKey);
+    return saved == null || saved.isEmpty ? null : saved;
+  }
+
+  /// What the user typed for the file names, which may be empty.
+  String get templateText => _store.getString(_templateKey) ?? "";
+
+  /// How the folders and files are named; [defaultTemplate] while
+  /// [templateText] is blank.
+  String get template =>
+      templateText.trim().isEmpty ? defaultTemplate : templateText;
+
   Mp3Quality get quality =>
       Mp3Quality(vbr: vbr, bitrate: bitrate, vbrQuality: vbrQuality);
 
@@ -162,7 +198,14 @@ class RipSettings extends ChangeNotifier {
     vbrQuality: vbrQuality,
     embedCover: embedCover,
     addToLibrary: addToLibrary,
+    template: template,
   );
+
+  Future<void> setFolder(String? value) =>
+      _set(() => _store.setString(_folderKey, value ?? ""));
+
+  Future<void> setTemplate(String value) =>
+      _set(() => _store.setString(_templateKey, value));
 
   Future<void> setFormat(RipFormat value) =>
       _set(() => _store.setString(_formatKey, value.name));

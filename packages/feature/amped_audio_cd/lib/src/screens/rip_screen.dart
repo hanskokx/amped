@@ -1,3 +1,4 @@
+import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -72,6 +73,8 @@ class RipScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              Expanded(child: _Names(locked: ripping)),
+              const SizedBox(height: 8),
               if (ripping) ...[
                 LinearProgressIndicator(value: rip.overall),
                 const SizedBox(height: 8),
@@ -94,7 +97,6 @@ class RipScreen extends StatelessWidget {
                   l10n.ripFolderFailed,
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
-              const Spacer(),
               OverflowBar(
                 alignment: MainAxisAlignment.end,
                 spacing: 8,
@@ -122,6 +124,73 @@ class RipScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The template naming this rip's folders and files, and what it makes of each
+/// track.
+class _Names extends StatefulWidget {
+  const _Names({required this.locked});
+
+  /// Whether the template can no longer be changed: a rip is running.
+  final bool locked;
+
+  @override
+  State<_Names> createState() => _NamesState();
+}
+
+class _NamesState extends State<_Names> {
+  late final String _initial;
+  (String?, String?)? _planned;
+  List<String> _paths = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    final template = context.read<RipBloc>().chosen.template;
+    _initial = template == RipSettings.defaultTemplate ? "" : template;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AudioCdLocalizations.of(context);
+    final theme = Theme.of(context);
+    final bloc = context.watch<RipBloc>();
+    // Planned again only when the folder or the template changes: once a rip
+    // writes the files, planning anew would number them past themselves.
+    final asked = (bloc.state.folder, bloc.state.template);
+    if (asked != _planned) {
+      _planned = asked;
+      _paths = bloc.preview();
+    }
+    // Scrolled as one, so that no window or message leaves it short of room.
+    return SingleChildScrollView(
+      // Room for the field's label, which sits on its top edge.
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PreferenceTokenField(
+            value: bloc.state.template ?? _initial,
+            onChanged: widget.locked
+                ? null
+                : (template) => bloc.add(RipTemplateChanged(template)),
+            legend: ripTokenLegend(l10n),
+            note: l10n.ripTemplateFolders,
+            decoration: InputDecoration(
+              isDense: true,
+              border: const OutlineInputBorder(),
+              labelText: l10n.ripTemplate,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              hintText: RipSettings.defaultTemplate,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final path in _paths)
+            Text(path, style: theme.textTheme.bodySmall),
+        ],
+      ),
     );
   }
 }

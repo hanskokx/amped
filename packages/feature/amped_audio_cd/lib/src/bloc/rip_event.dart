@@ -20,6 +20,17 @@ class RipFolderChosen extends RipEvent with RipFolderChosenMappable {
   final String folder;
 }
 
+/// The user changed how this rip's folders and files are named.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class RipTemplateChanged extends RipEvent with RipTemplateChangedMappable {
+  const RipTemplateChanged(this.template);
+
+  final String template;
+}
+
 /// The user started ripping.
 @MappableClass(
   generateMethods:

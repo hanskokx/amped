@@ -96,7 +96,13 @@ the sources tree and on each track.
 Copying an audio CD to tagged MP3, FLAC or WAV files in a folder the user picks (`RipApi`,
 `RipBloc`), at the quality in `RipSettings`. For discs the user owns, for
 their own use. The options of one rip (`RipOptions`) start as the settings and
-can be changed for that rip from the Rip Disc button.
+can be changed for that rip from the Rip Disc button, and the name template in
+the rip window.
+
+**Name template**:
+The text, such as `{artist}/{album}/{track} - {title}`, that names the folders
+and files of a rip (`renderRipTemplate`). Each `{…}` in it is a token
+(`RipToken`).
 
 **Result**:
 What every API call returns — success or a typed failure, as a value. APIs
