@@ -72,17 +72,16 @@ class ShareProbe {
   /// How many folders below the chosen one [hasPlayable] looks into.
   static const _depthLimit = 16;
 
-  /// Checks that the server answers on the share's port.
+  /// Checks that the server answers on the share's port. For Samba that is
+  /// always 445: `smb_connect` connects there whatever the address says.
   Future<void> reach(RemoteLocation location) => _step(
     ShareStep.server,
     location,
     () {
-      final port =
-          location.port ??
-          switch (location.scheme) {
-            RemoteScheme.smb => 445,
-            RemoteScheme.webdav => location.secure ? 443 : 80,
-          };
+      final port = switch (location.scheme) {
+        RemoteScheme.smb => 445,
+        RemoteScheme.webdav => location.port ?? (location.secure ? 443 : 80),
+      };
       return _open(location.host, port, timeout).timeout(timeout);
     },
   );
@@ -94,7 +93,7 @@ class ShareProbe {
     location,
     () => _connected(location, (system) async {
       try {
-        return await _folderNames(system, location.path);
+        return await _folderNames(system, location);
       } on TimeoutException {
         rethrow;
       } on Object {
@@ -112,7 +111,7 @@ class ShareProbe {
     location,
     () => _connected(
       location,
-      (system) => _folderNames(system, location.path),
+      (system) => _folderNames(system, location),
     ),
   );
 
@@ -127,7 +126,7 @@ class ShareProbe {
         location,
         () => _connected(
           location,
-          (system) => _search(system, location.path, kind, clock),
+          (system) => _search(system, location, kind, clock),
         ),
       );
     } on ShareFailure catch (failure) {
@@ -136,13 +135,14 @@ class ShareProbe {
     }
   }
 
-  /// [hasPlayable], breadth first from [root].
+  /// [hasPlayable], breadth first from [location].
   Future<bool?> _search(
     RemoteFileSystem system,
-    String root,
+    RemoteLocation location,
     FolderKind kind,
     Stopwatch clock,
   ) async {
+    final root = location.path;
     var folders = [root];
     var skipped = false;
     for (var depth = 0; depth <= _depthLimit && folders.isNotEmpty; depth++) {
@@ -152,7 +152,9 @@ class ShareProbe {
         if (clock.elapsed >= timeout) return null;
         final List<RemoteEntry> entries;
         try {
-          entries = await system.list(folder);
+          entries = folder == root
+              ? await _listChosen(system, location)
+              : await system.list(folder);
         } on Object {
           if (folder == root) rethrow;
           skipped = true;
@@ -177,13 +179,59 @@ class ShareProbe {
       (kind.takesAudio && MediaFiles.isAudio(name)) ||
       (kind.takesVideo && MediaFiles.isVideo(name));
 
-  /// The folders at [path], without the hidden shares, whose names end in
+  /// What is in the folder at [location]. A Samba share the account may not
+  /// use answers as if it weren't there, so that is told apart here.
+  static Future<List<RemoteEntry>> _listChosen(
+    RemoteFileSystem system,
+    RemoteLocation location,
+  ) async {
+    try {
+      return await system.list(location.path);
+    } on RemoteFileException catch (error) {
+      if (location.scheme == RemoteScheme.smb &&
+          error.failure.problem == SourceProblem.fileNotFound &&
+          location.segments.isNotEmpty &&
+          await _isClosedShare(system, location.segments.first)) {
+        throw const RemoteAuthException.problem(
+          SourceProblem.serverAnswered,
+          status: HttpStatus.forbidden,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Whether the server lists [share] but its root cannot be found.
+  static Future<bool> _isClosedShare(
+    RemoteFileSystem system,
+    String share,
+  ) async {
+    final String name;
+    try {
+      final wanted = share.toLowerCase();
+      final shares = await system.list("/");
+      name = shares
+          .firstWhere((entry) => entry.name.toLowerCase() == wanted)
+          .name;
+    } on Object {
+      // Not listed, or no list to be had: there is nothing to go on.
+      return false;
+    }
+    try {
+      await system.list("/$name");
+      return false;
+    } on RemoteFileException catch (error) {
+      return error.failure.problem == SourceProblem.fileNotFound;
+    }
+  }
+
+  /// The folders at [location], without the hidden shares, whose names end in
   /// `$`.
   static Future<List<String>> _folderNames(
     RemoteFileSystem system,
-    String path,
+    RemoteLocation location,
   ) async => [
-    for (final entry in await system.list(path))
+    for (final entry in await _listChosen(system, location))
       if (entry.isDirectory && !entry.name.endsWith(r"$")) entry.name,
   ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 

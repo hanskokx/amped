@@ -91,7 +91,7 @@ void main() {
       ("smb://nas", 445),
       ("webdavs://nas", 443),
       ("webdav://nas", 80),
-      ("smb://nas:1445", 1445),
+      ("smb://nas:1445", 445),
       ("webdavs://nas:8443", 8443),
     ]) {
       test("opens port $port for $url", () async {
@@ -123,7 +123,7 @@ void main() {
       final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(server.close);
       final accepted = server.first;
-      await ShareProbe().reach(_at("smb://127.0.0.1:${server.port}"));
+      await ShareProbe().reach(_at("webdav://127.0.0.1:${server.port}"));
       (await accepted).destroy();
     });
 
@@ -293,6 +293,59 @@ void main() {
         expect(share.closed, 1);
       });
     }
+  });
+
+  group("a Samba share the account may not use", () {
+    setUp(() => share.tree["/"] = [_folder("Private"), _folder("music")]);
+
+    test("is forbidden at the folder step", () async {
+      await expectLater(
+        probe().folders(_at("smb://ann:x@nas/private/sub")),
+        failsWith(ShareStep.folder, ShareProblem.folderForbidden),
+      );
+      expect(share.listed, ["/private/sub", "/", "/Private"]);
+      expect(share.closed, 1);
+    });
+
+    test("is forbidden at sign-in and at the contents step", () async {
+      await expectLater(
+        probe().signIn(_at("smb://ann:x@nas/private")),
+        failsWith(ShareStep.signIn, ShareProblem.folderForbidden),
+      );
+      await expectLater(
+        probe().hasPlayable(_at("smb://nas/private"), FolderKind.music),
+        failsWith(ShareStep.contents, ShareProblem.folderForbidden),
+      );
+    });
+
+    for (final (what, url) in [
+      ("a share that is not listed", "smb://nas/gone/sub"),
+      ("a missing folder in a readable share", "smb://nas/music/gone"),
+    ]) {
+      test("is not mistaken for $what", () async {
+        share.tree["/music"] = [];
+        await expectLater(
+          probe().folders(_at(url)),
+          failsWith(ShareStep.folder, ShareProblem.folderNotFound),
+        );
+      });
+    }
+
+    test("stays not found when the shares cannot be listed", () async {
+      share.failures["/"] = StateError("no share list");
+      await expectLater(
+        probe().folders(_at("smb://nas/private")),
+        failsWith(ShareStep.folder, ShareProblem.folderNotFound),
+      );
+    });
+
+    test("is not looked for on WebDAV", () async {
+      await expectLater(
+        probe().folders(_at("webdavs://nas/private")),
+        failsWith(ShareStep.folder, ShareProblem.folderNotFound),
+      );
+      expect(share.listed, ["/private"]);
+    });
   });
 
   group("hasPlayable", () {
