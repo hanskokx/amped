@@ -66,6 +66,31 @@ void main() {
     );
   });
 
+  test("a dialog that fails to open fails its question only", () async {
+    final broken = RemoteLoginQueue(
+      show: (request) {
+        if (request.server == "two") throw StateError("no dialog");
+        calls.add("show ${request.server}");
+        return true;
+      },
+      close: () {},
+    );
+    final first = broken.ask(const RemoteLoginRequest("one"));
+    final second = broken.ask(const RemoteLoginRequest("two"));
+    final third = broken.ask(const RemoteLoginRequest("three"));
+    final outcome = expectLater(second, throwsStateError);
+    broken.answer(null);
+    expect(await first, isNull);
+    await outcome;
+    expect(calls, ["show one", "show three"]);
+    broken.answer(const RemoteLogin("ann", "pw"));
+    expect(await third, const RemoteLogin("ann", "pw"));
+    await expectLater(
+      broken.ask(const RemoteLoginRequest("two")),
+      throwsStateError,
+    );
+  });
+
   test("only WebDAV without HTTPS sends the login openly", () {
     bool openly(String server) => RemoteLoginRequest(server).sentOpenly;
     expect(openly("webdav://nas"), isTrue);

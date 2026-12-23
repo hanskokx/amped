@@ -19,7 +19,8 @@ class RemoteLoginQueue {
   final List<_Question> _waiting = [];
   _Question? _open;
 
-  /// Asks for the login of [request]; a [RemoteLoginPrompt].
+  /// Asks for the login of [request]; a [RemoteLoginPrompt]. A dialog that
+  /// fails to open is the question's error, and the next is asked.
   Future<RemoteLogin?> ask(RemoteLoginRequest request) {
     final question = _Question(request);
     _waiting.add(question);
@@ -37,7 +38,14 @@ class RemoteLoginQueue {
     }
     while (_open == null && _waiting.isNotEmpty) {
       final question = _waiting.removeAt(0);
-      if (question.request.isWanted && _show(question.request)) {
+      final bool shown;
+      try {
+        shown = question.request.isWanted && _show(question.request);
+      } on Object catch (error, stack) {
+        question.answer.completeError(error, stack);
+        continue;
+      }
+      if (shown) {
         _open = question;
       } else {
         question.answer.completeError(const RemoteLoginNotAsked());
