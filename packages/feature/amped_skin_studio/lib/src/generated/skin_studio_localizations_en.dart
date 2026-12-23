@@ -1082,4 +1082,18 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioPropertyCorner(int number) {
     return 'Corner $number radius';
   }
+
+  @override
+  String get skinStudioDuplicateLayer => 'Duplicate layer';
+
+  @override
+  String get skinStudioMergeDown => 'Merge down';
+
+  @override
+  String get skinStudioFlatten => 'Flatten image';
+
+  @override
+  String skinStudioLayerCopy(String name) {
+    return '$name copy';
+  }
 }

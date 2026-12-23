@@ -154,6 +154,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio's move tool drags picked pixels, Ctrl or Cmd and T
   stretches and turns them, Ctrl or Cmd with A, D, Shift I and X selects all,
   none or the rest and cuts, and a drag with Space held moves the view.
+- [desktop] Skin Studio layers can be duplicated (Ctrl or Cmd and J), merged
+  down (E) and flattened (Shift and E), by key or from the layer menu.
 
 ## Unreleased
 

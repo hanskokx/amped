@@ -265,6 +265,9 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   makes one; Ungroup takes it out. A layer moved between two of a group joins
   it, and one moved away leaves it. A group is hidden and faded as one, and
   its list can be folded. Groups do not nest.
+- **Joining layers.** A layer is duplicated, merged into the one below, or all
+  are flattened into one (Ctrl or Cmd with J, E and Shift E, or the layer
+  menu). Merging takes two layers that are seen, unlocked and in the same group.
 - **Layer masks.** A mask hides its layer where it is black and shows it where
   white. Adding one over a selection hides the rest. While it is drawn on
   (its button on the layer), the drawing tools paint grays on it and the

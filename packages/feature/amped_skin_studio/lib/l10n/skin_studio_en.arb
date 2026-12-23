@@ -1478,5 +1478,26 @@
         "type": "int"
       }
     }
+  },
+  "skinStudioDuplicateLayer": "Duplicate layer",
+  "@skinStudioDuplicateLayer": {
+    "description": "Menu item."
+  },
+  "skinStudioMergeDown": "Merge down",
+  "@skinStudioMergeDown": {
+    "description": "Menu item: joins a layer with the one under it."
+  },
+  "skinStudioFlatten": "Flatten image",
+  "@skinStudioFlatten": {
+    "description": "Menu item: joins all layers into one."
+  },
+  "skinStudioLayerCopy": "{name} copy",
+  "@skinStudioLayerCopy": {
+    "description": "The name of a duplicated layer.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

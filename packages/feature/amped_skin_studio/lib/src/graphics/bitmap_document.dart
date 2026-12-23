@@ -422,13 +422,15 @@ class BitmapDocument implements EditedFile {
       }
       i = end;
     }
-    if (!isPng) {
-      for (var i = 0; i < out.length; i++) {
-        out[i] = _over(out[i], 1, 0xFF000000);
-      }
-    }
+    if (!isPng) _blacken(out);
     _seenAt = _revision;
     return _seen = out;
+  }
+
+  static void _blacken(Uint32List out) {
+    for (var i = 0; i < out.length; i++) {
+      out[i] = _over(out[i], 1, 0xFF000000);
+    }
   }
 
   static void _lay(BitmapLayer layer, Uint32List out) {
@@ -603,6 +605,64 @@ class BitmapDocument implements EditedFile {
   /// Puts a clear layer above the active one, and draws on it from now on.
   void addLayer(String name) =>
       _insert(BitmapLayer(Uint32List(width * height), name: name));
+
+  /// Puts a copy of the active layer, called [name], above it.
+  void duplicateLayer(String name) {
+    final layer = _layers[_active];
+    final mask = layer.mask;
+    _insert(
+      layer.copyWith(
+        // Its own, so that the two layers are told apart.
+        pixels: Uint32List.fromList(layer.pixels),
+        mask: mask == null ? null : Uint32List.fromList(mask),
+        name: name,
+        locked: false,
+      ),
+    );
+  }
+
+  /// Whether the active layer can be joined with the one under it: both are
+  /// seen, neither is locked, and they are in the same group or in none.
+  bool get canMergeDown {
+    if (_active == 0) return false;
+    final top = _layers[_active], under = _layers[_active - 1];
+    return !top.locked &&
+        !under.locked &&
+        top.visible &&
+        under.visible &&
+        top.group?.id == under.group?.id;
+  }
+
+  /// Joins the active layer with the one under it, keeping that one's name.
+  void mergeDown() {
+    if (!canMergeDown) return;
+    final out = Uint32List(width * height);
+    _lay(_layers[_active - 1], out);
+    _lay(_layers[_active], out);
+    // The bottom of a bitmap has no transparency.
+    if (!isPng && _active == 1) _blacken(out);
+    _restack((layers) {
+      final under = layers[_active - 1];
+      layers
+        ..[_active - 1] = BitmapLayer(out, name: under.name, group: under.group)
+        ..removeAt(_active);
+      _active--;
+      _onMask = false;
+    });
+  }
+
+  /// Joins all the layers into one that looks as they did.
+  void flatten() {
+    if (!layered) return;
+    final seen = Uint32List.fromList(_composite);
+    _restack((layers) {
+      layers
+        ..clear()
+        ..add(BitmapLayer(seen));
+      _active = 0;
+      _onMask = false;
+    });
+  }
 
   /// Moves the layer at [from] to be at [to], and draws on it.
   void moveLayerTo(int from, int to) {
