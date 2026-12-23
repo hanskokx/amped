@@ -2175,6 +2175,18 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Size in pixels'**
   String get skinStudioTextSize;
+
+  /// Command and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with saved'**
+  String get skinStudioCompareSaved;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines marked - are saved, lines marked + are new.'**
+  String get skinStudioCompareBody;
 }
 
 class _SkinStudioLocalizationsDelegate

@@ -11,6 +11,8 @@ import "package:material_ui/material_ui.dart";
 import "../contracts/skin_studio_host.dart";
 import "../controller/skin_studio_controller.dart";
 import "../editor/code_editor.dart";
+import "../editor/diff_dialog.dart";
+import "../editor/line_diff.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/bitmap_editor.dart";
@@ -117,6 +119,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   List<StudioCommand> _commands(SkinStudioLocalizations l10n) {
     final script = SkinStudioController.isScript(_c.activePath ?? "");
     final text = SkinStudioController.isText(_c.activePath ?? "");
+    final shown = _c.activePath ?? "";
     return [
       StudioCommand(l10n.skinStudioSave, _save),
       StudioCommand(l10n.skinStudioCompile, () => _compile(l10n)),
@@ -138,6 +141,19 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       StudioCommand(l10n.skinStudioOpenFile, widget.host.open),
       StudioCommand(l10n.skinStudioOpenFolder, widget.host.openFolder),
       StudioCommand(l10n.skinStudioSearchInFiles, _searchFiles),
+      if (text && _c.savedText(shown) != null)
+        StudioCommand(
+          l10n.skinStudioCompareSaved,
+          () => unawaited(
+            showDiff(
+              context,
+              title: l10n.skinStudioCompareSaved,
+              body: l10n.skinStudioCompareBody,
+              close: l10n.skinStudioClose,
+              lines: lineDiff(_c.savedText(shown)!, _c.textOf(shown)),
+            ),
+          ),
+        ),
       StudioCommand(l10n.skinStudioGoToFile, () => _pick(_Picker.files)),
       StudioCommand(l10n.skinStudioGoToSymbol, () => _pick(_Picker.symbols)),
       StudioCommand(l10n.skinStudioToggleGraphics, _c.toggleGraphics),

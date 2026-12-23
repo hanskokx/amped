@@ -1207,4 +1207,11 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioTextSize => 'Size in pixels';
+
+  @override
+  String get skinStudioCompareSaved => 'Compare with saved';
+
+  @override
+  String get skinStudioCompareBody =>
+      'Lines marked - are saved, lines marked + are new.';
 }

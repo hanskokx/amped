@@ -1676,5 +1676,13 @@
   "skinStudioTextSize": "Size in pixels",
   "@skinStudioTextSize": {
     "description": "Slider."
+  },
+  "skinStudioCompareSaved": "Compare with saved",
+  "@skinStudioCompareSaved": {
+    "description": "Command and dialog title."
+  },
+  "skinStudioCompareBody": "Lines marked - are saved, lines marked + are new.",
+  "@skinStudioCompareBody": {
+    "description": "Dialog body."
   }
 }

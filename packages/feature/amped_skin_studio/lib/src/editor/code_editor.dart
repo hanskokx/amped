@@ -15,6 +15,7 @@ import "find_bar.dart";
 import "folding.dart";
 import "line_bar.dart";
 import "maki_code_controller.dart";
+import "minimap.dart";
 
 /// A request to put the caret at a line and column (both from 1).
 class EditorReveal {
@@ -874,14 +875,18 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                 color: AmpedColors.code,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final width = max(
-                      constraints.maxWidth - 62,
-                      longest * charWidth + 48,
-                    );
                     // As many lines as fill the pane, so that a click
                     // anywhere in it is a click in the text.
                     final rows = (constraints.maxHeight / _lineHeight).floor();
-                    return Scrollbar(
+                    // The text in small, where there is room for it beside
+                    // the script and more of it than fits.
+                    final mapped =
+                        constraints.maxWidth > 560 && lines > max(1, rows);
+                    final width = max(
+                      constraints.maxWidth - 62 - (mapped ? Minimap.width : 0),
+                      longest * charWidth + 48,
+                    );
+                    final scrolled = Scrollbar(
                       controller: _vertical,
                       child: SingleChildScrollView(
                         controller: _vertical,
@@ -998,6 +1003,16 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                           ),
                         ),
                       ),
+                    );
+                    if (!mapped) return scrolled;
+                    return Row(
+                      children: [
+                        Expanded(child: scrolled),
+                        Minimap(
+                          lines: _controller.text.split("\n"),
+                          scroll: _vertical,
+                        ),
+                      ],
                     );
                   },
                 ),
