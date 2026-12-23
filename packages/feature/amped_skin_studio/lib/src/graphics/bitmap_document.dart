@@ -40,11 +40,14 @@ class PixelRect {
 
 /// Pixels cut out of a bitmap, to be pasted again.
 class PixelPatch {
-  const PixelPatch(this.width, this.height, this.pixels);
+  const PixelPatch(this.width, this.height, this.pixels, [this.mask]);
 
   final int width;
   final int height;
   final Uint32List pixels;
+
+  /// Which of the [pixels] were cut out; null for all of them.
+  final Uint8List? mask;
 }
 
 /// One layer of a [BitmapDocument].
@@ -373,6 +376,7 @@ class BitmapDocument implements EditedFile {
     int y2,
     int color, {
     bool filled = false,
+    int width = 1,
   }) {
     final box = PixelRect.between(x1, y1, x2, y2);
     bool inside(int x, int y) =>
@@ -384,11 +388,15 @@ class BitmapDocument implements EditedFile {
     for (var y = 0; y < box.height; y++) {
       for (var x = 0; x < box.width; x++) {
         if (!inside(x, y)) continue;
+        // An outline is the pixels this close to the outside.
         if (filled ||
-            !inside(x - 1, y) ||
-            !inside(x + 1, y) ||
-            !inside(x, y - 1) ||
-            !inside(x, y + 1)) {
+            [
+              for (var d = 1; d <= width; d++)
+                !inside(x - d, y) ||
+                    !inside(x + d, y) ||
+                    !inside(x, y - d) ||
+                    !inside(x, y + d),
+            ].contains(true)) {
           setPixel(box.left + x, box.top + y, color);
         }
       }
@@ -546,8 +554,30 @@ class BitmapDocument implements EditedFile {
     _revision++;
   }
 
-  /// Colors a straight line of pixels from one to the other, both included.
-  void line(int x1, int y1, int x2, int y2, int color) {
+  /// Colors what a brush [size] pixels across covers at the pixel.
+  void stamp(int x, int y, int color, {int size = 1, bool round = false}) {
+    final from = -(size ~/ 2);
+    final middle = from + (size - 1) / 2;
+    for (var dy = from; dy < from + size; dy++) {
+      for (var dx = from; dx < from + size; dx++) {
+        final (ox, oy) = (dx - middle, dy - middle);
+        if (round && ox * ox + oy * oy > size * size / 4) continue;
+        setPixel(x + dx, y + dy, color);
+      }
+    }
+  }
+
+  /// Colors a straight line from one pixel to the other, both included, with a
+  /// brush [size] pixels across.
+  void line(
+    int x1,
+    int y1,
+    int x2,
+    int y2,
+    int color, {
+    int size = 1,
+    bool round = false,
+  }) {
     final dx = (x2 - x1).abs();
     final dy = -(y2 - y1).abs();
     final sx = x1 < x2 ? 1 : -1;
@@ -556,7 +586,7 @@ class BitmapDocument implements EditedFile {
     var x = x1;
     var y = y1;
     while (true) {
-      setPixel(x, y, color);
+      stamp(x, y, color, size: size, round: round);
       if (x == x2 && y == y2) return;
       final twice = 2 * error;
       if (twice >= dy) {
@@ -570,15 +600,61 @@ class BitmapDocument implements EditedFile {
     }
   }
 
-  /// Colors the area of one color around the pixel (side by side, not
-  /// diagonally).
-  void fill(int x, int y, int color) {
+  void fill(
+    int x,
+    int y,
+    int color, {
+    int tolerance = 0,
+    bool contiguous = true,
+  }) {
     if (!contains(x, y)) return;
-    final from = _pixels[y * width + x];
     final to = _stored(color);
-    if (from == to) return;
+    final picked = matching(
+      x,
+      y,
+      tolerance: tolerance,
+      contiguous: contiguous,
+    );
+    var changed = false;
+    for (var i = 0; i < picked.length; i++) {
+      if (picked[i] != 0 && _pixels[i] != to) {
+        _pixels[i] = to;
+        changed = true;
+      }
+    }
+    if (changed) _revision++;
+  }
+
+  /// Marks, row by row, the pixels of the active layer no further than
+  /// [tolerance] in any channel from the one at [x], [y]: those joined to it,
+  /// or, not [contiguous], all of them.
+  Uint8List matching(
+    int x,
+    int y, {
+    int tolerance = 0,
+    bool contiguous = true,
+  }) {
+    final marked = Uint8List(width * height);
+    if (!contains(x, y)) return marked;
+    final from = _pixels[y * width + x];
+    bool like(int color) {
+      for (var shift = 0; shift < 32; shift += 8) {
+        if ((((color >> shift) & 0xFF) - ((from >> shift) & 0xFF)).abs() >
+            tolerance) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    if (!contiguous) {
+      for (var i = 0; i < marked.length; i++) {
+        if (like(_pixels[i])) marked[i] = 1;
+      }
+      return marked;
+    }
     final open = <int>[y * width + x];
-    _pixels[open.first] = to;
+    marked[open.first] = 1;
     while (open.isNotEmpty) {
       final at = open.removeLast();
       final px = at % width;
@@ -588,17 +664,18 @@ class BitmapDocument implements EditedFile {
         if (at >= width) at - width,
         if (at + width < _pixels.length) at + width,
       ]) {
-        if (_pixels[next] == from) {
-          _pixels[next] = to;
+        if (marked[next] == 0 && like(_pixels[next])) {
+          marked[next] = 1;
           open.add(next);
         }
       }
     }
-    _revision++;
+    return marked;
   }
 
   /// The pixels of [rect] that are inside the bitmap; null when none are.
-  PixelPatch? copy(PixelRect rect) {
+  /// With [keep], only the pixels it takes are cut out.
+  PixelPatch? copy(PixelRect rect, {bool Function(int x, int y)? keep}) {
     final left = max(0, rect.left);
     final top = max(0, rect.top);
     final right = min(width, rect.left + rect.width);
@@ -614,7 +691,17 @@ class BitmapDocument implements EditedFile {
         y * width + left,
       );
     }
-    return PixelPatch(w, bottom - top, out);
+    return PixelPatch(
+      w,
+      bottom - top,
+      out,
+      keep == null
+          ? null
+          : Uint8List.fromList([
+              for (var y = top; y < bottom; y++)
+                for (var x = left; x < right; x++) keep(x, y) ? 1 : 0,
+            ]),
+    );
   }
 
   /// Lays [patch] with its top left corner at the pixel; what hangs over the
@@ -622,6 +709,7 @@ class BitmapDocument implements EditedFile {
   void paste(PixelPatch patch, int x, int y) {
     for (var py = 0; py < patch.height; py++) {
       for (var px = 0; px < patch.width; px++) {
+        if (patch.mask?[py * patch.width + px] == 0) continue;
         setPixel(x + px, y + py, patch.pixels[py * patch.width + px]);
       }
     }

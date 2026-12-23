@@ -16,9 +16,13 @@ import "bitmap_painter.dart";
 import "canvas_view.dart";
 import "color_wells.dart";
 import "drawing_surface.dart";
+import "flyout.dart";
 import "paint_state.dart";
+import "selection.dart";
+import "selection_painter.dart";
 import "sprite_label.dart";
 import "studio_layout.dart";
+import "tool_options.dart";
 import "tool_pointer.dart";
 import "tool_rail.dart";
 
@@ -116,7 +120,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
   bool _sprites = true;
   // The room the canvas has, to fit the picture to.
   Size _room = Size.zero;
-  PixelRect? _selection;
+  PixelSelection? _selection;
+  // The selection a drag adds to or takes from, and the lasso being drawn.
+  PixelSelection? _before;
+  final List<(int, int)> _lasso = [];
+  // How far the selection's ants have walked.
+  final ValueNotifier<int> _ants = ValueNotifier(0);
+  Timer? _walk;
   String? _sprite;
   // The pointer drawing and the device it is of: others on the canvas are left
   // alone, or the stroke would jump between them.
@@ -191,29 +201,51 @@ class _BitmapEditorState extends State<BitmapEditor> {
     setState(() {
       switch (_tool) {
         case PaintTool.pencil || PaintTool.eraser:
-          final color = _tool == PaintTool.eraser ? _erased : _color;
-          _doc
-            ..beginStep()
-            ..setPixel(x, y, color);
+          _doc.beginStep();
+          _dab(x, y, x, y);
           _last = (x, y);
         case PaintTool.line || PaintTool.rectangle:
-          _doc
-            ..beginStep()
-            ..setPixel(x, y, _color);
+          _doc.beginStep();
+          _dab(x, y, x, y);
           _from = (x, y);
         case PaintTool.fill:
           _doc
             ..beginStep()
-            ..fill(x, y, _color);
+            ..fill(
+              x,
+              y,
+              _color,
+              tolerance: _paint.tolerance,
+              contiguous: _paint.contiguous,
+            );
           widget.onChanged();
         case PaintTool.picker:
           _paint.color = _doc.pixel(x, y);
         case PaintTool.hotspot:
           _hotspot = _within(x, y);
-        case PaintTool.select:
+        case PaintTool.select || PaintTool.selectEllipse:
+          _before = _selection;
           _anchor = (x, y);
-          _selection = PixelRect(x, y, 1, 1);
-          _sprite = null;
+          _pickedBy(_box(x, y, x, y));
+        case PaintTool.lasso:
+          _before = _selection;
+          _lasso
+            ..clear()
+            ..add((x, y));
+        case PaintTool.wand:
+          _before = _selection;
+          _pickedBy(
+            PixelSelection.masked(
+              _doc.width,
+              _doc.height,
+              _doc.matching(
+                x,
+                y,
+                tolerance: _paint.tolerance,
+                contiguous: _paint.contiguous,
+              ),
+            ),
+          );
       }
     });
   }
@@ -231,20 +263,79 @@ class _BitmapEditorState extends State<BitmapEditor> {
       setState(() {
         _doc.revertStep();
         if (_tool == PaintTool.line) {
-          _doc.line(from.$1, from.$2, x, y, _color);
+          _dab(from.$1, from.$2, x, y);
         } else {
           _shape(from, x, y);
         }
       });
     } else if (last != null) {
-      final color = _tool == PaintTool.eraser ? _erased : _color;
-      setState(() => _doc.line(last.$1, last.$2, x, y, color));
+      setState(() => _dab(last.$1, last.$2, x, y));
       _last = (x, y);
     } else if (anchor != null) {
-      setState(
-        () => _selection = PixelRect.between(anchor.$1, anchor.$2, x, y),
+      setState(() => _pickedBy(_box(anchor.$1, anchor.$2, x, y)));
+    } else if (_lasso.isNotEmpty && _lasso.last != (x, y)) {
+      setState(() => _lasso.add((x, y)));
+    }
+  }
+
+  // Draws with the brush from one pixel to the other.
+  void _dab(int x1, int y1, int x2, int y2) => _doc.line(
+    x1,
+    y1,
+    x2,
+    y2,
+    _tool == PaintTool.eraser ? _erased : _color,
+    size: _paint.brushSize,
+    round: _paint.brushRound,
+  );
+
+  PixelSelection _box(int x1, int y1, int x2, int y2) {
+    final rect = PixelRect.between(x1, y1, x2, y2);
+    return _tool == PaintTool.selectEllipse
+        ? PixelSelection.ellipse(_doc.width, _doc.height, rect)
+        : PixelSelection.rect(_doc.width, _doc.height, rect);
+  }
+
+  // Shift adds what was just picked to the selection there was, and Alt takes
+  // it away.
+  void _pickedBy(PixelSelection picked) {
+    final keys = HardwareKeyboard.instance;
+    final before = _before;
+    if (before != null && (keys.isShiftPressed || keys.isAltPressed)) {
+      _selection = before.combine(picked, remove: keys.isAltPressed);
+    } else {
+      _selection = picked;
+    }
+    _sprite = null;
+    _march();
+  }
+
+  // The ants walk while there is a selection.
+  void _march() {
+    if (_selection == null || MediaQuery.disableAnimationsOf(context)) {
+      _walk?.cancel();
+      _walk = null;
+    } else {
+      _walk ??= Timer.periodic(
+        const Duration(milliseconds: 240),
+        (_) => _ants.value += 2,
       );
     }
+  }
+
+  // Clears the selected pixels.
+  void _delete() {
+    final selection = _selection;
+    if (selection == null) return;
+    setState(() {
+      _doc.beginStep();
+      for (var y = 0; y < _doc.height; y++) {
+        for (var x = 0; x < _doc.width; x++) {
+          if (selection.contains(x, y)) _doc.setPixel(x, y, _erased);
+        }
+      }
+    });
+    widget.onChanged();
   }
 
   (int, int) _within(int x, int y) =>
@@ -266,6 +357,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       ty,
       _color,
       filled: _paint.filled,
+      width: _paint.brushSize,
     );
   }
 
@@ -304,34 +396,57 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (chosen is EditorPanel) chosen.onToggle();
   }
 
-  // The other shapes, on a long press of the shape tool.
-  Future<void> _shapes(Offset at) async {
-    final l10n = SkinStudioLocalizations.of(context);
-    final chosen = await showStudioMenu<Object>(
-      context: context,
-      at: at,
-      barrierLabel: l10n.skinStudioClose,
-      entries: [
-        for (final kind in ShapeKind.values)
-          StudioMenuEntry(
-            value: kind,
-            label: _shapeName(l10n, kind),
-            check: kind == _paint.shape
-                ? StudioCheck.checked
-                : StudioCheck.none,
-            radio: true,
-          ),
-        const StudioMenuEntry.separator(),
-        StudioMenuEntry(
-          value: #filled,
-          label: l10n.skinStudioFilledShapes,
-          check: _paint.filled ? StudioCheck.checked : StudioCheck.none,
-        ),
-      ],
-    );
-    if (chosen is ShapeKind) _paint.shape = chosen;
-    if (chosen == #filled) _paint.filled = !_paint.filled;
-  }
+  // The other tools of a group, on a long press or right click.
+  void _flyout(Offset at, List<FlyoutItem> items) => showFlyout(
+    context,
+    at: at,
+    items: items,
+    barrierLabel: SkinStudioLocalizations.of(context).skinStudioClose,
+  );
+
+  // The shapes say what they are by their pictures.
+  List<FlyoutItem> _shapeItems(SkinStudioLocalizations l10n) => [
+    for (final kind in ShapeKind.values)
+      FlyoutItem(
+        icon: Icon(_shapeIcon(kind), size: 22),
+        label: _shapeName(l10n, kind),
+        selected: kind == _paint.shape,
+        pictureOnly: true,
+        onChosen: () => _paint.shape = kind,
+      ),
+  ];
+
+  static const List<PaintTool> _selectTools = [
+    PaintTool.select,
+    PaintTool.selectEllipse,
+    PaintTool.lasso,
+    PaintTool.wand,
+  ];
+
+  static IconData _selectIcon(PaintTool tool) => switch (tool) {
+    PaintTool.selectEllipse => Icons.lens_outlined,
+    PaintTool.lasso => Icons.gesture,
+    PaintTool.wand => Icons.auto_fix_high,
+    _ => Icons.highlight_alt,
+  };
+
+  static String _selectName(SkinStudioLocalizations l10n, PaintTool tool) =>
+      switch (tool) {
+        PaintTool.selectEllipse => l10n.skinStudioToolSelectEllipse,
+        PaintTool.lasso => l10n.skinStudioToolLasso,
+        PaintTool.wand => l10n.skinStudioToolWand,
+        _ => l10n.skinStudioToolSelect,
+      };
+
+  List<FlyoutItem> _selectItems(SkinStudioLocalizations l10n) => [
+    for (final tool in _selectTools)
+      FlyoutItem(
+        icon: Icon(_selectIcon(tool), size: 18),
+        label: _selectName(l10n, tool),
+        selected: tool == _paint.selectTool,
+        onChosen: () => _paint.tool = tool,
+      ),
+  ];
 
   static String _shapeName(SkinStudioLocalizations l10n, ShapeKind kind) =>
       switch (kind) {
@@ -359,7 +474,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
         HardwareKeyboard.instance.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    if (event.logicalKey == LogicalKeyboardKey.keyX) {
+    if (event.logicalKey == LogicalKeyboardKey.bracketLeft) {
+      _paint.brushSize--;
+    } else if (event.logicalKey == LogicalKeyboardKey.bracketRight) {
+      _paint.brushSize++;
+    } else if ((event.logicalKey == LogicalKeyboardKey.delete ||
+            event.logicalKey == LogicalKeyboardKey.backspace) &&
+        _selection != null) {
+      _delete();
+    } else if (event.logicalKey == LogicalKeyboardKey.escape &&
+        _selection != null) {
+      setState(() => _selection = null);
+      _march();
+    } else if (event.logicalKey == LogicalKeyboardKey.keyX) {
       _paint.swap();
     } else if (event.logicalKey == LogicalKeyboardKey.keyD) {
       _paint.reset();
@@ -416,6 +543,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
       old.paint.removeListener(_repaint);
       _paint.addListener(_repaint);
     }
+    // A selection belongs to the picture it was made on.
+    if (old.document != widget.document) {
+      _selection = null;
+      _lasso.clear();
+      _march();
+    }
     if (old.picked != widget.picked && widget.picked != _sprite) {
       _showPicked();
     }
@@ -442,8 +575,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final sprite = under.first;
     setState(() {
       _sprite = sprite.id;
-      _selection = PixelRect(sprite.x, sprite.y, sprite.w, sprite.h);
+      _selection = _spriteSelection(sprite);
     });
+    _march();
     widget.onPick?.call(sprite.id);
   }
 
@@ -454,8 +588,18 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _finish() {
     _pointer = null;
     final anchor = _anchor;
-    if (anchor != null && _selection == PixelRect(anchor.$1, anchor.$2, 1, 1)) {
+    // A click with the rectangle, not a drag, picks the part under it.
+    final box = _selection?.bounds;
+    if (anchor != null &&
+        _tool == PaintTool.select &&
+        box == PixelRect(anchor.$1, anchor.$2, 1, 1)) {
       _pickAt(anchor.$1, anchor.$2);
+    }
+    if (_lasso.isNotEmpty) {
+      setState(() {
+        _pickedBy(PixelSelection.lasso(_doc.width, _doc.height, _lasso));
+        _lasso.clear();
+      });
     }
     if (_last != null || _from != null) widget.onChanged();
     if (_hotspot case (final x, final y)) {
@@ -481,8 +625,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _copy() {
     final selection = _selection;
-    if (selection == null) return;
-    final patch = _doc.copy(selection);
+    final bounds = selection?.bounds;
+    if (selection == null || bounds == null) return;
+    final patch = _doc.copy(bounds, keep: selection.contains);
     if (patch != null) widget.onCopy(patch);
     setState(() {});
   }
@@ -490,7 +635,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _paste() {
     final patch = widget.clipboard;
     if (patch == null) return;
-    final at = _selection;
+    final at = _selection?.bounds;
     setState(() {
       _doc
         ..beginStep()
@@ -579,11 +724,18 @@ class _BitmapEditorState extends State<BitmapEditor> {
     ).clamp(1, BitmapEditor.maxZoom),
   );
 
+  PixelSelection _spriteSelection(ClassicSprite sprite) => PixelSelection.rect(
+    _doc.width,
+    _doc.height,
+    PixelRect(sprite.x, sprite.y, sprite.w, sprite.h),
+  );
+
   void _jumpTo(ClassicSprite sprite) {
     setState(() {
       _sprite = sprite.id;
-      _selection = PixelRect(sprite.x, sprite.y, sprite.w, sprite.h);
+      _selection = _spriteSelection(sprite);
     });
+    _march();
     for (final (controller, to) in [
       (_horizontal, sprite.x * _zoom),
       (_vertical, sprite.y * _zoom),
@@ -599,6 +751,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   @override
   void dispose() {
     _paint.removeListener(_repaint);
+    _walk?.cancel();
+    _ants.dispose();
     _focus.dispose();
     _vertical.dispose();
     _horizontal.dispose();
@@ -698,9 +852,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       l10n.skinStudioToolPicker,
                     ),
                     (
-                      PaintTool.select,
-                      Icons.highlight_alt,
-                      l10n.skinStudioToolSelect,
+                      _paint.selectTool,
+                      _selectIcon(_paint.selectTool),
+                      _selectName(l10n, _paint.selectTool),
                     ),
                     if (widget.onHotspot != null)
                       (
@@ -714,7 +868,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       icon: icon,
                       label: label,
                       onHold: tool == PaintTool.rectangle
-                          ? (at) => unawaited(_shapes(at))
+                          ? (at) => _flyout(at, _shapeItems(l10n))
+                          : tool.selects
+                          ? (at) => _flyout(at, _selectItems(l10n))
                           : null,
                     ),
                 ],
@@ -769,6 +925,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       },
                     ),
                   ),
+                  ToolOptions(paint: _paint, tool: _tool, axis: axis),
                 ],
               ),
             ),
@@ -871,11 +1028,16 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                   zoom: _zoom,
                                   grid: _grid && _zoom >= 4,
                                   sprites: _sprites ? sprites : const [],
-                                  selection: _selection,
                                   outline: theme.colorScheme.primary,
                                   onion: widget.onion,
                                   onionRevision: widget.onion?.revision ?? 0,
                                   hotspot: _hotspot ?? widget.hotspot,
+                                ),
+                                foregroundPainter: SelectionPainter(
+                                  selection: _selection,
+                                  lasso: _lasso,
+                                  zoom: _zoom,
+                                  step: _ants,
                                 ),
                               ),
                             ),

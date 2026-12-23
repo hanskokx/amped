@@ -4,7 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "bitmap_document.dart";
 
 /// Paints a bitmap at a whole-number zoom, every pixel a sharp square, with
-/// the grid, the sprites' outlines and the selection over it.
+/// the grid and the sprites' outlines over it.
 class BitmapPainter extends CustomPainter {
   const BitmapPainter({
     required this.document,
@@ -12,7 +12,6 @@ class BitmapPainter extends CustomPainter {
     required this.zoom,
     required this.grid,
     required this.sprites,
-    required this.selection,
     required this.outline,
     this.onion,
     this.onionRevision = 0,
@@ -31,7 +30,6 @@ class BitmapPainter extends CustomPainter {
   final int zoom;
   final bool grid;
   final List<ClassicSprite> sprites;
-  final PixelRect? selection;
   final Color outline;
 
   @override
@@ -100,21 +98,6 @@ class BitmapPainter extends CustomPainter {
           ..drawLine(center - Offset(0, z), center + Offset(0, z), mark);
       }
     }
-    final picked = selection;
-    if (picked != null) {
-      canvas.drawRect(
-        Rect.fromLTWH(
-          picked.left * z,
-          picked.top * z,
-          picked.width * z,
-          picked.height * z,
-        ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = outline,
-      );
-    }
   }
 
   @override
@@ -124,7 +107,6 @@ class BitmapPainter extends CustomPainter {
       old.zoom != zoom ||
       old.grid != grid ||
       old.sprites.length != sprites.length ||
-      old.selection != selection ||
       old.onion != onion ||
       old.onionRevision != onionRevision ||
       old.hotspot != hotspot ||

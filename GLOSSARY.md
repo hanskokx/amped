@@ -218,6 +218,12 @@ preview or window view. Panels can share one box as tabs.
 The color the tools draw with, and the one behind it that erasing an opaque
 picture leaves.
 
+**Selection** (skin studio):
+The pixels picked on a picture, of any shape, which Copy and Delete act on.
+
+**Flyout** (skin studio):
+The small menu of a tool group's other tools, opened by holding its button.
+
 **Swatch** (skin studio):
 A color kept to pick again. **My swatches** are the ones the person keeps,
 beside the colors of the picture shown and those used lately.

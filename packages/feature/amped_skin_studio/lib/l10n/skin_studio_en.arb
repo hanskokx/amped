@@ -379,6 +379,60 @@
   "@skinStudioRemoveSwatch": {
     "description": "Menu entry that stops keeping a color."
   },
+  "skinStudioToolSelectEllipse": "Elliptical selection",
+  "@skinStudioToolSelectEllipse": {
+    "description": "Tool that picks an oval of pixels."
+  },
+  "skinStudioToolLasso": "Lasso",
+  "@skinStudioToolLasso": {
+    "description": "Tool that picks the pixels inside a line drawn by hand."
+  },
+  "skinStudioToolWand": "Magic wand",
+  "@skinStudioToolWand": {
+    "description": "Tool that picks pixels of a like color."
+  },
+  "skinStudioBrushSize": "{size} px",
+  "@skinStudioBrushSize": {
+    "description": "How many pixels across the brush is.",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioSmallerBrush": "Smaller brush",
+  "@skinStudioSmallerBrush": {
+    "description": "Button that narrows the brush."
+  },
+  "skinStudioLargerBrush": "Larger brush",
+  "@skinStudioLargerBrush": {
+    "description": "Button that widens the brush."
+  },
+  "skinStudioRoundBrush": "Round brush",
+  "@skinStudioRoundBrush": {
+    "description": "Toggle between a round and a square brush."
+  },
+  "skinStudioTolerance": "Tolerance {amount}",
+  "@skinStudioTolerance": {
+    "description": "How far a color may be from the picked one to be taken.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioLessTolerance": "Less tolerance",
+  "@skinStudioLessTolerance": {
+    "description": "Button that lowers the color tolerance."
+  },
+  "skinStudioMoreTolerance": "More tolerance",
+  "@skinStudioMoreTolerance": {
+    "description": "Button that raises the color tolerance."
+  },
+  "skinStudioContiguous": "Joined pixels only",
+  "@skinStudioContiguous": {
+    "description": "Toggle that keeps filling and the magic wand to connected pixels."
+  },
   "skinStudioHexColor": "Hex color",
   "@skinStudioHexColor": {
     "description": "Hint of the box where a color is typed as six hexadecimal digits."

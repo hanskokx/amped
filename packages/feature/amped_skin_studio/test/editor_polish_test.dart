@@ -97,13 +97,11 @@ void main() {
     expect(c.paint.color, 0xFF000000);
     await tester.longPress(toolButton("Rectangle"));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Ellipse"));
+    await tester.tap(find.bySemanticsLabel("Ellipse").last);
     await tester.pumpAndSettle();
     expect(c.paint.shape, ShapeKind.ellipse);
     expect(toolButton("Ellipse"), findsOneWidget);
-    await tester.tap(toolButton("Ellipse"), buttons: kSecondaryButton);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text("Filled"));
+    await tester.tap(find.byTooltip("Filled"));
     await tester.pumpAndSettle();
     expect(c.paint.filled, isTrue);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);

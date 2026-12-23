@@ -294,6 +294,43 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioRemoveSwatch => 'Remove swatch';
 
   @override
+  String get skinStudioToolSelectEllipse => 'Elliptical selection';
+
+  @override
+  String get skinStudioToolLasso => 'Lasso';
+
+  @override
+  String get skinStudioToolWand => 'Magic wand';
+
+  @override
+  String skinStudioBrushSize(int size) {
+    return '$size px';
+  }
+
+  @override
+  String get skinStudioSmallerBrush => 'Smaller brush';
+
+  @override
+  String get skinStudioLargerBrush => 'Larger brush';
+
+  @override
+  String get skinStudioRoundBrush => 'Round brush';
+
+  @override
+  String skinStudioTolerance(int amount) {
+    return 'Tolerance $amount';
+  }
+
+  @override
+  String get skinStudioLessTolerance => 'Less tolerance';
+
+  @override
+  String get skinStudioMoreTolerance => 'More tolerance';
+
+  @override
+  String get skinStudioContiguous => 'Joined pixels only';
+
+  @override
   String get skinStudioHexColor => 'Hex color';
 
   @override

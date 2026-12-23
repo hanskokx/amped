@@ -12,7 +12,14 @@ enum PaintTool {
   fill,
   picker,
   select,
-  hotspot,
+  selectEllipse,
+  lasso,
+  wand,
+  hotspot;
+
+  /// Whether the tool picks pixels.
+  bool get selects =>
+      this == select || this == selectEllipse || this == lasso || this == wand;
 }
 
 /// The ways to choose a color.
@@ -44,6 +51,53 @@ class PaintState extends ChangeNotifier {
   set tool(PaintTool tool) {
     if (tool == _tool) return;
     _tool = tool;
+    if (tool.selects) _selectTool = tool;
+    notifyListeners();
+  }
+
+  PaintTool _selectTool = PaintTool.select;
+
+  /// The selection tool used last, which stands for the group.
+  PaintTool get selectTool => _selectTool;
+
+  int _brushSize = 1;
+  bool _brushRound = false;
+  int _tolerance = 0;
+  bool _contiguous = true;
+
+  static const int maxBrush = 32;
+
+  /// How many pixels across the pencil, eraser, line and outlines are.
+  int get brushSize => _brushSize;
+
+  set brushSize(int value) {
+    _brushSize = value.clamp(1, maxBrush);
+    notifyListeners();
+  }
+
+  /// Whether the brush is round, not square.
+  bool get brushRound => _brushRound;
+
+  set brushRound(bool value) {
+    _brushRound = value;
+    notifyListeners();
+  }
+
+  /// How far a color may be from the one picked for filling and the magic
+  /// wand to take it, in any channel.
+  int get tolerance => _tolerance;
+
+  set tolerance(int value) {
+    _tolerance = value.clamp(0, 255);
+    notifyListeners();
+  }
+
+  /// Whether filling and the magic wand keep to pixels joined to the one
+  /// picked.
+  bool get contiguous => _contiguous;
+
+  set contiguous(bool value) {
+    _contiguous = value;
     notifyListeners();
   }
 

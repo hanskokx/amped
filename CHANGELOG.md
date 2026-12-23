@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio gains a brush size and shape, a fill tolerance,
+  elliptical, lasso and magic wand selections with marching ants, and tool
+  flyouts you can press, drag over and release.
 - [desktop] The Skin Studio's color picker keeps your own swatches, has a
   number to type beside every slider, copies and pastes colors, and picks
   transparent.
