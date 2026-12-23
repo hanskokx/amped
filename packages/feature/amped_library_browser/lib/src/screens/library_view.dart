@@ -5,7 +5,6 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
-import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/foundation.dart" show ValueListenable;
 import "package:flutter/services.dart";
@@ -20,6 +19,7 @@ import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/empty_note.dart";
 import "../widgets/empty_space_menu.dart";
+import "../widgets/failed_source.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
@@ -104,6 +104,7 @@ class LibraryView extends StatefulWidget {
     this.onRefresh,
     this.canRefresh,
     this.onFixSource,
+    this.onRetrySource,
     this.onPlaylistTrackMenu,
     super.key,
     this.onAddMedia = _addNothing,
@@ -134,8 +135,8 @@ class LibraryView extends StatefulWidget {
   /// By touch: shows choices to pick from, such as what to sort by.
   final void Function(List<NativeMenuItem> choices)? onShowChoices;
 
-  /// Reads the source with this id anew: offered when it failed to load, and
-  /// by touch when the list is pulled down.
+  /// Reads the source with this id anew: offered in the menu of the empty
+  /// space, and by touch when the list is pulled down.
   final Future<void> Function(String sourceId)? onRefresh;
 
   /// Whether the source with this id can be read anew by [onRefresh]; null
@@ -146,6 +147,10 @@ class LibraryView extends StatefulWidget {
   /// Opens the settings of the source with this id, offered when it failed
   /// to load: where its login is signed in again or its address corrected.
   final void Function(String sourceId)? onFixSource;
+
+  /// Tries the source with this id, which could not be read, again: offered
+  /// while it is unavailable. Done once it is known what came of it.
+  final Future<void> Function(String sourceId)? onRetrySource;
 
   /// By touch: the menu of tracks of the saved playlist with this id, the
   /// entries at [indices] (a mouse has Delete and Alt+arrows for these).
@@ -1035,41 +1040,12 @@ class LibraryViewState extends State<LibraryView> {
                             child: Builder(builder: page),
                           );
                         } else if (browsed == null) {
-                          content = Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    source?.error?.describe(
-                                          widget.localizations,
-                                        ) ??
-                                        l10n.mlSourceUnavailable,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  if (source?.error != null)
-                                    if (widget.onFixSource ?? widget.onRefresh
-                                        case final again?) ...[
-                                      const SizedBox(height: 8),
-                                      OutlinedIconButton(
-                                        colors: colors,
-                                        icon: widget.onFixSource == null
-                                            ? Icons.refresh
-                                            : source!.needsLogin
-                                            ? Icons.login
-                                            : Icons.build_outlined,
-                                        label: widget.onFixSource == null
-                                            ? l10n.skinBrowserRetry
-                                            : source!.needsLogin
-                                            ? l10n.mlSourceSignInAgain
-                                            : l10n.mlSourceFix,
-                                        onTap: () => again(_sourceId),
-                                      ),
-                                    ],
-                                ],
-                              ),
-                            ),
+                          content = FailedSource(
+                            source: source,
+                            colors: colors,
+                            localizations: widget.localizations,
+                            onRetry: widget.onRetrySource,
+                            onFix: widget.onFixSource,
                           );
                         } else {
                           final Widget body = (source?.podcast ?? false)

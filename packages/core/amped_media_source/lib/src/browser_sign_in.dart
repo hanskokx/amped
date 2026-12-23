@@ -7,6 +7,7 @@ import "package:crypto/crypto.dart";
 import "package:meta/meta.dart";
 
 import "auth_exception.dart";
+import "server_message.dart";
 import "source_exception.dart";
 import "source_failure.dart";
 
@@ -271,7 +272,7 @@ class PkceSignIn {
       final response = await request.close().timeout(
         const Duration(seconds: 60),
       );
-      final text = await response.transform(utf8.decoder).join();
+      final text = await answerText(response);
       if (response.statusCode == 400 || response.statusCode == 401) {
         throw const RemoteAuthException.problem(
           SourceProblem.refusedCredentials,

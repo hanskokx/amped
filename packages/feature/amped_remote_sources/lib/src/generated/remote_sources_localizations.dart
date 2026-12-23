@@ -823,6 +823,300 @@ abstract class RemoteSourcesLocalizations {
   /// In en, this message translates to:
   /// **'Remove {name}? Its saved sign-in is forgotten.'**
   String libraryRemoveConfirm(String name);
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: which step is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 4: {name}'**
+  String shareStep(int step, String name);
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: name of the first step.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get shareStepServer;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: name of the second step.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get shareStepSignIn;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: name of the third step.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get shareStepFolder;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: name of the last step.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get shareStepFinish;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: button that tests this step and goes to the next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get shareNext;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: what to type on the server step, Samba.
+  ///
+  /// In en, this message translates to:
+  /// **'The name or IP address of the NAS or computer, such as nas.local. You can also paste an smb:// address.'**
+  String get shareServerHintSamba;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: what to type on the server step, WebDAV.
+  ///
+  /// In en, this message translates to:
+  /// **'The address from the server\'s WebDAV settings. You can also paste a full https:// URL.'**
+  String get shareServerHintWebdav;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: button that adds the folder in the path field.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder'**
+  String get shareUseFolder;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: button that adds the source.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get shareAdd;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: switch for an encrypted WebDAV connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Use HTTPS (encrypted)'**
+  String get shareHttps;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: label of the WebDAV port field.
+  ///
+  /// In en, this message translates to:
+  /// **'Port (optional)'**
+  String get sharePort;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: switch for signing in without a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in as a guest'**
+  String get shareGuest;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: label of the Windows domain field.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain (optional)'**
+  String get shareDomain;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: label of the protocol version choice.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB version'**
+  String get shareSmbVersion;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: protocol version choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic (SMB 1 to 2.1)'**
+  String get shareSmbAutomatic;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: protocol version choice.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB 1 only'**
+  String get shareSmb1;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: line under the SMB version field.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers that only allow SMB 3 cannot be used.'**
+  String get shareSmbVersionHelp;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: why the password must be typed again while editing.
+  ///
+  /// In en, this message translates to:
+  /// **'The server, port or encryption changed, so type the password again. Amped only sends a saved password to the server it was saved for.'**
+  String get sharePasswordNeeded;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved password could not be read. Type it again.'**
+  String get sharePasswordUnreadable;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the server\'s name or address.'**
+  String get shareNoHost;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'The port is a number from 1 to 65535.'**
+  String get shareInvalidPort;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a username, or sign in as a guest.'**
+  String get shareNoUser;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the name of a share.'**
+  String get shareNoShare;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: label of the field that holds the chosen folder's path.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder path'**
+  String get shareFolderPath;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: explains the folder step.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the folder to add, or type its path.'**
+  String get shareFolderHint;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Up one folder'**
+  String get shareFolderUp;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: the server and folder about to be added.
+  ///
+  /// In en, this message translates to:
+  /// **'{server} / {folder}'**
+  String shareTarget(String server, String folder);
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: shown instead of the list of shares.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not list its shares. Type the share and folder, such as Media/Music.'**
+  String get shareNoList;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: an empty folder list.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders inside this one.'**
+  String get shareNoFolders;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: shown while the server is tested.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for {host}...'**
+  String shareReaching(String host);
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: shown while the login is tested.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in...'**
+  String get shareSigningIn;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: shown while a folder is listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the folder...'**
+  String get shareReading;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: shown while the folder is searched.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for something to play...'**
+  String get shareSearching;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: result of the last test.
+  ///
+  /// In en, this message translates to:
+  /// **'Found something to play.'**
+  String get shareFound;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing playable was found here. You can still use this folder.'**
+  String get shareNothing;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check the folder for something to play. You can still use it.'**
+  String get shareUnchecked;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: button that searches the folder again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get shareRetry;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'The server was not found. Check the name, and that the server is on.'**
+  String get shareProblemHostNotFound;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answers at that address and port. Check that the server is on and file sharing is turned on.'**
+  String get shareProblemUnreachable;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: no Samba server answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answers at that address. Check that the server is on and file sharing is turned on.'**
+  String get shareProblemUnreachableSamba;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to answer. Check that it is on and can be reached from this device.'**
+  String get shareProblemTimedOut;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate is not accepted.'**
+  String get shareProblemCertificate;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'The username or password was refused.'**
+  String get shareProblemLogin;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not let guests in.'**
+  String get shareProblemGuest;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'No common SMB version. The server may require SMB 3, which Amped does not support.'**
+  String get shareProblemVersion;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no such folder.'**
+  String get shareProblemNoFolder;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not allowed to read this folder.'**
+  String get shareProblemForbidden;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: error whose cause is in the line below.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work.'**
+  String get shareProblemOther;
 }
 
 class _RemoteSourcesLocalizationsDelegate

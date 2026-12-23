@@ -370,3 +370,40 @@ source (All podcasts) the sources of the episodes listed, narrowed to the
 podcasts picked. A saved playlist, a statistics list and a source the app's
 `canRefresh` rejects (the desktop's local library) have no menu. A new kind of
 view that has something to read again extends `refreshScope`.
+
+**A source that can't be read.** `LibrarySourceManager` keeps an outage for
+each thing it reads of a source: its tracks, a server's audiobooks and its
+videos. A failure is retried after `retryAfter` (15 seconds), then every
+`retryEvery` (30 seconds), until it is read, edited or removed; a login that is
+missing or refused (`LibrarySource.needsLogin`) is not retried. These retries
+are quiet: the library and the error change only once everything was read. The
+user's own try, `retry` with the id of the source in the tree, shows tracks as
+they come. The videos of a server are listed as unavailable only while its
+music is; otherwise they are retried without a word. An app that lists no
+videos (`localVideos` is null, as on a phone) never reads them. A background
+refresh that fails is only logged, and the tracks that were read stay; none is
+started while the source is being read, and a quiet retry that fails after a
+refresh got through changes nothing. `needsLogin` takes the id of a source in
+the tree, as a server may refuse one of these and give another. A server that
+goes quiet in the middle of an answer for `answerIdle` (`amped_media_source`)
+counts as not answering, so clients read answers with `answerText`. `FailedSource`
+(`amped_library_browser`) draws all of this for the desktop's skins and the
+phone: `RainyCloud`, the reason, Retry (`LibraryView.onRetrySource`) and Fix
+(`onFixSource`), or the sign-in button.
+
+**A share's login at playback.** When a share refuses its saved login, the
+player asks through `SourceLocation.shareSignIn`, which
+`LibrarySourceManager.signInToShare` answers after a question in the app's one
+sign-in dialog (`RemoteLoginQueue`). On a phone in the background the question
+is put off (`RemoteLoginPostponed`, `ShareSignIn.later`): the player stops at
+the entry, and `PostponedSignIn` (`lib/src/mobile`) keeps its location in the
+settings and posts "Sign in to ... to keep playing" through
+`PhoneNotificationsApi`. The notification carries nothing but that text. The
+app's return to the front, by a tap on it or otherwise, or its next start,
+takes the notification away and asks, with a message at the bottom while the
+login is checked; signed in, the entry plays. Playing something else, or Stop
+(`PlayerState.stopRequests`), gives the question up. So does a server that
+can't be reached then: a message names the source, and Play asks again. Permission to notify is asked for when a
+share is added; without it only the notification is missing. The plugin is also
+registered on the desktops, which do not use it: on macOS `AppDelegate` takes
+the notification center's delegate back from it.

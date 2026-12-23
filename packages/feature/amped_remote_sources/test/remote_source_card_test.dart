@@ -42,4 +42,18 @@ void main() {
     await pump(tester, _plex());
     expect(find.text("Plex · https://plex.example"), findsOneWidget);
   });
+
+  testWidgets("a share shows its address without the options", (tester) async {
+    await pump(
+      tester,
+      RemoteSourceConfig(
+        id: "s",
+        type: RemoteSourceType.smb,
+        name: "NAS",
+        server: "smb://nas/Music?smb=1",
+        user: "ann",
+      ),
+    );
+    expect(find.text("Samba share · smb://nas/Music"), findsOneWidget);
+  });
 }

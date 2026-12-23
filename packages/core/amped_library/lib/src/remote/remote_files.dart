@@ -71,8 +71,12 @@ class RemoteFiles {
   /// ones saved for the server are, and with none saved the server is tried
   /// as a guest first. When the server turns that down, the user is asked
   /// (with the saved name and password filled in) until it works or they
-  /// cancel, and what worked is saved.
-  Future<RemoteFileSystem> _connect(RemoteLocation location) async {
+  /// cancel, and what worked is saved. Without [ask] the user is not asked,
+  /// and the refusal is thrown.
+  Future<RemoteFileSystem> _connect(
+    RemoteLocation location, {
+    bool ask = true,
+  }) async {
     final factory = _factories[location.scheme];
     if (factory == null) {
       throw RemoteFileException.problem(
@@ -94,10 +98,15 @@ class RemoteFiles {
         if (asked && login != null) await store?.write(server, login);
         return system;
       } on RemoteAuthException catch (failure) {
-        final ask = prompt;
-        if (ask == null) rethrow;
+        final question = prompt;
+        if (!ask || question == null) rethrow;
         final failed = login;
-        final entered = await _ask(ask, server, failed, failure.message);
+        final RemoteLogin? entered;
+        try {
+          entered = await _ask(question, server, failed, failure.message);
+        } on RemoteLoginNotAsked {
+          throw failure;
+        }
         if (entered == null) rethrow;
         login = entered;
         asked = true;
@@ -187,17 +196,18 @@ class RemoteFiles {
 
   /// The files in the folder the file at [location] is in, and in a
   /// `Subs`-like folder there, as file name to URL. Empty when the share
-  /// can't be read.
+  /// can't be read. [ask] is as for [fetch].
   Future<List<MapEntry<String, String>>> neighbours(
     String location,
-    List<String> subfolders,
-  ) async {
+    List<String> subfolders, {
+    bool ask = true,
+  }) async {
     final remote = RemoteLocation.tryParse(location);
     if (remote == null || remote.segments.isEmpty) return const [];
     final found = <MapEntry<String, String>>[];
     final RemoteFileSystem system;
     try {
-      system = await _connect(remote);
+      system = await _connect(remote, ask: ask);
     } on Object {
       return const [];
     }
@@ -242,8 +252,9 @@ class RemoteFiles {
 
   /// A URL on this machine that serves the file at [location] as it is read,
   /// with seeking, for a player that opens URLs. Throws when the file
-  /// can't be reached.
-  Future<String> stream(String location) async {
+  /// can't be reached. [ask] is as for [fetch], and holds for the
+  /// connections made while the file is served.
+  Future<String> stream(String location, {bool ask = true}) async {
     final remote = RemoteLocation.tryParse(location);
     if (remote == null || remote.segments.isEmpty) {
       throw RemoteFileException.problem(
@@ -251,7 +262,7 @@ class RemoteFiles {
         subject: "$location",
       );
     }
-    return _server.serve(remote.path, () => _connect(remote));
+    return _server.serve(remote.path, () => _connect(remote, ask: ask));
   }
 
   /// Stops serving streams.
@@ -263,20 +274,24 @@ class RemoteFiles {
   ///
   /// [onProgress] hears how the download goes (not at all for a file that
   /// was fetched before).
+  ///
+  /// Without [ask], a server that wants a login is not put to the user: the
+  /// [RemoteAuthException] is thrown.
   Future<String> fetch(
     String location, {
     void Function(RemoteProgress progress)? onProgress,
+    bool ask = true,
   }) {
-    return _fetching[location] ??= _fetch(location, onProgress).whenComplete(
-      () {
-        _fetching.remove(location);
-      },
-    );
+    return _fetching[location] ??= _fetch(location, onProgress, ask)
+        .whenComplete(() {
+          _fetching.remove(location);
+        });
   }
 
   Future<String> _fetch(
     String location,
     void Function(RemoteProgress progress)? onProgress,
+    bool ask,
   ) async {
     final remote = RemoteLocation.tryParse(location);
     if (remote == null || remote.segments.isEmpty) {
@@ -296,7 +311,7 @@ class RemoteFiles {
       return target.path;
     }
     final partial = File("${target.path}.part");
-    final system = await _connect(remote);
+    final system = await _connect(remote, ask: ask);
     try {
       final clock = Stopwatch()..start();
       onProgress?.call(const RemoteProgress(0, null, Duration.zero));

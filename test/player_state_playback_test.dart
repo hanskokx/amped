@@ -1,10 +1,16 @@
+import "dart:async";
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/subtitle_files.dart";
+import "package:amped/src/player/video_engine.dart";
 import "package:amped_downloads/amped_downloads.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:flutter/foundation.dart";
+import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// "Plays" every track with a fixed length, and records the volume and the
@@ -13,6 +19,10 @@ class _Engine extends AudioEngine {
   final List<double> volumes = [];
   final List<Duration> seeks = [];
   int stops = 0;
+  final List<String> played = [];
+
+  /// The crossfade length each track in [played] was started with.
+  final List<Duration?> fades = [];
   Duration at = Duration.zero;
 
   @override
@@ -22,7 +32,11 @@ class _Engine extends AudioEngine {
     required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
-  }) async => const Duration(seconds: 100);
+  }) async {
+    played.add(location);
+    fades.add(crossfade);
+    return const Duration(seconds: 100);
+  }
 
   @override
   void setVolume(double volume) => volumes.add(volume);
@@ -120,6 +134,547 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     player.dispose();
     expect(engine.stops, greaterThan(before));
+  });
+
+  group("a track of a network share source", () {
+    const password = "not-a-real-password";
+    late _Engine audio;
+    late _Video video;
+    late _Remote remote;
+    late MemoryInterface log;
+    late PlayerState state;
+
+    String track(String name) => SourceLocation.build("nas", name);
+    String url(String name) => "smb://ann:$password@nas/Music/$name";
+
+    setUp(() async {
+      // Without the redacting interceptor: the player itself has to keep the
+      // password out of what it logs.
+      log = MemoryInterface();
+      Arcane.logger.reset();
+      await Arcane.logger.registerInterface(log);
+      addTearDown(Arcane.logger.reset);
+      SourceLocation.shareResolver = (location) async =>
+          url(SourceLocation.parse(location)!.itemId);
+      addTearDown(() => SourceLocation.shareResolver = null);
+      audio = _Engine();
+      video = _Video();
+      remote = _Remote();
+      state = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: audio,
+        video: video,
+        remoteFiles: remote,
+      );
+    });
+
+    test("audio is fetched and played from the copy", () async {
+      await state.playlist.add([track("a.mp3")]);
+
+      await state.playIndex(0);
+
+      expect(remote.fetched, [url("a.mp3")]);
+      // A source's login is the source's: the player never asks for one.
+      expect(remote.asked, [false]);
+      expect(audio.played, ["/copy/a.mp3"]);
+      expect(state.playing, isTrue);
+      expect(state.playlist.currentEntry!.location, track("a.mp3"));
+    });
+
+    test("audio that needs decoding is decoded from the copy", () async {
+      // SMB 1 only is told by a query, after the file's extension.
+      SourceLocation.shareResolver = (_) async => "${url("a.spx")}?smb=1";
+      await state.playlist.add([track("a.spx")]);
+
+      await state.playIndex(0);
+
+      expect(video.extracted, ["/copy/a.spx"]);
+      expect(audio.played, ["/copy/a.spx.wav"]);
+    });
+
+    // The same file, typed as an address or from a share source.
+    for (final (kind, place) in [("typed", url), ("source's", track)]) {
+      group("a $kind", () {
+        late Directory copies;
+
+        setUp(() {
+          copies = Directory.systemTemp.createTempSync("share_aac");
+          addTearDown(() => copies.deleteSync(recursive: true));
+          remote.copies = copies.path;
+        });
+
+        void copyOf(String name, int bytes) =>
+            File("${copies.path}/$name").openSync(mode: FileMode.write)
+              ..truncateSync(bytes)
+              ..closeSync();
+
+        for (final name in ["song.m4a", "song.aac"]) {
+          test("short $name is decoded from the copy", () async {
+            copyOf(name, MediaFiles.longSystemAudioBytes);
+            await state.playlist.add([place(name)]);
+
+            await state.playIndex(0);
+
+            expect(remote.fetched, [url(name)]);
+            expect(remote.streamed, isEmpty);
+            expect(video.extracted, ["${copies.path}/$name"]);
+            expect(audio.played, ["${copies.path}/$name.wav"]);
+            expect(video.played, isEmpty);
+          });
+
+          test("long $name plays in the video engine from the copy", () async {
+            copyOf(name, MediaFiles.longSystemAudioBytes + 1);
+            await state.playlist.add([place(name)]);
+
+            await state.playIndex(0);
+
+            expect(remote.fetched, [url(name)]);
+            expect(remote.streamed, isEmpty);
+            expect(video.played, ["${copies.path}/$name"]);
+            expect(video.extracted, isEmpty);
+            expect(audio.played, isEmpty);
+            expect(state.videoOpen, isFalse);
+          });
+        }
+
+        test(".m4b is streamed, whatever its size", () async {
+          await state.playlist.add([place("book.m4b")]);
+
+          await state.playIndex(0);
+
+          expect(remote.streamed, [url("book.m4b")]);
+          expect(remote.fetched, isEmpty);
+          expect(video.played, ["http://127.0.0.1/0/book.m4b"]);
+          expect(audio.played, isEmpty);
+          expect(state.videoOpen, isFalse);
+        });
+
+        test("song is faded into, an audiobook is not", () async {
+          copyOf("song.m4a", 1);
+          SourceLocation.shareCheck = SourceLocation.isSource;
+          addTearDown(() => SourceLocation.shareCheck = null);
+          state.setCrossfade(true);
+          await state.playlist.add([
+            place("a.mp3"),
+            place("song.m4a"),
+            place("book.m4b"),
+          ]);
+          await state.playIndex(0);
+          audio.at = const Duration(seconds: 96);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+
+          expect(state.playlist.current, 1);
+          expect(audio.fades, [null, const Duration(seconds: 4)]);
+
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          expect(state.playlist.current, 1);
+          expect(video.played, isEmpty);
+          state.stop();
+        });
+      });
+    }
+
+    test("a phone's own decoder plays the copy of an .m4b", () async {
+      MediaFiles.soLoudPlaysSystemAudio = true;
+      addTearDown(() => MediaFiles.soLoudPlaysSystemAudio = false);
+      await state.playlist.add([track("book.m4b")]);
+
+      await state.playIndex(0);
+
+      expect(audio.played, ["/copy/book.m4b"]);
+      expect(video.played, isEmpty);
+    });
+
+    test("a media server's .m4a is neither copied nor faded into", () async {
+      SourceLocation.shareResolver = (_) async => null;
+      SourceLocation.resolver = (_) async => "https://plex/song.m4a";
+      addTearDown(() => SourceLocation.resolver = null);
+      state.setCrossfade(true);
+      await state.playlist.add([track("a.mp3"), track("song.m4a")]);
+      await state.playIndex(0);
+      audio.at = const Duration(seconds: 96);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(state.playlist.current, 0);
+
+      await state.playIndex(1);
+
+      expect(video.played, ["https://plex/song.m4a"]);
+      expect(remote.fetched, isEmpty);
+      expect(remote.streamed, isEmpty);
+    });
+
+    test("a media server's track that fails skips on from where it is "
+        "now", () async {
+      final gate = Completer<String>();
+      SourceLocation.shareResolver = (_) async => null;
+      SourceLocation.resolver = (_) => gate.future;
+      addTearDown(() => SourceLocation.resolver = null);
+      await state.playlist.add([
+        track("x.mp3"),
+        track("song.m4a"),
+        track("b.mp3"),
+      ]);
+      final unreadable = <(String, int)>[];
+      state.onUnreadable = (entry, index) async {
+        unreadable.add((entry.location, index));
+        return true;
+      };
+      final playing = state.playIndex(1);
+      await pumpEventQueue();
+
+      state.playlist.removeAt({0});
+      gate.completeError(StateError("gone"));
+      await playing;
+
+      expect(unreadable, [(track("song.m4a"), 0)]);
+    });
+
+    test("video is streamed, with the subtitles beside it", () async {
+      remote.beside = ["clip.srt"];
+      await state.playlist.add([track("clip.mkv")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(remote.streamed, [url("clip.mkv")]);
+      expect(video.played, ["http://127.0.0.1/0/clip.mkv"]);
+      expect(remote.listed, [url("clip.mkv")]);
+      expect(video.addedSubtitles, ["/copy/clip.srt"]);
+      // The stream, the folder listing and the subtitle's copy.
+      expect(remote.asked, [false, false, false]);
+    });
+
+    test("an .mp4 is a video, with its window and subtitles", () async {
+      remote.beside = ["clip.srt"];
+      await state.playlist.add([track("clip.mp4")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(remote.streamed, [url("clip.mp4")]);
+      expect(video.played, ["http://127.0.0.1/0/clip.mp4"]);
+      expect(state.videoOpen, isTrue);
+      expect(video.addedSubtitles, ["/copy/clip.srt"]);
+    });
+
+    test("a typed share address may ask for a login", () async {
+      await state.playlist.add([url("a.mp3")]);
+
+      await state.playIndex(0);
+
+      expect(remote.asked, [true]);
+    });
+
+    test("a playlist cleared while a fetch fails is no error", () async {
+      remote
+        ..failing = url("a.mp3")
+        ..gate = Completer<void>();
+      await state.playlist.add([track("a.mp3")]);
+      final playing = state.playIndex(0);
+      await pumpEventQueue();
+
+      state.playlist.clear();
+      remote.gate!.complete();
+
+      await expectLater(playing, completes);
+      expect(log.text, contains("Could not open the entry"));
+      expect(state.playing, isFalse);
+    });
+
+    test("a resolver that returns null leaves the location", () async {
+      SourceLocation.shareResolver = (_) async => null;
+      await state.playlist.add([track("a.mp3")]);
+
+      await state.playIndex(0);
+
+      expect(remote.fetched, isEmpty);
+      expect(audio.played, [track("a.mp3")]);
+    });
+
+    for (final (name, file) in [
+      ("fetch", "a.mp3"),
+      ("stream", "a.mkv"),
+    ]) {
+      test("a $name that fails skips on, keeping the password", () async {
+        remote.failing = url(file);
+        await state.playlist.add([track(file), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(audio.played, ["/copy/b.mp3"]);
+        expect(log.text, contains("Could not open the entry"));
+        expect(log.text, isNot(contains(password)));
+      });
+    }
+
+    group("whose login is refused", () {
+      const newPassword = "another-fake-password";
+      late String login;
+      late List<(String, Object)> asked;
+      late Future<ShareSignIn> Function() answer;
+      late bool Function() wanted;
+      late void Function({required bool checking}) check;
+
+      setUp(() {
+        login = password;
+        SourceLocation.shareResolver = (location) async =>
+            "smb://ann:$login@nas/Music/"
+            "${SourceLocation.parse(location)!.itemId}";
+        remote.refused = password;
+        asked = [];
+        answer = () async {
+          login = newPassword;
+          return ShareSignIn.signedIn;
+        };
+        SourceLocation.shareSignIn =
+            (location, error, {required isWanted, required onChecking}) {
+              asked.add((location, error));
+              wanted = isWanted;
+              check = onChecking;
+              return answer();
+            };
+        addTearDown(() => SourceLocation.shareSignIn = null);
+      });
+
+      Future<void> settle() =>
+          Future<void>.delayed(const Duration(milliseconds: 50));
+
+      for (final (file, played) in [("a.mp3", true), ("a.mkv", false)]) {
+        test("$file plays once the user signs in", () async {
+          await state.playlist.add([track(file), track("b.mp3")]);
+
+          await state.playIndex(0);
+
+          expect(asked.single.$1, track(file));
+          expect(asked.single.$2, isA<RemoteAuthException>());
+          expect(played ? audio.played : video.played, hasLength(1));
+          expect((state.playing, state.playlist.current), (true, 0));
+          expect(remote.asked, everyElement(isFalse));
+          expect(log.text, isNot(contains(password)));
+          expect(log.text, isNot(contains(newPassword)));
+        });
+      }
+
+      test("a missing password is asked for too", () async {
+        SourceLocation.shareResolver = (location) async => login == password
+            ? throw const RemoteAuthException("none saved")
+            : url("a.mp3").replaceFirst(password, login);
+        await state.playlist.add([track("a.mp3")]);
+
+        await state.playIndex(0);
+
+        expect(asked, hasLength(1));
+        expect(audio.played, ["/copy/a.mp3"]);
+      });
+
+      test("the offer to go on is made once", () async {
+        var offers = 0;
+        state.resumeOffer = (_) async {
+          offers++;
+          return null;
+        };
+        await state.playlist.add([track("a.mp3")]);
+        await state.playIndex(0);
+        expect(offers, 1);
+      });
+
+      test("Cancel stops, and playing again asks again", () async {
+        answer = () async => ShareSignIn.cancelled;
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(asked, hasLength(1));
+        expect((state.playing, state.playlist.current), (false, 0));
+        expect(audio.played, isEmpty);
+
+        state.togglePlay();
+        await settle();
+        expect(asked, hasLength(2));
+      });
+
+      test("to be asked later, it stops there", () async {
+        answer = () async => ShareSignIn.later;
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(asked, hasLength(1));
+        expect((state.playing, state.playlist.current), (false, 0));
+        expect(audio.played, isEmpty);
+        // The player's own stop is not the user's.
+        expect(state.stopRequests.value, 0);
+        state.stop();
+        expect(state.stopRequests.value, 1);
+      });
+
+      test("not asked, it skips on as before", () async {
+        answer = () async {
+          remote.refused = null;
+          return ShareSignIn.unavailable;
+        };
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(audio.played, ["/copy/b.mp3"]);
+        expect(log.text, contains("Could not open the entry"));
+      });
+
+      test("refused again after signing in, it is not asked twice", () async {
+        answer = () async => ShareSignIn.signedIn;
+        await state.playlist.add([track("a.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(asked, hasLength(1));
+        expect(state.playing, isFalse);
+      });
+
+      for (final result in [ShareSignIn.signedIn, ShareSignIn.cancelled]) {
+        test("a track chosen meanwhile wins over ${result.name}", () async {
+          final gate = Completer<ShareSignIn>();
+          answer = () => gate.future;
+          final other = (File("${dir.path}/c.mp3")..createSync()).path;
+          await state.playlist.add([track("a.mp3"), other]);
+          final first = state.playIndex(0);
+          await pumpEventQueue();
+          expect(asked, hasLength(1));
+
+          await state.playIndex(1);
+          login = newPassword;
+          gate.complete(result);
+          await first;
+
+          expect(audio.played, [other]);
+          expect((state.playing, state.playlist.current), (true, 1));
+        });
+      }
+
+      for (final result in ShareSignIn.values) {
+        test("a track made current stays, after ${result.name}", () async {
+          final gate = Completer<ShareSignIn>();
+          answer = () => gate.future;
+          await state.playlist.add([
+            for (final name in ["a", "b", "c"]) track("$name.mp3"),
+          ]);
+          final first = state.playIndex(0);
+          await pumpEventQueue();
+
+          state.next();
+          login = newPassword;
+          gate.complete(result);
+          await first;
+          await settle();
+
+          expect(audio.played, isEmpty);
+          expect(state.playlist.current, 1);
+        });
+      }
+
+      test("not asked, it skips on from where the entry is now", () async {
+        final gate = Completer<ShareSignIn>();
+        answer = () => gate.future;
+        await state.playlist.add([
+          for (final name in ["x", "a", "b"]) track("$name.mp3"),
+        ]);
+        final unreadable = <(String, int)>[];
+        state.onUnreadable = (entry, index) async {
+          unreadable.add((entry.location, index));
+          return true;
+        };
+        final first = state.playIndex(1);
+        await pumpEventQueue();
+
+        state.playlist.removeAt({0});
+        gate.complete(ShareSignIn.unavailable);
+        await first;
+
+        expect(unreadable, [(track("a.mp3"), 0)]);
+      });
+
+      test("the question is wanted until another track plays", () async {
+        final gate = Completer<ShareSignIn>();
+        answer = () => gate.future;
+        final other = (File("${dir.path}/d.mp3")..createSync()).path;
+        await state.playlist.add([track("a.mp3"), other]);
+        final first = state.playIndex(0);
+        await pumpEventQueue();
+        expect(wanted(), isTrue);
+
+        await state.playIndex(1);
+        expect(wanted(), isFalse);
+        gate.complete(ShareSignIn.unavailable);
+        await first;
+      });
+
+      test("says it is loading while a login is tried", () async {
+        final gate = Completer<ShareSignIn>();
+        answer = () => gate.future;
+        await state.playlist.add([track("a.mp3")]);
+        final first = state.playIndex(0);
+        await pumpEventQueue();
+        expect(state.streamLoading.value, isFalse);
+
+        check(checking: true);
+        expect(state.streamLoading.value, isTrue);
+        check(checking: false);
+        expect(state.streamLoading.value, isFalse);
+
+        check(checking: true);
+        state.stop();
+        expect(state.streamLoading.value, isFalse);
+        // It is not the player's business any more.
+        check(checking: true);
+        expect(state.streamLoading.value, isFalse);
+        gate.complete(ShareSignIn.cancelled);
+        await first;
+      });
+
+      test("a question that fails is an entry that can't be opened", () async {
+        answer = () async {
+          remote.refused = null;
+          throw StateError("no dialog for smb://ann:$password@nas");
+        };
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(audio.played, ["/copy/b.mp3"]);
+        expect(log.text, contains("Could not ask for the login"));
+        expect(log.text, isNot(contains(password)));
+      });
+    });
+
+    test("a subtitle that fails keeps the password", () async {
+      remote
+        ..beside = ["clip.srt"]
+        ..failing = url("clip.srt");
+      await state.playlist.add([track("clip.mkv")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(log.text, contains("Could not look for subtitles"));
+      expect(log.text, isNot(contains(password)));
+    });
+
+    test("an address that is not found skips on", () async {
+      SourceLocation.shareResolver = (location) async =>
+          location == track("a.mp3") ? throw StateError("gone") : null;
+      await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(audio.played, [track("b.mp3")]);
+    });
   });
 
   group("a stream that fails", () {
@@ -228,4 +783,124 @@ class _FakeDownloads extends ChangeNotifier implements DownloadService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A share whose files are "copied" and "served" without a server. The file
+/// at [failing] can't be read, and says so naming its whole URL.
+class _Remote extends RemoteFiles {
+  final List<String> fetched = [];
+  final List<String> streamed = [];
+  final List<String> listed = [];
+  List<String> beside = [];
+  String? failing;
+
+  /// The folder the copies are in.
+  String copies = "/copy";
+
+  /// Holds a fetch back until it completes.
+  Completer<void>? gate;
+
+  /// Whether each call might ask for a login, in turn.
+  final List<bool> asked = [];
+
+  /// The password the server no longer takes.
+  String? refused;
+
+  void _check(String location) {
+    if (refused case final password? when location.contains(password)) {
+      throw RemoteAuthException("Logon failure for $location");
+    }
+    if (location == failing) {
+      throw RemoteFileException("Could not read $location");
+    }
+  }
+
+  String _name(String location) => RemoteLocation.tryParse(location)!.name;
+
+  @override
+  Future<String> fetch(
+    String location, {
+    void Function(RemoteProgress progress)? onProgress,
+    bool ask = true,
+  }) async {
+    fetched.add(location);
+    asked.add(ask);
+    await gate?.future;
+    _check(location);
+    return "$copies/${_name(location)}";
+  }
+
+  @override
+  Future<String> stream(String location, {bool ask = true}) async {
+    streamed.add(location);
+    asked.add(ask);
+    _check(location);
+    return "http://127.0.0.1/0/${_name(location)}";
+  }
+
+  @override
+  Future<List<MapEntry<String, String>>> neighbours(
+    String location,
+    List<String> subfolders, {
+    bool ask = true,
+  }) async {
+    listed.add(location);
+    asked.add(ask);
+    final remote = RemoteLocation.tryParse(location)!;
+    return [for (final name in beside) MapEntry(name, remote.sibling(name))];
+  }
+}
+
+class _Video extends VideoEngine {
+  final List<String> played = [];
+  final List<String> extracted = [];
+  final List<String> addedSubtitles = [];
+
+  @override
+  bool get active => false;
+
+  @override
+  Size? get videoSize => null;
+
+  @override
+  final ValueNotifier<int?> textureId = ValueNotifier(null);
+
+  @override
+  Future<String?> extractAudio(String location) async {
+    extracted.add(location);
+    return "$location.wav";
+  }
+
+  @override
+  Future<void> addSubtitleFiles(List<SubtitleFile> files) async =>
+      addedSubtitles.addAll([for (final file in files) file.location]);
+
+  @override
+  Future<Duration?> play(
+    String location, {
+    required double volume,
+    required double speed,
+    required VoidCallback onFinished,
+  }) async {
+    played.add(location);
+    return const Duration(minutes: 30);
+  }
+
+  @override
+  Duration get position => Duration.zero;
+
+  @override
+  void setVolume(double volume) {}
+
+  @override
+  void setSpeed(double speed) {}
+
+  @override
+  void setPaused(bool paused) {}
+
+  @override
+  void seek(Duration position) {}
+
+  @override
+  Future<void> stop() async {}
 }

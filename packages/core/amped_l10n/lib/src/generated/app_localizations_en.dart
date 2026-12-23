@@ -1174,6 +1174,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String remoteLoginSourcePrompt(String source, String server) {
+    return 'The media source “$source” needs you to sign in. Enter the name and password for $server:';
+  }
+
+  @override
+  String get shareUnencrypted =>
+      'With HTTPS off, the password is sent unencrypted.';
+
+  @override
   String remoteLoginFailed(String error) {
     return 'The server did not accept the sign-in: $error';
   }
@@ -1209,6 +1218,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryTypeNavidrome => 'Navidrome / Subsonic';
 
   @override
+  String get libraryTypeSamba => 'Samba share';
+
+  @override
   String get libraryTypePodcast => 'Podcast';
 
   @override
@@ -1228,6 +1240,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryDescribePodcast => 'Subscribe by searching or by RSS feed';
+
+  @override
+  String get libraryDescribeSamba => 'A folder on a NAS or a Windows computer';
+
+  @override
+  String get libraryDescribeWebDav =>
+      'A folder on a WebDAV server, such as Nextcloud';
 
   @override
   String get libraryDescribeAudiobookshelf =>
@@ -1322,6 +1341,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileNotificationChannel => 'Playback';
+
+  @override
+  String get mobileSignInChannel => 'Sign-in needed';
+
+  @override
+  String mobileSignInNotice(String source) {
+    return 'Sign in to $source to keep playing';
+  }
+
+  @override
+  String mobileSignInChecking(String source) {
+    return 'Checking the sign-in to $source…';
+  }
+
+  @override
+  String mobileSignInUnreachable(String source) {
+    return 'Can\'t reach $source. Press Play to try again.';
+  }
 
   @override
   String get mobileRemoteSourcesHint =>

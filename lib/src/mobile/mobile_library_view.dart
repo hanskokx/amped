@@ -525,7 +525,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       } else {
         await music?.rescan();
       }
-    } else if (shell.sources.needsLogin(server)) {
+    } else if (shell.sources.needsLogin(id)) {
       _editSource(server);
     } else if (isBooks) {
       await shell.sources.reload(server);
@@ -691,6 +691,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       onShowChoices: _menu,
                       onRefresh: _refresh,
                       onFixSource: _editSource,
+                      onRetrySource: shell.sources.retry,
                       playlists: shell.savedPlaylists,
                       playStats: shell.playStats,
                       ratings: shell.ratings,

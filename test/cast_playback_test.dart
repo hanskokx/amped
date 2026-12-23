@@ -109,4 +109,16 @@ void main() {
 
     expect(chromecast.calls, ["failed", "stop"]);
   });
+
+  test("a share's track gives the device no address", () async {
+    SourceLocation.shareResolver = (_) async => "smb://ann:pw@nas/Music/a.mp3";
+    addTearDown(() => SourceLocation.shareResolver = null);
+    chromecast.holding = true;
+    await play(SourceLocation.build("nas", "a.mp3"));
+
+    await casting.castTo(_Target());
+
+    expect(chromecast.calls, ["failed", "stop"]);
+    expect(chromecast.castLocation, isNull);
+  });
 }

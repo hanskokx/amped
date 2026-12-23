@@ -2071,6 +2071,18 @@ abstract class AppLocalizations {
   /// **'Enter the name and password for {server}:'**
   String remoteLoginPrompt(String server);
 
+  /// Prompt above the fields of the network share sign-in window when an item of a media source is played and the server refuses the source's saved login.
+  ///
+  /// In en, this message translates to:
+  /// **'The media source “{source}” needs you to sign in. Enter the name and password for {server}:'**
+  String remoteLoginSourcePrompt(String source, String server);
+
+  /// Warning in the network share sign-in window and in the setup of a WebDAV source, when the server's address does not use HTTPS.
+  ///
+  /// In en, this message translates to:
+  /// **'With HTTPS off, the password is sent unencrypted.'**
+  String get shareUnencrypted;
+
   /// Shown in the network share sign-in window when the saved or entered name and password were turned down.
   ///
   /// In en, this message translates to:
@@ -2124,6 +2136,12 @@ abstract class AppLocalizations {
   /// **'Navidrome / Subsonic'**
   String get libraryTypeNavidrome;
 
+  /// A kind of source: a folder on a Samba (Windows file sharing) server
+  ///
+  /// In en, this message translates to:
+  /// **'Samba share'**
+  String get libraryTypeSamba;
+
   /// Preferences > Remote sources: a kind of source.
   ///
   /// In en, this message translates to:
@@ -2159,6 +2177,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subscribe by searching or by RSS feed'**
   String get libraryDescribePodcast;
+
+  /// What a Samba share source brings
+  ///
+  /// In en, this message translates to:
+  /// **'A folder on a NAS or a Windows computer'**
+  String get libraryDescribeSamba;
+
+  /// What a WebDAV source brings
+  ///
+  /// In en, this message translates to:
+  /// **'A folder on a WebDAV server, such as Nextcloud'**
+  String get libraryDescribeWebDav;
 
   /// Preferences > Remote sources: what a kind of source is.
   ///
@@ -2285,6 +2315,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Playback'**
   String get mobileNotificationChannel;
+
+  /// Android: name, in the system settings, of the channel of the notification that says a network share needs the user to sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in needed'**
+  String get mobileSignInChannel;
+
+  /// Notification on a phone in the background: playback stopped because a network share no longer accepts the saved login. Tapping it opens the app, which asks for the login.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {source} to keep playing'**
+  String mobileSignInNotice(String source);
+
+  /// Phone and tablet app: message at the bottom while the login of a network share is tried on its server, after playback stopped for it in the background.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the sign-in to {source}…'**
+  String mobileSignInChecking(String source);
+
+  /// Phone and tablet app: message when the app was opened to sign in to a network share whose server can't be reached. Play asks for the login again.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach {source}. Press Play to try again.'**
+  String mobileSignInUnreachable(String source);
 
   /// Phone and tablet app: under the Remote sources heading.
   ///

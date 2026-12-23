@@ -122,11 +122,30 @@ A source in the Media Library's list has a menu — Refresh, Edit, Remove —
 on a right click or a long press.
 
 **Folder kind**:
-What a watched folder is said to hold (`FolderKind`): music, movies, TV shows,
-audiobooks, podcasts, or mixed (music and videos, the default). It decides
+What a watched folder or a share source is said to hold (`FolderKind`): music,
+movies, TV shows, audiobooks, podcasts, or mixed (music and videos, the
+default). It decides
 which files are taken from the folder and where the Media Library lists them.
 For books, podcasts, movies and shows, what a file's tags don't say comes from
 its name and folders. The deepest watched folder a file is in decides.
+
+**Share source**:
+A Source that is one folder on a Samba or WebDAV share (`ShareSource`), added
+step by step, each step tested before the next (`ShareProbe`). Its tags are not
+read: names come from its files and folders, and music takes its artist and
+album from the two folders above a file. It is neither watched nor
+downloadable.
+
+**Postponed sign-in**:
+The question for a share source's login, put off because a phone's app was in
+the background when playback needed it (`PostponedSignIn`). A notification
+says so, and it is asked when the app is next in front.
+
+**Unavailable source**:
+A Source that could not be read for any reason but its login, such as a server
+on another network. The library shows a rainy cloud, the reason and a Retry
+button in its place, and it is tried again by itself. A source whose login was
+refused is not unavailable: it asks to be signed in again and is not retried.
 
 **Audiobook** (in File Info):
 A file that is shown as part of a book rather than as a song: an M4B, one whose

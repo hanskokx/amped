@@ -1536,6 +1536,24 @@
       }
     }
   },
+  "remoteLoginSourcePrompt": "The media source “{source}” needs you to sign in. Enter the name and password for {server}:",
+  "@remoteLoginSourcePrompt": {
+    "description": "Prompt above the fields of the network share sign-in window when an item of a media source is played and the server refuses the source's saved login.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      },
+      "server": {
+        "type": "String",
+        "example": "smb://nas"
+      }
+    }
+  },
+  "shareUnencrypted": "With HTTPS off, the password is sent unencrypted.",
+  "@shareUnencrypted": {
+    "description": "Warning in the network share sign-in window and in the setup of a WebDAV source, when the server's address does not use HTTPS."
+  },
   "remoteLoginFailed": "The server did not accept the sign-in: {error}",
   "@remoteLoginFailed": {
     "description": "Shown in the network share sign-in window when the saved or entered name and password were turned down.",
@@ -1606,6 +1624,10 @@
   "@libraryTypeNavidrome": {
     "description": "Preferences > Remote sources: a kind of source."
   },
+  "libraryTypeSamba": "Samba share",
+  "@libraryTypeSamba": {
+    "description": "A kind of source: a folder on a Samba (Windows file sharing) server"
+  },
   "libraryTypePodcast": "Podcast",
   "@libraryTypePodcast": {
     "description": "Preferences > Remote sources: a kind of source."
@@ -1629,6 +1651,14 @@
   "libraryDescribePodcast": "Subscribe by searching or by RSS feed",
   "@libraryDescribePodcast": {
     "description": "Preferences > Remote sources: what a kind of source is."
+  },
+  "libraryDescribeSamba": "A folder on a NAS or a Windows computer",
+  "@libraryDescribeSamba": {
+    "description": "What a Samba share source brings"
+  },
+  "libraryDescribeWebDav": "A folder on a WebDAV server, such as Nextcloud",
+  "@libraryDescribeWebDav": {
+    "description": "What a WebDAV source brings"
   },
   "libraryDescribeAudiobookshelf": "Podcasts and audiobooks from your server",
   "@libraryDescribeAudiobookshelf": {
@@ -1734,6 +1764,40 @@
   "mobileNotificationChannel": "Playback",
   "@mobileNotificationChannel": {
     "description": "Android: name of the media notification's channel in the system settings."
+  },
+  "mobileSignInChannel": "Sign-in needed",
+  "@mobileSignInChannel": {
+    "description": "Android: name, in the system settings, of the channel of the notification that says a network share needs the user to sign in."
+  },
+  "mobileSignInNotice": "Sign in to {source} to keep playing",
+  "@mobileSignInNotice": {
+    "description": "Notification on a phone in the background: playback stopped because a network share no longer accepts the saved login. Tapping it opens the app, which asks for the login.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      }
+    }
+  },
+  "mobileSignInChecking": "Checking the sign-in to {source}…",
+  "@mobileSignInChecking": {
+    "description": "Phone and tablet app: message at the bottom while the login of a network share is tried on its server, after playback stopped for it in the background.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      }
+    }
+  },
+  "mobileSignInUnreachable": "Can't reach {source}. Press Play to try again.",
+  "@mobileSignInUnreachable": {
+    "description": "Phone and tablet app: message when the app was opened to sign in to a network share whose server can't be reached. Play asks for the login again.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      }
+    }
   },
   "mobileRemoteSourcesHint": "Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.",
   "@mobileRemoteSourcesHint": {

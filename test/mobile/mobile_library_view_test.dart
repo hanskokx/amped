@@ -118,6 +118,17 @@ class _Server implements RemoteLibrarySource {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A server whose audiobooks are refused to this user.
+class _BooklessServer extends _Server implements HasBooks {
+  _BooklessServer(super.id);
+
+  @override
+  Future<void> loadBooks(
+    void Function(List<TrackTags> tracks) add,
+    bool Function() isCancelled,
+  ) async => throw const RemoteAuthException("403");
+}
+
 /// A phone that may not read its Music library.
 class _DeniedBridge extends _Bridge {
   @override
@@ -148,7 +159,10 @@ void main() {
       store: settings,
       local: MediaLibrary(),
       credentials: _Credentials(),
-      remoteFactory: (config, password) => _Server(config.id),
+      remoteFactory: (config, password) =>
+          config.type == RemoteSourceType.audiobookshelf
+          ? _BooklessServer(config.id)
+          : _Server(config.id),
     );
     Future<String> add(String name) async => (await sources.addNavidrome(
       name: name,
@@ -509,6 +523,35 @@ void main() {
     expect(find.text(text.mlMenuRefreshSource), findsOneWidget);
     await tap(tester, find.text(text.libraryEditSource));
     expect(find.widgetWithText(TextField, "Away"), findsOneWidget);
+  });
+
+  testWidgets("Refresh asks to sign in only where that is missing", (
+    tester,
+  ) async {
+    final id = (await sources.addAudiobookshelf(
+      name: "Shelf",
+      server: "http://shelf.example",
+      token: "t",
+    )).id;
+    await sources.open(id);
+    await sources.openBooks(id);
+    await pump(tester);
+    Future<void> refresh(String source) async {
+      await tester.longPress(chip(source));
+      await wait(tester);
+      await tap(tester, find.text(text.mlMenuRefreshSource));
+    }
+
+    // The podcasts are fine: they are read again.
+    await tap(tester, key("section:podcasts"));
+    _Server.loads = 0;
+    await refresh(id);
+    expect(_Server.loads, 1);
+    expect(find.widgetWithText(TextField, "Shelf"), findsNothing);
+
+    await tap(tester, key("section:$audiobooksSectionId"));
+    await refresh("$bookSourcePrefix$id");
+    expect(find.widgetWithText(TextField, "Shelf"), findsOneWidget);
   });
 
   testWidgets("a long press removes a server, once confirmed", (

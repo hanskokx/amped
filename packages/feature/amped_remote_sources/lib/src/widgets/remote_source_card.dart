@@ -48,6 +48,9 @@ class RemoteSourceCard extends StatelessWidget {
       // Plex signs in with a token; who it presents as is the Home user.
       RemoteSourceType.plex when source.account != null =>
         "${source.account} · ${source.server}",
+      // The options of a share's URL are not part of its address.
+      RemoteSourceType.smb ||
+      RemoteSourceType.webdav => source.server.split("?").first,
       // Their "user" is a stand-in, or an application's key.
       _ => source.server,
     };

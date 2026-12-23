@@ -39,7 +39,8 @@ Back or the SEL button deselects. It shows classic and Bamp skins only, and has
 no video.
 
 The Media Library holds the remote sources (Plex, Jellyfin, Subsonic/Navidrome,
-SoundCloud, Audiobookshelf and podcasts) and the music on the device:
+SoundCloud, Audiobookshelf, podcasts, and Samba and WebDAV shares) and the music
+on the device:
 
 - iOS lists the Music library once allowed. A song is exported to the app's
   cache before it plays; protected songs and songs only in the cloud are left
@@ -112,6 +113,18 @@ sudo apt-get install libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev libmpv-de
 ## Network shares
 
 Amped plays from SMB (`smb://`) and WebDAV (`webdav://`, `webdavs://`) shares. The names and passwords you enter are kept in the system's secure storage: the Keychain on macOS, the Credential Manager on Windows and the Secret Service on Linux.
+
+A folder on a share can also be a source in the Media Library: pick **Samba share** or **WebDAV** under **Add source** in Media Sources. The setup takes four steps (server, sign-in, folder, finish) and tests each one before the next. On the last step you say what the folder holds, as for a local folder; a phone or tablet offers music and videos, music, audiobooks and podcasts.
+
+- Samba speaks SMB 1 to 2.1, on port 445 only. A server that requires SMB 3 cannot be used.
+- WebDAV uses HTTPS unless you turn it off, and then a password is sent unencrypted.
+- Names come from the file and folder names: tags and cover art are not read while the share is scanned.
+- Audio is copied to a temporary file to play; video is streamed, and so are `.m4b` audiobooks on a computer.
+- Tracks from a share source cannot be downloaded or cast.
+- When a share source's login is no longer accepted, for example after the password was changed on the server, playing one of its tracks asks for the name and password and saves them to that source. A source added as a guest is asked the same way.
+- On a phone or tablet in the background, playback stops at that track and a notification asks you to sign in. The question comes up when you open Amped, and the track plays once you have signed in. Amped asks to send notifications when you add a share; if you say no, it still asks for the login the next time you open it.
+- When the server can't be reached, for example from another network, the Media Library says so and keeps trying to reconnect: after 15 seconds, then every 30. **Retry** tries at once. This holds for every kind of server, not only shares.
+- When editing a source, leave the password empty to keep the saved one. After a change of server, port or HTTPS it has to be typed again.
 
 On Linux, saving logins needs a Secret Service provider such as GNOME Keyring or KeePassXC (libsecret, installed with the packages under [Linux build setup](#linux-build-setup)).
 

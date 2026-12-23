@@ -14,6 +14,7 @@ import "../widgets/remove_source_button.dart";
 import "../widgets/source_choice.dart";
 import "../widgets/source_panel.dart";
 import "../widgets/source_type_picker.dart";
+import "share_setup_page.dart";
 import "source_form.dart";
 
 /// The Media Sources page of the Preferences dialog.
@@ -297,6 +298,25 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                 _showList();
               },
             );
+          } else if (_editing?.type ?? _adding case final type?
+              when type.isShare) {
+            final editing = _editing;
+            // Back from a new source returns to where its type was picked;
+            // an edit with a page of its own leaves by closing that page.
+            final VoidCallback? back = editing == null
+                ? () => setState(() => _adding = null)
+                : widget.onClose == null
+                ? _showList
+                : null;
+            inner = ShareSetupPage(
+              key: ValueKey(editing?.id ?? "new-${type.name}"),
+              sources: _sources,
+              editing: editing,
+              type: type,
+              onBack: back,
+              onDone: _showList,
+              showBack: !widget.handheld,
+            );
           } else if (_editing?.type ?? _adding case final type?) {
             final editing = _editing;
             inner = SourceForm(
@@ -344,10 +364,14 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
           }
           if (!widget.handheld) return inner;
           // The page's own back button is the only one: it steps back here first.
+          // A share's setup takes its own steps back.
+          final sharing =
+              _folder == null &&
+              ((_editing?.type ?? _adding)?.isShare ?? false);
           return PopScope(
-            canPop: !_stepsBack,
+            canPop: sharing || !_stepsBack,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) _back();
+              if (!didPop && !sharing) _back();
             },
             child: inner,
           );

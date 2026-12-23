@@ -120,12 +120,22 @@ class PlayerState extends ArcaneService
   /// from a network share is coming along, which says more.
   final ValueNotifier<bool> streamLoading = ValueNotifier(false);
 
+  /// Whether the login of the share source being played from is being tried on
+  /// the server, which can take a while too.
+  bool _checkingLogin = false;
+
+  void _setCheckingLogin({required bool checking}) {
+    if (_checkingLogin == checking) return;
+    _checkingLogin = checking;
+    _engineLoadingChanged();
+  }
+
   /// Merges the engine's [AudioEngine.loading] with what the player knows:
   /// a cast, a crossfade and the detailed [buffering] progress each take
   /// the place of the simple notice.
   void _engineLoadingChanged() {
     streamLoading.value =
-        _engine.loading.value &&
+        (_engine.loading.value || _checkingLogin) &&
         !casting &&
         !_engine.crossfading &&
         buffering.value == null;
@@ -590,6 +600,7 @@ class PlayerState extends ArcaneService
     // Skipping away from a track: that is where it was left.
     if (playing || paused) _reportProgress();
     final request = ++_playRequest;
+    _setCheckingLogin(checking: false);
     _startingRequest = request;
     // A cast goes on with this track.
     if (casting) {
@@ -612,76 +623,80 @@ class PlayerState extends ArcaneService
     // A video plays, sound and picture, through the video engine.
     final video = this.video;
     final isVideo = Playlist.isVideo(entry.location);
-    // A source's AAC (audiobooks) is played by the video engine, from the
-    // address it is streamed from, with no picture. So is a long AAC file,
-    // an audiobook on this machine or a network share.
-    final sourceAudio =
-        video != null && SourceLocation.playsInVideoEngine(entry.location);
-    final isFile = !entry.isUrl || RemoteFiles.isRemote(entry.location);
-    var longAudio =
-        video != null && isFile && Playlist.playsInVideoEngine(entry.location);
+    // Where the entry is in the playlist, which may change while the user is
+    // asked for a login.
+    var place = index;
+    // A network share source's track is read from the share like any other
+    // file on one. Its URL holds the login.
+    String? share;
     var location = entry.location;
-    // A video or audiobook on a network share is streamed from it; any other
-    // track on one plays from a copy on this machine.
-    var videoLocation = entry.location;
-    if (RemoteFiles.isRemote(location) &&
-        (isVideo || longAudio) &&
-        video != null) {
+    // What the video engine opens.
+    var videoLocation = location;
+    var longAudio = false;
+    var signedIn = false;
+    while (true) {
       try {
-        location = videoLocation = await _remoteFiles.stream(location);
-      } on Object catch (error) {
-        Arcane.log(
-          "Could not open the entry",
-          metadata: {"location": entry.location, "error": "$error"},
-          level: Level.warning,
-          module: "PlayerState",
-        );
-        if (request == _playRequest) {
-          if (_startingRequest == request) _startingRequest = -1;
-          _skipUnplayable(index);
+        if (entry.isSource) {
+          share = await SourceLocation.shareResolver?.call(entry.location);
+          if (request != _playRequest) return;
         }
-        return;
-      }
-      if (request != _playRequest) return;
-    } else if (RemoteFiles.isRemote(location)) {
-      try {
-        _bufferingClock.reset();
-        location = videoLocation = await _remoteFiles.fetch(
-          location,
-          onProgress: (progress) {
-            if (request != _playRequest) return;
-            final first = !_bufferingClock.isRunning;
-            if (!first &&
-                _bufferingClock.elapsedMilliseconds < 250 &&
-                progress.received != progress.total) {
-              return;
-            }
-            _bufferingClock
-              ..reset()
-              ..start();
-            buffering.value = progress;
-          },
-        );
-      } on Object catch (error) {
-        if (request == _playRequest) buffering.value = null;
-        Arcane.log(
-          "Could not open the entry",
-          metadata: {"location": entry.location, "error": "$error"},
-          level: Level.warning,
-          module: "PlayerState",
-        );
-        if (request == _playRequest) {
-          if (_startingRequest == request) _startingRequest = -1;
-          _skipUnplayable(index);
+        location = videoLocation = share ?? entry.location;
+        longAudio =
+            video != null &&
+            (!entry.isUrl || RemoteFiles.isRemote(location)) &&
+            Playlist.playsInVideoEngine(entry.location);
+        if (RemoteFiles.isRemote(location)) {
+          // A video or audiobook on a network share is streamed from it; any
+          // other track on one plays from a copy on this machine.
+          final streamed = video != null && (isVideo || longAudio);
+          // The files of a share are read without asking for a login: a
+          // source's is asked for below, and saved to the source. A typed
+          // address may ask.
+          final ask = share == null;
+          location = videoLocation = streamed
+              ? await _remoteFiles.stream(location, ask: ask)
+              : await _fetch(location, request, ask: ask);
+          if (request != _playRequest) return;
+          // The copy's size tells whether it is long.
+          if (!streamed) {
+            longAudio = video != null && Playlist.playsInVideoEngine(location);
+          }
         }
-        return;
+        break;
+      } on Object catch (error) {
+        if (request != _playRequest) return;
+        buffering.value = null;
+        // Asked once for each time it is played.
+        final answer = entry.isSource && !signedIn
+            ? await _signIn(entry, request, error)
+            : ShareSignIn.unavailable;
+        if (request != _playRequest) return;
+        place = _placeOf(entry);
+        if (answer == ShareSignIn.unavailable) {
+          _cannotOpen(entry, place, request, error);
+          return;
+        }
+        // The next entry may want the same login, so neither a Cancel nor a
+        // question put off moves on to it. Nor is another entry made current
+        // meanwhile played over.
+        if (answer == ShareSignIn.cancelled ||
+            answer == ShareSignIn.later ||
+            !identical(playlist.currentEntry, entry)) {
+          _halt();
+          return;
+        }
+        signedIn = true;
       }
-      if (request != _playRequest) return;
-      _bufferingClock.stop();
-      buffering.value = null;
-      // The copy's size tells whether it is long.
-      longAudio = video != null && Playlist.playsInVideoEngine(location);
     }
+    // A media server's AAC (audiobooks) is played by the video engine, from
+    // the address it is streamed from, with no picture. So is a long AAC
+    // file, an audiobook on this machine or a network share.
+    final sourceAudio =
+        video != null &&
+        share == null &&
+        SourceLocation.playsInVideoEngine(entry.location);
+    final isFile =
+        !entry.isUrl || RemoteFiles.isRemote(share ?? entry.location);
     final soundInVideoEngine = sourceAudio || longAudio;
     // Formats SoLoud cannot decode are decoded to a file by media_kit, with
     // no picture: the decoded file keeps the EQ, visualizations, volume
@@ -695,14 +710,7 @@ class PlayerState extends ArcaneService
       try {
         videoLocation = await SourceLocation.resolve(entry.location);
       } on Object catch (error) {
-        Arcane.log(
-          "Could not open the entry",
-          metadata: {"location": entry.location, "error": "$error"},
-          level: Level.warning,
-          module: "PlayerState",
-        );
-        if (_startingRequest == request) _startingRequest = -1;
-        if (request == _playRequest) _skipUnplayable(index);
+        _cannotOpen(entry, _placeOf(entry), request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -710,7 +718,7 @@ class PlayerState extends ArcaneService
     if (isVideo || soundInVideoEngine) {
       if (video == null) {
         if (_startingRequest == request) _startingRequest = -1;
-        _skipUnplayable(index);
+        _skipUnplayable(place);
         return;
       }
       // Its sound does not go through SoLoud, so there is nothing to fade.
@@ -725,12 +733,19 @@ class PlayerState extends ArcaneService
       if (_startingRequest == request) _startingRequest = -1;
       if (request != _playRequest) return;
       if (length == null) {
-        _skipUnplayable(index);
+        _skipUnplayable(place);
         return;
       }
       if (videoAutoOpen && !soundInVideoEngine) setVideoOpen(true);
       if (isVideo && !soundInVideoEngine) {
-        unawaited(_addSubtitleFiles(entry.location, video, request));
+        unawaited(
+          _addSubtitleFiles(
+            share ?? entry.location,
+            video,
+            request,
+            ask: share == null,
+          ),
+        );
       }
       _startedPlaying(entry, length);
       if (resumeAt != null && resumeAt < length) {
@@ -744,7 +759,7 @@ class PlayerState extends ArcaneService
       if (request != _playRequest) return;
       if (sound == null) {
         if (_startingRequest == request) _startingRequest = -1;
-        _skipUnplayable(index);
+        _skipUnplayable(place);
         return;
       }
       location = sound;
@@ -759,7 +774,7 @@ class PlayerState extends ArcaneService
     if (_startingRequest == request) _startingRequest = -1;
     if (request != _playRequest) return;
     if (length == null) {
-      _skipUnplayable(index);
+      _skipUnplayable(place);
       return;
     }
     _closeVideo();
@@ -768,6 +783,104 @@ class PlayerState extends ArcaneService
       _engine.seek(resumeAt);
       _resumedAt(resumeAt, length);
     }
+  }
+
+  /// Copies the file at [location], on a network share, to this machine, and
+  /// shows how that comes along while [request] is the current one. [ask] is
+  /// as for [RemoteFiles.fetch].
+  Future<String> _fetch(
+    String location,
+    int request, {
+    required bool ask,
+  }) async {
+    _bufferingClock.reset();
+    final copy = await _remoteFiles.fetch(
+      location,
+      ask: ask,
+      onProgress: (progress) {
+        if (request != _playRequest) return;
+        final first = !_bufferingClock.isRunning;
+        if (!first &&
+            _bufferingClock.elapsedMilliseconds < 250 &&
+            progress.received != progress.total) {
+          return;
+        }
+        _bufferingClock
+          ..reset()
+          ..start();
+        buffering.value = progress;
+      },
+    );
+    if (request == _playRequest) {
+      _bufferingClock.stop();
+      buffering.value = null;
+    }
+    return copy;
+  }
+
+  /// Has the user asked for the login that opening [entry] for [request] failed
+  /// with [error] for want of, if that is what it was.
+  Future<ShareSignIn> _signIn(
+    PlaylistEntry entry,
+    int request,
+    Object error,
+  ) async {
+    try {
+      return await SourceLocation.shareSignIn?.call(
+            entry.location,
+            error,
+            isWanted: () => request == _playRequest,
+            onChecking: ({required checking}) {
+              if (request == _playRequest) {
+                _setCheckingLogin(checking: checking);
+              }
+            },
+          ) ??
+          ShareSignIn.unavailable;
+    } on Object catch (failure) {
+      Arcane.log(
+        "Could not ask for the login of a network share",
+        // An error from a share may quote its URL, password and all.
+        metadata: {"error": redactError(failure)},
+        level: Level.warning,
+        module: "PlayerState",
+      );
+      if (request == _playRequest) _setCheckingLogin(checking: false);
+      return ShareSignIn.unavailable;
+    }
+  }
+
+  /// Where [entry] is in the playlist now, or -1 when it was taken out.
+  int _placeOf(PlaylistEntry entry) =>
+      playlist.entries.indexWhere((e) => identical(e, entry));
+
+  /// Logs that [entry], now at [index], could not be opened for [request], and
+  /// moves on, unless another track has been chosen meanwhile. An [index] of
+  /// -1 says that the playlist no longer holds it.
+  void _cannotOpen(
+    PlaylistEntry entry,
+    int index,
+    int request,
+    Object error,
+  ) {
+    if (request != _playRequest) return;
+    Arcane.log(
+      "Could not open the entry",
+      // An error from a share may quote its URL, password and all.
+      metadata: {
+        "location": redact(entry.location),
+        "error": redactError(error),
+      },
+      level: Level.warning,
+      module: "PlayerState",
+    );
+    if (_startingRequest == request) _startingRequest = -1;
+    // Another entry was made current without playing it: that one stays.
+    if (index >= 0 && index != playlist.current) {
+      stop();
+      return;
+    }
+    _skipUnplayable(index);
   }
 
   /// Shows the playback as already [resumeAt] into the [length] long track.
@@ -939,10 +1052,12 @@ class PlayerState extends ArcaneService
     if (stopAfterCurrent) return false;
     final next = _nextAfterTrack();
     if (next < 0) return false;
-    // A video's sound does not pass through SoLoud, so it cannot fade.
+    // A video's sound does not pass through SoLoud, so it cannot fade. A
+    // share's AAC is told apart like any file's, not like a media server's.
     final nextLocation = playlist.entryAt(next).location;
     if (Playlist.isVideo(nextLocation) ||
-        SourceLocation.playsInVideoEngine(nextLocation) ||
+        (!SourceLocation.isShare(nextLocation) &&
+            SourceLocation.playsInVideoEngine(nextLocation)) ||
         Playlist.playsInVideoEngine(nextLocation)) {
       return false;
     }
@@ -1004,8 +1119,9 @@ class PlayerState extends ArcaneService
   Future<void> _addSubtitleFiles(
     String location,
     VideoEngine video,
-    int request,
-  ) async {
+    int request, {
+    required bool ask,
+  }) async {
     try {
       final List<SubtitleFile> files;
       if (RemoteFiles.isRemote(location)) {
@@ -1013,6 +1129,7 @@ class PlayerState extends ArcaneService
         final neighbours = await _remoteFiles.neighbours(
           location,
           subtitleFolders,
+          ask: ask,
         );
         final urls = {for (final e in neighbours) e.key: e.value};
         files = [
@@ -1033,7 +1150,7 @@ class PlayerState extends ArcaneService
       for (final file in files) {
         if (request != _playRequest) return;
         final path = RemoteFiles.isRemote(file.location)
-            ? await _remoteFiles.fetch(file.location)
+            ? await _remoteFiles.fetch(file.location, ask: ask)
             : file.location;
         local.add(
           SubtitleFile(
@@ -1048,7 +1165,11 @@ class PlayerState extends ArcaneService
     } on Object catch (error) {
       Arcane.log(
         "Could not look for subtitles",
-        metadata: {"location": location, "error": "$error"},
+        // A share's URL, and an error quoting it, hold the password.
+        metadata: {
+          "location": redact(location),
+          "error": redactError(error),
+        },
         level: Level.warning,
         module: "PlayerState",
       );
@@ -1074,10 +1195,21 @@ class PlayerState extends ArcaneService
     notifyListeners();
   }
 
+  /// Counts the calls of [stop], which ask for silence: a sign-in that was put
+  /// off is given up then.
+  final ValueNotifier<int> stopRequests = ValueNotifier(0);
+
   @override
   void stop() {
+    stopRequests.value++;
+    _halt();
+  }
+
+  /// Stops without [stop] having been asked for, as when a sign-in is put off.
+  void _halt() {
     if (playing || paused) _reportProgress();
     _playRequest++;
+    _setCheckingLogin(checking: false);
     _fellBackTo = null;
     buffering.value = null;
     _castFollow = false;
@@ -1755,6 +1887,7 @@ class PlayerState extends ArcaneService
     playlist.dispose();
     buffering.removeListener(_bufferingChanged);
     buffering.dispose();
+    stopRequests.dispose();
     streamLoading.dispose();
     super.dispose();
   }

@@ -144,6 +144,53 @@ void main() {
     });
   });
 
+  group("RemoteFiles told not to ask", () {
+    late int prompts;
+    late RemoteFiles refused;
+
+    setUp(() {
+      prompts = 0;
+      refused = RemoteFiles(
+        cacheDirectory: cache,
+        prompt: (_) async {
+          prompts++;
+          return null;
+        },
+        factories: {
+          RemoteScheme.smb: (_) async =>
+              throw const RemoteAuthException("A login is needed"),
+        },
+      );
+    });
+
+    const url = "smb://nas/Music%20Videos/a.mp3";
+
+    test("fails a fetch and a stream", () async {
+      await expectLater(
+        refused.fetch(url, ask: false),
+        throwsA(isA<RemoteAuthException>()),
+      );
+      await expectLater(
+        refused.stream(url, ask: false),
+        throwsA(isA<RemoteAuthException>()),
+      );
+      expect(prompts, 0);
+    });
+
+    test("finds no neighbours", () async {
+      expect(await refused.neighbours(url, const [], ask: false), isEmpty);
+      expect(prompts, 0);
+    });
+
+    test("asks otherwise", () async {
+      await expectLater(
+        refused.fetch(url),
+        throwsA(isA<RemoteAuthException>()),
+      );
+      expect(prompts, 1);
+    });
+  });
+
   group("RemoteFiles", () {
     test("lists the playable files below a folder in name order", () async {
       final files = await remote.listFiles(
@@ -271,6 +318,14 @@ void main() {
       expect(asked, hasLength(3));
       expect(asked.last.login, const RemoteLogin("ann", "nope"));
       expect(store.logins, isEmpty);
+    });
+
+    test("a question that was not put throws the refusal", () async {
+      final files = server((_) => throw const RemoteLoginNotAsked());
+      await expectLater(
+        files.fetch("smb://nas/Music%20Videos/a.mp3"),
+        throwsA(isA<RemoteAuthException>()),
+      );
     });
 
     test("does not ask when the URL carries the login", () async {

@@ -121,30 +121,28 @@ class DialogRequests {
 
   /// What the network share sign-in dialog asks, while it is open.
   RemoteLoginRequest? remoteLoginRequest;
-  Completer<RemoteLogin?>? _remoteLoginAnswer;
+
+  /// The questions for that dialog: a media source's and typed addresses'.
+  late final RemoteLoginQueue _logins = RemoteLoginQueue(
+    show: (request) {
+      remoteLoginRequest = request;
+      _dialogs.open(AmpedDialog.remoteLogin);
+      return true;
+    },
+    close: () {
+      if (_dialogs.windows.containsKey(AmpedDialog.remoteLogin)) {
+        _dialogs.close(AmpedDialog.remoteLogin);
+      }
+    },
+  );
 
   /// Asks for the name and password of a network share in a dialog; null
-  /// when it is cancelled.
-  Future<RemoteLogin?> promptRemoteLogin(RemoteLoginRequest request) {
-    final answer = _remoteLoginAnswer;
-    if (answer != null && !answer.isCompleted) answer.complete(null);
-    final next = _remoteLoginAnswer = Completer<RemoteLogin?>();
-    remoteLoginRequest = request;
-    if (_dialogs.windows.containsKey(AmpedDialog.remoteLogin)) {
-      _dialogs.close(AmpedDialog.remoteLogin);
-    }
-    _dialogs.open(AmpedDialog.remoteLogin);
-    return next.future;
-  }
+  /// when it is cancelled. Asked one at a time ([RemoteLoginQueue]).
+  Future<RemoteLogin?> promptRemoteLogin(RemoteLoginRequest request) =>
+      _logins.ask(request);
 
   /// The sign-in dialog was answered ([login]) or cancelled (null).
-  void answerRemoteLogin(RemoteLogin? login) {
-    final answer = _remoteLoginAnswer;
-    if (answer != null && !answer.isCompleted) answer.complete(login);
-    if (_dialogs.windows.containsKey(AmpedDialog.remoteLogin)) {
-      _dialogs.close(AmpedDialog.remoteLogin);
-    }
-  }
+  void answerRemoteLogin(RemoteLogin? login) => _logins.answer(login);
 
   /// The picture the artwork window shows and what it is titled.
   ({String title, ImageProvider image})? artwork;

@@ -55,6 +55,10 @@ class _Api implements RemoteSourcesApi {
   }
 
   @override
+  Future<Result<String?, AppError>> savedPassword(String id) async =>
+      _result<String?>(null);
+
+  @override
   Future<Result<void, AppError>> remove(String id) async {
     removed.add(id);
     return _result<void>(null);

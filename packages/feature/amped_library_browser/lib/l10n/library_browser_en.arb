@@ -413,6 +413,23 @@
   "@mlSourceFix": {
     "description": "Button under a remote source's error in the Media Library; it opens the source's settings, where the address or login can be corrected."
   },
+  "mlSourceOffline": "{name} is unavailable",
+  "@mlSourceOffline": {
+    "description": "Heading in the Media Library's pane, under a rainy cloud, when a remote source could not be reached; the reason follows.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mlSourceKeepsTrying": "Amped keeps trying to reconnect.",
+  "@mlSourceKeepsTrying": {
+    "description": "Under why a remote source is unavailable in the Media Library: it is tried again by itself every half minute."
+  },
+  "mlSourceConnecting": "Connecting...",
+  "@mlSourceConnecting": {
+    "description": "What the Retry button of an unavailable source in the Media Library says while the source is being tried."
+  },
   "mlSourceUnavailable": "This source can't be browsed yet.",
   "@mlSourceUnavailable": {
     "description": "Message in the Media Library's track pane when the selected source has no tracks to list."

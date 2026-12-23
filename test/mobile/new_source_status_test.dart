@@ -218,6 +218,29 @@ void main() {
     expect(find.text("Anthem"), findsWidgets);
   });
 
+  testWidgets("a source that can't be reached says so and can be tried again", (
+    tester,
+  ) async {
+    sources.retryAfter = const Duration(hours: 1);
+    _Server.failWith = const SourceException("No network");
+    _Server.gate.complete();
+    await pump(tester);
+    await addSource(tester);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    final name = sources.remotes.single.name;
+    expect(find.text(libraryText.mlSourceOffline(name)), findsOneWidget);
+    expect(find.text(libraryText.mlSourceKeepsTrying), findsOneWidget);
+
+    _Server.failWith = null;
+    await tester.tap(find.text(libraryText.skinBrowserRetry));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(_Server.loads, 2);
+    expect(find.text("Anthem"), findsWidgets);
+    await finish(tester);
+  });
+
   testWidgets("a source that failed is tried again, but not a refused login", (
     tester,
   ) async {

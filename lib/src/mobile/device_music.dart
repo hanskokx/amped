@@ -140,14 +140,6 @@ class MusicAppLibrary extends DeviceMusic {
   }
 }
 
-/// The kinds of folder a phone offers: it lists and plays no video.
-const handheldFolderKinds = [
-  FolderKind.mixed,
-  FolderKind.music,
-  FolderKind.audiobooks,
-  FolderKind.podcasts,
-];
-
 /// Android: the folders added to the Media Library, watched for changes.
 class FolderMusic extends DeviceMusic {
   FolderMusic(

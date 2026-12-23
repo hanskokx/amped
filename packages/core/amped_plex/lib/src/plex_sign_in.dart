@@ -52,7 +52,7 @@ class PlexSignIn {
       final response = await request.close().timeout(
         const Duration(seconds: 30),
       );
-      final text = await response.transform(utf8.decoder).join();
+      final text = await answerText(response);
       if (response.statusCode == 401 || response.statusCode == 403) {
         if (wrap) {
           final said = serverMessage(text);
@@ -212,7 +212,7 @@ class PlexSignIn {
       final response = await request.close().timeout(
         const Duration(seconds: 30),
       );
-      final text = await response.transform(utf8.decoder).join();
+      final text = await answerText(response);
       if (response.statusCode != 200) return const [];
       final decoded = jsonDecode(text);
       return decoded is List

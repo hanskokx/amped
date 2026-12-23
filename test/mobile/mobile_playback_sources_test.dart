@@ -48,6 +48,26 @@ class _Sources implements LibrarySourceManager {
   Future<void> loadRating(String location) async => loaded.add(location);
 
   @override
+  RemoteLoginPrompt? loginPrompt;
+
+  @override
+  Future<ShareSignIn> signInToShare(
+    String location,
+    Object error, {
+    bool Function()? isWanted,
+    void Function({required bool checking})? onChecking,
+  }) async {
+    try {
+      final login = await loginPrompt!(
+        const RemoteLoginRequest("smb://nas", source: "Living room"),
+      );
+      return login == null ? ShareSignIn.cancelled : ShareSignIn.signedIn;
+    } on RemoteLoginPostponed {
+      return ShareSignIn.later;
+    }
+  }
+
+  @override
   DownloadService? downloads;
 
   @override
@@ -101,6 +121,14 @@ class _Stats implements PlayStats {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  Future<ShareSignIn> signIn({bool isWanted = true}) =>
+      SourceLocation.shareSignIn!(
+        "x",
+        "refused",
+        isWanted: () => isWanted,
+        onChecking: ({required checking}) {},
+      );
+
   final text = lookupAppLocalizations(const Locale("en"));
   late PlayerState player;
   late _Sources sources;
@@ -108,6 +136,7 @@ void main() {
   late _Stats stats;
   late List<String> messages;
   late Set<String> deviceSongs;
+  late List<String> postponed;
   late MobilePlaybackSources playback;
 
   setUp(() {
@@ -117,6 +146,7 @@ void main() {
     stats = _Stats();
     messages = [];
     deviceSongs = {};
+    postponed = [];
     playback = MobilePlaybackSources(
       player: player,
       sources: sources,
@@ -128,6 +158,7 @@ void main() {
       resolveLocation: (location) async => location,
       artworkOf: (_) async => null,
       isDeviceSong: deviceSongs.contains,
+      postponeSignIn: postponed.add,
     );
   });
 
@@ -232,6 +263,7 @@ void main() {
       resolveLocation: (location) async => location,
       artworkOf: (_) async => null,
       isDeviceSong: deviceSongs.contains,
+      postponeSignIn: postponed.add,
     );
     await playing.playlist.add(["/x/one.mp3"]);
     await playing.playIndex(0);
@@ -248,8 +280,16 @@ void main() {
     addTearDown(() {
       SourceLocation.resolver = resolver;
       SourceLocation.artworkResolver = artwork;
+      SourceLocation.shareResolver = null;
+      SourceLocation.shareSignIn = null;
     });
     playback.attach();
+    // With no screen there is nobody to ask for a login.
+    expect(
+      await signIn(),
+      ShareSignIn.unavailable,
+    );
+    expect(SourceLocation.shareResolver, isNotNull);
     expect(await SourceLocation.resolver!("x"), "x");
     expect(await SourceLocation.artworkResolver!("x"), isNull);
     expect(player.resumeOffer, isNotNull);
@@ -287,6 +327,7 @@ void main() {
         resolveLocation: (location) async => location,
         artworkOf: (_) async => null,
         isDeviceSong: deviceSongs.contains,
+        postponeSignIn: postponed.add,
       );
       sources.resume["episode"] = const Duration(minutes: 5);
       player.autoResume = false;
@@ -336,6 +377,123 @@ void main() {
       await tester.pumpAndSettle();
       expect(answered, isTrue);
       expect(answer, isNull);
+    });
+
+    group("a share's login", () {
+      const request = RemoteLoginRequest("smb://nas", source: "Living room");
+
+      testWidgets("is asked for in a dialog", (tester) async {
+        addTearDown(() {
+          SourceLocation.resolver = null;
+          SourceLocation.artworkResolver = null;
+          SourceLocation.shareResolver = null;
+          SourceLocation.shareSignIn = null;
+        });
+        await show(tester);
+        playback.attach();
+        ShareSignIn? result;
+        unawaited(
+          signIn().then((r) => result = r),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining("Living room"), findsOneWidget);
+        await tester.enterText(find.byType(TextField).first, "ann");
+        await tester.tap(find.text(text.remoteLoginSignIn));
+        await tester.pumpAndSettle();
+        expect(result, ShareSignIn.signedIn);
+        expect(find.byType(Dialog), findsNothing);
+      });
+
+      testWidgets("cancelled, is null", (tester) async {
+        await show(tester);
+        RemoteLogin? answer = const RemoteLogin("x", "");
+        unawaited(playback.promptLogin(request).then((l) => answer = l));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(text.cancel));
+        await tester.pumpAndSettle();
+        expect(answer, isNull);
+      });
+
+      testWidgets("closed with the back button, is null", (tester) async {
+        await show(tester);
+        RemoteLogin? answer = const RemoteLogin("x", "");
+        unawaited(playback.promptLogin(request).then((l) => answer = l));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(answer, isNull);
+        expect(find.byType(Dialog), findsNothing);
+      });
+
+      testWidgets("takes the place of one not wanted any more", (
+        tester,
+      ) async {
+        await show(tester);
+        var wanted = true;
+        Object? outcome;
+        unawaited(
+          playback
+              .promptLogin(
+                RemoteLoginRequest("smb://old", isWanted: () => wanted),
+              )
+              .then<void>(
+                (login) => outcome = "cancelled",
+                onError: (Object error) => outcome = error,
+              ),
+        );
+        await tester.pumpAndSettle();
+        wanted = false;
+        RemoteLogin? answer;
+        unawaited(playback.promptLogin(request).then((l) => answer = l));
+        await tester.pumpAndSettle();
+        expect(outcome, isA<RemoteLoginNotAsked>());
+        expect(find.byType(Dialog), findsOneWidget);
+        await tester.enterText(find.byType(TextField).first, "ann");
+        await tester.tap(find.text(text.remoteLoginSignIn));
+        await tester.pumpAndSettle();
+        expect(answer, const RemoteLogin("ann", ""));
+        expect(find.byType(Dialog), findsNothing);
+      });
+
+      testWidgets("in the background is put off", (tester) async {
+        addTearDown(() {
+          SourceLocation.resolver = null;
+          SourceLocation.artworkResolver = null;
+          SourceLocation.shareResolver = null;
+          SourceLocation.shareSignIn = null;
+        });
+        await show(tester);
+        playback.attach();
+        expect(playback.canAsk, isTrue);
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        addTearDown(() {
+          for (final state in [
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+        });
+        expect(playback.canAsk, isFalse);
+        expect(await signIn(), ShareSignIn.later);
+        expect(postponed, ["x"]);
+        // One nobody wants any more is not put off.
+        expect(await signIn(isWanted: false), ShareSignIn.later);
+        expect(postponed, ["x"]);
+        await expectLater(
+          playback.promptLogin(
+            RemoteLoginRequest("smb://nas", isWanted: () => false),
+          ),
+          throwsA(isA<RemoteLoginNotAsked>()),
+        );
+      });
     });
   });
 }

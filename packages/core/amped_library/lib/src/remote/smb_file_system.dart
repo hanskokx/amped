@@ -1,11 +1,12 @@
 import "dart:async";
 import "dart:io";
 
-import "package:amped_media_source/amped_media_source.dart";
 import "package:smb_connect/smb_connect.dart";
 
 import "remote_file_system.dart";
 import "remote_location.dart";
+import "smb1_listing.dart";
+import "smb_access.dart";
 
 /// A Samba (SMB 1 / 2) share, through the pure-Dart `smb_connect`.
 class SmbFileSystem implements RemoteFileSystem {
@@ -13,34 +14,34 @@ class SmbFileSystem implements RemoteFileSystem {
 
   final SmbConnect _connection;
 
-  static Future<SmbFileSystem> connect(RemoteLocation location) async {
-    final user = location.userName;
-    try {
-      final connection = await SmbConnect.connectAuth(
-        host: location.host,
-        domain: location.domain,
-        username: user ?? "guest",
-        password: location.password ?? "",
-      );
-      return SmbFileSystem._(connection);
-    } on Object catch (error) {
-      // Not reaching the server is not a login problem; the rest (a
-      // refused logon, no guest access) is.
-      if (error is SocketException ||
-          error is TimeoutException ||
-          error.toString().startsWith("Can't connect")) {
-        rethrow;
-      }
-      throw RemoteAuthException("$error");
-    }
-  }
+  static Future<SmbFileSystem> connect(RemoteLocation location) async =>
+      SmbFileSystem._(await connectToSamba(location));
 
   @override
   Future<List<RemoteEntry>> list(String path) async {
     // The root of a server holds its shares.
-    final files = path == "/"
-        ? await _connection.listShares()
-        : await _connection.listFiles(await _connection.file(_folder(path)));
+    final List<SmbFile> files;
+    if (path == "/") {
+      files = await _connection.listShares();
+    } else {
+      final folder = await existingSmbFile(
+        _connection,
+        _folder(path),
+        subject: path,
+      );
+      files = _connection.transport.isSMB2()
+          ? await _connection.listFiles(folder)
+          // The tree the folder was found on: the connection ends it. Ending
+          // one here would leave an unread answer in the way of the next.
+          : _connection.mapFileEntries(
+              folder,
+              await listSmb1Folder(
+                await _connection.shareTree(folder.share),
+                _connection.transport,
+                folder,
+              ),
+            );
+    }
     return [
       for (final file in files)
         if (_name(file.name) case final name
@@ -55,12 +56,7 @@ class SmbFileSystem implements RemoteFileSystem {
     File destination, {
     void Function(int received, int? total)? onProgress,
   }) async {
-    final file = await _connection.file(path);
-    if (!file.isExists)
-      throw RemoteFileException.problem(
-        SourceProblem.fileNotFound,
-        subject: path,
-      );
+    final file = await existingSmbFile(_connection, path);
     final sink = destination.openWrite();
     var received = 0;
     try {
@@ -78,23 +74,13 @@ class SmbFileSystem implements RemoteFileSystem {
 
   @override
   Future<int> size(String path) async {
-    final file = await _connection.file(path);
-    if (!file.isExists)
-      throw RemoteFileException.problem(
-        SourceProblem.fileNotFound,
-        subject: path,
-      );
+    final file = await existingSmbFile(_connection, path);
     return file.size;
   }
 
   @override
   Stream<List<int>> openRead(String path, int start, [int? end]) async* {
-    final file = await _connection.file(path);
-    if (!file.isExists)
-      throw RemoteFileException.problem(
-        SourceProblem.fileNotFound,
-        subject: path,
-      );
+    final file = await existingSmbFile(_connection, path);
     yield* await _connection.openRead(file, start, end);
   }
 

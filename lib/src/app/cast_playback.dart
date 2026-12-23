@@ -32,6 +32,10 @@ class CastPlayback {
   Future<String?> _locationFor(String location) async {
     if (SourceLocation.isSource(location)) {
       try {
+        // A device cannot read a share, and must not be given its login.
+        if (await SourceLocation.shareResolver?.call(location) != null) {
+          return null;
+        }
         return await _resolve(location);
       } on Object {
         return null;

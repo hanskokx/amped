@@ -272,6 +272,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   miss by minutes.
 - [all] File Info shows the tags and embedded covers of M4A, M4B and MP4 files.
   They can't be edited yet.
+- [all] Add a Samba or WebDAV share as a media source, with a step-by-step
+  setup that tests the connection as you go. When its password was changed on
+  the server, playing one of its tracks asks for the new one.
+- [all] A media source that can't be reached, such as a server at home while you
+  are on another network, says it is unavailable and has a Retry button. Amped
+  keeps trying to reconnect and shows the source once it is back.
 - [all] File Info can add, replace and remove the cover of M4A and M4B files,
   so an audiobook's cover is embedded in the file itself. Chapters and tags
   stay as they are, and a file that can't be rewritten safely is left
@@ -429,6 +435,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   episodes and movies are then listed as such, named from their folders and
   files where the tags say nothing, and local audiobooks and podcasts continue
   where they were left.
+- [desktop] A video on a network share that lost its connection while playing can
+  be sought in again once the share is back.
 - [desktop] Ripping a CD can go to a default folder, set in Preferences > Disc
   ripping, with folders and files named your way. The default is now
   `{artist}/{album} ({year})/{track} - {title}.{type}`, and `{track artist}` and
@@ -490,6 +498,13 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [macos] The About panel has a Buy Me a Coffee button too: it opens the
   developer's page in the browser, as the About window's and the update
   dialog's button does.
+
+### [mobile]
+
+- [mobile] When a Samba or WebDAV share no longer accepts its password while
+  Amped plays in the background, playback stops at that track and a notification
+  asks you to sign in. Open Amped, sign in, and the track plays. Stop gives the
+  question up, and a server that can't be reached then is said so.
 
 ## 0.5.1
 

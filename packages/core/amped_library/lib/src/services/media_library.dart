@@ -43,6 +43,9 @@ class MediaLibrary extends ArcaneService {
   bool _scanning = false;
   int _scanned = 0;
   bool _cancelRequested = false;
+
+  /// Counts the [fill]s, so that one that was abandoned can tell.
+  int _fills = 0;
   bool _disposed = false;
 
   /// Every track, sorted by artist, album, disc, track number and title.
@@ -112,6 +115,20 @@ class MediaLibrary extends ArcaneService {
   /// stays. Does nothing when no scan is running.
   void cancel() {
     if (_scanning) _cancelRequested = true;
+  }
+
+  /// Empties the library and lets go of a running [fill], whose tracks are no
+  /// longer wanted: another can start at once. Only for a library whose tracks
+  /// come from a server ([fill], [replaceWith]). A scan of files is not let go
+  /// of but goes on adding ([cancel] stops it), and the store keeps its files.
+  void abandon() {
+    _fills++;
+    _scanning = false;
+    _cancelRequested = false;
+    _scanned = 0;
+    _tracks.clear();
+    _sorted = null;
+    if (!_disposed) notifyListeners();
   }
 
   /// How tracks are ordered in the library.
@@ -447,6 +464,8 @@ class MediaLibrary extends ArcaneService {
   ) async {
     if (_scanning) return;
     _scanning = true;
+    final run = ++_fills;
+    bool abandoned() => run != _fills;
     _cancelRequested = false;
     _scanned = 0;
     _tracks.clear();
@@ -457,7 +476,7 @@ class MediaLibrary extends ArcaneService {
     Timer? pending;
     try {
       await producer((tracks) {
-        if (_disposed) return;
+        if (_disposed || abandoned()) return;
         for (final track in tracks) {
           _tracks[track.path] = track;
         }
@@ -467,12 +486,14 @@ class MediaLibrary extends ArcaneService {
           pending = null;
           if (!_disposed) notifyListeners();
         });
-      }, () => _disposed || _cancelRequested);
+      }, () => _disposed || _cancelRequested || abandoned());
     } finally {
       pending?.cancel();
-      _scanning = false;
-      _cancelRequested = false;
-      if (!_disposed) notifyListeners();
+      if (!abandoned()) {
+        _scanning = false;
+        _cancelRequested = false;
+        if (!_disposed) notifyListeners();
+      }
     }
   }
 

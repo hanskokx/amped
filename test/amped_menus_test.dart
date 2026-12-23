@@ -13,6 +13,7 @@ import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart" show PlaylistEntry;
 import "package:amped_preferences/amped_preferences.dart";
@@ -336,6 +337,17 @@ void main() {
     test("an unknown menu is null; known ones are built", () {
       expect(AmpedMenus.skinMenu(_menuHost(shell), "nope"), isNull);
     });
+  });
+
+  test("the Cast menu is not offered for a network share's track", () async {
+    SourceLocation.shareCheck = (location) => location.contains("nas");
+    addTearDown(() => SourceLocation.shareCheck = null);
+    for (final (source, offered) in [("plex", true), ("nas", false)]) {
+      final menus = _MediaOnly(PlayerState(store: MemoryKeyValueStore()));
+      await menus.player.playlist.add([SourceLocation.build(source, "a.mp3")]);
+      menus.player.playing = true;
+      expect(AmpedMenus.cast(menus).enabled, offered, reason: source);
+    }
   });
 
   test("the Playback menu drives the player", () async {

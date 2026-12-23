@@ -33,7 +33,10 @@ class SourceForm extends StatefulWidget {
     this.showBack = true,
     @visibleForTesting this.api,
     super.key,
-  });
+  }) : assert(
+         type != RemoteSourceType.smb && type != RemoteSourceType.webdav,
+         "A share is added and edited in ShareSetupPage",
+       );
 
   final LibrarySourceManager sources;
 
@@ -284,7 +287,7 @@ class _SourceFormState extends State<SourceForm> {
         name: name,
         feed: _server.text,
         settings: settings,
-        onError: (error) => _showError(context, error),
+        onError: (error) => showSourceError(context, error),
       );
     } finally {
       _asking = false;
@@ -305,7 +308,7 @@ class _SourceFormState extends State<SourceForm> {
         ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
         widget.onDone();
       } else if (state.error case final error?) {
-        _showError(context, error);
+        showSourceError(context, error);
       } else if (state.plexSignIn case final result?) {
         setState(() => _applyPlexSignIn(result));
       }
@@ -343,7 +346,7 @@ class _SourceFormState extends State<SourceForm> {
                 ),
               ),
               Expanded(
-                child: _FadedEdges(
+                child: FadedEdges(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     child: ContentWidth(
@@ -397,10 +400,11 @@ class _SourceFormState extends State<SourceForm> {
                             ),
                             onSubmit: () => unawaited(_save()),
                           ),
-                          _gap,
-                          _SourceOptions(
+                          sourceGap,
+                          SourceOptions(
                             settings: _settings,
-                            type: widget.type,
+                            podcast: _podcast,
+                            episodes: _podcast || _audiobookshelf,
                             sources: widget.sources,
                             editingId: editing?.id,
                             onChanged: (settings) =>
@@ -436,58 +440,71 @@ class _SourceFormState extends State<SourceForm> {
 
   /// Asks before removing [editing], and removes it once confirmed.
   Future<void> _remove(RemoteSourceConfig editing) async {
-    final localizations = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final text = removeConfirmation(localizations, widget.sources, editing);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(localizations.cancel),
-          ),
-          FilledButton(
-            key: const Key("source-remove-confirm"),
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.error,
-              foregroundColor: scheme.onError,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(localizations.libraryRemoveSource),
-          ),
-        ],
-      ),
+    final confirmed = await confirmSourceRemoval(
+      context,
+      widget.sources,
+      editing,
     );
-    if ((confirmed ?? false) && mounted) {
-      _bloc.add(RemoteSourceFormRemoved(editing.id));
-    }
-  }
-
-  /// Tells why saving failed in a message at the bottom, which is swiped or
-  /// closed away, and which stays until then.
-  void _showError(BuildContext context, SourceFailure error) {
-    final theme = Theme.of(context);
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            error.describe(AppLocalizations.of(context)),
-            style: TextStyle(color: theme.colorScheme.onErrorContainer),
-          ),
-          backgroundColor: theme.colorScheme.errorContainer,
-          closeIconColor: theme.colorScheme.onErrorContainer,
-          showCloseIcon: true,
-          persist: true,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (confirmed && mounted) _bloc.add(RemoteSourceFormRemoved(editing.id));
   }
 }
 
-InputDecoration _decoration(
+/// Asks in a dialog whether [source] is to be removed.
+Future<bool> confirmSourceRemoval(
+  BuildContext context,
+  LibrarySourceManager sources,
+  RemoteSourceConfig source,
+) async {
+  final localizations = AppLocalizations.of(context);
+  final scheme = Theme.of(context).colorScheme;
+  final text = removeConfirmation(localizations, sources, source);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(text),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(localizations.cancel),
+        ),
+        FilledButton(
+          key: const Key("source-remove-confirm"),
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
+          ),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(localizations.libraryRemoveSource),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
+/// Tells why saving failed in a message at the bottom, which is swiped or
+/// closed away, and which stays until then.
+void showSourceError(BuildContext context, SourceFailure error) {
+  final theme = Theme.of(context);
+  ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          error.describe(AppLocalizations.of(context)),
+          style: TextStyle(color: theme.colorScheme.onErrorContainer),
+        ),
+        backgroundColor: theme.colorScheme.errorContainer,
+        closeIconColor: theme.colorScheme.onErrorContainer,
+        showCloseIcon: true,
+        persist: true,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+}
+
+/// The look of the text fields of a source's form.
+InputDecoration sourceDecoration(
   String label, {
   String? hint,
   String? helper,
@@ -503,7 +520,8 @@ InputDecoration _decoration(
   isDense: true,
 );
 
-const _gap = SizedBox(height: 12);
+/// The space between the fields of a source's form.
+const sourceGap = SizedBox(height: 12);
 
 /// What is downloaded for the podcast [id], with a way to delete it.
 class _DownloadedEpisodes extends StatelessWidget {
@@ -574,8 +592,8 @@ class _DownloadedEpisodes extends StatelessWidget {
 }
 
 /// A line of explanation with a small icon in front.
-class _Note extends StatelessWidget {
-  const _Note(this.icon, this.text, {this.color});
+class SourceNote extends StatelessWidget {
+  const SourceNote(this.icon, this.text, {this.color, super.key});
 
   final IconData icon;
   final String text;
@@ -629,7 +647,7 @@ class _SoundCloudIntro extends StatelessWidget {
             ],
           ),
         ),
-        _gap,
+        sourceGap,
       ],
     );
   }
@@ -685,7 +703,7 @@ class _PlexSignIn extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (signingIn)
-                  const _Spinner()
+                  const SourceSpinner()
                 else
                   const SourceTypeLogo(
                     RemoteSourceType.plex,
@@ -705,20 +723,20 @@ class _PlexSignIn extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         signedIn
-            ? _Note(
+            ? SourceNote(
                 Icons.check_circle,
                 l10n.libraryPlexSignedIn,
                 color: theme.colorScheme.primary,
               )
-            : _Note(
+            : SourceNote(
                 Icons.vpn_key_outlined,
                 l10n.libraryPlexOrToken,
               ),
-        _gap,
+        sourceGap,
         if (users.length > 1) ...[
           DropdownButtonFormField<PlexUser>(
             initialValue: user,
-            decoration: _decoration(
+            decoration: sourceDecoration(
               l10n.librarySourcePlexUser,
               icon: Icons.account_circle_outlined,
             ),
@@ -728,18 +746,18 @@ class _PlexSignIn extends StatelessWidget {
             ],
             onChanged: busy ? null : onUser,
           ),
-          _gap,
+          sourceGap,
           if (user?.protected ?? false) ...[
             TextField(
               controller: pin,
               obscureText: true,
               keyboardType: TextInputType.number,
-              decoration: _decoration(
+              decoration: sourceDecoration(
                 l10n.librarySourcePlexPin,
                 icon: Icons.pin_outlined,
               ),
             ),
-            _gap,
+            sourceGap,
           ],
         ],
       ],
@@ -774,14 +792,14 @@ class _PodcastSearch extends StatelessWidget {
           controller: term,
           autofocus: true,
           textInputAction: TextInputAction.search,
-          decoration: _decoration(
+          decoration: sourceDecoration(
             l10n.librarySourcePodcastSearch,
             icon: Icons.podcasts,
             hint: l10n.libraryPodcastSearchHint,
             suffix: searching
                 ? const Padding(
                     padding: EdgeInsets.all(12),
-                    child: _Spinner(),
+                    child: SourceSpinner(),
                   )
                 : IconButton(
                     icon: const Icon(Icons.search),
@@ -796,7 +814,7 @@ class _PodcastSearch extends StatelessWidget {
         if (results != null) ...[
           const SizedBox(height: 8),
           if (results.isEmpty)
-            _Note(Icons.search_off, l10n.libraryPodcastNoResults)
+            SourceNote(Icons.search_off, l10n.libraryPodcastNoResults)
           else
             SourcePanel(
               child: ConstrainedBox(
@@ -823,9 +841,9 @@ class _PodcastSearch extends StatelessWidget {
               ),
             ),
         ],
-        _gap,
-        _Note(Icons.rss_feed, l10n.libraryPodcastOrFeed),
-        _gap,
+        sourceGap,
+        SourceNote(Icons.rss_feed, l10n.libraryPodcastOrFeed),
+        sourceGap,
       ],
     );
   }
@@ -917,7 +935,7 @@ class _SourceFields extends StatelessWidget {
                 ),
               ),
             ),
-          _gap,
+          sourceGap,
         ],
         if (!browserSignIn) ...[
           TextField(
@@ -929,7 +947,7 @@ class _SourceFields extends StatelessWidget {
             enableSuggestions: false,
             textCapitalization: TextCapitalization.none,
             keyboardType: TextInputType.url,
-            decoration: _decoration(
+            decoration: sourceDecoration(
               icon: soundCloud
                   ? Icons.link
                   : podcast
@@ -952,7 +970,7 @@ class _SourceFields extends StatelessWidget {
             ),
             textInputAction: TextInputAction.next,
           ),
-          _gap,
+          sourceGap,
         ],
         if (!tokenOnly) ...[
           TextField(
@@ -960,7 +978,7 @@ class _SourceFields extends StatelessWidget {
             autocorrect: false,
             enableSuggestions: false,
             textCapitalization: TextCapitalization.none,
-            decoration: _decoration(
+            decoration: sourceDecoration(
               soundCloud
                   ? l10n.librarySoundCloudClientId
                   : l10n.librarySourceUser,
@@ -968,7 +986,7 @@ class _SourceFields extends StatelessWidget {
             ),
             textInputAction: TextInputAction.next,
           ),
-          _gap,
+          sourceGap,
         ],
         if (!podcast) ...[
           TextField(
@@ -976,7 +994,7 @@ class _SourceFields extends StatelessWidget {
             obscureText: !showPassword,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: _decoration(
+            decoration: sourceDecoration(
               soundCloud
                   ? l10n.librarySoundCloudClientSecret
                   : audiobookshelf
@@ -1007,13 +1025,13 @@ class _SourceFields extends StatelessWidget {
             ),
             textInputAction: TextInputAction.next,
           ),
-          _gap,
+          sourceGap,
         ],
         TextField(
           controller: name,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.done,
-          decoration: _decoration(
+          decoration: sourceDecoration(
             l10n.librarySourceNameOptional,
             icon: Icons.label_outline,
           ),
@@ -1027,25 +1045,29 @@ class _SourceFields extends StatelessWidget {
 /// The settings that are not about signing in, each in a box of its own: how
 /// the source is refreshed (closed until asked for) and, for a source of
 /// episodes, when an episode counts as played.
-class _SourceOptions extends StatelessWidget {
-  const _SourceOptions({
+class SourceOptions extends StatelessWidget {
+  const SourceOptions({
     required this.settings,
-    required this.type,
     required this.sources,
     required this.editingId,
     required this.onChanged,
+    this.podcast = false,
+    this.episodes = false,
+    super.key,
   });
 
+  /// Whether it is a podcast of a feed, whose episodes can be downloaded.
+  final bool podcast;
+
+  /// Whether the source has episodes.
+  final bool episodes;
   final SourceSettings settings;
-  final RemoteSourceType type;
   final LibrarySourceManager sources;
   final String? editingId;
   final ValueChanged<SourceSettings> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final podcast = type == RemoteSourceType.podcast;
-    final episodes = podcast || type == RemoteSourceType.audiobookshelf;
     final l10n = RemoteSourcesLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1057,7 +1079,7 @@ class _SourceOptions extends StatelessWidget {
           onChanged: onChanged,
         ),
         if (episodes) ...[
-          _gap,
+          sourceGap,
           _SettingsPanel(
             icon: Icons.play_circle_outline,
             title: l10n.sourcePlaybackSettingsTitle,
@@ -1069,7 +1091,7 @@ class _SourceOptions extends StatelessWidget {
           ),
         ],
         if (podcast) ...[
-          _gap,
+          sourceGap,
           _SettingsPanel(
             icon: Icons.download_for_offline_outlined,
             title: l10n.sourceDownloadSettingsTitle,
@@ -1084,7 +1106,7 @@ class _SourceOptions extends StatelessWidget {
           ),
         ],
         if (episodes) ...[
-          _gap,
+          sourceGap,
           _SettingsPanel(
             icon: Icons.notifications_outlined,
             title: l10n.sourceNotificationSettingsTitle,
@@ -1193,8 +1215,8 @@ class _SettingsPanel extends StatelessWidget {
 
 /// [child] with its top and bottom edges fading into the background, not cut
 /// off hard under the header and above the buttons.
-class _FadedEdges extends StatelessWidget {
-  const _FadedEdges({required this.child});
+class FadedEdges extends StatelessWidget {
+  const FadedEdges({required this.child, super.key});
 
   final Widget child;
 
@@ -1300,7 +1322,7 @@ class _SourceFooter extends StatelessWidget {
                           listenable: listenable,
                           builder: (context, _) => FilledButton.icon(
                             onPressed: busy || !complete() ? null : onSave,
-                            icon: busy ? const _Spinner() : null,
+                            icon: busy ? const SourceSpinner() : null,
                             label: Text(
                               busy
                                   ? browserSignIn
@@ -1328,8 +1350,8 @@ class _SourceFooter extends StatelessWidget {
 }
 
 /// The small turning circle that stands for work being done.
-class _Spinner extends StatelessWidget {
-  const _Spinner();
+class SourceSpinner extends StatelessWidget {
+  const SourceSpinner({super.key});
 
   @override
   Widget build(BuildContext context) => const SizedBox.square(

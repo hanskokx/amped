@@ -3,7 +3,8 @@ import "package:amped_library/amped_library.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Asks for the name and password of a network share. The ones saved for
-/// it come filled in; [onAnswer] gets the entered login, or null on Cancel.
+/// it come filled in, and the media source it is for, if any, is named.
+/// [onAnswer] gets the entered login, or null on Cancel.
 class RemoteLoginPage extends StatefulWidget {
   const RemoteLoginPage({
     required this.request,
@@ -43,39 +44,61 @@ class _RemoteLoginPageState extends State<RemoteLoginPage> {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final request = widget.request;
+    final server = request?.server ?? "";
+    final source = request?.source;
     final error = request?.error;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(localizations.remoteLoginPrompt(request?.server ?? "")),
-          if (error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              localizations.remoteLoginFailed(error),
-              style: TextStyle(color: theme.colorScheme.error),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    source == null
+                        ? localizations.remoteLoginPrompt(server)
+                        : localizations.remoteLoginSourcePrompt(source, server),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      localizations.remoteLoginFailed(error),
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ],
+                  if (request?.sentOpenly ?? false) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      localizations.shareUnencrypted,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _user,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: localizations.remoteLoginUser,
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _password,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: localizations.remoteLoginPassword,
+                    ),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _user,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: localizations.remoteLoginUser,
-            ),
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _password,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: localizations.remoteLoginPassword,
-            ),
-            onSubmitted: (_) => _submit(),
-          ),
-          const Spacer(),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [

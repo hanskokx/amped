@@ -34,6 +34,38 @@ void main() {
     expect(find.textContaining("smb://nas"), findsOneWidget);
   });
 
+  testWidgets("names the media source when it is for one", (tester) async {
+    await show(
+      tester,
+      const RemoteLoginRequest("smb://nas", source: "Living room"),
+      (_) {},
+    );
+    expect(find.textContaining("Living room"), findsOneWidget);
+    expect(find.textContaining("smb://nas"), findsOneWidget);
+  });
+
+  testWidgets("warns when the password is sent unencrypted", (tester) async {
+    final warning = lookupAppLocalizations(const Locale("en")).shareUnencrypted;
+    await show(tester, const RemoteLoginRequest("webdav://nas"), (_) {});
+    expect(find.text(warning), findsOneWidget);
+    await show(tester, const RemoteLoginRequest("webdavs://nas"), (_) {});
+    expect(find.text(warning), findsNothing);
+  });
+
+  testWidgets("a long error scrolls instead of overflowing", (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 200)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await show(
+      tester,
+      RemoteLoginRequest("smb://nas", source: "NAS", error: "no " * 200),
+      (_) {},
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text("Sign in").hitTestable(), findsOneWidget);
+  });
+
   testWidgets("answers with what was entered, or null on cancel", (
     tester,
   ) async {

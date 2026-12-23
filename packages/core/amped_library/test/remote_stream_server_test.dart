@@ -10,6 +10,9 @@ class _Share implements RemoteFileSystem {
   final String content;
   int closed = 0;
 
+  /// Whether reading breaks off, which costs the connection.
+  bool breaks = false;
+
   @override
   Future<List<RemoteEntry>> list(String path) async => const [];
 
@@ -28,6 +31,7 @@ class _Share implements RemoteFileSystem {
 
   @override
   Stream<List<int>> openRead(String path, int start, [int? end]) async* {
+    if (breaks) throw const SocketException("reset");
     yield utf8.encode(content.substring(start, end));
   }
 
@@ -119,6 +123,54 @@ void main() {
       );
       expect(other.$1, 404);
     });
+
+    /// The server deals with a connection just after the answer has gone out.
+    Future<void> served() =>
+        Future<void>.delayed(const Duration(milliseconds: 50));
+
+    for (final ask in [false, true]) {
+      test(
+        "told ${ask ? "to" : "not to"} ask, "
+        "${ask ? "asks" : "does not ask"} when it connects again",
+        () async {
+          var refusing = false;
+          var prompts = 0;
+          var connections = 0;
+          final strict = RemoteFiles(
+            prompt: (_) async {
+              prompts++;
+              return null;
+            },
+            factories: {
+              RemoteScheme.smb: (_) async {
+                connections++;
+                return refusing
+                    ? throw const RemoteAuthException("A login is needed")
+                    : share;
+              },
+            },
+          );
+          addTearDown(strict.dispose);
+          final url = await strict.stream("smb://nas/s/movie.mp4", ask: ask);
+          // The first request uses the connection made to read the size.
+          expect((await get(url)).$3, "0123456789");
+          await served();
+          expect(connections, 1);
+
+          // The connection of a read that breaks off is not used again.
+          share.breaks = true;
+          await expectLater(get(url), throwsA(isA<HttpException>()));
+          await served();
+          expect(share.closed, 1);
+
+          share.breaks = false;
+          refusing = true;
+          await expectLater(get(url), throwsA(isA<HttpException>()));
+          expect(connections, 2);
+          expect(prompts, ask ? 1 : 0);
+        },
+      );
+    }
 
     test("a file that is not there can't be streamed", () async {
       await expectLater(
