@@ -276,6 +276,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   so an audiobook's cover is embedded in the file itself. Chapters and tags
   stay as they are, and a file that can't be rewritten safely is left
   unchanged.
+- [all] File Info shows an audiobook as a book: author, narrator, series,
+  description, cover and a list of chapters, in place of the music fields and
+  the tag lookup. It reads the file's tags and an Audiobookshelf
+  `metadata.json` beside the file, and Download Artwork searches audiobook
+  covers.
 
 ### [android]
 

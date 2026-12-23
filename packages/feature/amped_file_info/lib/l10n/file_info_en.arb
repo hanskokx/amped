@@ -512,5 +512,38 @@
   "uploadArtwork": "Choose...",
   "@uploadArtwork": {
     "description": "Button that opens a chooser to pick an image. The trailing ellipsis marks that a dialog opens."
+  },
+  "authorLabel": "Author",
+  "@authorLabel": {
+    "description": "Audiobook field: who wrote the book."
+  },
+  "narratorLabel": "Narrator",
+  "@narratorLabel": {
+    "description": "Audiobook field: who reads the book."
+  },
+  "bookLabel": "Book",
+  "@bookLabel": {
+    "description": "Audiobook field and tab: the book's name."
+  },
+  "seriesLabel": "Series",
+  "@seriesLabel": {
+    "description": "Audiobook field: the series the book is in."
+  },
+  "partLabel": "Part",
+  "@partLabel": {
+    "description": "Audiobook field: the file's number in a book of several files."
+  },
+  "descriptionLabel": "Description",
+  "@descriptionLabel": {
+    "description": "Audiobook group heading: what the book is about."
+  },
+  "chaptersTab": "Chapters ({count})",
+  "@chaptersTab": {
+    "description": "Tab of the file info dialog listing an audiobook's chapters.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

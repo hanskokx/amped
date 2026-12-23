@@ -36,12 +36,13 @@ Future<Uint8List?> ioArtHttpGet(Uri uri) async {
 Future<Uint8List?> fetchAlbumArt({
   required String artist,
   required String album,
+  bool audiobook = false,
   ArtHttpGet get = ioArtHttpGet,
 }) async {
   final search = Uri.https("itunes.apple.com", "/search", {
     "term": "$artist $album",
-    "entity": "album",
-    "media": "music",
+    "entity": audiobook ? "audiobook" : "album",
+    "media": audiobook ? "audiobook" : "music",
     "limit": "10",
   });
   final body = await get(search);

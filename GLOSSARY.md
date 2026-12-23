@@ -128,6 +128,12 @@ which files are taken from the folder and where the Media Library lists them.
 For books, podcasts, movies and shows, what a file's tags don't say comes from
 its name and folders. The deepest watched folder a file is in decides.
 
+**Audiobook** (in File Info):
+A file that is shown as part of a book rather than as a song: an M4B, one whose
+genre or media type says so, one with an Audiobookshelf `metadata.json` beside
+it, or any file in a watched folder of audiobooks. The `metadata.json` is
+believed before the file's tags.
+
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:
 the source shown, or the sources of the episodes a combined source lists. A

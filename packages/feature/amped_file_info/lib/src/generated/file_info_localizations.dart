@@ -693,6 +693,48 @@ abstract class FileInfoLocalizations {
   /// In en, this message translates to:
   /// **'Choose...'**
   String get uploadArtwork;
+
+  /// Audiobook field: who wrote the book.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get authorLabel;
+
+  /// Audiobook field: who reads the book.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrator'**
+  String get narratorLabel;
+
+  /// Audiobook field and tab: the book's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get bookLabel;
+
+  /// Audiobook field: the series the book is in.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get seriesLabel;
+
+  /// Audiobook field: the file's number in a book of several files.
+  ///
+  /// In en, this message translates to:
+  /// **'Part'**
+  String get partLabel;
+
+  /// Audiobook group heading: what the book is about.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get descriptionLabel;
+
+  /// Tab of the file info dialog listing an audiobook's chapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters ({count})'**
+  String chaptersTab(int count);
 }
 
 class _FileInfoLocalizationsDelegate

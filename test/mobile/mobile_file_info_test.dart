@@ -40,6 +40,7 @@ void main() {
           path: path,
           read: read,
           readPictures: pictures,
+          readBook: (_) async => null,
         ),
       ),
     );

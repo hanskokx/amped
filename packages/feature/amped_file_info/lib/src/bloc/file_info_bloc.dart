@@ -53,10 +53,13 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
   };
 
   Future<void> _readTags(Emitter<FileInfoState> emit) async {
-    final result = await api.tags(path);
+    // Together, so the dialog never shows music fields for a book.
+    final (result, book) = await (api.tags(path), api.book(path)).wait;
+    if (book.isFailure) _warn("Could not read the audiobook", book.error);
     if (emit.isDone) return;
     emit(
       state.copyWith(
+        book: book.isSuccess ? book.value : null,
         tags: result.isSuccess
             ? result.value
             : FileTags.unreadable(TagFormat.unknown, _failure(result.error)),
@@ -104,10 +107,9 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
       return;
     }
     emit(state.copyWith(downloading: true, noDownload: false));
-    final downloaded = await api.downloadCover(
-      artist: event.artist,
-      album: event.album,
-    );
+    final downloaded = event.audiobook
+        ? await api.downloadBookCover(author: event.artist, book: event.album)
+        : await api.downloadCover(artist: event.artist, album: event.album);
     if (downloaded.isFailure) {
       _warn("Could not download the artwork", downloaded.error);
     }
