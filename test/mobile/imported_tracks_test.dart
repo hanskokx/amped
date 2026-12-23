@@ -2,6 +2,7 @@ import "dart:io";
 import "dart:typed_data";
 
 import "package:amped/src/mobile/mobile_files.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
@@ -58,6 +59,8 @@ void main() {
   });
 
   test("videos and formats the video engine decodes are not played", () {
+    Playlist.soLoudPlaysSystemAudio = true;
+    addTearDown(() => Playlist.soLoudPlaysSystemAudio = false);
     expect(isHandheldPlayable("/m/a.mp3"), isTrue);
     expect(isHandheldPlayable("/m/a.flac"), isTrue);
     // The phone's own decoders play these.

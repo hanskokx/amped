@@ -605,22 +605,21 @@ class PlayerState extends ArcaneService
     // A video plays, sound and picture, through the video engine.
     final video = this.video;
     final isVideo = Playlist.isVideo(entry.location);
-    // Formats SoLoud cannot decode are decoded to a file by media_kit, with
-    // no picture: the decoded file keeps the EQ, visualizations, volume
-    // and seeking working as for any track.
     // A source's AAC (audiobooks) is played by the video engine, from the
-    // address it is streamed from, with no picture.
-    final soundInVideoEngine =
+    // address it is streamed from, with no picture. So is a long AAC file,
+    // an audiobook on this machine or a network share.
+    final sourceAudio =
         video != null && SourceLocation.playsInVideoEngine(entry.location);
-    final decoded =
-        !isVideo &&
-        (!entry.isUrl || RemoteFiles.isRemote(entry.location)) &&
-        Playlist.needsDecoder(entry.location);
+    final isFile = !entry.isUrl || RemoteFiles.isRemote(entry.location);
+    var longAudio =
+        video != null && isFile && Playlist.playsInVideoEngine(entry.location);
     var location = entry.location;
-    // A video on a network share is streamed from it; any other track on
-    // one plays from a copy on this machine.
+    // A video or audiobook on a network share is streamed from it; any other
+    // track on one plays from a copy on this machine.
     var videoLocation = entry.location;
-    if (RemoteFiles.isRemote(location) && isVideo && video != null) {
+    if (RemoteFiles.isRemote(location) &&
+        (isVideo || longAudio) &&
+        video != null) {
       try {
         location = videoLocation = await _remoteFiles.stream(location);
       } on Object catch (error) {
@@ -673,8 +672,19 @@ class PlayerState extends ArcaneService
       if (request != _playRequest) return;
       _bufferingClock.stop();
       buffering.value = null;
+      // The copy's size tells whether it is long.
+      longAudio = video != null && Playlist.playsInVideoEngine(location);
     }
-    if (soundInVideoEngine) {
+    final soundInVideoEngine = sourceAudio || longAudio;
+    // Formats SoLoud cannot decode are decoded to a file by media_kit, with
+    // no picture: the decoded file keeps the EQ, visualizations, volume
+    // and seeking working as for any track.
+    final decoded =
+        !isVideo &&
+        !soundInVideoEngine &&
+        isFile &&
+        Playlist.needsDecoder(location);
+    if (sourceAudio) {
       try {
         videoLocation = await SourceLocation.resolve(entry.location);
       } on Object catch (error) {
@@ -923,8 +933,10 @@ class PlayerState extends ArcaneService
     final next = _nextAfterTrack();
     if (next < 0) return false;
     // A video's sound does not pass through SoLoud, so it cannot fade.
-    if (Playlist.isVideo(playlist.entryAt(next).location) ||
-        SourceLocation.playsInVideoEngine(playlist.entryAt(next).location)) {
+    final nextLocation = playlist.entryAt(next).location;
+    if (Playlist.isVideo(nextLocation) ||
+        SourceLocation.playsInVideoEngine(nextLocation) ||
+        Playlist.playsInVideoEngine(nextLocation)) {
       return false;
     }
     // The new request supersedes the fading track's end report.
@@ -1101,7 +1113,7 @@ class PlayerState extends ArcaneService
     var target = Duration(seconds: elapsedSec) + delta;
     if (target < Duration.zero) target = Duration.zero;
     if (target > total) target = total;
-    setSeek(target.inMilliseconds * 256 ~/ total.inMilliseconds);
+    _seek(target, total);
   }
 
   /// Seeks the playing track to [at] (as far as its length allows).
@@ -1113,7 +1125,7 @@ class PlayerState extends ArcaneService
         : at > total
         ? total
         : at;
-    setSeek(target.inMilliseconds * 256 ~/ total.inMilliseconds);
+    _seek(target, total);
   }
 
   /// Up/Down arrows (`VOLUMEUP`/`DOWN`): about 2% per press.
@@ -1225,13 +1237,27 @@ class PlayerState extends ArcaneService
     position = value.clamp(0, 256);
     final total = playlist.currentEntry?.duration;
     if (total != null) {
-      final target = total * (position / 256);
-      _engine.seek(target);
-      video?.seek(target);
-      cast?.seek(target);
-      elapsedSec = target.inSeconds;
+      _seekEngines(total * (position / 256));
     }
     notifyListeners();
+  }
+
+  /// Seeks to exactly [target] in the [total] long track: the position
+  /// bar's 256 steps are minutes apart on a long audiobook.
+  void _seek(Duration target, Duration total) {
+    position = (target.inMilliseconds * 256 ~/ total.inMilliseconds).clamp(
+      0,
+      256,
+    );
+    _seekEngines(target);
+    notifyListeners();
+  }
+
+  void _seekEngines(Duration target) {
+    _engine.seek(target);
+    video?.seek(target);
+    cast?.seek(target);
+    elapsedSec = target.inSeconds;
   }
 
   @override

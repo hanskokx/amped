@@ -85,6 +85,8 @@ int? readChannelCount(String path) {
   int u32le(int o) =>
       head[o] | head[o + 1] << 8 | head[o + 2] << 16 | head[o + 3] << 24;
 
+  // MP4 (AAC): its sound data can look like MP3 frames, so it is not read.
+  if (at(4, "ftyp")) return null;
   // WAV: the `fmt ` chunk's channel count.
   if (at(0, "RIFF") && at(8, "WAVE")) {
     var o = 12;

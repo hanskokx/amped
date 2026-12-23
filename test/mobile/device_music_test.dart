@@ -24,9 +24,9 @@ class _Bridge extends DeviceBridge {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
-    Playlist.takesSystemAudio = true;
+    Playlist.soLoudPlaysSystemAudio = true;
   });
-  tearDown(() => Playlist.takesSystemAudio = false);
+  tearDown(() => Playlist.soLoudPlaysSystemAudio = false);
 
   Map<String, Object?> song(String id, String title) => {
     "id": id,

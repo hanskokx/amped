@@ -214,13 +214,16 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   static const Set<String> systemAudioExtensions =
       MediaFiles.systemAudioExtensions;
 
-  /// Whether [systemAudioExtensions] are taken: on a phone or tablet.
-  static bool get takesSystemAudio => MediaFiles.takesSystemAudio;
-  static set takesSystemAudio(bool value) =>
-      MediaFiles.takesSystemAudio = value;
+  /// Whether SoLoud plays [systemAudioExtensions] itself: on a phone or
+  /// tablet.
+  static bool get soLoudPlaysSystemAudio => MediaFiles.soLoudPlaysSystemAudio;
+  static set soLoudPlaysSystemAudio(bool value) =>
+      MediaFiles.soLoudPlaysSystemAudio = value;
 
   static bool isAudio(String path) => MediaFiles.isAudio(path);
   static bool needsDecoder(String path) => MediaFiles.needsDecoder(path);
+  static bool playsInVideoEngine(String path) =>
+      MediaFiles.playsInVideoEngine(path);
   static bool isVideo(String path) => MediaFiles.isVideo(path);
   static bool isPlayable(String path) => MediaFiles.isPlayable(path);
   static bool isList(String path) => MediaFiles.isList(path);

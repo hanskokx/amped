@@ -724,11 +724,7 @@ class ShellWasabiHost implements WasabiHost {
   }
 
   @override
-  void seekTo(int ms) {
-    final length = shell.player.durationSec * 1000;
-    if (length <= 0) return;
-    shell.player.setSeek((ms.clamp(0, length) * 256 / length).round());
-  }
+  void seekTo(int ms) => shell.player.seekTo(Duration(milliseconds: ms));
 
   @override
   String? readPrivate(String section, String item) {
