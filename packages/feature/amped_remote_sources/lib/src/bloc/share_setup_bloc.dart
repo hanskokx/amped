@@ -162,12 +162,23 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     // A whole address can be pasted where the host goes. It is taken apart
     // here and not as it is typed, which would undo a half-typed one.
     final address = parseShareAddress(typed.host);
+    // A whole URL says all there is: what an earlier one set does not fill its
+    // gaps.
+    final whole = typed.host.contains("://");
+    final dropPort = whole && address.port == null && _portFromAddress;
+    final dropPath = whole && address.path.isEmpty && _pathFromAddress;
     final form = typed.copyWith(
       host: address.host,
       // Samba is always spoken to on 445.
-      port: _isSamba ? "" : address.port?.toString() ?? typed.port.trim(),
+      port: _isSamba || dropPort
+          ? ""
+          : address.port?.toString() ?? typed.port.trim(),
       https: address.secure ?? typed.https,
-      path: address.path.isEmpty ? typed.path : address.path,
+      path: address.path.isNotEmpty
+          ? address.path
+          : dropPath
+          ? const []
+          : typed.path,
     );
     final port = int.tryParse(form.port);
     if (form.port.isNotEmpty && (port == null || port < 1 || port > 65535)) {
@@ -187,8 +198,10 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       );
       return;
     }
-    _portFromAddress |= !_isSamba && address.port != null;
-    _pathFromAddress |= address.path.isNotEmpty;
+    _portFromAddress =
+        !dropPort && (_portFromAddress || !_isSamba && address.port != null);
+    _pathFromAddress =
+        !dropPath && (_pathFromAddress || address.path.isNotEmpty);
     _httpsFromAddress |= address.secure != null;
     emit(state.copyWith(form: form, busy: true, input: null, failure: null));
     try {

@@ -372,6 +372,50 @@ void main() {
     expect(state.form.port, "8443");
   });
 
+  test("a new URL for the same host drops the pasted WebDAV port", () async {
+    final setup = bloc(type: RemoteSourceType.webdav);
+    await change(setup, (form) => form.copyWith(host: "http://nas:8080/dav"));
+    await next(setup);
+    await send(setup, const ShareSetupBack());
+    await change(
+      setup,
+      (form) => form.copyWith(host: "https://nas/other", path: const []),
+    );
+    final state = await next(setup);
+    expect(reached.last, "nas:443");
+    expect(state.form.port, isEmpty);
+    expect(state.form.path, ["other"]);
+  });
+
+  for (final (type, url) in [
+    (RemoteSourceType.smb, "smb://nas"),
+    (RemoteSourceType.webdav, "https://nas"),
+  ]) {
+    test(
+      "a new ${type.name} URL without a path drops the pasted one",
+      () async {
+        final setup = bloc(type: type);
+        await change(setup, (form) => form.copyWith(host: "$url/Music"));
+        await next(setup);
+        await send(setup, const ShareSetupBack());
+        await change(setup, (form) => form.copyWith(host: url));
+        final state = await next(setup);
+        expect(state.form.path, isEmpty);
+      },
+    );
+  }
+
+  test("a port typed by hand stays with a new URL", () async {
+    final setup = bloc(type: RemoteSourceType.webdav);
+    await change(setup, (form) => form.copyWith(host: "https://nas:8443/a"));
+    await next(setup);
+    await send(setup, const ShareSetupBack());
+    await change(setup, (form) => form.copyWith(port: "9000"));
+    await change(setup, (form) => form.copyWith(host: "https://nas/b"));
+    await next(setup);
+    expect(reached.last, "nas:9000");
+  });
+
   test("a pasted Samba path does not stay with another host", () async {
     final setup = bloc();
     await change(setup, (form) => form.copyWith(host: "smb://a/Music"));
