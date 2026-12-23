@@ -114,5 +114,14 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
     expect(doc.pixel(20, 20), isNot(_red));
     expect(find.byType(DrawingSurface), findsOneWidget);
+
+    // Ctrl with J, E and Shift E: a layer copied, joined down, all flattened.
+    await command(LogicalKeyboardKey.keyJ);
+    await command(LogicalKeyboardKey.keyJ);
+    expect(doc.layers, hasLength(3));
+    await command(LogicalKeyboardKey.keyE);
+    expect(doc.layers, hasLength(2));
+    await command(LogicalKeyboardKey.keyE, shift: true);
+    expect(doc.layers, hasLength(1));
   });
 }

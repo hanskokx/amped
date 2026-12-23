@@ -123,6 +123,15 @@ class _LayerPanelState extends State<LayerPanel> {
     );
   }
 
+  void _duplicate(SkinStudioLocalizations l10n) {
+    final layer = document.layers[document.active];
+    widget.onChange(
+      () => document.duplicateLayer(
+        l10n.skinStudioLayerCopy(layerName(l10n, layer)),
+      ),
+    );
+  }
+
   void _dissolve([int? id]) {
     final group = id ?? document.layers[document.active].group?.id;
     if (group != null) widget.onChange(() => document.dissolveGroup(group));
@@ -155,6 +164,10 @@ class _LayerPanelState extends State<LayerPanel> {
           layer.locked ? l10n.skinStudioUnlockLayer : l10n.skinStudioLockLayer,
         ),
         const StudioMenuEntry.separator(),
+        entry(#duplicate, l10n.skinStudioDuplicateLayer),
+        entry(#merge, l10n.skinStudioMergeDown, enabled: document.canMergeDown),
+        entry(#flatten, l10n.skinStudioFlatten, enabled: document.layered),
+        const StudioMenuEntry.separator(),
         entry(#group, l10n.skinStudioGroupLayers),
         if (layer.group != null) ...[
           entry(#leave, l10n.skinStudioUngroupLayer),
@@ -180,6 +193,12 @@ class _LayerPanelState extends State<LayerPanel> {
         widget.onChange(
           () => document.lockLayer(i, locked: !layer.locked),
         );
+      case #duplicate:
+        _duplicate(l10n);
+      case #merge:
+        widget.onChange(document.mergeDown);
+      case #flatten:
+        widget.onChange(document.flatten);
       case #group:
         _group(l10n);
       case #leave:
@@ -376,11 +395,11 @@ class _LayerPanelState extends State<LayerPanel> {
             editingMask: i == active && document.editingMask,
             name: renaming
                 ? _NameField(
-                    name: _layerName(l10n, shown),
+                    name: layerName(l10n, shown),
                     onDone: (name) {
                       setState(() => _renaming = null);
                       // The name it was shown under is not one given to it.
-                      if (name != null && name != _layerName(l10n, shown)) {
+                      if (name != null && name != layerName(l10n, shown)) {
                         change(() => document.renameLayer(i, name));
                       }
                     },
@@ -433,7 +452,7 @@ class _LayerPanelState extends State<LayerPanel> {
 }
 
 /// What a layer is called: the name it was given, or else what it holds.
-String _layerName(SkinStudioLocalizations l10n, BitmapLayer layer) =>
+String layerName(SkinStudioLocalizations l10n, BitmapLayer layer) =>
     switch (layer.art) {
       _ when layer.name.isNotEmpty => layer.name,
       ShapeArt(:final kind) => switch (kind) {
@@ -634,7 +653,7 @@ class _LayerTile extends StatelessWidget {
           ),
           onPressed: onShow,
         ),
-        title: name ?? Text(_layerName(l10n, layer)),
+        title: name ?? Text(layerName(l10n, layer)),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

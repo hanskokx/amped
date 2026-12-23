@@ -18,6 +18,7 @@ import "color_wells.dart";
 import "drawing_surface.dart";
 import "flyout.dart";
 import "layer_art.dart";
+import "layer_panel.dart";
 import "paint_state.dart";
 import "pixel_transform.dart";
 import "selection.dart";
@@ -582,6 +583,21 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _sprite = null;
     });
     _march();
+  }
+
+  // Changes the layers, for it to be shown and written.
+  void _restack(VoidCallback change) {
+    _keepTransform();
+    final before = _doc.revision;
+    setState(change);
+    if (_doc.revision != before) widget.onChanged();
+  }
+
+  void _duplicate() {
+    final l10n = SkinStudioLocalizations.of(context);
+    _doc.duplicateLayer(
+      l10n.skinStudioLayerCopy(layerName(l10n, _doc.layers[_doc.active])),
+    );
   }
 
   void _cut() {
@@ -1282,6 +1298,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
             (LogicalKeyboardKey.keyD, false, _deselect),
             (LogicalKeyboardKey.keyI, true, _invert),
             (LogicalKeyboardKey.keyT, false, _freeTransform),
+            (LogicalKeyboardKey.keyJ, false, () => _restack(_duplicate)),
+            (LogicalKeyboardKey.keyE, false, () => _restack(_doc.mergeDown)),
+            (LogicalKeyboardKey.keyE, true, () => _restack(_doc.flatten)),
             (LogicalKeyboardKey.keyS, false, () => widget.onSave?.call()),
           ])
             _Unless(

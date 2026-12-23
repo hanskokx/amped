@@ -1941,6 +1941,30 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Corner {number} radius'**
   String skinStudioPropertyCorner(int number);
+
+  /// Menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate layer'**
+  String get skinStudioDuplicateLayer;
+
+  /// Menu item: joins a layer with the one under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge down'**
+  String get skinStudioMergeDown;
+
+  /// Menu item: joins all layers into one.
+  ///
+  /// In en, this message translates to:
+  /// **'Flatten image'**
+  String get skinStudioFlatten;
+
+  /// The name of a duplicated layer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String skinStudioLayerCopy(String name);
 }
 
 class _SkinStudioLocalizationsDelegate
