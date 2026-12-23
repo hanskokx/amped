@@ -357,6 +357,17 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlSourceFix => 'Fix...';
 
   @override
+  String mlSourceOffline(String name) {
+    return '$name is unavailable';
+  }
+
+  @override
+  String get mlSourceKeepsTrying => 'Amped keeps trying to reconnect.';
+
+  @override
+  String get mlSourceConnecting => 'Connecting...';
+
+  @override
   String get mlSourceUnavailable => 'This source can\'t be browsed yet.';
 
   @override
@@ -764,9 +775,6 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get mlMenuShowArtwork => 'Show artwork';
-
-  @override
-  String get mlSourceConnecting => 'Connecting...';
 
   @override
   String get mlSourceEmpty => 'There\'s nothing in this source yet.';

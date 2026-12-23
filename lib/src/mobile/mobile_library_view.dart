@@ -691,6 +691,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       onShowChoices: _menu,
                       onRefresh: _refresh,
                       onFixSource: _editSource,
+                      onRetrySource: shell.sources.retry,
                       playlists: shell.savedPlaylists,
                       playStats: shell.playStats,
                       ratings: shell.ratings,

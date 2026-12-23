@@ -355,3 +355,17 @@ source (All podcasts) the sources of the episodes listed, narrowed to the
 podcasts picked. A saved playlist, a statistics list and a source the app's
 `canRefresh` rejects (the desktop's local library) have no menu. A new kind of
 view that has something to read again extends `refreshScope`.
+
+**A source that can't be read.** `LibrarySourceManager` keeps an outage for
+each thing it reads of a source: its tracks, a server's audiobooks and its
+videos. A failure is retried after `retryAfter` (15 seconds), then every
+`retryEvery` (30 seconds), until it is read, edited or removed; a login that is
+missing or refused (`LibrarySource.needsLogin`) is not retried. These retries
+are quiet: the library and the error change only once everything was read. The
+user's own try, `retry` with the id of the source in the tree, shows tracks as
+they come. The videos of a server are listed as unavailable only while its
+music is; otherwise they are retried without a word. A background refresh that
+fails is only logged, and the tracks that were read stay. `FailedSource`
+(`amped_library_browser`) draws all of this for the desktop's skins and the
+phone: `RainyCloud`, the reason, Retry (`LibraryView.onRetrySource`) and Fix
+(`onFixSource`), or the sign-in button.

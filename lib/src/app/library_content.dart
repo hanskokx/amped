@@ -139,7 +139,7 @@ class LibraryContent extends StatelessWidget {
   /// Opens the form of the server the source [id] is of, where it is signed
   /// in again.
   void _editSource(String id) {
-    if (shell.sources.remoteOf(id) case final server?) {
+    if (shell.sources.serverOf(id) case final server?) {
       shell.editSource(server);
     }
   }
@@ -238,6 +238,7 @@ class LibraryContent extends StatelessWidget {
                 onRefresh: _refresh,
                 canRefresh: (id) => shell.sources.remoteOf(id) != null,
                 onFixSource: _editSource,
+                onRetrySource: shell.sources.retry,
                 onPlay: (paths) =>
                     unawaited(shell.files.openPaths(paths, play: true)),
                 onEnqueue: (paths) =>

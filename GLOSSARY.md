@@ -130,6 +130,12 @@ read: names come from its files and folders, and music takes its artist and
 album from the two folders above a file. It is neither watched nor
 downloadable.
 
+**Unavailable source**:
+A Source that could not be read for any reason but its login, such as a server
+on another network. The library shows a rainy cloud, the reason and a Retry
+button in its place, and it is tried again by itself. A source whose login was
+refused is not unavailable: it asks to be signed in again and is not retried.
+
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:
 the source shown, or the sources of the episodes a combined source lists. A

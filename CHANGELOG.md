@@ -275,6 +275,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] Add a Samba or WebDAV share as a media source, with a step-by-step
   setup that tests the connection as you go. When its password was changed on
   the server, playing one of its tracks asks for the new one.
+- [all] A media source that can't be reached, such as a server at home while you
+  are on another network, says it is unavailable and has a Retry button. Amped
+  keeps trying to reconnect and shows the source once it is back.
 
 ### [android]
 

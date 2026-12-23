@@ -1,12 +1,19 @@
+import "dart:convert";
+
 import "package:amped/src/app/album_art_view.dart";
 import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/notification_view.dart";
 import "package:amped/src/app/skinned_window.dart";
+import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/common/radio_library_page.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show SkinCursor;
+import "package:amped_core/amped_core.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart" show PlaylistEntry;
 import "package:amped_skin/amped_skin.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -38,6 +45,59 @@ void main() {
     await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
     await tester.pump();
     expect(find.byType(LibraryContent), findsOneWidget);
+  });
+
+  testWidgets("a source that can't be reached can be tried again or fixed", (
+    tester,
+  ) async {
+    await start(tester);
+    final text = lookupLibraryBrowserLocalizations(const Locale("en"));
+    // A feed needs no login. No test reaches a network.
+    await tester.runAsync(() async {
+      await injector<KeyValueStore>().setString(
+        "amped.library_sources",
+        jsonEncode([
+          RemoteSourceConfig(
+            id: "feed",
+            type: RemoteSourceType.podcast,
+            name: "Night Talk",
+            server: "http://127.0.0.1:1/feed",
+            user: "",
+          ).toJson(),
+        ]),
+      );
+      await h.shell.sources.restore();
+      await h.shell.sources.open("feed");
+    });
+    final said = h.shell.sources.errorOf("feed");
+    expect(said, isNotNull);
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump();
+    await tester.tap(find.text("Night Talk"));
+    await tester.pump();
+    expect(find.text(text.mlSourceOffline("Night Talk")), findsOneWidget);
+
+    var changes = 0;
+    h.shell.sources.addListener(() => changes++);
+    await tester.tap(find.text(text.skinBrowserRetry));
+    for (var i = 0; i < 50 && changes == 0; i++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+    await tester.pump();
+    await tester.pump();
+    expect(changes, greaterThan(0));
+    expect(h.shell.sources.errorOf("feed"), said);
+    expect(find.text(text.skinBrowserRetry), findsOneWidget);
+
+    await tester.tap(find.text(text.mlSourceFix));
+    await tester.pump();
+    expect(
+      h.shell.dialogManager.windows,
+      contains(AmpedDialog.preferences),
+    );
   });
 
   testWidgets("the library has a Radio section with the directory to browse "

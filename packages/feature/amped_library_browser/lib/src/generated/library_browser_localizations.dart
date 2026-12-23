@@ -646,6 +646,24 @@ abstract class LibraryBrowserLocalizations {
   /// **'Fix...'**
   String get mlSourceFix;
 
+  /// Heading in the Media Library's pane, under a rainy cloud, when a remote source could not be reached; the reason follows.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is unavailable'**
+  String mlSourceOffline(String name);
+
+  /// Under why a remote source is unavailable in the Media Library: it is tried again by itself every half minute.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped keeps trying to reconnect.'**
+  String get mlSourceKeepsTrying;
+
+  /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get mlSourceConnecting;
+
   /// Message in the Media Library's track pane when the selected source has no tracks to list.
   ///
   /// In en, this message translates to:
@@ -1275,12 +1293,6 @@ abstract class LibraryBrowserLocalizations {
   /// In en, this message translates to:
   /// **'Show artwork'**
   String get mlMenuShowArtwork;
-
-  /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Connecting...'**
-  String get mlSourceConnecting;
 
   /// Message in the Media Library's track pane when a source other than the desktop's local library has no tracks.
   ///

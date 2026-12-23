@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:convert";
+import "dart:io" show SocketException;
 
 import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
 import "package:amped_core/amped_core.dart";
@@ -182,6 +183,34 @@ RemoteLibrarySource createRemote(RemoteSourceConfig config, String password) {
   };
 }
 
+/// Why something of a source could not be read, until it can be.
+class _Outage {
+  SourceFailure? error;
+
+  /// Whether the last load failed for want of a login: none is saved, or the
+  /// server turned the saved one down. Retrying is useless until a new
+  /// password is given.
+  bool needsLogin = false;
+
+  /// How often in a row it failed.
+  int failures = 0;
+
+  /// The next try.
+  Timer? retry;
+
+  void end() {
+    error = null;
+    needsLogin = false;
+    failures = 0;
+    cancelRetry();
+  }
+
+  void cancelRetry() {
+    retry?.cancel();
+    retry = null;
+  }
+}
+
 class _Remote {
   _Remote(this.config);
 
@@ -201,12 +230,18 @@ class _Remote {
   bool loaded = false;
   bool videosLoaded = false;
   bool booksLoaded = false;
-  SourceFailure? error;
 
-  /// Whether the last load failed for want of a login: none is saved, or the
-  /// server turned the saved one down. Retrying is useless until a new
-  /// password is given.
-  bool needsLogin = false;
+  /// Why what the source is mainly read for can't be shown: its tracks, or
+  /// the books or videos of a share of nothing else.
+  final _Outage outage = _Outage();
+  final _Outage _ownBooksOutage = _Outage();
+  final _Outage _ownVideosOutage = _Outage();
+
+  /// Why the books, and the videos, can't be shown.
+  _Outage get booksOutage => config.onlyBooks ? outage : _ownBooksOutage;
+  _Outage get videosOutage => config.onlyVideos ? outage : _ownVideosOutage;
+
+  Iterable<_Outage> get outages => [outage, _ownBooksOutage, _ownVideosOutage];
 
   /// What is known of the track at [location], in the library or the
   /// audiobooks.
@@ -522,7 +557,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   };
 
   /// The reason the source with [id] couldn't load, or null.
-  SourceFailure? errorOf(String id) => _find(id)?.error;
+  SourceFailure? errorOf(String id) => _find(id)?.outage.error;
 
   /// The name of the source with [id], or null.
   String? nameOf(String id) => _find(id)?.config.name;
@@ -704,21 +739,34 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   /// Whether the source with [id] can't load until it is given a password
   /// again, which is [edit]ing it with the new one.
-  bool needsLogin(String id) => _find(id)?.needsLogin ?? false;
+  bool needsLogin(String id) =>
+      _find(id)?.outages.any((outage) => outage.needsLogin) ?? false;
+
+  /// The remote source that lists the source with [id] of the tree, whatever
+  /// it lists of it; null for a local one. Unlike [remoteOf], also for the
+  /// movies and shows of a server, which can't be edited or removed as if
+  /// they were the server.
+  RemoteSourceConfig? serverOf(String id) => _serverOf(id)?.config;
+
+  _Remote? _serverOf(String id) {
+    if (id.startsWith(videoSourcePrefix)) {
+      return _find(id.substring(videoSourcePrefix.length).split(":").first);
+    }
+    return _find(
+      id.startsWith(bookSourcePrefix)
+          ? id.substring(bookSourcePrefix.length)
+          : id,
+    );
+  }
 
   /// The remote source that the source with [id] is of: [id] itself, the
   /// server whose audiobooks it lists, or the share of videos only whose
   /// movies or shows it lists. Null for a local one.
   RemoteSourceConfig? remoteOf(String id) {
-    if (id.startsWith(videoSourcePrefix)) {
-      final share = id.substring(videoSourcePrefix.length).split(":").first;
-      final config = _find(share)?.config;
-      return (config?.onlyVideos ?? false) ? config : null;
-    }
-    final server = id.startsWith(bookSourcePrefix)
-        ? id.substring(bookSourcePrefix.length)
-        : id;
-    return _find(server)?.config;
+    final config = serverOf(id);
+    return id.startsWith(videoSourcePrefix) && !(config?.onlyVideos ?? false)
+        ? null
+        : config;
   }
 
   _Remote? _find(String id) {
@@ -1252,11 +1300,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final settingsChanged = changed.settings != remote.config.settings;
     // A source that was read, or tried, is on screen: nothing else asks for
     // it again once it is saved, so it is read again here.
-    final booksRunning = remote.openingBooks != null;
-    final videosRunning = remote.openingVideos != null;
+    final booksRunning =
+        remote.openingBooks != null || remote._ownBooksOutage.error != null;
+    final videosRunning =
+        remote.openingVideos != null || remote._ownVideosOutage.error != null;
     final wasOpened =
         remote.loaded ||
-        remote.error != null ||
+        remote.outage.error != null ||
         remote.opening != null ||
         booksRunning ||
         videosRunning ||
@@ -1277,11 +1327,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.opening = null;
       remote.openingBooks = null;
       remote.openingVideos = null;
-      _retryTimers.remove(id)?.cancel();
+      for (final outage in remote.outages) {
+        outage.end();
+      }
       remote.loaded = false;
       remote.videosLoaded = false;
-      remote.error = null;
-      remote.needsLogin = false;
       remote.booksLoaded = false;
       remote.library.abandon();
       remote.videos.abandon();
@@ -1441,7 +1491,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote == null) return;
     _remotes.remove(remote);
     _refreshTimers.remove(id)?.cancel();
-    _retryTimers.remove(id)?.cancel();
+    for (final outage in remote.outages) {
+      outage.cancelRetry();
+    }
     remote.videos.removeListener(_mergeVideos);
     remote.library.removeListener(_combine);
     remote.books.removeListener(_combine);
@@ -1527,29 +1579,36 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote == null) return Future.value();
     if (remote.config.onlyBooks) return openBooks(id);
     if (remote.config.onlyVideos) return openVideos(id);
+    return _startOpening(remote);
+  }
+
+  /// Runs [_open], or joins the one that is running.
+  Future<void> _startOpening(_Remote remote, {bool quietly = false}) {
     if (remote.opening case final running?) return running;
     late final Future<void> load;
-    load = _open(remote).whenComplete(() {
+    load = _open(remote, quietly: quietly).whenComplete(() {
       if (identical(remote.opening, load)) remote.opening = null;
     });
     return remote.opening = load;
   }
 
-  Future<void> _open(_Remote remote) async {
+  Future<void> _open(_Remote remote, {required bool quietly}) async {
     final id = remote.config.id;
     if (remote.loaded || remote.library.scanning) return;
     final generation = remote.generation;
     bool stale() => generation != remote.generation;
-    remote.error = null;
-    remote.needsLogin = false;
     final login = await _login(id);
     if (stale()) return;
-    if (login == null) return _noLogin(remote);
+    if (login == null) return _noLogin(remote.outage, remote.config);
     final connection = remoteFactory(remote.config, login.password);
     final saved = await _savedProgress(id);
     if (stale()) return connection.close();
     try {
-      await remote.library.fill(
+      await _fill(
+        remote.library,
+        remote.outage,
+        quietly: quietly,
+        isStale: stale,
         (add, isCancelled) => connection.load((tracks) {
           if (stale()) return;
           final shown = saved.isEmpty
@@ -1566,9 +1625,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       );
       if (stale()) return;
       remote.loaded = true;
-      _retryTimers.remove(id)?.cancel();
+      remote.outage.end();
     } on Object catch (error) {
-      if (!stale()) _failed(remote, error);
+      if (!stale()) _failed(remote, remote.outage, error, _startOpening);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1576,20 +1635,85 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
   }
 
-  /// Keeps why [remote] could not be read, to be shown, and tries again later.
-  void _failed(_Remote remote, Object error) {
-    remote.needsLogin = error is RemoteAuthException;
-    remote.error = sourceFailureOf(error);
-    _retryLater(remote);
+  /// Fills [library] with what [producer] hands over, page by page.
+  /// [quietly], for a try nobody asked for, it changes only once all of it is
+  /// there, and [outage] is shown until then; otherwise until there is
+  /// something to show in its place.
+  Future<void> _fill(
+    MediaLibrary library,
+    _Outage outage,
+    Future<void> Function(
+      void Function(List<TrackTags> tracks) add,
+      bool Function() isCancelled,
+    )
+    producer, {
+    required bool quietly,
+    required bool Function() isStale,
+  }) async {
+    if (quietly) {
+      final found = <TrackTags>[];
+      await producer(found.addAll, () => _disposed || isStale());
+      if (!_disposed && !isStale()) library.replaceWith(found);
+      return;
+    }
+    await library.fill(
+      (add, isCancelled) => producer((tracks) {
+        add(tracks);
+        if (outage.error == null || tracks.isEmpty || _disposed) return;
+        outage
+          ..error = null
+          ..needsLogin = false;
+        notifyListeners();
+      }, isCancelled),
+    );
   }
 
-  void _noLogin(_Remote remote) {
-    remote.error = SourceFailure.problem(
-      SourceProblem.noSavedPassword,
-      subject: remote.config.name,
-    );
-    remote.needsLogin = true;
+  /// Keeps why something of [remote] could not be read in its [outage], to be
+  /// shown, and reads it [again] later, unless that takes a login.
+  void _failed(
+    _Remote remote,
+    _Outage outage,
+    Object error,
+    Future<void> Function(_Remote remote, {bool quietly}) again,
+  ) {
+    outage
+      ..cancelRetry()
+      ..needsLogin = error is RemoteAuthException
+      ..error = switch (error) {
+        TimeoutException() => const SourceFailure.problem(
+          SourceProblem.noAnswer,
+        ),
+        SocketException(:final message) => SourceFailure.text(message),
+        _ => sourceFailureOf(error),
+      };
+    if (_disposed || outage.needsLogin) return;
+    outage.retry = Timer(outage.failures++ == 0 ? retryAfter : retryEvery, () {
+      outage.retry = null;
+      if (_disposed || !_remotes.contains(remote)) return;
+      if (outage.error == null) return;
+      unawaited(again(remote, quietly: true));
+    });
+  }
+
+  void _noLogin(_Outage outage, RemoteSourceConfig config) {
+    outage
+      ..cancelRetry()
+      ..error = SourceFailure.problem(
+        SourceProblem.noSavedPassword,
+        subject: config.name,
+      )
+      ..needsLogin = true;
     notifyListeners();
+  }
+
+  /// Tries again, now, what the source with [id] of the tree lists, after it
+  /// could not be read.
+  Future<void> retry(String id) {
+    final server = _serverOf(id)?.config.id;
+    if (server == null) return Future.value();
+    if (id.startsWith(bookSourcePrefix)) return openBooks(server);
+    if (id.startsWith(videoSourcePrefix)) return openVideos(server);
+    return open(server);
   }
 
   /// The connection to [remote], told what a share's names need.
@@ -1605,20 +1729,25 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   /// Loads the videos (movies, episodes) of the source with [id], unless that
   /// was done already. Kept apart from [open] so that browsing a server's
-  /// music never waits for its movies. A failure is only logged, as the music
-  /// of the source is not affected, unless the source has nothing but videos.
+  /// music never waits for its movies, nor is affected by a failure, after
+  /// which they are tried again.
   Future<void> openVideos(String id) {
     final remote = _find(id);
     if (remote == null) return Future.value();
+    return _startOpeningVideos(remote);
+  }
+
+  /// Runs [_openVideos], or joins the one that is running.
+  Future<void> _startOpeningVideos(_Remote remote, {bool quietly = false}) {
     if (remote.openingVideos case final running?) return running;
     late final Future<void> load;
-    load = _openVideos(remote).whenComplete(() {
+    load = _openVideos(remote, quietly: quietly).whenComplete(() {
       if (identical(remote.openingVideos, load)) remote.openingVideos = null;
     });
     return remote.openingVideos = load;
   }
 
-  Future<void> _openVideos(_Remote remote) async {
+  Future<void> _openVideos(_Remote remote, {required bool quietly}) async {
     final id = remote.config.id;
     if (remote.videosLoaded ||
         remote.videos.scanning ||
@@ -1627,20 +1756,16 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     final generation = remote.generation;
     bool stale() => generation != remote.generation;
-    final only = remote.config.onlyVideos;
-    if (only) {
-      remote.error = null;
-      remote.needsLogin = false;
-    }
     final login = await _login(id);
     if (stale()) return;
-    if (login == null) {
-      if (only) _noLogin(remote);
-      return;
-    }
+    if (login == null) return _noLogin(remote.videosOutage, remote.config);
     final connection = _connectionTo(remote, login.password);
     try {
-      await remote.videos.fill(
+      await _fill(
+        remote.videos,
+        remote.videosOutage,
+        quietly: quietly,
+        isStale: stale,
         (add, isCancelled) => connection.loadVideos((videos) {
           if (stale()) return;
           add(videos);
@@ -1649,7 +1774,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       );
       if (stale()) return;
       remote.videosLoaded = true;
-      if (only) _retryTimers.remove(id)?.cancel();
+      remote.videosOutage.end();
       try {
         if (connection is HasVideoPlaylists) {
           final playlists = await (connection as HasVideoPlaylists)
@@ -1671,7 +1796,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         level: Level.warning,
         module: "LibrarySourceManager",
       );
-      if (only && !stale()) _failed(remote, error);
+      if (!stale()) {
+        _failed(remote, remote.videosOutage, error, _startOpeningVideos);
+      }
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1680,35 +1807,32 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   }
 
   /// Loads the audiobooks of the source with [id] (a server that has them),
-  /// unless that was done already. A failure is only logged, as the podcasts
-  /// of the source are not affected, unless the source has nothing but books.
+  /// unless that was done already. A failure is shown in their place and does
+  /// not affect the podcasts of the source.
   Future<void> openBooks(String id) {
     final remote = _find(id);
     if (remote == null) return Future.value();
+    return _startOpeningBooks(remote);
+  }
+
+  /// Runs [_openBooks], or joins the one that is running.
+  Future<void> _startOpeningBooks(_Remote remote, {bool quietly = false}) {
     if (remote.openingBooks case final running?) return running;
     late final Future<void> load;
-    load = _openBooks(remote).whenComplete(() {
+    load = _openBooks(remote, quietly: quietly).whenComplete(() {
       if (identical(remote.openingBooks, load)) remote.openingBooks = null;
     });
     return remote.openingBooks = load;
   }
 
-  Future<void> _openBooks(_Remote remote) async {
+  Future<void> _openBooks(_Remote remote, {required bool quietly}) async {
     final id = remote.config.id;
     if (remote.booksLoaded || remote.books.scanning) return;
     final generation = remote.generation;
     bool stale() => generation != remote.generation;
-    final only = remote.config.onlyBooks;
-    if (only) {
-      remote.error = null;
-      remote.needsLogin = false;
-    }
     final login = await _login(id);
     if (stale()) return;
-    if (login == null) {
-      if (only) _noLogin(remote);
-      return;
-    }
+    if (login == null) return _noLogin(remote.booksOutage, remote.config);
     final connection = _connectionTo(remote, login.password);
     if (connection is! HasBooks) {
       connection.close();
@@ -1717,7 +1841,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final saved = await _savedProgress(id);
     if (stale()) return connection.close();
     try {
-      await remote.books.fill(
+      await _fill(
+        remote.books,
+        remote.booksOutage,
+        quietly: quietly,
+        isStale: stale,
         (add, isCancelled) => (connection as HasBooks).loadBooks((tracks) {
           if (stale()) return;
           final shown = _withSaved(tracks, saved);
@@ -1727,7 +1855,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       );
       if (stale()) return;
       remote.booksLoaded = true;
-      if (only) _retryTimers.remove(id)?.cancel();
+      remote.booksOutage.end();
     } on Object catch (error) {
       Arcane.log(
         "Could not load the books",
@@ -1735,7 +1863,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         level: Level.warning,
         module: "LibrarySourceManager",
       );
-      if (only && !stale()) _failed(remote, error);
+      if (!stale()) {
+        _failed(remote, remote.booksOutage, error, _startOpeningBooks);
+      }
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -2416,18 +2546,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// the source is tried again: the network may only be down for a moment.
   Duration retryAfter = const Duration(seconds: 15);
 
-  final Map<String, Timer> _retryTimers = {};
-
-  void _retryLater(_Remote remote) {
-    final id = remote.config.id;
-    _retryTimers.remove(id)?.cancel();
-    if (_disposed || remote.needsLogin) return;
-    _retryTimers[id] = Timer(retryAfter, () {
-      _retryTimers.remove(id);
-      if (_disposed || _find(id) != remote || remote.error == null) return;
-      unawaited(reload(id));
-    });
-  }
+  /// How long after each failure that follows.
+  Duration retryEvery = const Duration(seconds: 30);
 
   final Set<String> _refreshingIds = {};
   bool _refreshStarted = false;
@@ -2609,7 +2729,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           onTracks?.call(fresh);
         }
         remote.loaded = true;
-        remote.error = null;
+        remote.outage.end();
         await _markRefreshed(id);
         if (changed) notifyListeners();
         if (added.isNotEmpty && remote.config.holdsPodcasts) {
@@ -2690,8 +2810,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       onTracks?.call(fresh);
     }
     books ? remote.booksLoaded = true : remote.videosLoaded = true;
-    final failed = remote.error != null;
-    remote.error = null;
+    final failed = remote.outage.error != null;
+    remote.outage.end();
     await _markRefreshed(remote.config.id);
     if (changed || failed) notifyListeners();
   }
@@ -2718,15 +2838,16 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   }
 
   /// Whether [remote] has a source for [library], its movies or its shows
-  /// ([kind] says which): once there is something to show or to say, or at
-  /// once for a share of that kind.
+  /// ([kind] says which): once there is something to show, or while the server
+  /// can't be reached, or at once for a share of that kind.
   static bool _listsVideos(
     _Remote remote,
     MediaLibrary library,
     FolderKind kind,
   ) => remote.config.onlyVideos
       ? remote.config.kind == kind
-      : remote.error != null || !library.isEmpty;
+      : !library.isEmpty ||
+            (!remote.videosLoaded && remote.outage.error != null);
 
   static String _moviesOf(String name) => "$name - Movies";
   static String _showsOf(String name) => "$name - TV shows";
@@ -2801,6 +2922,15 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     final video = localVideos;
     final other = views?.otherVideos ?? video;
+    // Why the videos of a source can't be shown. What a server gave before it
+    // failed is shown; it is listed without any only while it is out of reach.
+    _Outage? trouble(_Remote remote) => remote.config.onlyVideos
+        ? remote.outage
+        : !remote.videos.isEmpty || remote.videosLoaded
+        ? null
+        : remote.videosOutage.error != null
+        ? remote.videosOutage
+        : remote.outage;
     // A source with no videos is left out until it has some.
     final videoSources = <LibrarySource>[
       for (final (id, label, library, movies) in [
@@ -2855,11 +2985,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
             LibrarySource(
               id: "$videoSourcePrefix${remote.config.id}:movies",
               label: moviesLabel(remote.config.name),
-              library: remote.error == null ? remote.movies : null,
-              error: remote.error,
+              library: trouble(remote)?.error == null ? remote.movies : null,
+              error: trouble(remote)?.error,
               type: remote.config.type,
               movies: true,
-              needsLogin: remote.config.onlyVideos && remote.needsLogin,
+              needsLogin: trouble(remote)?.needsLogin ?? false,
               lists: remote.videoPlaylists,
               onOpen: () => unawaited(openVideos(remote.config.id)),
             ),
@@ -2867,11 +2997,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
             LibrarySource(
               id: "$videoSourcePrefix${remote.config.id}:shows",
               label: showsLabel(remote.config.name),
-              library: remote.error == null ? remote.shows : null,
-              error: remote.error,
+              library: trouble(remote)?.error == null ? remote.shows : null,
+              error: trouble(remote)?.error,
               type: remote.config.type,
               shows: true,
-              needsLogin: remote.config.onlyVideos && remote.needsLogin,
+              needsLogin: trouble(remote)?.needsLogin ?? false,
               onOpen: () => unawaited(openVideos(remote.config.id)),
             ),
         ],
@@ -2915,9 +3045,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
             LibrarySource(
               id: remote.config.id,
               label: remote.config.name,
-              library: remote.error == null ? remote.library : null,
-              error: remote.error,
-              needsLogin: remote.needsLogin,
+              library: remote.outage.error == null ? remote.library : null,
+              error: remote.outage.error,
+              needsLogin: remote.outage.needsLogin,
               type: remote.config.type,
               onOpen: () => unawaited(open(remote.config.id)),
               podcast: kind == LibrarySourceKind.podcasts,
@@ -2958,9 +3088,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
               LibrarySource(
                 id: "$bookSourcePrefix${remote.config.id}",
                 label: remote.config.name,
-                library: remote.error == null ? remote.books : null,
-                error: remote.error,
-                needsLogin: remote.needsLogin,
+                library: remote.booksOutage.error == null ? remote.books : null,
+                error: remote.booksOutage.error,
+                needsLogin: remote.booksOutage.needsLogin,
                 type: remote.config.type,
                 podcast: true,
                 audiobooks: true,
@@ -2978,9 +3108,6 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     for (final timer in _refreshTimers.values) {
       timer.cancel();
     }
-    for (final timer in _retryTimers.values) {
-      timer.cancel();
-    }
     _mergeTimer?.cancel();
     _combineTimer?.cancel();
     local.removeListener(_combine);
@@ -2990,6 +3117,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     allBooks.dispose();
     localVideos?.removeListener(_mergeVideos);
     for (final remote in _remotes) {
+      for (final outage in remote.outages) {
+        outage.cancelRetry();
+      }
       remote.library.dispose();
       remote.videos.dispose();
       remote.books.dispose();
