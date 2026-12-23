@@ -1596,5 +1596,37 @@
   "skinStudioRenameConfirm": "Rename",
   "@skinStudioRenameConfirm": {
     "description": "Button."
+  },
+  "skinStudioAdjustments": "Adjustments",
+  "@skinStudioAdjustments": {
+    "description": "Button: opens the color adjustments."
+  },
+  "skinStudioHueSaturation": "Hue and saturation",
+  "@skinStudioHueSaturation": {
+    "description": "Menu item and dialog title."
+  },
+  "skinStudioHue": "Hue",
+  "@skinStudioHue": {
+    "description": "Slider."
+  },
+  "skinStudioSaturation": "Saturation",
+  "@skinStudioSaturation": {
+    "description": "Slider."
+  },
+  "skinStudioLightness": "Lightness",
+  "@skinStudioLightness": {
+    "description": "Slider."
+  },
+  "skinStudioReplaceColor": "Replace color",
+  "@skinStudioReplaceColor": {
+    "description": "Menu item and dialog title: the foreground color becomes the background color."
+  },
+  "skinStudioApply": "Apply",
+  "@skinStudioApply": {
+    "description": "Button."
+  },
+  "skinStudioColorRange": "Tolerance",
+  "@skinStudioColorRange": {
+    "description": "Slider: how far from the color still counts."
   }
 }

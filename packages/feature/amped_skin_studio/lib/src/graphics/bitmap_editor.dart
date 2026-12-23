@@ -10,6 +10,8 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "adjust_dialog.dart";
+import "adjustments.dart";
 import "bar_end.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
@@ -598,6 +600,103 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _doc.duplicateLayer(
       l10n.skinStudioLayerCopy(layerName(l10n, _doc.layers[_doc.active])),
     );
+  }
+
+  // Shows a change to the picked pixels, or to all of the layer's, as its
+  // settings move, and keeps or drops it as one step.
+  Future<void> _adjust(
+    String title,
+    List<AdjustSetting> settings,
+    int Function(int color, List<int> values) change,
+  ) async {
+    if (_doc.locked) return;
+    _keepTransform();
+    final l10n = SkinStudioLocalizations.of(context);
+    final document = _doc;
+    final selection = _selection;
+    document.beginStep();
+    var revision = document.revision;
+    var changed = false;
+    void show(List<int> values) {
+      // Changed from elsewhere, there is nothing left to work from.
+      if (!mounted || document.revision != revision) return;
+      setState(() {
+        document.revertStep();
+        changed = false;
+        for (var y = 0; y < document.height; y++) {
+          for (var x = 0; x < document.width; x++) {
+            if (selection != null && !selection.contains(x, y)) continue;
+            final was = document.layerPixel(x, y);
+            final now = change(was, values);
+            if (now == was) continue;
+            document.setPixel(x, y, now);
+            changed = true;
+          }
+        }
+      });
+      revision = document.revision;
+    }
+
+    show([for (final setting in settings) setting.at]);
+    final keep = await showAdjustDialog(
+      context,
+      title: title,
+      settings: settings,
+      onPreview: show,
+      confirm: l10n.skinStudioApply,
+      cancel: l10n.skinStudioCancel,
+    );
+    if (!mounted || document.revision != revision) return;
+    if (keep && changed) return widget.onChanged();
+    setState(document.undo);
+  }
+
+  Future<void> _hueSaturation() {
+    final l10n = SkinStudioLocalizations.of(context);
+    return _adjust(
+      l10n.skinStudioHueSaturation,
+      [
+        AdjustSetting(l10n.skinStudioHue, min: -180, max: 180),
+        AdjustSetting(l10n.skinStudioSaturation),
+        AdjustSetting(l10n.skinStudioLightness),
+      ],
+      // A clear pixel has no color to change.
+      (color, values) => color >>> 24 == 0
+          ? color
+          : shiftColor(
+              color,
+              hue: values[0].toDouble(),
+              saturation: values[1] / 100,
+              lightness: values[2] / 100,
+            ),
+    );
+  }
+
+  // The foreground color, wherever it is, becomes the background color.
+  Future<void> _replaceColor() {
+    final l10n = SkinStudioLocalizations.of(context);
+    final from = _color, to = _paint.background;
+    return _adjust(
+      l10n.skinStudioReplaceColor,
+      [AdjustSetting(l10n.skinStudioColorRange, min: 0, max: 255)],
+      (color, values) => colorsMatch(color, from, values[0]) ? to : color,
+    );
+  }
+
+  Future<void> _adjustMenu(Offset at) async {
+    final l10n = SkinStudioLocalizations.of(context);
+    final chosen = await showStudioMenu<Symbol>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        StudioMenuEntry(value: #hue, label: l10n.skinStudioHueSaturation),
+        StudioMenuEntry(value: #replace, label: l10n.skinStudioReplaceColor),
+      ],
+    );
+    if (!mounted) return;
+    if (chosen == #hue) await _hueSaturation();
+    if (chosen == #replace) await _replaceColor();
   }
 
   void _cut() {
@@ -1298,6 +1397,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
             (LogicalKeyboardKey.keyD, false, _deselect),
             (LogicalKeyboardKey.keyI, true, _invert),
             (LogicalKeyboardKey.keyT, false, _freeTransform),
+            (LogicalKeyboardKey.keyU, false, () => unawaited(_hueSaturation())),
             (LogicalKeyboardKey.keyJ, false, () => _restack(_duplicate)),
             (LogicalKeyboardKey.keyE, false, () => _restack(_doc.mergeDown)),
             (LogicalKeyboardKey.keyE, true, () => _restack(_doc.flatten)),
@@ -1471,6 +1571,23 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       icon: const Icon(Icons.code, size: 18),
                       onPressed: () => widget.onShowSource!(_sprite!),
                     ),
+                  Builder(
+                    builder: (context) => IconButton(
+                      tooltip: l10n.skinStudioAdjustments,
+                      icon: const Icon(Icons.tune, size: 18),
+                      onPressed: _doc.locked
+                          ? null
+                          : () {
+                              final box =
+                                  context.findRenderObject()! as RenderBox;
+                              unawaited(
+                                _adjustMenu(
+                                  box.localToGlobal(Offset(0, box.size.height)),
+                                ),
+                              );
+                            },
+                    ),
+                  ),
                   Builder(
                     builder: (context) => IconButton(
                       tooltip: l10n.skinStudioViewMenu,

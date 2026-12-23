@@ -1156,4 +1156,19 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioRenameConfirm => 'Rename';
+
+  @override
+  String get skinStudioAdjustments => 'Adjustments';
+
+  @override
+  String get skinStudioHueSaturation => 'Hue and saturation';
+
+  @override
+  String get skinStudioReplaceColor => 'Replace color';
+
+  @override
+  String get skinStudioApply => 'Apply';
+
+  @override
+  String get skinStudioColorRange => 'Tolerance';
 }

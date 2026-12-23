@@ -975,6 +975,9 @@ class BitmapDocument implements EditedFile {
     return isPng || _active > 0 ? color : color | 0xFF000000;
   }
 
+  /// The color the active layer holds there.
+  int layerPixel(int x, int y) => _pixels[y * width + x];
+
   /// Colors the pixel; outside the bitmap it does nothing.
   void setPixel(int x, int y, int color) {
     if (locked || !contains(x, y)) return;
