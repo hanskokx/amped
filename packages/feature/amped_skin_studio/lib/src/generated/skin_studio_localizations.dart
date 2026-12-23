@@ -1965,6 +1965,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'{name} copy'**
   String skinStudioLayerCopy(String name);
+
+  /// Field and command: jumps to a line of a script.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to line'**
+  String get skinStudioGoToLine;
+
+  /// Button beside a line number: hides the lines under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold block'**
+  String get skinStudioFold;
+
+  /// Button beside a line number: shows the hidden lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold block'**
+  String get skinStudioUnfold;
 }
 
 class _SkinStudioLocalizationsDelegate

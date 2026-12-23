@@ -285,7 +285,12 @@ formats (`formatMaki`). Hover shows what a name is, and signature help shows
 under the editor while the caret is in a call (Ctrl+Shift+Space asks for it).
 F12 goes to a definition and Shift+F12 lists every use beside the console. The
 outline (Ctrl or Cmd+Shift+O) lists what the open script declares, and Ctrl or
-Cmd+T goes to a declaration of any script.
+Cmd+T goes to a declaration of any script. Ctrl or Cmd with G goes to a line,
+D picks the word and then its next occurrence, and Shift+L puts it in the find
+bar to change everywhere. Alt with an arrow moves lines and with Shift+Alt
+copies them; Ctrl or Cmd+Shift+K deletes them. Indented blocks fold from the
+arrows beside the line numbers or with Ctrl or Cmd+Alt and a bracket, and faint
+guides mark each step of indentation. The editor has one caret.
 
 A modern skin's XML is colored and completed (`completeSkinXml`): element
 names, the closing tag, attribute names, and inside quotes the ids of bitmaps,

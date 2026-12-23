@@ -3,12 +3,15 @@ import "dart:math";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "edits.dart";
 import "find_bar.dart";
+import "folding.dart";
+import "line_bar.dart";
 import "maki_code_controller.dart";
 
 /// A request to put the caret at a line and column (both from 1).
@@ -31,6 +34,7 @@ enum EditorCommand {
   findReferences,
   parameterHints,
   toggleComment,
+  goToLine,
 }
 
 /// A request for the editor showing [path] to run a command, taken once.
@@ -151,6 +155,12 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   (String, Offset)? _hover;
   TextStyle _style = const TextStyle();
 
+  bool _asking = false;
+
+  // The folded blocks, by the line, from 0, that stays in sight.
+  final Set<int> _folds = {};
+  Map<int, int> _regions = const {};
+
   // The call the caret is in, while its parameters are being shown.
   MakiSignature? _signature;
   int _caret = -1;
@@ -162,6 +172,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _controller.highlight = widget.isScript;
     _controller.xml = widget.xml != null;
     _controller.addListener(_changed);
+    _lastText = _controller.text;
+    _refold();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reveal();
@@ -185,6 +197,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         _hint();
       case EditorCommand.toggleComment:
         _edit(toggleComment);
+      case EditorCommand.goToLine:
+        _askLine();
     }
   }
 
@@ -215,12 +229,123 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _scrollTo(at);
   }
 
+  int _lineOf(int offset) => "\n"
+      .allMatches(
+        _controller.text.substring(0, min(offset, _controller.text.length)),
+      )
+      .length;
+
+  // Whether the line, from 0, is inside a folded block.
+  bool _isHidden(int line) => _folds.any(
+    (start) => line > start && line <= (_regions[start] ?? start),
+  );
+
+  // How many lines in sight are above the line.
+  int _rowOf(int line) {
+    var row = line;
+    for (var i = 0; i < line; i++) {
+      if (_isHidden(i)) row--;
+    }
+    return row;
+  }
+
+  // Keeps the folds that are still blocks, and hides what they hide.
+  void _refold() {
+    _regions = foldRegions(_controller.text);
+    _folds.removeWhere((start) => !_regions.containsKey(start));
+    if (_folds.isEmpty) return _controller.showFolded(const []);
+    final starts = [0];
+    for (var i = 0; i < _controller.text.length; i++) {
+      if (_controller.text[i] == "\n") starts.add(i + 1);
+    }
+    _controller.showFolded([
+      for (final start in _folds.toList()..sort())
+        TextRange(
+          start: starts[start + 1],
+          end: _regions[start]! + 1 < starts.length
+              ? starts[_regions[start]! + 1]
+              : _controller.text.length,
+        ),
+    ]);
+  }
+
+  void _fold(int line, {required bool folded}) {
+    if (!_regions.containsKey(line)) return;
+    setState(() {
+      folded ? _folds.add(line) : _folds.remove(line);
+      _refold();
+    });
+    // A caret left in what is now hidden goes to the line that stays.
+    final caret = _controller.selection.baseOffset;
+    if (caret >= 0 && folded && _isHidden(_lineOf(caret))) {
+      final at = _controller.offsetOf(line + 1, 1) ?? 0;
+      final end = _controller.text.indexOf("\n", at);
+      _controller.selection = TextSelection.collapsed(
+        offset: end < 0 ? _controller.text.length : end,
+      );
+    }
+  }
+
+  // The nearest block around the caret.
+  void _foldHere({required bool folded}) {
+    final caret = _controller.selection.baseOffset;
+    if (caret < 0) return;
+    final line = _lineOf(caret);
+    for (var start = line; start >= 0; start--) {
+      if ((_regions[start] ?? -1) >= line && _folds.contains(start) != folded) {
+        return _fold(start, folded: folded);
+      }
+    }
+  }
+
+  // Opens whatever hides the line.
+  void _show(int line) {
+    if (!_isHidden(line)) return;
+    setState(() {
+      _folds.removeWhere(
+        (start) => line > start && line <= (_regions[start] ?? start),
+      );
+      _refold();
+    });
+  }
+
+  void _askLine() => setState(() => _asking = true);
+
+  void _closeLine() {
+    setState(() => _asking = false);
+    _focus.requestFocus();
+  }
+
+  void _goToLine(int line) {
+    final lines = "\n".allMatches(_controller.text).length + 1;
+    final at = _controller.offsetOf(line.clamp(1, lines), 1) ?? 0;
+    _closeLine();
+    _controller.selection = TextSelection.collapsed(offset: at);
+    _scrollTo(at);
+  }
+
+  // Picks the word, then the next place it is said.
+  void _selectNext() {
+    _controller.value = selectNext(_controller.value);
+    final selection = _controller.selection;
+    if (selection.isValid) _scrollTo(selection.start);
+  }
+
+  // Every place the word is said, to be typed over in the find bar.
+  void _changeAll() {
+    if (_controller.selection.isValid && _controller.selection.isCollapsed) {
+      _controller.value = selectNext(_controller.value);
+    }
+    _openFind();
+  }
+
   // Brings the line of [offset] into the middle when it is out of sight.
   void _scrollTo(int offset) {
     if (!_vertical.hasClients) return;
-    final line = "\n".allMatches(_controller.text.substring(0, offset)).length;
+    final line = _lineOf(offset);
+    _show(line);
     final height = _lineHeight;
-    final top = line * height;
+    final top = _rowOf(line) * height;
     final view = _vertical.position;
     if (top >= view.pixels &&
         top + height <= view.pixels + view.viewportDimension) {
@@ -242,6 +367,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     if (old.path != widget.path) {
       _controller.value = TextEditingValue(text: widget.text);
       _completions = const [];
+      _folds.clear();
+      _asking = false;
     } else if (widget.text != _controller.text) {
       // Changed from outside: a format, say. The caret stays where it was.
       final caret = _controller.selection.baseOffset;
@@ -278,6 +405,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       });
     }
     if (_controller.text == _lastText) {
+      // The caret moved into a folded block: it opens.
+      if (_folds.isNotEmpty && caret >= 0) _show(_lineOf(caret));
       // The hint follows the caret, and goes when it leaves the call.
       if (_signature != null && caret != _caret) {
         _caret = caret;
@@ -287,7 +416,21 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     }
     _caret = caret;
     final typed = _lastText.length < _controller.text.length;
+    if (_folds.isNotEmpty) {
+      // Blocks under an edit move with the lines it added or took.
+      final by =
+          "\n".allMatches(_controller.text).length -
+          "\n".allMatches(_lastText).length;
+      final line = caret < 0 ? 0 : _lineOf(caret);
+      final moved = {
+        for (final f in _folds) f + (f >= line - max(by, 0) ? by : 0),
+      };
+      _folds
+        ..clear()
+        ..addAll(moved);
+    }
     _lastText = _controller.text;
+    _refold();
     _hover = null;
     if (_finding) _search();
     widget.onChanged(_controller.text);
@@ -473,8 +616,12 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   // What is said about the name under the pointer, at [local] in the text.
   void _point(Offset local) {
     if (!widget.isScript) return;
-    final row = local.dy ~/ _lineHeight;
+    final seen = local.dy ~/ _lineHeight;
     final lines = _controller.text.split("\n");
+    var row = seen;
+    for (var i = 0; i <= row && i < lines.length; i++) {
+      if (_isHidden(i)) row++;
+    }
     String? said;
     if (row >= 0 && row < lines.length) {
       final painter = TextPainter(
@@ -492,7 +639,9 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     }
     if (said == null) return _unpoint();
     if (said == _hover?.$1) return;
-    setState(() => _hover = (said!, Offset(local.dx, (row + 1) * _lineHeight)));
+    setState(
+      () => _hover = (said!, Offset(local.dx, (seen + 1) * _lineHeight)),
+    );
   }
 
   void _unpoint() {
@@ -502,6 +651,19 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
+    final keys = HardwareKeyboard.instance;
+    final vertical =
+        key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown;
+    if (vertical && keys.isAltPressed) {
+      final down = key == LogicalKeyboardKey.arrowDown;
+      _edit(
+        keys.isShiftPressed
+            ? duplicateLines
+            : (value) => moveLines(value, down: down),
+      );
+      return KeyEventResult.handled;
+    }
     if (_completions.isEmpty) {
       if (key == LogicalKeyboardKey.tab) {
         _edit(HardwareKeyboard.instance.isShiftPressed ? outdent : indent);
@@ -604,6 +766,45 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
             _edit(toggleComment),
         const SingleActivator(LogicalKeyboardKey.slash, meta: true): () =>
             _edit(toggleComment),
+        for (final meta in const [false, true]) ...{
+          SingleActivator(
+            LogicalKeyboardKey.keyG,
+            control: !meta,
+            meta: meta,
+          ): _askLine,
+          SingleActivator(
+            LogicalKeyboardKey.keyD,
+            control: !meta,
+            meta: meta,
+          ): _selectNext,
+          SingleActivator(
+            LogicalKeyboardKey.keyK,
+            control: !meta,
+            meta: meta,
+            shift: true,
+          ): () =>
+              _edit(deleteLines),
+          SingleActivator(
+            LogicalKeyboardKey.keyL,
+            control: !meta,
+            meta: meta,
+            shift: true,
+          ): _changeAll,
+          SingleActivator(
+            LogicalKeyboardKey.bracketLeft,
+            control: !meta,
+            meta: meta,
+            alt: true,
+          ): () =>
+              _foldHere(folded: true),
+          SingleActivator(
+            LogicalKeyboardKey.bracketRight,
+            control: !meta,
+            meta: meta,
+            alt: true,
+          ): () =>
+              _foldHere(folded: false),
+        },
         const SingleActivator(LogicalKeyboardKey.f12): _goToDefinition,
         const SingleActivator(LogicalKeyboardKey.f12, shift: true):
             _findReferences,
@@ -635,13 +836,14 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                 onReplaceAll: _replaceAll,
                 onClose: _closeFind,
               ),
+            if (_asking) LineBar(onGo: _goToLine, onClose: _closeLine),
             Expanded(
               child: ColoredBox(
                 color: AmpedColors.code,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final width = max(
-                      constraints.maxWidth - 56,
+                      constraints.maxWidth - 62,
                       longest * charWidth + 48,
                     );
                     // As many lines as fill the pane, so that a click
@@ -658,7 +860,16 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _Gutter(
-                                lines: lines,
+                                lines: [
+                                  for (var i = 0; i < lines; i++)
+                                    if (!_isHidden(i)) i,
+                                ],
+                                regions: _regions,
+                                folded: _folds,
+                                onFold: (line) => _fold(
+                                  line,
+                                  folded: !_folds.contains(line),
+                                ),
                                 style: style,
                                 breakpoints: widget.breakpoints,
                                 currentLine: widget.currentLine,
@@ -676,6 +887,27 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                                         builder: (context, _) => _CaretLine(
                                           text: _controller.value,
                                           height: _lineHeight,
+                                          rowOf: _rowOf,
+                                        ),
+                                      ),
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: CustomPaint(
+                                            key: const ValueKey("indentGuides"),
+                                            painter: _IndentGuides(
+                                              levels: [
+                                                for (final (i, level)
+                                                    in indentLevels(
+                                                      _controller.text,
+                                                    ).indexed)
+                                                  if (!_isHidden(i)) level,
+                                              ],
+                                              step: charWidth * 2,
+                                              height: _lineHeight,
+                                              color: theme.colorScheme.onSurface
+                                                  .withValues(alpha: 0.1),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                       MouseRegion(
@@ -687,6 +919,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                                           minLines: max(1, rows),
                                           maxLines: null,
                                           style: style,
+                                          // Folded lines take no room.
+                                          strutStyle: StrutStyle.disabled,
                                           cursorColor:
                                               theme.colorScheme.primary,
                                           inputFormatters: [
@@ -780,44 +1014,63 @@ class _XmlCompletion extends MakiCompletion {
   final int caretBack;
 }
 
-/// The line numbers, with the breakpoints and the line a script is stopped
-/// at.
+/// The line numbers, with the breakpoints, the line a script is stopped at and
+/// the arrows that fold blocks.
 class _Gutter extends StatelessWidget {
   const _Gutter({
     required this.lines,
+    required this.regions,
+    required this.folded,
+    required this.onFold,
     required this.style,
     required this.breakpoints,
     required this.currentLine,
     required this.onTap,
   });
 
-  final int lines;
+  /// The lines in sight, from 0.
+  final List<int> lines;
+  final Map<int, int> regions;
+  final Set<int> folded;
+  final ValueChanged<int> onFold;
   final TextStyle style;
   final Set<int> breakpoints;
   final int? currentLine;
   final ValueChanged<int>? onTap;
 
+  static const double _width = 54;
+  static const double _arrows = 16;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = SkinStudioLocalizations.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.4);
     final height = (TextPainter(
       text: TextSpan(text: "1", style: style),
       textDirection: TextDirection.ltr,
     )..layout()).preferredLineHeight;
+    final rows = {for (final (row, line) in lines.indexed) line: row};
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (tap) {
-        final line = (tap.localPosition.dy / height).floor() + 1;
-        if (line >= 1 && line <= lines) onTap?.call(line);
+        final row = (tap.localPosition.dy / height).floor();
+        if (row < 0 || row >= lines.length) return;
+        final line = lines[row];
+        if (tap.localPosition.dx >= _width - _arrows &&
+            regions.containsKey(line)) {
+          onFold(line);
+        } else {
+          onTap?.call(line + 1);
+        }
       },
       child: SizedBox(
-        width: 48,
+        width: _width,
         child: Stack(
           children: [
-            if (currentLine != null)
+            if (rows[(currentLine ?? 0) - 1] case final row?)
               Positioned(
-                top: (currentLine! - 1) * height,
+                top: row * height,
                 left: 0,
                 right: 0,
                 height: height,
@@ -826,24 +1079,44 @@ class _Gutter extends StatelessWidget {
                 ),
               ),
             for (final line in breakpoints)
-              Positioned(
-                top: (line - 1) * height + (height - 8) / 2,
-                left: 4,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.error,
-                    shape: BoxShape.circle,
+              if (rows[line - 1] case final row?)
+                Positioned(
+                  top: row * height + (height - 8) / 2,
+                  left: 4,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.error,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
+            for (final line in regions.keys)
+              if (rows[line] case final row?)
+                Positioned(
+                  top: row * height,
+                  right: 0,
+                  width: _arrows,
+                  height: height,
+                  child: Icon(
+                    folded.contains(line)
+                        ? Icons.chevron_right
+                        : Icons.expand_more,
+                    key: ValueKey(("fold", line + 1)),
+                    semanticLabel: folded.contains(line)
+                        ? l10n.skinStudioUnfold
+                        : l10n.skinStudioFold,
+                    size: 14,
+                    color: muted,
+                  ),
+                ),
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.only(right: _arrows),
               child: Align(
                 alignment: Alignment.topRight,
                 child: Text(
-                  [for (var i = 1; i <= lines; i++) "$i"].join("\n"),
+                  [for (final line in lines) "${line + 1}"].join("\n"),
                   textAlign: TextAlign.right,
                   style: style.copyWith(color: muted),
                 ),
@@ -856,12 +1129,53 @@ class _Gutter extends StatelessWidget {
   }
 }
 
+/// A faint line down each step of indentation.
+class _IndentGuides extends CustomPainter {
+  const _IndentGuides({
+    required this.levels,
+    required this.step,
+    required this.height,
+    required this.color,
+  });
+
+  /// How deep each line in sight is.
+  final List<int> levels;
+  final double step;
+  final double height;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (final (row, level) in levels.indexed) {
+      for (var i = 0; i < level; i++) {
+        canvas.drawRect(
+          Rect.fromLTWH(8 + i * step, row * height, 1, height),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_IndentGuides old) =>
+      !listEquals(old.levels, levels) ||
+      old.step != step ||
+      old.height != height ||
+      old.color != color;
+}
+
 /// A faint band behind the line the caret is on.
 class _CaretLine extends StatelessWidget {
-  const _CaretLine({required this.text, required this.height});
+  const _CaretLine({
+    required this.text,
+    required this.height,
+    required this.rowOf,
+  });
 
   final TextEditingValue text;
   final double height;
+  final int Function(int line) rowOf;
 
   @override
   Widget build(BuildContext context) {
@@ -871,7 +1185,7 @@ class _CaretLine extends StatelessWidget {
         .allMatches(text.text.substring(0, min(at, text.text.length)))
         .length;
     return Positioned(
-      top: line * height,
+      top: rowOf(line) * height,
       left: 0,
       right: 0,
       height: height,

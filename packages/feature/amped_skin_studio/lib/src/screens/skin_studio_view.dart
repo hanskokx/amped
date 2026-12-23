@@ -166,6 +166,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           l10n.skinStudioToggleComment,
           () => _ask(EditorCommand.toggleComment),
         ),
+        StudioCommand(
+          l10n.skinStudioGoToLine,
+          () => _ask(EditorCommand.goToLine),
+        ),
       ],
       if (script) ...[
         StudioCommand(

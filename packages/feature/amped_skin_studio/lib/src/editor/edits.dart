@@ -213,3 +213,96 @@ List<TextRange> findAll(String text, String query, {bool matchCase = false}) {
       TextRange(start: m.start, end: m.end),
   ];
 }
+
+/// Moves the selected lines one up, or with [down] one down.
+TextEditingValue moveLines(TextEditingValue value, {required bool down}) {
+  if (!value.selection.isValid) return value;
+  final (start, end) = _lines(value);
+  final text = value.text;
+  if (down ? end == text.length : start == 0) return value;
+  final moved = text.substring(start, end);
+  final int from, to, at;
+  final String swapped;
+  if (down) {
+    final next = text.indexOf("\n", end + 1);
+    to = next < 0 ? text.length : next;
+    from = start;
+    final other = text.substring(end + 1, to);
+    swapped = "$other\n$moved";
+    at = start + other.length + 1;
+  } else {
+    from = start < 2 ? 0 : text.lastIndexOf("\n", start - 2) + 1;
+    to = end;
+    swapped = "$moved\n${text.substring(from, start - 1)}";
+    at = from;
+  }
+  final by = at - start;
+  return TextEditingValue(
+    text: text.replaceRange(from, to, swapped),
+    selection: value.selection.copyWith(
+      baseOffset: value.selection.baseOffset + by,
+      extentOffset: value.selection.extentOffset + by,
+    ),
+  );
+}
+
+/// Puts a copy of the selected lines below them, and stands on the copy.
+TextEditingValue duplicateLines(TextEditingValue value) {
+  if (!value.selection.isValid) return value;
+  final (start, end) = _lines(value);
+  final copy = "\n${value.text.substring(start, end)}";
+  return TextEditingValue(
+    text: value.text.replaceRange(end, end, copy),
+    selection: value.selection.copyWith(
+      baseOffset: value.selection.baseOffset + copy.length,
+      extentOffset: value.selection.extentOffset + copy.length,
+    ),
+  );
+}
+
+/// Takes the selected lines out.
+TextEditingValue deleteLines(TextEditingValue value) {
+  if (!value.selection.isValid) return value;
+  var (start, end) = _lines(value);
+  final text = value.text;
+  if (end < text.length) {
+    end++;
+  } else if (start > 0) {
+    start--;
+  }
+  final left = text.replaceRange(start, end, "");
+  return TextEditingValue(
+    text: left,
+    selection: TextSelection.collapsed(offset: start.clamp(0, left.length)),
+  );
+}
+
+final RegExp _word = RegExp("[A-Za-z_0-9]");
+
+/// Picks the word at the caret; with something picked already, the next place
+/// it says the same, going round to the top.
+TextEditingValue selectNext(TextEditingValue value) {
+  final selection = value.selection;
+  if (!selection.isValid) return value;
+  final text = value.text;
+  if (selection.isCollapsed) {
+    var start = selection.start, end = selection.start;
+    while (start > 0 && _word.hasMatch(text[start - 1])) {
+      start--;
+    }
+    while (end < text.length && _word.hasMatch(text[end])) {
+      end++;
+    }
+    return start == end
+        ? value
+        : value.copyWith(
+            selection: TextSelection(baseOffset: start, extentOffset: end),
+          );
+  }
+  final picked = selection.textInside(text);
+  var at = text.indexOf(picked, selection.end);
+  if (at < 0) at = text.indexOf(picked);
+  return value.copyWith(
+    selection: TextSelection(baseOffset: at, extentOffset: at + picked.length),
+  );
+}

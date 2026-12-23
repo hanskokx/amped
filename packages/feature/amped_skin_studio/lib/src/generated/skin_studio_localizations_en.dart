@@ -1096,4 +1096,13 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioLayerCopy(String name) {
     return '$name copy';
   }
+
+  @override
+  String get skinStudioGoToLine => 'Go to line';
+
+  @override
+  String get skinStudioFold => 'Fold block';
+
+  @override
+  String get skinStudioUnfold => 'Unfold block';
 }
