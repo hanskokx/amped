@@ -1,22 +1,9 @@
 import "package:amped_media_source/amped_media_source.dart";
 
 import "../classes/folder_kind.dart";
+import "episode_names.dart";
 
 final _separator = RegExp(r"[\\/]");
-
-/// A folder that holds one season, such as `Season 2`, `S02` or `Specials`.
-final _seasonFolder = RegExp(
-  r"^(?:(?:season|series|staffel|saison|temporada)[ ._-]*(\d+)|s(\d{1,2})|specials)$",
-  caseSensitive: false,
-);
-
-/// `S02E05` or `2x05`, the season and the number of an episode.
-final _episodeNumber = RegExp(
-  r"(?:\bs(\d{1,2})[ ._-]?e(\d{1,3})|\b(\d{1,2})x(\d{2,3}))(?!\d)",
-  caseSensitive: false,
-);
-
-final _punctuation = RegExp(r"^[ ._-]+|[ ._-]+$");
 
 /// [tags] as the Media Library lists a file of a watched [folder] of [kind]:
 /// what the file's tags don't say is taken from its name and the folders it
@@ -74,39 +61,25 @@ TrackTags folderTags(
         disc: tags.discNumber,
       );
     case FolderKind.shows:
-      final numbered = _episodeNumber.firstMatch(stem);
-      final seasonFolder = parts.where(_seasonFolder.hasMatch).lastOrNull;
-      final folderSeason = seasonFolder == null
-          ? null
-          : _seasonFolder.firstMatch(seasonFolder);
-      final season =
-          int.tryParse(numbered?.group(1) ?? numbered?.group(3) ?? "") ??
-          (folderSeason == null
-              ? 1
-              : int.tryParse(
-                      folderSeason.group(1) ?? folderSeason.group(2) ?? "",
-                    ) ??
-                    0);
-      String clean(String text) => text.replaceAll(_punctuation, "");
-      final before = numbered == null
-          ? ""
-          : clean(stem.substring(0, numbered.start)).replaceAll(
-              RegExp(r"[._]"),
-              " ",
-            );
-      final after = numbered == null ? "" : clean(stem.substring(numbered.end));
-      final show = parts.isNotEmpty && !_seasonFolder.hasMatch(parts.first)
+      // The deepest folder that names a season, and where it is.
+      final at = parts.lastIndexWhere((part) => seasonOfFolder(part) != null);
+      final folderSeason = at < 0 ? null : seasonOfFolder(parts[at]);
+      final name = episodeName(stem, folderSeason: folderSeason?.season);
+      final season = name.season ?? folderSeason?.season ?? 1;
+      final show = parts.isNotEmpty && seasonOfFolder(parts.first) == null
           ? parts.first
-          : parts.isEmpty && before.isNotEmpty
-          ? before
-          : folderName;
+          : folderSeason?.show ??
+                (parts.isEmpty && name.before.isNotEmpty
+                    ? name.before
+                    : folderName);
       return named(
         artist: show,
-        album: seasonFolder ?? seasonLabel(season),
-        title: tags.title ?? (after.isEmpty ? stem : after),
-        track:
-            int.tryParse(numbered?.group(2) ?? numbered?.group(4) ?? "") ??
-            tags.trackNumber,
+        // A folder that also names the show is no name for its season.
+        album: folderSeason != null && folderSeason.show == null
+            ? parts[at]
+            : seasonLabel(season),
+        title: tags.title ?? (name.title.isEmpty ? stem : name.title),
+        track: name.number ?? tags.trackNumber,
         disc: season,
       );
     case FolderKind.mixed || FolderKind.music:

@@ -102,4 +102,93 @@ void main() {
     expect(tagged(tags, FolderKind.music), tags);
     expect(tagged(tags, FolderKind.mixed), tags);
   });
+
+  group("episode naming schemes", () {
+    (String?, int?, int?, String?) read(String path) {
+      final t = tagged(TrackTags("/tv/$path"), FolderKind.shows, folder: "/tv");
+      return (t.artist, t.discNumber, t.trackNumber, t.title);
+    }
+
+    // The path under the watched folder, then the season, number and title.
+    const inSeasonTwo = {
+      "S02E05 - Pilot.mkv": (2, 5, "Pilot"),
+      "s2e5 - Pilot.mkv": (2, 5, "Pilot"),
+      "S02.E05.Pilot.mkv": (2, 5, "Pilot"),
+      "S02 E05 - Pilot.mkv": (2, 5, "Pilot"),
+      "Show_S02E05_Pilot.mkv": (2, 5, "Pilot"),
+      "Show - S02E05E06 - Pilot.mkv": (2, 5, "Pilot"),
+      "Show - S02E05-E06 - Pilot.mkv": (2, 5, "Pilot"),
+      "Show - S02E05-06 - Pilot.mkv": (2, 5, "Pilot"),
+      "Show - 2x05 - Pilot.mkv": (2, 5, "Pilot"),
+      "Show - 02x05 - Pilot.mkv": (2, 5, "Pilot"),
+      "Show Season 2 Episode 5 - Pilot.mkv": (2, 5, "Pilot"),
+      "Show.Season.2.Ep.5.Pilot.mkv": (2, 5, "Pilot"),
+      "Episode 5 - Pilot.mkv": (2, 5, "Pilot"),
+      "Ep05 - Pilot.mkv": (2, 5, "Pilot"),
+      "E05 - Pilot.mkv": (2, 5, "Pilot"),
+      "05 - Pilot.mkv": (2, 5, "Pilot"),
+      "05. Pilot.mkv": (2, 5, "Pilot"),
+      "205 - Pilot.mkv": (2, 5, "Pilot"),
+      "show.205.mkv": (2, 5, "show.205"),
+      "Show - 5of6.mkv": (2, 5, "Show - 5of6"),
+      "Show.S02E05.Pilot.1080p.WEB-DL.x264-GRP.mkv": (2, 5, "Pilot"),
+      "Show.S02E05.720p.HDTV.x264.mkv": (2, 5, "Show.S02E05.720p.HDTV.x264"),
+      "Show - S02E05 - The Long Night [1080p].mkv": (2, 5, "The Long Night"),
+    };
+    for (final MapEntry(key: name, value: (season, number, title))
+        in inSeasonTwo.entries) {
+      test(name, () {
+        expect(read("Show/Season 2/$name"), ("Show", season, number, title));
+      });
+    }
+
+    test("an absolute number, as anime is named", () {
+      expect(read("Show/[Group] Show - 012 [1080p].mkv"), (
+        "Show",
+        1,
+        12,
+        "[Group] Show - 012 [1080p]",
+      ));
+      expect(read("Show/Show - 1045v2.mkv").$3, 1045);
+    });
+
+    test("an episode named by its date", () {
+      expect(read("Daily/Daily 2024-03-15 Guest.mkv"), (
+        "Daily",
+        2024,
+        315,
+        "Guest",
+      ));
+      expect(read("Daily/daily.2024.03.15.mkv").$3, 315);
+    });
+
+    test("season folders are named many ways", () {
+      for (final folder in [
+        "Season 02",
+        "season2",
+        "S02",
+        "Series 2",
+        "Staffel 2",
+        "Season 2 (2019)",
+        "Season 2 - The Return",
+      ]) {
+        expect(read("Show/$folder/05.mkv").$1, "Show", reason: folder);
+        expect(read("Show/$folder/05.mkv").$2, 2, reason: folder);
+      }
+      expect(read("Show/Specials/05.mkv").$2, 0);
+    });
+
+    test("a folder can name the show and its season together", () {
+      for (final folder in ["Lost Season 2", "Lost.S02.1080p.BluRay"]) {
+        expect(read("$folder/05 - Pilot.mkv"), ("Lost", 2, 5, "Pilot"));
+      }
+    });
+
+    test("numbers that are no episode number are left alone", () {
+      for (final name in ["24 Hours", "1917", "Show 1920x1080", "Se7en"]) {
+        expect(read("Show/$name.mkv").$3, isNull, reason: name);
+        expect(read("Show/$name.mkv").$2, 1, reason: name);
+      }
+    });
+  });
 }
