@@ -93,14 +93,17 @@ ones after it. Each test gives up after 15 seconds.
 
 ## Folder kind
 
-Local folders gain a `FolderKind` (mixed, music, movies, shows, audiobooks,
-podcasts) on `feat/local-source-types`, which is not merged. A share source
-uses that enum, its dialog's choices and its `folderTags` naming, and is listed
-in the Media Library by its kind. The kind is saved in the source's config.
+A share source holds a `FolderKind`, as a local folder does (from
+`feat/local-source-types`, which this branch is built on). It is chosen on the
+finish step with the same dialog (`pickFolderKind`), saved in the source's
+config, and changeable when editing, which reads the share again.
 
-This design needs that work first. If it is not available when building starts,
-the flow ships without the kind choice: a share is listed as mixed, and the
-artist and album come from the two folders above each file.
+The kind decides which files are taken and where the source is listed: music
+and mixed under remote sources (mixed videos under videos), movies and TV shows
+under videos, audiobooks under audiobooks, podcasts under podcasts. Books,
+episodes and movies are named with `folderTags`; music and mixed take the
+artist and album from the two folders above a file. A phone or tablet offers
+mixed and the audio kinds.
 
 ## Errors
 

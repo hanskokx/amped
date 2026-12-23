@@ -16,7 +16,9 @@
 - Samba port 445 only. Versions offered: Automatic (SMB 1 to 2.1) and SMB 1 only (`?smb=1` on the share URL).
 - WebDAV: HTTPS on by default; a password with HTTPS off warns and does not block.
 - No password in a stored config, a playlist or a log line.
-- Not built: tag/cover reading while scanning, downloads, casting, watching the share, the folder-kind choice (see "After FolderKind lands").
+- Not built: tag/cover reading while scanning, downloads, casting, watching the share.
+- The branch is stacked on `feat/local-source-types` (d69dcfd); reuse its `FolderKind`, `pickFolderKind` and `folderTags`.
+- A phone or tablet offers the kinds mixed, music, audiobooks and podcasts.
 - American English; every user-facing string comes from an ARB catalog (`tool/ci/check_localizations.dart`).
 - Features do not depend on features; protocol code stays in `amped_library`.
 - After every `@MappableClass` change: `dart run build_runner build --workspace`.
@@ -118,8 +120,8 @@ class ShareProbe {
   Future<List<String>?> signIn(RemoteLocation location);
   /// Subfolder names of [location], sorted without regard to case.
   Future<List<String>> folders(RemoteLocation location);
-  /// Null when the time ran out before an answer.
-  Future<bool?> hasPlayable(RemoteLocation location);
+  /// Whether there is a file [kind] takes; null when the time ran out first.
+  Future<bool?> hasPlayable(RemoteLocation location, FolderKind kind);
 }
 ```
 
@@ -130,6 +132,7 @@ class ShareProbe {
   - Samba: factory succeeds, `list("/")` throws → `signIn` returns null. WebDAV: `list` throws `HttpException("HTTP 404")` → `ShareFailure(signIn, folderNotFound)`.
   - `signIn` and `folders` omit files and names ending in `$`.
   - `folders` on a missing folder is `ShareFailure(folder, folderNotFound)`.
+  - `hasPlayable` counts only video for `movies` and `shows`, only audio for `audiobooks`, `podcasts` and `music`.
   - `hasPlayable` is true at the first playable file (the fake records that later folders are not listed), false for a tree with none, null when the fake never answers within a 50 ms timeout.
   - Every opened file system is closed, after failures too.
 - [ ] **Step 2:** `flutter test packages/core/amped_library/test/share_probe_test.dart` — FAIL.
@@ -147,8 +150,9 @@ class ShareProbe {
 **Interfaces:**
 - Consumes: Task 1; `SourceConnection`, `SourceLocation.build`, `MediaFiles`
 - Produces:
-  - `class ShareSource extends RemoteLibrarySource { ShareSource(SourceConnection connection, String password, {Map<RemoteScheme, RemoteFileSystemFactory>? factories}); }`
-  - `Future<RemoteSourceConfig> LibrarySourceManager.addShare({required RemoteSourceType type, required String name, required String url, required String user, required String password, SourceSettings? settings})`
+  - `class ShareSource extends RemoteLibrarySource implements HasBooks { ShareSource(SourceConnection connection, String password, {FolderKind kind = FolderKind.mixed, Map<RemoteScheme, RemoteFileSystemFactory>? factories}); String Function(int season) seasonLabel; }`
+  - `FolderKind RemoteSourceConfig.kind` (JSON `"kind"`, absent means mixed); `copyWith({FolderKind? kind})`; `LibrarySourceManager.edit(..., FolderKind? kind)` reads the source again when it changes
+  - `Future<RemoteSourceConfig> LibrarySourceManager.addShare({required RemoteSourceType type, required String name, required String url, required String user, required String password, FolderKind kind = FolderKind.mixed, SourceSettings? settings})`
   - `Future<String?> LibrarySourceManager.shareUrl(String location)`: the share URL with login for a share source's item, else null
 
 - [ ] **Step 1: Write the failing tests**
@@ -175,6 +179,12 @@ test("streamUrl carries the login and keeps reserved signs", () async {
   Also: a file directly in the folder has no artist or album, one level down has an album only; `loadVideos` adds only `MediaFiles.isVideo` files and `load` only `isAudio`; an unreadable subfolder is skipped while an unreadable root throws; a guest's `streamUrl` has no user info; `check` throws `RemoteAuthException` once when a guest is refused (the factory is called once); the file system is closed after each call.
 
   Manager tests: `addShare` saves the URL without credentials and the password in the credential store; adds nothing when `check` throws; an empty name becomes the last folder or the host; `restore` brings the source back; `shareUrl` is null for a Plex source and for a downloaded or unknown location; `canDownload` is false for a share item; `remove` forgets the login.
+
+  Kind tests (`share_source_test.dart` and `share_source_manager_test.dart`):
+  - `load` adds audio for mixed, music and podcasts and nothing for the others; `loadBooks` adds audio only for audiobooks; `loadVideos` adds video only for mixed, movies and shows.
+  - Audiobooks, podcasts, movies and shows are named as `folderTags` names them, with `seasonLabel` for a season without a folder; a mixed video has a title and no artist or album.
+  - `sections()`: a music share is under remote sources; an audiobooks share only under audiobooks (`isBook` true); a podcasts share only under podcasts (`isPodcast` true); a movies or shows share only under videos, listed even before it was read. The source-type tests `_isPodcast` and `audiobookshelf` become tests of the config.
+  - Changing the kind with `edit` clears and reloads; `restore` keeps it.
 
   Card test: the card of `smb://nas/Music?smb=1` shows `smb://nas/Music`.
 
@@ -215,7 +225,7 @@ test("streamUrl carries the login and keeps reserved signs", () async {
 - Consumes: Tasks 1 to 3
 - Produces:
   - `enum SetupStep { server, signIn, folder, finish }`
-  - `ShareForm` (mappable): `host, port (String), https = true, smb1Only = false, guest = true, user, domain, password, path (List<String>), name`
+  - `ShareForm` (mappable): `host, port (String), https = true, smb1Only = false, guest = true, user, domain, password, path (List<String>), name, kind = FolderKind.mixed`
   - events `ShareSetupChanged(ShareForm)`, `ShareSetupNext()`, `ShareSetupBack()`, `ShareSetupFolderOpened(List<String> path)`, `ShareSetupSaved(SourceSettings)`
   - state: `step, form, busy, failure (ShareFailure?), folders (List<String>?), playable (bool?), saved, saveError (SourceFailure?)`
   - `ShareSetupBloc(RemoteSourcesApi api, ShareProbe probe, {required RemoteSourceType type, RemoteSourceConfig? editing})`
@@ -227,6 +237,7 @@ test("streamUrl carries the login and keeps reserved signs", () async {
   - `Next` while busy is ignored.
   - Opening a folder lists it; a listing failure keeps the previous list and sets `failure`.
   - Entering `finish` prefills `name` from the last folder (host when none) and sets `playable`.
+  - Changing `kind` on the finish step searches again and updates `playable`; `AddShare` and `EditSource` carry the kind.
   - Saving sends `AddShare` with the URL free of credentials and `user == "DOM;ann"`; a failure sets `saveError`.
   - Editing: fields come from the config; an empty password tests with the saved one and saves `password: null`.
 - [ ] **Step 2:** `flutter test packages/feature/amped_remote_sources/test/share_setup_bloc_test.dart` — FAIL.
@@ -251,6 +262,7 @@ test("streamUrl carries the login and keeps reserved signs", () async {
   - WebDAV with a password and HTTPS off shows the unencrypted warning; `Next` still works.
   - A Samba server that will not list shares shows the field to type a path.
   - `playable == false` shows "nothing playable" and `null` shows "could not check"; both can still be added.
+  - The finish step shows the chosen kind; tapping it opens `pickFolderKind`, with all kinds on desktop and the four audio-capable ones on a phone.
   - While a test runs the fields are disabled and a spinner shows.
   - A 360 px wide screen lays out without overflow.
   - `library_page_test`: picking "Samba share" opens `ShareSetupPage`; editing a share source does too, with the remove button.
@@ -267,9 +279,3 @@ test("streamUrl carries the login and keeps reserved signs", () async {
 - [ ] **Step 2:** Run `dart run tool/ci/check_dependencies.dart`, `dart run tool/ci/check_localizations.dart`, `dart tool/ci/check_widget_methods.dart`, `flutter analyze`, `flutter test` — all pass; compare coverage with the floor.
 - [ ] **Step 3:** Build the macOS app under a temporary bundle ID, set `amped.migratedBundleId` before first launch, and add a real or local test share of each protocol; play a track and a video. Say plainly if no server was available.
 - [ ] **Step 4:** Commit `docs: network share media sources`.
-
----
-
-## After FolderKind lands
-
-Not part of this plan. Once `feat/local-source-types` is committed: add the kind to the finish step with `pickFolderKind()`, save it on the config, name items with `folderTags`, and list the source in the Media Library by its kind.
