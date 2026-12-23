@@ -421,6 +421,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   episodes and movies are then listed as such, named from their folders and
   files where the tags say nothing, and local audiobooks and podcasts continue
   where they were left.
+- [desktop] A video on a network share that lost its connection while playing can
+  be sought in again once the share is back.
 
 ### [ios]
 

@@ -91,7 +91,21 @@ class RemoteStreamServer {
       file.idle = null;
       var reusable = false;
       try {
-        await response.addStream(system.openRead(file.path, start, end));
+        // The response ends without a word when what it reads from fails, so
+        // that is noted here: such a connection is not used again.
+        AsyncError? failure;
+        await response.addStream(
+          system.openRead(file.path, start, end).handleError((
+            Object error,
+            StackTrace stack,
+          ) {
+            failure = AsyncError(error, stack);
+            Error.throwWithStackTrace(error, stack);
+          }),
+        );
+        if (failure case AsyncError(:final error, :final stackTrace)) {
+          Error.throwWithStackTrace(error, stackTrace);
+        }
         reusable = true;
       } finally {
         if (reusable && file.idle == null && _files.containsValue(file)) {
@@ -107,7 +121,8 @@ class RemoteStreamServer {
           "Remote stream failed",
           level: Level.warning,
           module: "RemoteStreamServer",
-          metadata: {"error": "$error"},
+          // An error from a share may quote its URL, password and all.
+          metadata: {"error": redactError(error)},
         );
       }
     } finally {
