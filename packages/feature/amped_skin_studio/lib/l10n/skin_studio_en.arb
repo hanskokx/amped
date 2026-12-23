@@ -1410,5 +1410,74 @@
   "skinStudioUngroup": "Ungroup",
   "@skinStudioUngroup": {
     "description": "Menu entry that takes a layer group apart."
+  },
+  "skinStudioProperties": "Properties",
+  "@skinStudioProperties": {
+    "description": "Title of the panel with the selected object's numbers and colors."
+  },
+  "skinStudioPropertyX": "X",
+  "@skinStudioPropertyX": {
+    "description": "Distance from the picture's left edge."
+  },
+  "skinStudioPropertyY": "Y",
+  "@skinStudioPropertyY": {
+    "description": "Distance from the picture's top edge."
+  },
+  "skinStudioPropertyWidth": "Width",
+  "@skinStudioPropertyWidth": {
+    "description": "Width of a shape."
+  },
+  "skinStudioPropertyHeight": "Height",
+  "@skinStudioPropertyHeight": {
+    "description": "Height of a shape."
+  },
+  "skinStudioPropertyRotation": "Rotation",
+  "@skinStudioPropertyRotation": {
+    "description": "How far a shape is turned, in degrees."
+  },
+  "skinStudioPropertyStrokeWidth": "Stroke width",
+  "@skinStudioPropertyStrokeWidth": {
+    "description": "Width of a shape's outline in pixels."
+  },
+  "skinStudioPropertyStroke": "Stroke",
+  "@skinStudioPropertyStroke": {
+    "description": "Color of a shape's outline."
+  },
+  "skinStudioPropertyFill": "Fill",
+  "@skinStudioPropertyFill": {
+    "description": "Color inside a shape."
+  },
+  "skinStudioPropertyStartX": "Start X",
+  "@skinStudioPropertyStartX": {
+    "description": "Where a gradient starts, from the left."
+  },
+  "skinStudioPropertyStartY": "Start Y",
+  "@skinStudioPropertyStartY": {
+    "description": "Where a gradient starts, from the top."
+  },
+  "skinStudioPropertyEndX": "End X",
+  "@skinStudioPropertyEndX": {
+    "description": "Where a gradient ends, from the left."
+  },
+  "skinStudioPropertyEndY": "End Y",
+  "@skinStudioPropertyEndY": {
+    "description": "Where a gradient ends, from the top."
+  },
+  "skinStudioPropertyStartColor": "Start color",
+  "@skinStudioPropertyStartColor": {
+    "description": "Color a gradient starts with."
+  },
+  "skinStudioPropertyEndColor": "End color",
+  "@skinStudioPropertyEndColor": {
+    "description": "Color a gradient ends with."
+  },
+  "skinStudioPropertyCorner": "Corner {number} radius",
+  "@skinStudioPropertyCorner": {
+    "description": "How far one corner of a shape is rounded.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   }
 }

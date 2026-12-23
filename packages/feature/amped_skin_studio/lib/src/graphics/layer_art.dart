@@ -189,6 +189,32 @@ class ShapeArt extends LayerArt {
     ];
   }
 
+  /// Its bounding box as it was before turning, around [center].
+  Rect get box {
+    final level = _level;
+    return Rect.fromCenter(
+      center: center,
+      width: level.width,
+      height: level.height,
+    );
+  }
+
+  /// Stretched and moved so that [box] is [to].
+  ShapeArt boxed(Rect to) {
+    final from = box;
+    final sx = from.width == 0 ? 1.0 : to.width / from.width;
+    final sy = from.height == 0 ? 1.0 : to.height / from.height;
+    return copyWith(
+      points: [
+        for (final p in points)
+          () {
+            final flat = _turn(p - from.center, -angle);
+            return to.center + _turn(Offset(flat.dx * sx, flat.dy * sy), angle);
+          }(),
+      ],
+    );
+  }
+
   /// Turned by [by] radians around its middle.
   ShapeArt rotated(double by) {
     final middle = center;
