@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:convert";
 
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
@@ -93,6 +94,7 @@ class SkinStudioController extends ChangeNotifier {
     bool unsaved = false,
     SkinStudioFile? restore,
   }) : _neverSaved = unsaved {
+    _savedPaths = unsaved ? {} : project.files.paths.toSet();
     for (final path in project.files.paths) {
       if (isText(path)) _saved[path] = project.files.readText(path) ?? "";
     }
@@ -234,8 +236,9 @@ class SkinStudioController extends ChangeNotifier {
   bool get asking => _leaving != null;
 
   /// How many files have changes that are not saved.
-  int get unsavedCount =>
-      _neverSaved ? project.files.paths.length : _dirty.length;
+  int get unsavedCount => _neverSaved
+      ? project.files.paths.length
+      : {..._dirty, ..._removed}.length;
 
   /// Asks what to do with the changes that are not saved; completes when the
   /// person answers. A second ask while one is open cancels the first.
@@ -254,6 +257,10 @@ class SkinStudioController extends ChangeNotifier {
     completer.complete(answer);
     notifyListeners();
   }
+
+  // The files the saved project has, and those of them deleted since.
+  Set<String> _savedPaths = {};
+  final Set<String> _removed = {};
 
   // A project that is in no file yet, a converted one say.
   bool _neverSaved;
@@ -362,12 +369,161 @@ class SkinStudioController extends ChangeNotifier {
     return true;
   }
 
+  /// Makes a file at [path] and opens it: a script or XML starts with what
+  /// makes it one, anything else empty. Null when [path] is not a name a file
+  /// can have or is taken.
+  String? createFile(String path) {
+    final clean = SkinFiles.normalize(path.trim());
+    if (clean == null || project.files.exists(clean)) return null;
+    final lower = clean.toLowerCase();
+    final start = lower.endsWith(".m")
+        ? newScript
+        : lower.endsWith(".xml")
+        ? newXml
+        : "";
+    addFile(clean, utf8.encode(start));
+    return clean;
+  }
+
+  /// What a new script holds; it compiles as it is.
+  static const String newScript = """
+#include <lib/std.mi>
+
+System.onScriptLoaded() {
+}
+""";
+
+  /// What a new XML file holds.
+  static const String newXml = """
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WasabiXML version="1.0">
+</WasabiXML>
+""";
+
+  // [path], or else it with "copy" and then a number after its name.
+  String _free(String path) {
+    if (!project.files.exists(path)) return path;
+    final slash = path.lastIndexOf("/");
+    final dot = path.lastIndexOf(".");
+    final cut = dot > slash + 1 ? dot : path.length;
+    final (name, suffix) = (path.substring(0, cut), path.substring(cut));
+    var free = "$name copy$suffix";
+    for (var i = 2; project.files.exists(free); i++) {
+      free = "$name copy $i$suffix";
+    }
+    return free;
+  }
+
+  /// Puts a copy of [path] beside it and opens the copy.
+  void duplicateFile(String path) {
+    final bytes = project.files.read(path);
+    if (bytes == null) return;
+    final copy = _free(path);
+    _copyLayers(path, copy, Map.of(_layers));
+    addFile(copy, bytes, keepLayers: true);
+  }
+
+  // The file copied to be pasted: its name, bytes and layers.
+  (String, Uint8List, Map<String, List<SkinLayer>>)? _copied;
+
+  /// Whether a file has been copied.
+  bool get canPasteFile => _copied != null;
+
+  void copyFile(String path) {
+    final bytes = project.files.read(path);
+    if (bytes == null) return;
+    _copied = (
+      path,
+      bytes,
+      {
+        for (final MapEntry(:key, :value) in _layers.entries)
+          if (_isOf(key, path)) key: value,
+      },
+    );
+    notifyListeners();
+  }
+
+  /// Puts the copied file in [folder] (`""` for the root) and opens it.
+  void pasteFile(String folder) {
+    final copied = _copied;
+    if (copied == null) return;
+    final (from, bytes, layers) = copied;
+    final name = from.split("/").last;
+    final path = _free(folder.isEmpty ? name : "$folder/$name");
+    _copyLayers(from, path, layers);
+    addFile(path, bytes, keepLayers: true);
+  }
+
+  void _copyLayers(
+    String from,
+    String to,
+    Map<String, List<SkinLayer>> layers,
+  ) {
+    for (final MapEntry(:key, :value) in layers.entries) {
+      if (_isOf(key, from)) _layers[to + key.substring(from.length)] = value;
+    }
+  }
+
+  /// Gives the file [from] the path [to]; its tab, layers and breakpoints go
+  /// with it. False when [to] is not a name it can have or is taken.
+  bool renameFile(String from, String to) {
+    final clean = SkinFiles.normalize(to.trim());
+    if (clean == null || !project.files.rename(from, clean)) return false;
+    if (clean == from) return true;
+    final open = _open.indexOf(from);
+    if (open >= 0) _open[open] = clean;
+    if (_active == from) _active = clean;
+    if (_previewTab == from) _previewTab = clean;
+    _forget(from);
+    final edited = _edited.remove(from);
+    if (edited != null) _edited[clean] = edited;
+    _savedEdited.remove(from);
+    _copyLayers(from, clean, Map.of(_layers));
+    _forgetLayers(from);
+    for (final b in debug.breakpoints.where((b) => b.file == from).toList()) {
+      debug
+        ..toggleBreakpoint(from, b.line)
+        ..toggleBreakpoint(clean, b.line);
+    }
+    _gone(from);
+    _saved.remove(clean);
+    if (isText(clean)) _languageStale = true;
+    _dirty.add(clean);
+    _scheduleAnalysis();
+    notifyListeners();
+    return true;
+  }
+
+  /// Takes the file [path] out of the project and closes its tab.
+  void deleteFile(String path) {
+    close(path);
+    _edited.remove(path);
+    _savedEdited.remove(path);
+    _forgetLayers(path);
+    for (final b in debug.breakpoints.where((b) => b.file == path).toList()) {
+      debug.toggleBreakpoint(path, b.line);
+    }
+    if (!project.files.remove(path)) return;
+    _gone(path);
+    _languageStale = true;
+    _scheduleAnalysis();
+    notifyListeners();
+  }
+
+  // [path] is no longer in the project.
+  void _gone(String path) {
+    _dirty.remove(path);
+    _saved.remove(path);
+    if (_savedPaths.contains(path)) _removed.add(path);
+  }
+
   /// Puts a new file of [bytes] in the project, unsaved, and opens it.
-  void addFile(String path, Uint8List bytes) {
+  void addFile(String path, Uint8List bytes, {bool keepLayers = false}) {
     final kept = project.files.resolve(path) ?? path;
     _edited.remove(kept);
     _savedEdited.remove(kept);
-    _forgetLayers(kept);
+    if (!keepLayers) _forgetLayers(kept);
+    _removed.remove(kept);
     project.files.write(kept, bytes);
     _dirty.add(kept);
     open(kept);
@@ -557,7 +713,8 @@ class SkinStudioController extends ChangeNotifier {
   bool isDirty(String path) => _dirty.contains(path);
 
   /// Whether anything has changes that are not saved.
-  bool get hasUnsavedChanges => _neverSaved || _dirty.isNotEmpty;
+  bool get hasUnsavedChanges =>
+      _neverSaved || _dirty.isNotEmpty || _removed.isNotEmpty;
 
   /// The problems of the script last analyzed, by the file they are in.
   Map<String, List<MakiDiagnostic>> get problems => _problems;
@@ -935,6 +1092,8 @@ class SkinStudioController extends ChangeNotifier {
   void markSaved() {
     _neverSaved = false;
     _dirty.clear();
+    _removed.clear();
+    _savedPaths = project.files.paths.toSet();
     _savedLayers = Map.of(_layers);
     for (final MapEntry(:key, :value) in _edited.entries) {
       _savedEdited[key] = (project.files.read(key)!, value.encode());

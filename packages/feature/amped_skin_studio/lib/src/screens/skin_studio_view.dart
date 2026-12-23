@@ -20,6 +20,7 @@ import "../panels/console_panel.dart";
 import "../panels/convert_panel.dart";
 import "../panels/cursor_panel.dart";
 import "../panels/debug_panel.dart";
+import "../panels/file_dialogs.dart";
 import "../panels/file_tree.dart";
 import "../panels/image_view.dart";
 import "../panels/outline_panel.dart";
@@ -310,6 +311,81 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     }
   }
 
+  Future<void> _fileAction(
+    SkinStudioLocalizations l10n,
+    FileAction action,
+    String? path,
+    String folder,
+  ) async {
+    switch (action) {
+      case FileAction.newScript:
+        await _newFile(
+          l10n,
+          l10n.skinStudioNewScript,
+          folder.isEmpty ? "scripts/new.m" : "$folder/new.m",
+        );
+      case FileAction.newXml:
+        await _newFile(
+          l10n,
+          l10n.skinStudioNewXml,
+          folder.isEmpty ? "new.xml" : "$folder/new.xml",
+        );
+      case FileAction.newFile:
+        await _newFile(
+          l10n,
+          l10n.skinStudioNewFile,
+          folder.isEmpty ? "" : "$folder/",
+        );
+      case FileAction.duplicate:
+        _c.duplicateFile(path!);
+      case FileAction.copy:
+        _c.copyFile(path!);
+      case FileAction.paste:
+        _c.pasteFile(folder);
+      case FileAction.rename:
+        final name = await askFileName(
+          context,
+          title: l10n.skinStudioRename,
+          body: l10n.skinStudioFilePath,
+          confirm: l10n.skinStudioRename,
+          cancel: l10n.skinStudioCancel,
+          initial: path!,
+        );
+        if (name == null || !mounted) return;
+        if (!_c.renameFile(path, name)) {
+          setState(() => _status = l10n.skinStudioNameTaken(name));
+        }
+      case FileAction.delete:
+        final yes = await askToConfirm(
+          context,
+          title: l10n.skinStudioDeleteTitle(path!.split("/").last),
+          body: l10n.skinStudioDeleteBody,
+          confirm: l10n.skinStudioDelete,
+          cancel: l10n.skinStudioCancel,
+        );
+        if (yes && mounted) _c.deleteFile(path);
+    }
+  }
+
+  Future<void> _newFile(
+    SkinStudioLocalizations l10n,
+    String title,
+    String initial,
+  ) async {
+    final name = await askFileName(
+      context,
+      title: title,
+      body: l10n.skinStudioFilePath,
+      confirm: l10n.skinStudioCreate,
+      cancel: l10n.skinStudioCancel,
+      initial: initial,
+    );
+    if (name == null || name.isEmpty || !mounted) return;
+    if (_c.createFile(name) == null) {
+      setState(() => _status = l10n.skinStudioNameTaken(name));
+    }
+  }
+
   Future<void> _putOn() =>
       widget.host.preview(_c.project, onFolder: _c.debug.debugIn);
 
@@ -511,6 +587,12 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                 files: _c.project.files,
                                 activePath: _c.activePath,
                                 onOpen: _c.browse,
+                                scripts: _c.project.kind == SkinKind.modern,
+                                canPaste: _c.canPasteFile,
+                                onAction: (action, {path, folder = ""}) =>
+                                    unawaited(
+                                      _fileAction(l10n, action, path, folder),
+                                    ),
                               ),
                             ),
                             const VerticalDivider(width: 1),

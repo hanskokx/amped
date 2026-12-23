@@ -1,46 +1,151 @@
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 
-/// The skin's files by folder, a file opening when it is tapped.
+/// What the files' menu does.
+enum FileAction {
+  newScript,
+  newXml,
+  newFile,
+  duplicate,
+  rename,
+  copy,
+  paste,
+  delete,
+}
+
+/// What [FileAction] is asked for: on a file [path], or in a [folder].
+typedef FileRequest = void Function(
+  FileAction action, {
+  String? path,
+  String folder,
+});
+
+/// The skin's files by folder, a file opening when it is tapped, with a menu
+/// on a right click and a button for new files.
 class SkinFileTree extends StatelessWidget {
   const SkinFileTree({
     required this.files,
     required this.activePath,
     required this.onOpen,
+    required this.onAction,
+    required this.scripts,
+    required this.canPaste,
     super.key,
   });
 
   final SkinFiles files;
   final String? activePath;
   final ValueChanged<String> onOpen;
+  final FileRequest onAction;
+
+  /// Whether the skin can have scripts and XML.
+  final bool scripts;
+  final bool canPaste;
+
+  // The menu for the file [path], or for the folder [folder].
+  Future<void> _menu(
+    BuildContext context,
+    Offset at, {
+    String? path,
+    String folder = "",
+  }) async {
+    final l10n = SkinStudioLocalizations.of(context);
+    final action = await showStudioMenu<FileAction>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        if (scripts) ...[
+          StudioMenuEntry(
+            value: FileAction.newScript,
+            label: l10n.skinStudioNewScript,
+          ),
+          StudioMenuEntry(
+            value: FileAction.newXml,
+            label: l10n.skinStudioNewXml,
+          ),
+        ],
+        StudioMenuEntry(
+          value: FileAction.newFile,
+          label: l10n.skinStudioNewFile,
+        ),
+        const StudioMenuEntry.separator(),
+        if (path != null) ...[
+          StudioMenuEntry(
+            value: FileAction.duplicate,
+            label: l10n.skinStudioDuplicate,
+          ),
+          StudioMenuEntry(
+            value: FileAction.rename,
+            label: l10n.skinStudioRename,
+          ),
+          StudioMenuEntry(
+            value: FileAction.copy,
+            label: l10n.skinStudioCopyFile,
+          ),
+        ],
+        StudioMenuEntry(
+          value: FileAction.paste,
+          label: l10n.skinStudioPasteFile,
+          enabled: canPaste,
+        ),
+        if (path != null)
+          StudioMenuEntry(
+            value: FileAction.delete,
+            label: l10n.skinStudioDelete,
+          ),
+      ],
+    );
+    if (action != null) onAction(action, path: path, folder: folder);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-          child: Text(
-            l10n.skinStudioFiles,
-            style: theme.textTheme.labelLarge,
+          padding: const EdgeInsets.fromLTRB(12, 4, 4, 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.skinStudioFiles,
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              Builder(
+                builder: (context) => IconButton(
+                  tooltip: l10n.skinStudioNewFile,
+                  icon: const Icon(Icons.add, size: 18),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    final box = context.findRenderObject()! as RenderBox;
+                    _menu(
+                      context,
+                      box.localToGlobal(Offset(0, box.size.height)),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
         Expanded(
-          child: ListView(
-            children: [
-              _FolderEntries(
-                files: files,
-                folder: "",
-                depth: 0,
-                activePath: activePath,
-                onOpen: onOpen,
-              ),
-            ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
+            child: ListView(
+              children: [
+                _FolderEntries(tree: this, folder: "", depth: 0),
+              ],
+            ),
           ),
         ),
       ],
@@ -50,44 +155,29 @@ class SkinFileTree extends StatelessWidget {
 
 class _FolderEntries extends StatelessWidget {
   const _FolderEntries({
-    required this.files,
+    required this.tree,
     required this.folder,
     required this.depth,
-    required this.activePath,
-    required this.onOpen,
   });
 
-  final SkinFiles files;
+  final SkinFileTree tree;
   final String folder;
   final int depth;
-  final String? activePath;
-  final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final listing = files.list(folder);
+    final listing = tree.files.list(folder);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final name in listing.folders)
           _Folder(
-            name: name,
+            tree: tree,
+            path: folder.isEmpty ? name : "$folder/$name",
             depth: depth,
-            child: _FolderEntries(
-              files: files,
-              folder: folder.isEmpty ? name : "$folder/$name",
-              depth: depth + 1,
-              activePath: activePath,
-              onOpen: onOpen,
-            ),
           ),
         for (final path in listing.files)
-          _FileRow(
-            path: path,
-            depth: depth,
-            selected: path == activePath,
-            onTap: () => onOpen(path),
-          ),
+          _FileRow(tree: tree, path: path, folder: folder, depth: depth),
       ],
     );
   }
@@ -95,19 +185,19 @@ class _FolderEntries extends StatelessWidget {
 
 class _Folder extends StatelessWidget {
   const _Folder({
-    required this.name,
+    required this.tree,
+    required this.path,
     required this.depth,
-    required this.child,
   });
 
-  final String name;
+  final SkinFileTree tree;
+  final String path;
   final int depth;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return ExpansionTile(
-      key: PageStorageKey<String>("$depth/$name"),
+      key: PageStorageKey<String>(path),
       initiallyExpanded: depth == 0,
       dense: true,
       visualDensity: VisualDensity.compact,
@@ -115,46 +205,76 @@ class _Folder extends StatelessWidget {
       shape: const Border(),
       collapsedShape: const Border(),
       leading: const Icon(Icons.folder_outlined, size: 18),
-      title: Text(name, overflow: TextOverflow.ellipsis),
-      children: [child],
+      title: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapUp: (d) =>
+            tree._menu(context, d.globalPosition, folder: path),
+        child: Text(path.split("/").last, overflow: TextOverflow.ellipsis),
+      ),
+      children: [_FolderEntries(tree: tree, folder: path, depth: depth + 1)],
     );
   }
 }
 
 class _FileRow extends StatelessWidget {
   const _FileRow({
+    required this.tree,
     required this.path,
+    required this.folder,
     required this.depth,
-    required this.selected,
-    required this.onTap,
   });
 
+  final SkinFileTree tree;
   final String path;
+  final String folder;
   final int depth;
-  final bool selected;
-  final VoidCallback onTap;
+
+  static IconData _icon(String path) =>
+      switch (path.substring(path.lastIndexOf(".") + 1).toLowerCase()) {
+        "m" => Icons.code,
+        "maki" => Icons.memory,
+        "xml" => Icons.data_object,
+        "bmp" || "png" || "gif" || "jpg" || "jpeg" => Icons.image_outlined,
+        "cur" || "ani" => Icons.mouse_outlined,
+        "ttf" || "otf" => Icons.text_fields,
+        _ => Icons.description_outlined,
+      };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        color: selected
-            ? theme.colorScheme.primary.withValues(alpha: 0.14)
-            : null,
-        padding: EdgeInsets.fromLTRB(12.0 + depth * 14, 5, 8, 5),
-        child: Row(
-          children: [
-            const Icon(Icons.description_outlined, size: 16),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                path.split("/").last,
-                overflow: TextOverflow.ellipsis,
-              ),
+    void act(FileAction action) =>
+        tree.onAction(action, path: path, folder: folder);
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.f2): () =>
+            act(FileAction.rename),
+        const SingleActivator(LogicalKeyboardKey.delete): () =>
+            act(FileAction.delete),
+      },
+      child: GestureDetector(
+        onSecondaryTapUp: (d) =>
+            tree._menu(context, d.globalPosition, path: path, folder: folder),
+        child: InkWell(
+          onTap: () => tree.onOpen(path),
+          child: Container(
+            color: path == tree.activePath
+                ? theme.colorScheme.primary.withValues(alpha: 0.14)
+                : null,
+            padding: EdgeInsets.fromLTRB(12.0 + depth * 14, 5, 8, 5),
+            child: Row(
+              children: [
+                Icon(_icon(path), size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    path.split("/").last,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

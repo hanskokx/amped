@@ -120,7 +120,11 @@ The window has, from the edges in:
 
 - A top bar for the skin as a whole: New, Open, Save and Convert, then the
   command palette, the preview pane, Preview and Export.
-- The file tree at the left.
+- The file tree at the left. Its + button and right-click menu make a file (a
+  script or XML file starts with what makes it one), and duplicate, rename,
+  copy, paste and delete one, asking before a delete. F2 renames and Delete
+  deletes the focused file. Renaming does not rewrite the XML that names the
+  file; the problems list shows what is then missing.
 - In the middle the tabs, a line of what can be done with the shown file
   (Compile and Format for a script, the split buttons) with what was last said
   about it, and the editor.

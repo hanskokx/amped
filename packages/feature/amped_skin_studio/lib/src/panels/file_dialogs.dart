@@ -1,0 +1,129 @@
+import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:flutter/widgets.dart";
+
+/// Asks for a file's path, with [initial] filled in; null when called off.
+Future<String?> askFileName(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String confirm,
+  required String cancel,
+  String initial = "",
+}) => showGeneralDialog<String>(
+  context: context,
+  barrierColor: const Color(0x00000000),
+  transitionDuration: Duration.zero,
+  pageBuilder: (context, _, _) => _NameDialog(
+    title: title,
+    body: body,
+    confirm: confirm,
+    cancel: cancel,
+    initial: initial,
+  ),
+);
+
+/// Asks before something that cannot be undone; true to go on.
+Future<bool> askToConfirm(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String confirm,
+  required String cancel,
+}) async =>
+    await showGeneralDialog<bool>(
+      context: context,
+      barrierColor: const Color(0x00000000),
+      transitionDuration: Duration.zero,
+      pageBuilder: (context, _, _) => StudioDialogBox(
+        title: title,
+        body: body,
+        onCancel: () => Navigator.of(context).pop(false),
+        actions: [
+          StudioButton(
+            label: confirm,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          StudioButton(
+            label: cancel,
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({
+    required this.title,
+    required this.body,
+    required this.confirm,
+    required this.cancel,
+    required this.initial,
+  });
+
+  final String title;
+  final String body;
+  final String confirm;
+  final String cancel;
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initial,
+  )..selection = _stem(widget.initial);
+  final FocusNode _focus = FocusNode();
+
+  // The name without its folder and suffix, ready to be typed over.
+  static TextSelection _stem(String path) {
+    final slash = path.lastIndexOf("/") + 1;
+    final dot = path.lastIndexOf(".");
+    return TextSelection(
+      baseOffset: slash,
+      extentOffset: dot > slash ? dot : path.length,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.of(context).pop(_name.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return StudioDialogBox(
+      title: widget.title,
+      body: widget.body,
+      content: AmpedTextField(
+        controller: _name,
+        focusNode: _focus,
+        semanticLabel: widget.body,
+        onSubmitted: (_) => _done(),
+      ),
+      onCancel: () => Navigator.of(context).pop(),
+      actions: [
+        StudioButton(label: widget.confirm, onPressed: _done),
+        StudioButton(
+          label: widget.cancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+  }
+}
