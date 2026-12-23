@@ -3,7 +3,6 @@ import "dart:io";
 
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_library/amped_library.dart";
-import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 
