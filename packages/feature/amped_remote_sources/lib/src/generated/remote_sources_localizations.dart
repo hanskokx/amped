@@ -860,6 +860,30 @@ abstract class RemoteSourcesLocalizations {
   /// **'Next'**
   String get shareNext;
 
+  /// Preferences > Remote sources > Samba or WebDAV setup: what to type on the server step, Samba.
+  ///
+  /// In en, this message translates to:
+  /// **'The name or IP address of the NAS or computer, such as nas.local. You can also paste an smb:// address.'**
+  String get shareServerHintSamba;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: what to type on the server step, WebDAV.
+  ///
+  /// In en, this message translates to:
+  /// **'The address from the server\'s WebDAV settings. You can also paste a full https:// URL.'**
+  String get shareServerHintWebdav;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: button that adds the folder in the path field.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder'**
+  String get shareUseFolder;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: button that adds the source.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get shareAdd;
+
   /// Preferences > Remote sources > Samba or WebDAV setup: switch for an encrypted WebDAV connection.
   ///
   /// In en, this message translates to:
@@ -902,6 +926,12 @@ abstract class RemoteSourcesLocalizations {
   /// **'SMB 1 only'**
   String get shareSmb1;
 
+  /// Preferences > Remote sources > Samba or WebDAV setup: line under the SMB version field.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers that only allow SMB 3 cannot be used.'**
+  String get shareSmbVersionHelp;
+
   /// Preferences > Remote sources > Samba or WebDAV setup: warning.
   ///
   /// In en, this message translates to:
@@ -911,7 +941,7 @@ abstract class RemoteSourcesLocalizations {
   /// Preferences > Remote sources > Samba or WebDAV setup: why the password must be typed again while editing.
   ///
   /// In en, this message translates to:
-  /// **'The server, port or encryption changed. Type the password again: the saved one is only sent where it was saved for.'**
+  /// **'The server, port or encryption changed, so type the password again. Amped only sends a saved password to the server it was saved for.'**
   String get sharePasswordNeeded;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: error.
@@ -953,7 +983,7 @@ abstract class RemoteSourcesLocalizations {
   /// Preferences > Remote sources > Samba or WebDAV setup: explains the folder step.
   ///
   /// In en, this message translates to:
-  /// **'Choose the folder to add from the list, or type its path.'**
+  /// **'Open the folder to add, or type its path.'**
   String get shareFolderHint;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: button.
@@ -961,6 +991,12 @@ abstract class RemoteSourcesLocalizations {
   /// In en, this message translates to:
   /// **'Up one folder'**
   String get shareFolderUp;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: the server and folder about to be added.
+  ///
+  /// In en, this message translates to:
+  /// **'{server} / {folder}'**
+  String shareTarget(String server, String folder);
 
   /// Preferences > Remote sources > Samba or WebDAV setup: shown instead of the list of shares.
   ///
@@ -971,7 +1007,7 @@ abstract class RemoteSourcesLocalizations {
   /// Preferences > Remote sources > Samba or WebDAV setup: an empty folder list.
   ///
   /// In en, this message translates to:
-  /// **'No folders in here.'**
+  /// **'No folders inside this one.'**
   String get shareNoFolders;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: shown while the server is tested.
@@ -1025,19 +1061,25 @@ abstract class RemoteSourcesLocalizations {
   /// Preferences > Remote sources > Samba or WebDAV setup: error.
   ///
   /// In en, this message translates to:
-  /// **'The server was not found.'**
+  /// **'The server was not found. Check the name, and that the server is on.'**
   String get shareProblemHostNotFound;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: error.
   ///
   /// In en, this message translates to:
-  /// **'Nothing answers at that address and port.'**
+  /// **'Nothing answers at that address and port. Check that the server is on and file sharing is turned on.'**
   String get shareProblemUnreachable;
+
+  /// Preferences > Remote sources > Samba or WebDAV setup: no Samba server answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answers at that address. Check that the server is on and file sharing is turned on.'**
+  String get shareProblemUnreachableSamba;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: error.
   ///
   /// In en, this message translates to:
-  /// **'The server took too long to answer.'**
+  /// **'The server took too long to answer. Check that it is on and can be reached from this device.'**
   String get shareProblemTimedOut;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: error.

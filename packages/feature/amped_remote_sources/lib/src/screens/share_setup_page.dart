@@ -87,6 +87,12 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
   /// The settings as the user set them, or null while they are the usual ones.
   SourceSettings? _chosen;
 
+  /// Whether [_chosen] was last changed while the share held podcasts.
+  bool _chosenForPodcasts = false;
+
+  /// The step on screen.
+  late SetupStep _step = _bloc.state.step;
+
   @override
   void dispose() {
     for (final controller in [
@@ -123,6 +129,26 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
     put(_name, before.name, form.name);
   }
 
+  /// Starts a step afresh: the password is hidden again, and the path field
+  /// holds the folder chosen, not one typed and left.
+  void _enter(SetupStep step) {
+    if (step == _step) return;
+    if (step == SetupStep.folder) {
+      _path.text = _bloc.state.form.path.join("/");
+    }
+    setState(() {
+      _step = step;
+      _showPassword = false;
+    });
+  }
+
+  /// Drops what was set for podcasts once the share holds something else.
+  void _forgetPodcastSettings(FolderKind kind) {
+    if (kind == FolderKind.podcasts || !_chosenForPodcasts) return;
+    _chosen = null;
+    _chosenForPodcasts = false;
+  }
+
   void _change(ShareForm Function(ShareForm form) edit) =>
       _bloc.add(ShareSetupChanged(edit(_bloc.state.form)));
 
@@ -144,10 +170,12 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
   void _openFolder(List<String> path) =>
       _bloc.add(ShareSetupFolderOpened(path));
 
-  /// Goes one step back, and leaves the page from the first one.
+  /// Goes one step back, and leaves the page from the first one, or while a
+  /// test runs. A save can't be left.
   void _back() {
-    if (_bloc.state.busy) return;
-    if (_bloc.state.step == SetupStep.server) {
+    final state = _bloc.state;
+    if (state.saving) return;
+    if (state.busy || state.step == SetupStep.server) {
       (widget.onBack ?? widget.onDone)();
     } else {
       _bloc.add(const ShareSetupBack());
@@ -196,10 +224,13 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
         bloc: _bloc,
         listenWhen: (previous, current) =>
             previous.form != current.form ||
+            previous.step != current.step ||
             previous.saved != current.saved ||
             previous.saveError != current.saveError,
         listener: (context, state) {
           _fill(state.form);
+          _forgetPodcastSettings(state.form.kind);
+          _enter(state.step);
           if (state.saved) {
             ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
             widget.onDone();
@@ -215,7 +246,7 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
           final page = CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.escape): () {
-                if (!state.busy) widget.onDone();
+                if (!state.saving) widget.onDone();
               },
             },
             child: Column(
@@ -230,7 +261,7 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
                         : l10n.libraryEditSourceTitle(editing.name),
                     leading: SourceCover(type: widget.type),
                     showBack: widget.showBack,
-                    onBack: state.busy ? null : _back,
+                    onBack: state.saving ? null : _back,
                   ),
                 ),
                 Expanded(
@@ -300,6 +331,7 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
                                 onSubmit: () => _openFolder(_typedPath),
                               ),
                               SetupStep.finish => _FinishStep(
+                                samba: _samba,
                                 state: state,
                                 name: _name,
                                 onName: (name) => _change(
@@ -314,8 +346,11 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
                                       state.form.kind == FolderKind.podcasts,
                                   sources: widget.sources,
                                   editingId: editing?.id,
-                                  onChanged: (settings) =>
-                                      setState(() => _chosen = settings),
+                                  onChanged: (settings) => setState(() {
+                                    _chosen = settings;
+                                    _chosenForPodcasts =
+                                        state.form.kind == FolderKind.podcasts;
+                                  }),
                                 ),
                               ),
                             },
@@ -395,7 +430,7 @@ class _Problem extends StatelessWidget {
             children: [
               Text(
                 message,
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.error,
                 ),
               ),
@@ -416,9 +451,10 @@ class _Problem extends StatelessWidget {
 
 /// Why the step did not pass; nothing when it did.
 class _Outcome extends StatelessWidget {
-  const _Outcome(this.state);
+  const _Outcome(this.state, {required this.samba});
 
   final ShareSetupState state;
+  final bool samba;
 
   @override
   Widget build(BuildContext context) {
@@ -437,7 +473,10 @@ class _Outcome extends StatelessWidget {
     if (failure == null) return const SizedBox.shrink();
     return _Problem(switch (failure.problem) {
       ShareProblem.hostNotFound => l10n.shareProblemHostNotFound,
-      ShareProblem.unreachable => l10n.shareProblemUnreachable,
+      ShareProblem.unreachable =>
+        samba
+            ? l10n.shareProblemUnreachableSamba
+            : l10n.shareProblemUnreachable,
       ShareProblem.timedOut => l10n.shareProblemTimedOut,
       ShareProblem.badCertificate => l10n.shareProblemCertificate,
       ShareProblem.loginRefused => l10n.shareProblemLogin,
@@ -480,6 +519,11 @@ class _ServerStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          samba ? l10n.shareServerHintSamba : l10n.shareServerHintWebdav,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        sourceGap,
         TextField(
           key: const ValueKey("share-address"),
           controller: address,
@@ -529,7 +573,7 @@ class _ServerStep extends StatelessWidget {
           ],
         ],
         sourceGap,
-        _Outcome(state),
+        _Outcome(state, samba: samba),
       ],
     );
   }
@@ -606,7 +650,6 @@ class _SignInStep extends StatelessWidget {
               icon: Icons.person_outline,
             ),
             onChanged: (text) => onChanged((form) => form.copyWith(user: text)),
-            onSubmitted: (_) => onSubmit(),
           ),
           sourceGap,
           TextField(
@@ -616,7 +659,10 @@ class _SignInStep extends StatelessWidget {
             obscureText: !showPassword,
             autocorrect: false,
             enableSuggestions: false,
-            textInputAction: TextInputAction.next,
+            // Samba's domain comes after it.
+            textInputAction: samba
+                ? TextInputAction.next
+                : TextInputAction.done,
             decoration: sourceDecoration(
               localizations.remoteLoginPassword,
               helper: savedPassword ? l10n.librarySourcePasswordKeep : null,
@@ -635,7 +681,7 @@ class _SignInStep extends StatelessWidget {
             ),
             onChanged: (text) =>
                 onChanged((form) => form.copyWith(password: text)),
-            onSubmitted: (_) => onSubmit(),
+            onSubmitted: samba ? null : (_) => onSubmit(),
           ),
           if (passwordChanged &&
               form.password.isEmpty &&
@@ -651,7 +697,7 @@ class _SignInStep extends StatelessWidget {
               enabled: !busy,
               autocorrect: false,
               enableSuggestions: false,
-              textInputAction: TextInputAction.next,
+              textInputAction: TextInputAction.done,
               decoration: sourceDecoration(
                 l10n.shareDomain,
                 icon: Icons.domain,
@@ -677,8 +723,9 @@ class _SignInStep extends StatelessWidget {
             isExpanded: true,
             decoration: sourceDecoration(
               l10n.shareSmbVersion,
+              helper: l10n.shareSmbVersionHelp,
               icon: Icons.settings_ethernet,
-            ),
+            ).copyWith(helperMaxLines: 3),
             items: [
               DropdownMenuItem(
                 value: false,
@@ -694,7 +741,7 @@ class _SignInStep extends StatelessWidget {
           ),
         ],
         sourceGap,
-        _Outcome(state),
+        _Outcome(state, samba: samba),
       ],
     );
   }
@@ -737,13 +784,14 @@ class _FolderStep extends StatelessWidget {
           ? SourceNote(Icons.info_outline, l10n.shareNoList)
           : state.failure == null && state.input == null
           ? null
-          : _Outcome(state),
+          : _Outcome(state, samba: samba),
     );
   }
 }
 
 class _FinishStep extends StatelessWidget {
   const _FinishStep({
+    required this.samba,
     required this.state,
     required this.name,
     required this.onName,
@@ -753,6 +801,7 @@ class _FinishStep extends StatelessWidget {
     required this.options,
   });
 
+  final bool samba;
   final ShareSetupState state;
   final TextEditingController name;
   final ValueChanged<String> onName;
@@ -766,11 +815,22 @@ class _FinishStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = RemoteSourcesLocalizations.of(context);
-    final kind = state.form.kind;
-    final searched = !state.busy && state.failure == null;
+    final form = state.form;
+    final kind = form.kind;
+    final searched =
+        !state.busy && state.failure == null && state.input == null;
+    // The host and the path hold no login: a pasted one is left out of them.
+    final server = form.port.isEmpty ? form.host : "${form.host}:${form.port}";
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SourceNote(
+          Icons.dns_outlined,
+          form.path.isEmpty
+              ? server
+              : l10n.shareTarget(server, form.path.join("/")),
+        ),
+        sourceGap,
         TextField(
           key: const ValueKey("share-name"),
           controller: name,
@@ -802,12 +862,12 @@ class _FinishStep extends StatelessWidget {
             false => SourceNote(Icons.warning_amber, l10n.shareNothing),
             null => SourceNote(Icons.help_outline, l10n.shareUnchecked),
           },
-        _Outcome(state),
-        if (state.failure != null)
+        _Outcome(state, samba: samba),
+        if (!state.busy && state.playable == null)
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
-              onPressed: state.busy ? null : onRetry,
+              onPressed: onRetry,
               icon: const Icon(Icons.refresh, size: 18),
               label: Text(l10n.shareRetry),
             ),
@@ -839,6 +899,9 @@ class _Footer extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onSave;
 
+  /// Narrow enough for all four buttons to share a line on a phone.
+  static const _buttonPadding = EdgeInsets.symmetric(horizontal: 12);
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
@@ -861,6 +924,7 @@ class _Footer extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
+                padding: _buttonPadding,
               ),
               onPressed: busy ? null : () => onRemove(editing),
               child: Text(localizations.libraryRemoveSource),
@@ -874,16 +938,19 @@ class _Footer extends StatelessWidget {
               overflowSpacing: 4,
               children: [
                 TextButton(
-                  onPressed: busy ? null : onCancel,
+                  style: TextButton.styleFrom(padding: _buttonPadding),
+                  onPressed: state.saving ? null : onCancel,
                   child: Text(localizations.cancel),
                 ),
                 if (state.step != SetupStep.server)
                   TextButton(
+                    style: TextButton.styleFrom(padding: _buttonPadding),
                     onPressed: busy ? null : onBack,
                     child: Text(l10n.libraryBack),
                   ),
                 FilledButton.icon(
                   key: const ValueKey("share-next"),
+                  style: FilledButton.styleFrom(padding: _buttonPadding),
                   onPressed: busy
                       ? null
                       : last
@@ -893,11 +960,13 @@ class _Footer extends StatelessWidget {
                   label: Text(
                     busy
                         ? doing
+                        : state.step == SetupStep.folder
+                        ? l10n.shareUseFolder
                         : !last
                         ? l10n.shareNext
                         : editing != null
                         ? l10n.librarySourceSave
-                        : l10n.librarySourceConnect,
+                        : l10n.shareAdd,
                   ),
                 ),
               ],

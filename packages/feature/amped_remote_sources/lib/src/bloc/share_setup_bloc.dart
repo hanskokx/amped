@@ -149,7 +149,7 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       case SetupStep.folder:
         await _chooseFolder(emit);
       case SetupStep.finish:
-        if (state.failure != null) await _search(emit);
+        if (state.playable == null) await _search(emit);
     }
   }
 
@@ -251,6 +251,7 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       );
       return;
     }
+    if (emit.isDone) return;
     emit(state.copyWith(step: SetupStep.folder, folders: null));
     await _list(emit, form.path);
   }
@@ -298,7 +299,8 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       return;
     }
     await _list(emit, path);
-    if (state.failure != null || state.input != null) return;
+    // Nothing is left to test for once the page has been left.
+    if (emit.isDone || state.failure != null || state.input != null) return;
     var form = state.form;
     if (form.name.isEmpty || form.name == _prefilled) {
       _prefilled = path.lastOrNull ?? form.host;
@@ -434,16 +436,21 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     state.copyWith(busy: false, input: ShareInputProblem.passwordUnreadable),
   );
 
-  /// [settings] as given, unless they are the usual ones of another kind of
-  /// source and were left alone: a podcast share has to refresh by itself.
+  /// [settings] as given, unless the kind makes them wrong: a podcast share
+  /// has to refresh by itself, so it gets the usual podcast settings where
+  /// they were left alone, and what was set for podcasts does not stay with
+  /// another kind.
   SourceSettings settingsFor(FolderKind kind, SourceSettings settings) {
     final wasPodcast = editing?.kind == FolderKind.podcasts;
     final isPodcast = kind == FolderKind.podcasts;
+    if (wasPodcast && !isPodcast) {
+      return SourceSettings.usualFor(podcast: false);
+    }
     final usual = SourceSettings.usualFor(podcast: wasPodcast);
     final untouched =
         settings == usual && (editing == null || editing!.settings == usual);
-    return wasPodcast != isPodcast && untouched
-        ? SourceSettings.usualFor(podcast: isPodcast)
+    return !wasPodcast && isPodcast && untouched
+        ? SourceSettings.usualFor(podcast: true)
         : settings;
   }
 

@@ -1,9 +1,11 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_remote_sources/src/api/remote_sources_api.dart";
 import "package:amped_remote_sources/src/screens/share_setup_page.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -42,6 +44,18 @@ class _FakeShare implements RemoteFileSystem {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Only reads the saved password.
+class _Api implements RemoteSourcesApi {
+  String? password = "kept";
+
+  @override
+  Future<Result<String?, AppError>> savedPassword(String id) async =>
+      Result.ok(password);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   final l = lookupRemoteSourcesLocalizations(const Locale("en"));
   late _FakeShare share;
@@ -73,6 +87,7 @@ void main() {
     RemoteSourceType type, {
     RemoteSourceConfig? editing,
     bool showBack = true,
+    RemoteSourcesApi? api,
     Size size = const Size(900, 1600),
   }) async {
     tester.view
@@ -87,6 +102,7 @@ void main() {
           editing: editing,
           showBack: showBack,
           probe: probe(),
+          api: api,
           onBack: () => backs++,
           onDone: () => done++,
         ),
@@ -141,7 +157,7 @@ void main() {
     await show(tester, RemoteSourceType.smb);
     await fill(tester, "address", "nas");
     await next(tester);
-    expect(find.text(l.shareProblemUnreachable), findsOneWidget);
+    expect(find.text(l.shareProblemUnreachableSamba), findsOneWidget);
     expect(find.textContaining("Connection refused"), findsOneWidget);
     expect(find.text(l.shareStep(1, l.shareStepServer)), findsOneWidget);
   });
@@ -362,6 +378,210 @@ void main() {
     await next(tester);
     expect(find.text(l.sharePasswordNeeded), findsOneWidget);
     expect(find.text(l.shareStep(2, l.shareStepSignIn)), findsOneWidget);
+  });
+
+  String text(WidgetTester tester, String key) =>
+      tester.widget<TextField>(field(key)).controller!.text;
+
+  Future<void> toSignIn(WidgetTester tester, RemoteSourceType type) async {
+    await show(tester, type);
+    await fill(tester, "address", "nas");
+    await next(tester);
+    await tap(tester, find.text(l.shareGuest));
+  }
+
+  RemoteSourceConfig saved({FolderKind kind = FolderKind.mixed}) =>
+      RemoteSourceConfig(
+        id: "smb-1",
+        type: RemoteSourceType.smb,
+        name: "Home",
+        server: "smb://nas/Music",
+        user: "ann",
+        kind: kind,
+      );
+
+  String button(WidgetTester tester) => tester
+      .widget<Text>(
+        find.descendant(of: field("next"), matching: find.byType(Text)),
+      )
+      .data!;
+
+  testWidgets("the server step says what to type", (tester) async {
+    await show(tester, RemoteSourceType.smb);
+    expect(find.text(l.shareServerHintSamba), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, RemoteSourceType.webdav);
+    expect(find.text(l.shareServerHintWebdav), findsOneWidget);
+  });
+
+  testWidgets("the folder and finish buttons say what they do", (tester) async {
+    await show(tester, RemoteSourceType.smb);
+    await fill(tester, "address", "nas");
+    await next(tester);
+    await next(tester);
+    expect(button(tester), l.shareUseFolder);
+    await tap(tester, find.widgetWithText(ListTile, "Music"));
+    await tap(tester, find.widgetWithText(ListTile, "Albums"));
+    expect(find.text(l.shareNoFolders), findsOneWidget);
+    await next(tester);
+    expect(button(tester), l.shareAdd);
+    expect(find.text("nas / Music/Albums"), findsOneWidget);
+  });
+
+  testWidgets("what is about to be added shows no login", (tester) async {
+    await show(tester, RemoteSourceType.webdav);
+    await toFinish(tester, host: "https://ann:pw@nas:8443");
+    expect(find.text("nas:8443 / Music/Albums"), findsOneWidget);
+    expect(find.textContaining("ann"), findsNothing);
+  });
+
+  testWidgets("the system's words are small and can be selected", (
+    tester,
+  ) async {
+    unreachable = const SocketException("Connection refused");
+    await show(tester, RemoteSourceType.smb);
+    await fill(tester, "address", "nas");
+    await next(tester);
+    expect(l.shareProblemUnreachableSamba, isNot(contains("port")));
+    final message = tester.widget<Text>(
+      find.text(l.shareProblemUnreachableSamba),
+    );
+    final detail = tester.widget<SelectableText>(find.byType(SelectableText));
+    expect(detail.style!.fontSize, lessThan(message.style!.fontSize!));
+  });
+
+  for (final leave in ["cancel", "arrow"]) {
+    testWidgets("$leave leaves while a test runs", (tester) async {
+      await show(tester, RemoteSourceType.smb);
+      await fill(tester, "address", "nas");
+      await next(tester);
+      final gate = Completer<void>();
+      share.gate = gate.future;
+      await tester.tap(field("next"));
+      await tester.pump();
+      await tester.tap(
+        leave == "cancel" ? find.text("Cancel") : find.byTooltip(l.libraryBack),
+      );
+      expect(leave == "cancel" ? done : backs, 1);
+      await tester.pumpWidget(const SizedBox());
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets("an unreadable password offers another try", (tester) async {
+    final api = _Api();
+    await show(tester, RemoteSourceType.smb, editing: saved(), api: api);
+    await next(tester);
+    await next(tester);
+    await next(tester);
+    api.password = null;
+    await tap(tester, find.byKey(const ValueKey("folder-kind")));
+    await tap(tester, find.byKey(const ValueKey("folder-kind-music")));
+    expect(find.text(l.sharePasswordUnreadable), findsOneWidget);
+    expect(find.text(l.shareUnchecked), findsNothing);
+    api.password = "kept";
+    await tap(tester, find.text(l.shareRetry));
+    expect(find.text(l.shareFound), findsOneWidget);
+  });
+
+  testWidgets("a check without an answer offers another try", (tester) async {
+    share.tree["/Music/Albums"] = [
+      const RemoteEntry("Locked", isDirectory: true),
+    ];
+    await show(tester, RemoteSourceType.smb);
+    await toFinish(tester);
+    share.tree["/Music/Albums/Locked"] = [];
+    await tap(tester, find.text(l.shareRetry));
+    expect(find.text(l.shareNothing), findsOneWidget);
+    expect(find.text(l.shareRetry), findsNothing);
+  });
+
+  testWidgets("the SMB version says what it cannot do", (tester) async {
+    await show(tester, RemoteSourceType.smb);
+    await fill(tester, "address", "nas");
+    await next(tester);
+    expect(find.text(l.shareSmbVersionHelp), findsOneWidget);
+  });
+
+  testWidgets("a shown password is hidden on another step", (tester) async {
+    await toSignIn(tester, RemoteSourceType.smb);
+    await fill(tester, "user", "ann");
+    await tap(tester, find.byTooltip(l.sourcePasswordShow));
+    await next(tester);
+    await tap(tester, find.text(l.libraryBack));
+    expect(tester.widget<TextField>(field("password")).obscureText, isTrue);
+  });
+
+  testWidgets("Enter moves on until the last field", (tester) async {
+    await toSignIn(tester, RemoteSourceType.smb);
+    bool focused(String key) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: field(key),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .focusNode
+        .hasFocus;
+    await fill(tester, "user", "ann");
+    for (final (from, to) in [("user", "password"), ("password", "domain")]) {
+      await tester.showKeyboard(field(from));
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+      expect(focused(to), isTrue);
+      expect(find.text(l.shareStep(2, l.shareStepSignIn)), findsOneWidget);
+    }
+    await tester.showKeyboard(field("domain"));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text(l.shareStep(3, l.shareStepFolder)), findsOneWidget);
+  });
+
+  testWidgets("a path typed before does not survive another server", (
+    tester,
+  ) async {
+    await show(tester, RemoteSourceType.smb);
+    await fill(tester, "address", "nas");
+    await next(tester);
+    await next(tester);
+    await fill(tester, "path", "Gone");
+    await tap(tester, find.text(l.libraryBack));
+    await tap(tester, find.text(l.libraryBack));
+    await fill(tester, "address", "other");
+    await next(tester);
+    await next(tester);
+    expect(text(tester, "path"), isEmpty);
+  });
+
+  testWidgets("podcast settings do not follow to another kind", (tester) async {
+    await show(tester, RemoteSourceType.smb);
+    await toFinish(tester);
+    Future<void> kind(FolderKind kind) async {
+      await tap(tester, find.byKey(const ValueKey("folder-kind")));
+      await tap(tester, find.byKey(ValueKey("folder-kind-${kind.name}")));
+    }
+
+    await kind(FolderKind.podcasts);
+    await tap(tester, find.text(l.sourceNotifyNewEpisodes));
+    await kind(FolderKind.music);
+    await next(tester);
+    expect(manager.remotes.single.settings, const SourceSettings.music());
+  });
+
+  testWidgets("editing on a 390 px phone keeps every button", (tester) async {
+    await show(
+      tester,
+      RemoteSourceType.smb,
+      editing: saved(),
+      size: const Size(390, 800),
+    );
+    await next(tester);
+    await fill(tester, "password", "pw");
+    await next(tester);
+    expect(button(tester), l.shareUseFolder);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("a narrow screen lays out every step", (tester) async {

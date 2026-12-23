@@ -636,6 +636,22 @@
   "@shareNext": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: button that tests this step and goes to the next."
   },
+  "shareServerHintSamba": "The name or IP address of the NAS or computer, such as nas.local. You can also paste an smb:// address.",
+  "@shareServerHintSamba": {
+    "description": "Preferences > Remote sources > Samba or WebDAV setup: what to type on the server step, Samba."
+  },
+  "shareServerHintWebdav": "The address from the server's WebDAV settings. You can also paste a full https:// URL.",
+  "@shareServerHintWebdav": {
+    "description": "Preferences > Remote sources > Samba or WebDAV setup: what to type on the server step, WebDAV."
+  },
+  "shareUseFolder": "Use this folder",
+  "@shareUseFolder": {
+    "description": "Preferences > Remote sources > Samba or WebDAV setup: button that adds the folder in the path field."
+  },
+  "shareAdd": "Add",
+  "@shareAdd": {
+    "description": "Preferences > Remote sources > Samba or WebDAV setup: button that adds the source."
+  },
   "shareHttps": "Use HTTPS (encrypted)",
   "@shareHttps": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: switch for an encrypted WebDAV connection."
@@ -664,11 +680,15 @@
   "@shareSmb1": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: protocol version choice."
   },
+  "shareSmbVersionHelp": "Servers that only allow SMB 3 cannot be used.",
+  "@shareSmbVersionHelp": {
+    "description": "Preferences > Remote sources > Samba or WebDAV setup: line under the SMB version field."
+  },
   "shareUnencrypted": "With HTTPS off, the password is sent unencrypted.",
   "@shareUnencrypted": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: warning."
   },
-  "sharePasswordNeeded": "The server, port or encryption changed. Type the password again: the saved one is only sent where it was saved for.",
+  "sharePasswordNeeded": "The server, port or encryption changed, so type the password again. Amped only sends a saved password to the server it was saved for.",
   "@sharePasswordNeeded": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: why the password must be typed again while editing."
   },
@@ -696,7 +716,7 @@
   "@shareFolderPath": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: label of the field that holds the chosen folder's path."
   },
-  "shareFolderHint": "Choose the folder to add from the list, or type its path.",
+  "shareFolderHint": "Open the folder to add, or type its path.",
   "@shareFolderHint": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: explains the folder step."
   },
@@ -704,11 +724,23 @@
   "@shareFolderUp": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: button."
   },
+  "shareTarget": "{server} / {folder}",
+  "@shareTarget": {
+    "description": "Preferences > Remote sources > Samba or WebDAV setup: the server and folder about to be added.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "shareNoList": "This server does not list its shares. Type the share and folder, such as Media/Music.",
   "@shareNoList": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: shown instead of the list of shares."
   },
-  "shareNoFolders": "No folders in here.",
+  "shareNoFolders": "No folders inside this one.",
   "@shareNoFolders": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: an empty folder list."
   },
@@ -750,15 +782,19 @@
   "@shareRetry": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: button that searches the folder again."
   },
-  "shareProblemHostNotFound": "The server was not found.",
+  "shareProblemHostNotFound": "The server was not found. Check the name, and that the server is on.",
   "@shareProblemHostNotFound": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: error."
   },
-  "shareProblemUnreachable": "Nothing answers at that address and port.",
+  "shareProblemUnreachable": "Nothing answers at that address and port. Check that the server is on and file sharing is turned on.",
   "@shareProblemUnreachable": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: error."
   },
-  "shareProblemTimedOut": "The server took too long to answer.",
+  "shareProblemUnreachableSamba": "Nothing answers at that address. Check that the server is on and file sharing is turned on.",
+  "@shareProblemUnreachableSamba": {
+    "description": "Preferences > Remote sources > Samba or WebDAV setup: no Samba server answers."
+  },
+  "shareProblemTimedOut": "The server took too long to answer. Check that it is on and can be reached from this device.",
   "@shareProblemTimedOut": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: error."
   },

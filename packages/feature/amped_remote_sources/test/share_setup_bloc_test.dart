@@ -450,6 +450,35 @@ void main() {
     expect(state.playable, isTrue);
   });
 
+  test("a search that ended without an answer can be asked again", () async {
+    share.tree["/Music/Albums"] = [
+      const RemoteEntry("Locked", isDirectory: true),
+    ];
+    final setup = await finished();
+    expect(setup.state.playable, isNull);
+    share.tree["/Music/Albums/Locked"] = [
+      const RemoteEntry("a.mp3", isDirectory: false),
+    ];
+    expect((await next(setup)).playable, isTrue);
+  });
+
+  test("leaving while a test runs tests nothing more", () async {
+    final setup = bloc();
+    await change(setup, (form) => form.copyWith(host: "nas"));
+    await next(setup);
+    await next(setup);
+    final gate = Completer<void>();
+    share.gate = gate.future;
+    await next(setup);
+    final closing = setup.close();
+    await pumpEventQueue();
+    gate.complete();
+    await closing;
+    await pumpEventQueue();
+    // Sign-in and the folder listing: no search after leaving.
+    expect(connections, hasLength(2));
+  });
+
   test("settings the user set are saved as they are", () async {
     final setup = await finished();
     await change(setup, (form) => form.copyWith(kind: FolderKind.podcasts));
@@ -641,6 +670,18 @@ void main() {
       final request = api.saved.single as EditSource;
       expect(request.kind, FolderKind.podcasts);
       expect(request.settings, const SourceSettings());
+    });
+
+    test("a podcast source turned to music refreshes as music does", () async {
+      final custom = const SourceSettings().copyWith(
+        refreshEvery: const Duration(hours: 1),
+      );
+      final setup = await walked(
+        config(kind: FolderKind.podcasts, settings: custom),
+      );
+      await change(setup, (form) => form.copyWith(kind: FolderKind.music));
+      await send(setup, ShareSetupSaved(custom));
+      expect(api.saved.single.settings, const SourceSettings.music());
     });
 
     test("settings the user chose stay with another kind", () async {
