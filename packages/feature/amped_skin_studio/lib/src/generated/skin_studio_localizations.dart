@@ -550,12 +550,6 @@ abstract class SkinStudioLocalizations {
   /// **'Sprite outlines'**
   String get skinStudioSpriteOutlines;
 
-  /// Hint of the list of named parts of a classic skin's image.
-  ///
-  /// In en, this message translates to:
-  /// **'Sprites'**
-  String get skinStudioSprites;
-
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:
@@ -1551,6 +1545,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Placeholder - Untitled Waltz'**
   String get skinStudioExampleThirdSong;
+
+  /// No description provided for @skinStudioHideFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the files'**
+  String get skinStudioHideFiles;
+
+  /// No description provided for @skinStudioShowFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the files'**
+  String get skinStudioShowFiles;
+
+  /// No description provided for @skinStudioViewMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get skinStudioViewMenu;
 }
 
 class _SkinStudioLocalizationsDelegate

@@ -14,6 +14,9 @@ import "paint_state.dart";
 /// with its hex code, the color before and those used lately. It fills the
 /// box it is given.
 class ColorPicker extends StatefulWidget {
+  /// The least room the picker is laid out in.
+  static const Size minSize = Size(232, 440);
+
   const ColorPicker({required this.paint, this.palette = const [], super.key});
 
   final PaintState paint;
@@ -216,13 +219,17 @@ class _ColorPickerState extends State<ColorPicker> {
       ],
     );
 
-    // Too short a box scrolls rather than squash the wheel to nothing.
+    // Too small a box scrolls rather than cut anything off.
     return LayoutBuilder(
-      builder: (context, constraints) => Padding(
-        padding: const EdgeInsets.all(8),
-        child: constraints.maxHeight < 330
-            ? SingleChildScrollView(child: SizedBox(height: 320, child: picker))
-            : picker,
+      builder: (context, constraints) => SingleChildScrollView(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: max(constraints.maxWidth, ColorPicker.minSize.width),
+            height: max(constraints.maxHeight, ColorPicker.minSize.height),
+            child: Padding(padding: const EdgeInsets.all(8), child: picker),
+          ),
+        ),
       ),
     );
   }

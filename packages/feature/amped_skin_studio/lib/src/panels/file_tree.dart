@@ -34,8 +34,12 @@ class SkinFileTree extends StatelessWidget {
     required this.onAction,
     required this.scripts,
     required this.canPaste,
+    this.onHide,
     super.key,
   });
+
+  /// Puts the list away; no button for it when null.
+  final VoidCallback? onHide;
 
   final SkinFiles files;
   final String? activePath;
@@ -120,6 +124,13 @@ class SkinFileTree extends StatelessWidget {
                   style: theme.textTheme.labelLarge,
                 ),
               ),
+              if (onHide != null)
+                IconButton(
+                  tooltip: l10n.skinStudioHideFiles,
+                  icon: const Icon(Icons.chevron_left, size: 18),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onHide,
+                ),
               Builder(
                 builder: (context) => IconButton(
                   tooltip: l10n.skinStudioNewFile,

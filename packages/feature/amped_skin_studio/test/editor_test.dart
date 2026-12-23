@@ -170,9 +170,9 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
-    final field = find.widgetWithText(TextField, "Open a file by name");
+    final field = find.widgetWithText(TextField, "Type a command");
     await tester.enterText(field, "main");
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump(const Duration(seconds: 1));
     expect(c.activePath, "scripts/main.m");

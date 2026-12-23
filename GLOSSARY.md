@@ -192,8 +192,8 @@ from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
 
 **Command palette** (skin studio):
-The field, opened with Ctrl or Cmd+Shift+P, that runs one of the studio's
-commands by name.
+The floating field, opened with Ctrl or Cmd+P or Ctrl or Cmd+Shift+P, that
+runs one of the studio's commands by name.
 
 **Guide** (skin studio):
 One how-to of the reference: a Markdown file under the studio's

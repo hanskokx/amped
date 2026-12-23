@@ -123,8 +123,17 @@ Finder tabLabel(String label) => find.descendant(
   matching: find.text(label),
 );
 
+/// Picks [label] in the drawing editor's View menu: the grid, the outlines
+/// or a panel.
+Future<void> pickView(WidgetTester tester, String label) async {
+  await tester.tap(find.byTooltip("View"));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 /// Shows the console in the panel under the editor.
 Future<void> showConsole(WidgetTester tester) async {
   await tester.tap(tabLabel("Console"));
-  await tester.pump();
+  await tester.pumpAndSettle();
 }

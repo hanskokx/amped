@@ -1,6 +1,12 @@
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/panels/file_tree.dart";
+import "package:amped_skin_studio/src/panels/quick_open.dart";
+import "package:amped_skin_studio/src/screens/studio_command.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
+
+import "package:material_ui/material_ui.dart";
 
 import "support.dart";
 
@@ -41,6 +47,54 @@ void main() {
     // Picking a tab opens it again.
     await showConsole(tester);
     expect(find.text("Nothing reported yet"), findsOneWidget);
+  });
+
+  testWidgets("a drawing has no problems panel, and the files can be hidden", (
+    tester,
+  ) async {
+    final c = SkinStudioController(
+      SkinProject.blank(SkinKind.classic, "Sample"),
+    );
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    expect(find.text("No problems"), findsOneWidget);
+    c.open("volume.bmp");
+    await tester.pumpAndSettle();
+    expect(find.text("No problems"), findsNothing);
+    // The zoom is at the far end of the bar under the picture.
+    final bar = find.byKey(const ValueKey("dockable_toolbar_positioned_zoom"));
+    expect(
+      tester.getTopRight(find.byTooltip("Fit")).dx,
+      greaterThan(tester.getTopRight(bar).dx - 16),
+    );
+    await tester.tap(find.byTooltip("Hide the files"));
+    await tester.pumpAndSettle();
+    expect(find.byType(SkinFileTree), findsNothing);
+    await tester.tap(find.byTooltip("Show the files"));
+    await tester.pumpAndSettle();
+    expect(find.byType(SkinFileTree), findsOneWidget);
+  });
+
+  testWidgets("the command palette floats, and Escape puts it away", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    final tree = tester.getTopLeft(find.byType(SkinFileTree));
+    await tester.tap(find.byTooltip("Commands"));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsWidgets);
+    // Nothing under it moves.
+    expect(tester.getTopLeft(find.byType(SkinFileTree)), tree);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickPick<StudioCommand>), findsNothing);
+    await tester.tap(find.byTooltip("Commands"));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 895));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickPick<StudioCommand>), findsNothing);
   });
 
   testWidgets("a picture can be fitted to the room it has", (tester) async {

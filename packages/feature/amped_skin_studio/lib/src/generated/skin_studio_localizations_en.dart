@@ -276,9 +276,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioSpriteOutlines => 'Sprite outlines';
 
   @override
-  String get skinStudioSprites => 'Sprites';
-
-  @override
   String get skinStudioHexColor => 'Hex color';
 
   @override
@@ -868,4 +865,13 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioExampleThirdSong => 'Placeholder - Untitled Waltz';
+
+  @override
+  String get skinStudioHideFiles => 'Hide the files';
+
+  @override
+  String get skinStudioShowFiles => 'Show the files';
+
+  @override
+  String get skinStudioViewMenu => 'View';
 }
