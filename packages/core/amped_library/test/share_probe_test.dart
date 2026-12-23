@@ -215,6 +215,34 @@ void main() {
       expect(share.closed, 1);
     });
 
+    test("is null when a Samba server names no shares", () async {
+      // What smb_connect gives when asking for the shares fails.
+      share.tree["/"] = [];
+      expect(await probe().signIn(_at("smb://nas")), isNull);
+    });
+
+    test("an empty folder has no folders, and is no missing list", () async {
+      share.tree
+        ..["/"] = []
+        ..["/music"] = [];
+      expect(await probe().signIn(_at("webdavs://nas")), isEmpty);
+      expect(await probe().signIn(_at("smb://nas/music")), isEmpty);
+    });
+
+    for (final (error, problem) in [
+      (const SocketException("Connection reset"), ShareProblem.unreachable),
+      (const RemoteAuthException("no"), ShareProblem.loginRefused),
+    ]) {
+      test("says ${problem.name} when listing the shares fails", () async {
+        share.failures["/"] = error;
+        await expectLater(
+          probe().signIn(_at("smb://ann:x@nas")),
+          failsWith(ShareStep.signIn, problem),
+        );
+        expect(share.closed, 1);
+      });
+    }
+
     test("says a WebDAV folder is not there", () async {
       share.failures["/dav"] = const HttpException("HTTP 404");
       await expectLater(

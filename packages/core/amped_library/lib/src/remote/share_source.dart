@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:io";
 
 import "package:amped_media_source/amped_media_source.dart";
@@ -20,6 +21,7 @@ class ShareSource extends RemoteLibrarySource implements HasBooks {
     this.connection,
     this.password, {
     this.kind = FolderKind.mixed,
+    this.timeout = const Duration(seconds: 30),
     Map<RemoteScheme, RemoteFileSystemFactory>? factories,
   }) : _factories = factories ?? RemoteFiles.defaultFactories;
 
@@ -27,6 +29,10 @@ class ShareSource extends RemoteLibrarySource implements HasBooks {
   final SourceConnection connection;
   final String password;
   final FolderKind kind;
+
+  /// How long connecting, and listing one folder, may take. There is no limit
+  /// to a whole read.
+  final Duration timeout;
   final Map<RemoteScheme, RemoteFileSystemFactory> _factories;
 
   /// Names a season that has no folder of its own.
@@ -96,22 +102,27 @@ class ShareSource extends RemoteLibrarySource implements HasBooks {
     Future<void> Function(RemoteFileSystem system, RemoteLocation root) body,
   ) async {
     final root = _root;
-    final system = await _factories[root.scheme]!(root);
+    final system = await ShareProbe.connect(
+      _factories[root.scheme]!,
+      root,
+      timeout,
+    );
     try {
       await body(system, root);
     } finally {
-      await system.close();
+      // Not awaited: closing a dead connection must not hold up the read.
+      unawaited(ShareProbe.close(system));
     }
   }
 
   /// What is in the source's own folder. One that may not be read is a
   /// [RemoteAuthException]: trying again would be refused again.
-  static Future<List<RemoteEntry>> _listRoot(
+  Future<List<RemoteEntry>> _listRoot(
     RemoteFileSystem system,
     RemoteLocation root,
   ) async {
     try {
-      return await ShareProbe.listChosen(system, root);
+      return await ShareProbe.listChosen(system, root).timeout(timeout);
     } on RemoteAuthException {
       rethrow;
     } on Object catch (error) {
@@ -149,9 +160,9 @@ class ShareSource extends RemoteLibrarySource implements HasBooks {
         entries = await _listRoot(system, root);
       } else {
         try {
-          entries = await system.list(
-            "/${[...root.segments, ...below].join("/")}",
-          );
+          entries = await system
+              .list("/${[...root.segments, ...below].join("/")}")
+              .timeout(timeout);
         } on Object catch (error) {
           if (_refusesFolder(error, root)) return;
           rethrow;

@@ -24,8 +24,8 @@ put in a playlist. They cannot be added as a source.
   file). Names come from file and folder names.
 - Downloading share items for offline use; the download actions are not
   offered for them.
-- Casting from a share source. The Cast menu is not disabled for its tracks:
-  picking a device fails, and the track plays here.
+- Casting from a share source. The Cast menu is disabled for its items and
+  the video has no Cast button, except to end a cast that is on.
 - SMB 3, or an SMB port other than 445: `smb_connect` supports neither.
 - Watching the share for changes. It is read when opened and refreshed by the
   same settings as other sources.
@@ -82,9 +82,14 @@ ones after it. Each test gives up after 15 seconds.
 - **`ShareSource`** (`amped_library`): a `RemoteLibrarySource` over a
   `RemoteFileSystem`. `check` lists the folder; `load` and `loadVideos` walk it
   (the same depth limit as `RemoteFiles`), adding tracks folder by folder; a
-  folder below the root that cannot be read is skipped. `streamUrl` returns the
+  folder below the root that cannot be read is skipped. Connecting and listing
+  each folder may take 30 seconds; a server that stalls fails the read, which
+  itself has no limit. `streamUrl` returns the
   share URL with the login in it. The item id is the path below the source's
   folder and ends in the file's extension.
+- **SMB 1 listing** (`smb1_listing.dart`): Amped asks for the pages of a folder
+  itself. `smb_connect`'s own loop never ends, and freezes the app, when the
+  server refuses the folder or does not answer.
 - **`RemoteSourceType.smb` and `.webdav`**, built by `createRemote`. The config
   keeps the share URL without credentials in `server`
   (`smb://nas/Media/Music`), the name (`DOMAIN;name`) in `user`, and "SMB 1
@@ -120,6 +125,10 @@ mixed and the audio kinds.
 | Sign in | name or password refused; guests not allowed; no common SMB version (the server may require SMB 3) |
 | Folder | no such folder; not allowed to read it (also a Samba share closed to the account, which answers as if missing) |
 | Finish | nothing playable found (a warning) |
+
+A Samba server that names no shares, or refuses to, does not fail the sign-in:
+the share's name is typed instead. A lost connection or a refused login while
+the shares are listed does fail it.
 
 ## Tests
 

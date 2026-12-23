@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 
@@ -11,6 +13,18 @@ class FakeShare implements RemoteFileSystem {
 
   /// What listing a path throws, instead of answering.
   final Map<String, Object> failures = {};
+
+  /// Paths whose listing never answers.
+  final Set<String> silent = {};
+
+  /// Whether connecting never answers.
+  bool unreachable = false;
+
+  /// What closing throws.
+  Object? closeFailure;
+
+  /// How long each listing takes.
+  Duration? delay;
 
   /// Listing waits for this.
   Future<void>? gate;
@@ -37,6 +51,7 @@ class FakeShare implements RemoteFileSystem {
 
   Future<RemoteFileSystem> connect(RemoteLocation location) async {
     connections.add(location);
+    if (unreachable) return Completer<RemoteFileSystem>().future;
     // The share libraries throw strings and errors, not only exceptions.
     // ignore: only_throw_errors
     if (refuse case final error?) throw error;
@@ -51,6 +66,8 @@ class FakeShare implements RemoteFileSystem {
   @override
   Future<List<RemoteEntry>> list(String path) async {
     await gate;
+    if (delay case final delay?) await Future<void>.delayed(delay);
+    if (silent.contains(path)) return Completer<List<RemoteEntry>>().future;
     // ignore: only_throw_errors
     if (failures[path] case final failure?) throw failure;
     final entries = tree[path];
@@ -64,7 +81,11 @@ class FakeShare implements RemoteFileSystem {
   }
 
   @override
-  Future<void> close() async => closed++;
+  Future<void> close() async {
+    closed++;
+    // ignore: only_throw_errors
+    if (closeFailure case final failure?) throw failure;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

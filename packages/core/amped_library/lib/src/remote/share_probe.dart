@@ -87,19 +87,25 @@ class ShareProbe {
   );
 
   /// Signs in and names the folders at [location]; null when a Samba server
-  /// will not list its shares.
+  /// will not list its shares, or names none a user could pick.
   Future<List<String>?> signIn(RemoteLocation location) => _step(
     ShareStep.signIn,
     location,
     () => _connected(location, (system) async {
+      final listsShares =
+          location.scheme == RemoteScheme.smb && location.path == "/";
       try {
-        return await _folderNames(system, location);
+        final names = await _folderNames(system, location);
+        // smb_connect also names no shares when asking for them failed.
+        return listsShares && names.isEmpty ? null : names;
       } on TimeoutException {
         rethrow;
+      } on SocketException {
+        rethrow;
+      } on RemoteAuthException {
+        rethrow;
       } on Object {
-        if (location.scheme == RemoteScheme.smb && location.path == "/") {
-          return null;
-        }
+        if (listsShares) return null;
         rethrow;
       }
     }),
@@ -243,28 +249,41 @@ class ShareProbe {
     Future<T> Function(RemoteFileSystem system) body,
   ) async {
     final clock = Stopwatch()..start();
-    final opening = _factories[location.scheme]!(location);
-    final RemoteFileSystem system;
-    try {
-      system = await opening.timeout(timeout);
-    } on TimeoutException {
-      // It may still open, and then has to be closed.
-      unawaited(opening.then(_close, onError: (Object _) {}));
-      rethrow;
-    }
+    final system = await connect(
+      _factories[location.scheme]!,
+      location,
+      timeout,
+    );
     try {
       return await body(system).timeout(timeout - clock.elapsed);
     } finally {
       // Not awaited: closing a dead connection must not hold up the answer.
-      unawaited(_close(system));
+      unawaited(close(system));
     }
   }
 
-  static Future<void> _close(RemoteFileSystem system) async {
+  /// Opens a connection to [location] with [factory], within [timeout].
+  static Future<RemoteFileSystem> connect(
+    RemoteFileSystemFactory factory,
+    RemoteLocation location,
+    Duration timeout,
+  ) async {
+    final opening = factory(location);
+    try {
+      return await opening.timeout(timeout);
+    } on TimeoutException {
+      // It may still open, and then has to be closed.
+      unawaited(opening.then(close, onError: (Object _) {}));
+      rethrow;
+    }
+  }
+
+  /// Closes [system], whatever comes of it.
+  static Future<void> close(RemoteFileSystem system) async {
     try {
       await system.close();
     } on Object {
-      // The step has its answer; there is nothing to add to it.
+      // What was asked of it has its answer; there is nothing to add.
     }
   }
 

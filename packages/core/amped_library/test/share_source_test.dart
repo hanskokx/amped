@@ -26,11 +26,13 @@ void main() {
     String user = "ann",
     String password = "p@ss",
     FolderKind kind = FolderKind.mixed,
+    Duration timeout = const Duration(seconds: 30),
   }) => ShareSource(
     SourceConnection(id: "smb-1", server: url, user: user),
     password,
     kind: kind,
     factories: share.factories,
+    timeout: timeout,
   );
 
   Future<List<TrackTags>> read(
@@ -286,6 +288,42 @@ void main() {
     await read(from.loadVideos);
     expect(share.closed, share.connections.length);
     expect(share.closed, 3);
+  });
+
+  test("a server that stops answering is given up on", () async {
+    const soon = Duration(milliseconds: 20);
+    for (final path in ["/Music", "/Music/Miles Davis"]) {
+      share.silent
+        ..clear()
+        ..add(path);
+      await expectLater(
+        read(source(timeout: soon).load),
+        throwsA(isA<TimeoutException>()),
+        reason: path,
+      );
+    }
+    expect(share.closed, 2);
+    share.unreachable = true;
+    await expectLater(
+      source(timeout: soon).check(),
+      throwsA(isA<TimeoutException>()),
+    );
+  });
+
+  test("the time limit is for a folder, not for the whole read", () async {
+    share = FakeShare([for (var i = 0; i < 8; i++) "/Music/$i/a.mp3"])
+      ..delay = const Duration(milliseconds: 50);
+    final tracks = await read(
+      source(timeout: const Duration(milliseconds: 300)).load,
+    );
+    expect(tracks, hasLength(8));
+  });
+
+  test("a connection that closes badly does not spoil the read", () async {
+    share.closeFailure = StateError("gone");
+    expect(await read(source().load), hasLength(2));
+    await source().check();
+    expect(share.closed, 2);
   });
 
   test("createRemote builds both share types", () {
