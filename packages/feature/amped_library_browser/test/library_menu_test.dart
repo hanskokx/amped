@@ -378,10 +378,9 @@ void main() {
       shell.ratings,
       shell.localizations,
       ["/a", "/b"],
-      starsLabel: (stars) => "$stars!",
       onRate: (locations, stars) async => rated.add((locations, stars)),
     );
-    expect(custom.first.label, "$maxRating!");
+    expect(custom.first.label, "★" * maxRating);
     custom.first.onSelected!();
     expect(rated.single.$2, maxRating);
   });
@@ -393,7 +392,7 @@ void main() {
       shell.localizations,
       ["/a", "/b"],
     );
-    expect(shared.where((i) => i.checked).single.label, "***");
+    expect(shared.where((i) => i.checked).single.label, "★★★");
     await shell.ratings.rate(["/b"], 5);
     final mixed = LibraryMenu.ratingItems(
       shell.ratings,
