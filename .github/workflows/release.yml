@@ -328,6 +328,15 @@ jobs:
           distribution: temurin
           # Android's release lint needs Java 21 to run; on 17 it crashes.
           java-version: "21"
+      # Saved by the Gradle cache workflow. Restored only: a pull request's own
+      # copy would fill the repository's cache storage.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', '**/pubspec.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
       # Before the long build: a wrong password or alias stops it here.
       - name: Signing key
         run: |
@@ -352,6 +361,9 @@ jobs:
       - name: Generate code
         run: dart run build_runner build --workspace
       - name: Build
+        env:
+          # A refused download is refused again for a while.
+          RETRY_DELAY: 120
         run: |
           # The APK is for the GitHub release, the app bundle for Google Play.
           for target in apk appbundle; do

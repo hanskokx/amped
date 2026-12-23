@@ -18,6 +18,10 @@ request it runs only for changes to the Xcode project, a pubspec, `.metadata`,
 native code or a build hook (the `ios` filter in `ci.yml`). `ios.yml` builds
 `main` weekly, and by hand on any branch, for what those paths cannot show.
 
+The `android` job reads what Gradle downloads from a cache and saves nothing
+to it. `gradle-cache.yml` saves it, on `main`: when `android/` or a pubspec
+changes, and weekly if GitHub has dropped it.
+
 ## What a test does
 
 Tests describe the requirements of a package's public entry point and use the
