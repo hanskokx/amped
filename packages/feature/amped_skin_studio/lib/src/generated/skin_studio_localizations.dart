@@ -514,6 +514,18 @@ abstract class SkinStudioLocalizations {
   /// **'Your changes will be lost if you don\'t save them.'**
   String get skinStudioCloseFileBody;
 
+  /// Toggle of the search in files.
+  ///
+  /// In en, this message translates to:
+  /// **'Use regular expression'**
+  String get skinStudioUseRegex;
+
+  /// Under the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a valid regular expression'**
+  String get skinStudioBadRegex;
+
   /// Console line: the skin was put on in the player to be looked at.
   ///
   /// In en, this message translates to:

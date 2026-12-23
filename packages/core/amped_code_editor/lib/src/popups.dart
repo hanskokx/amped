@@ -161,6 +161,26 @@ class Suggestions extends StatelessWidget {
   );
 }
 
+/// What can be done with the name at [offset] of a text: those of rename, go to
+/// definition and find references the editor around it can do.
+List<StudioMenuEntry<VoidCallback>> nameActions(
+  CodeAssist assist,
+  CodeEditorStrings strings,
+  int offset,
+) => [
+  for (final (label, run, can) in [
+    (
+      strings.rename,
+      assist.rename,
+      assist.canRename?.call(offset) ?? true,
+    ),
+    (strings.goToDefinition, assist.goToDefinition, true),
+    (strings.findReferences, assist.findReferences, true),
+  ])
+    if (label != null && run != null)
+      StudioMenuEntry(value: () => run(offset), label: label, enabled: can),
+];
+
 /// The menu of a right click: cut, copy, paste and select all, the ones that do
 /// nothing here dimmed.
 class CodeContextMenu extends StatelessWidget {
@@ -168,8 +188,12 @@ class CodeContextMenu extends StatelessWidget {
     required this.state,
     required this.focus,
     required this.strings,
+    this.assist = const CodeAssist(),
     super.key,
   });
+
+  /// What can be done with the name at the caret.
+  final CodeAssist assist;
 
   final EditableTextState state;
   final FocusNode focus;
@@ -208,7 +232,19 @@ class CodeContextMenu extends StatelessWidget {
     };
     final anchor = state.contextMenuAnchors.primaryAnchor;
     final screen = MediaQuery.sizeOf(context);
-    final entries = <StudioMenuEntry<ContextMenuButtonItem>>[];
+    final at = value.selection.start;
+    final entries = <StudioMenuEntry<ContextMenuButtonItem>>[
+      for (final each
+          in at < 0
+              ? const <StudioMenuEntry<VoidCallback>>[]
+              : nameActions(assist, strings, at))
+        StudioMenuEntry(
+          value: ContextMenuButtonItem(onPressed: each.value),
+          label: each.label,
+          enabled: each.enabled,
+        ),
+    ];
+    if (entries.isNotEmpty) entries.add(const StudioMenuEntry.separator());
     for (final type in labels.keys) {
       if (type == ContextMenuButtonType.selectAll) {
         entries.add(const StudioMenuEntry.separator());

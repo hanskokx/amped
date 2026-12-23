@@ -47,6 +47,7 @@ class CodeAssist {
     this.goToDefinition,
     this.findReferences,
     this.rename,
+    this.canRename,
   });
 
   /// The completions at [offset], null when there are none. [asked] is true
@@ -62,4 +63,7 @@ class CodeAssist {
   final void Function(int offset)? goToDefinition;
   final void Function(int offset)? findReferences;
   final void Function(int offset)? rename;
+
+  /// Whether what is at an offset has a name [rename] can change.
+  final bool Function(int offset)? canRename;
 }

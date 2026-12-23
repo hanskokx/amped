@@ -346,6 +346,14 @@
   "@skinStudioCloseFileBody": {
     "description": "Body of the question asked on closing a tab with changes."
   },
+  "skinStudioUseRegex": "Use regular expression",
+  "@skinStudioUseRegex": {
+    "description": "Toggle of the search in files."
+  },
+  "skinStudioBadRegex": "That isn't a valid regular expression",
+  "@skinStudioBadRegex": {
+    "description": "Under the search field."
+  },
   "skinStudioPreviewStarted": "Preview started",
   "@skinStudioPreviewStarted": {
     "description": "Console line: the skin was put on in the player to be looked at."

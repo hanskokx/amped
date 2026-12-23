@@ -327,7 +327,10 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       findReferences: script
           ? (offset) => widget.onFindReferences?.call(offset)
           : null,
-      rename: script ? (offset) => unawaited(_rename(offset)) : null,
+      rename: script || widget.xml != null
+          ? (offset) => unawaited(_rename(offset))
+          : null,
+      canRename: (offset) => widget.renameable?.call(offset) != null,
     );
   }
 
@@ -360,6 +363,9 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         copy: material.copyButtonLabel,
         paste: material.pasteButtonLabel,
         selectAll: material.selectAllButtonLabel,
+        rename: l10n.skinStudioRenameSymbol,
+        goToDefinition: l10n.skinStudioGoToDefinition,
+        findReferences: l10n.skinStudioFindReferences,
       ),
       assist: _assist(),
       typing: MakiTyping(pairs: widget.isScript),

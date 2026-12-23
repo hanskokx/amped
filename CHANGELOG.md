@@ -191,6 +191,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Ctrl or Cmd+S then saves the file shown there without asking.
 - [desktop] The Skin Studio asks before closing a tab or quitting Amped would
   lose changes.
+- [desktop] The Skin Studio's search across files takes regular expressions.
+- [desktop] Rename a script's name or a skin's id everywhere it is written,
+  from the right-click menu, Ctrl or Cmd+. or F2.
 
 ## Unreleased
 

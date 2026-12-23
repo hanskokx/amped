@@ -21,6 +21,9 @@ class CodeEditorStrings {
     required this.copy,
     required this.paste,
     required this.selectAll,
+    this.rename,
+    this.goToDefinition,
+    this.findReferences,
   });
 
   /// The name of the editor, for assistive technology.
@@ -44,4 +47,9 @@ class CodeEditorStrings {
   final String copy;
   final String paste;
   final String selectAll;
+
+  /// What the menu calls what can be done with a name; null leaves it out.
+  final String? rename;
+  final String? goToDefinition;
+  final String? findReferences;
 }

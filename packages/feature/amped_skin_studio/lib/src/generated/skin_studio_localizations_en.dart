@@ -265,6 +265,12 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
       'Your changes will be lost if you don\'t save them.';
 
   @override
+  String get skinStudioUseRegex => 'Use regular expression';
+
+  @override
+  String get skinStudioBadRegex => 'That isn\'t a valid regular expression';
+
+  @override
   String get skinStudioPreviewStarted => 'Preview started';
 
   @override

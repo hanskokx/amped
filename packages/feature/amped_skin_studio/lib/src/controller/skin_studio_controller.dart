@@ -1288,14 +1288,22 @@ System.onScriptLoaded() {
   String searchReplacement = "";
   bool searchMatchCase = false;
 
+  /// Whether the search's words are a regular expression.
+  bool searchRegex = false;
+
   /// Every place a text file of the skin says [query].
-  List<SkinReference> search(String query, {bool matchCase = false}) => [
+  List<SkinReference> search(
+    String query, {
+    bool matchCase = false,
+    bool regex = false,
+  }) => [
     if (query.isNotEmpty)
       for (final path in project.files.paths.where(isText))
         for (final match in findAll(
           textOf(path),
           query,
           matchCase: matchCase,
+          regex: regex,
         ))
           _referenceAt(path, match.start),
   ];
@@ -1313,19 +1321,27 @@ System.onScriptLoaded() {
   }
 
   /// Puts [by] wherever a text file of the skin says [query].
-  void replaceInFiles(String query, String by, bool matchCase) {
+  void replaceInFiles(
+    String query,
+    String by,
+    bool matchCase, {
+    bool regex = false,
+  }) {
     for (final path in project.files.paths.where(isText).toList()) {
-      var text = textOf(path);
-      for (final match in findAll(
-        text,
-        query,
-        matchCase: matchCase,
-      ).reversed) {
-        text = text.replaceRange(match.start, match.end, by);
-      }
-      setText(path, text);
+      setText(
+        path,
+        replaceFound(
+          textOf(path),
+          query,
+          by,
+          matchCase: matchCase,
+          regex: regex,
+        ),
+      );
     }
   }
+
+  static final RegExp _idName = RegExp(r"""^[^\s"'<>&\\]+$""");
 
   static final RegExp _identifier = RegExp(r"^[A-Za-z_][A-Za-z_0-9]*$");
 
@@ -1354,16 +1370,28 @@ System.onScriptLoaded() {
         return textOf(path).substring(use.offset, use.offset + use.length);
       }
     }
-    return null;
+    return skinIdAt(project.files, path, offset)?.name;
   }
 
   /// Calls what is named at [offset] of [path] [to] wherever it is used; false
   /// when that is no name.
   bool rename(String path, int offset, String to) {
-    if (!_identifier.hasMatch(to)) return false;
-    final byPath = <String, List<MakiLocation>>{};
-    for (final use in _usesOf(path, offset)) {
-      (byPath[use.path] ??= []).add(use);
+    // A name a script declares, or else an id of the skin.
+    final named = _usesOf(path, offset);
+    final id = named.isEmpty ? skinIdAt(project.files, path, offset) : null;
+    if (!(id == null ? _identifier : _idName).hasMatch(to)) return false;
+    final byPath = <String, List<({int offset, int length})>>{};
+    for (final use in named) {
+      (byPath[use.path] ??= []).add((offset: use.offset, length: use.length));
+    }
+    for (final use
+        in id == null
+            ? const <SkinIdUse>[]
+            : skinIdUses(
+                project.files,
+                id,
+              )) {
+      (byPath[use.path] ??= []).add((offset: use.offset, length: use.length));
     }
     for (final MapEntry(key: file, value: uses) in byPath.entries) {
       var text = textOf(file);

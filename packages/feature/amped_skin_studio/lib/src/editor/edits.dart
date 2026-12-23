@@ -7,6 +7,7 @@ export "package:amped_code_editor/amped_code_editor.dart"
         deleteLines,
         duplicateLines,
         findAll,
+        replaceFound,
         indent,
         indentStep,
         moveLines,
