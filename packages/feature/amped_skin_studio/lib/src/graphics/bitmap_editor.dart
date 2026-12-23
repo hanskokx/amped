@@ -8,19 +8,9 @@ import "package:material_ui/material_ui.dart";
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
+import "color_swatch.dart";
+import "paint_state.dart";
 import "tool_rail.dart";
-
-/// What the pointer does on the bitmap.
-enum PaintTool {
-  pencil,
-  eraser,
-  line,
-  rectangle,
-  fill,
-  picker,
-  select,
-  hotspot,
-}
 
 /// The drawing editor of one bitmap: tools, zoom, a grid, selection with copy
 /// and paste, the bitmap's colors, and on a classic skin's bitmap the sprites
@@ -32,6 +22,8 @@ class BitmapEditor extends StatefulWidget {
     required this.onChanged,
     required this.clipboard,
     required this.onCopy,
+    required this.paint,
+    this.onShowColors,
     this.onSave,
     this.onion,
     this.hotspot,
@@ -49,6 +41,12 @@ class BitmapEditor extends StatefulWidget {
   /// Called when a change is finished (a stroke, an undo, a paste), for the
   /// file to be written.
   final VoidCallback onChanged;
+
+  /// The tool and color drawn with.
+  final PaintState paint;
+
+  /// Brings up the color picker.
+  final VoidCallback? onShowColors;
 
   /// What was copied, in this bitmap or another.
   final PixelPatch? clipboard;
@@ -82,9 +80,16 @@ class BitmapEditor extends StatefulWidget {
 }
 
 class _BitmapEditorState extends State<BitmapEditor> {
-  PaintTool _tool = PaintTool.pencil;
+  PaintState get _paint => widget.paint;
+
+  // The tool is shared, and only a cursor has a hotspot to set.
+  PaintTool get _tool =>
+      _paint.tool == PaintTool.hotspot && widget.onHotspot == null
+      ? PaintTool.pencil
+      : _paint.tool;
+
+  int get _color => _paint.color;
   int _zoom = 4;
-  int _color = 0xFF000000;
   bool _grid = false;
   bool _sprites = true;
   // The room the canvas has, to fit the picture to.
@@ -128,6 +133,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _down(PointerDownEvent event) {
     _focus.requestFocus();
     final (x, y) = _at(event.localPosition);
+    if (_tool
+        case PaintTool.pencil ||
+            PaintTool.line ||
+            PaintTool.rectangle ||
+            PaintTool.fill) {
+      _paint.used();
+    }
     setState(() {
       switch (_tool) {
         case PaintTool.pencil || PaintTool.eraser:
@@ -147,7 +159,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
             ..fill(x, y, _color);
           widget.onChanged();
         case PaintTool.picker:
-          _color = _doc.pixel(x, y);
+          _paint.color = _doc.pixel(x, y);
         case PaintTool.hotspot:
           widget.onHotspot?.call(x, y);
         case PaintTool.select:
@@ -181,15 +193,22 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
   }
 
+  void _repaint() => setState(() {});
+
   @override
   void initState() {
     super.initState();
+    _paint.addListener(_repaint);
     _showPicked();
   }
 
   @override
   void didUpdateWidget(BitmapEditor old) {
     super.didUpdateWidget(old);
+    if (old.paint != widget.paint) {
+      old.paint.removeListener(_repaint);
+      _paint.addListener(_repaint);
+    }
     if (old.picked != widget.picked && widget.picked != _sprite) {
       _showPicked();
     }
@@ -313,6 +332,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   @override
   void dispose() {
+    _paint.removeListener(_repaint);
     _focus.dispose();
     _vertical.dispose();
     _horizontal.dispose();
@@ -433,11 +453,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     child: SingleChildScrollView(
                       child: ToolRail<PaintTool>(
                         selected: _tool,
-                        onSelected: (tool) => setState(() => _tool = tool),
-                        footer: _Swatch(
-                          color: _color,
-                          selected: true,
-                          onTap: null,
+                        onSelected: (tool) => _paint.tool = tool,
+                        footer: Padding(
+                          padding: const EdgeInsets.all(5),
+                          child: PaintSwatch(
+                            color: _color,
+                            label: l10n.skinStudioCurrentColor,
+                            size: 28,
+                            onTap: widget.onShowColors,
+                          ),
                         ),
                         tools: [
                           for (final (tool, icon, label) in [
@@ -547,49 +571,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Wrap(
-                spacing: 2,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  _Swatch(color: _color, selected: true, onTap: null),
-                  const SizedBox(width: 8),
-                  for (final color in _doc.palette())
-                    _Swatch(
-                      color: color,
-                      selected: color == _color,
-                      onTap: () => setState(() => _color = color),
-                    ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 110,
-                    child: TextField(
-                      decoration: InputDecoration(
-                        isDense: true,
-                        prefixText: "#",
-                        hintText: l10n.skinStudioHexColor,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp("[0-9a-fA-F]"),
-                        ),
-                        LengthLimitingTextInputFormatter(6),
-                      ],
-                      onChanged: (hex) {
-                        if (hex.length == 6) {
-                          setState(
-                            () =>
-                                _color = 0xFF000000 | int.parse(hex, radix: 16),
-                          );
-                        }
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 4,
                 children: [
@@ -619,37 +600,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int color;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        width: 18,
-        height: 18,
-        decoration: BoxDecoration(
-          color: Color(color),
-          border: Border.all(
-            width: selected ? 2 : 1,
-            color: selected ? theme.colorScheme.primary : theme.dividerColor,
-          ),
         ),
       ),
     );

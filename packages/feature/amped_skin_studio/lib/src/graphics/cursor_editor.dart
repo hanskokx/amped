@@ -6,6 +6,7 @@ import "bitmap_document.dart";
 import "bitmap_editor.dart";
 import "cursor_document.dart";
 import "cursor_preview.dart";
+import "paint_state.dart";
 
 /// The editor of one cursor: its picture with the hotspot, the preview, and
 /// for an animated cursor the strip of its frames.
@@ -17,8 +18,10 @@ class CursorEditor extends StatefulWidget {
     required this.clipboard,
     required this.onCopy,
     required this.onAnimate,
+    required this.paint,
     required this.pickImages,
     this.onSave,
+    this.onShowColors,
     this.onFrame,
     super.key,
   });
@@ -30,6 +33,10 @@ class CursorEditor extends StatefulWidget {
   final VoidCallback onChanged;
   final PixelPatch? clipboard;
   final ValueChanged<PixelPatch> onCopy;
+
+  /// The tool and color drawn with, and how the color picker is brought up.
+  final PaintState paint;
+  final VoidCallback? onShowColors;
 
   /// Makes an animated cursor from a still one.
   final VoidCallback onAnimate;
@@ -224,6 +231,8 @@ class _CursorEditorState extends State<CursorEditor> {
             onHotspot: (x, y) => _change(() => _doc.setHotspot(x, y)),
             clipboard: widget.clipboard,
             onCopy: widget.onCopy,
+            paint: widget.paint,
+            onShowColors: widget.onShowColors,
             onChanged: () => _change(() {}),
             onSave: widget.onSave,
           ),

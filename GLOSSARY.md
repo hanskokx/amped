@@ -206,7 +206,7 @@ own; the studio that mounts one passes its labels in.
 
 **Dock** (skin studio):
 The one panel at the right of the window, picked by the icons at its edge:
-layers, window view, reference, outline, debugger or cursors.
+color, layers, window view, reference, outline, debugger or cursors.
 
 **Console** (skin studio):
 The tab of the bottom panel that lists what the studio reports as it works:

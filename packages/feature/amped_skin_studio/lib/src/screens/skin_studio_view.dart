@@ -13,6 +13,7 @@ import "../editor/code_editor.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/bitmap_editor.dart";
+import "../graphics/color_picker.dart";
 import "../graphics/cursor_editor.dart";
 import "../graphics/layer_panel.dart";
 import "../graphics/window_view.dart";
@@ -57,7 +58,7 @@ class SkinStudioView extends StatefulWidget {
 
 class _SkinStudioViewState extends State<SkinStudioView> {
   // The panel asked for at the right; it shows while it applies.
-  DockPanel? _dock;
+  DockPanel? _dock = DockPanel.color;
   double _dockWidth = 300;
   bool _bottomOpen = true;
   double _bottomHeight = 160;
@@ -227,7 +228,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   }
 
   bool _applies(DockPanel panel) => switch (panel) {
-    DockPanel.layers => _layered != null,
+    DockPanel.color || DockPanel.layers => _layered != null,
     DockPanel.window => _windows.isNotEmpty,
     DockPanel.outline => SkinStudioController.isScript(_c.activePath ?? ""),
     DockPanel.debugger => _c.project.kind == SkinKind.modern,
@@ -655,6 +656,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                       describe: _library.describe,
                                       request: _request,
                                       onFrame: () => setState(() {}),
+                                      onShowColors: () => setState(
+                                        () => _dock = DockPanel.color,
+                                      ),
                                     ),
                                   ),
                                   StudioBottomPanel(
@@ -751,6 +755,18 @@ class _DockBody extends StatelessWidget {
     final l10n = SkinStudioLocalizations.of(context);
     final path = controller.activePath ?? "";
     return switch (panel) {
+      DockPanel.color => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelHeader(title: l10n.skinStudioColor),
+          Expanded(
+            child: ColorPicker(
+              paint: controller.paint,
+              palette: layered?.palette() ?? const [],
+            ),
+          ),
+        ],
+      ),
       DockPanel.layers => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -851,6 +867,7 @@ class _Workspace extends StatelessWidget {
     required this.describe,
     required this.request,
     required this.onFrame,
+    required this.onShowColors,
   });
 
   final SkinStudioController controller;
@@ -864,6 +881,7 @@ class _Workspace extends StatelessWidget {
 
   /// Another frame of a cursor is shown.
   final VoidCallback onFrame;
+  final VoidCallback onShowColors;
 
   @override
   Widget build(BuildContext context) {
@@ -881,6 +899,7 @@ class _Workspace extends StatelessWidget {
         describe: describe,
         request: request,
         onFrame: onFrame,
+        onShowColors: onShowColors,
       );
     }
     // Working in a pane makes its file the active one.
@@ -899,6 +918,7 @@ class _Workspace extends StatelessWidget {
             describe: describe,
             request: request,
             onFrame: onFrame,
+            onShowColors: onShowColors,
           ),
         ),
     ];
@@ -960,6 +980,7 @@ class _FileArea extends StatelessWidget {
     required this.describe,
     required this.request,
     required this.onFrame,
+    required this.onShowColors,
   });
 
   final SkinStudioController controller;
@@ -970,6 +991,7 @@ class _FileArea extends StatelessWidget {
 
   /// Another frame of a cursor is shown.
   final VoidCallback onFrame;
+  final VoidCallback onShowColors;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
@@ -1053,6 +1075,8 @@ class _FileArea extends StatelessWidget {
             : null,
         clipboard: controller.clipboard,
         onCopy: (patch) => controller.clipboard = patch,
+        paint: controller.paint,
+        onShowColors: onShowColors,
         onChanged: () => onDrawn(path),
         onSave: onSave,
       );
@@ -1067,6 +1091,8 @@ class _FileArea extends StatelessWidget {
         onCopy: (patch) => controller.clipboard = patch,
         onChanged: () => onDrawn(path),
         onFrame: onFrame,
+        paint: controller.paint,
+        onShowColors: onShowColors,
         onAnimate: () => controller.animateCursor(path),
         pickImages: pickImages,
         onSave: onSave,

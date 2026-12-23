@@ -559,7 +559,7 @@ abstract class SkinStudioLocalizations {
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:
-  /// **'Color'**
+  /// **'Hex color'**
   String get skinStudioHexColor;
 
   /// Accessibility label of the area where an image is drawn on.
@@ -1341,6 +1341,114 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'{name} can\'t be used: it is taken or not a file name.'**
   String skinStudioNameTaken(String name);
+
+  /// Heading of the color picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get skinStudioColor;
+
+  /// Color picker mode: hue and saturation on a wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel'**
+  String get skinStudioColorWheel;
+
+  /// Color picker mode: squares of colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Swatches'**
+  String get skinStudioSwatches;
+
+  /// Color picker mode: red, green and blue.
+  ///
+  /// In en, this message translates to:
+  /// **'RGB'**
+  String get skinStudioRgb;
+
+  /// Color picker mode: hue, saturation and lightness.
+  ///
+  /// In en, this message translates to:
+  /// **'HSL'**
+  String get skinStudioHsl;
+
+  /// Color picker mode: hue, saturation and value.
+  ///
+  /// In en, this message translates to:
+  /// **'HSV'**
+  String get skinStudioHsv;
+
+  /// A part of a color, on a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get skinStudioRed;
+
+  /// A part of a color, on a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get skinStudioGreen;
+
+  /// A part of a color, on a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get skinStudioBlue;
+
+  /// A part of a color, on a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get skinStudioHue;
+
+  /// A part of a color, on a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get skinStudioSaturation;
+
+  /// A part of a color, on a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Lightness'**
+  String get skinStudioLightness;
+
+  /// A part of a color, on a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get skinStudioValue;
+
+  /// A color slider's name and number.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {value}'**
+  String skinStudioColorPart(String name, int value);
+
+  /// The color drawn with.
+  ///
+  /// In en, this message translates to:
+  /// **'Current color'**
+  String get skinStudioCurrentColor;
+
+  /// The color used before.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous color'**
+  String get skinStudioPreviousColor;
+
+  /// Heading of the colors used lately.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently used'**
+  String get skinStudioRecentColors;
+
+  /// Heading of the colors of the shown picture.
+  ///
+  /// In en, this message translates to:
+  /// **'In this picture'**
+  String get skinStudioPictureColors;
 }
 
 class _SkinStudioLocalizationsDelegate

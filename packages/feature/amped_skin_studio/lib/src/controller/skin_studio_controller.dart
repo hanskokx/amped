@@ -11,6 +11,7 @@ import "../editor/code_editor.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/cursor_document.dart";
 import "../graphics/edited_file.dart";
+import "../graphics/paint_state.dart";
 
 /// How a compile of a script went, for the studio to word.
 sealed class CompileOutcome {
@@ -270,6 +271,9 @@ class SkinStudioController extends ChangeNotifier {
   // By path: the file's bytes as saved, and those bytes encoded again, which
   // is what an unchanged one encodes to.
   final Map<String, (Uint8List, Uint8List)> _savedEdited = {};
+
+  /// The tool and color the pictures are drawn with.
+  final PaintState paint = PaintState();
 
   /// The pixels copied in a bitmap, to paste in this or another one.
   PixelPatch? get clipboard => _clipboard;

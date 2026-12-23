@@ -279,7 +279,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioSprites => 'Sprites';
 
   @override
-  String get skinStudioHexColor => 'Color';
+  String get skinStudioHexColor => 'Hex color';
 
   @override
   String get skinStudioCanvas => 'Drawing area';
@@ -759,4 +759,60 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioNameTaken(String name) {
     return '$name can\'t be used: it is taken or not a file name.';
   }
+
+  @override
+  String get skinStudioColor => 'Color';
+
+  @override
+  String get skinStudioColorWheel => 'Wheel';
+
+  @override
+  String get skinStudioSwatches => 'Swatches';
+
+  @override
+  String get skinStudioRgb => 'RGB';
+
+  @override
+  String get skinStudioHsl => 'HSL';
+
+  @override
+  String get skinStudioHsv => 'HSV';
+
+  @override
+  String get skinStudioRed => 'Red';
+
+  @override
+  String get skinStudioGreen => 'Green';
+
+  @override
+  String get skinStudioBlue => 'Blue';
+
+  @override
+  String get skinStudioHue => 'Hue';
+
+  @override
+  String get skinStudioSaturation => 'Saturation';
+
+  @override
+  String get skinStudioLightness => 'Lightness';
+
+  @override
+  String get skinStudioValue => 'Brightness';
+
+  @override
+  String skinStudioColorPart(String name, int value) {
+    return '$name: $value';
+  }
+
+  @override
+  String get skinStudioCurrentColor => 'Current color';
+
+  @override
+  String get skinStudioPreviousColor => 'Previous color';
+
+  @override
+  String get skinStudioRecentColors => 'Recently used';
+
+  @override
+  String get skinStudioPictureColors => 'In this picture';
 }
