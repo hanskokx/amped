@@ -272,6 +272,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   miss by minutes.
 - [all] File Info shows the tags and embedded covers of M4A, M4B and MP4 files.
   They can't be edited yet.
+- [all] Add a Samba or WebDAV share as a media source, with a step-by-step
+  setup that tests the connection as you go.
 
 ### [android]
 

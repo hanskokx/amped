@@ -24,7 +24,8 @@ put in a playlist. They cannot be added as a source.
   file). Names come from file and folder names.
 - Downloading share items for offline use; the download actions are not
   offered for them.
-- Casting from a share source.
+- Casting from a share source. The Cast menu is not disabled for its tracks:
+  picking a device fails, and the track plays here.
 - SMB 3, or an SMB port other than 445: `smb_connect` supports neither.
 - Watching the share for changes. It is read when opened and refreshed by the
   same settings as other sources.
@@ -62,9 +63,15 @@ ones after it. Each test gives up after 15 seconds.
 - WebDAV with a password and HTTPS off shows a warning that the password is
   sent unencrypted. It does not block.
 - Finding no playable file warns and still allows adding, since the folder may
-  be filled later. The search stops at the first match.
+  be filled later. The search stops at the first match. When the time runs out,
+  or a folder below cannot be listed and nothing was found, the step says it
+  could not check, offers to try again and still allows adding.
+- The folder step's button reads "Use this folder". The finish step's reads
+  "Add" for a new source and "Save" for an edited one.
 - Editing opens the same flow with the fields filled. An empty password keeps
-  the saved one.
+  the saved one only while the scheme, host, port and HTTPS setting are those
+  it was saved for; otherwise it has to be typed again, so it is never sent to
+  another server or over a connection that lost its encryption.
 
 ## Parts
 
@@ -111,7 +118,7 @@ mixed and the audio kinds.
 |---|---|
 | Server | host not found; nothing answering on the port; timed out; certificate not accepted |
 | Sign in | name or password refused; guests not allowed; no common SMB version (the server may require SMB 3) |
-| Folder | no such folder; not allowed to read it |
+| Folder | no such folder; not allowed to read it (also a Samba share closed to the account, which answers as if missing) |
 | Finish | nothing playable found (a warning) |
 
 ## Tests

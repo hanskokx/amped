@@ -47,4 +47,6 @@ All logging goes through `Arcane.log`. Log what the user did, what the Bloc
 started and what the API returned, at an honest severity. The message is a
 constant: values go in `metadata:`, never into the string
 (`test/log_messages_test.dart` fails otherwise). Tokens and secrets are masked
-by the redacting interceptor before any interface sees them.
+by the redacting interceptor before any interface sees them. The resolved URL
+of a share source's item holds the password: it is never saved, and it and any
+error that may quote it are logged only through `redact` and `redactError`.
