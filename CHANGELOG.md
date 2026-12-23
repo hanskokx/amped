@@ -134,6 +134,15 @@ notes. When a flag is removed, its entry moves to Unreleased.
   and the breakpoints; Export makes the `.wsz` or `.wal`. A skin that was
   opened is no longer written over by Save. Pictures can have layers, to add,
   remove, reorder, hide and set the opacity of.
+- [desktop] In the Skin Studio layers and groups are renamed by double-clicking,
+  several are picked with Shift or Ctrl or Cmd and grouped with Ctrl or Cmd+G,
+  layers can be locked, a mask shows as a thumbnail and dims what it hides while
+  it is drawn on, and a shape's layer is named for its shape.
+- [desktop] The Skin Studio has a selection arrow and a direct selection arrow,
+  and a selected shape can be turned by the handles around it.
+- [desktop] The Skin Studio's tools are ordered and grouped as Photoshop's are,
+  with clearer icons and Photoshop's keys (V, A, M, L, W, I, B, E, G and U, with
+  Shift for the next of a group), and a selection's marching ants march.
 
 ## Unreleased
 

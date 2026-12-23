@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
@@ -168,6 +170,21 @@ void main() {
     await tester.tap(find.byTooltip("Rounder corners"));
     await tester.pump();
     expect((doc.art! as ShapeArt).radii, everyElement(1));
+
+    // The knob above the box turns the shape about its middle; Shift keeps to
+    // steps of 15 degrees.
+    var turning = doc.art! as ShapeArt;
+    final middle = point(turning.center.dx, turning.center.dy);
+    final [topLeft, topRight, ...] = turning.corners;
+    final top = (topLeft + topRight) / 2;
+    final knob = point(top.dx, top.dy) - const Offset(0, 20);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await drag(knob, middle + Offset(middle.dy - knob.dy, 0));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    turning = doc.art! as ShapeArt;
+    expect(turning.angle, closeTo(pi / 2, 1e-9));
+    doc.undo();
+    expect((doc.art! as ShapeArt).angle, 0);
 
     // The direct tool moves one corner and rounds it alone.
     c.paint.tool = PaintTool.direct;

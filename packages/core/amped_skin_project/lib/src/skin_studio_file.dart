@@ -20,6 +20,7 @@ class SkinLayer {
     required this.png,
     this.visible = true,
     this.opacity = 1,
+    this.locked = false,
     this.mask,
     this.group,
     this.art,
@@ -29,6 +30,9 @@ class SkinLayer {
   final String name;
   final Uint8List png;
   final bool visible;
+
+  /// Whether it is kept from being changed.
+  final bool locked;
 
   /// From 0 (clear) to 1.
   final double opacity;
@@ -135,6 +139,7 @@ class SkinStudioFile {
                   "opacity": group.opacity,
                 },
               if (layer.art != null) "art": layer.art,
+              if (layer.locked) "locked": true,
               "name": layer.name,
               "visible": layer.visible,
               "opacity": layer.opacity,
@@ -207,6 +212,7 @@ class SkinStudioFile {
                 SkinLayer(
                   name: layer["name"]! as String,
                   visible: layer["visible"]! as bool,
+                  locked: layer["locked"] == true,
                   opacity: (layer["opacity"]! as num).toDouble(),
                   png: entries[layer["file"]]!.content,
                   mask: layer["mask"] == null

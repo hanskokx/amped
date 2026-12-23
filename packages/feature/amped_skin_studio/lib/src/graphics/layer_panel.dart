@@ -1,12 +1,20 @@
+import "dart:async";
+import "dart:math";
+import "dart:typed_data";
+
 import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:flutter/gestures.dart";
+import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "layer_art.dart";
+import "paint_state.dart";
 
 /// The layers of a picture, the top one first, to draw on one, hide, order,
-/// add and remove them.
+/// name, lock, group, add and remove them. Ctrl or Cmd and Shift pick several;
+/// Ctrl or Cmd+G groups them, and with Shift takes a group apart.
 class LayerPanel extends StatefulWidget {
   const LayerPanel({
     required this.document,
@@ -28,6 +36,183 @@ class _LayerPanelState extends State<LayerPanel> {
   final Set<int> _closed = {};
 
   BitmapDocument get document => widget.document;
+
+  // The layers picked together, by their pixels, which stay theirs as they
+  // move.
+  final Set<Uint32List> _picked = Set.identity();
+  // What is being renamed: a layer's pixels or a group's id.
+  Object? _renaming;
+  // What was clicked a moment ago, so a second click renames it.
+  Object? _clicked;
+  Timer? _clickedFor;
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _clickedFor?.cancel();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  // Whether this is the second of two quick clicks on [what].
+  bool _again(Object what) {
+    final again = _clicked == what;
+    _clickedFor?.cancel();
+    _clicked = again ? null : what;
+    if (!again) {
+      _clickedFor = Timer(kDoubleTapTimeout, () => _clicked = null);
+    }
+    return again;
+  }
+
+  void _pick(int i) {
+    final keys = HardwareKeyboard.instance;
+    final layers = document.layers;
+    _focus.requestFocus();
+    if (keys.isShiftPressed) {
+      final from = document.active;
+      setState(() {
+        _picked.clear();
+        for (var at = min(from, i); at <= max(from, i); at++) {
+          _picked.add(layers[at].pixels);
+        }
+      });
+      return;
+    }
+    if (keys.isControlPressed || keys.isMetaPressed) {
+      setState(() {
+        if (_picked.isEmpty) _picked.add(layers[document.active].pixels);
+        if (!_picked.remove(layers[i].pixels)) _picked.add(layers[i].pixels);
+      });
+      if (_picked.contains(layers[i].pixels)) {
+        widget.onChange(() => document.active = i);
+      }
+      return;
+    }
+    setState(_picked.clear);
+    widget.onChange(() {
+      document
+        ..active = i
+        ..editingMask = false;
+    });
+    if (_again(layers[i].pixels)) _rename(layers[i].pixels);
+  }
+
+  void _rename(Object what) => setState(() => _renaming = what);
+
+  // The layers picked, or the active one alone.
+  List<int> get _chosen {
+    final chosen = [
+      for (final (i, layer) in document.layers.indexed)
+        if (_picked.contains(layer.pixels)) i,
+    ];
+    return chosen.isEmpty ? [document.active] : chosen;
+  }
+
+  String _newGroupName(SkinStudioLocalizations l10n) =>
+      l10n.skinStudioGroupName(
+        document.layers.map((l) => l.group?.id).nonNulls.toSet().length + 1,
+      );
+
+  void _group(SkinStudioLocalizations l10n) {
+    final chosen = _chosen;
+    widget.onChange(
+      chosen.length > 1
+          ? () => document.groupLayers(chosen, _newGroupName(l10n))
+          : () => document.group(_newGroupName(l10n)),
+    );
+  }
+
+  void _dissolve([int? id]) {
+    final group = id ?? document.layers[document.active].group?.id;
+    if (group != null) widget.onChange(() => document.dissolveGroup(group));
+  }
+
+  Future<void> _layerMenu(
+    Offset at,
+    int i,
+    SkinStudioLocalizations l10n,
+  ) async {
+    final layer = document.layers[i];
+    if (!_picked.contains(layer.pixels)) {
+      setState(_picked.clear);
+      widget.onChange(() => document.active = i);
+    }
+    _focus.requestFocus();
+    StudioMenuEntry<Symbol> entry(
+      Symbol value,
+      String label, {
+      bool enabled = true,
+    }) => StudioMenuEntry(value: value, label: label, enabled: enabled);
+    final chosen = await showStudioMenu<Symbol>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        entry(#rename, l10n.skinStudioRenameLayer, enabled: !layer.locked),
+        entry(
+          #lock,
+          layer.locked ? l10n.skinStudioUnlockLayer : l10n.skinStudioLockLayer,
+        ),
+        const StudioMenuEntry.separator(),
+        entry(#group, l10n.skinStudioGroupLayers),
+        if (layer.group != null) ...[
+          entry(#leave, l10n.skinStudioUngroupLayer),
+          entry(#ungroup, l10n.skinStudioUngroup),
+        ],
+        const StudioMenuEntry.separator(),
+        if (layer.mask == null)
+          entry(#mask, l10n.skinStudioAddMask, enabled: !layer.locked)
+        else
+          entry(#unmask, l10n.skinStudioRemoveMask, enabled: !layer.locked),
+        entry(
+          #remove,
+          l10n.skinStudioRemoveLayer,
+          enabled: !layer.locked && document.layers.length > 1,
+        ),
+      ],
+    );
+    if (!mounted || chosen == null) return;
+    switch (chosen) {
+      case #rename:
+        _rename(layer.pixels);
+      case #lock:
+        widget.onChange(
+          () => document.lockLayer(i, locked: !layer.locked),
+        );
+      case #group:
+        _group(l10n);
+      case #leave:
+        widget.onChange(document.ungroup);
+      case #ungroup:
+        _dissolve();
+      case #mask:
+        widget.onChange(document.addMask);
+      case #unmask:
+        widget.onChange(document.removeMask);
+      case #remove:
+        widget.onChange(document.removeLayer);
+    }
+  }
+
+  Future<void> _groupMenu(
+    Offset at,
+    LayerGroup group,
+    SkinStudioLocalizations l10n,
+  ) async {
+    final chosen = await showStudioMenu<Symbol>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        StudioMenuEntry(value: #rename, label: l10n.skinStudioRenameLayer),
+        StudioMenuEntry(value: #ungroup, label: l10n.skinStudioUngroup),
+      ],
+    );
+    if (!mounted) return;
+    if (chosen == #rename) _rename(group.id);
+    if (chosen == #ungroup) _dissolve(group.id);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +237,11 @@ class _LayerPanelState extends State<LayerPanel> {
     // Where a layer dragged to the row goes.
     int target(int row) => rows[row.clamp(0, rows.length - 1)].$1;
     void change(VoidCallback run) => widget.onChange(run);
-    return ReorderableListView.builder(
+    final apple = switch (Theme.of(context).platform) {
+      TargetPlatform.macOS || TargetPlatform.iOS => true,
+      _ => false,
+    };
+    final list = ReorderableListView.builder(
       buildDefaultDragHandles: false,
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,7 +260,7 @@ class _LayerPanelState extends State<LayerPanel> {
               _LayerButton(
                 tooltip: l10n.skinStudioRemoveLayer,
                 icon: Icons.delete_outline,
-                onPressed: count > 1
+                onPressed: count > 1 && !layer.locked
                     ? () => change(document.removeLayer)
                     : null,
               ),
@@ -90,26 +279,15 @@ class _LayerPanelState extends State<LayerPanel> {
                     : null,
               ),
               _LayerButton(
-                tooltip: group == null
+                tooltip: group == null || _picked.length > 1
                     ? l10n.skinStudioGroupLayer
                     : l10n.skinStudioUngroupLayer,
-                icon: group == null
+                icon: group == null || _picked.length > 1
                     ? Icons.create_new_folder_outlined
                     : Icons.folder_off_outlined,
-                onPressed: () => change(
-                  group == null
-                      ? () => document.group(
-                          l10n.skinStudioGroupName(
-                            layers
-                                    .map((l) => l.group?.id)
-                                    .nonNulls
-                                    .toSet()
-                                    .length +
-                                1,
-                          ),
-                        )
-                      : document.ungroup,
-                ),
+                onPressed: group == null || _picked.length > 1
+                    ? () => _group(l10n)
+                    : () => change(document.ungroup),
               ),
               _LayerButton(
                 tooltip: layer.mask == null
@@ -165,27 +343,57 @@ class _LayerPanelState extends State<LayerPanel> {
               () => document.showGroup(heading.id, visible: !heading.visible),
             ),
             // Picking a group picks its top layer.
-            onPick: () => change(() => document.active = i),
+            onPick: () {
+              _focus.requestFocus();
+              change(() => document.active = i);
+              if (_again(heading.id)) _rename(heading.id);
+            },
+            onMenu: (at) => unawaited(_groupMenu(at, heading, l10n)),
+            name: _renaming == heading.id
+                ? _NameField(
+                    name: heading.name,
+                    onDone: (name) {
+                      setState(() => _renaming = null);
+                      if (name != null && name.isNotEmpty) {
+                        change(() => document.renameGroup(heading.id, name));
+                      }
+                    },
+                  )
+                : null,
           );
         }
         final shown = layers[i];
-        return ReorderableDragStartListener(
-          key: ObjectKey(shown.pixels),
-          index: row,
+        final renaming = identical(_renaming, shown.pixels);
+        final tile = GestureDetector(
+          onSecondaryTapUp: (details) =>
+              unawaited(_layerMenu(details.globalPosition, i, l10n)),
           child: _LayerTile(
             l10n: l10n,
             layer: shown,
-            selected: i == active,
+            width: document.width,
+            height: document.height,
+            selected: i == active || _picked.contains(shown.pixels),
             editingMask: i == active && document.editingMask,
+            name: renaming
+                ? _NameField(
+                    name: _layerName(l10n, shown),
+                    onDone: (name) {
+                      setState(() => _renaming = null);
+                      // The name it was shown under is not one given to it.
+                      if (name != null && name != _layerName(l10n, shown)) {
+                        change(() => document.renameLayer(i, name));
+                      }
+                    },
+                  )
+                : null,
             onShow: () => change(
               () => document.showLayer(i, visible: !shown.visible),
             ),
+            onLock: () => change(
+              () => document.lockLayer(i, locked: !shown.locked),
+            ),
             // Picking a layer changes no pixel.
-            onPick: () => change(() {
-              document
-                ..active = i
-                ..editingMask = false;
-            }),
+            onPick: () => _pick(i),
             onPickMask: () => change(() {
               document
                 ..active = i
@@ -193,9 +401,103 @@ class _LayerPanelState extends State<LayerPanel> {
             }),
           ),
         );
+        // A name being typed is not dragged.
+        return renaming
+            ? KeyedSubtree(key: ObjectKey(shown.pixels), child: tile)
+            : ReorderableDragStartListener(
+                key: ObjectKey(shown.pixels),
+                index: row,
+                enabled: !shown.locked,
+                child: tile,
+              );
       },
     );
+    return CallbackShortcuts(
+      bindings: {
+        SingleActivator(
+          LogicalKeyboardKey.keyG,
+          control: !apple,
+          meta: apple,
+        ): () =>
+            _group(l10n),
+        SingleActivator(
+          LogicalKeyboardKey.keyG,
+          control: !apple,
+          meta: apple,
+          shift: true,
+        ): _dissolve,
+      },
+      child: Focus(focusNode: _focus, child: list),
+    );
   }
+}
+
+/// What a layer is called: the name it was given, or else what it holds.
+String _layerName(SkinStudioLocalizations l10n, BitmapLayer layer) =>
+    switch (layer.art) {
+      _ when layer.name.isNotEmpty => layer.name,
+      ShapeArt(:final kind) => switch (kind) {
+        ShapeKind.rectangle => l10n.skinStudioToolRectangle,
+        ShapeKind.roundedRectangle => l10n.skinStudioShapeRounded,
+        ShapeKind.ellipse => l10n.skinStudioShapeEllipse,
+        ShapeKind.triangle => l10n.skinStudioShapeTriangle,
+        ShapeKind.hexagon => l10n.skinStudioShapeHexagon,
+      },
+      GradientArt() => l10n.skinStudioGradientLayer,
+      null => l10n.skinStudioBackgroundLayer,
+    };
+
+/// A name being typed in a row. Enter or leaving it keeps it; Escape does not.
+class _NameField extends StatefulWidget {
+  const _NameField({required this.name, required this.onDone});
+
+  final String name;
+
+  /// Told the name typed, or null when it was given up.
+  final ValueChanged<String?> onDone;
+
+  @override
+  State<_NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<_NameField> {
+  late final TextEditingController _text = TextEditingController(
+    text: widget.name,
+  )..selection = TextSelection(baseOffset: 0, extentOffset: widget.name.length);
+  bool _done = false;
+
+  void _finish(String? name) {
+    if (_done) return;
+    _done = true;
+    widget.onDone(name?.trim());
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.escape): () => _finish(null),
+    },
+    child: Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (focused) {
+        if (!focused) _finish(_text.text);
+      },
+      child: TextField(
+        controller: _text,
+        autofocus: true,
+        decoration: const InputDecoration(isDense: true),
+        onSubmitted: _finish,
+        onTapOutside: (_) => _finish(_text.text),
+      ),
+    ),
+  );
 }
 
 class _LayerButton extends StatelessWidget {
@@ -225,6 +527,8 @@ class _GroupTile extends StatelessWidget {
     required this.onToggle,
     required this.onShow,
     required this.onPick,
+    required this.onMenu,
+    this.name,
     super.key,
   });
 
@@ -233,38 +537,45 @@ class _GroupTile extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onShow;
   final VoidCallback onPick;
+  final ValueChanged<Offset> onMenu;
+
+  /// The field its name is typed in, while it is renamed.
+  final Widget? name;
 
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: ListTile(
-        dense: true,
-        leading: IconButton(
-          tooltip: group.visible
-              ? l10n.skinStudioHideGroup
-              : l10n.skinStudioShowGroup,
-          icon: Icon(
-            group.visible
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-            size: 16,
+    return GestureDetector(
+      onSecondaryTapUp: (details) => onMenu(details.globalPosition),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          dense: true,
+          leading: IconButton(
+            tooltip: group.visible
+                ? l10n.skinStudioHideGroup
+                : l10n.skinStudioShowGroup,
+            icon: Icon(
+              group.visible
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              size: 16,
+            ),
+            onPressed: onShow,
           ),
-          onPressed: onShow,
-        ),
-        title: Text(group.name),
-        trailing: IconButton(
-          tooltip: closed
-              ? l10n.skinStudioExpandGroup
-              : l10n.skinStudioCollapseGroup,
-          icon: Icon(
-            closed ? Icons.chevron_right : Icons.expand_more,
-            size: 18,
+          title: name ?? Text(group.name),
+          trailing: IconButton(
+            tooltip: closed
+                ? l10n.skinStudioExpandGroup
+                : l10n.skinStudioCollapseGroup,
+            icon: Icon(
+              closed ? Icons.chevron_right : Icons.expand_more,
+              size: 18,
+            ),
+            onPressed: onToggle,
           ),
-          onPressed: onToggle,
+          onTap: onPick,
         ),
-        onTap: onPick,
       ),
     );
   }
@@ -274,17 +585,25 @@ class _LayerTile extends StatelessWidget {
   const _LayerTile({
     required this.l10n,
     required this.layer,
+    required this.width,
+    required this.height,
     required this.selected,
     required this.editingMask,
+    required this.onLock,
     required this.onShow,
     required this.onPick,
     required this.onPickMask,
+    this.name,
   });
 
   // Passed in, as a dragged row is drawn above where it can be looked up.
   final SkinStudioLocalizations l10n;
   final BitmapLayer layer;
+  final int width;
+  final int height;
   final bool selected;
+  final Widget? name;
+  final VoidCallback onLock;
   final bool editingMask;
   final VoidCallback onShow;
   final VoidCallback onPick;
@@ -315,26 +634,49 @@ class _LayerTile extends StatelessWidget {
           ),
           onPressed: onShow,
         ),
-        title: Text(switch (layer.art) {
-          _ when layer.name.isNotEmpty => layer.name,
-          ShapeArt() => l10n.skinStudioShapeLayer,
-          GradientArt() => l10n.skinStudioGradientLayer,
-          null => l10n.skinStudioBackgroundLayer,
-        }),
+        title: name ?? Text(_layerName(l10n, layer)),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (layer.mask != null)
-              IconButton(
-                tooltip: l10n.skinStudioEditMask,
-                isSelected: editingMask,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  editingMask ? Icons.contrast : Icons.filter_b_and_w_outlined,
-                  size: 16,
+            if (layer.mask case final mask?)
+              Tooltip(
+                message: l10n.skinStudioEditMask,
+                child: Semantics(
+                  button: true,
+                  selected: editingMask,
+                  label: l10n.skinStudioEditMask,
+                  child: InkWell(
+                    onTap: onPickMask,
+                    child: Container(
+                      width: 30,
+                      height: 24,
+                      padding: const EdgeInsets.all(1),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: editingMask
+                              ? theme.colorScheme.primary
+                              : theme.dividerColor,
+                          width: editingMask ? 2 : 1,
+                        ),
+                      ),
+                      child: CustomPaint(
+                        painter: _MaskPainter(mask, width, height),
+                      ),
+                    ),
+                  ),
                 ),
-                onPressed: onPickMask,
               ),
+            IconButton(
+              tooltip: layer.locked
+                  ? l10n.skinStudioUnlockLayer
+                  : l10n.skinStudioLockLayer,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                layer.locked ? Icons.lock : Icons.lock_open_outlined,
+                size: 14,
+              ),
+              onPressed: onLock,
+            ),
             const Icon(Icons.drag_indicator, size: 16),
           ],
         ),
@@ -342,6 +684,41 @@ class _LayerTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A mask in small: white where the layer shows, black where it is hidden.
+class _MaskPainter extends CustomPainter {
+  const _MaskPainter(this.mask, this.width, this.height);
+
+  final Uint32List mask;
+  final int width;
+  final int height;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // One sample for about every pixel of the thumbnail.
+    final across = min(width, size.width.ceil());
+    final down = min(height, size.height.ceil());
+    final paint = Paint()..isAntiAlias = false;
+    for (var y = 0; y < down; y++) {
+      for (var x = 0; x < across; x++) {
+        final at = (y * height ~/ down) * width + x * width ~/ across;
+        paint.color = Color(mask[at]);
+        canvas.drawRect(
+          Rect.fromLTWH(
+            x * size.width / across,
+            y * size.height / down,
+            size.width / across,
+            size.height / down,
+          ),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MaskPainter old) => !identical(old.mask, mask);
 }
 
 /// The active layer's opacity, set when the slider is let go, so a drag is one

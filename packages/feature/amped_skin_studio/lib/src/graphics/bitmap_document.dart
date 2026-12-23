@@ -69,12 +69,13 @@ class LayerGroup {
   final bool visible;
   final double opacity;
 
-  LayerGroup copyWith({bool? visible, double? opacity}) => LayerGroup(
-    id,
-    name: name,
-    visible: visible ?? this.visible,
-    opacity: opacity ?? this.opacity,
-  );
+  LayerGroup copyWith({String? name, bool? visible, double? opacity}) =>
+      LayerGroup(
+        id,
+        name: name ?? this.name,
+        visible: visible ?? this.visible,
+        opacity: opacity ?? this.opacity,
+      );
 }
 
 /// One layer of a [BitmapDocument].
@@ -88,6 +89,7 @@ class BitmapLayer {
     this.art,
     this.mask,
     this.group,
+    this.locked = false,
   });
 
   final Uint32List pixels;
@@ -107,8 +109,13 @@ class BitmapLayer {
 
   final LayerGroup? group;
 
+  /// Whether the layer is kept from being drawn on, moved or deleted.
+  final bool locked;
+
   BitmapLayer copyWith({
     Uint32List? pixels,
+    String? name,
+    bool? locked,
     bool? visible,
     double? opacity,
     Uint32List? mask,
@@ -119,7 +126,8 @@ class BitmapLayer {
     bool dropArt = false,
   }) => BitmapLayer(
     pixels ?? this.pixels,
-    name: name,
+    name: name ?? this.name,
+    locked: locked ?? this.locked,
     visible: visible ?? this.visible,
     opacity: opacity ?? this.opacity,
     art: dropArt ? null : art ?? this.art,
@@ -241,7 +249,24 @@ class BitmapDocument implements EditedFile {
   set active(int index) {
     if (index < 0 || index >= _layers.length || index == _active) return;
     _active = index;
+    if (_onMask) _revision++;
     _onMask = false;
+  }
+
+  /// Whether the active layer is locked.
+  bool get locked => _layers[_active].locked;
+
+  /// What the drawing surface shows at the pixel: while a mask is drawn on,
+  /// what it hides of the layer is dimmed rather than gone.
+  int shown(int x, int y) {
+    final seen = pixel(x, y);
+    if (!editingMask) return seen;
+    final layer = _layers[_active];
+    final i = y * width + x;
+    final own = layer.pixels[i];
+    final hidden = (own >>> 24) / 255 * (255 - (layer.mask![i] & 0xFF)) / 255;
+    if (hidden == 0) return seen;
+    return _over(0xFF000000 | ((own & 0x00FCFCFC) >> 2), hidden * 0.8, seen);
   }
 
   /// Whether there is more here than the flat picture.
@@ -438,6 +463,7 @@ class BitmapDocument implements EditedFile {
 
   /// Starts a step that [undo] takes back as one.
   void beginStep() {
+    if (locked) return;
     _remember();
     _own();
   }
@@ -464,7 +490,7 @@ class BitmapDocument implements EditedFile {
   /// Takes the pixels back to how the step under way began, to draw its
   /// shape again as the pointer moves.
   void revertStep() {
-    if (_undo.isEmpty) return;
+    if (locked || _undo.isEmpty) return;
     final (layers, active) = _undo.last;
     _layers = layers;
     _active = active;
@@ -542,12 +568,14 @@ class BitmapDocument implements EditedFile {
 
   /// Starts a step that changes the active layer's art.
   void beginArtStep() {
+    if (locked) return;
     _remember();
     _layers = [..._layers];
   }
 
   /// Draws the active layer from [art] instead, within the step under way.
   void setArt(LayerArt art) {
+    if (locked) return;
     final layer = _layers[_active];
     _layers = [..._layers];
     _layers[_active] = layer.copyWith(
@@ -563,6 +591,7 @@ class BitmapDocument implements EditedFile {
     for (var i = _layers.length - 1; i >= 0; i--) {
       final layer = _layers[i];
       if (layer.visible &&
+          !layer.locked &&
           layer.art != null &&
           layer.pixels[y * width + x] >>> 24 != 0) {
         return i;
@@ -581,7 +610,8 @@ class BitmapDocument implements EditedFile {
         from < 0 ||
         from >= _layers.length ||
         to < 0 ||
-        to >= _layers.length) {
+        to >= _layers.length ||
+        _layers[from].locked) {
       return;
     }
     _restack((layers) {
@@ -611,7 +641,7 @@ class BitmapDocument implements EditedFile {
 
   /// Takes the active layer out; the last one stays.
   void removeLayer() {
-    if (_layers.length < 2) return;
+    if (_layers.length < 2 || locked) return;
     _restack((layers) {
       layers.removeAt(_active);
       if (_active == layers.length) _active--;
@@ -625,23 +655,80 @@ class BitmapDocument implements EditedFile {
     (layers) => layers[index] = layers[index].copyWith(visible: visible),
   );
 
-  void setOpacity(double opacity) => _restack(
-    (layers) => layers[_active] = layers[_active].copyWith(
-      opacity: opacity.clamp(0, 1),
-    ),
+  void setOpacity(double opacity) {
+    if (locked) return;
+    _restack(
+      (layers) => layers[_active] = layers[_active].copyWith(
+        opacity: opacity.clamp(0, 1),
+      ),
+    );
+  }
+
+  void lockLayer(int index, {required bool locked}) => _restack(
+    (layers) => layers[index] = layers[index].copyWith(locked: locked),
   );
+
+  void renameLayer(int index, String name) {
+    if (_layers[index].locked || _layers[index].name == name) return;
+    _restack((layers) => layers[index] = layers[index].copyWith(name: name));
+  }
+
+  void renameGroup(int id, String name) =>
+      _changeGroup(id, (group) => group.copyWith(name: name));
+
+  // An id no group has yet.
+  int get _nextGroup =>
+      _layers.fold(0, (most, layer) => max(most, layer.group?.id ?? 0)) + 1;
+
+  /// Puts the layers at [indices] next to each other, where the top one of
+  /// them is, in a new group of [name].
+  void groupLayers(Iterable<int> indices, String name) {
+    final picked = {
+      for (final i in indices)
+        if (i >= 0 && i < _layers.length) i,
+    }.toList()..sort();
+    if (picked.length < 2) return;
+    final group = LayerGroup(_nextGroup, name: name);
+    final active = _layers[_active].pixels;
+    final rest = [
+      for (final (i, layer) in _layers.indexed)
+        if (!picked.contains(i)) layer,
+    ];
+    var at = picked.last + 1 - picked.length;
+    // Not in the middle of another group.
+    while (at > 0 &&
+        at < rest.length &&
+        rest[at - 1].group != null &&
+        rest[at - 1].group?.id == rest[at].group?.id) {
+      at++;
+    }
+    _restack((layers) {
+      final block = [for (final i in picked) layers[i].copyWith(group: group)];
+      layers
+        ..clear()
+        ..addAll(rest)
+        ..insertAll(at, block);
+      _active = layers.indexWhere((l) => identical(l.pixels, active));
+      _onMask = false;
+    });
+  }
+
+  /// Takes every layer out of the group [id], where it is.
+  void dissolveGroup(int id) {
+    if (!_layers.any((l) => l.group?.id == id)) return;
+    _restack((layers) {
+      for (final (i, layer) in layers.indexed) {
+        if (layer.group?.id == id) layers[i] = layer.copyWith(ungrouped: true);
+      }
+    });
+  }
 
   /// Puts the active layer in the group of the one below it, or in a new one
   /// of [name] with it; the bottom layer gets one to itself.
   void group(String name) {
     if (_layers[_active].group != null) return;
     final below = _active > 0 ? _layers[_active - 1] : null;
-    final group =
-        below?.group ??
-        LayerGroup(
-          _layers.fold(0, (most, layer) => max(most, layer.group?.id ?? 0)) + 1,
-          name: name,
-        );
+    final group = below?.group ?? LayerGroup(_nextGroup, name: name);
     _restack((layers) {
       layers[_active] = layers[_active].copyWith(group: group);
       if (below != null && below.group == null) {
@@ -687,7 +774,7 @@ class BitmapDocument implements EditedFile {
   /// Gives the active layer a mask, white but for what is outside [from], and
   /// draws on it from now on.
   void addMask([PixelSelection? from]) {
-    if (_layers[_active].mask != null) return;
+    if (locked || _layers[_active].mask != null) return;
     final mask = Uint32List.fromList([
       for (var i = 0; i < width * height; i++)
         from == null || from.mask[i] != 0 ? 0xFFFFFFFF : 0xFF000000,
@@ -699,7 +786,7 @@ class BitmapDocument implements EditedFile {
   }
 
   void removeMask() {
-    if (_layers[_active].mask == null) return;
+    if (locked || _layers[_active].mask == null) return;
     _restack(
       (layers) => layers[_active] = layers[_active].copyWith(dropMask: true),
     );
@@ -710,7 +797,7 @@ class BitmapDocument implements EditedFile {
   void applyMask() {
     final layer = _layers[_active];
     final mask = layer.mask;
-    if (mask == null) return;
+    if (mask == null || layer.locked) return;
     final opaque = !isPng && _active == 0;
     final pixels = Uint32List.fromList([
       for (var i = 0; i < layer.pixels.length; i++)
@@ -736,6 +823,7 @@ class BitmapDocument implements EditedFile {
     for (final layer in _layers)
       SkinLayer(
         name: layer.name,
+        locked: layer.locked,
         visible: layer.visible,
         opacity: layer.opacity,
         png: _png(layer.pixels),
@@ -784,6 +872,7 @@ class BitmapDocument implements EditedFile {
         BitmapLayer(
           pixels,
           name: layer.name,
+          locked: layer.locked,
           visible: layer.visible,
           opacity: layer.opacity,
           mask: mask,
@@ -828,7 +917,7 @@ class BitmapDocument implements EditedFile {
 
   /// Colors the pixel; outside the bitmap it does nothing.
   void setPixel(int x, int y, int color) {
-    if (!contains(x, y)) return;
+    if (locked || !contains(x, y)) return;
     _pixels[y * width + x] = _stored(color);
     _revision++;
   }
@@ -877,7 +966,7 @@ class BitmapDocument implements EditedFile {
   // Takes the pixel [coverage] of the way from what it was before the stroke to
   // the color.
   void _soften(int x, int y, int color, double coverage) {
-    if (!contains(x, y)) return;
+    if (locked || !contains(x, y)) return;
     if (!identical(_softOn, _pixels)) {
       _softOn = _pixels;
       _softBase = Uint32List.fromList(_pixels);
@@ -943,6 +1032,7 @@ class BitmapDocument implements EditedFile {
     int tolerance = 0,
     bool contiguous = true,
   }) {
+    if (locked) return;
     if (!contains(x, y)) return;
     final to = _stored(color);
     final picked = matching(

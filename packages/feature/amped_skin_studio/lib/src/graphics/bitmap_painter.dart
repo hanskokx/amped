@@ -61,9 +61,9 @@ class BitmapPainter extends CustomPainter {
     for (var y = 0; y < document.height; y++) {
       var x = 0;
       while (x < document.width) {
-        final color = document.pixel(x, y);
+        final color = document.shown(x, y);
         var end = x + 1;
-        while (end < document.width && document.pixel(end, y) == color) {
+        while (end < document.width && document.shown(end, y) == color) {
           end++;
         }
         paint.color = Color(color);

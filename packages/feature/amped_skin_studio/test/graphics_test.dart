@@ -3,6 +3,7 @@ import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
 import "package:amped_skin_studio/src/graphics/color_picker.dart";
 import "package:amped_skin_studio/src/panels/convert_panel.dart";
+import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:image/image.dart" as img;
@@ -169,7 +170,8 @@ void main() {
       expect(doc.pixel(1, 1), c.paint.background);
       await pick("Pick color");
       await tester.tapAt(at(2, 1));
-      await pick("Fill");
+      c.paint.tool = PaintTool.fill;
+      await tester.pump();
       await tester.tapAt(at(30, 10));
       expect(doc.pixel(200, 100), _red);
       await pick("Select");

@@ -57,15 +57,15 @@ class PaintState extends ChangeNotifier {
   set tool(PaintTool tool) {
     if (tool == _tool) return;
     _tool = tool;
-    if (tool.selects) _selectTool = tool;
-    if (tool.arranges) _arrangeTool = tool;
+    if (tool == PaintTool.select || tool == PaintTool.selectEllipse) {
+      _marqueeTool = tool;
+    }
+    if (tool == PaintTool.gradient || tool == PaintTool.fill) _fillTool = tool;
+    if (tool == PaintTool.rectangle || tool == PaintTool.line) {
+      _shapeTool = tool;
+    }
     notifyListeners();
   }
-
-  PaintTool _arrangeTool = PaintTool.move;
-
-  /// The arranging tool used last, which stands for the two.
-  PaintTool get arrangeTool => _arrangeTool;
 
   bool _radial = false;
 
@@ -77,10 +77,15 @@ class PaintState extends ChangeNotifier {
     notifyListeners();
   }
 
-  PaintTool _selectTool = PaintTool.select;
+  PaintTool _marqueeTool = PaintTool.select;
+  PaintTool _fillTool = PaintTool.gradient;
+  PaintTool _shapeTool = PaintTool.rectangle;
 
-  /// The selection tool used last, which stands for the group.
-  PaintTool get selectTool => _selectTool;
+  /// The tool used last of each group that shares a button: the two marquees,
+  /// gradient and fill, and the shapes and line.
+  PaintTool get marqueeTool => _marqueeTool;
+  PaintTool get fillTool => _fillTool;
+  PaintTool get shapeTool => _shapeTool;
 
   int _brushSize = 1;
   bool _brushRound = false;

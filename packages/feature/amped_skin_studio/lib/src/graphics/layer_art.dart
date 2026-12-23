@@ -41,6 +41,7 @@ sealed class LayerArt {
           stroke: json["stroke"]! as int,
           fill: json["fill"]! as int,
           width: json["width"]! as int,
+          angle: (json["angle"] as num?)?.toDouble() ?? 0,
         );
       }
       if (json["type"] == "gradient") {
@@ -89,6 +90,7 @@ class ShapeArt extends LayerArt {
     required this.stroke,
     this.fill = 0,
     this.width = 1,
+    this.angle = 0,
   });
 
   /// The [kind] of shape that fills [box].
@@ -145,8 +147,23 @@ class ShapeArt extends LayerArt {
   /// How many pixels wide the outline is.
   final int width;
 
-  /// The rectangle around the corners.
-  Rect get bounds {
+  /// How far it has been turned, in radians.
+  final double angle;
+
+  /// The middle it turns around.
+  Offset get center => _turn(_level.center, angle);
+
+  // The rectangle around the corners as they were before turning, in the frame
+  // turned with the shape.
+  Rect get _level => _around([for (final p in points) _turn(p, -angle)]);
+
+  static Offset _turn(Offset p, double by) {
+    if (by == 0) return p;
+    final c = cos(by), s = sin(by);
+    return Offset(p.dx * c - p.dy * s, p.dx * s + p.dy * c);
+  }
+
+  static Rect _around(List<Offset> points) {
     final xs = points.map((p) => p.dx);
     final ys = points.map((p) => p.dy);
     return Rect.fromLTRB(
@@ -156,6 +173,33 @@ class ShapeArt extends LayerArt {
       ys.reduce(max),
     );
   }
+
+  /// The corners of its bounding box, turned with it, clockwise from what was
+  /// the top left.
+  List<Offset> get corners {
+    final box = _level;
+    return [
+      for (final p in [
+        box.topLeft,
+        box.topRight,
+        box.bottomRight,
+        box.bottomLeft,
+      ])
+        _turn(p, angle),
+    ];
+  }
+
+  /// Turned by [by] radians around its middle.
+  ShapeArt rotated(double by) {
+    final middle = center;
+    return copyWith(
+      points: [for (final p in points) middle + _turn(p - middle, by)],
+      angle: angle + by,
+    );
+  }
+
+  /// The upright rectangle around the corners.
+  Rect get bounds => _around(points);
 
   /// Whether its corners can be rounded.
   bool get roundable =>
@@ -167,6 +211,7 @@ class ShapeArt extends LayerArt {
     int? stroke,
     int? fill,
     int? width,
+    double? angle,
   }) => ShapeArt(
     kind: kind,
     points: points ?? this.points,
@@ -174,31 +219,36 @@ class ShapeArt extends LayerArt {
     stroke: stroke ?? this.stroke,
     fill: fill ?? this.fill,
     width: width ?? this.width,
+    angle: angle ?? this.angle,
   );
 
-  /// Stretched so that the corner [corner] of [bounds], clockwise from the top
-  /// left, is at [to] and the one across from it stays.
+  /// Stretched so that the corner [corner] of [corners] is at [to] and the
+  /// one across from it stays.
   ShapeArt stretched(int corner, Offset to) {
-    final box = bounds;
-    final corners = [
+    final box = _level;
+    final level = [
       box.topLeft,
       box.topRight,
       box.bottomRight,
       box.bottomLeft,
     ];
-    final from = corners[corner];
-    final held = corners[(corner + 2) % 4];
+    final from = level[corner];
+    final held = level[(corner + 2) % 4];
+    final target = _turn(to, -angle);
     double scale(double to, double from, double held) =>
         from == held ? 1 : (to - held) / (from - held);
-    final sx = scale(to.dx, from.dx, held.dx);
-    final sy = scale(to.dy, from.dy, held.dy);
+    final sx = scale(target.dx, from.dx, held.dx);
+    final sy = scale(target.dy, from.dy, held.dy);
     return copyWith(
       points: [
         for (final p in points)
-          Offset(
-            held.dx + (p.dx - held.dx) * sx,
-            held.dy + (p.dy - held.dy) * sy,
-          ),
+          _turn(() {
+            final flat = _turn(p, -angle);
+            return Offset(
+              held.dx + (flat.dx - held.dx) * sx,
+              held.dy + (flat.dy - held.dy) * sy,
+            );
+          }(), angle),
       ],
     );
   }
@@ -214,6 +264,7 @@ class ShapeArt extends LayerArt {
     "stroke": stroke,
     "fill": fill,
     "width": width,
+    if (angle != 0) "angle": angle,
   };
 
   @override
@@ -272,12 +323,15 @@ class ShapeArt extends LayerArt {
   Uint32List render(int width, int height) {
     final box = bounds;
     final outline = kind == ShapeKind.ellipse ? const <Offset>[] : _outline;
+    final level = _level;
+    final middle = center;
     bool inside(int x, int y) {
       final px = x + 0.5, py = y + 0.5;
       if (kind == ShapeKind.ellipse) {
-        if (box.width == 0 || box.height == 0) return false;
-        final dx = (px - box.center.dx) / (box.width / 2);
-        final dy = (py - box.center.dy) / (box.height / 2);
+        if (level.width == 0 || level.height == 0) return false;
+        final at = _turn(Offset(px, py) - middle, -angle);
+        final dx = at.dx / (level.width / 2);
+        final dy = at.dy / (level.height / 2);
         return dx * dx + dy * dy <= 1;
       }
       var within = false;

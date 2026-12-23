@@ -367,6 +367,7 @@ class SkinStudioController extends ChangeNotifier {
     for (var i = 0; i < a.length; i++) {
       if (a[i].name != b[i].name ||
           a[i].visible != b[i].visible ||
+          a[i].locked != b[i].locked ||
           a[i].opacity != b[i].opacity ||
           !listEquals(a[i].png, b[i].png) ||
           !listEquals(a[i].mask, b[i].mask) ||

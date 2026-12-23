@@ -342,10 +342,10 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioContiguous => 'Joined pixels only';
 
   @override
-  String get skinStudioToolMove => 'Move';
+  String get skinStudioToolMove => 'Selection';
 
   @override
-  String get skinStudioToolDirect => 'Direct select';
+  String get skinStudioToolDirect => 'Direct selection';
 
   @override
   String get skinStudioToolGradient => 'Gradient';
@@ -403,9 +403,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioEditMask => 'Draw on the mask';
-
-  @override
-  String get skinStudioShapeLayer => 'Shape';
 
   @override
   String get skinStudioGradientLayer => 'Gradient';
@@ -1024,4 +1021,19 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioViewMenu => 'View';
+
+  @override
+  String get skinStudioRenameLayer => 'Rename';
+
+  @override
+  String get skinStudioLockLayer => 'Lock layer';
+
+  @override
+  String get skinStudioUnlockLayer => 'Unlock layer';
+
+  @override
+  String get skinStudioGroupLayers => 'Group';
+
+  @override
+  String get skinStudioUngroup => 'Ungroup';
 }
