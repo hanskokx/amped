@@ -3,6 +3,7 @@ import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/audio_cd_localizations.dart";
+import "../rip/rip_template.dart";
 import "../settings/rip_settings.dart";
 
 /// The Disc ripping page of the Preferences dialog.
@@ -65,11 +66,46 @@ String _bitrateHint(AudioCdLocalizations l10n, int kbps) => switch (kbps) {
   _ => l10n.ripBitrate320Hint,
 };
 
-/// The page's groups: the format, the MP3 quality (for MP3 only) and what goes into the files, bound to
-/// [settings].
+/// Every token of a name template with what it stands for.
+List<(String, String)> ripTokenLegend(AudioCdLocalizations l10n) => [
+  for (final token in RipToken.values)
+    (
+      token.placeholder,
+      switch (token) {
+        RipToken.artist => l10n.ripTokenArtist,
+        RipToken.album => l10n.ripTokenAlbum,
+        RipToken.year => l10n.ripTokenYear,
+        RipToken.track => l10n.ripTokenTrack,
+        RipToken.title => l10n.ripTokenTitle,
+        RipToken.trackArtist => l10n.ripTokenTrackArtist,
+        RipToken.type => l10n.ripTokenType,
+        RipToken.quality => l10n.ripTokenQuality,
+      },
+    ),
+];
+
+/// What the template of [settings] makes of a well-known track.
+String _templateExample(RipSettings settings) => renderRipTemplate(
+  settings.template,
+  {
+    RipToken.artist: "Miles Davis",
+    RipToken.album: "Kind of Blue",
+    RipToken.year: "1959",
+    RipToken.track: "01",
+    RipToken.title: "So What",
+    RipToken.trackArtist: "Miles Davis",
+    RipToken.type: settings.format.extension,
+    RipToken.quality: settings.format.lossy ? settings.quality.label : null,
+  },
+).join("/");
+
+/// The page's groups: the format, the MP3 quality (for MP3 only) and the
+/// files, bound to [settings]. [chooseFolder] asks the user for a folder, and
+/// answers null when they decline.
 List<PreferenceGroup> ripPreferences({
   required RipSettings settings,
   required AudioCdLocalizations l10n,
+  required Future<String?> Function() chooseFolder,
 }) => [
   PreferenceGroup(
     id: "ripFormat",
@@ -155,6 +191,33 @@ List<PreferenceGroup> ripPreferences({
     title: l10n.ripFilesGroup,
     icon: Icons.folder_outlined,
     items: [
+      PreferenceAction(
+        id: "ripFolder",
+        label: l10n.ripDefaultFolder,
+        subtitle: settings.folder ?? l10n.ripDefaultFolderAsk,
+        icon: Icons.folder_open_outlined,
+        onPressed: () async {
+          final folder = await chooseFolder();
+          if (folder != null) await settings.setFolder(folder);
+        },
+      ),
+      if (settings.folder != null)
+        PreferenceAction(
+          id: "ripFolderClear",
+          label: l10n.ripDefaultFolderClear,
+          icon: Icons.folder_off_outlined,
+          onPressed: () => settings.setFolder(null),
+        ),
+      PreferenceText(
+        id: "ripTemplate",
+        label: l10n.ripTemplate,
+        value: settings.templateText,
+        placeholder: RipSettings.defaultTemplate,
+        subtitle: l10n.ripTemplateHint(_templateExample(settings)),
+        legend: ripTokenLegend(l10n),
+        ending: ".${RipToken.type.placeholder}",
+        onChanged: settings.setTemplate,
+      ),
       PreferenceToggle(
         id: "ripEmbedCover",
         label: l10n.ripEmbedCover,
@@ -176,23 +239,31 @@ List<PreferenceGroup> ripPreferences({
 ];
 
 /// The Disc ripping page as the Preferences dialog lists it.
-PreferencesPageSpec ripPageSpec({required RipSettings settings}) =>
-    PreferencesPageSpec(
-      page: ripPage,
-      title: (localizations) => lookupAudioCdLocalizations(
-        Locale(localizations.localeName.split("_").first),
-      ).ripPrefsTitle,
-      icon: Icons.album_outlined,
-      builder: (context, {required active}) =>
-          RipPreferencesPage(settings: settings),
-    );
+PreferencesPageSpec ripPageSpec({
+  required RipSettings settings,
+  required Future<String?> Function() chooseFolder,
+}) => PreferencesPageSpec(
+  page: ripPage,
+  title: (localizations) => lookupAudioCdLocalizations(
+    Locale(localizations.localeName.split("_").first),
+  ).ripPrefsTitle,
+  icon: Icons.album_outlined,
+  builder: (context, {required active}) =>
+      RipPreferencesPage(settings: settings, chooseFolder: chooseFolder),
+);
 
 /// Preferences > Disc ripping: the format of the files a disc is ripped to, the
-/// quality of an MP3, and what goes into them.
+/// quality of an MP3, where they go, what they are called and what goes into
+/// them.
 class RipPreferencesPage extends StatelessWidget {
-  const RipPreferencesPage({required this.settings, super.key});
+  const RipPreferencesPage({
+    required this.settings,
+    required this.chooseFolder,
+    super.key,
+  });
 
   final RipSettings settings;
+  final Future<String?> Function() chooseFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +277,11 @@ class RipPreferencesPage extends StatelessWidget {
         icon: Icons.album_outlined,
         title: l10n.ripPrefsTitle,
         hint: l10n.ripPrefsHint,
-        groups: ripPreferences(settings: settings, l10n: l10n),
+        groups: ripPreferences(
+          settings: settings,
+          l10n: l10n,
+          chooseFolder: chooseFolder,
+        ),
       ),
     );
   }

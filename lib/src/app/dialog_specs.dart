@@ -262,8 +262,8 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.ripDisc,
       DialogSpec(
-        size: const Size(520, 330),
-        resizable: false,
+        size: const Size(640, 620),
+        minSize: const Size(520, 520),
         title: (text) => lookupAudioCdLocalizations(
           Locale(text.localeName.split("_").first),
         ).ripTitle,

@@ -92,7 +92,7 @@ void main() {
 
   group("adding the ripped folder to the library", () {
     late Directory folder;
-    late List<Directory> added;
+    late List<String> added;
 
     setUp(() {
       folder = tempFolder("addlib");
@@ -101,7 +101,7 @@ void main() {
     tearDown(() => folder.deleteSync(recursive: true));
 
     Future<Result<RipSummary, AppError>> rip({
-      Future<void> Function(Directory)? add,
+      Future<void> Function(List<String>)? add,
       FakeReader? reader,
     }) =>
         RipApi(
@@ -110,8 +110,8 @@ void main() {
           settings: settings,
           addToLibrary:
               add ??
-              (dir) async {
-                added.add(dir);
+              (locations) async {
+                added.addAll(locations);
               },
           trackName: (n) => "Track $n",
           fallbackAlbumName: "Audio CD",
@@ -136,7 +136,7 @@ void main() {
     test("hands the album folder over when asked", () async {
       await settings.setAddToLibrary(true);
       final result = await rip();
-      expect(added.single.path, result.value.folder.path);
+      expect(added, [result.value.folder.path]);
     });
 
     test("is not asked when nothing could be read", () async {
@@ -151,5 +151,23 @@ void main() {
       expect(result.isSuccess, isTrue);
       expect(result.value.written, hasLength(2));
     });
+  });
+
+  test("the folder and the template are kept, and can be cleared", () async {
+    final store = MemoryKeyValueStore();
+    final settings = RipSettings(store);
+    expect(settings.folder, isNull);
+    expect(settings.template, RipSettings.defaultTemplate);
+
+    await settings.setFolder("/music");
+    await settings.setTemplate("{title}");
+    expect(RipSettings(store).folder, "/music");
+    expect(RipSettings(store).options.template, "{title}");
+
+    await settings.setFolder(null);
+    await settings.setTemplate("  ");
+    expect(settings.folder, isNull);
+    expect(settings.templateText, "  ", reason: "what is typed is not undone");
+    expect(settings.template, RipSettings.defaultTemplate);
   });
 }

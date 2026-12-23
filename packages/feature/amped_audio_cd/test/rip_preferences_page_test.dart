@@ -42,6 +42,7 @@ void main() {
                 for (final group in ripPreferences(
                   settings: settings,
                   l10n: l10n,
+                  chooseFolder: () async => "/music",
                 ))
                   PreferencesGroupView(group: group),
               ],
@@ -129,5 +130,53 @@ void main() {
     await tester.tap(find.text(l10n.ripEmbedCover));
     await tester.pump();
     expect(settings.embedCover, isFalse);
+  });
+
+  testWidgets("a default folder can be chosen and cleared", (tester) async {
+    final settings = await pump(tester);
+    expect(find.text(l10n.ripDefaultFolderClear), findsNothing);
+    await tester.tap(find.text(l10n.ripDefaultFolder));
+    await tester.pumpAndSettle();
+    expect(settings.folder, "/music");
+    expect(find.text("/music"), findsOneWidget);
+    await tester.tap(find.text(l10n.ripDefaultFolderClear));
+    await tester.pumpAndSettle();
+    expect(settings.folder, isNull);
+  });
+
+  testWidgets("the file names are typed over a placeholder", (tester) async {
+    final settings = await pump(tester);
+    final field = find.byType(TextField);
+    expect(
+      tester.widget<TextField>(field).decoration!.hintText,
+      RipSettings.defaultTemplate,
+    );
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    await tester.enterText(field, "{album}/{title}.{type}");
+    await tester.pumpAndSettle();
+    expect(settings.template, "{album}/{title}.{type}");
+    expect(
+      find.textContaining("Kind of Blue/So What.mp3"),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("each token is listed beside what it stands for", (tester) async {
+    await pump(tester);
+    final legend = find.byType(PreferenceLegend);
+    Offset at(String text) => tester.getTopLeft(
+      find.descendant(of: legend, matching: find.text(text)),
+    );
+
+    // A meaning that wraps is taller than its token, so their middles line up.
+    double middle(String text) => tester
+        .getCenter(find.descendant(of: legend, matching: find.text(text)))
+        .dy;
+    expect(middle(l10n.ripTokenArtist), middle("{artist}"));
+    expect(middle(l10n.ripTokenQuality), middle("{quality}"));
+    // Tokens and meanings each start in line down their column.
+    expect(at("{year}").dx, at("{artist}").dx);
+    expect(at(l10n.ripTokenYear).dx, at(l10n.ripTokenArtist).dx);
+    expect(at(l10n.ripTokenTrack).dx, at(l10n.ripTokenAlbum).dx);
   });
 }

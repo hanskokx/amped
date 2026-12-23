@@ -205,8 +205,7 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   String get ripAddToLibrary => 'Add the ripped files to the Media Library';
 
   @override
-  String get ripAddToLibraryHint =>
-      'Adds the album folder when the rip is done.';
+  String get ripAddToLibraryHint => 'Adds them when the rip is done.';
 
   @override
   String get discMenuRip => 'Rip…';
@@ -404,4 +403,48 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   @override
   String get ripNoticeFolderBody =>
       'The folder could not be written to. Pick another one and try again.';
+
+  @override
+  String get ripDefaultFolder => 'Default folder';
+
+  @override
+  String get ripDefaultFolderAsk => 'Ask for each rip';
+
+  @override
+  String get ripDefaultFolderClear => 'Clear the default folder';
+
+  @override
+  String get ripTemplate => 'Folder and file names';
+
+  @override
+  String ripTemplateHint(String example) {
+    return 'Example: $example\nUse / for folders.';
+  }
+
+  @override
+  String get ripTemplateFolders => 'Use / for folders.';
+
+  @override
+  String get ripTokenArtist => 'Album artist';
+
+  @override
+  String get ripTokenAlbum => 'Album title';
+
+  @override
+  String get ripTokenYear => 'Release year';
+
+  @override
+  String get ripTokenTrack => 'Track number, two digits';
+
+  @override
+  String get ripTokenTitle => 'Track title';
+
+  @override
+  String get ripTokenTrackArtist => 'The track\'s own artist, for compilations';
+
+  @override
+  String get ripTokenType => 'File extension: mp3, flac or wav';
+
+  @override
+  String get ripTokenQuality => 'MP3 quality, such as V2 or 320 kbps';
 }

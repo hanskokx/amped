@@ -14,14 +14,23 @@ part "rip_bloc.mapper.dart";
 part "rip_event.dart";
 part "rip_state.dart";
 
-/// Ripping one disc: the user picks a folder, starts and may stop. One Bloc
-/// per window.
+/// Ripping one disc: the user picks a folder, unless one is given to start
+/// with, starts and may stop. One Bloc per window.
 class RipBloc extends Bloc<RipEvent, RipState> {
-  RipBloc({required this.disc, required this.api, this.options})
-    : super(const RipState()) {
+  RipBloc({
+    required this.disc,
+    required this.api,
+    this.options,
+    String? folder,
+  }) : super(RipState(folder: folder)) {
     on<RipFolderChosen>(
       (event, emit) =>
           emit(state.copyWith(folder: event.folder, phase: RipPhase.idle)),
+    );
+    on<RipTemplateChanged>(
+      (event, emit) => emit(
+        state.copyWith(template: event.template, phase: RipPhase.idle),
+      ),
     );
     // Stopping must be heard while a rip is running.
     on<RipStarted>(_onStarted, transformer: concurrent());
@@ -34,6 +43,15 @@ class RipBloc extends Bloc<RipEvent, RipState> {
   /// How this rip is made; null for as the user's settings say.
   final RipOptions? options;
   bool _stop = false;
+
+  /// How the rip is made as things stand: [options], or the user's settings,
+  /// with the template typed for this rip.
+  RipOptions get chosen =>
+      (options ?? api.settings.options).copyWith(template: state.template);
+
+  /// Where each track would go; see [RipApi.preview].
+  List<String> preview() =>
+      api.preview(disc, chosen, destination: state.folder);
 
   Future<void> _onStarted(RipStarted event, Emitter<RipState> emit) async {
     final folder = state.folder;
@@ -55,7 +73,7 @@ class RipBloc extends Bloc<RipEvent, RipState> {
         );
       },
       isCancelled: () => _stop,
-      options: options,
+      options: chosen,
     );
     if (emit.isDone) return;
     if (result.isSuccess) {

@@ -427,7 +427,7 @@ abstract class AudioCdLocalizations {
   /// Explains the add to library option.
   ///
   /// In en, this message translates to:
-  /// **'Adds the album folder when the rip is done.'**
+  /// **'Adds them when the rip is done.'**
   String get ripAddToLibraryHint;
 
   /// Context menu of a disc: copy it to MP3 files.
@@ -705,6 +705,90 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'The folder could not be written to. Pick another one and try again.'**
   String get ripNoticeFolderBody;
+
+  /// Disc ripping preference: the folder discs are ripped to.
+  ///
+  /// In en, this message translates to:
+  /// **'Default folder'**
+  String get ripDefaultFolder;
+
+  /// Shown under Default folder when none is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for each rip'**
+  String get ripDefaultFolderAsk;
+
+  /// Disc ripping preference: forgets the default folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the default folder'**
+  String get ripDefaultFolderClear;
+
+  /// Disc ripping preference: the template naming ripped files.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder and file names'**
+  String get ripTemplate;
+
+  /// Explains the file name template.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {example}\nUse / for folders.'**
+  String ripTemplateHint(String example);
+
+  /// Under the file name field of the rip window.
+  ///
+  /// In en, this message translates to:
+  /// **'Use / for folders.'**
+  String get ripTemplateFolders;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'Album artist'**
+  String get ripTokenArtist;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'Album title'**
+  String get ripTokenAlbum;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'Release year'**
+  String get ripTokenYear;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'Track number, two digits'**
+  String get ripTokenTrack;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'Track title'**
+  String get ripTokenTitle;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'The track\'s own artist, for compilations'**
+  String get ripTokenTrackArtist;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'File extension: mp3, flac or wav'**
+  String get ripTokenType;
+
+  /// Meaning of a file name template token.
+  ///
+  /// In en, this message translates to:
+  /// **'MP3 quality, such as V2 or 320 kbps'**
+  String get ripTokenQuality;
 }
 
 class _AudioCdLocalizationsDelegate
