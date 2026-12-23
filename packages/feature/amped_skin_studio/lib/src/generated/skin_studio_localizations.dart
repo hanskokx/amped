@@ -1630,19 +1630,19 @@ abstract class SkinStudioLocalizations {
   /// **'Blue'**
   String get skinStudioBlue;
 
-  /// A part of a color, on a slider.
+  /// Slider.
   ///
   /// In en, this message translates to:
   /// **'Hue'**
   String get skinStudioHue;
 
-  /// A part of a color, on a slider.
+  /// Slider.
   ///
   /// In en, this message translates to:
   /// **'Saturation'**
   String get skinStudioSaturation;
 
-  /// A part of a color, on a slider.
+  /// Slider.
   ///
   /// In en, this message translates to:
   /// **'Lightness'**
@@ -2073,6 +2073,36 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Rename'**
   String get skinStudioRenameConfirm;
+
+  /// Button: opens the color adjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustments'**
+  String get skinStudioAdjustments;
+
+  /// Menu item and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue and saturation'**
+  String get skinStudioHueSaturation;
+
+  /// Menu item and dialog title: the foreground color becomes the background color.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace color'**
+  String get skinStudioReplaceColor;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get skinStudioApply;
+
+  /// Slider: how far from the color still counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Tolerance'**
+  String get skinStudioColorRange;
 }
 
 class _SkinStudioLocalizationsDelegate

@@ -164,6 +164,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   time, and the onion skin shows frames before and after.
 - [desktop] The Skin Studio searches and replaces across every file of a skin
   (Ctrl or Cmd, Shift and H), and F2 renames a script's name everywhere.
+- [desktop] The Skin Studio's picture editor shifts hue, saturation and
+  lightness (Ctrl or Cmd and U) and replaces a color, with a live preview.
 
 ## Unreleased
 

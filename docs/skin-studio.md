@@ -265,6 +265,9 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   makes one; Ungroup takes it out. A layer moved between two of a group joins
   it, and one moved away leaves it. A group is hidden and faded as one, and
   its list can be folded. Groups do not nest.
+- **Adjustments.** Hue, saturation and lightness (Ctrl or Cmd+U), or one color
+  replaced with another within a tolerance, on the picked pixels of the active
+  layer or all of them, previewed as the sliders move.
 - **Joining layers.** A layer is duplicated, merged into the one below, or all
   are flattened into one (Ctrl or Cmd with J, E and Shift E, or the layer
   menu). Merging takes two layers that are seen, unlocked and in the same group.
