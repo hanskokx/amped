@@ -951,14 +951,12 @@ class AmpedShell extends ChangeNotifier
   void _countPlay(PlaylistEntry entry) {
     final location = entry.location;
     final PlayKind? kind;
-    if (SourceLocation.isSource(location)) {
-      kind = sources.isPodcast(location)
-          ? PlayKind.podcast
-          : sources.isBook(location)
-          ? null
-          : sources.isVideo(location)
-          ? PlayKind.video
-          : PlayKind.music;
+    if (sources.isPodcast(location)) {
+      kind = PlayKind.podcast;
+    } else if (sources.isBook(location)) {
+      kind = null;
+    } else if (SourceLocation.isSource(location)) {
+      kind = sources.isVideo(location) ? PlayKind.video : PlayKind.music;
     } else {
       kind = Playlist.isVideo(location) ? PlayKind.video : PlayKind.music;
     }
@@ -1018,6 +1016,7 @@ class AmpedShell extends ChangeNotifier
         discs != null && discs.owns(location)
         ? discs.artwork(location)
         : sources.artwork(location);
+    player.keepsPlace = sources.keepsProgress;
     player.resumeOffer = _offerResume;
     if (Platform.isMacOS)
       player.onUnreadable = titleNotices.explainRefusedFolder;

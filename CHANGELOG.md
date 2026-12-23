@@ -274,6 +274,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   starts through the playback service instead of its window: the channel to
   the phone's system is now registered with every engine, so the opened
   files arrive and the audio-access question no longer fails there.
+- [android] A folder can be said to hold music, audiobooks or podcasts; books
+  and podcasts are listed in their own sections and continue where they were
+  left.
 
 ### [desktop]
 
@@ -410,6 +413,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   stepped over and deleted as one piece. The rip window
   shows where each track will go, and you can change the names there for just
   that rip.
+- [desktop] A local folder can be said to hold music, movies, TV shows,
+  audiobooks or podcasts, when it is added or later in its settings. Books,
+  episodes and movies are then listed as such, named from their folders and
+  files where the tags say nothing, and local audiobooks and podcasts continue
+  where they were left.
 
 ### [ios]
 

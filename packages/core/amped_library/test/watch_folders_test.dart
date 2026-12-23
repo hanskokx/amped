@@ -124,4 +124,75 @@ void main() {
     expect(library.tracks.map((t) => t.path), [track]);
     again.dispose();
   });
+
+  group("folder kinds", () {
+    late MediaLibrary videos;
+    late WatchFolders typed;
+
+    setUp(() {
+      File("${dir.path}/film.mkv").writeAsStringSync("x");
+      videos = MediaLibrary.videos(
+        readTags: (files) async => [for (final f in files) TrackTags(f)],
+      );
+      typed = WatchFolders(
+        store: settings,
+        library: library,
+        videos: videos,
+        settle: const Duration(milliseconds: 50),
+      );
+    });
+
+    tearDown(() {
+      typed.dispose();
+      videos.dispose();
+    });
+
+    test("a folder takes only the files of its kind", () async {
+      await typed.add(dir.path, kind: FolderKind.movies);
+      expect(library.tracks, isEmpty);
+      expect(videos.tracks, hasLength(1));
+      expect(typed.kindOf("${dir.path}/film.mkv"), FolderKind.movies);
+
+      File("${dir.path}/late.mp3").writeAsStringSync("x");
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(library.tracks, isEmpty);
+    });
+
+    test("changing the kind moves what is taken, and is kept", () async {
+      await typed.add(dir.path);
+      expect(library.tracks, hasLength(1));
+      expect(videos.tracks, hasLength(1));
+
+      await typed.setKind(dir.path, FolderKind.audiobooks);
+      expect(library.tracks, hasLength(1));
+      expect(videos.tracks, isEmpty);
+
+      final restored = WatchFolders(store: settings, library: library);
+      addTearDown(restored.dispose);
+      await restored.restore();
+      expect(restored.kindFor(dir.path), FolderKind.audiobooks);
+    });
+
+    test("the deepest folder decides", () async {
+      final sub = Directory("${dir.path}/sub")..createSync();
+      File("${sub.path}/clip.mkv").writeAsStringSync("x");
+      await typed.add(dir.path, kind: FolderKind.music);
+      await typed.add(sub.path, kind: FolderKind.shows);
+      expect(videos.tracks.map((t) => t.path), ["${sub.path}/clip.mkv"]);
+      expect(typed.kindOf("${sub.path}/clip.mkv"), FolderKind.shows);
+      expect(typed.kindOf("/elsewhere/a.mp3"), FolderKind.mixed);
+    });
+
+    test(
+      "an unreachable folder keeps its tracks when its kind changes",
+      () async {
+        final away = Directory("${dir.path}/away")..createSync();
+        File("${away.path}/a.mp3").writeAsStringSync("x");
+        await typed.add(away.path);
+        away.deleteSync(recursive: true);
+        await typed.setKind(away.path, FolderKind.movies);
+        expect(library.tracks, hasLength(1));
+      },
+    );
+  });
 }

@@ -961,6 +961,12 @@ abstract class AppLocalizations {
   /// **'{name} - TV shows'**
   String mlSourceShows(String name);
 
+  /// The name of a season of a TV show in a local folder that has no folder of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {number}'**
+  String mlSeason(int number);
+
   /// Name of the source in the Media Library that lists the music, podcasts or audiobooks of all sources, shown when there is more than one source.
   ///
   /// In en, this message translates to:

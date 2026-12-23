@@ -50,14 +50,16 @@ List<LibrarySourceSection> mobileSections(
       ),
     if (music is FolderMusic)
       for (final folder in music.folders)
-        LibrarySource(
-          id: "$folderSourcePrefix$folder",
-          label: folderName(folder),
-          library: music.libraryOf(folder),
-          icon: Icons.folder,
-          hasMenu: true,
-          emptyMessage: shell.localizations.mobileNoMusicInFolder,
-        ),
+        // Books and episodes are listed in their own sections.
+        if (music.watched.kindFor(folder).isMusic)
+          LibrarySource(
+            id: "$folderSourcePrefix$folder",
+            label: folderName(folder),
+            library: music.libraryOf(folder),
+            icon: Icons.folder,
+            hasMenu: true,
+            emptyMessage: shell.localizations.mobileNoMusicInFolder,
+          ),
   ];
   final denied = music is MusicAppLibrary && music.allowed == false;
   final addFolder = music is FolderMusic ? onAddFolder : null;
@@ -591,7 +593,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                     final sections = mobileSections(
                       shell,
                       onAddSource: _addSource,
-                      onAddFolder: () => unawaited(shell.addMusicFolder()),
+                      onAddFolder: () =>
+                          unawaited(shell.addMusicFolder(context)),
                     );
                     final music = shell.music;
                     final denied =

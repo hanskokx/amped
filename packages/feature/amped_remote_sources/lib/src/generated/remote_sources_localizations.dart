@@ -514,7 +514,55 @@ abstract class RemoteSourcesLocalizations {
   /// **'Waiting for the browser...'**
   String get librarySourceWaitingForBrowser;
 
-  /// A kind of source to add: a folder on this computer.
+  /// Title of the dialog that asks what a local folder holds.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s in this folder?'**
+  String get libraryFolderKindTitle;
+
+  /// Label of the setting that says what a local folder holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get libraryFolderKind;
+
+  /// A kind of folder: music and videos together.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get libraryFolderKindMixed;
+
+  /// A kind of folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get libraryFolderKindMusic;
+
+  /// A kind of folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get libraryFolderKindMovies;
+
+  /// A kind of folder.
+  ///
+  /// In en, this message translates to:
+  /// **'TV shows'**
+  String get libraryFolderKindShows;
+
+  /// A kind of folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobooks'**
+  String get libraryFolderKindAudiobooks;
+
+  /// A kind of folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get libraryFolderKindPodcasts;
+
+  /// A kind of source to add: a folder on this device.
   ///
   /// In en, this message translates to:
   /// **'Local Folder'**
@@ -523,13 +571,13 @@ abstract class RemoteSourcesLocalizations {
   /// Explains the Local Folder kind of source.
   ///
   /// In en, this message translates to:
-  /// **'Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.'**
+  /// **'Music, videos, audiobooks or podcasts in a folder on this device. They are added to the Media Library, and removed from it again when they are deleted.'**
   String get libraryLocalFolderHint;
 
   /// Asks to confirm removing a local folder; {name} is the folder.
   ///
   /// In en, this message translates to:
-  /// **'Stop watching {name}? Its files stay where they are, but leave the Local source.'**
+  /// **'Stop watching {name}? Its files stay where they are, but leave the Media Library.'**
   String libraryRemoveFolderConfirm(String name);
 
   /// Line under the Media Sources page title.

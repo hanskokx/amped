@@ -264,15 +264,39 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   String get librarySourceWaitingForBrowser => 'Waiting for the browser...';
 
   @override
+  String get libraryFolderKindTitle => 'What\'s in this folder?';
+
+  @override
+  String get libraryFolderKind => 'Contents';
+
+  @override
+  String get libraryFolderKindMixed => 'Mixed';
+
+  @override
+  String get libraryFolderKindMusic => 'Music';
+
+  @override
+  String get libraryFolderKindMovies => 'Movies';
+
+  @override
+  String get libraryFolderKindShows => 'TV shows';
+
+  @override
+  String get libraryFolderKindAudiobooks => 'Audiobooks';
+
+  @override
+  String get libraryFolderKindPodcasts => 'Podcasts';
+
+  @override
   String get libraryLocalFolder => 'Local Folder';
 
   @override
   String get libraryLocalFolderHint =>
-      'Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.';
+      'Music, videos, audiobooks or podcasts in a folder on this device. They are added to the Media Library, and removed from it again when they are deleted.';
 
   @override
   String libraryRemoveFolderConfirm(String name) {
-    return 'Stop watching $name? Its files stay where they are, but leave the Local source.';
+    return 'Stop watching $name? Its files stay where they are, but leave the Media Library.';
   }
 
   @override

@@ -104,35 +104,59 @@ class TrackTags {
   TrackTags withRating(int? rating) =>
       _with(progress: progress, rating: rating);
 
-  TrackTags _with({required double? progress, required int? rating}) =>
-      TrackTags(
-        path,
-        artist: artist,
-        album: album,
-        title: title,
-        trackNumber: trackNumber,
-        discNumber: discNumber,
-        year: year,
-        duration: duration,
-        bitrate: bitrate,
-        sampleRate: sampleRate,
-        channels: channels,
-        genres: genres,
-        imageUrl: imageUrl,
-        published: published,
-        progress: progress,
-        description: description,
-        showDescription: showDescription,
-        series: series,
-        showImageUrl: showImageUrl,
-        seasonImageUrl: seasonImageUrl,
-        artistImageUrl: artistImageUrl,
-        added: added,
-        lastWatched: lastWatched,
-        rating: rating,
-        ratingId: ratingId,
-        size: size,
-      );
+  /// These tags under other names: every argument replaces the tag, also
+  /// when it is null.
+  TrackTags renamed({
+    required String? artist,
+    required String? album,
+    required String? title,
+    required int? trackNumber,
+    required int? discNumber,
+  }) => _with(
+    progress: progress,
+    rating: rating,
+    names: (
+      artist: artist,
+      album: album,
+      title: title,
+      track: trackNumber,
+      disc: discNumber,
+    ),
+  );
+
+  TrackTags _with({
+    required double? progress,
+    required int? rating,
+    ({String? artist, String? album, String? title, int? track, int? disc})?
+    names,
+  }) => TrackTags(
+    path,
+    artist: names == null ? artist : names.artist,
+    album: names == null ? album : names.album,
+    title: names == null ? title : names.title,
+    trackNumber: names == null ? trackNumber : names.track,
+    discNumber: names == null ? discNumber : names.disc,
+    year: year,
+    duration: duration,
+    bitrate: bitrate,
+    sampleRate: sampleRate,
+    channels: channels,
+    genres: genres,
+    imageUrl: imageUrl,
+    published: published,
+    progress: progress,
+    description: description,
+    showDescription: showDescription,
+    series: series,
+    showImageUrl: showImageUrl,
+    seasonImageUrl: seasonImageUrl,
+    artistImageUrl: artistImageUrl,
+    added: added,
+    lastWatched: lastWatched,
+    rating: rating,
+    ratingId: ratingId,
+    size: size,
+  );
 
   @override
   bool operator ==(Object other) =>

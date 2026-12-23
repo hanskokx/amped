@@ -23,9 +23,11 @@ import "../classes/source_settings.dart";
 import "../remote/browser_sign_in.dart";
 import "../remote/remote_credentials.dart";
 import "combined_library.dart";
+import "local_folder_views.dart";
 import "media_library.dart";
 import "ratings.dart";
 import "source_choice.dart";
+import "watch_folders.dart";
 
 /// A remote source the user added, as it is saved: everything but the
 /// password, which is in the credential store.
@@ -195,13 +197,53 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     required this.store,
     this.remoteFactory = createRemote,
     this.localVideos,
+    WatchFolders? folders,
     this.onTracks,
     this.progressStore,
     this.artworkGet = ioArtHttpGet,
     this.browserOpener = openInSystemBrowser,
     this.pkceFor = SoundCloudClient.pkce,
     this.plexSignIn = PlexSignIn.new,
-  });
+  }) {
+    if (folders != null) {
+      _localFolders = LocalFolderViews(
+        local: local,
+        videos: localVideos,
+        folders: folders,
+        progressStore: progressStore,
+      );
+    }
+  }
+
+  /// The local files by the kind of their folder, when the app has folders.
+  LocalFolderViews? get localFolders => _localFolders;
+  LocalFolderViews? _localFolders;
+
+  /// Takes the folders of a phone, whose tracks are in a [library] of their
+  /// own, so their books and episodes are listed and keep their place.
+  void attachFolders(WatchFolders folders, {required MediaLibrary library}) {
+    _localFolders?.dispose();
+    _follow(
+      _localFolders = LocalFolderViews(
+        local: library,
+        folders: folders,
+        progressStore: progressStore,
+      ),
+    );
+  }
+
+  void _follow(LocalFolderViews views) => views
+    ..addListener(_mergeVideos)
+    ..addListener(_combine)
+    ..addListener(notifyListeners);
+
+  /// The local music: all of the local library unless a folder holds
+  /// audiobooks or podcasts.
+  MediaLibrary get localMusic => switch (localFolders) {
+    final views? when views.hasSpoken && identical(views.local, local) =>
+      views.music,
+    _ => local,
+  };
 
   static const _sourcesKey = "amped.library_sources";
 
@@ -261,11 +303,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   void _combineNow() {
     if (_disposed) return;
     _combinedMusic = CombinedTracks.of([
-      if (!local.isEmpty)
+      if (!localMusic.isEmpty)
         SourceTracks(
           sourceId: localSourceId,
           label: localSourceLabel,
-          tracks: local.tracks,
+          tracks: localMusic.tracks,
         ),
       for (final remote in _remotes)
         if (!_isPodcast(remote.config.type) && !remote.library.isEmpty)
@@ -277,6 +319,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           ),
     ]);
     _combinedPodcasts = CombinedTracks.of([
+      if (localFolders case final views? when !views.podcasts.isEmpty)
+        SourceTracks(
+          sourceId: localPodcastsSourceId,
+          label: localSourceLabel,
+          tracks: views.podcasts.tracks,
+        ),
       for (final remote in _remotes)
         if (_isPodcast(remote.config.type) && !remote.library.isEmpty)
           SourceTracks(
@@ -287,6 +335,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           ),
     ]);
     _combinedBooks = CombinedTracks.of([
+      if (localFolders case final views? when !views.books.isEmpty)
+        SourceTracks(
+          sourceId: localBooksSourceId,
+          label: localSourceLabel,
+          tracks: views.books.tracks,
+        ),
       for (final remote in _remotes)
         if (remote.config.type == RemoteSourceType.audiobookshelf &&
             !remote.books.isEmpty)
@@ -381,8 +435,14 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (_disposed) return;
     // An episode knows its show and season; a movie has neither.
     bool episode(TrackTags t) => t.artist != null && t.album != null;
+    final views = localFolders;
     final every = [
-      ...?localVideos?.tracks,
+      if (views == null) ...?localVideos?.tracks,
+      if (views != null) ...[
+        ...views.otherVideos.tracks,
+        ...views.movies.tracks,
+        ...views.shows.tracks,
+      ],
       for (final remote in _remotes) ...remote.videos.tracks,
     ];
     allMovies.replaceWith([
@@ -625,8 +685,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     _remotes.clear();
     if (!_watchingLocalVideos) {
       _watchingLocalVideos = true;
-      localVideos?.addListener(_mergeVideos);
-      local.addListener(_combine);
+      // The views follow the local libraries; follow them instead.
+      if (_localFolders case final views? when identical(views.local, local)) {
+        _follow(views);
+      } else {
+        localVideos?.addListener(_mergeVideos);
+        local.addListener(_combine);
+      }
     }
     final saved = store.getString(_sourcesKey);
     if (saved != null) {
@@ -654,6 +719,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     _mergeVideos();
     _combine();
     notifyListeners();
+    unawaited(localFolders?.loadProgress());
   }
 
   Future<void> _save() async {
@@ -1391,10 +1457,18 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   }) async {
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
-    if (parsed == null || remote == null || duration <= Duration.zero) return;
+    if (duration <= Duration.zero) return;
     // The last seconds of an episode are its credits: it counts as heard.
     final done = finished || duration - position <= const Duration(seconds: 10);
     final progress = PlaybackProgress(position, duration, finished: done);
+    if (parsed == null) {
+      final views = localFolders;
+      if (views != null && views.keepsProgress(location)) {
+        await views.saveProgress(location, progress);
+      }
+      return;
+    }
+    if (remote == null) return;
     try {
       await progressStore?.call()?.saveProgress(location, progress);
     } on Object catch (error) {
@@ -1575,8 +1649,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     ]);
   }
 
+  /// Whether how far the local file at [location] was played is kept.
+  bool keepsProgress(String location) =>
+      localFolders?.keepsProgress(location) ?? false;
+
   /// Whether [location] is an episode of a podcast source.
   bool isPodcast(String location) {
+    if (localFolders?.podcasts.tagsOf(location) != null) return true;
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
     return remote != null && _isPodcast(remote.config.type);
@@ -1598,6 +1677,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   /// Whether [location] is an audiobook of a server (not a podcast episode).
   bool isBook(String location) {
+    if (localFolders?.books.tagsOf(location) != null) return true;
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
     return remote?.books.tagsOf(location) != null;
@@ -1612,6 +1692,22 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     for (final location in locations) {
       final parsed = SourceLocation.parse(location);
       final remote = parsed == null ? null : _find(parsed.sourceId);
+      if (parsed == null) {
+        final tags =
+            localFolders?.books.tagsOf(location) ??
+            localFolders?.podcasts.tagsOf(location);
+        if (tags == null) continue;
+        final length = tags.duration ?? const Duration(seconds: 1);
+        await localFolders!.saveProgress(
+          location,
+          PlaybackProgress(
+            played ? length : Duration.zero,
+            length,
+            finished: played,
+          ),
+        );
+        continue;
+      }
       if (remote == null) continue;
       // Without a known length, any will do to say "all of it".
       final length =
@@ -1803,8 +1899,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// played (as the source's settings say), or the server can't be reached.
   Future<Duration?> resumePosition(String location) async {
     final parsed = SourceLocation.parse(location);
-    final remote = parsed == null ? null : _find(parsed.sourceId);
-    if (parsed == null || remote == null) return null;
+    if (parsed == null) return _localResumePosition(location);
+    final remote = _find(parsed.sourceId);
+    if (remote == null) return null;
     try {
       final login = await _login(parsed.sourceId);
       if (login == null) return null;
@@ -1841,6 +1938,32 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       Arcane.log(
         "Could not get the progress",
         metadata: {"location": location, "error": "$error"},
+        level: Level.warning,
+        module: "LibrarySourceManager",
+      );
+      return null;
+    }
+  }
+
+  /// Where the user stopped playing the local book or episode at [path].
+  Future<Duration?> _localResumePosition(String path) async {
+    final views = localFolders;
+    if (views == null || !views.keepsProgress(path)) return null;
+    try {
+      final saved = await views.progressOf(path);
+      if (saved == null ||
+          saved.finished ||
+          const PodcastCompletion().isCompleted(
+            position: saved.position,
+            duration: saved.duration,
+          )) {
+        return null;
+      }
+      return saved.position;
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not get the progress",
+        metadata: {"location": path, "error": "$error"},
         level: Level.warning,
         module: "LibrarySourceManager",
       );
@@ -2194,9 +2317,14 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     String allLabel = "All",
     String Function(String name) moviesLabel = _moviesOf,
     String Function(String name) showsLabel = _showsOf,
+    String Function(int season)? seasonLabel,
   }) {
     localSourceLabel = localLabel;
-    final base = librarySections(local, localLabel: localLabel);
+    final views = localFolders;
+    if (views != null && seasonLabel != null) views.seasonLabel = seasonLabel;
+    final localBooks = views != null && !views.books.isEmpty;
+    final localPodcasts = views != null && !views.podcasts.isEmpty;
+    final base = librarySections(localMusic, localLabel: localLabel);
     // An "All" source is there when more than one source has the kind.
     LibrarySource all(
       String id,
@@ -2248,6 +2376,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       );
     }
     final video = localVideos;
+    final other = views?.otherVideos ?? video;
     // A source with no videos is left out until it has some.
     final videoSources = <LibrarySource>[
       for (final (id, label, library, movies) in [
@@ -2273,11 +2402,25 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
               }
             },
           ),
-      if (video != null && !video.isEmpty)
+      if (views != null && !views.movies.isEmpty)
+        LibrarySource(
+          id: "$videoSourcePrefix$localSourceId:movies",
+          label: moviesLabel(localLabel),
+          library: views.movies,
+          movies: true,
+        ),
+      if (views != null && !views.shows.isEmpty)
+        LibrarySource(
+          id: "$videoSourcePrefix$localSourceId:shows",
+          label: showsLabel(localLabel),
+          library: views.shows,
+          shows: true,
+        ),
+      if (other != null && !other.isEmpty)
         LibrarySource(
           id: "$videoSourcePrefix$localSourceId",
           label: localLabel,
-          library: video,
+          library: other,
           plainVideos: true,
         ),
       for (final remote in _remotes)
@@ -2322,17 +2465,27 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         for (final remote in _remotes)
           if (wanted(remote.config.type)) remote,
       ];
-      if (remotes.isEmpty) return null;
+      final here = kind == LibrarySourceKind.podcasts && localPodcasts;
+      if (remotes.isEmpty && !here) return null;
       return LibrarySourceSection(
         id: id,
         kind: kind,
         sources: [
-          if (kind == LibrarySourceKind.podcasts && remotes.length > 1)
+          if (kind == LibrarySourceKind.podcasts &&
+              remotes.length + (here ? 1 : 0) > 1)
             all(
               allPodcastsSourceId,
               allPodcasts,
               podcastRemotes,
               podcast: true,
+            ),
+          if (here)
+            LibrarySource(
+              id: localPodcastsSourceId,
+              label: localLabel,
+              library: views.podcasts,
+              podcast: true,
+              onOpen: () => unawaited(views.loadProgress()),
             ),
           for (final remote in remotes)
             LibrarySource(
@@ -2363,12 +2516,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         (type) => !_isPodcast(type),
       ),
       ?section("podcasts", LibrarySourceKind.podcasts, _isPodcast),
-      if (books.isNotEmpty)
+      if (books.isNotEmpty || localBooks)
         LibrarySourceSection(
           id: audiobooksSectionId,
           kind: LibrarySourceKind.audiobooks,
           sources: [
-            if (books.length > 1)
+            if (books.length + (localBooks ? 1 : 0) > 1)
               all(
                 allBooksSourceId,
                 allBooks,
@@ -2376,6 +2529,15 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
                 podcast: true,
                 audiobooks: true,
                 books: true,
+              ),
+            if (localBooks)
+              LibrarySource(
+                id: localBooksSourceId,
+                label: localLabel,
+                library: views.books,
+                podcast: true,
+                audiobooks: true,
+                onOpen: () => unawaited(views.loadProgress()),
               ),
             for (final remote in books)
               LibrarySource(
@@ -2407,6 +2569,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     _mergeTimer?.cancel();
     _combineTimer?.cancel();
     local.removeListener(_combine);
+    localFolders?.dispose();
     allMusic.dispose();
     allPodcasts.dispose();
     allBooks.dispose();

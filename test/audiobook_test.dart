@@ -100,6 +100,35 @@ void main() {
       expect(player.elapsedSec, 720);
     });
 
+    test("a local file is offered where it was left, and reports how far it "
+        "got", () async {
+      final player = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: audio,
+        video: video,
+      );
+      addTearDown(player.stop);
+      await player.playlist.add(["/books/dune.mp3"]);
+      final offered = <String>[];
+      player.keepsPlace = (location) => location.startsWith("/books/");
+      player.resumeOffer = (entry) async {
+        offered.add(entry.location);
+        return null;
+      };
+      final reported = <String>[];
+      player.progressReporter = (
+        entry,
+        position,
+        length, {
+        required finished,
+      }) => reported.add(entry.location);
+      await player.playIndex(0);
+      player.playlist.currentEntry!.duration = const Duration(seconds: 10);
+      player.stop();
+      expect(offered, ["/books/dune.mp3"]);
+      expect(reported, ["/books/dune.mp3"]);
+    });
+
     test("an mp3 of a source stays with the audio engine", () async {
       final player = PlayerState(
         store: MemoryKeyValueStore(),
