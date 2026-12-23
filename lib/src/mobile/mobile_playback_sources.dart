@@ -114,6 +114,7 @@ class MobilePlaybackSources {
   void attach() {
     SourceLocation.resolver = _resolveLocation;
     SourceLocation.artworkResolver = _artworkOf;
+    player.keepsPlace = sources.keepsProgress;
     player.resumeOffer = offerResume;
     player.playCounter = countPlay;
     sources.downloads?.inUse = (location) =>

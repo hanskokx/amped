@@ -121,8 +121,10 @@ void main() {
         sources: manager,
         folders: LocalFolders(
           paths: const ["/music/Rock", r"C:\Music\Jazz", "///"],
-          onAdd: () => added++,
+          onAdd: (_) => added++,
           onRemove: removed.add,
+          kindOf: (_) => FolderKind.mixed,
+          onSetKind: (_, _) {},
         ),
       ),
     );
@@ -131,7 +133,11 @@ void main() {
     await tester.tap(find.text(l10n.libraryAddSource));
     await tester.pump();
     await tester.tap(find.text(l10n.libraryLocalFolder));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.libraryFolderKindTitle), findsOneWidget);
+    expect(added, 0);
+    await tester.tap(find.text(l10n.libraryFolderKindAudiobooks));
+    await tester.pumpAndSettle();
     expect(added, 1);
 
     await tester.tap(find.text("Rock"));
@@ -261,14 +267,14 @@ void main() {
       LibraryPreferencesPage(
         sources: manager,
         watchFolders: folders,
-        onAddFolder: () => added++,
+        onAddFolder: (_) => added++,
       ),
     );
     expect(find.text(l.libraryMediaSources), findsWidgets);
     final spec = libraryPreferencesPageSpec(
       sources: manager,
       watchFolders: folders,
-      onAddFolder: () {},
+      onAddFolder: (_) {},
       startEditing: () => null,
       edits: () => 0,
     );

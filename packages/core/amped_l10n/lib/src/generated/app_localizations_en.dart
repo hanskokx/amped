@@ -471,6 +471,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mlSeason(int number) {
+    return 'Season $number';
+  }
+
+  @override
   String get mlSourceAll => 'All';
 
   @override

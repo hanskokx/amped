@@ -148,13 +148,13 @@ class LibraryActions {
   }
 
   /// Preferences > Media Library > Add...: picks a folder to watch.
-  Future<void> addWatchFolder() async {
+  Future<void> addWatchFolder([FolderKind kind = FolderKind.mixed]) async {
     final folders = await _files.openPanel(
       localizations.watchFoldersAddTitle,
       folders: true,
     );
     for (final folder in folders) {
-      await watchFolders.add(folder);
+      await watchFolders.add(folder, kind: kind);
     }
   }
 

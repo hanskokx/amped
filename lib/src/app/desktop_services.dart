@@ -40,6 +40,7 @@ abstract final class DesktopServices {
     final LibrarySourceManager sources = LibrarySourceManager(
       local: library,
       localVideos: videoLibrary,
+      folders: watchFolders,
       credentials: RemoteFiles.shared.store ?? SecureCredentialStore(),
       store: store,
       // The playlist takes the titles of source tracks from the tag cache.

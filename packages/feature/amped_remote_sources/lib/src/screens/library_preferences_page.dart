@@ -7,6 +7,7 @@ import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
+import "../widgets/folder_kind_dialog.dart";
 import "../widgets/preferences_subpage_header.dart";
 import "../widgets/remote_source_card.dart";
 import "../widgets/remove_source_button.dart";
@@ -24,7 +25,7 @@ const PreferencesPage mediaSourcesPreferences = PreferencesPage("mediaSources");
 PreferencesPageSpec libraryPreferencesPageSpec({
   required LibrarySourceManager sources,
   required WatchFolders watchFolders,
-  required VoidCallback onAddFolder,
+  required ValueChanged<FolderKind> onAddFolder,
   required RemoteSourceConfig? Function() startEditing,
   required int Function() edits,
 }) => PreferencesPageSpec(
@@ -57,8 +58,8 @@ class LibraryPreferencesPage extends StatelessWidget {
   final LibrarySourceManager sources;
   final WatchFolders watchFolders;
 
-  /// Asks for a folder to add.
-  final VoidCallback onAddFolder;
+  /// Asks for a folder of a kind to add.
+  final ValueChanged<FolderKind> onAddFolder;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -70,6 +71,8 @@ class LibraryPreferencesPage extends StatelessWidget {
         paths: watchFolders.folders,
         onAdd: onAddFolder,
         onRemove: watchFolders.remove,
+        kindOf: watchFolders.kindFor,
+        onSetKind: watchFolders.setKind,
       ),
     ),
   );
@@ -81,13 +84,19 @@ class LocalFolders {
     required this.paths,
     required this.onAdd,
     required this.onRemove,
+    required this.kindOf,
+    required this.onSetKind,
   });
 
   final List<String> paths;
 
-  /// Asks for a folder to add.
-  final VoidCallback onAdd;
+  /// Asks for a folder of a kind to add.
+  final ValueChanged<FolderKind> onAdd;
   final void Function(String path) onRemove;
+
+  /// What the folder at a path holds, and how that is changed.
+  final FolderKind Function(String path) kindOf;
+  final void Function(String path, FolderKind kind) onSetKind;
 }
 
 /// The list of [sources], and the views that add and edit them.
@@ -195,7 +204,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                     handheld: widget.handheld,
                     localChoices: widget.localChoices,
                     folders: widget.folders,
-                    onFolderAdd: _addFolder,
+                    onFolderAdd: () => unawaited(_addFolder()),
                     onPicked: (type) {
                       Navigator.of(sheet).pop();
                       if (mounted) _pick(type);
@@ -250,9 +259,22 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     }
   }
 
-  void _addFolder() {
+  Future<void> _addFolder() async {
+    final kind = await pickFolderKind(context);
+    if (kind == null || !mounted) return;
     setState(() => _picking = false);
-    widget.folders!.onAdd();
+    widget.folders!.onAdd(kind);
+  }
+
+  Future<void> _changeKind(String folder) async {
+    final folders = widget.folders!;
+    final kind = await pickFolderKind(
+      context,
+      selected: folders.kindOf(folder),
+    );
+    if (kind == null || !mounted) return;
+    folders.onSetKind(folder, kind);
+    setState(() {});
   }
 
   @override
@@ -266,6 +288,8 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
           if (_folder case final folder? when widget.folders != null) {
             inner = _LocalFolderView(
               path: folder,
+              kind: widget.folders!.kindOf(folder),
+              onKind: () => unawaited(_changeKind(folder)),
               showBack: !widget.handheld,
               onBack: _showList,
               onRemove: () {
@@ -298,7 +322,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                       folders: widget.folders,
                       onBack: _showList,
                       onPicked: _pick,
-                      onFolderAdd: _addFolder,
+                      onFolderAdd: () => unawaited(_addFolder()),
                     )
                   : _SourcesList(
                       sources: _sources,
@@ -309,7 +333,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
                       localChoices: widget.localChoices,
                       folders: widget.folders,
                       onPicked: _pick,
-                      onFolderAdd: _addFolder,
+                      onFolderAdd: () => unawaited(_addFolder()),
                       onFolder: (path) => setState(() => _folder = path),
                       onEdit: (remote) => setState(() => _editing = remote),
                       onAdd: () => widget.pickInSheet
@@ -486,7 +510,7 @@ class _SourcesList extends StatelessWidget {
             key: ValueKey(path),
             onTap: () => onFolder(path),
             child: ListTile(
-              leading: const Icon(Icons.folder, size: 32),
+              leading: Icon(folderKindIcon(folders.kindOf(path)), size: 32),
               title: Text(_folderName(path)),
               subtitle: Text(path),
               trailing: const Icon(Icons.edit_outlined, size: 20),
@@ -659,12 +683,18 @@ String _folderName(String path) {
 class _LocalFolderView extends StatelessWidget {
   const _LocalFolderView({
     required this.path,
+    required this.kind,
+    required this.onKind,
     required this.showBack,
     required this.onBack,
     required this.onRemove,
   });
 
   final String path;
+  final FolderKind kind;
+
+  /// Asks what the folder holds.
+  final VoidCallback onKind;
   final bool showBack;
   final VoidCallback onBack;
   final VoidCallback onRemove;
@@ -679,7 +709,7 @@ class _LocalFolderView extends StatelessWidget {
           maxWidth: showBack ? double.infinity : maxContentWidth,
           child: PreferencesSubpageHeader(
             title: _folderName(path),
-            leading: const Icon(Icons.folder, size: 32),
+            leading: Icon(folderKindIcon(kind), size: 32),
             showBack: showBack,
             onBack: onBack,
           ),
@@ -698,6 +728,17 @@ class _LocalFolderView extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(path),
+                  const SizedBox(height: 16),
+                  SourcePanel(
+                    key: const ValueKey("folder-kind"),
+                    onTap: onKind,
+                    child: ListTile(
+                      leading: Icon(folderKindIcon(kind)),
+                      title: Text(l10n.libraryFolderKind),
+                      subtitle: Text(folderKindName(l10n, kind)),
+                      trailing: const Icon(Icons.edit_outlined, size: 20),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     l10n.libraryLocalFolderHint,
