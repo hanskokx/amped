@@ -142,6 +142,7 @@ void main() {
     await tester.tap(find.text("normal.cur"));
     await tester.pump();
     expect(find.byType(CursorEditor), findsOneWidget);
+    await zoomTo4(tester);
     await tester.ensureVisible(toolButton("Set hotspot"));
     await tester.pump();
     await tester.tap(toolButton("Set hotspot"));
@@ -240,6 +241,7 @@ void main() {
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
+    await zoomTo4(tester);
     final origin = tester.getTopLeft(find.bySemanticsLabel("Drawing area"));
     await tester.ensureVisible(toolButton("Rectangle"));
     await tester.pump();

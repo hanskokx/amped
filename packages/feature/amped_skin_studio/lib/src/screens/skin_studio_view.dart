@@ -744,7 +744,6 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                             onSplit: (axis) => axis == null
                                                 ? _c.unsplit()
                                                 : _c.split(axis),
-                                            onToggleGraphics: _c.toggleGraphics,
                                             onCompile: script
                                                 ? () => _compile(l10n)
                                                 : null,

@@ -22,7 +22,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
     c.paint.tool = PaintTool.hotspot;
-    await tester.pumpAndSettle();
+    await zoomTo4(tester);
     final canvas = find
         .descendant(
           of: find.byType(BitmapEditor),

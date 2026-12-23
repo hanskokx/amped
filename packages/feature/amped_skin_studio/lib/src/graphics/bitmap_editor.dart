@@ -44,6 +44,7 @@ class BitmapEditor extends StatefulWidget {
     this.view,
     this.onShowColors,
     this.onSave,
+    this.footer,
     this.onion,
     this.hotspot,
     this.onHotspot,
@@ -56,6 +57,9 @@ class BitmapEditor extends StatefulWidget {
 
   final String path;
   final BitmapDocument document;
+
+  /// Shown under the canvas, beside the panels and not under them.
+  final Widget? footer;
 
   /// Called when a change is finished (a stroke, an undo, a paste), for the
   /// file to be written.
@@ -1008,6 +1012,17 @@ class _BitmapEditorState extends State<BitmapEditor> {
     return Offset((x * _zoom).toDouble(), (y * _zoom).toDouble());
   }
 
+  // A cursor is a few pixels across: it opens as large as the room allows.
+  bool _fitted = false;
+
+  void _fitSmall() {
+    if (_fitted || widget.onHotspot == null) return;
+    _fitted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fit();
+    });
+  }
+
   // The largest zoom that shows the whole picture.
   void _fit() => setState(
     () => _zoom = min(
@@ -1328,75 +1343,79 @@ class _BitmapEditorState extends State<BitmapEditor> {
               },
             ),
           ],
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              _room = constraints.biggest;
-              _report();
-              return SingleChildScrollView(
-                controller: _vertical,
-                child: SingleChildScrollView(
-                  controller: _horizontal,
-                  scrollDirection: Axis.horizontal,
-                  // The picture sits in the middle of the room.
-                  child: Listener(
-                    behavior: HitTestBehavior.translucent,
-                    onPointerSignal: _signal,
-                    onPointerPanZoomStart: (_) => _pinched = _zoom,
-                    onPointerPanZoomUpdate: _pinch,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minWidth: constraints.maxWidth,
-                        minHeight: constraints.maxHeight,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: Semantics(
-                          label: l10n.skinStudioCanvas,
-                          child: ToolPointer(
-                            tool: _tool,
-                            at: _hover,
-                            pixel: _overPixel,
-                            pixelSize: _zoom.toDouble(),
-                            brushSize: _paint.brushSize,
-                            brushRound: _paint.brushRound,
-                            brushHardness: _paint.brushHardness / 100,
-                            onHover: (at) => setState(() => _hover = at),
-                            child: Listener(
-                              key: _canvas,
-                              onPointerDown: _down,
-                              onPointerMove: _move,
-                              onPointerUp: _up,
-                              onPointerCancel: _up,
-                              child: CustomPaint(
-                                size: Size(
-                                  (_doc.width * _zoom).toDouble(),
-                                  (_doc.height * _zoom).toDouble(),
-                                ),
-                                painter: BitmapPainter(
-                                  document: _doc,
-                                  revision: _doc.revision,
-                                  zoom: _zoom,
-                                  grid: _grid && _zoom >= 4,
-                                  sprites: _sprites ? sprites : const [],
-                                  outline: theme.colorScheme.primary,
-                                  onion: widget.onion,
-                                  onionRevision: widget.onion?.revision ?? 0,
-                                  hotspot: _hotspot ?? widget.hotspot,
-                                ),
-                                foregroundPainter: SelectionPainter(
-                                  selection: _selection,
-                                  handles: _handles,
-                                  box: switch (_doc.art) {
-                                    final ShapeArt shape
-                                        when _tool == PaintTool.move =>
-                                      shape.corners,
-                                    _ => const [],
-                                  },
-                                  knob: _knob,
-                                  lasso: _lasso,
-                                  zoom: _zoom,
-                                  step: _ants,
+          child: _WithFooter(
+            footer: widget.footer,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _room = constraints.biggest;
+                _fitSmall();
+                _report();
+                return SingleChildScrollView(
+                  controller: _vertical,
+                  child: SingleChildScrollView(
+                    controller: _horizontal,
+                    scrollDirection: Axis.horizontal,
+                    // The picture sits in the middle of the room.
+                    child: Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerSignal: _signal,
+                      onPointerPanZoomStart: (_) => _pinched = _zoom,
+                      onPointerPanZoomUpdate: _pinch,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: constraints.maxWidth,
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: Semantics(
+                            label: l10n.skinStudioCanvas,
+                            child: ToolPointer(
+                              tool: _tool,
+                              at: _hover,
+                              pixel: _overPixel,
+                              pixelSize: _zoom.toDouble(),
+                              brushSize: _paint.brushSize,
+                              brushRound: _paint.brushRound,
+                              brushHardness: _paint.brushHardness / 100,
+                              onHover: (at) => setState(() => _hover = at),
+                              child: Listener(
+                                key: _canvas,
+                                onPointerDown: _down,
+                                onPointerMove: _move,
+                                onPointerUp: _up,
+                                onPointerCancel: _up,
+                                child: CustomPaint(
+                                  size: Size(
+                                    (_doc.width * _zoom).toDouble(),
+                                    (_doc.height * _zoom).toDouble(),
+                                  ),
+                                  painter: BitmapPainter(
+                                    document: _doc,
+                                    revision: _doc.revision,
+                                    zoom: _zoom,
+                                    grid: _grid && _zoom >= 4,
+                                    sprites: _sprites ? sprites : const [],
+                                    outline: theme.colorScheme.primary,
+                                    onion: widget.onion,
+                                    onionRevision: widget.onion?.revision ?? 0,
+                                    hotspot: _hotspot ?? widget.hotspot,
+                                  ),
+                                  foregroundPainter: SelectionPainter(
+                                    selection: _selection,
+                                    handles: _handles,
+                                    box: switch (_doc.art) {
+                                      final ShapeArt shape
+                                          when _tool == PaintTool.move =>
+                                        shape.corners,
+                                      _ => const [],
+                                    },
+                                    knob: _knob,
+                                    lasso: _lasso,
+                                    zoom: _zoom,
+                                    step: _ants,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1405,9 +1424,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -1416,6 +1435,31 @@ class _BitmapEditorState extends State<BitmapEditor> {
 }
 
 /// A drag of a shape or gradient: by one handle, or all of it.
+/// The canvas, with what the file's editor puts under it.
+class _WithFooter extends StatelessWidget {
+  const _WithFooter({required this.footer, required this.child});
+
+  final Widget? footer;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => footer == null
+      ? child
+      : LayoutBuilder(
+          builder: (context, constraints) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: child),
+              // With no room for all of it, it scrolls.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+                child: SingleChildScrollView(child: footer),
+              ),
+            ],
+          ),
+        );
+}
+
 class _Grab {
   _Grab(this.handle, this.art, this.from, {this.turning = false});
 

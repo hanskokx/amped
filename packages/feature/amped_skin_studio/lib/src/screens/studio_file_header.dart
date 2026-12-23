@@ -12,7 +12,6 @@ class StudioFileHeader extends StatelessWidget {
     required this.split,
     required this.canSplit,
     required this.onSplit,
-    required this.onToggleGraphics,
     this.onCompile,
     this.onFormat,
     super.key,
@@ -22,7 +21,6 @@ class StudioFileHeader extends StatelessWidget {
   final Axis? split;
   final bool canSplit;
   final ValueChanged<Axis?> onSplit;
-  final VoidCallback onToggleGraphics;
 
   /// Null where the file is not a script.
   final VoidCallback? onCompile;
@@ -55,11 +53,6 @@ class StudioFileHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AmpedText.rem(0.8, color: AmpedColors.muted),
             ),
-          ),
-          IconButton(
-            tooltip: l10n.skinStudioToggleGraphics,
-            icon: const Icon(Icons.brush_outlined, size: 18),
-            onPressed: onToggleGraphics,
           ),
           for (final (axis, label, icon) in [
             (

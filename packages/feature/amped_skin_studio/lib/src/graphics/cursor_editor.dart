@@ -140,119 +140,139 @@ class _CursorEditorState extends State<CursorEditor> {
             onShowColors: widget.onShowColors,
             onChanged: () => _change(() {}),
             onSave: widget.onSave,
-          ),
-        ),
-        if (_doc.animated) ...[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                for (var i = 0; i < _doc.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Tooltip(
-                      message: l10n.skinStudioFrame(i + 1),
-                      child: InkWell(
-                        onTap: () {
-                          setState(() => _doc.selected = i);
-                          widget.onFrame?.call();
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: i == _doc.selected
-                                  ? theme.colorScheme.primary
-                                  : theme.dividerColor,
-                              width: 2,
-                            ),
-                          ),
-                          child: CustomPaint(
-                            size: const Size.square(32),
-                            painter: PicturePainter(_doc.artAt(i).picture),
-                          ),
+            footer: _doc.animated
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < _doc.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: Tooltip(
+                                  message: l10n.skinStudioFrame(i + 1),
+                                  child: InkWell(
+                                    onTap: () {
+                                      setState(() => _doc.selected = i);
+                                      widget.onFrame?.call();
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(
+                                        border: Border.all(
+                                          color: i == _doc.selected
+                                              ? theme.colorScheme.primary
+                                              : theme.dividerColor,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: CustomPaint(
+                                        size: const Size.square(32),
+                                        painter: PicturePainter(
+                                          _doc.artAt(i).picture,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: l10n.skinStudioDuplicateFrame,
-                  icon: const Icon(Icons.add_to_photos_outlined, size: 18),
-                  onPressed: _doc.canAdd ? () => _change(_doc.duplicate) : null,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioRemoveFrame,
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  onPressed: _doc.length > 1
-                      ? () => _change(_doc.remove)
-                      : null,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioFrameEarlier,
-                  icon: const Icon(Icons.chevron_left, size: 18),
-                  onPressed: _doc.selected > 0
-                      ? () => _change(() => _doc.move(-1))
-                      : null,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioFrameLater,
-                  icon: const Icon(Icons.chevron_right, size: 18),
-                  onPressed: _doc.selected < _doc.length - 1
-                      ? () => _change(() => _doc.move(1))
-                      : null,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioUndoFrames,
-                  icon: const Icon(Icons.history, size: 18),
-                  onPressed: _doc.canUndo ? () => _change(_doc.undo) : null,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioOnionSkin,
-                  isSelected: _onion,
-                  icon: const Icon(Icons.layers_outlined, size: 18),
-                  onPressed: () => setState(() => _onion = !_onion),
-                ),
-                SizedBox(
-                  width: 130,
-                  child: TextFormField(
-                    key: ValueKey((
-                      _doc.selected,
-                      _doc.jiffiesAt(_doc.selected),
-                    )),
-                    initialValue: "${_doc.jiffiesAt(_doc.selected)}",
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: l10n.skinStudioFrameTime,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(3),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            IconButton(
+                              tooltip: l10n.skinStudioDuplicateFrame,
+                              icon: const Icon(
+                                Icons.add_to_photos_outlined,
+                                size: 18,
+                              ),
+                              onPressed: _doc.canAdd
+                                  ? () => _change(_doc.duplicate)
+                                  : null,
+                            ),
+                            IconButton(
+                              tooltip: l10n.skinStudioRemoveFrame,
+                              icon: const Icon(Icons.delete_outline, size: 18),
+                              onPressed: _doc.length > 1
+                                  ? () => _change(_doc.remove)
+                                  : null,
+                            ),
+                            IconButton(
+                              tooltip: l10n.skinStudioFrameEarlier,
+                              icon: const Icon(Icons.chevron_left, size: 18),
+                              onPressed: _doc.selected > 0
+                                  ? () => _change(() => _doc.move(-1))
+                                  : null,
+                            ),
+                            IconButton(
+                              tooltip: l10n.skinStudioFrameLater,
+                              icon: const Icon(Icons.chevron_right, size: 18),
+                              onPressed: _doc.selected < _doc.length - 1
+                                  ? () => _change(() => _doc.move(1))
+                                  : null,
+                            ),
+                            IconButton(
+                              tooltip: l10n.skinStudioUndoFrames,
+                              icon: const Icon(Icons.undo, size: 18),
+                              onPressed: _doc.canUndo
+                                  ? () => _change(_doc.undo)
+                                  : null,
+                            ),
+                            IconButton(
+                              tooltip: l10n.skinStudioOnionSkin,
+                              isSelected: _onion,
+                              icon: const Icon(
+                                Icons.auto_awesome_motion_outlined,
+                                size: 18,
+                              ),
+                              onPressed: () => setState(() => _onion = !_onion),
+                            ),
+                            SizedBox(
+                              width: 110,
+                              child: TextFormField(
+                                key: ValueKey((
+                                  _doc.selected,
+                                  _doc.jiffiesAt(_doc.selected),
+                                )),
+                                initialValue:
+                                    "${_doc.jiffiesAt(_doc.selected)}",
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  labelText: l10n.skinStudioFrameTime,
+                                ),
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(3),
+                                ],
+                                onFieldSubmitted: (value) => _change(
+                                  () =>
+                                      _doc.setJiffies(int.tryParse(value) ?? 0),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
-                    onFieldSubmitted: (value) => _change(
-                      () => _doc.setJiffies(int.tryParse(value) ?? 0),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                  )
+                : null,
           ),
-        ],
+        ),
       ],
     );
     // A pane too short for the frames and the picture scrolls.
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: SizedBox(
-          height: max(constraints.maxHeight, 360),
+          // The frames take their own room under the picture.
+          height: max(constraints.maxHeight, _doc.animated ? 460 : 360),
           child: column,
         ),
       ),

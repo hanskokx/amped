@@ -117,6 +117,15 @@ Future<void> pumpStudio(
 Finder toolButton(String label) =>
     find.byWidgetPredicate((w) => w is ToolButton && w.label == label);
 
+/// Zooms the drawing editor out to 4×: a cursor opens as large as it fits.
+Future<void> zoomTo4(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  while (find.text("4×").evaluate().isEmpty) {
+    await tester.tap(find.byTooltip("Zoom out").first);
+    await tester.pump();
+  }
+}
+
 /// The tab of that name in a tab bar.
 Finder tabLabel(String label) => find.descendant(
   of: find.byType(StudioTabs),
