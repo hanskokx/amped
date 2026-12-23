@@ -30,6 +30,7 @@ void main() {
     Future<void> Function()? failSave,
     Uint8List? download,
     Future<Uint8List?> Function()? openImage,
+    Uint8List? icon,
   }) {
     saved = [];
     stored = [];
@@ -44,7 +45,7 @@ void main() {
         },
         openImage: openImage ?? () async => null,
         downloadImage: ({required artist, required album}) async => download,
-        makeFileIcon: (cover) async => null,
+        makeFileIcon: (cover) async => icon,
         storeImage: (path, bytes) async {
           stored.add(path);
           return true;
@@ -157,6 +158,23 @@ void main() {
     final state = await until(bloc, (s) => s.noDownload);
     expect(state.downloading, isFalse);
     await bloc.close();
+  });
+
+  test("a file that keeps no picture types gets no file icon", () async {
+    final bloc = make(
+      pictures: const FilePictures(
+        [],
+        editable: true,
+        keepsTypes: false,
+      ),
+      openImage: () async => png,
+      icon: png,
+    )..add(const FileInfoStarted());
+    await until(bloc, (s) => s.filePictures != null);
+    bloc.add(const FileInfoPictureLoadRequested(replaceSelected: false));
+    await until(bloc, (s) => s.picturesChanged);
+    await bloc.close();
+    expect(bloc.state.pictures.map((p) => p.type), [ArtworkType.frontCover]);
   });
 
   test("a picked file that is no image is refused", () async {

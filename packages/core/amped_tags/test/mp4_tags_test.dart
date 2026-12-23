@@ -131,7 +131,8 @@ void main() {
     expect(tags.stream.replayGain, {"track_gain": "-3.20 dB"});
 
     final pictures = readFilePictures(path);
-    expect(pictures.editable, isFalse);
+    expect(pictures.editable, isTrue);
+    expect(pictures.keepsTypes, isFalse);
     expect(pictures.cover?.mimeType, "image/jpeg");
     expect(pictures.cover?.data, _jpeg);
   });

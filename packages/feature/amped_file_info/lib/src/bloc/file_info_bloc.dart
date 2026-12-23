@@ -172,7 +172,9 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
         selectedPicture: selected,
       ),
     );
-    if (pictures[selected].type == ArtworkType.frontCover) {
+    // A file that keeps no types would show the icon as a second cover.
+    if (pictures[selected].type == ArtworkType.frontCover &&
+        (state.filePictures?.keepsTypes ?? true)) {
       await _addFileIcon(data, emit);
     }
   }

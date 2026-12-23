@@ -272,6 +272,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   miss by minutes.
 - [all] File Info shows the tags and embedded covers of M4A, M4B and MP4 files.
   They can't be edited yet.
+- [all] File Info can add, replace and remove the cover of M4A and M4B files,
+  so an audiobook's cover is embedded in the file itself. Chapters and tags
+  stay as they are, and a file that can't be rewritten safely is left
+  unchanged.
 
 ### [android]
 

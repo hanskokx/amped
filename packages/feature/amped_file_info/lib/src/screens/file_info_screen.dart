@@ -1342,7 +1342,7 @@ class _ArtworkChooser extends StatelessWidget {
           style: style.copyWith(
             color: Theme.of(context).colorScheme.onSurface,
           ),
-          onChanged: editable
+          onChanged: editable && file.keepsTypes
               ? (type) {
                   if (type != null) onNewType(type);
                 }
