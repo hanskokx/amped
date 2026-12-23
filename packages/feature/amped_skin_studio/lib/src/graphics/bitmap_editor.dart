@@ -47,7 +47,7 @@ class BitmapEditor extends StatefulWidget {
     this.onShowColors,
     this.onSave,
     this.footer,
-    this.onion,
+    this.onion = const [],
     this.hotspot,
     this.onHotspot,
     this.regions = const [],
@@ -89,7 +89,7 @@ class BitmapEditor extends StatefulWidget {
   final VoidCallback? onSave;
 
   /// The frame before this one, shown faintly under it.
-  final BitmapDocument? onion;
+  final List<(BitmapDocument, double)> onion;
 
   /// A cursor's pointer position. With [onHotspot] it can be moved.
   final (int, int)? hotspot;
@@ -1604,7 +1604,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                     sprites: _sprites ? sprites : const [],
                                     outline: theme.colorScheme.primary,
                                     onion: widget.onion,
-                                    onionRevision: widget.onion?.revision ?? 0,
+                                    onionRevision: Object.hashAll([
+                                      for (final (picture, _) in widget.onion)
+                                        picture.revision,
+                                    ]),
                                     hotspot: _hotspot ?? widget.hotspot,
                                   ),
                                   foregroundPainter: SelectionPainter(

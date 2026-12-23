@@ -1,4 +1,5 @@
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 
 import "bitmap_document.dart";
@@ -13,13 +14,14 @@ class BitmapPainter extends CustomPainter {
     required this.grid,
     required this.sprites,
     required this.outline,
-    this.onion,
+    this.onion = const [],
     this.onionRevision = 0,
     this.hotspot,
   });
 
-  /// Another picture, shown faintly under this one: the frame before it.
-  final BitmapDocument? onion;
+  /// Other pictures shown faintly under this one, each at its opacity: the
+  /// frames around it.
+  final List<(BitmapDocument, double)> onion;
   final int onionRevision;
 
   /// The pixel to mark as the pointer's position.
@@ -46,13 +48,12 @@ class BitmapPainter extends CustomPainter {
         }
       }
     }
-    final under = onion;
-    if (under != null) {
+    for (final (under, opacity) in onion) {
       for (var y = 0; y < under.height && y < document.height; y++) {
         for (var x = 0; x < under.width && x < document.width; x++) {
           final color = Color(under.pixel(x, y));
           if (color.a == 0) continue;
-          paint.color = color.withValues(alpha: color.a * 0.3);
+          paint.color = color.withValues(alpha: color.a * opacity);
           canvas.drawRect(Rect.fromLTWH(x * z, y * z, z, z), paint);
         }
       }
@@ -107,7 +108,7 @@ class BitmapPainter extends CustomPainter {
       old.zoom != zoom ||
       old.grid != grid ||
       old.sprites.length != sprites.length ||
-      old.onion != onion ||
+      !listEquals(old.onion, onion) ||
       old.onionRevision != onionRevision ||
       old.hotspot != hotspot ||
       old.outline != outline;

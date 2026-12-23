@@ -783,7 +783,7 @@
   "@skinStudioFrameTime": {
     "description": "Label of the box for how long a frame shows."
   },
-  "skinStudioOnionSkin": "Show previous frame",
+  "skinStudioOnionSkin": "Onion skin",
   "@skinStudioOnionSkin": {
     "description": "Toggle that shows the frame before faintly under the one drawn."
   },
@@ -1511,5 +1511,41 @@
   "skinStudioUnfold": "Unfold block",
   "@skinStudioUnfold": {
     "description": "Button beside a line number: shows the hidden lines."
+  },
+  "skinStudioPlay": "Play",
+  "@skinStudioPlay": {
+    "description": "Button: plays the frames of an animated cursor."
+  },
+  "skinStudioPause": "Pause",
+  "@skinStudioPause": {
+    "description": "Button: stops playing the frames."
+  },
+  "skinStudioPreviousFrame": "Previous frame",
+  "@skinStudioPreviousFrame": {
+    "description": "Button."
+  },
+  "skinStudioNextFrame": "Next frame",
+  "@skinStudioNextFrame": {
+    "description": "Button."
+  },
+  "skinStudioReverseFrames": "Reverse frames",
+  "@skinStudioReverseFrames": {
+    "description": "Button: puts the frames in the opposite order."
+  },
+  "skinStudioPingPong": "Play forward, then back",
+  "@skinStudioPingPong": {
+    "description": "Button: appends the frames in reverse."
+  },
+  "skinStudioTimeAll": "Give every frame this time",
+  "@skinStudioTimeAll": {
+    "description": "Button."
+  },
+  "skinStudioOnionBefore": "Frames before",
+  "@skinStudioOnionBefore": {
+    "description": "Onion skin setting."
+  },
+  "skinStudioOnionAfter": "Frames after",
+  "@skinStudioOnionAfter": {
+    "description": "Onion skin setting."
   }
 }
