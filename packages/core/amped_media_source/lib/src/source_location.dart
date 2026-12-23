@@ -1,5 +1,18 @@
 import "dart:typed_data";
 
+/// What came of asking for the login of a network share's source.
+enum ShareSignIn {
+  /// The source has a login the server takes: the item can be tried again.
+  signedIn,
+
+  /// The user was asked and cancelled.
+  cancelled,
+
+  /// The user was not asked, or the server could not be tried: the item can't
+  /// be opened, for a reason that no login puts right now.
+  unavailable,
+}
+
 /// How a track of a remote source (Navidrome, later Plex...) is named in the
 /// playlist and the library: `amped-source://<source id>/<item id>`.
 ///
@@ -64,6 +77,12 @@ class SourceLocation {
   /// anything else; set by the app. Such a URL is read through `RemoteFiles`
   /// and is never to be logged or saved.
   static Future<String?> Function(String location)? shareResolver;
+
+  /// Asks the user for the login of the share source the item at a location is
+  /// of, when `error`, which opening the item threw, is for want of one; set by
+  /// the app.
+  static Future<ShareSignIn> Function(String location, Object error)?
+  shareSignIn;
 
   /// Whether a location is an item of a network share; set by the app.
   static bool Function(String location)? shareCheck;

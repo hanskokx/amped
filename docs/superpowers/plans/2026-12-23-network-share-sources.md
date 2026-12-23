@@ -32,7 +32,7 @@
 2. A password or name containing `@ : / # ? %` or non-ASCII signs in as typed. Task 1.
 3. Folders and files with spaces, `#`, `?`, `%` are listed and play. Task 3.
 4. A huge share does not stall the last step: after 15 s it says it could not check, and still adds. Task 2.
-5. A guest source on a server that later demands a login shows the source's error and never loops. Task 3.
+5. A guest source on a server that later demands a login shows the source's error in the library, and playing one of its items asks for the login. Task 3.
 
 ## Files
 

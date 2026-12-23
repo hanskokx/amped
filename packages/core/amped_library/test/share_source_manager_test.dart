@@ -318,6 +318,231 @@ void main() {
     });
   }
 
+  group("signing in to a share for playback", () {
+    const refused = RemoteAuthException("Logon failure");
+    late RemoteSourceConfig config;
+    late String item;
+    late List<RemoteLoginRequest> asked;
+
+    /// The answers to the questions, in turn; none left is a Cancel.
+    late List<RemoteLogin> answers;
+
+    /// The only password the server takes.
+    void takeOnly(String password) =>
+        share.accepts = (location) =>
+            location.password == password ? null : refused;
+
+    setUp(() async {
+      config = await add();
+      item = SourceLocation.build(config.id, "Artist/Album/a.mp3");
+      asked = [];
+      answers = [];
+      manager.loginPrompt = (request) async {
+        asked.add(request);
+        return answers.isEmpty ? null : answers.removeAt(0);
+      };
+    });
+
+    test("names the source and saves the login to it alone", () async {
+      takeOnly("new");
+      answers = [const RemoteLogin("bob", "new")];
+
+      expect(await manager.signInToShare(item, refused), ShareSignIn.signedIn);
+
+      final request = asked.single;
+      expect((request.source, request.server), ("NAS", "smb://nas"));
+      expect(request.login, const RemoteLogin("ann", "p@ss"));
+      expect(request.error, "Logon failure");
+      expect(credentials.logins, {
+        "source:${config.id}": const RemoteLogin("bob", "new"),
+      });
+      expect(manager.remotes.single.user, "bob");
+      expect(
+        await manager.shareUrl(item),
+        "smb://bob:new@nas/Music/Artist/Album/a.mp3",
+      );
+      expect(store.getString("amped.library_sources"), isNot(contains("new")));
+    });
+
+    test("asks again with the error until the server takes it", () async {
+      takeOnly("right");
+      answers = [
+        const RemoteLogin("ann", "wrong"),
+        const RemoteLogin("ann", "right"),
+      ];
+
+      expect(await manager.signInToShare(item, refused), ShareSignIn.signedIn);
+
+      expect(asked, hasLength(2));
+      expect(asked.last.login, const RemoteLogin("ann", "wrong"));
+      expect(asked.last.error, "Logon failure");
+      expect(await manager.savedPassword(config.id), "right");
+    });
+
+    test("Cancel changes nothing, and a later try asks again", () async {
+      takeOnly("new");
+      for (var i = 0; i < 2; i++) {
+        expect(
+          await manager.signInToShare(item, refused),
+          ShareSignIn.cancelled,
+        );
+      }
+      expect(asked, hasLength(2));
+      expect(await manager.savedPassword(config.id), "p@ss");
+    });
+
+    test("two requests at once share one question", () async {
+      takeOnly("new");
+      final answer = Completer<RemoteLogin?>();
+      manager.loginPrompt = (request) {
+        asked.add(request);
+        return answer.future;
+      };
+      final both = Future.wait([
+        manager.signInToShare(item, refused),
+        manager.signInToShare(item, refused),
+      ]);
+      await pumpEventQueue();
+      answer.complete(const RemoteLogin("ann", "new"));
+
+      expect(await both, [ShareSignIn.signedIn, ShareSignIn.signedIn]);
+      expect(asked, hasLength(1));
+    });
+
+    test("a server that can't be reached ends it", () async {
+      takeOnly("new");
+      manager.loginPrompt = (request) async {
+        asked.add(request);
+        share.accepts = null;
+        share.refuse = const SocketException("gone");
+        return const RemoteLogin("ann", "new");
+      };
+
+      expect(
+        await manager.signInToShare(item, refused),
+        ShareSignIn.unavailable,
+      );
+      expect(asked, hasLength(1));
+      expect(await manager.savedPassword(config.id), "p@ss");
+    });
+
+    test("a guest is asked, with nothing filled in", () async {
+      final guest = await manager.addShare(
+        type: RemoteSourceType.webdav,
+        name: "Open",
+        url: "webdav://nas/Music",
+        user: "",
+        password: "",
+      );
+      takeOnly("new");
+      answers = [const RemoteLogin("ann", "new")];
+
+      expect(
+        await manager.signInToShare(
+          SourceLocation.build(guest.id, "clip.mkv"),
+          refused,
+        ),
+        ShareSignIn.signedIn,
+      );
+      final request = asked.single;
+      expect(
+        (request.source, request.login, request.error),
+        (
+          "Open",
+          null,
+          null,
+        ),
+      );
+      expect(manager.remoteOf(guest.id)!.user, "ann");
+    });
+
+    test("a missing password is asked for, with the name", () async {
+      credentials.logins.clear();
+      answers = [const RemoteLogin("ann", "p@ss")];
+      expect(await manager.signInToShare(item, refused), ShareSignIn.signedIn);
+      expect(asked.single.login, const RemoteLogin("ann", ""));
+      expect(asked.single.error, isNull);
+    });
+
+    test("a Samba share now closed answers as if missing, and asks", () async {
+      share.tree.remove("/Music");
+      const missing = RemoteFileException.problem(
+        SourceProblem.fileNotFound,
+        subject: "/Music/Artist/Album/a.mp3",
+      );
+      await manager.signInToShare(item, missing);
+      expect(asked, hasLength(1));
+      await manager.signInToShare(item, "Access is denied.");
+      expect(asked, hasLength(2));
+    });
+
+    test("what no login puts right is not asked about", () async {
+      const missing = RemoteFileException.problem(
+        SourceProblem.fileNotFound,
+        subject: "/Music/x.mp3",
+      );
+      for (final error in [
+        missing,
+        "Access is denied.",
+        const SocketException("gone"),
+        TimeoutException("slow"),
+      ]) {
+        expect(
+          await manager.signInToShare(item, error),
+          ShareSignIn.unavailable,
+          reason: "$error",
+        );
+      }
+      expect(
+        await manager.signInToShare("/music/a.mp3", refused),
+        ShareSignIn.unavailable,
+      );
+      expect(asked, isEmpty);
+    });
+
+    test("a login that was put right meanwhile is just used", () async {
+      expect(await manager.signInToShare(item, refused), ShareSignIn.signedIn);
+      expect(asked, isEmpty);
+    });
+
+    test("playback does not wait for the source to be read again", () async {
+      await manager.open(config.id);
+      takeOnly("new");
+      answers = [const RemoteLogin("ann", "new")];
+      // The check lists the folder; what is below it is the reread's.
+      share.silent.add("/Music/Artist");
+
+      expect(
+        await manager
+            .signInToShare(item, refused)
+            .timeout(const Duration(seconds: 5)),
+        ShareSignIn.signedIn,
+      );
+    });
+
+    test("a source removed while it asks is left alone", () async {
+      takeOnly("new");
+      manager.loginPrompt = (request) async {
+        await manager.remove(config.id);
+        return const RemoteLogin("ann", "new");
+      };
+      expect(
+        await manager.signInToShare(item, refused),
+        ShareSignIn.unavailable,
+      );
+      expect(credentials.logins, isEmpty);
+    });
+
+    test("loading and refreshing never ask", () async {
+      takeOnly("new");
+      await manager.open(config.id);
+      await manager.openVideos(config.id);
+      await manager.reload(config.id);
+      expect(asked, isEmpty);
+      expect(manager.needsLogin(config.id), isTrue);
+    });
+  });
+
   test("a refresh sees what was added to each kind", () async {
     for (final (kind, section, file) in [
       (FolderKind.movies, videosSectionId, "/Music/more.mkv"),

@@ -612,17 +612,69 @@ class PlayerState extends ArcaneService
     // A video plays, sound and picture, through the video engine.
     final video = this.video;
     final isVideo = Playlist.isVideo(entry.location);
+    // Where the entry is in the playlist, which may change while the user is
+    // asked for a login.
+    var place = index;
     // A network share source's track is read from the share like any other
     // file on one. Its URL holds the login.
     String? share;
-    if (entry.isSource) {
+    var location = entry.location;
+    // What the video engine opens.
+    var videoLocation = location;
+    var longAudio = false;
+    var signedIn = false;
+    while (true) {
       try {
-        share = await SourceLocation.shareResolver?.call(entry.location);
+        if (entry.isSource) {
+          share = await SourceLocation.shareResolver?.call(entry.location);
+          if (request != _playRequest) return;
+        }
+        location = videoLocation = share ?? entry.location;
+        longAudio =
+            video != null &&
+            (!entry.isUrl || RemoteFiles.isRemote(location)) &&
+            Playlist.playsInVideoEngine(entry.location);
+        if (RemoteFiles.isRemote(location)) {
+          // A video or audiobook on a network share is streamed from it; any
+          // other track on one plays from a copy on this machine.
+          final streamed = video != null && (isVideo || longAudio);
+          // The files of a share are read without asking for a login: a
+          // source's is asked for below, and saved to the source. A typed
+          // address may ask.
+          final ask = share == null;
+          location = videoLocation = streamed
+              ? await _remoteFiles.stream(location, ask: ask)
+              : await _fetch(location, request, ask: ask);
+          if (request != _playRequest) return;
+          // The copy's size tells whether it is long.
+          if (!streamed) {
+            longAudio = video != null && Playlist.playsInVideoEngine(location);
+          }
+        }
+        break;
       } on Object catch (error) {
-        _cannotOpen(entry, index, request, error);
-        return;
+        if (request != _playRequest) return;
+        buffering.value = null;
+        final signIn = SourceLocation.shareSignIn;
+        // Asked once for each time it is played.
+        final answer = entry.isSource && !signedIn && signIn != null
+            ? await signIn(entry.location, error)
+            : ShareSignIn.unavailable;
+        if (request != _playRequest) return;
+        if (answer == ShareSignIn.unavailable) {
+          _cannotOpen(entry, place, request, error);
+          return;
+        }
+        // The next entry may want the same login, so a Cancel does not move
+        // on to it. Nor is another entry made current meanwhile played over.
+        if (answer == ShareSignIn.cancelled ||
+            !identical(playlist.currentEntry, entry)) {
+          stop();
+          return;
+        }
+        signedIn = true;
+        place = playlist.current;
       }
-      if (request != _playRequest) return;
     }
     // A media server's AAC (audiobooks) is played by the video engine, from
     // the address it is streamed from, with no picture. So is a long AAC
@@ -631,60 +683,8 @@ class PlayerState extends ArcaneService
         video != null &&
         share == null &&
         SourceLocation.playsInVideoEngine(entry.location);
-    var location = share ?? entry.location;
-    // A source's login was given when it was added, so it is never asked for
-    // here; a typed address may ask.
-    final ask = share == null;
-    final isFile = !entry.isUrl || RemoteFiles.isRemote(location);
-    var longAudio =
-        video != null && isFile && Playlist.playsInVideoEngine(entry.location);
-    // A video or audiobook on a network share is streamed from it; any other
-    // track on one plays from a copy on this machine.
-    var videoLocation = location;
-    if (RemoteFiles.isRemote(location) &&
-        (isVideo || longAudio) &&
-        video != null) {
-      try {
-        location = videoLocation = await _remoteFiles.stream(
-          location,
-          ask: ask,
-        );
-      } on Object catch (error) {
-        _cannotOpen(entry, index, request, error);
-        return;
-      }
-      if (request != _playRequest) return;
-    } else if (RemoteFiles.isRemote(location)) {
-      try {
-        _bufferingClock.reset();
-        location = videoLocation = await _remoteFiles.fetch(
-          location,
-          ask: ask,
-          onProgress: (progress) {
-            if (request != _playRequest) return;
-            final first = !_bufferingClock.isRunning;
-            if (!first &&
-                _bufferingClock.elapsedMilliseconds < 250 &&
-                progress.received != progress.total) {
-              return;
-            }
-            _bufferingClock
-              ..reset()
-              ..start();
-            buffering.value = progress;
-          },
-        );
-      } on Object catch (error) {
-        if (request == _playRequest) buffering.value = null;
-        _cannotOpen(entry, index, request, error);
-        return;
-      }
-      if (request != _playRequest) return;
-      _bufferingClock.stop();
-      buffering.value = null;
-      // The copy's size tells whether it is long.
-      longAudio = video != null && Playlist.playsInVideoEngine(location);
-    }
+    final isFile =
+        !entry.isUrl || RemoteFiles.isRemote(share ?? entry.location);
     final soundInVideoEngine = sourceAudio || longAudio;
     // Formats SoLoud cannot decode are decoded to a file by media_kit, with
     // no picture: the decoded file keeps the EQ, visualizations, volume
@@ -698,7 +698,7 @@ class PlayerState extends ArcaneService
       try {
         videoLocation = await SourceLocation.resolve(entry.location);
       } on Object catch (error) {
-        _cannotOpen(entry, index, request, error);
+        _cannotOpen(entry, place, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -706,7 +706,7 @@ class PlayerState extends ArcaneService
     if (isVideo || soundInVideoEngine) {
       if (video == null) {
         if (_startingRequest == request) _startingRequest = -1;
-        _skipUnplayable(index);
+        _skipUnplayable(place);
         return;
       }
       // Its sound does not go through SoLoud, so there is nothing to fade.
@@ -721,7 +721,7 @@ class PlayerState extends ArcaneService
       if (_startingRequest == request) _startingRequest = -1;
       if (request != _playRequest) return;
       if (length == null) {
-        _skipUnplayable(index);
+        _skipUnplayable(place);
         return;
       }
       if (videoAutoOpen && !soundInVideoEngine) setVideoOpen(true);
@@ -731,7 +731,7 @@ class PlayerState extends ArcaneService
             share ?? entry.location,
             video,
             request,
-            ask: ask,
+            ask: share == null,
           ),
         );
       }
@@ -747,7 +747,7 @@ class PlayerState extends ArcaneService
       if (request != _playRequest) return;
       if (sound == null) {
         if (_startingRequest == request) _startingRequest = -1;
-        _skipUnplayable(index);
+        _skipUnplayable(place);
         return;
       }
       location = sound;
@@ -762,7 +762,7 @@ class PlayerState extends ArcaneService
     if (_startingRequest == request) _startingRequest = -1;
     if (request != _playRequest) return;
     if (length == null) {
-      _skipUnplayable(index);
+      _skipUnplayable(place);
       return;
     }
     _closeVideo();
@@ -771,6 +771,39 @@ class PlayerState extends ArcaneService
       _engine.seek(resumeAt);
       _resumedAt(resumeAt, length);
     }
+  }
+
+  /// Copies the file at [location], on a network share, to this machine, and
+  /// shows how that comes along while [request] is the current one. [ask] is
+  /// as for [RemoteFiles.fetch].
+  Future<String> _fetch(
+    String location,
+    int request, {
+    required bool ask,
+  }) async {
+    _bufferingClock.reset();
+    final copy = await _remoteFiles.fetch(
+      location,
+      ask: ask,
+      onProgress: (progress) {
+        if (request != _playRequest) return;
+        final first = !_bufferingClock.isRunning;
+        if (!first &&
+            _bufferingClock.elapsedMilliseconds < 250 &&
+            progress.received != progress.total) {
+          return;
+        }
+        _bufferingClock
+          ..reset()
+          ..start();
+        buffering.value = progress;
+      },
+    );
+    if (request == _playRequest) {
+      _bufferingClock.stop();
+      buffering.value = null;
+    }
+    return copy;
   }
 
   /// Logs that [entry], at [index] when [request] asked for it, could not be

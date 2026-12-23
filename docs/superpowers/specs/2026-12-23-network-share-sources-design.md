@@ -99,9 +99,36 @@ ones after it. Each test gives up after 15 seconds.
   that resolves to a share URL goes through `RemoteFiles`, which copies audio
   to a temporary file and streams video. A resolved URL with a password in it
   is never logged or saved to a playlist.
+- **Sign-in at playback** (`LibrarySourceManager.signInToShare`, called by the
+  player through `SourceLocation.shareSignIn`): see below.
 - **UI** (`amped_remote_sources`): a `ShareSetupBloc` (step, field values, test
   state) and the setup page, separate from `SourceForm`. The type picker offers
   the two types. Strings go in the feature's catalog.
+
+## Sign-in at playback
+
+When an item the user plays is refused for want of a login (the password was
+changed on the server, none is saved, or the server no longer lets guests in),
+the sign-in dialog opens. It names the media source and the server, and starts
+with the saved name and password.
+
+- What is entered is checked and saved to that source only, as an edit of it,
+  and the source is read again in the background. The logins kept by server for
+  typed addresses are neither read nor changed.
+- A login that is refused again is asked for again, with the server's reason.
+  Any other failure ends the attempt: the item is skipped like any that cannot
+  be opened.
+- Signed in, the same item plays. After a Cancel playback stops and does not
+  move on, since the next item may want the same login; playing again asks
+  again. An item refused even after signing in is skipped, not asked about
+  again.
+- One question is open for a source at a time, and requests made meanwhile
+  share its answer. A track chosen while the dialog is open wins.
+- Samba answers for a share closed to the account as if the file were missing,
+  so a missing or forbidden file has the source's folder checked with the saved
+  login first; only when that is refused is the user asked.
+- Loading, refreshing, subtitles and casting never ask. A phone in the
+  background has nobody to ask, and skips the item.
 
 ## Folder kind
 
@@ -138,6 +165,8 @@ the shares are listed does fail it.
 - `ShareSetupBloc`: moving between steps, clearing results after an edit.
 - The setup page: a widget test through all four steps, for each protocol.
 - Playback of a source location that resolves to a share URL.
+- Sign-in at playback: what is asked and saved, asking again, Cancel, one
+  question for several requests, and a track chosen meanwhile.
 - A manual run of the macOS build, under a temporary bundle ID with
   `amped.migratedBundleId` set before first launch, against a real share.
 

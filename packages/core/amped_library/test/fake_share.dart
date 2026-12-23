@@ -32,6 +32,9 @@ class FakeShare implements RemoteFileSystem {
   /// What connecting throws, instead of answering.
   Object? refuse;
 
+  /// Says what connecting to a location throws; null for nothing.
+  Object? Function(RemoteLocation location)? accepts;
+
   final List<RemoteLocation> connections = [];
   int closed = 0;
 
@@ -54,7 +57,7 @@ class FakeShare implements RemoteFileSystem {
     if (unreachable) return Completer<RemoteFileSystem>().future;
     // The share libraries throw strings and errors, not only exceptions.
     // ignore: only_throw_errors
-    if (refuse case final error?) throw error;
+    if (refuse ?? accepts?.call(location) case final error?) throw error;
     return this;
   }
 

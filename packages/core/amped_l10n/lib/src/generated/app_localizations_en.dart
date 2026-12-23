@@ -1174,6 +1174,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String remoteLoginSourcePrompt(String source, String server) {
+    return 'The media source “$source” needs you to sign in. Enter the name and password for $server:';
+  }
+
+  @override
   String remoteLoginFailed(String error) {
     return 'The server did not accept the sign-in: $error';
   }

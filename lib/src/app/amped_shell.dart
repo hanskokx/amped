@@ -1011,6 +1011,8 @@ class AmpedShell extends ChangeNotifier
         ? discs.resolve(location)
         : sources.resolve(location);
     SourceLocation.shareResolver = sources.shareUrl;
+    sources.loginPrompt = requests.promptRemoteLogin;
+    SourceLocation.shareSignIn = sources.signInToShare;
     SourceLocation.shareCheck = sources.isShareItem;
     sources.startRefreshing();
     SourceLocation.artworkResolver = (location) =>

@@ -1536,6 +1536,20 @@
       }
     }
   },
+  "remoteLoginSourcePrompt": "The media source “{source}” needs you to sign in. Enter the name and password for {server}:",
+  "@remoteLoginSourcePrompt": {
+    "description": "Prompt above the fields of the network share sign-in window when an item of a media source is played and the server refuses the source's saved login.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      },
+      "server": {
+        "type": "String",
+        "example": "smb://nas"
+      }
+    }
+  },
   "remoteLoginFailed": "The server did not accept the sign-in: {error}",
   "@remoteLoginFailed": {
     "description": "Shown in the network share sign-in window when the saved or entered name and password were turned down.",

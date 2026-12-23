@@ -2071,6 +2071,12 @@ abstract class AppLocalizations {
   /// **'Enter the name and password for {server}:'**
   String remoteLoginPrompt(String server);
 
+  /// Prompt above the fields of the network share sign-in window when an item of a media source is played and the server refuses the source's saved login.
+  ///
+  /// In en, this message translates to:
+  /// **'The media source “{source}” needs you to sign in. Enter the name and password for {server}:'**
+  String remoteLoginSourcePrompt(String source, String server);
+
   /// Shown in the network share sign-in window when the saved or entered name and password were turned down.
   ///
   /// In en, this message translates to:

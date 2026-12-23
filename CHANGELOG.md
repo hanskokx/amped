@@ -273,7 +273,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] File Info shows the tags and embedded covers of M4A, M4B and MP4 files.
   They can't be edited yet.
 - [all] Add a Samba or WebDAV share as a media source, with a step-by-step
-  setup that tests the connection as you go.
+  setup that tests the connection as you go. When its password was changed on
+  the server, playing one of its tracks asks for the new one.
 
 ### [android]
 

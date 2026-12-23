@@ -3,6 +3,9 @@ import "dart:io";
 
 import "package:amped_media_source/amped_media_source.dart";
 import "package:smb_connect/smb_connect.dart";
+// The package does not export what it throws.
+// ignore: implementation_imports
+import "package:smb_connect/src/exceptions.dart" show SmbException;
 
 import "remote_file_system.dart";
 import "remote_location.dart";
@@ -33,7 +36,10 @@ class SmbFileSystem implements RemoteFileSystem {
           error.toString().startsWith("Can't connect")) {
         rethrow;
       }
-      throw RemoteAuthException("$error");
+      // Its text is only its type; the message is the server's status.
+      throw RemoteAuthException(
+        error is SmbException ? error.message : "$error",
+      );
     }
   }
 

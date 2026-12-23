@@ -382,6 +382,150 @@ void main() {
       });
     }
 
+    group("whose login is refused", () {
+      const newPassword = "another-fake-password";
+      late String login;
+      late List<(String, Object)> asked;
+      late Future<ShareSignIn> Function() answer;
+
+      setUp(() {
+        login = password;
+        SourceLocation.shareResolver = (location) async =>
+            "smb://ann:$login@nas/Music/"
+            "${SourceLocation.parse(location)!.itemId}";
+        remote.refused = password;
+        asked = [];
+        answer = () async {
+          login = newPassword;
+          return ShareSignIn.signedIn;
+        };
+        SourceLocation.shareSignIn = (location, error) {
+          asked.add((location, error));
+          return answer();
+        };
+        addTearDown(() => SourceLocation.shareSignIn = null);
+      });
+
+      Future<void> settle() =>
+          Future<void>.delayed(const Duration(milliseconds: 50));
+
+      for (final (file, played) in [("a.mp3", true), ("a.mkv", false)]) {
+        test("$file plays once the user signs in", () async {
+          await state.playlist.add([track(file), track("b.mp3")]);
+
+          await state.playIndex(0);
+
+          expect(asked.single.$1, track(file));
+          expect(asked.single.$2, isA<RemoteAuthException>());
+          expect(played ? audio.played : video.played, hasLength(1));
+          expect((state.playing, state.playlist.current), (true, 0));
+          expect(remote.asked, everyElement(isFalse));
+          expect(log.text, isNot(contains(password)));
+          expect(log.text, isNot(contains(newPassword)));
+        });
+      }
+
+      test("a missing password is asked for too", () async {
+        SourceLocation.shareResolver = (location) async => login == password
+            ? throw const RemoteAuthException("none saved")
+            : url("a.mp3").replaceFirst(password, login);
+        await state.playlist.add([track("a.mp3")]);
+
+        await state.playIndex(0);
+
+        expect(asked, hasLength(1));
+        expect(audio.played, ["/copy/a.mp3"]);
+      });
+
+      test("the offer to go on is made once", () async {
+        var offers = 0;
+        state.resumeOffer = (_) async {
+          offers++;
+          return null;
+        };
+        await state.playlist.add([track("a.mp3")]);
+        await state.playIndex(0);
+        expect(offers, 1);
+      });
+
+      test("Cancel stops, and playing again asks again", () async {
+        answer = () async => ShareSignIn.cancelled;
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(asked, hasLength(1));
+        expect((state.playing, state.playlist.current), (false, 0));
+        expect(audio.played, isEmpty);
+
+        state.togglePlay();
+        await settle();
+        expect(asked, hasLength(2));
+      });
+
+      test("not asked, it skips on as before", () async {
+        answer = () async {
+          remote.refused = null;
+          return ShareSignIn.unavailable;
+        };
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(audio.played, ["/copy/b.mp3"]);
+        expect(log.text, contains("Could not open the entry"));
+      });
+
+      test("refused again after signing in, it is not asked twice", () async {
+        answer = () async => ShareSignIn.signedIn;
+        await state.playlist.add([track("a.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(asked, hasLength(1));
+        expect(state.playing, isFalse);
+      });
+
+      for (final result in [ShareSignIn.signedIn, ShareSignIn.cancelled]) {
+        test("a track chosen meanwhile wins over ${result.name}", () async {
+          final gate = Completer<ShareSignIn>();
+          answer = () => gate.future;
+          final other = (File("${dir.path}/c.mp3")..createSync()).path;
+          await state.playlist.add([track("a.mp3"), other]);
+          final first = state.playIndex(0);
+          await pumpEventQueue();
+          expect(asked, hasLength(1));
+
+          await state.playIndex(1);
+          login = newPassword;
+          gate.complete(result);
+          await first;
+
+          expect(audio.played, [other]);
+          expect((state.playing, state.playlist.current), (true, 1));
+        });
+      }
+
+      test("a track made current meanwhile is not played over", () async {
+        final gate = Completer<ShareSignIn>();
+        answer = () => gate.future;
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+        final first = state.playIndex(0);
+        await pumpEventQueue();
+
+        state.next();
+        login = newPassword;
+        gate.complete(ShareSignIn.signedIn);
+        await first;
+
+        expect(audio.played, isEmpty);
+        expect(state.playlist.current, 1);
+      });
+    });
+
     test("a subtitle that fails keeps the password", () async {
       remote
         ..beside = ["clip.srt"]
@@ -533,7 +677,13 @@ class _Remote extends RemoteFiles {
   /// Whether each call might ask for a login, in turn.
   final List<bool> asked = [];
 
+  /// The password the server no longer takes.
+  String? refused;
+
   void _check(String location) {
+    if (refused case final password? when location.contains(password)) {
+      throw RemoteAuthException("Logon failure for $location");
+    }
     if (location == failing) {
       throw RemoteFileException("Could not read $location");
     }

@@ -121,6 +121,7 @@ A folder on a share can also be a source in the Media Library: pick **Samba shar
 - Names come from the file and folder names: tags and cover art are not read while the share is scanned.
 - Audio is copied to a temporary file to play; video is streamed, and so are `.m4b` audiobooks on a computer.
 - Tracks from a share source cannot be downloaded or cast.
+- When a share source's login is no longer accepted, for example after the password was changed on the server, playing one of its tracks asks for the name and password and saves them to that source. A source added as a guest is asked the same way.
 - When editing a source, leave the password empty to keep the saved one. After a change of server, port or HTTPS it has to be typed again.
 
 On Linux, saving logins needs a Secret Service provider such as GNOME Keyring or KeePassXC (libsecret, installed with the packages under [Linux build setup](#linux-build-setup)).

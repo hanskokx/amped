@@ -9,6 +9,7 @@ import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../dialogs/remote_login_page.dart";
 import "../dialogs/resume_page.dart";
 import "../player/player_state.dart";
 
@@ -114,6 +115,11 @@ class MobilePlaybackSources {
   void attach() {
     SourceLocation.resolver = _resolveLocation;
     SourceLocation.shareResolver = sources.shareUrl;
+    sources.loginPrompt = promptLogin;
+    SourceLocation.shareSignIn = (location, error) async =>
+        _dialogContext == null
+        ? ShareSignIn.unavailable
+        : await sources.signInToShare(location, error);
     SourceLocation.shareCheck = sources.isShareItem;
     SourceLocation.artworkResolver = _artworkOf;
     player.keepsPlace = sources.keepsProgress;
@@ -137,6 +143,62 @@ class MobilePlaybackSources {
     };
   }
 
+  /// Where a dialog can open now; null when there is no screen, or the app is
+  /// in the background and there is nobody to ask.
+  BuildContext? get _dialogContext {
+    final context = _context();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return context == null ||
+            !context.mounted ||
+            (lifecycle != null && lifecycle != AppLifecycleState.resumed)
+        ? null
+        : context;
+  }
+
+  /// The sign-in dialog that is open.
+  DialogRoute<RemoteLogin>? _loginDialog;
+
+  /// Asks for the login of a network share in a dialog; null when it is
+  /// cancelled. A question that is still open is cancelled.
+  Future<RemoteLogin?> promptLogin(RemoteLoginRequest request) async {
+    final context = _dialogContext;
+    if (context == null) return null;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (_loginDialog case final open? when open.isActive) {
+      navigator.removeRoute(open);
+    }
+    final dialog = _loginDialog = DialogRoute<RemoteLogin>(
+      context: context,
+      // A tap beside it must not lose what was typed.
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        child: SizedBox(
+          width: 440,
+          height: 340,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Text(
+                  localizations.remoteLoginTitle,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              Expanded(
+                child: RemoteLoginPage(
+                  request: request,
+                  onAnswer: (login) => Navigator.of(context).pop(login),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return navigator.push(dialog);
+  }
+
   Future<Duration?> offerResume(PlaylistEntry entry) async {
     if (_isDeviceSong(entry.location)) return null;
     final position = await sources.resumePosition(entry.location);
@@ -145,15 +207,10 @@ class MobilePlaybackSources {
       return null;
     }
     if (player.autoResume) return position;
-    final context = _context();
     // In the background there is nobody to ask, and the music must go on:
     // it continues where it was left.
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (context == null ||
-        !context.mounted ||
-        (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
-      return position;
-    }
+    final context = _dialogContext;
+    if (context == null || !context.mounted) return position;
     final title = entry.title.isEmpty ? entry.location : entry.title;
     final resume = await showDialog<bool>(
       context: context,

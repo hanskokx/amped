@@ -24,6 +24,7 @@ import "../classes/source_settings.dart";
 import "../remote/browser_sign_in.dart";
 import "../remote/remote_credentials.dart";
 import "../remote/remote_location.dart";
+import "../remote/share_probe.dart";
 import "../remote/share_source.dart";
 import "combined_library.dart";
 import "local_folder_views.dart";
@@ -1203,6 +1204,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   /// Changes a source. [password] null keeps the saved one. Throws when the
   /// changed source can't be used, and then changes nothing.
+  ///
+  /// What the change makes stale is read again, which can take long; without
+  /// [awaitReread] this ends once the change is saved.
   Future<void> edit(
     String id, {
     String? name,
@@ -1213,6 +1217,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     FolderKind? kind,
     SourceSettings? settings,
     bool browserSignIn = false,
+    bool awaitReread = true,
   }) async {
     final remote = _find(id);
     if (remote == null) return;
@@ -1285,12 +1290,130 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     notifyListeners();
     await _save();
     if (!reread) return;
-    if (wasOpened) await reload(id);
-    if (booksRunning) await openBooks(id);
-    // Videos are listed once there are some, so they are looked for now.
-    if (videosRunning || (changed.type.isShare && _refreshStarted)) {
-      await openVideos(id);
+    Future<void> readAgain() async {
+      if (wasOpened) await reload(id);
+      if (booksRunning) await openBooks(id);
+      // Videos are listed once there are some, so they are looked for now.
+      if (videosRunning || (changed.type.isShare && _refreshStarted)) {
+        await openVideos(id);
+      }
     }
+
+    final reading = readAgain();
+    if (awaitReread) {
+      await reading;
+    } else {
+      unawaited(reading);
+    }
+  }
+
+  /// Asks the user for the login of a share source; set by the app. Without
+  /// it nobody is asked.
+  RemoteLoginPrompt? loginPrompt;
+
+  /// The questions for the login of a source being asked, by its id.
+  final Map<String, Future<ShareSignIn>> _signingIn = {};
+
+  /// Asks for the login of the share source the item at [location] is of,
+  /// when [error], which opening the item threw, is for want of one: the
+  /// server refuses the saved login, there is none, or it no longer lets
+  /// guests in. What is entered is checked and saved to that source, and asked
+  /// for again until the server takes it or the user cancels.
+  ///
+  /// Only for an item the user plays: nothing else may ask. Requests for the
+  /// same source made meanwhile share the question and its answer.
+  Future<ShareSignIn> signInToShare(String location, Object error) async {
+    final config = _remoteOf(location)?.config;
+    final folder = config == null || !config.type.isShare
+        ? null
+        : RemoteLocation.tryParse(config.server);
+    if (config == null || folder == null || loginPrompt == null) {
+      return ShareSignIn.unavailable;
+    }
+    // A Samba share closed to the account answers as if the file were missing.
+    final refused = switch (ShareProbe.problemOf(
+      ShareStep.folder,
+      folder,
+      error,
+    )) {
+      ShareProblem.folderForbidden || ShareProblem.folderNotFound => true,
+      _ => false,
+    };
+    if (!refused) return ShareSignIn.unavailable;
+    return _signingIn[config.id] ??= _askForLogin(config.id, folder, error)
+        .whenComplete(() {
+          _signingIn.remove(config.id);
+        });
+  }
+
+  Future<ShareSignIn> _askForLogin(
+    String id,
+    RemoteLocation folder,
+    Object error,
+  ) async {
+    final config = _find(id)!.config;
+    final saved = await _login(id);
+    final guest = config.user.isEmpty;
+    final clear = error is RemoteAuthException;
+    // The login to start with, and why it was refused.
+    var login = guest ? null : saved ?? RemoteLogin(config.user, "");
+    String? problem;
+    // A server may show a guest the folder and still refuse the file, so a
+    // guest who is plainly refused is asked at once. Otherwise the folder
+    // tells whether the login is at fault, or only the one file.
+    if (saved != null && !(guest && clear)) {
+      try {
+        await check(config, saved.password);
+        // The login works. It may have been put right since the item was tried.
+        return clear ? ShareSignIn.signedIn : ShareSignIn.unavailable;
+      } on RemoteAuthException catch (refusal) {
+        if (!guest) problem = refusal.message;
+      } on Object catch (failure) {
+        return _signInFailed(id, failure);
+      }
+    }
+    while (true) {
+      final remote = _find(id);
+      final prompt = loginPrompt;
+      if (_disposed || remote == null || prompt == null) {
+        return ShareSignIn.unavailable;
+      }
+      final entered = await prompt(
+        RemoteLoginRequest(
+          folder.server,
+          source: remote.config.name,
+          login: login,
+          error: problem,
+        ),
+      );
+      if (entered == null) return ShareSignIn.cancelled;
+      if (_disposed || _find(id) == null) return ShareSignIn.unavailable;
+      try {
+        await edit(
+          id,
+          user: entered.user,
+          password: entered.password,
+          awaitReread: false,
+        );
+        return ShareSignIn.signedIn;
+      } on RemoteAuthException catch (refusal) {
+        login = entered;
+        problem = refusal.message;
+      } on Object catch (failure) {
+        return _signInFailed(id, failure);
+      }
+    }
+  }
+
+  ShareSignIn _signInFailed(String id, Object failure) {
+    Arcane.log(
+      "Could not check the login of a network share",
+      // An error from a share may quote its URL, password and all.
+      metadata: {"source": id, "error": redactError(failure)},
+      level: Level.warning,
+      module: "LibrarySourceManager",
+    );
+    return ShareSignIn.unavailable;
   }
 
   /// Takes the source away; the password is forgotten too.

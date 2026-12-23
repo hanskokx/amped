@@ -48,6 +48,18 @@ class _Sources implements LibrarySourceManager {
   Future<void> loadRating(String location) async => loaded.add(location);
 
   @override
+  RemoteLoginPrompt? loginPrompt;
+
+  @override
+  Future<ShareSignIn> signInToShare(String location, Object error) async =>
+      await loginPrompt!(
+            const RemoteLoginRequest("smb://nas", source: "Living room"),
+          ) ==
+          null
+      ? ShareSignIn.cancelled
+      : ShareSignIn.signedIn;
+
+  @override
   DownloadService? downloads;
 
   @override
@@ -249,8 +261,14 @@ void main() {
       SourceLocation.resolver = resolver;
       SourceLocation.artworkResolver = artwork;
       SourceLocation.shareResolver = null;
+      SourceLocation.shareSignIn = null;
     });
     playback.attach();
+    // With no screen there is nobody to ask for a login.
+    expect(
+      await SourceLocation.shareSignIn!("x", "refused"),
+      ShareSignIn.unavailable,
+    );
     expect(SourceLocation.shareResolver, isNotNull);
     expect(await SourceLocation.resolver!("x"), "x");
     expect(await SourceLocation.artworkResolver!("x"), isNull);
@@ -338,6 +356,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(answered, isTrue);
       expect(answer, isNull);
+    });
+
+    group("a share's login", () {
+      const request = RemoteLoginRequest("smb://nas", source: "Living room");
+
+      testWidgets("is asked for in a dialog", (tester) async {
+        addTearDown(() {
+          SourceLocation.resolver = null;
+          SourceLocation.artworkResolver = null;
+          SourceLocation.shareResolver = null;
+          SourceLocation.shareSignIn = null;
+        });
+        await show(tester);
+        playback.attach();
+        ShareSignIn? result;
+        unawaited(
+          SourceLocation.shareSignIn!("x", "refused").then((r) => result = r),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining("Living room"), findsOneWidget);
+        await tester.enterText(find.byType(TextField).first, "ann");
+        await tester.tap(find.text(text.remoteLoginSignIn));
+        await tester.pumpAndSettle();
+        expect(result, ShareSignIn.signedIn);
+        expect(find.byType(Dialog), findsNothing);
+      });
+
+      testWidgets("cancelled, is null", (tester) async {
+        await show(tester);
+        RemoteLogin? answer = const RemoteLogin("x", "");
+        unawaited(playback.promptLogin(request).then((l) => answer = l));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(text.cancel));
+        await tester.pumpAndSettle();
+        expect(answer, isNull);
+      });
+
+      testWidgets("asked anew, takes the place of the open one", (
+        tester,
+      ) async {
+        await show(tester);
+        var cancelled = false;
+        unawaited(
+          playback.promptLogin(request).then((l) => cancelled = l == null),
+        );
+        await tester.pumpAndSettle();
+        unawaited(playback.promptLogin(request));
+        await tester.pumpAndSettle();
+        expect(cancelled, isTrue);
+        expect(find.byType(Dialog), findsOneWidget);
+      });
     });
   });
 }

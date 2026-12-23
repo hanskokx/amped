@@ -26,10 +26,19 @@ class RemoteLogin {
 /// What the sign-in dialog is shown for.
 @immutable
 class RemoteLoginRequest {
-  const RemoteLoginRequest(this.server, {this.login, this.error});
+  const RemoteLoginRequest(
+    this.server, {
+    this.source,
+    this.login,
+    this.error,
+  });
 
   /// The server, without credentials: `smb://nas`.
   final String server;
+
+  /// The name of the media source the login is for, or null for an address
+  /// that is of no source.
+  final String? source;
 
   /// The name and password to start with: the ones saved before.
   final RemoteLogin? login;
