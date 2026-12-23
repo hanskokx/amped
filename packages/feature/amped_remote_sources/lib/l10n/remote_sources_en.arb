@@ -318,15 +318,47 @@
   "@librarySourceWaitingForBrowser": {
     "description": "Preferences > Library: shown on the save button while the user approves a sign-in in their browser."
   },
+  "libraryFolderKindTitle": "What's in this folder?",
+  "@libraryFolderKindTitle": {
+    "description": "Title of the dialog that asks what a local folder holds."
+  },
+  "libraryFolderKind": "Contents",
+  "@libraryFolderKind": {
+    "description": "Label of the setting that says what a local folder holds."
+  },
+  "libraryFolderKindMixed": "Mixed",
+  "@libraryFolderKindMixed": {
+    "description": "A kind of folder: music and videos together."
+  },
+  "libraryFolderKindMusic": "Music",
+  "@libraryFolderKindMusic": {
+    "description": "A kind of folder."
+  },
+  "libraryFolderKindMovies": "Movies",
+  "@libraryFolderKindMovies": {
+    "description": "A kind of folder."
+  },
+  "libraryFolderKindShows": "TV shows",
+  "@libraryFolderKindShows": {
+    "description": "A kind of folder."
+  },
+  "libraryFolderKindAudiobooks": "Audiobooks",
+  "@libraryFolderKindAudiobooks": {
+    "description": "A kind of folder."
+  },
+  "libraryFolderKindPodcasts": "Podcasts",
+  "@libraryFolderKindPodcasts": {
+    "description": "A kind of folder."
+  },
   "libraryLocalFolder": "Local Folder",
   "@libraryLocalFolder": {
-    "description": "A kind of source to add: a folder on this computer."
+    "description": "A kind of source to add: a folder on this device."
   },
-  "libraryLocalFolderHint": "Audio files in a folder on this computer. They are added to the Local source, and removed from it again when they are deleted.",
+  "libraryLocalFolderHint": "Music, videos, audiobooks or podcasts in a folder on this device. They are added to the Media Library, and removed from it again when they are deleted.",
   "@libraryLocalFolderHint": {
     "description": "Explains the Local Folder kind of source."
   },
-  "libraryRemoveFolderConfirm": "Stop watching {name}? Its files stay where they are, but leave the Local source.",
+  "libraryRemoveFolderConfirm": "Stop watching {name}? Its files stay where they are, but leave the Media Library.",
   "@libraryRemoveFolderConfirm": {
     "description": "Asks to confirm removing a local folder; {name} is the folder.",
     "placeholders": {

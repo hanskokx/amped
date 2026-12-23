@@ -25,6 +25,9 @@ class MobileDeviceMusic {
     required this._accessNeeded,
   }) {
     this.music = music ?? _make(keepTags);
+    if (this.music case final FolderMusic folders) {
+      sources.attachFolders(folders.watched, library: folders.library);
+    }
   }
 
   final DeviceBridge bridge;

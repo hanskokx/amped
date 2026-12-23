@@ -45,7 +45,7 @@ SoundCloud, Audiobookshelf and podcasts) and the music on the device:
   cache before it plays; protected songs and songs only in the cloud are left
   out.
 - Android takes folders on the device's primary storage as sources, and watches
-  them.
+  them. A folder can hold music, audiobooks or podcasts.
 
 Changes made while the app was closed are picked up when it next looks. iOS only
 lends an app a folder picked in Files, so **Add folder** copies its music into

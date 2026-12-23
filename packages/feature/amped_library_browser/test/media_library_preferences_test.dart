@@ -339,8 +339,10 @@ void main() {
           sources: sources,
           folders: LocalFolders(
             paths: folders,
-            onAdd: () => added++,
+            onAdd: (_) => added++,
             onRemove: removed.add,
+            kindOf: (_) => FolderKind.mixed,
+            onSetKind: (_, _) {},
           ),
         ),
       ),
@@ -370,6 +372,8 @@ void main() {
 
       await tester.tap(find.text(rs.libraryLocalFolder));
       await tester.pumpAndSettle();
+      await tester.tap(find.text(rs.libraryFolderKindMusic));
+      await tester.pumpAndSettle();
       // It asks for the folder, and is back at the list.
       expect(added, 1);
       expect(find.text("/Volumes/Music"), findsOneWidget);
@@ -382,7 +386,9 @@ void main() {
       await pump(tester);
       expect(find.text(rs.libraryLocalFolder), findsOneWidget);
       await tester.tap(find.text(rs.libraryLocalFolder));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(rs.libraryFolderKindMusic));
+      await tester.pumpAndSettle();
       expect(added, 1);
     });
 

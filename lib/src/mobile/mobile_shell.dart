@@ -12,7 +12,7 @@ import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
-    show DownloadsPage, mediaSourcesPreferences;
+    show DownloadsPage, mediaSourcesPreferences, pickFolderKind;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -294,8 +294,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// The tracks of a folder the user picks, to put on the playlist.
   Future<List<String>> pickFolderTracks() => picking.pickFolderTracks();
 
-  /// Android: adds a folder to the Media Library, watched for changes.
-  Future<void> addMusicFolder() => picking.addMusicFolder();
+  /// Android: asks what a folder holds, then adds it to the Media Library,
+  /// watched for changes. A phone plays no video, so only sound is offered.
+  Future<void> addMusicFolder(BuildContext context) async {
+    final kind = await pickFolderKind(context, kinds: handheldFolderKinds);
+    if (kind != null) await picking.addMusicFolder(kind);
+  }
 
   /// Opens the playlist's track menu, with the ratings the tracks have: a
   /// menu opened before they are known would tick "No rating".

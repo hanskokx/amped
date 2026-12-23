@@ -14,6 +14,7 @@ export "src/screens/library_preferences_page.dart"
         libraryPreferencesPageSpec,
         mediaSourcesPreferences;
 export "src/screens/source_form.dart" show removeConfirmation;
+export "src/widgets/folder_kind_dialog.dart";
 export "src/widgets/preferences_subpage_header.dart";
 export "src/widgets/remove_source_button.dart";
 export "src/widgets/source_choice.dart";

@@ -147,9 +147,12 @@ class MobileSourcesView extends StatelessWidget {
                 SourcePanel(
                   key: ValueKey(folder),
                   child: ListTile(
-                    leading: const Icon(Icons.folder),
+                    leading: Icon(
+                      folderKindIcon(music.watched.kindFor(folder)),
+                    ),
                     title: Text(folderName(folder)),
                     subtitle: Text(folder),
+                    onTap: () => unawaited(_changeKind(context, music, folder)),
                     trailing: IconButton(
                       tooltip: text.delete,
                       icon: const Icon(Icons.delete_outline),
@@ -170,12 +173,26 @@ class MobileSourcesView extends StatelessWidget {
                 icon: Icons.folder,
                 title: text.mobileFolderSource,
                 description: text.mobileFolderSourceHint,
-                onTap: () => unawaited(shell.addMusicFolder()),
+                onTap: () => unawaited(shell.addMusicFolder(context)),
               ),
           ],
         );
       },
     );
+  }
+
+  /// Asks what [folder] holds now.
+  Future<void> _changeKind(
+    BuildContext context,
+    FolderMusic music,
+    String folder,
+  ) async {
+    final kind = await pickFolderKind(
+      context,
+      kinds: handheldFolderKinds,
+      selected: music.watched.kindFor(folder),
+    );
+    if (kind != null) await music.watched.setKind(folder, kind);
   }
 
   /// Asks [question], and calls [remove] once it is confirmed: a folder is

@@ -223,6 +223,7 @@ class LibraryContent extends StatelessWidget {
                     allLabel: shell.localizations.mlSourceAll,
                     moviesLabel: shell.localizations.mlSourceMovies,
                     showsLabel: shell.localizations.mlSourceShows,
+                    seasonLabel: shell.localizations.mlSeason,
                   ),
                   ?shell.audioCd?.section(onRip: shell.ripDisc),
                   _radioSection(),
