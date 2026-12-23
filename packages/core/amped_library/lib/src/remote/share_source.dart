@@ -1,4 +1,3 @@
-import "dart:async";
 import "dart:io";
 
 import "package:amped_media_source/amped_media_source.dart";
@@ -9,6 +8,7 @@ import "../files/media_files.dart";
 import "remote_file_system.dart";
 import "remote_files.dart";
 import "remote_location.dart";
+import "share_probe.dart";
 
 /// The files of a folder on a Samba or WebDAV share. Which of them are taken,
 /// and how they are named, is up to the folder's [FolderKind].
@@ -50,7 +50,7 @@ class ShareSource extends RemoteLibrarySource implements HasBooks {
   }
 
   @override
-  Future<void> check() => _connected((system, root) => system.list(root.path));
+  Future<void> check() => _connected(_listRoot);
 
   @override
   Future<void> load(
@@ -104,6 +104,38 @@ class ShareSource extends RemoteLibrarySource implements HasBooks {
     }
   }
 
+  /// What is in the source's own folder. One that may not be read is a
+  /// [RemoteAuthException]: trying again would be refused again.
+  static Future<List<RemoteEntry>> _listRoot(
+    RemoteFileSystem system,
+    RemoteLocation root,
+  ) async {
+    try {
+      return await ShareProbe.listChosen(system, root);
+    } on RemoteAuthException {
+      rethrow;
+    } on Object catch (error) {
+      if (ShareProbe.problemOf(ShareStep.folder, root, error) ==
+          ShareProblem.folderForbidden) {
+        throw RemoteAuthException("$error");
+      }
+      rethrow;
+    }
+  }
+
+  /// Whether [error] says that one folder below the source's is closed or
+  /// gone. Anything else may mean the rest of the share can't be read either.
+  static bool _refusesFolder(Object error, RemoteLocation root) =>
+      switch (error) {
+        // A login that is no longer taken is not about one folder.
+        RemoteAuthException(:final failure) =>
+          failure.status == HttpStatus.forbidden,
+        _ => switch (ShareProbe.problemOf(ShareStep.folder, root, error)) {
+          ShareProblem.folderForbidden || ShareProblem.folderNotFound => true,
+          _ => false,
+        },
+      };
+
   /// Hands the files [accept]ed to [add], a folder at a time.
   Future<void> _read(
     bool Function(String name) accept,
@@ -113,20 +145,17 @@ class ShareSource extends RemoteLibrarySource implements HasBooks {
     Future<void> walk(List<String> below) async {
       if (isCancelled()) return;
       final List<RemoteEntry> entries;
-      try {
-        entries = await system.list(
-          "/${[...root.segments, ...below].join("/")}",
-        );
-      } on SocketException {
-        // The connection is gone: what is left would be missing too.
-        rethrow;
-      } on TimeoutException {
-        rethrow;
-      } on Object {
-        // The source's own folder has to be there; one below it may be
-        // closed to this user.
-        if (below.isEmpty) rethrow;
-        return;
+      if (below.isEmpty) {
+        entries = await _listRoot(system, root);
+      } else {
+        try {
+          entries = await system.list(
+            "/${[...root.segments, ...below].join("/")}",
+          );
+        } on Object catch (error) {
+          if (_refusesFolder(error, root)) return;
+          rethrow;
+        }
       }
       final found = [
         for (final entry in entries)

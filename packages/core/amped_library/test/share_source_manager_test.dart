@@ -399,4 +399,97 @@ void main() {
       share.gate = null;
     }
   });
+
+  test(
+    "a connection lost mid-walk changes nothing and notifies none",
+    () async {
+      share = FakeShare(["/Music/A/1.mp3", "/Music/B/2.mp3"]);
+      final notified = <String>[];
+      manager.onNewEpisodes = (source, episodes) => notified.add(source);
+      final config = await add(kind: FolderKind.podcasts);
+      await manager.open(config.id);
+      List<TrackTags> tracks() => places(config)["podcasts"]!.library!.tracks;
+      share.failures["/Music/B"] = "Can't read 4 from Socket";
+      await manager.refreshPodcasts();
+      expect(tracks(), hasLength(2));
+      share.failures.clear();
+      await manager.refreshPodcasts();
+      expect(tracks(), hasLength(2));
+      expect(notified, isEmpty);
+    },
+  );
+
+  test("a folder that may not be read is not tried again", () async {
+    manager.retryAfter = const Duration(milliseconds: 20);
+    for (final kind in [
+      FolderKind.music,
+      FolderKind.movies,
+      FolderKind.audiobooks,
+    ]) {
+      final config = await add(kind: kind);
+      share.failures["/Music"] = "Access is denied.";
+      share.connections.clear();
+      await manager.open(config.id);
+      await settle();
+      expect(manager.needsLogin(config.id), isTrue, reason: kind.name);
+      expect(share.connections, hasLength(1), reason: kind.name);
+      share.failures.clear();
+    }
+  });
+
+  for (final (from, to, section, count) in [
+    (FolderKind.music, FolderKind.podcasts, "podcasts", 2),
+    (FolderKind.movies, FolderKind.shows, videosSectionId, 1),
+    (FolderKind.audiobooks, FolderKind.movies, videosSectionId, 1),
+  ]) {
+    test("$from changed to $to while being read is read again", () async {
+      share = FakeShare([
+        "/Music/A/1.mp3",
+        "/Music/B/2.mp3",
+        "/Music/clip.mkv",
+      ]);
+      final config = await add(kind: from);
+      final gate = Completer<void>();
+      share.gate = gate.future;
+      final first = manager.open(config.id);
+      await settle();
+      share.gate = null;
+      await manager.edit(config.id, kind: to);
+      gate.complete();
+      await first;
+      await settle();
+      expect(places(config)[section]!.library!.tracks, hasLength(count));
+      expect(manager.errorOf(config.id), isNull);
+      // What the first read found is nowhere.
+      expect(
+        manager.itemOf(SourceLocation.build(config.id, "A/1.mp3")) == null,
+        !to.takesAudio,
+      );
+      // And the source still counts as read: nothing is asked for again.
+      share.connections.clear();
+      await manager.open(config.id);
+      expect(share.connections, isEmpty);
+    });
+  }
+
+  test("a refresh in flight during a change of kind is dropped", () async {
+    final config = await add(kind: FolderKind.podcasts);
+    await manager.open(config.id);
+    final gate = Completer<void>();
+    share.gate = gate.future;
+    final refresh = manager.refreshPodcasts();
+    await settle();
+    share.gate = null;
+    await manager.edit(config.id, kind: FolderKind.movies);
+    gate.complete();
+    await refresh;
+    await settle();
+    expect(
+      manager.itemOf(
+        SourceLocation.build(config.id, "Artist/Album/a.mp3"),
+      ),
+      isNull,
+    );
+    expect(places(config)[videosSectionId]!.library!.tracks, hasLength(1));
+  });
 }

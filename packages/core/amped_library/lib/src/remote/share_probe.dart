@@ -153,7 +153,7 @@ class ShareProbe {
         final List<RemoteEntry> entries;
         try {
           entries = folder == root
-              ? await _listChosen(system, location)
+              ? await listChosen(system, location)
               : await system.list(folder);
         } on Object {
           if (folder == root) rethrow;
@@ -180,8 +180,9 @@ class ShareProbe {
       (kind.takesVideo && MediaFiles.isVideo(name));
 
   /// What is in the folder at [location]. A Samba share the account may not
-  /// use answers as if it weren't there, so that is told apart here.
-  static Future<List<RemoteEntry>> _listChosen(
+  /// use answers as if it weren't there, so that is told apart here, as a
+  /// [RemoteAuthException].
+  static Future<List<RemoteEntry>> listChosen(
     RemoteFileSystem system,
     RemoteLocation location,
   ) async {
@@ -231,7 +232,7 @@ class ShareProbe {
     RemoteFileSystem system,
     RemoteLocation location,
   ) async => [
-    for (final entry in await _listChosen(system, location))
+    for (final entry in await listChosen(system, location))
       if (entry.isDirectory && !entry.name.endsWith(r"$")) entry.name,
   ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
@@ -278,13 +279,14 @@ class ShareProbe {
     } on Object catch (error) {
       throw ShareFailure(
         step,
-        _problem(step, location, error),
+        problemOf(step, location, error),
         error is SourceException ? error.message : "$error",
       );
     }
   }
 
-  static ShareProblem _problem(
+  /// What [error], thrown in [step] at [location], says is wrong.
+  static ShareProblem problemOf(
     ShareStep step,
     RemoteLocation location,
     Object error,

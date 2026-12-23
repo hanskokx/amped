@@ -224,6 +224,10 @@ class _Remote {
     videos.update(tags);
   }
 
+  /// Counts the times what the source reads was changed: a load or refresh
+  /// that began before the last one keeps nothing of what it found.
+  int generation = 0;
+
   /// The loads of [library], [books] and [videos] that are running.
   Future<void>? opening;
   Future<void>? openingBooks;
@@ -1235,9 +1239,14 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final settingsChanged = changed.settings != remote.config.settings;
     // A source that was read, or tried, is on screen: nothing else asks for
     // it again once it is saved, so it is read again here.
+    final booksRunning = remote.openingBooks != null;
+    final videosRunning = remote.openingVideos != null;
     final wasOpened =
         remote.loaded ||
         remote.error != null ||
+        remote.opening != null ||
+        booksRunning ||
+        videosRunning ||
         (changed.type.isShare && (remote.videosLoaded || remote.booksLoaded));
     final reread = reconnect || changed.kind != remote.config.kind;
     remote.config = changed;
@@ -1251,24 +1260,29 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     if (reread) {
       // Its tracks may be another server's, or of another kind, now.
+      remote.generation++;
+      remote.opening = null;
+      remote.openingBooks = null;
+      remote.openingVideos = null;
+      _retryTimers.remove(id)?.cancel();
       remote.loaded = false;
       remote.videosLoaded = false;
       remote.error = null;
       remote.needsLogin = false;
-      remote.library.cancel();
-      unawaited(remote.library.clear());
-      remote.videos.cancel();
-      unawaited(remote.videos.clear());
       remote.booksLoaded = false;
-      remote.books.cancel();
-      unawaited(remote.books.clear());
+      remote.library.abandon();
+      remote.videos.abandon();
+      remote.books.abandon();
     }
     notifyListeners();
     await _save();
     if (!reread) return;
     if (wasOpened) await reload(id);
+    if (booksRunning) await openBooks(id);
     // Videos are listed once there are some, so they are looked for now.
-    if (changed.type.isShare && _refreshStarted) await openVideos(id);
+    if (videosRunning || (changed.type.isShare && _refreshStarted)) {
+      await openVideos(id);
+    }
   }
 
   /// Takes the source away; the password is forgotten too.
@@ -1363,23 +1377,31 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote == null) return Future.value();
     if (remote.config.onlyBooks) return openBooks(id);
     if (remote.config.onlyVideos) return openVideos(id);
-    return remote.opening ??= _open(
-      remote,
-    ).whenComplete(() => remote.opening = null);
+    if (remote.opening case final running?) return running;
+    late final Future<void> load;
+    load = _open(remote).whenComplete(() {
+      if (identical(remote.opening, load)) remote.opening = null;
+    });
+    return remote.opening = load;
   }
 
   Future<void> _open(_Remote remote) async {
     final id = remote.config.id;
     if (remote.loaded || remote.library.scanning) return;
+    final generation = remote.generation;
+    bool stale() => generation != remote.generation;
     remote.error = null;
     remote.needsLogin = false;
     final login = await _login(id);
+    if (stale()) return;
     if (login == null) return _noLogin(remote);
     final connection = remoteFactory(remote.config, login.password);
     final saved = await _savedProgress(id);
+    if (stale()) return connection.close();
     try {
       await remote.library.fill(
         (add, isCancelled) => connection.load((tracks) {
+          if (stale()) return;
           final shown = saved.isEmpty
               ? tracks
               : [
@@ -1392,10 +1414,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           onTracks?.call(shown);
         }, isCancelled),
       );
+      if (stale()) return;
       remote.loaded = true;
       _retryTimers.remove(id)?.cancel();
     } on Object catch (error) {
-      _failed(remote, error);
+      if (!stale()) _failed(remote, error);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1437,9 +1460,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   Future<void> openVideos(String id) {
     final remote = _find(id);
     if (remote == null) return Future.value();
-    return remote.openingVideos ??= _openVideos(
-      remote,
-    ).whenComplete(() => remote.openingVideos = null);
+    if (remote.openingVideos case final running?) return running;
+    late final Future<void> load;
+    load = _openVideos(remote).whenComplete(() {
+      if (identical(remote.openingVideos, load)) remote.openingVideos = null;
+    });
+    return remote.openingVideos = load;
   }
 
   Future<void> _openVideos(_Remote remote) async {
@@ -1449,12 +1475,15 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         !remote.config.holdsVideos) {
       return;
     }
+    final generation = remote.generation;
+    bool stale() => generation != remote.generation;
     final only = remote.config.onlyVideos;
     if (only) {
       remote.error = null;
       remote.needsLogin = false;
     }
     final login = await _login(id);
+    if (stale()) return;
     if (login == null) {
       if (only) _noLogin(remote);
       return;
@@ -1463,16 +1492,19 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     try {
       await remote.videos.fill(
         (add, isCancelled) => connection.loadVideos((videos) {
+          if (stale()) return;
           add(videos);
           onTracks?.call(videos);
         }, isCancelled),
       );
+      if (stale()) return;
       remote.videosLoaded = true;
       if (only) _retryTimers.remove(id)?.cancel();
       try {
         if (connection is HasVideoPlaylists) {
-          remote.videoPlaylists = await (connection as HasVideoPlaylists)
+          final playlists = await (connection as HasVideoPlaylists)
               .loadVideoPlaylists();
+          if (!stale()) remote.videoPlaylists = playlists;
         }
       } on Object catch (error) {
         Arcane.log(
@@ -1489,7 +1521,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         level: Level.warning,
         module: "LibrarySourceManager",
       );
-      if (only) _failed(remote, error);
+      if (only && !stale()) _failed(remote, error);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1503,20 +1535,26 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   Future<void> openBooks(String id) {
     final remote = _find(id);
     if (remote == null) return Future.value();
-    return remote.openingBooks ??= _openBooks(
-      remote,
-    ).whenComplete(() => remote.openingBooks = null);
+    if (remote.openingBooks case final running?) return running;
+    late final Future<void> load;
+    load = _openBooks(remote).whenComplete(() {
+      if (identical(remote.openingBooks, load)) remote.openingBooks = null;
+    });
+    return remote.openingBooks = load;
   }
 
   Future<void> _openBooks(_Remote remote) async {
     final id = remote.config.id;
     if (remote.booksLoaded || remote.books.scanning) return;
+    final generation = remote.generation;
+    bool stale() => generation != remote.generation;
     final only = remote.config.onlyBooks;
     if (only) {
       remote.error = null;
       remote.needsLogin = false;
     }
     final login = await _login(id);
+    if (stale()) return;
     if (login == null) {
       if (only) _noLogin(remote);
       return;
@@ -1527,14 +1565,17 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       return;
     }
     final saved = await _savedProgress(id);
+    if (stale()) return connection.close();
     try {
       await remote.books.fill(
         (add, isCancelled) => (connection as HasBooks).loadBooks((tracks) {
+          if (stale()) return;
           final shown = _withSaved(tracks, saved);
           add(shown);
           onTracks?.call(shown);
         }, isCancelled),
       );
+      if (stale()) return;
       remote.booksLoaded = true;
       if (only) _retryTimers.remove(id)?.cancel();
     } on Object catch (error) {
@@ -1544,7 +1585,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         level: Level.warning,
         module: "LibrarySourceManager",
       );
-      if (only) _failed(remote, error);
+      if (only && !stale()) _failed(remote, error);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -2375,9 +2416,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final id = remote.config.id;
     // Someone is loading it on screen; that is as good as a refresh.
     if (_disposed || remote.library.scanning || !_refreshingIds.add(id)) return;
+    final generation = remote.generation;
+    bool stale() => generation != remote.generation;
     try {
       final login = await _login(id);
       if (login == null || _disposed || !_remotes.contains(remote)) return;
+      if (stale()) return;
       final connection = _connectionTo(remote, login.password);
       try {
         if (remote.config.onlyBooks || remote.config.onlyVideos) {
@@ -2395,7 +2439,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           ]),
           () => _disposed,
         );
-        if (_disposed || !_remotes.contains(remote)) return;
+        if (_disposed || !_remotes.contains(remote) || stale()) return;
         // Looked at again meanwhile by the user: theirs is the newer.
         if (remote.library.scanning) return;
         final first = !remote.loaded;
@@ -2443,6 +2487,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
             (tracks) => books.addAll(_withSaved(tracks, saved)),
             () => _disposed,
           );
+          if (stale()) return;
           if (!_disposed && remote.books.tracks.length != books.length ||
               books.any((track) => remote.books.tagsOf(track.path) != track)) {
             remote.books.replaceWith(books);
@@ -2475,6 +2520,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final books = remote.config.onlyBooks;
     final library = books ? remote.books : remote.videos;
     if (library.scanning) return;
+    final generation = remote.generation;
     final saved = await _savedProgress(remote.config.id);
     final fresh = <TrackTags>[];
     void add(List<TrackTags> tracks) => fresh.addAll(_withSaved(tracks, saved));
@@ -2484,6 +2530,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       await connection.loadVideos(add, () => _disposed);
     }
     if (_disposed || !_remotes.contains(remote) || library.scanning) return;
+    if (generation != remote.generation) return;
     final changed =
         !(books ? remote.booksLoaded : remote.videosLoaded) ||
         fresh.length != library.tracks.length ||

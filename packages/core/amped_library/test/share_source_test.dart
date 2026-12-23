@@ -1,6 +1,12 @@
+import "dart:async";
+import "dart:io";
+
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter_test/flutter_test.dart";
+// The package does not export what it throws.
+// ignore: implementation_imports
+import "package:smb_connect/src/exceptions.dart" show SmbException;
 
 import "fake_share.dart";
 
@@ -186,9 +192,82 @@ void main() {
     expect(tracks.map(itemOf), ["#1 ?%/a b.flac"]);
   });
 
+  RemoteFileException missing() => const RemoteFileException.problem(
+    SourceProblem.fileNotFound,
+    subject: "/x",
+  );
+  RemoteAuthException answered(int status) => RemoteAuthException.problem(
+    SourceProblem.serverAnswered,
+    status: status,
+  );
+
+  test("a folder below that refuses this user is skipped", () async {
+    for (final Object refusal in [
+      "Access is denied.",
+      missing(),
+      answered(403),
+      const HttpException("HTTP 403"),
+      const HttpException("HTTP 404"),
+    ]) {
+      share.failures["/Music/Miles Davis"] = refusal;
+      final tracks = await read(source().load);
+      expect(tracks.map(itemOf), ["#1 ?%/a b.flac"], reason: "$refusal");
+    }
+  });
+
+  test("any other failure below the folder throws", () async {
+    for (final Object failure in [
+      "Can't read 4 from Socket",
+      // smb_connect's own timeout.
+      SmbException("SmbTransport cant send request"),
+      const SocketException("reset"),
+      TimeoutException("no answer"),
+      const HandshakeException("bad certificate"),
+      const HttpException("HTTP 500"),
+      const HttpException("Connection closed while receiving data"),
+      answered(401),
+      const RemoteAuthException("Logon failure"),
+    ]) {
+      share.failures["/Music/Miles Davis"] = failure;
+      await expectLater(
+        read(source().load),
+        throwsA(same(failure)),
+        reason: "$failure",
+      );
+    }
+  });
+
+  test(
+    "a folder of the source that may not be read asks for a login",
+    () async {
+      for (final Object refusal in [
+        "Access is denied.",
+        // A share this user may not use answers as if it were not there.
+        missing(),
+      ]) {
+        share.failures["/Music"] = refusal;
+        for (final call in [
+          source().check(),
+          read(source().load),
+          read(source().loadVideos),
+          read(source(kind: FolderKind.audiobooks).loadBooks),
+        ]) {
+          await expectLater(
+            call,
+            throwsA(isA<RemoteAuthException>()),
+            reason: "$refusal",
+          );
+        }
+      }
+    },
+  );
+
   test("an unreadable folder of the source throws", () async {
-    share.failures["/Music"] = "Access is denied";
-    await expectLater(read(source().load), throwsA("Access is denied"));
+    share.failures["/Music"] = "Can't read 4 from Socket";
+    await expectLater(
+      read(source().load),
+      throwsA("Can't read 4 from Socket"),
+    );
     expect(share.closed, 1);
   });
 
