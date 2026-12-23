@@ -1078,7 +1078,6 @@
   "@skinStudioQuickOpen": {
     "description": "Hint of the field that opens a file."
   },
-  "skinStudioSplitHint": "Shift or Ctrl/Cmd-click a second tab to split",
   "@skinStudioSplitHint": {
     "description": "Tooltip of a split button while only one tab is picked."
   },

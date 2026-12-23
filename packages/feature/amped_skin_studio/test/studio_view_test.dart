@@ -1,5 +1,7 @@
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/screens/split_drop.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -170,7 +172,7 @@ void main() {
     expect(find.text("main.m, line 1"), findsOneWidget);
   });
 
-  testWidgets("a split shows two files and the bar resizes them", (
+  testWidgets("a tab dragged into a half splits, and dragged back ends it", (
     tester,
   ) async {
     final c = SkinStudioController(sampleProject());
@@ -180,47 +182,68 @@ void main() {
       ..open("scripts/main.m")
       ..open("notes.txt");
     await tester.pumpAndSettle();
-    // One tab is not enough to split.
-    const hint = "Shift or Ctrl/Cmd-click a second tab to split";
-    expect(find.byTooltip("Split side by side"), findsNothing);
-    expect(find.byTooltip(hint), findsNWidgets(2));
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tap(find.text("main.m").last);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.pumpAndSettle();
-    expect(c.activePath, "notes.txt");
-    await tester.tap(find.byTooltip("Split side by side"));
-    await tester.pumpAndSettle();
-    expect(c.splitAxis, Axis.horizontal);
-    expect(find.byType(TextField), findsNWidgets(2));
-    final bar = find.byWidgetPredicate(
-      (w) => w is MouseRegion && w.cursor == SystemMouseCursors.resizeColumn,
+    Finder fileTab(String name) => find.descendant(
+      of: find.byType(StudioTabStrip),
+      matching: find.text(name),
     );
+    Future<void> drag(Finder from, Offset to) async {
+      final held = await tester.startGesture(tester.getCenter(from));
+      await tester.pump(const Duration(milliseconds: 50));
+      await held.moveTo(to - const Offset(30, 0));
+      await tester.pump();
+      await held.moveTo(to);
+      await tester.pump();
+      await held.up();
+      await tester.pumpAndSettle();
+    }
+
+    final area = tester.getRect(find.byType(SplitDrop));
+    await drag(fileTab("main.m"), area.centerRight - const Offset(20, 0));
+    expect(c.splitAxis, Axis.horizontal);
+    expect(c.splitPair, ("notes.txt", "scripts/main.m"));
+    expect(c.dockedPath, "scripts/main.m");
+    // The docked tab is off the bar.
+    expect(fileTab("main.m"), findsNothing);
+    expect(find.byType(TextField), findsNWidgets(2));
+    // The bar between resizes.
     final before = tester.getSize(find.byType(TextField).first).width;
     await tester.drag(
-      find.byType(MouseRegion).evaluate().isEmpty
-          ? bar
-          : find.byWidgetPredicate(
-              (w) =>
-                  w is MouseRegion &&
-                  w.cursor == SystemMouseCursors.resizeColumn,
-            ),
+      find.byWidgetPredicate(
+        (w) => w is MouseRegion && w.cursor == SystemMouseCursors.resizeColumn,
+      ),
       const Offset(100, 0),
     );
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(TextField).first).width, isNot(before));
-    // Working in a pane makes its file the active one, where it is.
+    // Working in the docked pane makes its file the active one.
     await tester.tap(find.byType(TextField).last);
     await tester.pumpAndSettle();
     expect(c.activePath, "scripts/main.m");
-    expect(c.splitPair, ("notes.txt", "scripts/main.m"));
-    await tester.tap(find.byTooltip("Split top and bottom"));
-    await tester.pumpAndSettle();
+
+    // Its header, dragged back to the tab bar, ends the split.
+    final header = find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is PaneHeader && w.path == "scripts/main.m",
+      ),
+      matching: find.text("main.m"),
+    );
+    await drag(header, tester.getCenter(fileTab("notes.txt")));
+    expect(c.splitPair, isNull);
+    expect(fileTab("main.m"), findsOneWidget);
+
+    // Dropped near the bottom, one is above the other; a pane closes it.
+    await drag(fileTab("main.m"), area.bottomCenter - const Offset(0, 20));
     expect(c.splitAxis, Axis.vertical);
-    await tester.tap(find.byTooltip("Close the split"));
+    await tester.tap(find.byTooltip("Close the split").last);
     await tester.pumpAndSettle();
     expect(c.splitAxis, isNull);
     expect(find.byType(TextField), findsOneWidget);
+    // The active tab dropped to the left goes beside its neighbor.
+    c.open("notes.txt");
+    await tester.pumpAndSettle();
+    await drag(fileTab("notes.txt"), area.centerLeft + const Offset(20, 0));
+    expect(c.splitPair, ("notes.txt", "scripts/main.m"));
+    expect(c.dockedPath, "notes.txt");
   });
 
   testWidgets("the question about unsaved changes is answered in the window", (

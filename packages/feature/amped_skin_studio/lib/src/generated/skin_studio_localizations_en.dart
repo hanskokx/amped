@@ -778,10 +778,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioQuickOpen => 'Open a file by name';
 
   @override
-  String get skinStudioSplitHint =>
-      'Shift or Ctrl/Cmd-click a second tab to split';
-
-  @override
   String get skinStudioOpenFile => 'Skin file';
 
   @override

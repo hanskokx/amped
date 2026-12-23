@@ -1366,12 +1366,6 @@ abstract class SkinStudioLocalizations {
   /// **'Open a file by name'**
   String get skinStudioQuickOpen;
 
-  /// Tooltip of a split button while only one tab is picked.
-  ///
-  /// In en, this message translates to:
-  /// **'Shift or Ctrl/Cmd-click a second tab to split'**
-  String get skinStudioSplitHint;
-
   /// Menu item that opens a skin from an archive.
   ///
   /// In en, this message translates to:
