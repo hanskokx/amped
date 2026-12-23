@@ -4,6 +4,7 @@ import "package:amped_skin_studio/src/editor/maki_code_controller.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "code_field.dart";
 import "support.dart";
 
 void main() {
@@ -32,8 +33,8 @@ void main() {
       find.text("scripts/gone.maki is named but is not there"),
       findsOneWidget,
     );
-    final field = find.byType(TextField);
-    final text = tester.widget<TextField>(field).controller!;
+    final field = codeField;
+    final text = tester.widget<EditableText>(field).controller;
     expect(text, isA<MakiCodeController>());
 
     Future<void> type(String value) async {

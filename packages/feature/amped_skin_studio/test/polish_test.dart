@@ -4,6 +4,7 @@ import "package:amped_skin_studio/src/graphics/cursor_editor.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "code_field.dart";
 import "support.dart";
 
 void main() {
@@ -27,9 +28,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
     final line = find.byKey(const ValueKey("caretLine"));
-    final text = tester
-        .widget<TextField>(find.byType(TextField).first)
-        .controller!;
+    final text = tester.widget<EditableText>(codeField.first).controller;
     text.value = const TextEditingValue(
       text: "one\ntwo\nthree",
       selection: TextSelection.collapsed(offset: 0),

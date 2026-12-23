@@ -297,8 +297,9 @@ Cmd+T goes to a declaration of any script. Ctrl+G goes to a line. Indented block
 numbers or with Ctrl or Cmd+Alt and a bracket (Ctrl or Cmd+K then 0 folds them
 all, then J opens them), and faint guides mark each step of indentation.
 
-The keys are Visual Studio Code's, and both studios' editors have them from
-`amped_code_editor`. With Ctrl or Cmd: D picks the word and then each next
+Both studios use one editor, `CodeEditor` of `amped_code_editor`: each gives it
+its text, its words and what its language knows (`CodeAssist`). Its keys are
+Visual Studio Code's. Tab indents, and after Escape it moves the focus on. With Ctrl or Cmd: D picks the word and then each next
 occurrence, Shift+L all of them, L the line; C and X with nothing selected copy
 and cut the line; Enter opens a line below and Shift+Enter above; the brackets
 indent and outdent; `/` comments; Shift+K deletes the lines. Alt with an arrow

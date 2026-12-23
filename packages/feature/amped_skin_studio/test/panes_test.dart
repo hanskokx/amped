@@ -12,6 +12,7 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "code_field.dart";
 import "support.dart";
 
 void main() {
@@ -104,7 +105,7 @@ void main() {
     c.pick("notes.txt");
     c.split(Axis.horizontal);
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsWidgets);
+    expect(codeField, findsWidgets);
     expect(find.byType(ReferencePanel), findsOneWidget);
   });
 

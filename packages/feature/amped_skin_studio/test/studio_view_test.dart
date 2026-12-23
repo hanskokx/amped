@@ -6,6 +6,7 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "code_field.dart";
 import "support.dart";
 
 void main() {
@@ -43,7 +44,7 @@ void main() {
     await pumpStudio(tester, c, host);
     c.open("notes.txt");
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), "changed");
+    await tester.enterText(codeField, "changed");
     await tester.pump();
     expect(c.isDirty("notes.txt"), isTrue);
     expect(find.byTooltip("Unsaved changes"), findsOneWidget);
@@ -204,9 +205,9 @@ void main() {
     expect(c.dockedPath, "scripts/main.m");
     // The docked tab is off the bar.
     expect(fileTab("main.m"), findsNothing);
-    expect(find.byType(TextField), findsNWidgets(2));
+    expect(codeField, findsNWidgets(2));
     // The bar between resizes.
-    final before = tester.getSize(find.byType(TextField).first).width;
+    final before = tester.getSize(codeField.first).width;
     await tester.drag(
       find.byWidgetPredicate(
         (w) => w is MouseRegion && w.cursor == SystemMouseCursors.resizeColumn,
@@ -214,9 +215,9 @@ void main() {
       const Offset(100, 0),
     );
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(TextField).first).width, isNot(before));
+    expect(tester.getSize(codeField.first).width, isNot(before));
     // Working in the docked pane makes its file the active one.
-    await tester.tap(find.byType(TextField).last);
+    await tester.tap(codeField.last);
     await tester.pumpAndSettle();
     expect(c.activePath, "scripts/main.m");
 
@@ -237,7 +238,7 @@ void main() {
     await tester.tap(find.byTooltip("Close the split").last);
     await tester.pumpAndSettle();
     expect(c.splitAxis, isNull);
-    expect(find.byType(TextField), findsOneWidget);
+    expect(codeField, findsOneWidget);
     // The active tab dropped to the left goes beside its neighbor.
     c.open("notes.txt");
     await tester.pumpAndSettle();
@@ -414,9 +415,9 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("scripts/main.m");
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), "a() {");
+    await tester.enterText(codeField, "a() {");
     await tester.pump();
-    await tester.enterText(find.byType(TextField), "a() {\n");
+    await tester.enterText(codeField, "a() {\n");
     await tester.pump();
     expect(c.textOf("scripts/main.m"), "a() {\n  ");
   });
@@ -430,7 +431,7 @@ void main() {
     c.open("scripts/main.m");
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byType(TextField),
+      codeField,
       "#include <lib/std.mi>\nSystem.",
     );
     await tester.pump();
@@ -475,7 +476,7 @@ void main() {
     c.open("scripts/main.m");
     await tester.pumpAndSettle();
     const typed = "#include <lib/std.mi>\nSystem.";
-    await tester.enterText(find.byType(TextField), typed);
+    await tester.enterText(codeField, typed);
     await tester.pump();
     final before = find.byType(ListView).evaluate().length;
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -488,7 +489,7 @@ void main() {
     expect(find.byType(ListView).evaluate().length, before);
     final entry = find.descendant(
       of: find.byType(ListView).last,
-      matching: find.byType(InkWell),
+      matching: find.byType(GestureDetector),
     );
     await tester.tap(entry.first);
     await tester.pump();
@@ -515,7 +516,7 @@ void main() {
     await pumpStudio(tester, c, host);
     c.open("scripts/main.m");
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(TextField));
+    await tester.tap(codeField);
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);

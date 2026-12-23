@@ -23,10 +23,60 @@ class CodeController extends TextEditingController {
   String? _colored;
   List<CodeSpan> _spans = const [];
 
+  List<TextRange> _found = const [];
+  int _current = -1;
+  List<TextRange> _folded = const [];
+
+  /// Takes the stretches of folded blocks out of sight.
+  void showFolded(List<TextRange> folded) => _folded = folded;
+
+  /// Marks the matches of a search, [current] being the one stood on.
+  void showFound(List<TextRange> found, int current) {
+    if (found.isEmpty && _found.isEmpty) return;
+    _found = found;
+    _current = current;
+    notifyListeners();
+  }
+
+  /// The offset of a line and column (both from 1) in the text, or null when
+  /// the text has no such place.
+  int? offsetAt(int line, int column) {
+    var at = 0;
+    for (var i = 1; i < line; i++) {
+      at = text.indexOf("\n", at);
+      if (at < 0) return null;
+      at++;
+    }
+    final offset = at + column - 1;
+    return offset > text.length ? null : offset;
+  }
+
+  // Too small to take room, a line or a letter.
+  static const TextStyle _hidden = TextStyle(
+    fontSize: 0.001,
+    height: 0.001,
+    color: Color(0x00000000),
+    backgroundColor: Color(0x00000000),
+  );
+
   /// The stretches to style on top of the colors, by offset.
   @protected
-  List<(int, int, TextStyle)> marks(BuildContext context, String source) =>
-      const [];
+  @mustCallSuper
+  List<(int, int, TextStyle)> marks(BuildContext context, String source) => [
+    for (final fold in _folded)
+      if (fold.end <= source.length) (fold.start, fold.end, _hidden),
+    for (final (i, found) in _found.indexed)
+      if (found.end <= source.length)
+        (
+          found.start,
+          found.end,
+          TextStyle(
+            backgroundColor: AmpedColors.hot.withValues(
+              alpha: i == _current ? 0.5 : 0.2,
+            ),
+          ),
+        ),
+  ];
 
   @override
   TextSpan buildTextSpan({

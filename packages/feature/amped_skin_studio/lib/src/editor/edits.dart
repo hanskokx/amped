@@ -6,6 +6,7 @@ export "package:amped_code_editor/amped_code_editor.dart"
     show
         deleteLines,
         duplicateLines,
+        findAll,
         indent,
         indentStep,
         moveLines,
@@ -125,14 +126,4 @@ class MakiTyping extends TextInputFormatter {
     if (depth == 0) return (at, brackets[i]);
   }
   return null;
-}
-
-/// Where [query] is in [text], left to right without overlaps.
-List<TextRange> findAll(String text, String query, {bool matchCase = false}) {
-  if (query.isEmpty) return const [];
-  final pattern = RegExp(RegExp.escape(query), caseSensitive: matchCase);
-  return [
-    for (final m in pattern.allMatches(text))
-      TextRange(start: m.start, end: m.end),
-  ];
 }

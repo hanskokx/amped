@@ -1,7 +1,8 @@
 import "dart:math";
 
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
-import "package:material_ui/material_ui.dart";
+import "package:flutter/widgets.dart";
 
 /// The whole text in small beside the editor: a line for each line, with the
 /// part on screen marked. A tap or a drag goes there.
@@ -15,7 +16,7 @@ class Minimap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface;
+    const color = AmpedColors.text;
     return LayoutBuilder(
       builder: (context, constraints) {
         // Each line two pixels, or less where they would not fit.

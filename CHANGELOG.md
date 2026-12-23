@@ -450,7 +450,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   that rip.
 - [desktop] [web] The Visualizer Studio's editor takes Visual Studio Code's
   keys, several carets (Alt or Option click) and block selection (Alt or Option
-  drag).
+  drag), and gains find and replace, go to line, folding, indent guides and a
+  map of the code.
 
 ### [ios]
 
