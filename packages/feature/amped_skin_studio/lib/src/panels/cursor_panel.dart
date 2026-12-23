@@ -96,31 +96,41 @@ class _CursorPanelState extends State<CursorPanel> {
           child: ListView(
             children: [
               for (final (name, path) in slots)
-                ListTile(
-                  dense: true,
-                  title: Text(path ?? name),
-                  subtitle: path == null
-                      ? Text(l10n.skinStudioCursorMissing)
-                      : null,
-                  trailing: classic
-                      ? IconButton(
-                          tooltip: l10n.skinStudioImportCursor,
-                          icon: const Icon(Icons.file_open_outlined, size: 16),
-                          onPressed: () =>
-                              _import(name.substring(0, name.length - 4)),
-                        )
-                      : IconButton(
-                          tooltip: l10n.skinStudioAssignCursor,
-                          isSelected: _assigning == path,
-                          icon: const Icon(Icons.ads_click, size: 16),
-                          onPressed: () => setState(
-                            () => _assigning = _assigning == path ? null : path,
-                          ),
-                        ),
-                  onTap: () => path == null
-                      ? controller.createCursor(name)
-                      : controller.open(path),
+                if (path != null)
+                  _CursorRow(
+                    name: name,
+                    path: path,
+                    classic: classic,
+                    assigning: _assigning == path,
+                    onImport: () => _import(name.substring(0, name.length - 4)),
+                    onAssign: () => setState(
+                      () => _assigning = _assigning == path ? null : path,
+                    ),
+                    onTap: () => controller.open(path),
+                  ),
+              if (slots.any((slot) => slot.$2 == null))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+                  child: Text(
+                    l10n.skinStudioCursorMissing,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
                 ),
+              for (final (name, path) in slots)
+                if (path == null)
+                  _CursorRow(
+                    name: name,
+                    path: path,
+                    classic: classic,
+                    assigning: path != null && _assigning == path,
+                    onImport: () => _import(name.substring(0, name.length - 4)),
+                    onAssign: () => setState(
+                      () => _assigning = _assigning == path ? null : path,
+                    ),
+                    onTap: () => path == null
+                        ? controller.createCursor(name)
+                        : controller.open(path),
+                  ),
             ],
           ),
         ),
@@ -135,6 +145,51 @@ class _CursorPanelState extends State<CursorPanel> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// One cursor slot of a classic skin, or one cursor file of a modern one.
+class _CursorRow extends StatelessWidget {
+  const _CursorRow({
+    required this.name,
+    required this.path,
+    required this.classic,
+    required this.assigning,
+    required this.onImport,
+    required this.onAssign,
+    required this.onTap,
+  });
+
+  final String name;
+
+  /// The skin's file for it; null when it has none.
+  final String? path;
+  final bool classic;
+  final bool assigning;
+  final VoidCallback onImport;
+  final VoidCallback onAssign;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    return ListTile(
+      dense: true,
+      title: Text(path ?? name),
+      trailing: classic
+          ? IconButton(
+              tooltip: l10n.skinStudioImportCursor,
+              icon: const Icon(Icons.upload_file_outlined, size: 16),
+              onPressed: onImport,
+            )
+          : IconButton(
+              tooltip: l10n.skinStudioAssignCursor,
+              isSelected: assigning,
+              icon: const Icon(Icons.ads_click, size: 16),
+              onPressed: onAssign,
+            ),
+      onTap: onTap,
     );
   }
 }

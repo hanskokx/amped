@@ -144,6 +144,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio's tools are ordered and grouped as Photoshop's are,
   with clearer icons and Photoshop's keys (V, A, M, L, W, I, B, E, G and U, with
   Shift for the next of a group), and a selection's marching ants march.
+- [desktop] In the Skin Studio a cursor opens as large as it fits, its frames sit
+  under the picture alone, the code editor marks the caret's line and has no box
+  around it, the cursors a skin has are listed first, and the button that
+  switched between graphics and code is gone.
 
 ## Unreleased
 

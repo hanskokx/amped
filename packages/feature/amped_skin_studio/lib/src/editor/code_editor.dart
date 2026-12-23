@@ -671,6 +671,13 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                                   child: Stack(
                                     clipBehavior: Clip.none,
                                     children: [
+                                      ListenableBuilder(
+                                        listenable: _controller,
+                                        builder: (context, _) => _CaretLine(
+                                          text: _controller.value,
+                                          height: _lineHeight,
+                                        ),
+                                      ),
                                       MouseRegion(
                                         onHover: (e) => _point(e.localPosition),
                                         onExit: (_) => _unpoint(),
@@ -700,6 +707,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                                             isCollapsed: true,
                                             filled: false,
                                             border: InputBorder.none,
+                                            enabledBorder: InputBorder.none,
+                                            focusedBorder: InputBorder.none,
                                             contentPadding: EdgeInsets.fromLTRB(
                                               8,
                                               0,
@@ -842,6 +851,33 @@ class _Gutter extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A faint band behind the line the caret is on.
+class _CaretLine extends StatelessWidget {
+  const _CaretLine({required this.text, required this.height});
+
+  final TextEditingValue text;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = text.selection.baseOffset;
+    if (at < 0 || !text.selection.isCollapsed) return const SizedBox.shrink();
+    final line = "\n"
+        .allMatches(text.text.substring(0, min(at, text.text.length)))
+        .length;
+    return Positioned(
+      top: line * height,
+      left: 0,
+      right: 0,
+      height: height,
+      child: ColoredBox(
+        key: const ValueKey("caretLine"),
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
       ),
     );
   }
