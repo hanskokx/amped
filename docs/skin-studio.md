@@ -227,6 +227,11 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   Shift adds to the selection and Alt takes away; its edge is marching ants
   (`SelectionPainter`), still where animations are turned off. Delete clears
   it, Escape drops it, and Copy takes the picked pixels alone.
+  Ctrl or Cmd with A picks everything, D nothing, Shift I the rest, and X cuts.
+  The move tool drags picked pixels, and Ctrl or Cmd with T stretches and turns
+  them (`PixelTransform`); Enter keeps that and Escape puts them back.
+  See-through pixels leave what they are moved over. A drag with Space held
+  moves the view.
 - **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
   outlined in the foreground color and, filled, with the background color
   inside. Shift keeps it as wide as it is tall and Alt draws it from its

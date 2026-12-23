@@ -19,6 +19,7 @@ import "drawing_surface.dart";
 import "flyout.dart";
 import "layer_art.dart";
 import "paint_state.dart";
+import "pixel_transform.dart";
 import "selection.dart";
 import "selection_painter.dart";
 import "sprite_label.dart";
@@ -133,6 +134,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
   // The art being dragged: which of its handles, none for all of it, as it
   // was, where the drag began, and whether a step was started for it.
   _Grab? _grab;
+  // The pixels being moved or transformed, the tool in hand when it began,
+  // and whether letting go ends it.
+  PixelTransform? _transform;
+  PaintTool? _transformTool;
+  bool _moving = false;
+  // Whether the pointer is dragging the view about, with Space held.
+  bool _panning = false;
   // The corner the direct select tool picked last.
   int? _vertex;
   // The colors and settings last seen, to tell which one was changed, and the
@@ -210,6 +218,24 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _focus.requestFocus();
     final (x, y) = _at(event.localPosition);
     _styled = null;
+    if (HardwareKeyboard.instance.logicalKeysPressed.contains(
+      LogicalKeyboardKey.space,
+    )) {
+      _panning = true;
+      return;
+    }
+    if (_transform != null) {
+      _grabTransform(event.localPosition, x, y);
+      return;
+    }
+    // The move tool takes picked pixels with it.
+    if (_tool == PaintTool.move && (_selection?.contains(x, y) ?? false)) {
+      if (_startTransform()) {
+        _moving = true;
+        _grabTransform(event.localPosition, x, y);
+        return;
+      }
+    }
     // What draws new pixels leaves shapes be, on a layer above them.
     if (_doc.art != null &&
         !_doc.editingMask &&
@@ -288,6 +314,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _move(PointerMoveEvent event) {
     if (event.pointer != _pointer) return;
+    if (_panning) {
+      _pan(event.delta);
+      return;
+    }
     _hover = event.localPosition;
     final (x, y) = _at(event.localPosition);
     final last = _last;
@@ -370,6 +400,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _delete() {
     final selection = _selection;
     if (selection == null) return;
+    _keepTransform();
     setState(() {
       _doc.beginStep();
       for (var y = 0; y < _doc.height; y++) {
@@ -424,6 +455,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // The handles of the active layer's art, for the tool in hand.
   List<Offset> get _handles {
+    if (_transform case final transform?) return transform.frame.corners;
     if (!_tool.arranges && _tool != PaintTool.gradient) return const [];
     return switch (_doc.art) {
       final ShapeArt shape when _tool == PaintTool.move => shape.corners,
@@ -436,8 +468,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   // Where the turned box's turning handle is on the canvas: out from the
   // middle of its top edge.
   Offset? get _knob {
-    final art = _doc.art;
-    if (_tool != PaintTool.move || art is! ShapeArt || _doc.locked) return null;
+    final art = _boxed;
+    if (art == null) return null;
     final [topLeft, topRight, ...] = art.corners;
     final top = (topLeft + topRight) / 2 * _zoom.toDouble();
     final out = top - art.center * _zoom.toDouble();
@@ -448,11 +480,135 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   static const double _reach = 20;
 
+  // What has a box around it to be stretched and turned by.
+  ShapeArt? get _boxed {
+    if (_transform case final transform?) return transform.frame;
+    final art = _doc.art;
+    return _tool == PaintTool.move && art is ShapeArt && !_doc.locked
+        ? art
+        : null;
+  }
+
+  // Starts moving or transforming the picked pixels, or all of the layer's.
+  bool _startTransform() {
+    final transform = PixelTransform.of(
+      _doc,
+      _selection ??
+          PixelSelection.rect(
+            _doc.width,
+            _doc.height,
+            PixelRect(0, 0, _doc.width, _doc.height),
+          ),
+      erased: _erased,
+    );
+    if (transform == null) return false;
+    _transform = transform;
+    _transformTool = _tool;
+    _vertex = null;
+    return true;
+  }
+
+  void _freeTransform() {
+    // A shape or gradient has its box with the move tool.
+    if (_doc.art != null) {
+      _paint.tool = PaintTool.move;
+    } else if (_transform == null) {
+      setState(_startTransform);
+    }
+  }
+
+  // Keeps the pixels where the transform has them.
+  void _keepTransform() {
+    _transform = null;
+    _moving = false;
+  }
+
+  // Puts them back as they were.
+  void _dropTransform() {
+    final transform = _transform;
+    if (transform == null) return;
+    setState(() {
+      _keepTransform();
+      _selection = transform.source;
+      if (transform.started) _doc.undo();
+    });
+    _march();
+    if (transform.started) widget.onChanged();
+  }
+
+  // A corner stretches, beside a corner or the knob turns, inside moves.
+  void _grabTransform(Offset at, int x, int y) {
+    final frame = _transform!.frame;
+    // The move tool only moves, however small what it moves is.
+    if (_moving) {
+      _grab = _Grab(null, frame, at);
+      return;
+    }
+    if (_nearest(frame.corners, at) case final i?) {
+      _grab = _Grab(i, frame, at);
+      return;
+    }
+    if (_grabTurn(at)) return;
+    if (_selection?.contains(x, y) ?? false) {
+      _grab = _Grab(null, frame, at);
+    }
+  }
+
+  // Ctrl or Cmd with A, D, Shift I, X and T.
+  void _selectAll() => _select(
+    PixelSelection.rect(
+      _doc.width,
+      _doc.height,
+      PixelRect(0, 0, _doc.width, _doc.height),
+    ),
+  );
+
+  void _deselect() => _select(null);
+
+  void _invert() => _select(
+    _selection == null
+        ? PixelSelection.rect(
+            _doc.width,
+            _doc.height,
+            PixelRect(0, 0, _doc.width, _doc.height),
+          )
+        : _selection!.inverted,
+  );
+
+  void _select(PixelSelection? selection) {
+    _keepTransform();
+    setState(() {
+      _selection = selection;
+      _sprite = null;
+    });
+    _march();
+  }
+
+  void _cut() {
+    if (_selection == null) return;
+    _keepTransform();
+    _copy();
+    _delete();
+  }
+
+  void _pan(Offset by) {
+    for (final (scroll, delta) in [
+      (_horizontal, by.dx),
+      (_vertical, by.dy),
+    ]) {
+      if (!scroll.hasClients) continue;
+      final at = scroll.position;
+      scroll.jumpTo(
+        (at.pixels - delta).clamp(at.minScrollExtent, at.maxScrollExtent),
+      );
+    }
+  }
+
   // Takes hold of the turning handle, or of the air just outside a corner.
   bool _grabTurn(Offset at) {
-    final art = _doc.art;
+    final art = _boxed;
     final knob = _knob;
-    if (art is! ShapeArt || knob == null) return false;
+    if (art == null || knob == null) return false;
     final z = _zoom.toDouble();
     final middle = art.center * z;
     final beside = art.corners.any((corner) {
@@ -467,14 +623,23 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Takes hold of the handle at the place on the canvas, if there is one.
   bool _grabHandle(Offset at) {
-    for (final (i, handle) in _handles.indexed) {
-      if ((handle * _zoom.toDouble() - at).distance <= 7) {
-        _grab = _Grab(i, _doc.art!, at);
-        if (_tool == PaintTool.direct) _vertex = i;
-        return true;
-      }
+    final i = _nearest(_handles, at);
+    if (i == null) return false;
+    _grab = _Grab(i, _doc.art!, at);
+    if (_tool == PaintTool.direct) _vertex = i;
+    return true;
+  }
+
+  // The handle within reach of the place on the canvas, the closest of them
+  // where they crowd.
+  int? _nearest(List<Offset> handles, Offset at) {
+    int? found;
+    var reach = 7.0;
+    for (final (i, handle) in handles.indexed) {
+      final distance = (handle * _zoom.toDouble() - at).distance;
+      if (distance <= reach) (found, reach) = (i, distance);
     }
-    return false;
+    return found;
   }
 
   // A handle of the art picked before, or the art under the pointer.
@@ -490,10 +655,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _drag(_Grab grab, Offset at) {
     final by = (at - grab.from) / _zoom.toDouble();
     if (by == Offset.zero && !grab.stepped) return;
+    final transform = _transform;
     if (!grab.stepped) {
       grab.stepped = true;
-      _doc.beginArtStep();
+      if (transform == null) _doc.beginArtStep();
     }
+    void put(LayerArt art) {
+      if (transform == null) {
+        _doc.setArt(art);
+      } else {
+        _selection = transform.apply(art as ShapeArt);
+        _march();
+      }
+    }
+
     final art = grab.art;
     final handle = grab.handle;
     if (grab.turning && art is ShapeArt) {
@@ -504,24 +679,26 @@ class _BitmapEditorState extends State<BitmapEditor> {
         const step = pi / 12;
         by = ((art.angle + by) / step).roundToDouble() * step - art.angle;
       }
-      setState(() => _doc.setArt(art.rotated(by)));
+      setState(() => put(art.rotated(by)));
       return;
     }
     // Whole pixels, so that edges stay where they can be drawn.
     final whole = Offset(by.dx.roundToDouble(), by.dy.roundToDouble());
     setState(() {
       if (handle == null) {
-        _doc.setArt(art.moved(whole));
-      } else if (art is ShapeArt && _tool == PaintTool.move) {
-        _doc.setArt(art.stretched(handle, art.corners[handle] + whole));
+        put(art.moved(whole));
+      } else if (art is ShapeArt &&
+          (_tool == PaintTool.move || transform != null)) {
+        put(art.stretched(handle, art.corners[handle] + whole));
       } else {
-        _doc.setArt(art.withPoint(handle, art.points[handle] + whole));
+        put(art.withPoint(handle, art.points[handle] + whole));
       }
     });
   }
 
   // Gives the shape or gradient picked the color or setting just changed.
   void _restyle() {
+    if (_transform != null && _tool != _transformTool) _keepTransform();
     final before = _settings;
     final now = _settings = _seen();
     if (now == before || (!_tool.arranges && _tool != PaintTool.gradient)) {
@@ -745,6 +922,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
         HardwareKeyboard.instance.isMetaPressed) {
       return KeyEventResult.ignored;
     }
+    // Space drags the view about, and Enter and Escape end a transform.
+    if (event.logicalKey == LogicalKeyboardKey.space) {
+      return KeyEventResult.handled;
+    }
+    if (_transform != null) {
+      if (event.logicalKey == LogicalKeyboardKey.enter) {
+        setState(_keepTransform);
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.escape) {
+        _dropTransform();
+        return KeyEventResult.handled;
+      }
+    }
     // With Shift the brackets give braces, and soften and harden the brush.
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final smaller =
@@ -880,6 +1071,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _finish() {
     _pointer = null;
+    _panning = false;
+    if (_moving) _keepTransform();
     final anchor = _anchor;
     // A click with the rectangle, not a drag, picks the part under it.
     final box = _selection?.bounds;
@@ -908,12 +1101,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _undo() {
+    // Undoing a transform under way drops it.
+    if (_transform != null) return _dropTransform();
     if (!_doc.canUndo) return;
     setState(_doc.undo);
     widget.onChanged();
   }
 
   void _redo() {
+    _keepTransform();
     if (!_doc.canRedo) return;
     setState(_doc.redo);
     widget.onChanged();
@@ -931,6 +1127,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _paste() {
     final patch = widget.clipboard;
     if (patch == null) return;
+    _keepTransform();
     final at = _selection?.bounds;
     setState(() {
       _doc
@@ -1071,37 +1268,26 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
     final sprites = _onSheet;
+    if (_transform?.stale ?? false) _keepTransform();
     return CallbackShortcuts(
       bindings: {
-        for (final meta in const [false, true]) ...{
-          SingleActivator(
-            LogicalKeyboardKey.keyZ,
-            control: !meta,
-            meta: meta,
-          ): _undo,
-          SingleActivator(
-            LogicalKeyboardKey.keyZ,
-            control: !meta,
-            meta: meta,
-            shift: true,
-          ): _redo,
-          SingleActivator(
-            LogicalKeyboardKey.keyC,
-            control: !meta,
-            meta: meta,
-          ): _copy,
-          SingleActivator(
-            LogicalKeyboardKey.keyV,
-            control: !meta,
-            meta: meta,
-          ): _paste,
-          SingleActivator(
-            LogicalKeyboardKey.keyS,
-            control: !meta,
-            meta: meta,
-          ): () =>
-              widget.onSave?.call(),
-        },
+        for (final meta in const [false, true])
+          for (final (key, shift, run) in [
+            (LogicalKeyboardKey.keyZ, false, _undo),
+            (LogicalKeyboardKey.keyZ, true, _redo),
+            (LogicalKeyboardKey.keyX, false, _cut),
+            (LogicalKeyboardKey.keyC, false, _copy),
+            (LogicalKeyboardKey.keyV, false, _paste),
+            (LogicalKeyboardKey.keyA, false, _selectAll),
+            (LogicalKeyboardKey.keyD, false, _deselect),
+            (LogicalKeyboardKey.keyI, true, _invert),
+            (LogicalKeyboardKey.keyT, false, _freeTransform),
+            (LogicalKeyboardKey.keyS, false, () => widget.onSave?.call()),
+          ])
+            _Unless(
+              _typing,
+              SingleActivator(key, control: !meta, meta: meta, shift: shift),
+            ): run,
       },
       child: Focus(
         focusNode: _focus,
@@ -1405,12 +1591,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                   foregroundPainter: SelectionPainter(
                                     selection: _selection,
                                     handles: _handles,
-                                    box: switch (_doc.art) {
-                                      final ShapeArt shape
-                                          when _tool == PaintTool.move =>
-                                        shape.corners,
-                                      _ => const [],
-                                    },
+                                    box: _boxed?.corners ?? const [],
                                     knob: _knob,
                                     lasso: _lasso,
                                     zoom: _zoom,
@@ -1458,6 +1639,32 @@ class _WithFooter extends StatelessWidget {
             ],
           ),
         );
+}
+
+/// Whether the keyboard is in a text field, whose keys are its own.
+bool _typing() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  return context != null &&
+      (context.widget is EditableText ||
+          context.findAncestorWidgetOfExactType<EditableText>() != null);
+}
+
+/// [activator], except while [blocked].
+class _Unless extends ShortcutActivator {
+  const _Unless(this.blocked, this.activator);
+
+  final bool Function() blocked;
+  final SingleActivator activator;
+
+  @override
+  Iterable<LogicalKeyboardKey>? get triggers => activator.triggers;
+
+  @override
+  bool accepts(KeyEvent event, HardwareKeyboard state) =>
+      !blocked() && activator.accepts(event, state);
+
+  @override
+  String debugDescribeKeys() => activator.debugDescribeKeys();
 }
 
 class _Grab {
