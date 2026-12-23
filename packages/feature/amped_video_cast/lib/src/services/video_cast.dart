@@ -347,14 +347,16 @@ class VideoCastController extends VideoCast {
   ];
 
   /// Whether [location] may go to a device: [mediaType] takes it for some
-  /// protocol a device here speaks, or it is a track of a media server.
+  /// protocol a device here speaks, or it is a track of a media server. An
+  /// item of a network share is not: a device cannot sign in to one.
   /// The device chosen has to play it as well; [cast] reports it when the
   /// one chosen cannot.
   static bool canCast(String location) =>
-      SourceLocation.isSource(location) ||
-      _deviceProtocols.any(
-        (protocol) => mediaType(location, protocol: protocol) != null,
-      );
+      !SourceLocation.isShare(location) &&
+      (SourceLocation.isSource(location) ||
+          _deviceProtocols.any(
+            (protocol) => mediaType(location, protocol: protocol) != null,
+          ));
 
   /// Looks for cast devices for a few seconds.
   void discover() {

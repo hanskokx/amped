@@ -1,5 +1,8 @@
 import "package:amped/src/app/fullscreen_video_controls.dart";
+import "package:amped/src/app/video_cast_button.dart";
 import "package:amped/src/app/video_view.dart";
+import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -75,6 +78,19 @@ void main() {
     );
     await gesture.up();
     expect(shell.menus, isEmpty);
+  });
+
+  testWidgets("a network share's video has no cast button", (tester) async {
+    SourceLocation.shareCheck = (location) => location.contains("nas");
+    addTearDown(() => SourceLocation.shareCheck = null);
+    await tester.pumpWidget(localized(VideoCastButton(shell: shell)));
+    expect(find.byType(CastButton), findsOneWidget);
+    shell.player.playlist.clear();
+    await shell.player.playlist.add([SourceLocation.build("nas", "a.mp4")]);
+    await tester.pumpWidget(
+      localized(VideoCastButton(shell: shell, size: 20)),
+    );
+    expect(find.byType(CastButton), findsNothing);
   });
 
   testWidgets("without a video there is only black", (tester) async {

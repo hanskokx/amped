@@ -114,6 +114,7 @@ class MobilePlaybackSources {
   void attach() {
     SourceLocation.resolver = _resolveLocation;
     SourceLocation.shareResolver = sources.shareUrl;
+    SourceLocation.shareCheck = sources.isShareItem;
     SourceLocation.artworkResolver = _artworkOf;
     player.keepsPlace = sources.keepsProgress;
     player.resumeOffer = offerResume;

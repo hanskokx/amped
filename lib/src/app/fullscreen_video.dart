@@ -1,12 +1,12 @@
 import "dart:async";
 
-import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
 import "../common/amped_dialog.dart";
 import "amped_shell.dart";
 import "fullscreen_video_controls.dart";
+import "video_cast_button.dart";
 import "video_view.dart";
 
 /// The video filling the screen, with Plex-style controls that fade in when
@@ -125,9 +125,8 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
                 child: AnimatedOpacity(
                   opacity: _shown ? 1 : 0,
                   duration: const Duration(milliseconds: 250),
-                  child: CastButton(
-                    cast: widget.shell.chromecast,
-                    onCast: widget.shell.casting.castTo,
+                  child: VideoCastButton(
+                    shell: widget.shell,
                     onActivity: _wake,
                   ),
                 ),

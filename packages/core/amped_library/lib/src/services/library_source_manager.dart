@@ -1178,10 +1178,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// null when it isn't a share's or plays from a download. Never to be
   /// logged or saved.
   Future<String?> shareUrl(String location) async {
-    final type = _remoteOf(location)?.config.type;
-    if (type == null || !type.isShare || isDownloaded(location)) return null;
-    return resolve(location);
+    return isShareItem(location) ? resolve(location) : null;
   }
+
+  /// Whether [location] is played from a share.
+  bool isShareItem(String location) =>
+      (_remoteOf(location)?.config.type.isShare ?? false) &&
+      !isDownloaded(location);
 
   static String _normalizeServer(RemoteSourceType type, String server) =>
       switch (type) {

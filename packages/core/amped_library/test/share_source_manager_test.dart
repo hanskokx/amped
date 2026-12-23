@@ -158,6 +158,8 @@ void main() {
       await manager.shareUrl(item),
       "smb://ann:p%40ss@nas/Music/Artist/Album/a.mp3",
     );
+    expect(manager.isShareItem(item), isTrue);
+    expect(manager.isShareItem("/music/a.mp3"), isFalse);
     expect(await manager.shareUrl("/music/a.mp3"), isNull);
     expect(await manager.shareUrl(SourceLocation.build("gone", "a")), isNull);
 
@@ -175,6 +177,7 @@ void main() {
     );
     await manager.restore();
     expect(await manager.shareUrl(SourceLocation.build(plex.id, "1")), isNull);
+    expect(manager.isShareItem(SourceLocation.build(plex.id, "1")), isFalse);
   });
 
   test("a share's items are not downloaded", () async {

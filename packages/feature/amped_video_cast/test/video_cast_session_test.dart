@@ -337,6 +337,19 @@ void main() {
     expect(VideoCastController.canCast("/v/a.avi"), isFalse);
   });
 
+  test("a network share's items cannot be cast", () {
+    SourceLocation.shareCheck = (location) => location.contains("nas");
+    addTearDown(() => SourceLocation.shareCheck = null);
+    expect(
+      VideoCastController.canCast(SourceLocation.build("nas", "a.mp4")),
+      isFalse,
+    );
+    expect(
+      VideoCastController.canCast(SourceLocation.build("plex-1", "a.mp4")),
+      isTrue,
+    );
+  });
+
   group("the Cast button and menu", () {
     final l = lookupVideoCastLocalizations(const Locale("en"));
     final app = lookupAppLocalizations(const Locale("en"));

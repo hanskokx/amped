@@ -64,6 +64,13 @@ class SourceLocation {
   /// and is never to be logged or saved.
   static Future<String?> Function(String location)? shareResolver;
 
+  /// Whether a location is an item of a network share; set by the app.
+  static bool Function(String location)? shareCheck;
+
+  /// Whether [location] is an item of a network share, which only Amped can
+  /// read: its URL holds the login.
+  static bool isShare(String location) => shareCheck?.call(location) ?? false;
+
   /// Fetches the cover of a source location; set by the app.
   static Future<Uint8List?> Function(String location)? artworkResolver;
 
