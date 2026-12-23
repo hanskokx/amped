@@ -173,6 +173,7 @@ final class PreferenceText extends PreferenceItem {
     required this.onChanged,
     this.placeholder,
     this.legend = const [],
+    this.ending,
     super.subtitle,
     super.icon,
   });
@@ -180,8 +181,12 @@ final class PreferenceText extends PreferenceItem {
   /// What is typed now.
   final String value;
 
-  /// Shown, dimmed, while [value] is empty.
+  /// What an empty [value] stands for, shown dimmed until the field is used.
   final String? placeholder;
+
+  /// What the text should go on ending in: a token added with no cursor in the
+  /// field goes ahead of it.
+  final String? ending;
 
   /// What the words that may be typed stand for, as (word, meaning), listed
   /// under the field.

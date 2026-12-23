@@ -3,9 +3,11 @@ import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
-/// A text field for a template with tokens in it. The tokens are marked, can
-/// be dragged to another place in the text, and are listed under the field as
-/// chips that are clicked to add at the cursor or dragged to where they go.
+/// A text field for a template with tokens in it. Each token is marked and
+/// behaves as one character: the cursor steps over it, deleting takes all of
+/// it, and it can be dragged to another place in the text. The tokens are
+/// listed under the field as chips that are clicked to add at the cursor or
+/// dragged to where they go.
 class PreferenceTokenField extends StatefulWidget {
   const PreferenceTokenField({
     required this.value,
@@ -13,6 +15,8 @@ class PreferenceTokenField extends StatefulWidget {
     this.legend = const [],
     this.decoration = const InputDecoration(),
     this.note,
+    this.fallback,
+    this.ending,
     super.key,
   });
 
@@ -29,6 +33,14 @@ class PreferenceTokenField extends StatefulWidget {
 
   /// A line between the field and the tokens.
   final String? note;
+
+  /// What an empty field stands for. It is filled in, to be edited, when the
+  /// field is clicked, dragged over or given a chip.
+  final String? fallback;
+
+  /// What the text should go on ending in: a chip added with no cursor in the
+  /// field goes ahead of it.
+  final String? ending;
 
   @override
   State<PreferenceTokenField> createState() => _PreferenceTokenFieldState();
@@ -56,6 +68,22 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
   void initState() {
     super.initState();
     _controller.addListener(_redraw);
+    _focus.addListener(_focused);
+  }
+
+  void _focused() {
+    if (_focus.hasFocus && widget.onChanged != null) _fill();
+  }
+
+  /// Puts the fallback in an empty field, as it is what an empty one means.
+  bool _fill() {
+    final fallback = widget.fallback;
+    if (_controller.text.isNotEmpty || fallback == null) return false;
+    _controller.value = TextEditingValue(
+      text: fallback,
+      selection: TextSelection.collapsed(offset: fallback.length),
+    );
+    return true;
   }
 
   @override
@@ -135,10 +163,17 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
 
   /// Adds [token] at the cursor, over what is selected, or at the end.
   void _add(String token) {
+    // A field left empty stands for the fallback; one being typed in does not.
+    final filled = !_focus.hasFocus && _fill();
     final text = _controller.text;
     final selection = _controller.selection;
-    final start = selection.isValid ? _clear(selection.start) : text.length;
-    final end = selection.isValid ? _clear(selection.end) : text.length;
+    final ending = widget.ending;
+    final last = ending != null && text.endsWith(ending)
+        ? text.length - ending.length
+        : text.length;
+    final placed = !filled && selection.isValid;
+    final start = placed ? selection.start : last;
+    final end = placed ? selection.end : last;
     _put(text.replaceRange(start, end, token), start + token.length);
   }
 
@@ -176,7 +211,11 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
                 key: _area,
                 children: [
                   DragTarget<_Dragged>(
-                    onWillAcceptWithDetails: (_) => enabled,
+                    onWillAcceptWithDetails: (_) {
+                      // Shows what there is to drop into.
+                      if (enabled) _fill();
+                      return enabled;
+                    },
                     onAcceptWithDetails: _drop,
                     builder: (context, _, _) => TextField(
                       controller: _controller,
@@ -189,6 +228,7 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
                       keyboardType: TextInputType.text,
                       textInputAction: TextInputAction.done,
                       inputFormatters: [
+                        _WholeTokens(_controller),
                         FilteringTextInputFormatter.singleLineFormatter,
                       ],
                       onChanged: widget.onChanged,
@@ -257,6 +297,45 @@ class _TokenController extends TextEditingController {
   ];
 
   @override
+  set value(TextEditingValue next) {
+    // Only a cursor on the move: what is typed goes where it was typed.
+    final asked = next.selection;
+    super.value = next.text == text && asked.isValid
+        ? next.copyWith(
+            selection: asked.copyWith(
+              baseOffset: _outside(
+                asked.baseOffset,
+                before: selection.baseOffset,
+                other: asked.extentOffset,
+              ),
+              extentOffset: _outside(
+                asked.extentOffset,
+                before: selection.extentOffset,
+                other: asked.baseOffset,
+              ),
+            ),
+          )
+        : next;
+  }
+
+  /// [offset], moved out of the token it falls inside. A single step from
+  /// [before] goes on past the token. Otherwise the end of a selection goes
+  /// away from its [other] end, and a lone cursor to the nearer side.
+  int _outside(int offset, {required int before, required int other}) {
+    for (final range in tokenRanges) {
+      if (offset > range.start && offset < range.end) {
+        final forward = (offset - before).abs() == 1
+            ? offset > before
+            : offset != other
+            ? offset > other
+            : offset - range.start >= range.end - offset;
+        return forward ? range.end : range.start;
+      }
+    }
+    return offset;
+  }
+
+  @override
   TextSpan buildTextSpan({
     required BuildContext context,
     required bool withComposing,
@@ -275,6 +354,43 @@ class _TokenController extends TextEditingController {
         ],
         TextSpan(text: text.substring(last)),
       ],
+    );
+  }
+}
+
+/// Widens a deletion that cuts into a token to take all of it.
+class _WholeTokens extends TextInputFormatter {
+  _WholeTokens(this.controller);
+
+  final _TokenController controller;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final removed = oldValue.text.length - newValue.text.length;
+    // What was deleted starts where the cursor is left.
+    final at = newValue.selection.start;
+    if (!oldValue.selection.isCollapsed ||
+        !newValue.selection.isCollapsed ||
+        removed <= 0 ||
+        at < 0 ||
+        oldValue.text.replaceRange(at, at + removed, "") != newValue.text) {
+      return newValue;
+    }
+    var start = at;
+    var end = at + removed;
+    for (final range in controller.tokenRanges) {
+      if (range.start < end && range.end > start) {
+        if (range.start < start) start = range.start;
+        if (range.end > end) end = range.end;
+      }
+    }
+    if (end - start == removed) return newValue;
+    return TextEditingValue(
+      text: oldValue.text.replaceRange(start, end, ""),
+      selection: TextSelection.collapsed(offset: start),
     );
   }
 }

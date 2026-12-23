@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../bloc/rip_bloc.dart";
 import "../generated/audio_cd_localizations.dart";
+import "../rip/rip_template.dart";
 import "../settings/rip_settings.dart";
 import "rip_preferences_page.dart";
 
@@ -177,6 +178,8 @@ class _NamesState extends State<_Names> {
                 ? null
                 : (template) => bloc.add(RipTemplateChanged(template)),
             legend: ripTokenLegend(l10n),
+            fallback: RipSettings.defaultTemplate,
+            ending: ".${RipToken.type.placeholder}",
             note: l10n.ripTemplateFolders,
             decoration: InputDecoration(
               isDense: true,

@@ -301,8 +301,9 @@ name template for this rip and where it puts each track (`RipApi.preview`).
 
 Both places type the template in a `PreferenceTokenField` (`amped_preferences`),
 which a `PreferenceText` item with a legend uses: a text field that marks the
-tokens and lets them be dragged, over a `PreferenceLegend` of chips that add
-them.
+tokens and treats each as one character, over a `PreferenceLegend` of chips
+that add them. An empty field stands for the default template, which is filled
+in as soon as the field is clicked, dragged over or given a chip.
 
 `renderRipTemplate` turns a template into the folders and file name of one
 track. The tokens are `RipToken`; `/` or `\` starts a folder; a token with no

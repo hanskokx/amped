@@ -215,6 +215,7 @@ List<PreferenceGroup> ripPreferences({
         placeholder: RipSettings.defaultTemplate,
         subtitle: l10n.ripTemplateHint(_templateExample(settings)),
         legend: ripTokenLegend(l10n),
+        ending: ".${RipToken.type.placeholder}",
         onChanged: settings.setTemplate,
       ),
       PreferenceToggle(

@@ -1,5 +1,6 @@
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter/gestures.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -12,12 +13,16 @@ void main() {
     WidgetTester tester,
     String value, {
     bool enabled = true,
+    String? fallback,
+    String? ending,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: PreferenceTokenField(
             value: value,
+            fallback: fallback,
+            ending: ending,
             legend: const [("{a}", "Artist"), ("{b}", "Album")],
             onChanged: enabled ? typed.add : null,
           ),
@@ -123,6 +128,100 @@ void main() {
     expect(controller.selection.isCollapsed, isTrue);
     expect(controller.selection.baseOffset, inInclusiveRange(6, 9));
     expect(controller.text, "{a} - {b}");
+  });
+
+  testWidgets("a token is deleted whole, from either side", (tester) async {
+    final controller = await pump(tester, "{a} - {b}");
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    controller.selection = const TextSelection.collapsed(offset: 9);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a} - ");
+    expect(typed.last, "{a} - ");
+    controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pumpAndSettle();
+    expect(controller.text, " - ");
+  });
+
+  testWidgets("a selection that cuts a token takes all of it", (tester) async {
+    final controller = await pump(tester, "x{a}y");
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    controller.selection = const TextSelection(baseOffset: 0, extentOffset: 2);
+    expect(
+      controller.selection,
+      const TextSelection(baseOffset: 0, extentOffset: 4),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(controller.text, "y");
+  });
+
+  testWidgets("the arrow keys step over a token", (tester) async {
+    final controller = await pump(tester, "x{a}y");
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    controller.selection = const TextSelection.collapsed(offset: 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(controller.selection.baseOffset, 4);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(controller.selection.baseOffset, 1);
+  });
+
+  testWidgets("clicking an empty field fills in the fallback to edit", (
+    tester,
+  ) async {
+    final controller = await pump(tester, "", fallback: "{a}/x");
+    expect(controller.text, isEmpty);
+    await tester.tap(find.byType(TextField), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a}/x");
+    expect(controller.selection, const TextSelection.collapsed(offset: 5));
+    expect(typed, isEmpty, reason: "nothing has been changed yet");
+  });
+
+  testWidgets("a chip clicked on an empty field adds to the fallback", (
+    tester,
+  ) async {
+    final controller = await pump(
+      tester,
+      "",
+      fallback: "{a}/x.ext",
+      ending: ".ext",
+    );
+    await tester.tap(chip("{b}"));
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a}/x{b}.ext");
+    expect(typed, ["{a}/x{b}.ext"]);
+  });
+
+  testWidgets("a chip dragged over an empty field shows the fallback", (
+    tester,
+  ) async {
+    final controller = await pump(tester, "", fallback: "{a}/x");
+    final field = tester.getRect(find.byType(EditableText));
+    await drag(
+      tester,
+      tester.getCenter(chip("{b}")),
+      field.centerLeft + const Offset(1, 0),
+    );
+    expect(controller.text, "{b}{a}/x");
+  });
+
+  testWidgets("a field cleared while typing stays empty", (tester) async {
+    final controller = await pump(tester, "", fallback: "{a}/x");
+    await tester.tap(find.byType(TextField), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), "");
+    await tester.pumpAndSettle();
+    expect(controller.text, isEmpty);
+    await tester.tap(chip("{b}"));
+    await tester.pumpAndSettle();
+    expect(controller.text, "{b}");
   });
 
   testWidgets("a read-only field takes no chips", (tester) async {
