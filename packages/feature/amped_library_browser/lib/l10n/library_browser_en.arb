@@ -690,6 +690,14 @@
   "@mediaLibraryPrefsSplitAmpersands": {
     "description": "Switch: split artist names at ampersands when parsing collaborators is enabled."
   },
+  "mediaLibraryPrefsHideGuestArtists": "Hide guest-only artists",
+  "@mediaLibraryPrefsHideGuestArtists": {
+    "description": "Switch: leave artists who only appear as guests out of the artist lists."
+  },
+  "mediaLibraryPrefsHideGuestArtistsHint": "Leaves out artists who only appear as a guest on someone else's track.",
+  "@mediaLibraryPrefsHideGuestArtistsHint": {
+    "description": "Subtitle of the switch that hides guest-only artists: who is left out of the artist lists."
+  },
   "mediaLibraryPrefsParseCollaboratorsHint": "Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.",
   "@mediaLibraryPrefsParseCollaboratorsHint": {
     "description": "Subtitle of the switch that splits artist tags into separate artists: what turning it on does."

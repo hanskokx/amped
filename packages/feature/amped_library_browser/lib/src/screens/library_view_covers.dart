@@ -166,12 +166,19 @@ extension on LibraryViewState {
   List<CoverItem> _artistTiles(List<TrackTags> all, {required bool shows}) {
     final l10n = _featureStrings;
     final groups = <String, List<TrackTags>>{};
+    final guests = !shows && _hideGuestArtists
+        ? _source?.library?.guestOnlyArtists(
+                splitAmpersands: _splitAmpersands,
+              ) ??
+              const <String>{}
+        : const <String>{};
     for (final track in all) {
       for (final name in MediaLibrary.artistNames(
         track.artist,
         parseCollaborators: !shows && _parseCollaborators,
         splitAmpersands: !shows && _splitAmpersands,
       )) {
+        if (guests.contains(name.toLowerCase())) continue;
         (groups[name] ??= []).add(track);
       }
     }

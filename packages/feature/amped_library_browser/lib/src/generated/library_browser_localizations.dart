@@ -970,6 +970,18 @@ abstract class LibraryBrowserLocalizations {
   /// **'Split on &'**
   String get mediaLibraryPrefsSplitAmpersands;
 
+  /// Switch: leave artists who only appear as guests out of the artist lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide guest-only artists'**
+  String get mediaLibraryPrefsHideGuestArtists;
+
+  /// Subtitle of the switch that hides guest-only artists: who is left out of the artist lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves out artists who only appear as a guest on someone else\'s track.'**
+  String get mediaLibraryPrefsHideGuestArtistsHint;
+
   /// Subtitle of the switch that splits artist tags into separate artists: what turning it on does.
   ///
   /// In en, this message translates to:

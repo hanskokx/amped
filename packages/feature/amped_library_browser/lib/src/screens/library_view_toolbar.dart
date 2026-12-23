@@ -180,12 +180,14 @@ class MusicStats {
   /// How many tracks all of this is of.
   final int trackCount;
 
-  /// The stats of [tracks], the albums being those of [picked] artists.
+  /// The stats of [tracks], the albums being those of [picked] artists. The
+  /// artists whose lowercased name is in [hidden] are not listed.
   factory MusicStats.of(
     List<TrackTags> tracks,
     Set<String> picked, {
     bool parseCollaborators = false,
     bool splitAmpersands = false,
+    Set<String> hidden = const {},
   }) {
     // Artists that differ only by capitalization are one, labeled by the
     // spelling with the most tracks.
@@ -226,11 +228,12 @@ class MusicStats {
     return MusicStats(
       artists: [
         for (final key in tracksOf.keys)
-          (
-            name: MediaLibrary.mostCommonSpelling(spellings[key]!)!,
-            albums: albumsOf[key]?.length ?? 0,
-            tracks: tracksOf[key]!,
-          ),
+          if (!hidden.contains(key))
+            (
+              name: MediaLibrary.mostCommonSpelling(spellings[key]!)!,
+              albums: albumsOf[key]?.length ?? 0,
+              tracks: tracksOf[key]!,
+            ),
       ],
       albums: [
         for (final name in albumTracks.keys)
