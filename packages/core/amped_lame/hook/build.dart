@@ -57,7 +57,16 @@ Future<void> main(List<String> args) async {
         "TAKEHIRO_IEEE754_HACK": null,
         "ieee754_float32_t": "float",
       },
-      flags: os == OS.windows ? const [] : const ["-fvisibility=hidden"],
+      flags: os == OS.windows
+          ? const []
+          : const [
+              "-fvisibility=hidden",
+              // Harmless in LAME's own code, which is compiled as released:
+              // fabs() on an int, `-1 << n` and an array compared to NULL.
+              "-Wno-absolute-value",
+              "-Wno-shift-negative-value",
+              "-Wno-tautological-pointer-compare",
+            ],
       libraries: os == OS.windows ? const [] : const ["m"],
       optimizationLevel: OptimizationLevel.o2,
     ).run(input: input, output: output);
