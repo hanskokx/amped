@@ -131,10 +131,6 @@ void main() {
     );
   });
 
-  test("stars are drawn as stars", () {
-    expect(MobilePlaybackSources.starsOf(3), "★★★");
-  });
-
   test("a rating a server took says nothing", () async {
     await playback.rate(["a"], 4);
 

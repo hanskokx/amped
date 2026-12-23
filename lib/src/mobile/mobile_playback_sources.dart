@@ -67,16 +67,12 @@ class MobilePlaybackSources {
     );
   }
 
-  /// A rating as stars: `★★★`.
-  static String starsOf(int stars) => "★" * stars;
-
   /// The choices of a "Rate" menu for the items at [locations].
   List<NativeMenuItem> ratingItems(List<String> locations) =>
       LibraryMenu.ratingItems(
         ratings,
         localizations,
         locations,
-        starsLabel: starsOf,
         onRate: rate,
       );
 
