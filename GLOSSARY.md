@@ -199,9 +199,10 @@ One how-to of the reference: a Markdown file under the studio's
 `assets/guides/<language>/`, listed by `guideIds`.
 
 **Studio UI**:
-The widgets the two studios share (`amped_studio_ui`): the split bar and pane,
-the tab strip, the panel header and a Markdown view. They hold no text of their own; the studio
-that mounts one passes its labels in.
+The widgets the two studios share (`amped_studio_ui`): buttons and tool
+buttons, menus, fields, panels, icons, the dialog box, the split bar and pane,
+the tab strip, the panel header and a Markdown view. They hold no text of their
+own; the studio that mounts one passes its labels in.
 
 **Console** (skin studio):
 The panel beside Problems that lists what the studio reports as it works:
