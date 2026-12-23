@@ -167,7 +167,8 @@ List<InlineSpan> _inline(
   final spans = <InlineSpan>[];
   for (final node in nodes) {
     if (node is md.Text) {
-      spans.add(TextSpan(text: node.text));
+      // A line the source wraps is one run of text; a hard break is a `br`.
+      spans.add(TextSpan(text: node.text.replaceAll("\n", " ")));
       continue;
     }
     if (node is! md.Element) continue;
@@ -203,7 +204,7 @@ List<InlineSpan> _inline(
           // A recognizer answers only for its span's own text, so the link's
           // words are one span.
           TextSpan(
-            text: _unescaped(node.textContent),
+            text: _unescaped(node.textContent.replaceAll("\n", " ")),
             style: refs.style.link,
             recognizer: refs.tap(href),
             mouseCursor: SystemMouseCursors.click,
