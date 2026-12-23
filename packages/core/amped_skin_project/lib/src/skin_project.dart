@@ -9,8 +9,8 @@ import "image_size.dart";
 import "skin_files.dart";
 import "skin_issue.dart";
 import "skin_xml_service.dart";
-import "xml_check.dart";
 import "starter/classic_starter.dart";
+import "xml_check.dart";
 
 /// The two kinds of skin the studio makes.
 enum SkinKind {

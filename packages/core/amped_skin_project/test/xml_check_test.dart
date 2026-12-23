@@ -26,7 +26,7 @@ void main() {
   });
 
   const declaration = '<?xml version="1.0"?>';
-  const skin = '$declaration\n<WasabiXML>\n  <skininfo/>\n</WasabiXML>\n';
+  const skin = "$declaration\n<WasabiXML>\n  <skininfo/>\n</WasabiXML>\n";
 
   test("a whole skin.xml has nothing wrong", () {
     expect(faults(skin, oneRoot: true), isEmpty);
@@ -71,7 +71,7 @@ void main() {
   test("what skins get away with is let be", () {
     expect(
       faults(
-        '<a tip="x > y & z">1 < 2 &nbsp;<!-- - -- --><![CDATA[<b>]]></a>'
+        '<a tip="x > y & z">1 < 2 &nbsp;<!-- - -- --><![CDATA[<b>]]></a> '
         "<!DOCTYPE a>",
       ),
       isEmpty,
