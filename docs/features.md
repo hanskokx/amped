@@ -364,8 +364,14 @@ missing or refused (`LibrarySource.needsLogin`) is not retried. These retries
 are quiet: the library and the error change only once everything was read. The
 user's own try, `retry` with the id of the source in the tree, shows tracks as
 they come. The videos of a server are listed as unavailable only while its
-music is; otherwise they are retried without a word. A background refresh that
-fails is only logged, and the tracks that were read stay. `FailedSource`
+music is; otherwise they are retried without a word. An app that lists no
+videos (`localVideos` is null, as on a phone) never reads them. A background
+refresh that fails is only logged, and the tracks that were read stay; none is
+started while the source is being read, and a quiet retry that fails after a
+refresh got through changes nothing. `needsLogin` takes the id of a source in
+the tree, as a server may refuse one of these and give another. A server that
+goes quiet in the middle of an answer for `answerIdle` (`amped_media_source`)
+counts as not answering, so clients read answers with `answerText`. `FailedSource`
 (`amped_library_browser`) draws all of this for the desktop's skins and the
 phone: `RainyCloud`, the reason, Retry (`LibraryView.onRetrySource`) and Fix
 (`onFixSource`), or the sign-in button.

@@ -109,7 +109,7 @@ class SubsonicClient {
       if (response.statusCode != 200) {
         throw SubsonicException.from(await failureOf(response));
       }
-      final text = await response.transform(utf8.decoder).join();
+      final text = await answerText(response);
       final decoded = await decodeJson(text);
       if (decoded is! Map<String, dynamic> ||
           decoded["subsonic-response"] is! Map<String, dynamic>) {

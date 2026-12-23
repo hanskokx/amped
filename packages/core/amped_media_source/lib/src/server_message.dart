@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:convert";
 import "dart:io";
 
@@ -53,14 +54,33 @@ Future<SourceFailure> failureOf(
   path: path,
 );
 
+/// How long a server may go quiet in the middle of an answer before it counts
+/// as gone. An answer may take longer than this, as long as more of it comes.
+Duration answerIdle = const Duration(seconds: 60);
+
+/// The bytes of [response], which end in a [TimeoutException] when the server
+/// is quiet for [answerIdle]: a connection that was cut, such as by a change
+/// of network, otherwise never says so.
+Stream<List<int>> answerBytes(Stream<List<int>> response) =>
+    response.timeout(answerIdle);
+
+/// The whole of [response] as text, read as [answerBytes] does.
+Future<String> answerText(Stream<List<int>> response) =>
+    answerBytes(response).transform(utf8.decoder).join();
+
 /// The message of the response [body], read up to the first few kilobytes: an
-/// error answer is short, and a page that is not is not a message.
+/// error answer is short, and a page that is not is not a message. A server that
+/// goes quiet in the middle of it has said what it has to say.
 Future<String?> readServerMessage(Stream<List<int>> body) async {
   const limit = 4096;
   final bytes = <int>[];
-  await for (final chunk in body) {
-    bytes.addAll(chunk);
-    if (bytes.length >= limit) break;
+  try {
+    await for (final chunk in answerBytes(body)) {
+      bytes.addAll(chunk);
+      if (bytes.length >= limit) break;
+    }
+  } on TimeoutException {
+    // The status of the answer still says what is wrong.
   }
   return serverMessage(utf8.decode(bytes, allowMalformed: true));
 }

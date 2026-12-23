@@ -133,7 +133,7 @@ class JellyfinClient {
       if (response.statusCode != 200 && response.statusCode != 204) {
         throw JellyfinException.from(await failureOf(response));
       }
-      final text = await response.transform(utf8.decoder).join();
+      final text = await answerText(response);
       if (text.isEmpty) return const {};
       final decoded = await decodeJson(text);
       if (decoded is! Map<String, dynamic>) {

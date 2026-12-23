@@ -1,5 +1,4 @@
 import "dart:async";
-import "dart:convert";
 import "dart:io";
 
 import "package:amped_media_source/amped_media_source.dart";
@@ -89,7 +88,7 @@ class PlexClient {
       if (response.statusCode != 200) {
         throw PlexException.from(await failureOf(response, path: path));
       }
-      return await response.transform(utf8.decoder).join();
+      return await answerText(response);
     } on FormatException {
       throw const PlexException.problem(
         SourceProblem.notAServer,

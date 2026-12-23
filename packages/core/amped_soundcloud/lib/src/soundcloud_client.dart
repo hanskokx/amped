@@ -216,7 +216,7 @@ class SoundCloudClient {
       final status = response.statusCode;
       if (status >= 300 && status < 400) {
         final location = response.headers.value(HttpHeaders.locationHeader);
-        await response.drain<void>();
+        await answerBytes(response).drain<void>();
         final from = redirectFrom ?? request.uri;
         if (location == null || redirects >= 3) {
           throw const SoundCloudException.problem(
@@ -238,31 +238,31 @@ class SoundCloudClient {
         );
       }
       if (status == 401 || status == 403) {
-        await response.drain<void>();
+        await answerBytes(response).drain<void>();
         throw RemoteAuthException.problem(authFailure, subject: "SoundCloud");
       }
       if (status == 404) {
-        await response.drain<void>();
+        await answerBytes(response).drain<void>();
         throw const SoundCloudException.problem(
           SourceProblem.notFound,
           subject: "SoundCloud",
         );
       }
       if (status == 429) {
-        await response.drain<void>();
+        await answerBytes(response).drain<void>();
         throw const SoundCloudException.problem(
           SourceProblem.rateLimited,
           subject: "SoundCloud",
         );
       }
       if (status < 200 || status >= 300) {
-        await response.drain<void>();
+        await answerBytes(response).drain<void>();
         throw SoundCloudException.problem(
           SourceProblem.serverAnswered,
           status: status,
         );
       }
-      final text = await response.transform(utf8.decoder).join();
+      final text = await answerText(response);
       return jsonDecode(text);
     } on FormatException {
       throw const SoundCloudException.problem(

@@ -8,9 +8,12 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 
 class _Credentials implements RemoteCredentialStore {
+  /// What stands in for reading the login; null while the store works.
+  Future<RemoteLogin?> Function()? instead;
+
   @override
   Future<RemoteLogin?> read(String server) async =>
-      const RemoteLogin("ann", "pw");
+      instead?.call() ?? const RemoteLogin("ann", "pw");
 
   @override
   Future<void> write(String server, RemoteLogin login) async {}
@@ -33,6 +36,10 @@ class _Server {
 
   /// Reads wait for this.
   Future<void>? gate;
+
+  /// What the next reads wait for, one each: an error in one is what that read
+  /// throws.
+  final List<Future<void>> scripted = [];
   int reads = 0;
 }
 
@@ -48,6 +55,7 @@ class _Remote extends RemoteLibrarySource implements HasBooks {
     Object? down,
   ) async {
     server.reads++;
+    if (server.scripted.isNotEmpty) await server.scripted.removeAt(0);
     await server.gate;
     void hand(int number) => add([
       TrackTags(SourceLocation.build(config.id, "$name$number"), title: name),
@@ -91,12 +99,14 @@ class _Remote extends RemoteLibrarySource implements HasBooks {
 void main() {
   const refused = SocketException("Connection refused");
   late _Server server;
+  late _Credentials credentials;
   late LibrarySourceManager manager;
   late int changes;
 
   Future<void> start(
     RemoteSourceType type, {
     FolderKind kind = FolderKind.mixed,
+    bool withVideos = true,
   }) async {
     final store = MemoryKeyValueStore();
     await store.setString(
@@ -109,14 +119,17 @@ void main() {
           server: type.isShare ? "smb://nas/Music" : "https://home",
           user: "ann",
           kind: kind,
+          settings: const SourceSettings(refreshInBackground: true),
         ).toJson(),
       ]),
     );
     manager = LibrarySourceManager(
       store: store,
-      credentials: _Credentials(),
+      credentials: credentials,
       local: MediaLibrary(readTags: (files) async => const []),
-      localVideos: MediaLibrary.videos(readTags: (files) async => const []),
+      localVideos: withVideos
+          ? MediaLibrary.videos(readTags: (files) async => const [])
+          : null,
       remoteFactory: (config, password) => _Remote(server, config),
     );
     addTearDown(manager.dispose);
@@ -128,7 +141,10 @@ void main() {
       ..addListener(() => changes++);
   }
 
-  setUp(() => server = _Server());
+  setUp(() {
+    server = _Server();
+    credentials = _Credentials();
+  });
 
   Future<void> wait([int milliseconds = 100]) =>
       Future<void>.delayed(Duration(milliseconds: milliseconds));
@@ -383,5 +399,163 @@ void main() {
     expect(server.reads, 0);
     await manager.retry("home");
     expect(server.reads, 0);
+  });
+
+  for (final (kind, section) in [
+    (FolderKind.music, remoteSectionId),
+    (FolderKind.audiobooks, audiobooksSectionId),
+    (FolderKind.movies, videosSectionId),
+  ]) {
+    group("with a refresh of ${kind.name} in the background", () {
+      late Completer<void> retrying;
+
+      setUp(() async {
+        await start(RemoteSourceType.smb, kind: kind);
+        server.down = refused;
+        await manager.open("home");
+        server
+          ..down = null
+          ..reads = 0;
+        retrying = Completer<void>();
+      });
+
+      test("a try that is running is not doubled", () async {
+        server.scripted.add(retrying.future);
+        await wait(60);
+        expect(server.reads, 1);
+        await manager.refreshDue();
+        expect(server.reads, 1);
+        retrying.completeError(refused);
+        await wait();
+        expect(listed(section)!.error, isNull);
+        expect(listed(section)!.library!.tracks, hasLength(2));
+      });
+
+      test("a try that fails later takes nothing away", () async {
+        final refreshing = Completer<void>();
+        server.scripted.addAll([refreshing.future, retrying.future]);
+        final refreshed = manager.refreshDue();
+        await wait(60);
+        expect(server.reads, 2);
+        refreshing.complete();
+        await refreshed;
+        expect(listed(section)!.error, isNull);
+        retrying.completeError(refused);
+        await wait();
+        expect(listed(section)!.error, isNull);
+        expect(listed(section)!.library!.tracks, hasLength(2));
+        expect(server.reads, 2);
+      });
+
+      test("a read the user asked for that breaks off is said", () async {
+        manager
+          ..retryAfter = const Duration(hours: 1)
+          ..retryEvery = const Duration(hours: 1);
+        await manager.reload("home");
+        final refreshing = Completer<void>();
+        server.scripted.add(refreshing.future);
+        final refreshed = manager.refreshDue();
+        await wait(20);
+        // The refresh ends while the user's read waits for the login.
+        final login = Completer<RemoteLogin?>();
+        credentials.instead = () => login.future;
+        final reloading = manager.reload("home");
+        await wait(20);
+        credentials.instead = null;
+        refreshing.complete();
+        await refreshed;
+        server
+          ..down = refused
+          ..breaksOff = true;
+        login.complete(const RemoteLogin("ann", "pw"));
+        await reloading;
+        expect(listed(section)!.error?.english, "Connection refused");
+        server
+          ..down = null
+          ..breaksOff = false;
+        await manager.retry(listed(section)!.id);
+        expect(listed(section)!.library!.tracks, hasLength(2));
+      });
+    });
+  }
+
+  test("a login refused for one thing is not asked for another", () async {
+    await start(RemoteSourceType.jellyfin);
+    server.videosDown = const RemoteAuthException("403");
+    await manager.open("home");
+    await manager.openVideos("home");
+    expect(manager.needsLogin("home"), isFalse);
+    expect(manager.needsLogin("${videoSourcePrefix}home:movies"), isTrue);
+    expect(manager.needsLogin("gone"), isFalse);
+
+    await start(RemoteSourceType.audiobookshelf);
+    server.booksDown = const RemoteAuthException("403");
+    await manager.open("home");
+    await manager.openBooks("home");
+    expect(manager.needsLogin("home"), isFalse);
+    expect(manager.needsLogin("${bookSourcePrefix}home"), isTrue);
+  });
+
+  test("without a place for videos, none are read", () async {
+    await start(RemoteSourceType.plex, withVideos: false);
+    server.down = refused;
+    manager.startRefreshing(firstAfter: const Duration(hours: 1));
+    await wait();
+    expect(server.reads, 0);
+
+    await start(
+      RemoteSourceType.smb,
+      kind: FolderKind.movies,
+      withVideos: false,
+    );
+    await manager.refreshDue();
+    expect(server.reads, 0);
+  });
+
+  for (final (how, read) in <(String, Future<RemoteLogin?> Function())>[
+    ("gives nothing", () async => null),
+    ("fails", () async => throw const FileSystemException("locked")),
+  ]) {
+    test("a store of logins that $how does not end the retries", () async {
+      await start(RemoteSourceType.navidrome);
+      server.down = refused;
+      await manager.open("home");
+      server
+        ..down = null
+        ..reads = 0;
+      credentials.instead = read;
+      await wait();
+      expect(server.reads, 0);
+      expect(listed(remoteSectionId)!.needsLogin, isFalse);
+      expect(listed(remoteSectionId)!.error?.english, "Connection refused");
+      credentials.instead = null;
+      await wait();
+      expect(listed(remoteSectionId)!.library!.tracks, hasLength(2));
+    });
+  }
+
+  test("a store of logins that fails at first is tried again", () async {
+    await start(RemoteSourceType.navidrome);
+    credentials.instead = () async => throw const FileSystemException("locked");
+    await manager.open("home");
+    expect(listed(remoteSectionId)!.needsLogin, isFalse);
+    expect(listed(remoteSectionId)!.error, isNotNull);
+    credentials.instead = null;
+    await wait();
+    expect(listed(remoteSectionId)!.library!.tracks, hasLength(2));
+  });
+
+  // The binding fails a test that leaves a timer.
+  testWidgets("sources read from the settings anew leave no retry", (
+    tester,
+  ) async {
+    await start(RemoteSourceType.navidrome);
+    manager.retryAfter = const Duration(hours: 1);
+    server.down = refused;
+    await manager.open("home");
+    manager.startRefreshing(firstAfter: const Duration(hours: 1));
+    await manager.restore();
+    // What is only put together a little later.
+    await tester.pump(const Duration(seconds: 1));
   });
 }

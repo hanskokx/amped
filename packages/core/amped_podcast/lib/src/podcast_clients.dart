@@ -158,7 +158,7 @@ Future<String> fetchText(
     if (response.statusCode != 200) {
       throw PodcastException.from(await failureOf(response));
     }
-    return await response.transform(utf8.decoder).join();
+    return await answerText(response);
   } on SocketException catch (error) {
     throw PodcastException(error.message);
   } on TimeoutException {
@@ -187,7 +187,7 @@ Future<String> sendJson(
     headers.forEach(request.headers.set);
     request.add(utf8.encode(jsonEncode(body)));
     final response = await request.close().timeout(const Duration(seconds: 30));
-    final answer = await response.transform(utf8.decoder).join();
+    final answer = await answerText(response);
     if (response.statusCode == 401 || response.statusCode == 403) {
       final said = serverMessage(answer);
       throw said == null
