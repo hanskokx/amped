@@ -9,10 +9,10 @@ import "paint_state.dart";
 /// shape, how close a color must be to be taken, and filled shapes.
 class ToolOptions extends StatelessWidget {
   const ToolOptions({
-    this.leading,
     required this.paint,
     required this.tool,
     required this.axis,
+    this.leading,
     this.art,
     this.vertex,
     this.onRound,
