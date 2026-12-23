@@ -14,7 +14,8 @@ import "../player/player_state.dart";
 /// the app is open, however it was opened. Once signed in, the same entry
 /// plays.
 ///
-/// It is given up when something else is played or made current. The place is
+/// It is given up when something else is played or made current, on Stop, and
+/// when the server can't be reached, which is said; Play then asks. The place is
 /// kept in the settings too, as the system may end an app that plays nothing.
 class PostponedSignIn {
   PostponedSignIn({
@@ -24,6 +25,8 @@ class PostponedSignIn {
     required this._store,
     required this._notices,
     required this._canAsk,
+    required this._showMessage,
+    required this._showProgress,
   });
 
   final PlayerState player;
@@ -35,6 +38,11 @@ class PostponedSignIn {
   /// Whether a dialog can open now: the app is in front and has a screen.
   final bool Function() _canAsk;
 
+  final void Function(String message) _showMessage;
+
+  /// Shows that something is going on, until it is called with null.
+  final void Function(String? message) _showProgress;
+
   /// Where the [SourceLocation] of the entry is kept, which holds no login.
   @visibleForTesting
   static const String storeKey = "amped.postponed_sign_in";
@@ -43,6 +51,7 @@ class PostponedSignIn {
 
   String? _location;
   bool _asking = false;
+  bool _checking = false;
   Set<String> _shares = const {};
 
   /// Playback stops at the entry at [location], the current one, until the
@@ -64,8 +73,8 @@ class PostponedSignIn {
   }
 
   /// Asks for the login that was put off, if there is one and the user is
-  /// there, and plays the entry. A server that can't be reached now is tried
-  /// again the next time the app is opened.
+  /// there, and plays the entry. A server that can't be reached is said to be
+  /// so, and not asked for again.
   Future<void> ask() async {
     final location = _location;
     if (location == null || _asking || !_canAsk()) return;
@@ -75,11 +84,18 @@ class PostponedSignIn {
       return;
     }
     _asking = true;
+    // Read now: the source may be gone by the time it is answered.
+    final name = _nameOf(location);
     try {
       final answer = await sources.signInToShare(
         location,
         const RemoteAuthException("The sign-in was put off"),
         isWanted: () => _location == location,
+        onChecking: ({required checking}) {
+          if (_location == location) {
+            _setChecking(checking ? name : null);
+          }
+        },
       );
       if (_location != location) return;
       switch (answer) {
@@ -91,7 +107,10 @@ class PostponedSignIn {
         case ShareSignIn.later:
           _notify(location);
         case ShareSignIn.unavailable:
-          break;
+          _drop();
+          if (name != null && sources.isShareItem(location)) {
+            _showMessage(localizations.mobileSignInUnreachable(name));
+          }
       }
     } finally {
       _asking = false;
@@ -119,16 +138,35 @@ class PostponedSignIn {
   }
 
   void _notify(String location) {
+    final name = _nameOf(location);
+    if (name == null) return;
+    unawaited(_notices.show(localizations.mobileSignInNotice(name)));
+  }
+
+  /// What the source of [location] is called; null when it is gone.
+  String? _nameOf(String location) {
     final id = SourceLocation.parse(location)?.sourceId;
     for (final remote in sources.remotes) {
-      if (remote.id == id) {
-        unawaited(_notices.show(localizations.mobileSignInNotice(remote.name)));
-      }
+      if (remote.id == id) return remote.name;
     }
+    return null;
+  }
+
+  /// Shows that the login of the source called [name] is being checked, or,
+  /// with null, that it no longer is.
+  void _setChecking(String? name) {
+    if (name == null && !_checking) return;
+    _checking = name != null;
+    _showProgress(
+      name == null ? null : localizations.mobileSignInChecking(name),
+    );
   }
 
   void _follow(String location) {
-    if (_location == null) _playback.addListener(_dropIfStale);
+    if (_location == null) {
+      _playback.addListener(_dropIfStale);
+      player.stopRequests.addListener(_drop);
+    }
     _location = location;
   }
 
@@ -142,13 +180,19 @@ class PostponedSignIn {
   void _drop() {
     if (_location == null) return;
     _location = null;
-    _playback.removeListener(_dropIfStale);
+    _stopFollowing();
+    _setChecking(null);
     unawaited(_store.remove(storeKey));
     unawaited(_notices.withdraw());
   }
 
   void dispose() {
     sources.removeListener(_sharesChanged);
-    if (_location != null) _playback.removeListener(_dropIfStale);
+    if (_location != null) _stopFollowing();
+  }
+
+  void _stopFollowing() {
+    _playback.removeListener(_dropIfStale);
+    player.stopRequests.removeListener(_drop);
   }
 }

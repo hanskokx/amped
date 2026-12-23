@@ -287,9 +287,28 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     ),
   );
 
+  /// Whether the message at the bottom is the one of [showProgress].
+  bool _showingProgress = false;
+
+  /// Shows [message] at the bottom until another message takes its place or
+  /// it is called with null.
+  void showProgress(String? message) {
+    if (message != null) {
+      _showBar(message, duration: const Duration(minutes: 5));
+    } else if (_showingProgress) {
+      messengerKey.currentState?.hideCurrentSnackBar();
+    }
+    _showingProgress = message != null;
+  }
+
   /// Shows [message] at the bottom, in place of the one that is there. On a
   /// wide screen it floats, no wider than a dialog.
-  void _showBar(String message, {SnackBarAction? action}) {
+  void _showBar(
+    String message, {
+    SnackBarAction? action,
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    _showingProgress = false;
     final context = messengerKey.currentContext;
     final wide =
         context != null && MediaQuery.sizeOf(context).width > maxContentWidth;
@@ -299,6 +318,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         SnackBar(
           content: Text(message),
           action: action,
+          duration: duration,
           behavior: wide ? SnackBarBehavior.floating : null,
           width: wide ? maxSnackBarWidth : null,
         ),
@@ -364,6 +384,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     store: injector<KeyValueStore>(),
     notices: _notices,
     canAsk: () => playbackSources.canAsk,
+    showMessage: showMessage,
+    showProgress: showProgress,
   );
 
   /// Lets the player and playlist play what the sources hold: their

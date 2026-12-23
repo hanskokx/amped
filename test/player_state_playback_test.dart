@@ -505,6 +505,10 @@ void main() {
         expect(asked, hasLength(1));
         expect((state.playing, state.playlist.current), (false, 0));
         expect(audio.played, isEmpty);
+        // The player's own stop is not the user's.
+        expect(state.stopRequests.value, 0);
+        state.stop();
+        expect(state.stopRequests.value, 1);
       });
 
       test("not asked, it skips on as before", () async {

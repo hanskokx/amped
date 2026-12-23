@@ -2328,6 +2328,18 @@ abstract class AppLocalizations {
   /// **'Sign in to {source} to keep playing'**
   String mobileSignInNotice(String source);
 
+  /// Phone and tablet app: message at the bottom while the login of a network share is tried on its server, after playback stopped for it in the background.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the sign-in to {source}…'**
+  String mobileSignInChecking(String source);
+
+  /// Phone and tablet app: message when the app was opened to sign in to a network share whose server can't be reached. Play asks for the login again.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach {source}. Press Play to try again.'**
+  String mobileSignInUnreachable(String source);
+
   /// Phone and tablet app: under the Remote sources heading.
   ///
   /// In en, this message translates to:

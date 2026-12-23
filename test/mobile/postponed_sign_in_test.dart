@@ -52,6 +52,7 @@ class _Sources extends ChangeNotifier implements LibrarySourceManager {
   final List<String> asked = [];
   late bool Function() wanted;
   Future<ShareSignIn> Function() answer = () async => ShareSignIn.signedIn;
+  void Function({required bool checking})? checking;
 
   @override
   bool isShareItem(String location) =>
@@ -66,6 +67,7 @@ class _Sources extends ChangeNotifier implements LibrarySourceManager {
   }) {
     asked.add(location);
     wanted = isWanted!;
+    checking = onChecking;
     return answer();
   }
 
@@ -109,6 +111,8 @@ void main() {
   late MemoryKeyValueStore store;
   late bool inFront;
   late PostponedSignIn signIn;
+  late List<String> messages;
+  late String? progress;
 
   PostponedSignIn build() => PostponedSignIn(
     player: player,
@@ -117,6 +121,8 @@ void main() {
     store: store,
     notices: notices,
     canAsk: () => inFront,
+    showMessage: messages.add,
+    showProgress: (message) => progress = message,
   );
 
   setUp(() async {
@@ -126,6 +132,8 @@ void main() {
     sources = _Sources()..add("nas", RemoteSourceType.smb);
     notices = _Notices();
     inFront = false;
+    messages = [];
+    progress = null;
     signIn = build();
     addTearDown(() => signIn.dispose());
     await player.playlist.add([song, next]);
@@ -170,16 +178,63 @@ void main() {
     expect(kept(), isNull);
   });
 
-  test("a server out of reach is tried when the app is next opened", () async {
+  test("a server out of reach is said so, and the question given up", () async {
     sources.answer = () async => ShareSignIn.unavailable;
     signIn.postpone(song);
     inFront = true;
     await signIn.ask();
-    expect((notices.shown, kept()), (null, song));
+    expect(messages, ["Can't reach Living room. Press Play to try again."]);
+    expect((notices.shown, kept()), (null, null));
+    expect(sources.wanted(), isFalse);
 
     sources.answer = () async => ShareSignIn.signedIn;
     await signIn.ask();
-    expect(engine.played, [song]);
+    expect(sources.asked, hasLength(1));
+    expect(engine.played, isEmpty);
+  });
+
+  test("progress shows while the login is checked", () async {
+    final gate = Completer<ShareSignIn>();
+    sources.answer = () => gate.future;
+    signIn.postpone(song);
+    inFront = true;
+    final asking = signIn.ask();
+    sources.checking!(checking: true);
+    expect(progress, "Checking the sign-in to Living room…");
+    sources.checking!(checking: false);
+    expect(progress, isNull);
+    sources.checking!(checking: true);
+    player.stop();
+    expect(progress, isNull);
+    sources.checking!(checking: true);
+    expect(progress, isNull);
+    gate.complete(ShareSignIn.signedIn);
+    await asking;
+  });
+
+  test("Stop before the app is opened gives it up", () async {
+    signIn.postpone(song);
+    player.stop();
+    await pumpEventQueue();
+    expect((notices.shown, kept()), (null, null));
+    inFront = true;
+    await signIn.ask();
+    expect(sources.asked, isEmpty);
+    expect(engine.played, isEmpty);
+  });
+
+  test("Stop while the question is open gives it up", () async {
+    final gate = Completer<ShareSignIn>();
+    sources.answer = () => gate.future;
+    signIn.postpone(song);
+    inFront = true;
+    final asking = signIn.ask();
+    player.stop();
+    expect(sources.wanted(), isFalse);
+    gate.complete(ShareSignIn.signedIn);
+    await asking;
+    expect(engine.played, isEmpty);
+    expect(messages, isEmpty);
   });
 
   test("left again before the question, it is put off again", () async {

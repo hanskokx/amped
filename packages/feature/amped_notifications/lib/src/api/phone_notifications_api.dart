@@ -40,14 +40,17 @@ class SystemPhoneNotificationsApi implements PhoneNotificationsApi {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
-  bool _ready = false;
+  /// The one initialization; null until asked for, or after it failed.
+  Future<void>? _ready;
 
   /// The call before: they go one after the other, so that one withdrawn at
   /// once is not shown after all.
   Future<void> _last = Future.value();
 
+  /// Not in line with the other calls: the user may leave the question
+  /// unanswered for good.
   @override
-  Future<Result<void, AppError>> requestPermission() => _call(
+  Future<Result<void, AppError>> requestPermission() => _logged(
     "Could not ask for notification permission",
     () async {
       await _plugin
@@ -91,29 +94,35 @@ class SystemPhoneNotificationsApi implements PhoneNotificationsApi {
     String message,
     Future<void> Function() call,
   ) {
-    final result = _last.then(
-      (_) => loggedCall<void>("PhoneNotificationsApi", message, () async {
-        await _initialize();
-        await call();
-      }),
-    );
+    final result = _last.then((_) => _logged(message, call));
     _last = result.then((_) {}, onError: (_) {});
     return result;
   }
 
+  Future<Result<void, AppError>> _logged(
+    String message,
+    Future<void> Function() call,
+  ) => loggedCall<void>("PhoneNotificationsApi", message, () async {
+    await (_ready ??= _initialize());
+    await call();
+  });
+
   /// Asks for no permission: that is [requestPermission]'s.
   Future<void> _initialize() async {
-    if (_ready) return;
-    await _plugin.initialize(
-      settings: InitializationSettings(
-        android: AndroidInitializationSettings(androidIcon),
-        iOS: const DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestSoundPermission: false,
-          requestBadgePermission: false,
+    try {
+      await _plugin.initialize(
+        settings: InitializationSettings(
+          android: AndroidInitializationSettings(androidIcon),
+          iOS: const DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestSoundPermission: false,
+            requestBadgePermission: false,
+          ),
         ),
-      ),
-    );
-    _ready = true;
+      );
+    } on Object {
+      _ready = null;
+      rethrow;
+    }
   }
 }

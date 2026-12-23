@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_notifications/amped_notifications.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
@@ -61,6 +63,18 @@ void main() {
 
         expect((await api.requestPermission()).isSuccess, isTrue);
         expect(methods(), ["initialize", "show", permission]);
+      });
+
+      test("a permission question never answered holds nothing up", () async {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == permission) return Completer<bool>().future;
+          return call.method == "initialize" ? true : null;
+        });
+        unawaited(api.requestPermission());
+        await api.show("Hello").timeout(const Duration(seconds: 1));
+        await api.withdraw().timeout(const Duration(seconds: 1));
+        expect(methods(), containsAllInOrder(["show", "cancel"]));
       });
 
       test("shows the title, with nothing for the app in it", () async {

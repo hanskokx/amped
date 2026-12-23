@@ -484,7 +484,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [mobile] When a Samba or WebDAV share no longer accepts its password while
   Amped plays in the background, playback stops at that track and a notification
-  asks you to sign in. Open Amped, sign in, and the track plays.
+  asks you to sign in. Open Amped, sign in, and the track plays. Stop gives the
+  question up, and a server that can't be reached then is said so.
 
 ## 0.5.1
 

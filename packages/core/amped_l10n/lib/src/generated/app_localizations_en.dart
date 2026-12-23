@@ -1351,6 +1351,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mobileSignInChecking(String source) {
+    return 'Checking the sign-in to $source…';
+  }
+
+  @override
+  String mobileSignInUnreachable(String source) {
+    return 'Can\'t reach $source. Press Play to try again.';
+  }
+
+  @override
   String get mobileRemoteSourcesHint =>
       'Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.';
 

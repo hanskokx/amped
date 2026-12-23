@@ -94,6 +94,26 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets("progress stays until it is done or something else is said", (
+    tester,
+  ) async {
+    await start(tester);
+    h.shell.showProgress("Checking");
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text("Checking"), findsOneWidget);
+    h.shell.showProgress(null);
+    await tester.pumpAndSettle();
+    expect(find.text("Checking"), findsNothing);
+
+    h.shell.showProgress("Checking");
+    h.shell.showMessage("Hello there");
+    h.shell.showProgress(null);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text("Hello there"), findsOneWidget);
+    await settle(tester);
+  });
+
   testWidgets("the saved state is restored and kept", (tester) async {
     await start(tester);
     await tester.runAsync(() async {

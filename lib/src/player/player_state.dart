@@ -682,7 +682,7 @@ class PlayerState extends ArcaneService
         if (answer == ShareSignIn.cancelled ||
             answer == ShareSignIn.later ||
             !identical(playlist.currentEntry, entry)) {
-          stop();
+          _halt();
           return;
         }
         signedIn = true;
@@ -1195,8 +1195,18 @@ class PlayerState extends ArcaneService
     notifyListeners();
   }
 
+  /// Counts the calls of [stop], which ask for silence: a sign-in that was put
+  /// off is given up then.
+  final ValueNotifier<int> stopRequests = ValueNotifier(0);
+
   @override
   void stop() {
+    stopRequests.value++;
+    _halt();
+  }
+
+  /// Stops without [stop] having been asked for, as when a sign-in is put off.
+  void _halt() {
     if (playing || paused) _reportProgress();
     _playRequest++;
     _setCheckingLogin(checking: false);
@@ -1877,6 +1887,7 @@ class PlayerState extends ArcaneService
     playlist.dispose();
     buffering.removeListener(_bufferingChanged);
     buffering.dispose();
+    stopRequests.dispose();
     streamLoading.dispose();
     super.dispose();
   }

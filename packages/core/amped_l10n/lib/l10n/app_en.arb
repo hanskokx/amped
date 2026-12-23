@@ -1779,6 +1779,26 @@
       }
     }
   },
+  "mobileSignInChecking": "Checking the sign-in to {source}…",
+  "@mobileSignInChecking": {
+    "description": "Phone and tablet app: message at the bottom while the login of a network share is tried on its server, after playback stopped for it in the background.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      }
+    }
+  },
+  "mobileSignInUnreachable": "Can't reach {source}. Press Play to try again.",
+  "@mobileSignInUnreachable": {
+    "description": "Phone and tablet app: message when the app was opened to sign in to a network share whose server can't be reached. Play asks for the login again.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      }
+    }
+  },
   "mobileRemoteSourcesHint": "Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.",
   "@mobileRemoteSourcesHint": {
     "description": "Phone and tablet app: under the Remote sources heading."
