@@ -155,6 +155,16 @@ List<PreferenceGroup> mediaLibraryPreferences({
             value: current.splitAmpersands,
             onChanged: (on) => change((s) => s.copyWith(splitAmpersands: on)),
           ),
+        if (current.parseCollaborators)
+          PreferenceToggle(
+            id: "hideGuestArtists",
+            label: l10n.mediaLibraryPrefsHideGuestArtists,
+            subtitle: l10n.mediaLibraryPrefsHideGuestArtistsHint,
+            icon: Icons.person_off_outlined,
+            indented: true,
+            value: current.hideGuestArtists,
+            onChanged: (on) => change((s) => s.copyWith(hideGuestArtists: on)),
+          ),
         PreferenceToggle(
           id: "albumArtwork",
           label: l10n.mediaLibraryPrefsAlbumArtwork,
