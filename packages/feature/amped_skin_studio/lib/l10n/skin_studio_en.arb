@@ -917,6 +917,41 @@
   "skinStudioRefresh": "Refresh",
   "skinStudioOpenInTab": "Open in a tab",
   "skinStudioOpenInTabNamed": "Open in a tab: {panel}",
-  "@skinStudioOpenInTabNamed": {"placeholders": {"panel": {"type": "String"}}},
-  "skinStudioFileHasErrors": "This file has errors"
+  "@skinStudioOpenInTabNamed": {
+    "placeholders": {
+      "panel": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioFileHasErrors": "This file has errors",
+  "skinStudioProblemsCount": "Problems ({count})",
+  "@skinStudioProblemsCount": {
+    "description": "The Problems tab when there are problems.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioReferencesTab": "References",
+  "@skinStudioReferencesTab": {
+    "description": "The tab listing where a name is used."
+  },
+  "skinStudioCollapsePanel": "Hide the panel",
+  "@skinStudioCollapsePanel": {
+    "description": "Collapses the bottom panel to its tabs."
+  },
+  "skinStudioExpandPanel": "Show the panel",
+  "@skinStudioExpandPanel": {
+    "description": "Opens the collapsed bottom panel."
+  },
+  "skinStudioResizePanel": "Resize the panel",
+  "@skinStudioResizePanel": {
+    "description": "Screen reader label of the bar that resizes a panel."
+  },
+  "skinStudioZoomFit": "Fit",
+  "@skinStudioZoomFit": {
+    "description": "Button that zooms a picture to fit the space."
+  }
 }

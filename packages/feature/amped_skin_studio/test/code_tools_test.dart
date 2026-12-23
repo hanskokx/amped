@@ -61,7 +61,8 @@ Future<void> _command(WidgetTester tester, String name) async {
     name,
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text(name).last);
+  // The dock's buttons have labels too, so look only in the list.
+  await tester.tap(find.widgetWithText(InkWell, name).last);
   await tester.pumpAndSettle();
 }
 
@@ -157,7 +158,8 @@ void main() {
     expect((c.reveal!.line, c.reveal!.path), (3, "scripts/main.m"));
     c.open("notes.txt");
     await tester.pumpAndSettle();
-    expect(find.text("Nothing is declared here."), findsOneWidget);
+    // Only a script has an outline.
+    expect(find.text("System.onScriptLoaded"), findsNothing);
   });
 
   testWidgets("the palette runs commands, the editor's among them", (

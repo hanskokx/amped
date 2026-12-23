@@ -90,11 +90,12 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("notes.txt");
     await tester.pumpAndSettle();
+    await showConsole(tester);
     await tester.tap(find.byTooltip("Open in a tab"));
     await tester.pumpAndSettle();
     expect(c.activePath, "::console");
     expect(find.byType(ConsolePanel), findsNWidgets(2));
-    await tester.tap(find.byTooltip("Reference"));
+    await tester.tap(toolButton("Reference"));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip("Open in a tab").last);
     await tester.pumpAndSettle();

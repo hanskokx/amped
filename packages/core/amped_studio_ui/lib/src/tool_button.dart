@@ -11,8 +11,8 @@ import "pressable.dart";
 class ToolButton extends StatefulWidget {
   const ToolButton({
     required this.label,
-    required this.icon,
     required this.onPressed,
+    this.icon,
     this.pressedIcon,
     this.lit = false,
     this.atEnd = false,
@@ -23,10 +23,10 @@ class ToolButton extends StatefulWidget {
     this.shortcut,
     this.iconWidget,
     super.key,
-  });
+  }) : assert(icon != null || iconWidget != null, "a button needs a picture");
 
   final String label;
-  final StudioIcon icon;
+  final StudioIcon? icon;
   final VoidCallback? onPressed;
 
   /// The icon while the button is lit, where it is a toggle.
@@ -196,7 +196,7 @@ class _ToolFace extends StatelessWidget {
     final shown = lit ? (widget.pressedIcon ?? widget.icon) : widget.icon;
     final out = state.hovered || state.focused || label > 0 || widget.held;
     final icon =
-        widget.iconWidget ?? StudioIconView(shown, color: AmpedColors.text);
+        widget.iconWidget ?? StudioIconView(shown!, color: AmpedColors.text);
     final text = ClipRect(
       child: Align(
         alignment: widget.atEnd ? Alignment.centerRight : Alignment.centerLeft,

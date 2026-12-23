@@ -19,6 +19,7 @@ class CursorEditor extends StatefulWidget {
     required this.onAnimate,
     required this.pickImages,
     this.onSave,
+    this.onFrame,
     super.key,
   });
 
@@ -34,6 +35,9 @@ class CursorEditor extends StatefulWidget {
   final VoidCallback onAnimate;
   final Future<List<Uint8List>> Function() pickImages;
   final VoidCallback? onSave;
+
+  /// Another frame is shown.
+  final VoidCallback? onFrame;
 
   @override
   State<CursorEditor> createState() => _CursorEditorState();
@@ -117,7 +121,10 @@ class _CursorEditorState extends State<CursorEditor> {
                     child: Tooltip(
                       message: l10n.skinStudioFrame(i + 1),
                       child: InkWell(
-                        onTap: () => setState(() => _doc.selected = i),
+                        onTap: () {
+                          setState(() => _doc.selected = i);
+                          widget.onFrame?.call();
+                        },
                         child: Container(
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
@@ -219,7 +226,6 @@ class _CursorEditorState extends State<CursorEditor> {
             onCopy: widget.onCopy,
             onChanged: () => _change(() {}),
             onSave: widget.onSave,
-            layers: true,
           ),
         ),
       ],

@@ -204,8 +204,12 @@ buttons, menus, fields, panels, icons, the dialog box, the split bar and pane,
 the tab strip, the panel header and a Markdown view. They hold no text of their
 own; the studio that mounts one passes its labels in.
 
+**Dock** (skin studio):
+The one panel at the right of the window, picked by the icons at its edge:
+layers, window view, reference, outline, debugger or cursors.
+
 **Console** (skin studio):
-The panel beside Problems that lists what the studio reports as it works:
+The tab of the bottom panel that lists what the studio reports as it works:
 compile results and the preview starting and stopping, later the debugger's
 output. It keeps the last 500 lines and has a Clear button
 (`SkinStudioController.log`). It can also have a tab.
@@ -272,7 +276,7 @@ one.
 
 **Window view** (skin studio):
 A classic bitmap's windows as the player lays them out (`ClassicWindowView`),
-shown beside the drawing editor; a click on a part opens its bitmap there.
+shown in the dock; a click on a part opens its bitmap.
 
 **Hotspot**:
 The pixel of a cursor picture that is the pointer's position.

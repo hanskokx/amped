@@ -696,4 +696,24 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioFileHasErrors => 'This file has errors';
+
+  @override
+  String skinStudioProblemsCount(int count) {
+    return 'Problems ($count)';
+  }
+
+  @override
+  String get skinStudioReferencesTab => 'References';
+
+  @override
+  String get skinStudioCollapsePanel => 'Hide the panel';
+
+  @override
+  String get skinStudioExpandPanel => 'Show the panel';
+
+  @override
+  String get skinStudioResizePanel => 'Resize the panel';
+
+  @override
+  String get skinStudioZoomFit => 'Fit';
 }

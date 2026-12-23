@@ -126,7 +126,7 @@ void main() {
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Debugger"));
+    await tester.tap(toolButton("Debugger"));
     await tester.pump();
     expect(find.text("Preview the skin to debug its scripts."), findsOneWidget);
     await tester.tap(find.textContaining("1\n2\n3"), warnIfMissed: false);

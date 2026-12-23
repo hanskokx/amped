@@ -139,7 +139,12 @@ void main() {
       final doc = c.bitmapFor("main.bmp")!;
       Offset at(int x, int y) => origin + Offset(x * 4 + 2, y * 4 + 2);
       Future<void> pick(String tooltip) async {
-        await tester.tap(find.byTooltip(tooltip));
+        final button = find.byTooltip(tooltip);
+        final found = button.evaluate().isEmpty ? toolButton(tooltip) : button;
+        // The rail scrolls where the pane is short.
+        await tester.ensureVisible(found);
+        await tester.pump();
+        await tester.tap(found);
         await tester.pump();
       }
 
@@ -173,9 +178,9 @@ void main() {
 
       await tester.tap(find.byType(DropdownButton<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text("main.background").last);
+      await tester.tap(find.text("Main · background").last);
       await tester.pumpAndSettle();
-      expect(find.text("main.background"), findsOneWidget);
+      expect(find.text("Main · background"), findsOneWidget);
 
       for (final key in [
         LogicalKeyboardKey.keyZ,

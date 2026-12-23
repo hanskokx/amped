@@ -61,8 +61,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text("Compile"));
     await tester.pumpAndSettle();
-    // In the toolbar's status and in the console.
-    expect(find.text("1 error"), findsNWidgets(2));
+    // Said beside the file's own buttons.
+    expect(find.text("1 error"), findsOneWidget);
     expect(find.text("nope is not declared"), findsWidgets);
     // Tapping the problem asks the editor to go there.
     await tester.tap(find.text("nope is not declared").last);
@@ -72,24 +72,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text("Compile"));
     await tester.pumpAndSettle();
-    expect(find.text("Compiled main.maki"), findsNWidgets(2));
+    expect(find.text("Compiled main.maki"), findsOneWidget);
   });
 
-  testWidgets("compile and format on a text file", (tester) async {
+  testWidgets("a text file has no compile or format button", (tester) async {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     c.open("notes.txt");
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Compile"));
+    expect(find.text("Compile"), findsNothing);
+    expect(find.text("Format"), findsNothing);
+    c.open("scripts/main.m");
     await tester.pumpAndSettle();
-    expect(
-      find.text("Open a Maki script (.m) to compile it."),
-      findsNWidgets(2),
-    );
-    await tester.tap(find.text("Format"));
-    await tester.pumpAndSettle();
-    expect(c.textOf("notes.txt"), "hello");
+    expect(find.text("Compile"), findsOneWidget);
+    expect(find.text("Format"), findsOneWidget);
   });
 
   testWidgets("New and Open ask the host", (tester) async {
@@ -123,8 +120,7 @@ void main() {
     await tester.tap(find.text("Export"));
     await tester.pumpAndSettle();
     expect(host.exports, isEmpty);
-    // In the toolbar's status and in the console.
-    expect(find.text("1 problem blocks export"), findsNWidgets(2));
+    expect(find.text("1 problem blocks export"), findsOneWidget);
     expect(find.text("gone.png is named but is not there"), findsOneWidget);
     expect(find.text("extra.xml, line 1"), findsOneWidget);
     await tester.tap(find.text("gone.png is named but is not there"));
@@ -280,8 +276,7 @@ void main() {
     await tester.tap(find.text("Preview"));
     await tester.pumpAndSettle();
     expect(host.previews, 0);
-    // In the toolbar's status and in the console.
-    expect(find.text("1 error"), findsNWidgets(2));
+    expect(find.text("1 error"), findsOneWidget);
     expect(c.consoleLines.single.severity, ConsoleSeverity.error);
   });
 
@@ -289,6 +284,7 @@ void main() {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
+    await showConsole(tester);
     expect(find.text("Nothing reported yet"), findsOneWidget);
     expect(
       tester
@@ -322,7 +318,13 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("notes.txt");
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Compile"));
+    await tester.tap(find.byTooltip("Commands"));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, "Type a command"),
+      "Compile",
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(c.consoleLines.single.severity, ConsoleSeverity.warning);
   });
@@ -342,7 +344,7 @@ void main() {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
-    await tester.tap(find.byTooltip("Reference"));
+    await tester.tap(toolButton("Reference"));
     await tester.pumpAndSettle();
     expect(find.text("Search the reference"), findsOneWidget);
     await tester.tap(find.text("Classes"));

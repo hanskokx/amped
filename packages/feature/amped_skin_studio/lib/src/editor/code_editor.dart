@@ -2,6 +2,7 @@ import "dart:math";
 
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -635,87 +636,96 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                 onClose: _closeFind,
               ),
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = max(
-                    constraints.maxWidth - 56,
-                    longest * charWidth + 48,
-                  );
-                  return Scrollbar(
-                    controller: _vertical,
-                    child: SingleChildScrollView(
+              child: ColoredBox(
+                color: AmpedColors.code,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = max(
+                      constraints.maxWidth - 56,
+                      longest * charWidth + 48,
+                    );
+                    // As many lines as fill the pane, so that a click
+                    // anywhere in it is a click in the text.
+                    final rows = (constraints.maxHeight / _lineHeight).floor();
+                    return Scrollbar(
                       controller: _vertical,
                       child: SingleChildScrollView(
-                        controller: _horizontal,
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _Gutter(
-                              lines: lines,
-                              style: style,
-                              breakpoints: widget.breakpoints,
-                              currentLine: widget.currentLine,
-                              onTap: widget.onToggleBreakpoint,
-                            ),
-                            SizedBox(
-                              width: width,
-                              child: Focus(
-                                onKeyEvent: _key,
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    MouseRegion(
-                                      onHover: (e) => _point(e.localPosition),
-                                      onExit: (_) => _unpoint(),
-                                      child: TextField(
-                                        controller: _controller,
-                                        focusNode: _focus,
-                                        maxLines: null,
-                                        style: style,
-                                        cursorColor: theme.colorScheme.primary,
-                                        inputFormatters: [
-                                          MakiTyping(pairs: widget.isScript),
-                                        ],
-                                        onTap: () {
-                                          final keys =
-                                              HardwareKeyboard.instance;
-                                          if (keys.isControlPressed ||
-                                              keys.isMetaPressed) {
-                                            _goToDefinition();
-                                          }
-                                        },
-                                        keyboardType: TextInputType.multiline,
-                                        autocorrect: false,
-                                        enableSuggestions: false,
-                                        decoration: const InputDecoration(
-                                          isCollapsed: true,
-                                          border: InputBorder.none,
-                                          contentPadding: EdgeInsets.fromLTRB(
-                                            8,
-                                            0,
-                                            8,
-                                            0,
+                        controller: _vertical,
+                        child: SingleChildScrollView(
+                          controller: _horizontal,
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Gutter(
+                                lines: lines,
+                                style: style,
+                                breakpoints: widget.breakpoints,
+                                currentLine: widget.currentLine,
+                                onTap: widget.onToggleBreakpoint,
+                              ),
+                              SizedBox(
+                                width: width,
+                                child: Focus(
+                                  onKeyEvent: _key,
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      MouseRegion(
+                                        onHover: (e) => _point(e.localPosition),
+                                        onExit: (_) => _unpoint(),
+                                        child: TextField(
+                                          controller: _controller,
+                                          focusNode: _focus,
+                                          minLines: max(1, rows),
+                                          maxLines: null,
+                                          style: style,
+                                          cursorColor:
+                                              theme.colorScheme.primary,
+                                          inputFormatters: [
+                                            MakiTyping(pairs: widget.isScript),
+                                          ],
+                                          onTap: () {
+                                            final keys =
+                                                HardwareKeyboard.instance;
+                                            if (keys.isControlPressed ||
+                                                keys.isMetaPressed) {
+                                              _goToDefinition();
+                                            }
+                                          },
+                                          keyboardType: TextInputType.multiline,
+                                          autocorrect: false,
+                                          enableSuggestions: false,
+                                          decoration: const InputDecoration(
+                                            isCollapsed: true,
+                                            filled: false,
+                                            border: InputBorder.none,
+                                            contentPadding: EdgeInsets.fromLTRB(
+                                              8,
+                                              0,
+                                              8,
+                                              0,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    if (_hover != null)
-                                      Positioned(
-                                        left: _hover!.$2.dx,
-                                        top: _hover!.$2.dy,
-                                        child: _HoverCard(text: _hover!.$1),
-                                      ),
-                                  ],
+                                      if (_hover != null)
+                                        Positioned(
+                                          left: _hover!.$2.dx,
+                                          top: _hover!.$2.dy,
+                                          child: _HoverCard(text: _hover!.$1),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
             if (_signature case final signature?)

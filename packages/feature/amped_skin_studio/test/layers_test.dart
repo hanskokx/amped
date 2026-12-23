@@ -111,7 +111,7 @@ void main() {
     final c = SkinStudioController(project)..open("art/a.png");
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
-    await tester.tap(find.byTooltip("Layers"));
+    await tester.tap(toolButton("Layers"));
     await tester.pump();
     Future<void> press(Finder what) async {
       await tester.tap(what);

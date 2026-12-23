@@ -2,6 +2,7 @@ import "dart:typed_data";
 
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -106,4 +107,14 @@ Future<void> pumpStudio(
       ),
     ),
   );
+}
+
+/// The button of the dock's or a tool rail called [label].
+Finder toolButton(String label) =>
+    find.byWidgetPredicate((w) => w is ToolButton && w.label == label);
+
+/// Shows the console in the panel under the editor.
+Future<void> showConsole(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(StudioButton, "Console"));
+  await tester.pump();
 }
