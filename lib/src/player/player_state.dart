@@ -966,10 +966,12 @@ class PlayerState extends ArcaneService
     if (stopAfterCurrent) return false;
     final next = _nextAfterTrack();
     if (next < 0) return false;
-    // A video's sound does not pass through SoLoud, so it cannot fade.
+    // A video's sound does not pass through SoLoud, so it cannot fade. A
+    // share's AAC is told apart like any file's, not like a media server's.
     final nextLocation = playlist.entryAt(next).location;
     if (Playlist.isVideo(nextLocation) ||
-        SourceLocation.playsInVideoEngine(nextLocation) ||
+        (!SourceLocation.isShare(nextLocation) &&
+            SourceLocation.playsInVideoEngine(nextLocation)) ||
         Playlist.playsInVideoEngine(nextLocation)) {
       return false;
     }

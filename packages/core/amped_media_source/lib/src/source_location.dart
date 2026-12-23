@@ -49,7 +49,8 @@ class SourceLocation {
 
   /// Whether [location] is a track of a source in a format that only the
   /// video engine plays: the source marks it with the extension its item id
-  /// ends with.
+  /// ends with. Not to be asked for a network share's item ([isShare]), which
+  /// is played as the file it is.
   static bool playsInVideoEngine(String location) {
     final parsed = parse(location);
     return parsed != null &&

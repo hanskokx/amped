@@ -20,6 +20,9 @@ class _Engine extends AudioEngine {
   final List<Duration> seeks = [];
   int stops = 0;
   final List<String> played = [];
+
+  /// The crossfade length each track in [played] was started with.
+  final List<Duration?> fades = [];
   Duration at = Duration.zero;
 
   @override
@@ -31,6 +34,7 @@ class _Engine extends AudioEngine {
     Duration? crossfade,
   }) async {
     played.add(location);
+    fades.add(crossfade);
     return const Duration(seconds: 100);
   }
 
@@ -188,15 +192,115 @@ void main() {
       expect(audio.played, ["/copy/a.spx.wav"]);
     });
 
-    test("an .m4b is streamed to the video engine", () async {
-      await state.playlist.add([track("a.m4b")]);
+    // The same file, typed as an address or from a share source.
+    for (final (kind, place) in [("typed", url), ("source's", track)]) {
+      group("a $kind", () {
+        late Directory copies;
+
+        setUp(() {
+          copies = Directory.systemTemp.createTempSync("share_aac");
+          addTearDown(() => copies.deleteSync(recursive: true));
+          remote.copies = copies.path;
+        });
+
+        void copyOf(String name, int bytes) =>
+            File("${copies.path}/$name").openSync(mode: FileMode.write)
+              ..truncateSync(bytes)
+              ..closeSync();
+
+        for (final name in ["song.m4a", "song.aac"]) {
+          test("short $name is decoded from the copy", () async {
+            copyOf(name, MediaFiles.longSystemAudioBytes);
+            await state.playlist.add([place(name)]);
+
+            await state.playIndex(0);
+
+            expect(remote.fetched, [url(name)]);
+            expect(remote.streamed, isEmpty);
+            expect(video.extracted, ["${copies.path}/$name"]);
+            expect(audio.played, ["${copies.path}/$name.wav"]);
+            expect(video.played, isEmpty);
+          });
+
+          test("long $name plays in the video engine from the copy", () async {
+            copyOf(name, MediaFiles.longSystemAudioBytes + 1);
+            await state.playlist.add([place(name)]);
+
+            await state.playIndex(0);
+
+            expect(remote.fetched, [url(name)]);
+            expect(remote.streamed, isEmpty);
+            expect(video.played, ["${copies.path}/$name"]);
+            expect(video.extracted, isEmpty);
+            expect(audio.played, isEmpty);
+            expect(state.videoOpen, isFalse);
+          });
+        }
+
+        test(".m4b is streamed, whatever its size", () async {
+          await state.playlist.add([place("book.m4b")]);
+
+          await state.playIndex(0);
+
+          expect(remote.streamed, [url("book.m4b")]);
+          expect(remote.fetched, isEmpty);
+          expect(video.played, ["http://127.0.0.1/0/book.m4b"]);
+          expect(audio.played, isEmpty);
+          expect(state.videoOpen, isFalse);
+        });
+
+        test("song is faded into, an audiobook is not", () async {
+          copyOf("song.m4a", 1);
+          SourceLocation.shareCheck = SourceLocation.isSource;
+          addTearDown(() => SourceLocation.shareCheck = null);
+          state.setCrossfade(true);
+          await state.playlist.add([
+            place("a.mp3"),
+            place("song.m4a"),
+            place("book.m4b"),
+          ]);
+          await state.playIndex(0);
+          audio.at = const Duration(seconds: 96);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+
+          expect(state.playlist.current, 1);
+          expect(audio.fades, [null, const Duration(seconds: 4)]);
+
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          expect(state.playlist.current, 1);
+          expect(video.played, isEmpty);
+          state.stop();
+        });
+      });
+    }
+
+    test("a phone's own decoder plays the copy of an .m4b", () async {
+      MediaFiles.soLoudPlaysSystemAudio = true;
+      addTearDown(() => MediaFiles.soLoudPlaysSystemAudio = false);
+      await state.playlist.add([track("book.m4b")]);
 
       await state.playIndex(0);
 
-      expect(remote.streamed, [url("a.m4b")]);
+      expect(audio.played, ["/copy/book.m4b"]);
+      expect(video.played, isEmpty);
+    });
+
+    test("a media server's .m4a is neither copied nor faded into", () async {
+      SourceLocation.shareResolver = (_) async => null;
+      SourceLocation.resolver = (_) async => "https://plex/song.m4a";
+      addTearDown(() => SourceLocation.resolver = null);
+      state.setCrossfade(true);
+      await state.playlist.add([track("a.mp3"), track("song.m4a")]);
+      await state.playIndex(0);
+      audio.at = const Duration(seconds: 96);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(state.playlist.current, 0);
+
+      await state.playIndex(1);
+
+      expect(video.played, ["https://plex/song.m4a"]);
       expect(remote.fetched, isEmpty);
-      expect(video.played, ["http://127.0.0.1/0/a.m4b"]);
-      expect(audio.played, isEmpty);
+      expect(remote.streamed, isEmpty);
     });
 
     test("video is streamed, with the subtitles beside it", () async {
@@ -420,6 +524,9 @@ class _Remote extends RemoteFiles {
   List<String> beside = [];
   String? failing;
 
+  /// The folder the copies are in.
+  String copies = "/copy";
+
   /// Holds a fetch back until it completes.
   Completer<void>? gate;
 
@@ -444,7 +551,7 @@ class _Remote extends RemoteFiles {
     asked.add(ask);
     await gate?.future;
     _check(location);
-    return "/copy/${_name(location)}";
+    return "$copies/${_name(location)}";
   }
 
   @override
