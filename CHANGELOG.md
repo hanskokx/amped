@@ -32,6 +32,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   tools beside a centered picture and a Fit button for the zoom.
 - [desktop] The Skin Studio's file list makes new scripts, XML and other files,
   and duplicates, renames, copies, pastes and deletes them.
+- [desktop] The Skin Studio's drawing editor has toolbars and Color, Layers,
+  Preview and window panels that dock to its edges or float, and stay where
+  they are left.
 - [desktop] The Skin Studio has a color picker with a wheel, swatches, RGB, HSL
   and HSV sliders, a hex field and recently used colors.
 - [desktop] The Skin Studio names the parts of a classic skin's `eq_ex`, `gen`

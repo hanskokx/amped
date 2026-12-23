@@ -6,7 +6,7 @@ import "../generated/skin_studio_localizations.dart";
 import "../graphics/tool_rail.dart";
 
 /// The panels of the dock at the right.
-enum DockPanel { color, layers, window, reference, outline, debugger, cursors }
+enum DockPanel { reference, outline, debugger, cursors }
 
 /// The dock: one panel at a time, picked by the icons at the window's edge,
 /// and resized by the bar at its left.
@@ -68,18 +68,12 @@ class StudioDock extends StatelessWidget {
                     RailTool(
                       value: panel,
                       icon: switch (panel) {
-                        DockPanel.color => Icons.palette_outlined,
-                        DockPanel.layers => Icons.layers_outlined,
-                        DockPanel.window => Icons.web_asset,
                         DockPanel.reference => Icons.menu_book_outlined,
                         DockPanel.outline => Icons.segment,
                         DockPanel.debugger => Icons.bug_report_outlined,
                         DockPanel.cursors => Icons.mouse_outlined,
                       },
                       label: switch (panel) {
-                        DockPanel.color => l10n.skinStudioColor,
-                        DockPanel.layers => l10n.skinStudioLayers,
-                        DockPanel.window => l10n.skinStudioShowWindow,
                         DockPanel.reference => l10n.skinStudioReference,
                         DockPanel.outline => l10n.skinStudioOutline,
                         DockPanel.debugger => l10n.skinStudioDebugger,

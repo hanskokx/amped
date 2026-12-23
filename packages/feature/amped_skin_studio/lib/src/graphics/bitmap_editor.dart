@@ -2,6 +2,7 @@ import "dart:math";
 
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
+import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -9,7 +10,9 @@ import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
 import "color_swatch.dart";
+import "drawing_surface.dart";
 import "paint_state.dart";
+import "studio_layout.dart";
 import "tool_rail.dart";
 
 /// The drawing editor of one bitmap: tools, zoom, a grid, selection with copy
@@ -23,6 +26,8 @@ class BitmapEditor extends StatefulWidget {
     required this.clipboard,
     required this.onCopy,
     required this.paint,
+    required this.layout,
+    this.panels = const [],
     this.onShowColors,
     this.onSave,
     this.onion,
@@ -44,6 +49,12 @@ class BitmapEditor extends StatefulWidget {
 
   /// The tool and color drawn with.
   final PaintState paint;
+
+  /// Where the toolbars and panels are.
+  final StudioLayout layout;
+
+  /// The panels about this picture.
+  final List<EditorPanel> panels;
 
   /// Brings up the color picker.
   final VoidCallback? onShowColors;
@@ -379,206 +390,166 @@ class _BitmapEditorState extends State<BitmapEditor> {
       child: Focus(
         focusNode: _focus,
         autofocus: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: l10n.skinStudioUndo,
-                  icon: const Icon(Icons.undo, size: 18),
-                  onPressed: _doc.canUndo ? _undo : null,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioRedo,
-                  icon: const Icon(Icons.redo, size: 18),
-                  onPressed: _doc.canRedo ? _redo : null,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioCopy,
-                  icon: const Icon(Icons.copy, size: 18),
-                  onPressed: _selection == null ? null : _copy,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioPaste,
-                  icon: const Icon(Icons.paste, size: 18),
-                  onPressed: widget.clipboard == null ? null : _paste,
-                ),
-                IconButton(
-                  tooltip: l10n.skinStudioGrid,
-                  isSelected: _grid,
-                  icon: const Icon(Icons.grid_on, size: 18),
-                  onPressed: () => setState(() => _grid = !_grid),
-                ),
-                if (widget.onShowSource != null && _sprite != null)
-                  IconButton(
-                    tooltip: l10n.skinStudioShowInXml,
-                    icon: const Icon(Icons.code, size: 18),
-                    onPressed: () => widget.onShowSource!(_sprite!),
+        child: DrawingSurface(
+          layout: widget.layout,
+          panels: widget.panels,
+          toolbars: [
+            EditorToolbar(
+              id: "tools",
+              title: l10n.skinStudioTools,
+              edge: DockableToolbarDockEdge.left,
+              builder: (context, axis) => ToolRail<PaintTool>(
+                axis: axis,
+                selected: _tool,
+                onSelected: (tool) => _paint.tool = tool,
+                footer: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: PaintSwatch(
+                    color: _color,
+                    label: l10n.skinStudioCurrentColor,
+                    size: 28,
+                    onTap: widget.onShowColors,
                   ),
-                if (sprites.isNotEmpty) ...[
-                  IconButton(
-                    tooltip: l10n.skinStudioSpriteOutlines,
-                    isSelected: _sprites,
-                    icon: const Icon(Icons.border_clear, size: 18),
-                    onPressed: () => setState(() => _sprites = !_sprites),
-                  ),
-                  DropdownButton<String>(
-                    value: sprites.any((s) => s.id == _sprite) ? _sprite : null,
-                    isDense: true,
-                    hint: Text(l10n.skinStudioSprites),
-                    items: [
-                      for (final s in sprites)
-                        DropdownMenuItem(
-                          value: s.id,
-                          child: Text(_label(s.id)),
-                        ),
-                    ],
-                    onChanged: (id) {
-                      _jumpTo(sprites.firstWhere((s) => s.id == id));
-                      widget.onPick?.call(id!);
-                    },
-                  ),
-                ],
-              ],
-            ),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    // It scrolls where the pane is short.
-                    child: SingleChildScrollView(
-                      child: ToolRail<PaintTool>(
-                        selected: _tool,
-                        onSelected: (tool) => _paint.tool = tool,
-                        footer: Padding(
-                          padding: const EdgeInsets.all(5),
-                          child: PaintSwatch(
-                            color: _color,
-                            label: l10n.skinStudioCurrentColor,
-                            size: 28,
-                            onTap: widget.onShowColors,
-                          ),
-                        ),
-                        tools: [
-                          for (final (tool, icon, label) in [
-                            (
-                              PaintTool.pencil,
-                              Icons.edit,
-                              l10n.skinStudioToolPencil,
-                            ),
-                            (
-                              PaintTool.eraser,
-                              Icons.auto_fix_normal,
-                              l10n.skinStudioToolEraser,
-                            ),
-                            (
-                              PaintTool.line,
-                              Icons.horizontal_rule,
-                              l10n.skinStudioToolLine,
-                            ),
-                            (
-                              PaintTool.rectangle,
-                              Icons.crop_square,
-                              l10n.skinStudioToolRectangle,
-                            ),
-                            (
-                              PaintTool.fill,
-                              Icons.format_color_fill,
-                              l10n.skinStudioToolFill,
-                            ),
-                            (
-                              PaintTool.picker,
-                              Icons.colorize,
-                              l10n.skinStudioToolPicker,
-                            ),
-                            (
-                              PaintTool.select,
-                              Icons.highlight_alt,
-                              l10n.skinStudioToolSelect,
-                            ),
-                            if (widget.onHotspot != null)
-                              (
-                                PaintTool.hotspot,
-                                Icons.my_location,
-                                l10n.skinStudioToolHotspot,
-                              ),
-                          ])
-                            RailTool(value: tool, icon: icon, label: label),
-                        ],
+                ),
+                tools: [
+                  for (final (tool, icon, label) in [
+                    (
+                      PaintTool.pencil,
+                      Icons.edit,
+                      l10n.skinStudioToolPencil,
+                    ),
+                    (
+                      PaintTool.eraser,
+                      Icons.auto_fix_normal,
+                      l10n.skinStudioToolEraser,
+                    ),
+                    (
+                      PaintTool.line,
+                      Icons.horizontal_rule,
+                      l10n.skinStudioToolLine,
+                    ),
+                    (
+                      PaintTool.rectangle,
+                      Icons.crop_square,
+                      l10n.skinStudioToolRectangle,
+                    ),
+                    (
+                      PaintTool.fill,
+                      Icons.format_color_fill,
+                      l10n.skinStudioToolFill,
+                    ),
+                    (
+                      PaintTool.picker,
+                      Icons.colorize,
+                      l10n.skinStudioToolPicker,
+                    ),
+                    (
+                      PaintTool.select,
+                      Icons.highlight_alt,
+                      l10n.skinStudioToolSelect,
+                    ),
+                    if (widget.onHotspot != null)
+                      (
+                        PaintTool.hotspot,
+                        Icons.my_location,
+                        l10n.skinStudioToolHotspot,
                       ),
-                    ),
-                  ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        _room = constraints.biggest;
-                        return SingleChildScrollView(
-                          controller: _vertical,
-                          child: SingleChildScrollView(
-                            controller: _horizontal,
-                            scrollDirection: Axis.horizontal,
-                            // The picture sits in the middle of the room.
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minWidth: constraints.maxWidth,
-                                minHeight: constraints.maxHeight,
-                              ),
-                              child: Center(
-                                widthFactor: 1,
-                                heightFactor: 1,
-                                child: Semantics(
-                                  label: l10n.skinStudioCanvas,
-                                  child: Listener(
-                                    onPointerDown: _down,
-                                    onPointerMove: _move,
-                                    onPointerUp: (_) => _up(),
-                                    onPointerCancel: (_) => _up(),
-                                    child: CustomPaint(
-                                      size: Size(
-                                        (_doc.width * _zoom).toDouble(),
-                                        (_doc.height * _zoom).toDouble(),
-                                      ),
-                                      painter: BitmapPainter(
-                                        document: _doc,
-                                        revision: _doc.revision,
-                                        zoom: _zoom,
-                                        grid: _grid && _zoom >= 4,
-                                        sprites: _sprites ? sprites : const [],
-                                        selection: _selection,
-                                        outline: theme.colorScheme.primary,
-                                        onion: widget.onion,
-                                        onionRevision:
-                                            widget.onion?.revision ?? 0,
-                                        hotspot: widget.hotspot,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                  ])
+                    RailTool(value: tool, icon: icon, label: label),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
+            EditorToolbar(
+              id: "actions",
+              title: l10n.skinStudioActions,
+              edge: DockableToolbarDockEdge.top,
+              builder: (context, axis) => Flex(
+                direction: axis,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.skinStudioUndo,
+                    icon: const Icon(Icons.undo, size: 18),
+                    onPressed: _doc.canUndo ? _undo : null,
+                  ),
+                  IconButton(
+                    tooltip: l10n.skinStudioRedo,
+                    icon: const Icon(Icons.redo, size: 18),
+                    onPressed: _doc.canRedo ? _redo : null,
+                  ),
+                  IconButton(
+                    tooltip: l10n.skinStudioCopy,
+                    icon: const Icon(Icons.copy, size: 18),
+                    onPressed: _selection == null ? null : _copy,
+                  ),
+                  IconButton(
+                    tooltip: l10n.skinStudioPaste,
+                    icon: const Icon(Icons.paste, size: 18),
+                    onPressed: widget.clipboard == null ? null : _paste,
+                  ),
+                  IconButton(
+                    tooltip: l10n.skinStudioGrid,
+                    isSelected: _grid,
+                    icon: const Icon(Icons.grid_on, size: 18),
+                    onPressed: () => setState(() => _grid = !_grid),
+                  ),
+                  if (widget.onShowSource != null && _sprite != null)
+                    IconButton(
+                      tooltip: l10n.skinStudioShowInXml,
+                      icon: const Icon(Icons.code, size: 18),
+                      onPressed: () => widget.onShowSource!(_sprite!),
+                    ),
+                  if (sprites.isNotEmpty)
+                    IconButton(
+                      tooltip: l10n.skinStudioSpriteOutlines,
+                      isSelected: _sprites,
+                      icon: const Icon(Icons.border_clear, size: 18),
+                      onPressed: () => setState(() => _sprites = !_sprites),
+                    ),
+                  // The list is too wide for a bar at a side.
+                  if (sprites.isNotEmpty && axis == Axis.horizontal)
+                    DropdownButton<String>(
+                      value: sprites.any((s) => s.id == _sprite)
+                          ? _sprite
+                          : null,
+                      isDense: true,
+                      hint: Text(l10n.skinStudioSprites),
+                      items: [
+                        for (final s in sprites)
+                          DropdownMenuItem(
+                            value: s.id,
+                            child: Text(_label(s.id)),
+                          ),
+                      ],
+                      onChanged: (id) {
+                        _jumpTo(sprites.firstWhere((s) => s.id == id));
+                        widget.onPick?.call(id!);
+                      },
+                    ),
+                  for (final panel in widget.panels)
+                    IconButton(
+                      tooltip: panel.title,
+                      isSelected: panel.open,
+                      icon: Icon(panel.icon, size: 18),
+                      onPressed: panel.onToggle,
+                    ),
+                ],
+              ),
+            ),
+            EditorToolbar(
+              id: "zoom",
+              title: l10n.skinStudioZoomBar,
+              edge: DockableToolbarDockEdge.bottom,
+              builder: (context, axis) => Flex(
+                direction: axis,
+                mainAxisSize: MainAxisSize.min,
                 spacing: 4,
                 children: [
-                  Text(
-                    l10n.skinStudioImageSize(_doc.width, _doc.height),
-                    style: AmpedText.rem(0.8, color: AmpedColors.muted),
-                  ),
-                  const SizedBox(width: 12),
+                  if (axis == Axis.horizontal)
+                    Text(
+                      l10n.skinStudioImageSize(_doc.width, _doc.height),
+                      style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                    ),
                   IconButton(
                     tooltip: l10n.skinStudioZoomOut,
                     icon: const Icon(Icons.zoom_out, size: 18),
@@ -592,14 +563,65 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         ? () => _zoomBy(1)
                         : null,
                   ),
-                  TextButton(
+                  IconButton(
+                    tooltip: l10n.skinStudioZoomFit,
+                    icon: const Icon(Icons.fit_screen, size: 18),
                     onPressed: _fit,
-                    child: Text(l10n.skinStudioZoomFit),
                   ),
                 ],
               ),
             ),
           ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              _room = constraints.biggest;
+              return SingleChildScrollView(
+                controller: _vertical,
+                child: SingleChildScrollView(
+                  controller: _horizontal,
+                  scrollDirection: Axis.horizontal,
+                  // The picture sits in the middle of the room.
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: constraints.maxWidth,
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Semantics(
+                        label: l10n.skinStudioCanvas,
+                        child: Listener(
+                          onPointerDown: _down,
+                          onPointerMove: _move,
+                          onPointerUp: (_) => _up(),
+                          onPointerCancel: (_) => _up(),
+                          child: CustomPaint(
+                            size: Size(
+                              (_doc.width * _zoom).toDouble(),
+                              (_doc.height * _zoom).toDouble(),
+                            ),
+                            painter: BitmapPainter(
+                              document: _doc,
+                              revision: _doc.revision,
+                              zoom: _zoom,
+                              grid: _grid && _zoom >= 4,
+                              sprites: _sprites ? sprites : const [],
+                              selection: _selection,
+                              outline: theme.colorScheme.primary,
+                              onion: widget.onion,
+                              onionRevision: widget.onion?.revision ?? 0,
+                              hotspot: widget.hotspot,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

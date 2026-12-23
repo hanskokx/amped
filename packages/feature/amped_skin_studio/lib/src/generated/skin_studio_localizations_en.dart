@@ -449,9 +449,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioOnionSkin => 'Show previous frame';
 
   @override
-  String get skinStudioCursorPreview => 'Preview';
-
-  @override
   String skinStudioFrame(int number) {
     return 'Frame $number';
   }
@@ -815,4 +812,24 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioPictureColors => 'In this picture';
+
+  @override
+  String get skinStudioTools => 'Tools';
+
+  @override
+  String get skinStudioActions => 'Edit';
+
+  @override
+  String get skinStudioZoomBar => 'Zoom';
+
+  @override
+  String skinStudioMoveNamed(String name) {
+    return 'Move $name';
+  }
+
+  @override
+  String get skinStudioTurnToolbar => 'Turn the toolbar';
+
+  @override
+  String get skinStudioPicturePreview => 'Preview';
 }

@@ -15,7 +15,11 @@ import "../graphics/bitmap_document.dart";
 import "../graphics/bitmap_editor.dart";
 import "../graphics/color_picker.dart";
 import "../graphics/cursor_editor.dart";
+import "../graphics/cursor_preview.dart";
+import "../graphics/drawing_surface.dart";
 import "../graphics/layer_panel.dart";
+import "../graphics/picture_preview.dart";
+import "../graphics/studio_layout.dart";
 import "../graphics/window_view.dart";
 import "../panels/console_panel.dart";
 import "../panels/convert_panel.dart";
@@ -58,7 +62,8 @@ class SkinStudioView extends StatefulWidget {
 
 class _SkinStudioViewState extends State<SkinStudioView> {
   // The panel asked for at the right; it shows while it applies.
-  DockPanel? _dock = DockPanel.color;
+  DockPanel? _dock;
+  late final StudioLayout _layout = StudioLayout(widget.host.store);
   double _dockWidth = 300;
   bool _bottomOpen = true;
   double _bottomHeight = 160;
@@ -169,6 +174,12 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   }
 
   @override
+  void dispose() {
+    _layout.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(SkinStudioView old) {
     super.didUpdateWidget(old);
     if (old.controller != widget.controller) _watch(_c);
@@ -207,12 +218,6 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         : path;
   }
 
-  // The bitmap the shown tab draws, for the panels that are about it.
-  String? get _bitmapPath {
-    final path = _drawnPath;
-    return path == null || _c.bitmapFor(path) == null ? null : path;
-  }
-
   // The picture that has layers: the bitmap shown, or the cursor's frame.
   BitmapDocument? get _layered {
     final path = _drawnPath;
@@ -220,33 +225,117 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     return _c.bitmapFor(path) ?? _c.cursorFor(path)?.art.picture;
   }
 
-  List<ClassicWindow> get _windows {
-    final path = _bitmapPath;
-    return path == null || _c.project.kind != SkinKind.classic
-        ? const []
-        : windowsOf(_sheetName(path));
-  }
-
   bool _applies(DockPanel panel) => switch (panel) {
-    DockPanel.color || DockPanel.layers => _layered != null,
-    DockPanel.window => _windows.isNotEmpty,
     DockPanel.outline => SkinStudioController.isScript(_c.activePath ?? ""),
     DockPanel.debugger => _c.project.kind == SkinKind.modern,
     DockPanel.reference || DockPanel.cursors => true,
   };
 
   DockPanel? get _shownDock {
-    if (_c.windowShown && _applies(DockPanel.window)) return DockPanel.window;
     final dock = _dock;
     return dock != null && _applies(dock) ? dock : null;
   }
 
   // Opens [panel], or closes it if it is the one shown.
-  void _toggle(DockPanel panel) {
-    final closing = _shownDock == panel;
-    final window = panel == DockPanel.window;
-    setState(() => _dock = closing || window ? null : panel);
-    if (_c.windowShown != (window && !closing)) _c.toggleWindow();
+  void _toggle(DockPanel panel) =>
+      setState(() => _dock = _shownDock == panel ? null : panel);
+
+  // The pane the panels are in: the last one that shows a drawing.
+  String? get _panelPath {
+    bool drawn(String? path) =>
+        path != null &&
+        StudioPanel.of(path) == null &&
+        !SkinStudioController.isText(path) &&
+        (_c.bitmapFor(path) != null || _c.cursorFor(path) != null);
+    final pair = _c.splitPair;
+    if (pair == null) return drawn(_c.activePath) ? _c.activePath : null;
+    return drawn(pair.$2) ? pair.$2 : (drawn(pair.$1) ? pair.$1 : null);
+  }
+
+  // The panels about the drawing in the pane at [path], following the active
+  // file where that is drawn too.
+  List<EditorPanel> _editorPanels(SkinStudioLocalizations l10n, String path) {
+    final shown = _layered == null ? path : _drawnPath!;
+    final cursor = _c.cursorFor(shown);
+    final picture = _c.bitmapFor(shown) ?? cursor!.art.picture;
+    EditorPanel panel(
+      String id,
+      String title,
+      IconData icon,
+      WidgetBuilder builder, {
+      double height = 220,
+    }) => EditorPanel(
+      id: id,
+      title: title,
+      icon: icon,
+      height: height,
+      open: _layout.isOpen(id),
+      onToggle: () => _layout.setOpen(id, open: !_layout.isOpen(id)),
+      builder: builder,
+    );
+    final windows = _c.project.kind == SkinKind.classic
+        ? windowsOf(_sheetName(shown))
+        : const <ClassicWindow>[];
+    return [
+      panel(
+        "color",
+        l10n.skinStudioColor,
+        Icons.palette_outlined,
+        height: 320,
+        (context) => ColorPicker(paint: _c.paint, palette: picture.palette()),
+      ),
+      panel(
+        "layers",
+        l10n.skinStudioLayers,
+        Icons.layers_outlined,
+        (context) => LayerPanel(
+          document: picture,
+          onChange: (change) {
+            setState(change);
+            unawaited(_drawn(shown));
+          },
+        ),
+      ),
+      panel(
+        "preview",
+        l10n.skinStudioPicturePreview,
+        Icons.visibility_outlined,
+        height: 160,
+        (context) => cursor == null
+            ? PicturePreview(picture: picture)
+            : Center(
+                child: CursorPreview(
+                  frames: [
+                    for (var i = 0; i < cursor.length; i++)
+                      (cursor.artAt(i).picture, cursor.jiffiesAt(i)),
+                  ],
+                ),
+              ),
+      ),
+      if (windows.isNotEmpty)
+        EditorPanel(
+          id: "window",
+          title: l10n.skinStudioShowWindow,
+          icon: Icons.web_asset,
+          open: _c.windowShown,
+          onToggle: _c.toggleWindow,
+          builder: (context) => ClassicWindowView(
+            windows: windows,
+            sheet: (name) {
+              final at = _c.sheetPath(name);
+              return at == null ? null : _c.bitmapFor(at);
+            },
+            picked: _c.linkedRegion(shown),
+            onPick: (sprite) {
+              final at = _c.sheetPath(sprite.sheet);
+              if (at == null) return;
+              _c
+                ..open(at)
+                ..pickRegion(at, sprite.id);
+            },
+          ),
+        ),
+    ];
   }
 
   List<BottomTab> _bottomTabs(SkinStudioLocalizations l10n) {
@@ -504,7 +593,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                     _toggle(DockPanel.outline),
             },
             child: ListenableBuilder(
-              listenable: Listenable.merge([_c, _c.debug]),
+              listenable: Listenable.merge([_c, _c.debug, _layout]),
               builder: (context, _) {
                 _followReferences();
                 final script = SkinStudioController.isScript(
@@ -656,9 +745,15 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                       describe: _library.describe,
                                       request: _request,
                                       onFrame: () => setState(() {}),
-                                      onShowColors: () => setState(
-                                        () => _dock = DockPanel.color,
+                                      onShowColors: () => _layout.setOpen(
+                                        "color",
+                                        open: true,
                                       ),
+                                      layout: _layout,
+                                      panelPath: _panelPath,
+                                      panels: _panelPath == null
+                                          ? const []
+                                          : _editorPanels(l10n, _panelPath!),
                                     ),
                                   ),
                                   StudioBottomPanel(
@@ -694,12 +789,6 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                       panel: _shownDock!,
                                       controller: _c,
                                       host: widget.host,
-                                      windows: _windows,
-                                      layered: _layered,
-                                      onLayers: (change) {
-                                        setState(change);
-                                        unawaited(_drawn(_drawnPath!));
-                                      },
                                       onReferenceTab: () {
                                         setState(() => _dock = null);
                                         _c.openPanel(StudioPanel.reference);
@@ -734,71 +823,18 @@ class _DockBody extends StatelessWidget {
     required this.panel,
     required this.controller,
     required this.host,
-    required this.windows,
-    required this.layered,
-    required this.onLayers,
     required this.onReferenceTab,
   });
 
   final DockPanel panel;
   final SkinStudioController controller;
   final SkinStudioHost host;
-  final List<ClassicWindow> windows;
-
-  /// The picture whose layers are listed.
-  final BitmapDocument? layered;
-  final ValueChanged<VoidCallback> onLayers;
   final VoidCallback onReferenceTab;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = SkinStudioLocalizations.of(context);
     final path = controller.activePath ?? "";
     return switch (panel) {
-      DockPanel.color => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PanelHeader(title: l10n.skinStudioColor),
-          Expanded(
-            child: ColorPicker(
-              paint: controller.paint,
-              palette: layered?.palette() ?? const [],
-            ),
-          ),
-        ],
-      ),
-      DockPanel.layers => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PanelHeader(title: l10n.skinStudioLayers),
-          Expanded(
-            child: LayerPanel(document: layered!, onChange: onLayers),
-          ),
-        ],
-      ),
-      DockPanel.window => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PanelHeader(title: l10n.skinStudioShowWindow),
-          Expanded(
-            child: ClassicWindowView(
-              windows: windows,
-              sheet: (name) {
-                final at = controller.sheetPath(name);
-                return at == null ? null : controller.bitmapFor(at);
-              },
-              picked: controller.linkedRegion(path),
-              onPick: (sprite) {
-                final at = controller.sheetPath(sprite.sheet);
-                if (at == null) return;
-                controller
-                  ..open(at)
-                  ..pickRegion(at, sprite.id);
-              },
-            ),
-          ),
-        ],
-      ),
       DockPanel.reference => ReferencePanel(onOpenInTab: onReferenceTab),
       DockPanel.outline => OutlinePanel(
         symbols: controller.outlineOf(path),
@@ -868,6 +904,9 @@ class _Workspace extends StatelessWidget {
     required this.request,
     required this.onFrame,
     required this.onShowColors,
+    required this.layout,
+    required this.panelPath,
+    required this.panels,
   });
 
   final SkinStudioController controller;
@@ -882,6 +921,11 @@ class _Workspace extends StatelessWidget {
   /// Another frame of a cursor is shown.
   final VoidCallback onFrame;
   final VoidCallback onShowColors;
+  final StudioLayout layout;
+
+  /// The pane that has [panels].
+  final String? panelPath;
+  final List<EditorPanel> panels;
 
   @override
   Widget build(BuildContext context) {
@@ -900,6 +944,9 @@ class _Workspace extends StatelessWidget {
         request: request,
         onFrame: onFrame,
         onShowColors: onShowColors,
+        layout: layout,
+        panelPath: panelPath,
+        panels: panels,
       );
     }
     // Working in a pane makes its file the active one.
@@ -919,6 +966,9 @@ class _Workspace extends StatelessWidget {
             request: request,
             onFrame: onFrame,
             onShowColors: onShowColors,
+            layout: layout,
+            panelPath: panelPath,
+            panels: panels,
           ),
         ),
     ];
@@ -981,6 +1031,9 @@ class _FileArea extends StatelessWidget {
     required this.request,
     required this.onFrame,
     required this.onShowColors,
+    required this.layout,
+    required this.panelPath,
+    required this.panels,
   });
 
   final SkinStudioController controller;
@@ -992,6 +1045,11 @@ class _FileArea extends StatelessWidget {
   /// Another frame of a cursor is shown.
   final VoidCallback onFrame;
   final VoidCallback onShowColors;
+  final StudioLayout layout;
+
+  /// The pane that has [panels].
+  final String? panelPath;
+  final List<EditorPanel> panels;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
@@ -1064,6 +1122,8 @@ class _FileArea extends StatelessWidget {
     final document = controller.bitmapFor(path);
     if (document != null) {
       return BitmapEditor(
+        layout: layout,
+        panels: path == panelPath ? panels : const [],
         key: ValueKey(path),
         path: path,
         document: document,
@@ -1084,6 +1144,8 @@ class _FileArea extends StatelessWidget {
     final cursor = controller.cursorFor(path);
     if (cursor != null) {
       return CursorEditor(
+        layout: layout,
+        panels: path == panelPath ? panels : const [],
         key: ValueKey(path),
         path: path,
         document: cursor,

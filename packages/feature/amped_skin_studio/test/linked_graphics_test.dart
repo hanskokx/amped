@@ -70,7 +70,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("cbuttons.bmp");
     await tester.pumpAndSettle();
-    await tester.tap(toolButton("Show the window"));
+    await tester.tap(find.byTooltip("Show the window"));
     await tester.pumpAndSettle();
     final view = find.byType(ClassicWindowView);
     expect(view, findsOneWidget);

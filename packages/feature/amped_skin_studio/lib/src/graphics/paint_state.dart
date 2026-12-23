@@ -12,9 +12,15 @@ enum PaintTool {
   hotspot,
 }
 
+/// The ways to choose a color.
+enum ColorMode { wheel, swatches, rgb, hsl, hsv }
+
 /// What is drawn with: the tool, the color and the colors used before. One is
 /// shared by the drawing editors and the color picker.
 class PaintState extends ChangeNotifier {
+  /// How the color is being chosen, kept while the picker is away.
+  ColorMode mode = ColorMode.wheel;
+
   PaintTool _tool = PaintTool.pencil;
   int _color = 0xFF000000;
   int _previous = 0xFFFFFFFF;

@@ -20,12 +20,15 @@ dependencies:
     path: ../../core/amped_maki
   amped_skin_project:
     path: ../../core/amped_skin_project
+  amped_storage:
+    path: ../../core/amped_storage
   amped_studio_ui:
     path: ../../core/amped_studio_ui
   amped_theme:
     path: ../../core/amped_theme
   amped_wasabi:
     path: ../../core/amped_wasabi
+  dockable_toolbar: ^1.0.0
   flutter:
     sdk: flutter
   flutter_localizations:
