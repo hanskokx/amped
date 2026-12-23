@@ -244,6 +244,17 @@ class DialogRequests {
     _dialogs.open(AmpedDialog.addPodcast);
   }
 
+  /// The server's podcast the unsubscribe dialog asks about.
+  ServerPodcast? unsubscribeRequest;
+
+  void showUnsubscribe(ServerPodcast podcast) {
+    unsubscribeRequest = podcast;
+    if (_dialogs.windows.containsKey(AmpedDialog.unsubscribe)) {
+      _dialogs.close(AmpedDialog.unsubscribe);
+    }
+    _dialogs.open(AmpedDialog.unsubscribe);
+  }
+
   /// What the remove-source confirmation asks, while it is open.
   ({String question})? removeSourceRequest;
   Completer<bool>? _removeSourceAnswer;

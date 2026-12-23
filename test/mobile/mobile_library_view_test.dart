@@ -342,7 +342,9 @@ void main() {
     expect(chip(radioFavoritesSourceId), findsOneWidget);
     await tap(tester, chip(radioFavoritesSourceId));
     expect(find.text("Kept FM"), findsOneWidget);
-    await tap(tester, find.byTooltip("Add to playlist"));
+    await tester.longPress(find.text("Kept FM"));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text("Add to playlist"));
     expect(
       [for (final entry in shell.player.playlist.entries) entry.location],
       contains("http://radio.test/kept"),

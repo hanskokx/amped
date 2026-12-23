@@ -39,6 +39,7 @@ class LibraryViewSettings {
     this.bookLayout = MusicLayout.split,
     this.movieLayout = MusicLayout.tracks,
     this.podcastLayout = MusicLayout.browser,
+    this.stationLayout = MusicLayout.tracks,
     this.videoSort = VideoSort.name,
     this.videoFilter = VideoFilter.all,
     this.coverSizes = const {},
@@ -118,6 +119,9 @@ class LibraryViewSettings {
   /// How movies and podcasts are laid out.
   final MusicLayout movieLayout;
   final MusicLayout podcastLayout;
+
+  /// Whether radio stations are a list or a grid of their logos.
+  final MusicLayout stationLayout;
 
   /// How movies and shows are ordered, and which are listed.
   final VideoSort videoSort;
@@ -243,6 +247,7 @@ class LibraryViewSettings {
     bookLayout: bookLayout,
     movieLayout: movieLayout,
     podcastLayout: podcastLayout,
+    stationLayout: stationLayout,
     videoSort: videoSort ?? this.videoSort,
     videoFilter: videoFilter ?? this.videoFilter,
     coverSizes: coverSizes,
@@ -328,6 +333,9 @@ class LibraryViewSettings {
           (layout) => layout.name == json["podcastLayout"],
           orElse: () => MusicLayout.browser,
         ),
+        stationLayout: json["stationLayout"] == MusicLayout.covers.name
+            ? MusicLayout.covers
+            : MusicLayout.tracks,
         videoSort: VideoSort.values.firstWhere(
           (sort) => sort.name == json["videoSort"],
           orElse: () => VideoSort.name,
@@ -446,6 +454,7 @@ class LibraryViewSettings {
       "bookLayout": bookLayout.name,
       "movieLayout": movieLayout.name,
       "podcastLayout": podcastLayout.name,
+      "stationLayout": stationLayout.name,
       "videoSort": videoSort.name,
       "videoFilter": videoFilter.name,
       "coverSizes": coverSizes,

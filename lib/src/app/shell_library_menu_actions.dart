@@ -44,6 +44,10 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   @override
   void editSource(RemoteSourceConfig source) => _shell.editSource(source);
   @override
+  void unsubscribeServerPodcast(ServerPodcast podcast) =>
+      _shell.requests.showUnsubscribe(podcast);
+
+  @override
   Future<void> removeSource(RemoteSourceConfig source) async {
     final confirmed = await _shell.requests.promptRemoveSource(
       question: removeConfirmation(localizations, sources, source),

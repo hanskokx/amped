@@ -2,6 +2,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../classes/library_view_settings.dart";
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 
@@ -11,6 +12,7 @@ import "library_view_controls.dart";
 import "library_view_layouts.dart";
 import "library_view_music_body.dart";
 import "library_view_podcast.dart";
+import "library_view_podcast_search.dart";
 import "library_view_split.dart";
 import "library_view_toolbar.dart";
 import "library_view_touch.dart";
@@ -351,6 +353,22 @@ class PodcastRows {
   final List<String> paths;
   final List<String> target;
   final bool Function(TrackTags track) inBooks;
+
+  /// Whether anything in the view, laid out as [layout], is a grid of covers,
+  /// whose size the user can choose.
+  bool showsCovers(MusicLayout layout, LibraryViewSettings settings) {
+    if (everything.isEmpty) return false;
+    if (layout == MusicLayout.covers) return true;
+    if (bookPanels case final panels?) {
+      return panels.any((panel) => panel.grid != null);
+    }
+    // The list beside the episodes, there when there is more than one to
+    // pick from.
+    return layout == MusicLayout.browser &&
+        titles.length > 1 &&
+        settings.lookOf(books ? PanelKeys.books : PanelKeys.podcasts) ==
+            PanelLook.covers;
+  }
 }
 
 /// What the Media Library shows for a podcast or audiobook source.
@@ -508,146 +526,160 @@ class PodcastBody extends StatelessWidget {
                   books ? "books" : "podcasts",
                   CoverGrid.defaultTileWidth,
                 ),
-                onCoverSize: (size) => host.viewSettings.setCoverSize(
-                  books ? "books" : "podcasts",
-                  size,
-                ),
+                onCoverSize:
+                    rows.showsCovers(
+                      books
+                          ? host.viewSettings.bookLayout
+                          : host.viewSettings.podcastLayout,
+                      view.settings,
+                    )
+                    ? (size) => host.viewSettings.setCoverSize(
+                        books ? "books" : "podcasts",
+                        size,
+                      )
+                    : null,
                 onLayout: host.setBookLayout,
               ),
             ),
             Expanded(
-              child: PodcastBrowser(
-                panels: bookPanels,
-                cover:
-                    (books
-                            ? host.viewSettings.bookLayout
-                            : host.viewSettings.podcastLayout) ==
-                        MusicLayout.covers
-                    ? host.coverGrid(
-                        host.coverItems(
-                          [
-                            for (final t in everything)
-                              if (inBooks(t)) t,
-                          ],
-                          paths,
-                          books: books,
-                          podcasts: true,
-                          movies: false,
-                          shows: false,
-                        ),
-                        colors,
-                        tileWidth: host.coverSize(
-                          books ? "books" : "podcasts",
-                          CoverGrid.defaultTileWidth,
-                        ),
-                      )
-                    : null,
-                focus: host.panels.focus,
-                onFocus: host.panels.focusOn,
-                scrollOf: host.panels.scrollOf,
-                keyOf: host.panels.keyOf,
-                onListRows: (rows) => host.panels.rows["list"] = [
-                  for (final row in rows)
-                    (
-                      selected: row.selected,
-                      pick: row.onTap,
-                    ),
-                ],
-                onGroupMenu: (podcast) => view.onContextMenu([
-                  for (final t in everything)
-                    if (inBooks(t) && (podcast == null || t.album == podcast))
-                      t.path,
-                ]),
-                splitFraction: host.viewSettings.splitFraction,
-                onSplitMoved: host.viewSettings.moveSplit,
-                splitWeights: host.viewSettings.splitShares["books"],
-                onSplitWeights: (divider, moved, width, leasts) =>
-                    host.viewSettings.resizePanels(
-                      "books",
-                      3,
-                      divider,
-                      moved,
-                      width,
-                      leasts,
-                    ),
-                skin: view.skin,
+              child: PodcastSearchResults(
+                query: host.query,
                 colors: colors,
-                localizations: view.localizations,
-                audiobooks: source?.audiobooks ?? false,
-                episodesOnly:
-                    (books
-                        ? host.viewSettings.bookLayout
-                        : host.viewSettings.podcastLayout) ==
-                    MusicLayout.tracks,
-                rowArtwork: books
-                    ? host.view.settings.bookArtwork
-                    : host.view.settings.podcastArtwork,
-                listCovers: listLook != PanelLook.list,
-                listGrid: listLook == PanelLook.covers
-                    ? host.coverGrid(
-                        host.coverItems(
-                          [
-                            for (final t in everything)
-                              if (inBooks(t)) t,
-                          ],
-                          paths,
-                          books: books,
-                          podcasts: true,
-                          movies: false,
-                          shows: false,
-                        ),
-                        colors,
-                        id: "list",
-                        tileWidth: listSize,
-                      )
-                    : null,
-                listTileWidth: listSize,
-                podcasts: titles,
-                counts: episodeCountsOf(
-                  browsed.tracks,
-                  source?.completion ?? const PodcastCompletion(),
-                ),
-                picked: host.picks.albums,
-                onAll: host.picks.pickAll,
-                onPodcast: (title) => host.picks.pickAlbum(null, title, titles),
-                tracks: tracks,
-                allTracks: browsed.tracks,
-                selected: host.picks.selected,
-                onSelect: (path) => host.picks.selectTrack(path, paths),
-                onPlay: (path) => view.onPlay([path]),
-                onContextMenu: (path) => host.trackMenu(path, paths),
-                sortColumn: !books
-                    ? host.viewSettings.sortColumn
-                    : host.viewSettings.bookSortColumn ??
-                          (severalBooks ? LibraryColumn.album : null),
-                sortAscending: books
-                    ? host.viewSettings.bookSortAscending
-                    : host.viewSettings.sortAscending,
-                onSort: books
-                    ? host.viewSettings.sortBooksBy
-                    : host.viewSettings.sortBy,
-                columns: books
-                    ? host.viewSettings.bookColumns
-                    : host.viewSettings.columns,
-                onMoveColumn: (moved, target) => host.viewSettings.moveColumn(
-                  moved,
-                  target,
-                  books: books,
-                ),
-                widths: host.widths,
-                onResizeColumn: host.viewSettings.resizeColumn,
-                onResetColumn: host.viewSettings.resetColumn,
-                coverCollapsed: host.viewSettings.coverCollapsed,
-                onToggleCover: host.viewSettings.toggleCover,
-                detailsExtra: host.viewSettings.detailsExtra,
-                onGrowDetails: host.viewSettings.growDetails,
-                tableKey: host.podcastTable,
-                onOpenArtwork: view.onOpenArtwork,
-                onPlayAt: view.onPlayAt,
                 coverProvider: view.coverProvider,
-                scanning: browsed.scanning,
-                empty: browsed.isEmpty,
-                emptyText: host.emptyText(source),
+                child: PodcastBrowser(
+                  panels: bookPanels,
+                  cover:
+                      (books
+                              ? host.viewSettings.bookLayout
+                              : host.viewSettings.podcastLayout) ==
+                          MusicLayout.covers
+                      ? host.coverGrid(
+                          host.coverItems(
+                            [
+                              for (final t in everything)
+                                if (inBooks(t)) t,
+                            ],
+                            paths,
+                            books: books,
+                            podcasts: true,
+                            movies: false,
+                            shows: false,
+                          ),
+                          colors,
+                          tileWidth: host.coverSize(
+                            books ? "books" : "podcasts",
+                            CoverGrid.defaultTileWidth,
+                          ),
+                        )
+                      : null,
+                  focus: host.panels.focus,
+                  onFocus: host.panels.focusOn,
+                  scrollOf: host.panels.scrollOf,
+                  keyOf: host.panels.keyOf,
+                  onListRows: (rows) => host.panels.rows["list"] = [
+                    for (final row in rows)
+                      (
+                        selected: row.selected,
+                        pick: row.onTap,
+                      ),
+                  ],
+                  onGroupMenu: (podcast) => view.onContextMenu([
+                    for (final t in everything)
+                      if (inBooks(t) && (podcast == null || t.album == podcast))
+                        t.path,
+                  ]),
+                  splitFraction: host.viewSettings.splitFraction,
+                  onSplitMoved: host.viewSettings.moveSplit,
+                  splitWeights: host.viewSettings.splitShares["books"],
+                  onSplitWeights: (divider, moved, width, leasts) =>
+                      host.viewSettings.resizePanels(
+                        "books",
+                        3,
+                        divider,
+                        moved,
+                        width,
+                        leasts,
+                      ),
+                  skin: view.skin,
+                  colors: colors,
+                  localizations: view.localizations,
+                  audiobooks: source?.audiobooks ?? false,
+                  episodesOnly:
+                      (books
+                          ? host.viewSettings.bookLayout
+                          : host.viewSettings.podcastLayout) ==
+                      MusicLayout.tracks,
+                  rowArtwork: books
+                      ? host.view.settings.bookArtwork
+                      : host.view.settings.podcastArtwork,
+                  listCovers: listLook != PanelLook.list,
+                  listGrid: listLook == PanelLook.covers
+                      ? host.coverGrid(
+                          host.coverItems(
+                            [
+                              for (final t in everything)
+                                if (inBooks(t)) t,
+                            ],
+                            paths,
+                            books: books,
+                            podcasts: true,
+                            movies: false,
+                            shows: false,
+                          ),
+                          colors,
+                          id: "list",
+                          tileWidth: listSize,
+                        )
+                      : null,
+                  listTileWidth: listSize,
+                  podcasts: titles,
+                  counts: episodeCountsOf(
+                    browsed.tracks,
+                    source?.completion ?? const PodcastCompletion(),
+                  ),
+                  picked: host.picks.albums,
+                  onAll: host.picks.pickAll,
+                  onPodcast: (title) =>
+                      host.picks.pickAlbum(null, title, titles),
+                  tracks: tracks,
+                  allTracks: browsed.tracks,
+                  selected: host.picks.selected,
+                  onSelect: (path) => host.picks.selectTrack(path, paths),
+                  onPlay: (path) => view.onPlay([path]),
+                  onContextMenu: (path) => host.trackMenu(path, paths),
+                  sortColumn: !books
+                      ? host.viewSettings.sortColumn
+                      : host.viewSettings.bookSortColumn ??
+                            (severalBooks ? LibraryColumn.album : null),
+                  sortAscending: books
+                      ? host.viewSettings.bookSortAscending
+                      : host.viewSettings.sortAscending,
+                  onSort: books
+                      ? host.viewSettings.sortBooksBy
+                      : host.viewSettings.sortBy,
+                  columns: books
+                      ? host.viewSettings.bookColumns
+                      : host.viewSettings.columns,
+                  onMoveColumn: (moved, target) => host.viewSettings.moveColumn(
+                    moved,
+                    target,
+                    books: books,
+                  ),
+                  widths: host.widths,
+                  onResizeColumn: host.viewSettings.resizeColumn,
+                  onResetColumn: host.viewSettings.resetColumn,
+                  coverCollapsed: host.viewSettings.coverCollapsed,
+                  onToggleCover: host.viewSettings.toggleCover,
+                  detailsExtra: host.viewSettings.detailsExtra,
+                  onGrowDetails: host.viewSettings.growDetails,
+                  tableKey: host.podcastTable,
+                  onOpenArtwork: view.onOpenArtwork,
+                  onPlayAt: view.onPlayAt,
+                  coverProvider: view.coverProvider,
+                  scanning: browsed.scanning,
+                  empty: browsed.isEmpty,
+                  emptyText: host.emptyText(source),
+                ),
               ),
             ),
             StatusRow(

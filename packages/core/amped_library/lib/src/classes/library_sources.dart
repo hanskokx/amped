@@ -68,6 +68,7 @@ class LibrarySource {
     this.movies = false,
     this.lists = const {},
     this.shows = false,
+    this.plainVideos = false,
     this.playList,
     this.type,
     this.icon,
@@ -119,6 +120,10 @@ class LibrarySource {
 
   /// Whether these are the TV shows of a server, browsed by show and season.
   final bool shows;
+
+  /// Whether these are video files that are not known as movies or episodes:
+  /// a table of titles and lengths.
+  final bool plainVideos;
 
   /// The play statistics list this source shows, or null.
   final PlayList? playList;
@@ -228,8 +233,10 @@ const videosSectionId = "videos";
 /// the id of the source whose videos it lists.
 const videoSourcePrefix = "videos:";
 
-/// The id of the "All videos" source.
-const allVideosSourceId = "videos:all";
+/// The ids of the sources listing the movies and the TV shows of every source.
+/// The first is the one "All videos" had, so it stays picked.
+const allMoviesSourceId = "videos:all";
+const allShowsSourceId = "videos:all:shows";
 
 /// The id of the "Audiobooks" section.
 const audiobooksSectionId = "audiobooks";
@@ -258,3 +265,27 @@ const statisticsSectionId = "statistics";
 
 /// What the id of a source of the "Statistics" section starts with.
 const statisticsSourcePrefix = "stats:";
+
+/// A podcast held by a server, as the source manager
+/// finds it.
+class ServerPodcast {
+  const ServerPodcast({
+    required this.sourceId,
+    required this.server,
+    required this.itemId,
+    required this.title,
+    required this.episodes,
+  });
+
+  final String sourceId;
+
+  /// The name the server's source goes by.
+  final String server;
+
+  /// What the server calls the podcast.
+  final String itemId;
+  final String title;
+
+  /// The locations of its episodes.
+  final List<String> episodes;
+}

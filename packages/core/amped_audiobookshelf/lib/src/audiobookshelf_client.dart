@@ -347,6 +347,21 @@ class AudiobookshelfClient {
     throw const PodcastException.problem(SourceProblem.noPodcastLibrary);
   }
 
+  /// Removes the podcast library item [itemId] from the server, and with
+  /// [deleteFiles] its folder of episodes. Throws when the server refuses,
+  /// as it does for a user who may not delete.
+  Future<void> deletePodcast(
+    String itemId, {
+    required bool deleteFiles,
+  }) async {
+    await sendJson(
+      "DELETE",
+      _uri("/api/items/$itemId", {if (deleteFiles) "hard": "1"}),
+      const {},
+      headers: {"Authorization": "Bearer $_token"},
+    );
+  }
+
   /// Asks the server to download the latest episodes of the podcast it
   /// answered [created] for. The subscription stands without them, so a
   /// failure here is left to the server's own schedule.

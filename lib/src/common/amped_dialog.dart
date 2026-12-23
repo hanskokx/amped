@@ -47,6 +47,7 @@ final class AmpedDialog {
 
   /// Whether to remove a remote source (a server) from the library.
   static const removeSource = AmpedDialog("removeSource");
+  static const unsubscribe = AmpedDialog("unsubscribe");
 
   /// Where the log went after Report a bug in the Help menu.
   static const bugReport = AmpedDialog("bugReport");

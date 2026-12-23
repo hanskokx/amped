@@ -206,6 +206,29 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] The Media Library can hide guest-only artists: with Parse
   collaborators on, a new option leaves artists who only appear as a guest on
   someone else's track out of the artist lists.
+- [all] The Media Library has one Cover size button, beside the layout
+  buttons, in place of the arrows on the two cover layouts. It shows whenever
+  something in the view is a grid of covers, in any layout, and is gone
+  otherwise. On a phone the View menu follows the same rule, and the slider
+  works with the arrow keys and screen readers.
+- [all] "All videos" in the Media Library is now two lists, "All movies" and
+  "All TV shows", each browsed the way a server's own movies and shows are.
+  Before, it was drawn as music, with artist and album columns.
+- [all] The local videos list shows each video's title and length, without the
+  music columns and layouts.
+- [all] An "x" no longer splits an artist's name unless it has a space on both
+  sides, so names such as "Lil Nas X" and "X Ambassadors" stay whole.
+- [all] A podcast's menu no longer has View podcast information, which opened
+  a window saying what the library's details panel already does.
+- [all] A podcast held by an Audiobookshelf server can be unsubscribed from its
+  menu. It asks first, and can also delete the episode files on the server and
+  the episodes downloaded to this device; both are kept unless ticked.
+- [all] A podcast search with no match in your library now fills the library
+  with what the directory found, each show with its cover, publisher, genre
+  and episode count. An info button shows its description and newest episodes.
+- [all] The Media Library's radio pages look and work like its other views: a
+  table that can be sorted, or a grid of station logos, with the genres in a
+  pane. On desktop a click now picks a station and a double-click plays it.
 
 ### [android]
 

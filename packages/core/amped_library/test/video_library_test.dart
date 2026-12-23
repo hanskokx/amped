@@ -24,7 +24,15 @@ class _VideoRemote implements RemoteLibrarySource {
   Future<void> loadVideos(
     void Function(List<TrackTags> videos) add,
     bool Function() isCancelled,
-  ) async => add(const [TrackTags("amped-source://x/v1", title: "Movie")]);
+  ) async => add(const [
+    TrackTags("amped-source://x/v1", title: "Movie"),
+    TrackTags(
+      "amped-source://x/e1",
+      artist: "X-Men '97",
+      album: "Season 1",
+      title: "Episode",
+    ),
+  ]);
 
   @override
   String streamUrl(String id) => "http://x/$id";
@@ -67,46 +75,54 @@ void main() {
     expect(audio.tracks.map((t) => t.path.split("/").last), ["c.mp3"]);
   });
 
-  test("the Videos section lists all videos, local and each remote", () async {
-    final localVideos = MediaLibrary.videos(
-      readTags: (files) async => const [],
-    );
-    localVideos.replaceWith(const [TrackTags("/m/local.mp4")]);
-    final manager = LibrarySourceManager(
-      store: settings,
-      local: MediaLibrary(readTags: (files) async => const []),
-      localVideos: localVideos,
-      credentials: _MemoryStore(),
-      remoteFactory: (config, password) => _VideoRemote(),
-    );
-    addTearDown(manager.dispose);
-    final remote = await manager.addNavidrome(
-      name: "Server",
-      server: "http://x",
-      user: "u",
-      password: "p",
-    );
-    LibrarySourceSection? videosSection() => manager
-        .sections(localLabel: "Local")
-        .where((s) => s.kind == LibrarySourceKind.videos)
-        .firstOrNull;
-    // Nothing is listed where nothing has videos yet.
-    expect(
-      videosSection()?.sources.map((s) => s.id),
-      isNot(contains("$videoSourcePrefix${remote.id}:movies")),
-    );
-    await manager.openVideos(remote.id);
-    final section = videosSection()!;
-    // The remote's video is a movie: no TV shows source for it.
-    expect(section.sources.map((s) => s.id), [
-      allVideosSourceId,
-      "${videoSourcePrefix}local",
-      "$videoSourcePrefix${remote.id}:movies",
-    ]);
-    final all = section.sources.first.library!;
-    expect(all.tracks.map((t) => t.path), [
-      "/m/local.mp4",
-      "amped-source://x/v1",
-    ]);
-  });
+  test(
+    "the Videos section lists all movies, all shows, local and each remote",
+    () async {
+      final localVideos = MediaLibrary.videos(
+        readTags: (files) async => const [],
+      );
+      localVideos.replaceWith(const [TrackTags("/m/local.mp4")]);
+      final manager = LibrarySourceManager(
+        store: settings,
+        local: MediaLibrary(readTags: (files) async => const []),
+        localVideos: localVideos,
+        credentials: _MemoryStore(),
+        remoteFactory: (config, password) => _VideoRemote(),
+      );
+      addTearDown(manager.dispose);
+      final remote = await manager.addNavidrome(
+        name: "Server",
+        server: "http://x",
+        user: "u",
+        password: "p",
+      );
+      LibrarySourceSection? videosSection() => manager
+          .sections(localLabel: "Local")
+          .where((s) => s.kind == LibrarySourceKind.videos)
+          .firstOrNull;
+      // Nothing is listed where nothing has videos yet.
+      expect(
+        videosSection()?.sources.map((s) => s.id),
+        isNot(contains("$videoSourcePrefix${remote.id}:movies")),
+      );
+      await manager.openVideos(remote.id);
+      final section = videosSection()!;
+      expect(section.sources.map((s) => s.id), [
+        allMoviesSourceId,
+        allShowsSourceId,
+        "${videoSourcePrefix}local",
+        "$videoSourcePrefix${remote.id}:movies",
+        "$videoSourcePrefix${remote.id}:shows",
+      ]);
+      final [movies, shows, local, ...] = section.sources;
+      expect((movies.movies, movies.shows), (true, false));
+      expect((shows.movies, shows.shows), (false, true));
+      expect(local.plainVideos, isTrue);
+      expect(movies.library!.tracks.map((t) => t.path).toSet(), {
+        "/m/local.mp4",
+        "amped-source://x/v1",
+      });
+      expect(shows.library!.tracks.map((t) => t.path), ["amped-source://x/e1"]);
+    },
+  );
 }

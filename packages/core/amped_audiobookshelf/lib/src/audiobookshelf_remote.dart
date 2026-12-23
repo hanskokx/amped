@@ -9,7 +9,8 @@ class AudiobookshelfRemote
         ResumesPlayback,
         ReportsProgress,
         HasBooks,
-        SubscribesToPodcasts {
+        SubscribesToPodcasts,
+        UnsubscribesFromPodcasts {
   AudiobookshelfRemote(SourceConnection config, String token)
     : _client = AudiobookshelfClient(server: config.server, token: token),
       _id = config.id;
@@ -60,6 +61,12 @@ class AudiobookshelfRemote
   @override
   Future<void> subscribePodcast(String title, String feedUrl) =>
       _client.subscribePodcast(title, feedUrl);
+
+  @override
+  Future<void> unsubscribePodcast(
+    String podcastId, {
+    required bool deleteFiles,
+  }) => _client.deletePodcast(podcastId, deleteFiles: deleteFiles);
 
   @override
   String coverUrl(String id) => _client.coverUrl(id.split("|").first);

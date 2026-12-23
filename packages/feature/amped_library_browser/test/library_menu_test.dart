@@ -1,3 +1,4 @@
+import "dart:convert";
 import "dart:io";
 import "dart:ui" show Locale;
 
@@ -74,6 +75,10 @@ class _Actions implements LibraryMenuActions {
 
   @override
   void showEditMetadata(List<String> paths) => calls.add("edit");
+
+  @override
+  void unsubscribeServerPodcast(ServerPodcast podcast) =>
+      calls.add("unsubscribe ${podcast.itemId}");
 
   @override
   void showFileInfo(List<String> paths) => calls.add("info");
@@ -301,29 +306,68 @@ void main() {
     },
   );
 
-  test("a server's podcast has no subscription to take away", () async {
-    final config = await sources.addAudiobookshelf(
+  test("a server's podcast is unsubscribed, with no info window", () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) {
+      request.response
+        ..write(
+          jsonEncode(switch (request.uri.path) {
+            "/api/libraries" => {
+              "libraries": [
+                {"id": "p", "mediaType": "podcast"},
+              ],
+            },
+            "/api/libraries/p/items" => {
+              "results": [
+                {"id": "show"},
+              ],
+            },
+            "/api/items/show" => {
+              "id": "show",
+              "media": {
+                "metadata": {"title": "News"},
+                "episodes": [
+                  for (final id in ["a", "b"])
+                    {
+                      "id": id,
+                      "title": id,
+                      "audioFile": {"ino": id},
+                    },
+                ],
+              },
+            },
+            _ => {"mediaProgress": <Object>[]},
+          }),
+        )
+        ..close();
+    });
+    // Read by the real client, unlike the other sources here.
+    final real = LibrarySourceManager(
+      store: MemoryKeyValueStore(),
+      local: library,
+      credentials: _Credentials(),
+    );
+    addTearDown(real.dispose);
+    final actions = _Actions(real, library, shell.ratings, playlists);
+    final config = await real.addAudiobookshelf(
       name: "Shelf",
-      server: "http://shelf",
+      server: "http://127.0.0.1:${server.port}",
       token: "t",
     );
-    final items = LibraryMenu.context(shell, [
-      SourceLocation.build(config.id, "ep1"),
+    await real.open(config.id);
+    final items = LibraryMenu.context(actions, [
+      SourceLocation.build(config.id, "show|a"),
+      SourceLocation.build(config.id, "show|b"),
     ]);
-    expect(
-      items.any((i) => i.label == shell.localizations.mlMenuUnsubscribe),
-      isFalse,
-    );
-    expect(
-      items.any((i) => i.label == shell.localizations.mlMenuRefreshPodcast),
-      isTrue,
-    );
-    // The podcasts check for episodes; they have no plain Refresh of their
-    // own.
-    expect(
-      items.any((i) => i.label == shell.localizations.mlMenuRefreshSource),
-      isFalse,
-    );
+    final labels = [for (final item in items) item.label];
+    expect(labels.where((label) => label.contains("information")), isEmpty);
+    items
+        .firstWhere(
+          (item) => item.label == shell.localizations.mlMenuUnsubscribe,
+        )
+        .onSelected!();
+    expect(actions.calls, ["unsubscribe show"]);
   });
 
   test("tracks offer to show or hide the artwork of their kind", () {

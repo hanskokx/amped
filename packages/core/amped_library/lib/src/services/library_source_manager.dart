@@ -212,8 +212,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// section.
   final MediaLibrary? localVideos;
 
-  /// The videos of every source, listed as "All videos".
-  final MediaLibrary allVideos = MediaLibrary.videos();
+  /// The movies and the episodes of every source, listed as "All movies" and
+  /// "All TV shows".
+  final MediaLibrary allMovies = MediaLibrary.videos();
+  final MediaLibrary allShows = MediaLibrary.videos();
 
   /// The id of the "All" source of each kind of media.
   static const allMusicSourceId = "all:music";
@@ -354,7 +356,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   bool get hasPodcastSource =>
       _remotes.any((remote) => _isPodcast(remote.config.type));
 
-  /// Keeps "All videos" in step with the videos of the sources.
+  /// Keeps the video sources in step with the videos of the sources.
   void _watchVideos(MediaLibrary videos) => videos.addListener(_mergeVideos);
 
   Timer? _mergeTimer;
@@ -377,13 +379,21 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   void _mergeVideosNow() {
     if (_disposed) return;
-    allVideos.replaceWith([
+    // An episode knows its show and season; a movie has neither.
+    bool episode(TrackTags t) => t.artist != null && t.album != null;
+    final every = [
       ...?localVideos?.tracks,
       for (final remote in _remotes) ...remote.videos.tracks,
+    ];
+    allMovies.replaceWith([
+      for (final t in every)
+        if (!episode(t)) t,
+    ]);
+    allShows.replaceWith([
+      for (final t in every)
+        if (episode(t)) t,
     ]);
     for (final remote in _remotes) {
-      // An episode knows its show and season; a movie has neither.
-      bool episode(TrackTags t) => t.artist != null && t.album != null;
       remote.movies.replaceWith([
         for (final t in remote.videos.tracks)
           if (!episode(t)) t,
@@ -458,6 +468,97 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (ids.length != 1) return null;
     final config = _find(ids.single)?.config;
     return config?.type == RemoteSourceType.podcast ? config : null;
+  }
+
+  /// The podcast of a server that [paths] are episodes of, which can be
+  /// unsubscribed from there; null when they are of none or of several. A
+  /// feed subscribed to on this device is a source of its own instead (see
+  /// [subscriptionOf]).
+  ServerPodcast? serverPodcastOf(Iterable<String> paths) {
+    final given = paths.toSet();
+    final ids = sourcesOf(given);
+    if (given.isEmpty || ids.length != 1) return null;
+    final remote = _find(ids.single);
+    if (remote?.config.type != RemoteSourceType.audiobookshelf) return null;
+    // An episode's id is its library item's, then its file's.
+    String? itemOf(String path) =>
+        SourceLocation.parse(path)?.itemId.split("|").first;
+    final items = {for (final path in given) itemOf(path)};
+    if (items.length != 1 || given.any(isBook)) return null;
+    final tags = remote!.library.tagsOf(given.first);
+    final title = tags?.album;
+    if (title == null) return null;
+    return ServerPodcast(
+      sourceId: remote.config.id,
+      server: remote.config.name,
+      itemId: items.single!,
+      title: title,
+      episodes: [
+        for (final track in remote.library.tracks)
+          if (itemOf(track.path) == items.single) track.path,
+      ],
+    );
+  }
+
+  /// The downloads of [podcast]'s episodes, also of those its server no
+  /// longer lists.
+  Iterable<DownloadRecord> _recordsOf(ServerPodcast podcast) => [
+    for (final record in downloads?.records ?? const <DownloadRecord>[])
+      if (record.group == podcast.sourceId &&
+          SourceLocation.parse(record.location)?.itemId.split("|").first ==
+              podcast.itemId)
+        record,
+  ];
+
+  /// How many finished downloads [podcast] has, and the space they use.
+  ({int count, int bytes}) downloadsOfPodcast(ServerPodcast podcast) {
+    final done = _recordsOf(podcast).where((record) => record.isDone);
+    return (
+      count: done.length,
+      bytes: done.fold(0, (sum, record) => sum + record.bytes),
+    );
+  }
+
+  /// Unsubscribes [podcast]'s server from it, then reads the server anew.
+  /// With [deleteFiles] the server deletes its episode files; with
+  /// [removeDownloads] the copies on this device go too. Nothing is removed
+  /// here when the server refuses, which throws.
+  Future<void> unsubscribeFromServer(
+    ServerPodcast podcast, {
+    required bool deleteFiles,
+    required bool removeDownloads,
+  }) async {
+    final remote = _find(podcast.sourceId);
+    if (remote == null) {
+      throw SourceException.problem(
+        SourceProblem.sourceRemoved,
+        subject: podcast.sourceId,
+      );
+    }
+    final login = await _login(podcast.sourceId);
+    if (login == null) {
+      throw SourceException.problem(
+        SourceProblem.noSavedPassword,
+        subject: remote.config.name,
+      );
+    }
+    final connection = remoteFactory(remote.config, login.password);
+    try {
+      if (connection case final UnsubscribesFromPodcasts server) {
+        await server.unsubscribePodcast(
+          podcast.itemId,
+          deleteFiles: deleteFiles,
+        );
+      }
+    } finally {
+      connection.close();
+    }
+    if (removeDownloads) {
+      await downloads?.remove([
+        for (final record in _recordsOf(podcast)) record.location,
+      ]);
+    }
+    await reload(podcast.sourceId);
   }
 
   /// The picture of [collection]: its show's or book's own, where the server
@@ -2088,7 +2189,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// The tree: the local library, then the remote sources.
   List<LibrarySourceSection> sections({
     required String localLabel,
-    String allVideosLabel = "All videos",
+    String allMoviesLabel = "All movies",
+    String allShowsLabel = "All TV shows",
     String allLabel = "All",
     String Function(String name) moviesLabel = _moviesOf,
     String Function(String name) showsLabel = _showsOf,
@@ -2148,23 +2250,35 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final video = localVideos;
     // A source with no videos is left out until it has some.
     final videoSources = <LibrarySource>[
-      if (!allVideos.isEmpty)
-        LibrarySource(
-          id: allVideosSourceId,
-          label: allVideosLabel,
-          library: allVideos,
-          onOpen: () {
-            _mergeVideos();
-            for (final remote in _remotes) {
-              unawaited(openVideos(remote.config.id));
-            }
-          },
-        ),
+      for (final (id, label, library, movies) in [
+        (allMoviesSourceId, allMoviesLabel, allMovies, true),
+        (allShowsSourceId, allShowsLabel, allShows, false),
+      ])
+        if (!library.isEmpty)
+          LibrarySource(
+            id: id,
+            label: label,
+            library: library,
+            movies: movies,
+            shows: !movies,
+            lists: movies
+                ? {
+                    for (final remote in _remotes) ...remote.videoPlaylists,
+                  }
+                : const {},
+            onOpen: () {
+              _mergeVideos();
+              for (final remote in _remotes) {
+                unawaited(openVideos(remote.config.id));
+              }
+            },
+          ),
       if (video != null && !video.isEmpty)
         LibrarySource(
           id: "$videoSourcePrefix$localSourceId",
           label: localLabel,
           library: video,
+          plainVideos: true,
         ),
       for (final remote in _remotes)
         if (!_isPodcast(remote.config.type)) ...[
@@ -2302,7 +2416,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.videos.dispose();
       remote.books.dispose();
     }
-    allVideos.dispose();
+    allMovies.dispose();
+    allShows.dispose();
     super.dispose();
   }
 }

@@ -132,7 +132,6 @@ class ItemInfoList extends StatefulWidget {
   const ItemInfoList({
     required this.items,
     this.readCover,
-    this.onUnsubscribe,
     super.key,
   });
 
@@ -141,11 +140,6 @@ class ItemInfoList extends StatefulWidget {
   /// Reads the cover of a location, shown in place of an icon when there is
   /// one.
   final Future<Uint8List?> Function(ItemInfo item)? readCover;
-
-  /// When not null, an Unsubscribe button below the items, which removes
-  /// the subscription the item is about: a whole podcast's info has one,
-  /// when the device is subscribed to it, and the list of items does not.
-  final VoidCallback? onUnsubscribe;
 
   @override
   State<ItemInfoList> createState() => _ItemInfoListState();
@@ -218,41 +212,7 @@ class _ItemInfoListState extends State<ItemInfoList> {
         ],
       );
     }
-    final onUnsubscribe = widget.onUnsubscribe;
-    if (onUnsubscribe == null) return content;
-    return Column(
-      children: [
-        Expanded(child: content),
-        _UnsubscribeButton(onPressed: onUnsubscribe),
-      ],
-    );
-  }
-}
-
-/// The Unsubscribe button below a subscribed podcast's info: pressing it
-/// removes the podcast, after the app's confirmation.
-class _UnsubscribeButton extends StatelessWidget {
-  const _UnsubscribeButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: scheme.error),
-            icon: const Icon(Icons.remove_circle_outline),
-            label: Text(AppLocalizations.of(context).mlMenuUnsubscribe),
-            onPressed: onPressed,
-          ),
-        ],
-      ),
-    );
+    return content;
   }
 }
 
