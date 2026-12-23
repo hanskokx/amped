@@ -43,6 +43,48 @@ void main() {
     expect(c.project.files.exists("scripts/new.m"), isFalse);
   });
 
+  test("a renaming is saved with any file", () {
+    final c = _two()..setText("scripts/a.m", "// a changed");
+    addTearDown(c.dispose);
+    c.renameFile("scripts/b.m", "scripts/c.m");
+    expect(c.hasMovedFiles, isTrue);
+
+    final written = c.snapshotSaving(null).project.files;
+    expect(written.exists("scripts/b.m"), isFalse);
+    expect(written.readText("scripts/c.m"), "// b");
+    expect(written.readText("scripts/a.m"), "// a");
+
+    c.markFileSaved(null);
+    expect(c.hasMovedFiles, isFalse);
+    expect(c.isDirty("scripts/a.m"), isTrue);
+  });
+
+  testWidgets(
+    "Save writes the file shown, and nothing where it has no change",
+    (
+      tester,
+    ) async {
+      final c = _two()..setText("scripts/a.m", "// a changed");
+      addTearDown(c.dispose);
+      final host = FakeHost();
+      await pumpStudio(tester, c, host);
+      await tester.pumpAndSettle();
+
+      // b.m is shown, and unchanged.
+      await tester.tap(find.text("Save"));
+      await tester.pumpAndSettle();
+      expect(host.saves, 0);
+      expect(c.isDirty("scripts/a.m"), isTrue);
+
+      c.setText("scripts/b.m", "// b changed");
+      await tester.tap(find.text("Save"));
+      await tester.pumpAndSettle();
+      expect(host.saves, 1);
+      expect(c.isDirty("scripts/b.m"), isFalse);
+      expect(c.isDirty("scripts/a.m"), isTrue);
+    },
+  );
+
   testWidgets("closing a changed tab asks, and each answer is kept to", (
     tester,
   ) async {

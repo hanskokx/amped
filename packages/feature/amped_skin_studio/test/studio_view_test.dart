@@ -518,10 +518,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(codeField);
     await tester.pump();
+    void change() =>
+        c.setText("scripts/main.m", "${c.textOf("scripts/main.m")} ");
+    change();
+    await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.meta);
+    change();
+    await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);

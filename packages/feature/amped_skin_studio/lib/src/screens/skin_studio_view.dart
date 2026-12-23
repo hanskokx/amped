@@ -569,10 +569,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     if (_c.previewing) await _putOn();
   }
 
-  // Saves [path] alone where it has changes, and otherwise everything.
+  // Saves [path], the file shown unless said otherwise. A project in no file
+  // yet can only be written whole.
   Future<void> _save([String? path]) async {
-    final file = path ?? _c.activePath;
-    if (file == null || !_c.isDirty(file)) return _saveAll();
+    if (_c.neverSaved) return _saveAll();
+    var file = path ?? _c.activePath;
+    if (file != null && !_c.isDirty(file)) file = null;
+    if (file == null && !_c.hasMovedFiles) return;
     if (await widget.host.save(_c.snapshotSaving(file))) {
       _c.markFileSaved(file);
     }
