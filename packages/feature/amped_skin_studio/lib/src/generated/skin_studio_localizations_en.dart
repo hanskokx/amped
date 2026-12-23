@@ -1036,4 +1036,54 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioUngroup => 'Ungroup';
+
+  @override
+  String get skinStudioProperties => 'Properties';
+
+  @override
+  String get skinStudioPropertyX => 'X';
+
+  @override
+  String get skinStudioPropertyY => 'Y';
+
+  @override
+  String get skinStudioPropertyWidth => 'Width';
+
+  @override
+  String get skinStudioPropertyHeight => 'Height';
+
+  @override
+  String get skinStudioPropertyRotation => 'Rotation';
+
+  @override
+  String get skinStudioPropertyStrokeWidth => 'Stroke width';
+
+  @override
+  String get skinStudioPropertyStroke => 'Stroke';
+
+  @override
+  String get skinStudioPropertyFill => 'Fill';
+
+  @override
+  String get skinStudioPropertyStartX => 'Start X';
+
+  @override
+  String get skinStudioPropertyStartY => 'Start Y';
+
+  @override
+  String get skinStudioPropertyEndX => 'End X';
+
+  @override
+  String get skinStudioPropertyEndY => 'End Y';
+
+  @override
+  String get skinStudioPropertyStartColor => 'Start color';
+
+  @override
+  String get skinStudioPropertyEndColor => 'End color';
+
+  @override
+  String skinStudioPropertyCorner(int number) {
+    return 'Corner $number radius';
+  }
 }

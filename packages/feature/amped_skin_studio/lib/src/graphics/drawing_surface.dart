@@ -19,6 +19,7 @@ class EditorPanel {
     this.height = 220,
     this.contentHeight,
     this.edge = DockableToolbarDockEdge.right,
+    this.when,
   });
 
   final String id;
@@ -41,6 +42,9 @@ class EditorPanel {
 
   /// The side it starts docked to.
   final DockableToolbarDockEdge edge;
+
+  /// Whether there is anything for it to show now; null where there always is.
+  final bool Function()? when;
 }
 
 /// A toolbar of the drawing editor, laid out along the edge it is at.
@@ -146,7 +150,7 @@ class _Toolbars extends StatelessWidget {
                 bar.builder(context, _axis(orientation)),
           ),
         for (final panel in surface.panels)
-          if (panel.open)
+          if (panel.open && (panel.when?.call() ?? true))
             DockablePanelEntry(
               id: panel.id,
               title: panel.title,

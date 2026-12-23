@@ -1851,6 +1851,102 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Ungroup'**
   String get skinStudioUngroup;
+
+  /// Title of the panel with the selected object's numbers and colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Properties'**
+  String get skinStudioProperties;
+
+  /// Distance from the picture's left edge.
+  ///
+  /// In en, this message translates to:
+  /// **'X'**
+  String get skinStudioPropertyX;
+
+  /// Distance from the picture's top edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Y'**
+  String get skinStudioPropertyY;
+
+  /// Width of a shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get skinStudioPropertyWidth;
+
+  /// Height of a shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get skinStudioPropertyHeight;
+
+  /// How far a shape is turned, in degrees.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation'**
+  String get skinStudioPropertyRotation;
+
+  /// Width of a shape's outline in pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke width'**
+  String get skinStudioPropertyStrokeWidth;
+
+  /// Color of a shape's outline.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke'**
+  String get skinStudioPropertyStroke;
+
+  /// Color inside a shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get skinStudioPropertyFill;
+
+  /// Where a gradient starts, from the left.
+  ///
+  /// In en, this message translates to:
+  /// **'Start X'**
+  String get skinStudioPropertyStartX;
+
+  /// Where a gradient starts, from the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Y'**
+  String get skinStudioPropertyStartY;
+
+  /// Where a gradient ends, from the left.
+  ///
+  /// In en, this message translates to:
+  /// **'End X'**
+  String get skinStudioPropertyEndX;
+
+  /// Where a gradient ends, from the top.
+  ///
+  /// In en, this message translates to:
+  /// **'End Y'**
+  String get skinStudioPropertyEndY;
+
+  /// Color a gradient starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Start color'**
+  String get skinStudioPropertyStartColor;
+
+  /// Color a gradient ends with.
+  ///
+  /// In en, this message translates to:
+  /// **'End color'**
+  String get skinStudioPropertyEndColor;
+
+  /// How far one corner of a shape is rounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner {number} radius'**
+  String skinStudioPropertyCorner(int number);
 }
 
 class _SkinStudioLocalizationsDelegate

@@ -22,6 +22,7 @@ import "../graphics/cursor_preview.dart";
 import "../graphics/drawing_surface.dart";
 import "../graphics/layer_panel.dart";
 import "../graphics/picture_preview.dart";
+import "../graphics/properties_panel.dart";
 import "../graphics/studio_layout.dart";
 import "../graphics/window_view.dart";
 import "../panels/console_panel.dart";
@@ -292,7 +293,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       double height = 220,
       double? contentHeight,
       DockableToolbarDockEdge edge = DockableToolbarDockEdge.right,
+      bool Function()? when,
     }) => EditorPanel(
+      when: when,
       edge: edge,
       id: id,
       title: title,
@@ -316,6 +319,23 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         // A column of its own: panels docked to a side share its height.
         edge: DockableToolbarDockEdge.left,
         (context) => ColorPicker(paint: _c.paint, palette: picture.palette()),
+      ),
+      panel(
+        "properties",
+        l10n.skinStudioProperties,
+        Icons.tune,
+        height: 260,
+        // Beside the color, and clear of the layers.
+        edge: DockableToolbarDockEdge.left,
+        // Only a shape or a gradient has properties.
+        when: () => picture.art != null,
+        (context) => PropertiesPanel(
+          document: picture,
+          onChange: (change) {
+            setState(change);
+            unawaited(_drawn(shown));
+          },
+        ),
       ),
       panel(
         "layers",

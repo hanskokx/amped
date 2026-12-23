@@ -148,6 +148,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   under the picture alone, the code editor marks the caret's line and has no box
   around it, the cursors a skin has are listed first, and the button that
   switched between graphics and code is gone.
+- [desktop] The Skin Studio's drawing editors have a Properties panel: the
+  selected shape's place, size, turn, stroke, fill and the rounding of each
+  corner, or a gradient's ends and colors, all to be typed over.
 
 ## Unreleased
 
