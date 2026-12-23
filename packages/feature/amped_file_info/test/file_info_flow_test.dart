@@ -44,6 +44,7 @@ void main() {
     FilePictures pictures = const FilePictures([], editable: true),
     bool canEdit = true,
     AudiobookInfo? book,
+    VideoInfo? video,
     List<Uint8List?> opened = const [],
     TagLookupFn? lookup,
     Future<Uint8List?> Function({
@@ -77,6 +78,8 @@ void main() {
             read: (_) async => fileTags,
             readPictures: (_) async => pictures,
             readBook: (_) async => book,
+            video: video != null,
+            readVideo: (_) async => video,
             downloadBookImage: ({required artist, required album}) async {
               bookSearches.add("$artist / $album");
               return null;
@@ -221,6 +224,73 @@ void main() {
     await tester.tap(find.text("Download"));
     await tester.pumpAndSettle();
     expect(bookSearches, ["Lev Grossman / The Magicians"]);
+  });
+
+  testWidgets("a movie shows its details instead of the music fields", (
+    tester,
+  ) async {
+    final (saved, _) = await pump(
+      tester,
+      video: const VideoInfo(
+        title: "Solo",
+        year: "2018",
+        director: "Ron Howard",
+        cast: "Alden Ehrenreich (Han Solo)",
+        plot: "Han meets Chewbacca.",
+      ),
+      lookup: (path, {cachedFingerprint = ""}) => Future.error("unused"),
+    );
+    for (final text in [
+      "Video",
+      "Solo",
+      "2018",
+      "Director",
+      "Ron Howard",
+      "Alden Ehrenreich (Han Solo)",
+      "Plot",
+      "Han meets Chewbacca.",
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.text("BPM"), findsNothing);
+    expect(find.text("Artwork"), findsNothing);
+    expect(find.text("Look up tags..."), findsNothing);
+    expect(find.text("Show"), findsNothing);
+    // A long cast must not push the plot out of sight.
+    expect(
+      tester.getTopLeft(find.text("Han meets Chewbacca.")).dy,
+      lessThan(tester.getTopLeft(find.text("Alden Ehrenreich (Han Solo)")).dy),
+    );
+
+    await tester.tap(find.text("OK"));
+    await tester.pumpAndSettle();
+    expect(saved, isEmpty);
+  });
+
+  testWidgets("an episode of a file with no readable tags", (tester) async {
+    await pump(
+      tester,
+      fileTags: const FileTags.unreadable(
+        TagFormat.unknown,
+        TagFailure.problem(TagProblem.unsupportedFileType),
+      ),
+      video: const VideoInfo(
+        show: "Andor",
+        season: "1",
+        episode: "2",
+        title: "That Would Be Me",
+        chapters: [Chapter(start: Duration.zero, title: "")],
+      ),
+    );
+    for (final text in ["Andor", "Season", "Episode", "That Would Be Me"]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.text("Advanced"), findsNothing);
+    expect(find.textContaining("WAV"), findsOneWidget);
+
+    await tester.tap(find.text("Chapters (1)"));
+    await tester.pumpAndSettle();
+    expect(find.text("Chapter 1"), findsOneWidget);
   });
 
   testWidgets("shows the tags and saves only what changed", (tester) async {

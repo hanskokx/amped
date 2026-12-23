@@ -281,6 +281,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   the tag lookup. It reads the file's tags and an Audiobookshelf
   `metadata.json` beside the file, and Download Artwork searches audiobook
   covers.
+- [all] File Info shows a movie or an episode with its plot, cast, director,
+  chapters and poster, read from the `.nfo` beside it or its MP4 tags.
 
 ### [android]
 

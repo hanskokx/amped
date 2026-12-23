@@ -349,6 +349,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
           openImage: shell.tags.openArtworkImage,
           storeImage: shell.covers.storeCover,
           exportImage: shell.tags.saveArtworkAs,
+          video: MediaFiles.isVideo(shell.requests.fileInfoPath ?? ""),
           audiobookFolder:
               shell.watchFolders.kindOf(shell.requests.fileInfoPath ?? "") ==
               FolderKind.audiobooks,

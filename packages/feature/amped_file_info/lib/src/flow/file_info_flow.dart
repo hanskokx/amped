@@ -33,6 +33,8 @@ class FileInfoFlow extends StatelessWidget {
     this.downloadBookImage = _fetchBookArt,
     this.audiobookFolder = false,
     this.readBook,
+    this.video = false,
+    this.readVideo,
     this.makeFileIcon = scaleToFileIcon,
     super.key,
   });
@@ -82,6 +84,12 @@ class FileInfoFlow extends StatelessWidget {
   /// one.
   final BookReader? readBook;
 
+  /// Whether the file's type is a video's.
+  final bool video;
+
+  /// Reads a [video] file's details, in the background without one.
+  final VideoReader? readVideo;
+
   /// Makes the 32x32 PNG file icon from a front cover's image, or null
   /// when it can't.
   final Future<Uint8List?> Function(Uint8List cover) makeFileIcon;
@@ -103,6 +111,9 @@ class FileInfoFlow extends StatelessWidget {
                   path,
                   inAudiobookFolder: audiobookFolder,
                 ),
+            readVideo: !video
+                ? (_) async => null
+                : readVideo ?? readVideoInBackground,
             save: save,
             openImage: openImage,
             downloadImage: downloadImage,
