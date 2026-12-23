@@ -65,6 +65,8 @@ String _english(TagProblem problem) => switch (problem) {
   TagProblem.oggBlockTooLarge => "Block too large for Ogg FLAC",
   TagProblem.flacCommentsTooLarge => "Comments too large for FLAC",
   TagProblem.flacPictureTooLarge => "Picture too large for FLAC",
-  TagProblem.unsupportedPictureType => "The file cannot hold this image type",
-  TagProblem.unsafeMp4Layout => "This MP4 file cannot be rewritten safely",
+  TagProblem.unsupportedPictureType =>
+    "The file can't hold this image type. Use a JPEG or PNG image",
+  TagProblem.unsafeMp4Layout =>
+    "This MP4 file can't be rewritten safely, so it was left unchanged",
 };
