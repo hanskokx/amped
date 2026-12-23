@@ -102,9 +102,25 @@ void main() {
       await tester.pump();
     }
 
+    // Where the line holding [part] is drawn.
+    double top(String part) => tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .renderEditable
+        .getBoxesForSelection(
+          TextSelection(
+            baseOffset: _source.indexOf(part),
+            extentOffset: _source.indexOf(part) + 1,
+          ),
+        )
+        .first
+        .top;
+    final third = top("if");
+
     await tester.tap(find.byKey(const ValueKey(("fold", 1))));
     await tester.pump();
     expect(numbers(), "1\n7\n8");
+    // What was hidden takes no room: the next line moves right up.
+    expect(top("e();") - top("function"), lessThan(third * 2.5));
     expect(text, _source);
     await tester.tap(find.byKey(const ValueKey(("fold", 1))));
     await tester.pump();

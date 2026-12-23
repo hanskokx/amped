@@ -956,8 +956,17 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                                           minLines: max(1, rows),
                                           maxLines: null,
                                           style: style,
-                                          // Folded lines take no room.
-                                          strutStyle: StrutStyle.disabled,
+                                          // Every line is held to one height,
+                                          // except while some are folded: then
+                                          // the floor under them is next to
+                                          // nothing, for those to take no room.
+                                          strutStyle: _folds.isEmpty
+                                              ? null
+                                              : const StrutStyle(
+                                                  fontSize: 0.001,
+                                                  height: 0.001,
+                                                  leading: 0,
+                                                ),
                                           cursorColor:
                                               theme.colorScheme.primary,
                                           inputFormatters: [
