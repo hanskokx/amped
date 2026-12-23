@@ -43,6 +43,30 @@ void main() {
     );
   });
 
+  test("escapes that are not UTF-8 are kept as typed", () {
+    expect(parseShareAddress("https://nas/M%F6tley/%FF").path, [
+      "M%F6tley",
+      "%FF",
+    ]);
+  });
+
+  test("an address that names no host has an empty one", () {
+    for (final typed in [
+      "nas:abc",
+      "nas:44a",
+      "a:b",
+      "nas:99999",
+      "nas#1",
+      "nas?x",
+      "[nas]",
+      "[fe80::1",
+      "a::b::c",
+      "https://nas:abc/dav",
+    ]) {
+      expect(parseShareAddress(typed).host, "", reason: typed);
+    }
+  });
+
   test("built URLs round-trip names and logins with reserved signs", () {
     final url = shareUrl(
       scheme: RemoteScheme.smb,

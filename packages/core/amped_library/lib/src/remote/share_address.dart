@@ -58,12 +58,28 @@ String shareUrl({
 ).toString();
 
 /// `nas:445` and `[fe80::1]:445` have a port; a bare `fe80::1` is all host.
+/// Anything else with a colon, `#`, `?` or stray bracket names no host.
 (String, int?) _hostAndPort(String authority) {
+  if (_isIPv6(authority)) return (authority, null);
   final match = RegExp(
-    r"^(?:\[([^\]]*)\]|([^:\[]*))(?::(\d*))?$",
+    r"^(?:\[([^\]]*)\]|([^:#?\[\]]*))(?::(\d{0,5}))?$",
   ).firstMatch(authority);
-  if (match == null) return (authority, null);
-  return (match[1] ?? match[2] ?? "", int.tryParse(match[3] ?? ""));
+  if (match == null) return ("", null);
+  final bracketed = match[1];
+  final port = int.tryParse(match[3] ?? "");
+  if (bracketed != null && !_isIPv6(bracketed)) return ("", null);
+  if (port != null && port > 65535) return ("", null);
+  return (bracketed ?? match[2] ?? "", port);
+}
+
+/// Whether [host] is an IPv6 address, with or without a zone (`%en0`).
+bool _isIPv6(String host) {
+  try {
+    Uri.parseIPv6Address(host.split("%").first);
+    return true;
+  } on FormatException {
+    return false;
+  }
 }
 
 String _decoded(String part) {
@@ -71,6 +87,9 @@ String _decoded(String part) {
     return Uri.decodeComponent(part);
   } on ArgumentError {
     // A `%` that starts no escape.
+    return part;
+  } on FormatException {
+    // Escapes that are not UTF-8.
     return part;
   }
 }
