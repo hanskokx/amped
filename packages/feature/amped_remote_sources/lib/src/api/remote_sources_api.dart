@@ -110,6 +110,29 @@ class AddNavidrome extends SourceSave {
   final String password;
 }
 
+/// A folder on a Samba or WebDAV share.
+class AddShare extends SourceSave {
+  const AddShare({
+    required super.name,
+    required super.settings,
+    required this.type,
+    required this.url,
+    required this.user,
+    required this.password,
+    required this.kind,
+  });
+
+  final RemoteSourceType type;
+
+  /// The folder's URL, without credentials.
+  final String url;
+
+  /// `DOMAIN;name` for a Windows domain, or empty for a guest.
+  final String user;
+  final String password;
+  final FolderKind kind;
+}
+
 class EditSource extends SourceSave {
   const EditSource({
     required this.id,
@@ -120,9 +143,13 @@ class EditSource extends SourceSave {
     this.account,
     this.password,
     this.browserSignIn = false,
+    this.kind,
   });
 
   final String id;
+
+  /// What a share's folder holds, or null to keep it.
+  final FolderKind? kind;
 
   /// The Plex Home user switched to, or null to keep the one saved.
   final String? account;
@@ -203,6 +230,15 @@ class RemoteSourcesApi {
         password: request.password,
         settings: request.settings,
       ),
+      AddShare() => _sources.addShare(
+        type: request.type,
+        name: request.name,
+        url: request.url,
+        user: request.user,
+        password: request.password,
+        kind: request.kind,
+        settings: request.settings,
+      ),
       EditSource() => _sources.edit(
         request.id,
         name: request.name,
@@ -210,12 +246,18 @@ class RemoteSourcesApi {
         user: request.user,
         account: request.account,
         password: request.password,
+        kind: request.kind,
         settings: request.settings,
         browserSignIn: request.browserSignIn,
       ),
     },
     map: _mapException,
   );
+
+  /// The saved password of the source [id], for a test of what is edited
+  /// without typing it again. Never to be shown or logged.
+  Future<Result<String?, AppError>> savedPassword(String id) =>
+      guard(() => _sources.savedPassword(id), map: _mapException);
 
   /// Opens plex.tv in the browser and waits for the user to approve.
   Future<Result<PlexSignInResult, AppError>> signInToPlex() =>

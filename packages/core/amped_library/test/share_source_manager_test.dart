@@ -104,6 +104,12 @@ void main() {
     expect(credentials.logins["source:${config.id}"]?.password, "p@ss");
   });
 
+  test("gives the saved password of a source, for editing it", () async {
+    final config = await add();
+    expect(await manager.savedPassword(config.id), "p@ss");
+    expect(await manager.savedPassword("gone"), isNull);
+  });
+
   test("adds nothing when the check fails", () async {
     share.refuse = const RemoteAuthException("no");
     await expectLater(add(), throwsA(isA<RemoteAuthException>()));

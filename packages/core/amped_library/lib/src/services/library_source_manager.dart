@@ -799,6 +799,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         : null;
   }
 
+  /// The saved password of the source [id], or null when there is none.
+  /// Never to be shown or logged.
+  Future<String?> savedPassword(String id) async =>
+      (await _login(id))?.password;
+
   // --- Remote sources -------------------------------------------------------
 
   /// Adds a Navidrome/Subsonic server. Throws what [check] throws when the
