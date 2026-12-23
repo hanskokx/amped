@@ -137,7 +137,7 @@ void main() {
   });
 
   group("a track of a network share source", () {
-    const password = "Zq7-hidden-Xv9";
+    const password = "not-a-real-password";
     late _Engine audio;
     late _Video video;
     late _Remote remote;
