@@ -177,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
     final box = tester.getRect(picture);
     // The play button starts 23 pixels into the 136 of the bitmap.
-    final onPlay = box.topLeft + Offset(30, 8) * (box.width / 136);
+    final onPlay = box.topLeft + const Offset(30, 8) * (box.width / 136);
     await tester.tapAt(onPlay);
     await tester.pumpAndSettle();
     expect(marked("Cbuttons · play"), isTrue);
