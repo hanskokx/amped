@@ -26,6 +26,8 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio's pencil, eraser and line brushes have a hardness,
+  from a hard edge to a soft one, and the pointer outlines the brush.
 - [desktop] The Skin Studio's reference follows the kind of skin you are
   making. For classic skins it has new guides to every window, bitmap and text
   file, with each bitmap shown and its pieces outlined.

@@ -400,6 +400,23 @@
       }
     }
   },
+  "skinStudioHardness": "{percent}% hard",
+  "@skinStudioHardness": {
+    "description": "How hard the edge of the brush is.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioSofterBrush": "Softer brush",
+  "@skinStudioSofterBrush": {
+    "description": "Button that fades the brush's edge more."
+  },
+  "skinStudioHarderBrush": "Harder brush",
+  "@skinStudioHarderBrush": {
+    "description": "Button that fades the brush's edge less."
+  },
   "skinStudioSmallerBrush": "Smaller brush",
   "@skinStudioSmallerBrush": {
     "description": "Button that narrows the brush."

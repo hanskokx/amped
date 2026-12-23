@@ -84,6 +84,7 @@ class PaintState extends ChangeNotifier {
 
   int _brushSize = 1;
   bool _brushRound = false;
+  int _brushHardness = 100;
   int _tolerance = 0;
   bool _contiguous = true;
 
@@ -102,6 +103,15 @@ class PaintState extends ChangeNotifier {
 
   set brushRound(bool value) {
     _brushRound = value;
+    notifyListeners();
+  }
+
+  /// How much of the brush, in percent from its middle, paints at full
+  /// strength; the rest fades to its edge. At 100 the edge is hard.
+  int get brushHardness => _brushHardness;
+
+  set brushHardness(int value) {
+    _brushHardness = value.clamp(0, 100);
     notifyListeners();
   }
 

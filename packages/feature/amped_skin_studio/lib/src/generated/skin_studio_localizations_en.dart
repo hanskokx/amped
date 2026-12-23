@@ -308,6 +308,17 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String skinStudioHardness(int percent) {
+    return '$percent% hard';
+  }
+
+  @override
+  String get skinStudioSofterBrush => 'Softer brush';
+
+  @override
+  String get skinStudioHarderBrush => 'Harder brush';
+
+  @override
   String get skinStudioSmallerBrush => 'Smaller brush';
 
   @override
