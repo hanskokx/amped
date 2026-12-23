@@ -7,6 +7,7 @@ import "package:amped_skin_studio/src/panels/reference_panel.dart";
 import "package:amped_skin_studio/src/panels/sheet_figure.dart";
 import "package:amped_skin_studio/src/reference/reference_library.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -196,5 +197,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(marked("Cbuttons · play"), isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a member's signature is colored", (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: SkinStudioLocalizations.localizationsDelegates,
+        home: Material(child: ReferencePanel()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Classes"));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), "onAccelerator");
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("System"));
+    await tester.pumpAndSettle();
+
+    final colors = <String, Color?>{};
+    for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+      text.text.visitChildren((span) {
+        if (span is TextSpan && span.text != null) {
+          colors.putIfAbsent(span.text!, () => span.style?.color);
+        }
+        return true;
+      });
+    }
+    expect(colors["onAccelerator"], AmpedColors.syntax["control"]);
+    expect(colors["string"], AmpedColors.syntax["property"]);
   });
 }

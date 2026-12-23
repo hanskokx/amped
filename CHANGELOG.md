@@ -183,6 +183,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] A script in the Skin Studio has a Run button, which runs it even where
   the skin doesn't load it yet and shows its output in the Console. Output also
   shows there while the skin is previewed.
+- [desktop] Code and function signatures in the studios' reference are colored as
+  in the editor.
 
 ## Unreleased
 

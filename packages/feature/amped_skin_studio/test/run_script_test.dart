@@ -10,7 +10,7 @@ void main() {
       SkinProject.blank(SkinKind.modern, "Sample")
         ..files.writeText(
           "scripts/a.m",
-          '#include <lib/std.mi>\n\nSystem.onScriptLoaded() {\n}\n',
+          "#include <lib/std.mi>\n\nSystem.onScriptLoaded() {\n}\n",
         ),
     )..open("scripts/a.m");
     addTearDown(c.dispose);

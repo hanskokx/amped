@@ -1,11 +1,12 @@
 import "dart:async";
 
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
-import "../editor/maki_code_controller.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../reference/reference_library.dart";
 import "sheet_figure.dart";
@@ -165,25 +166,45 @@ class _ReferencePanelState extends State<ReferencePanel> {
   }
 }
 
-/// [code] in Maki's colors; XML in a guide comes out plain.
+/// [code] in the editor's colors, XML or Maki by how it starts. A name that
+/// is called, as in a member's signature, is set apart too.
 List<InlineSpan> _colored(String code) {
-  // XML has no Maki words in it worth coloring.
-  if (code.trimLeft().startsWith("<")) return [TextSpan(text: code)];
-  final colors = MakiSyntaxColors.studio;
+  final language = code.trimLeft().startsWith("<")
+      ? CodeLanguage.xml
+      : CodeLanguage.maki;
   final spans = <InlineSpan>[];
   var at = 0;
-  for (final token in tokenizeMaki(code)) {
-    if (token.start > at) {
-      spans.add(TextSpan(text: code.substring(at, token.start)));
+  void plain(int to) {
+    final text = code.substring(at, to);
+    var from = 0;
+    if (language == CodeLanguage.maki) {
+      for (final call in _called.allMatches(text)) {
+        spans
+          ..add(TextSpan(text: text.substring(from, call.start)))
+          ..add(
+            TextSpan(
+              text: call[0],
+              style: TextStyle(color: AmpedColors.syntax["control"]),
+            ),
+          );
+        from = call.end;
+      }
     }
+    if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
+  }
+
+  for (final span in language.highlight(code)) {
+    plain(span.start);
     spans.add(
       TextSpan(
-        text: token.text(code),
-        style: TextStyle(color: colors.forKind(token.kind)),
+        text: code.substring(span.start, span.end),
+        style: TextStyle(color: AmpedColors.syntax[span.kind]),
       ),
     );
-    at = token.end;
+    at = span.end;
   }
-  if (at < code.length) spans.add(TextSpan(text: code.substring(at)));
+  plain(code.length);
   return spans;
 }
+
+final RegExp _called = RegExp(r"\b[A-Za-z_]\w*(?=\()");

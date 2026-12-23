@@ -195,7 +195,7 @@ List<InlineSpan> _inline(
       case "code":
         spans.add(
           TextSpan(
-            text: _unescaped(node.textContent),
+            children: refs.style.highlight(_unescaped(node.textContent)),
             style: refs.style.code.copyWith(
               fontSize: (style.fontSize ?? refs.style.size) * 0.92,
               color: style.color,
