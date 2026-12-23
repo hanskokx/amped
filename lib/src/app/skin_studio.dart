@@ -1,6 +1,5 @@
 import "dart:async";
 import "dart:io";
-import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -10,7 +9,7 @@ import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skins/amped_skins.dart" show SkinManager;
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
-import "package:flutter/foundation.dart" show VoidCallback;
+import "package:flutter/services.dart";
 import "package:flutter/widgets.dart" show WidgetsBinding;
 
 import "../common/amped_dialog.dart";
@@ -66,7 +65,7 @@ class SkinStudio implements SkinStudioHost {
       );
       if (path == null) return;
       final name = path.split(Platform.pathSeparator).last;
-      final project = SkinProject.blank(
+      final project = await _newProject(
         kind,
         name.substring(0, name.length - skinStudioFileSuffix.length),
       );
@@ -74,6 +73,19 @@ class SkinStudio implements SkinStudioHost {
       await _remember(path, project);
       _show(project, path);
     }());
+  }
+
+  // A modern skin starts as a copy of Amped Modern, to have something to build
+  // on; a classic one from the plain starter.
+  Future<SkinProject> _newProject(SkinKind kind, String name) async {
+    if (kind == SkinKind.classic) return SkinProject.blank(kind, name);
+    final data = await rootBundle.load(
+      "${AmpedModernSkinLoader.assetFolder}Amped-Modern.wal",
+    );
+    return SkinProject.startingFrom(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      name,
+    );
   }
 
   // Where the person wants a project file, ending in its suffix; null when

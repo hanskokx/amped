@@ -36,7 +36,9 @@ window.
   art. A picture among the skin's files is always
   its layers laid over each other, so Export and Preview read nothing else.
   A new skin asks for its project's name and place first, and is written there
-  at once. Opening a skin archive or folder leaves it as it is, and a
+  at once. A new modern skin is a copy of Amped Modern under that name
+  (`SkinProject.startingFrom`), scripts and sources included; a classic one is
+  drawn by the starter. Opening a skin archive or folder leaves it as it is, and a
   conversion to the other kind starts without layers: the first Save of either
   asks for a project file.
 - **Saving.** Save (the button, or Ctrl or Cmd+S) writes the file shown, with a

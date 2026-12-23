@@ -2353,7 +2353,7 @@ abstract class SkinStudioLocalizations {
   /// Explains a modern skin.
   ///
   /// In en, this message translates to:
-  /// **'Your own windows, shapes and behavior, described in XML and Maki scripts.'**
+  /// **'Your own windows, shapes and behavior in XML and Maki scripts, starting from Amped Modern.'**
   String get skinStudioWelcomeModernBody;
 
   /// Note on converting between the kinds of skin.

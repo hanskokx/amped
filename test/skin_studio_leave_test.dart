@@ -219,6 +219,13 @@ System.onScriptLoaded() {
       expect(made.existsSync(), isTrue);
       final c = studio.controller!;
       expect(c.project.name, "Night");
+      // It starts from Amped Modern, under its own name.
+      expect(c.textOf("skin.xml"), contains("<name>Night</name>"));
+      expect(c.project.files.exists("scripts/drawer.m"), isTrue);
+      expect(
+        c.project.validate().where((i) => i.severity.name == "error"),
+        isEmpty,
+      );
       expect(c.hasUnsavedChanges, isFalse);
 
       c.setText("skin.xml", "${c.textOf("skin.xml")}<!-- more -->");

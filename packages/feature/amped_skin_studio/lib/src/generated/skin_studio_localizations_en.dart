@@ -1314,7 +1314,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioWelcomeModernBody =>
-      'Your own windows, shapes and behavior, described in XML and Maki scripts.';
+      'Your own windows, shapes and behavior in XML and Maki scripts, starting from Amped Modern.';
 
   @override
   String get skinStudioWelcomeConversionNote =>
