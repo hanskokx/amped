@@ -335,7 +335,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
   covers. Until a choice is made the podcast list follows "Show podcast
   artwork in lists" and the book panels follow "Show audiobook artwork in
   lists", as before.
-- [desktop] The Rate menus show ratings as stars (★★★) instead of asterisks.
 
 ### [ios]
 
