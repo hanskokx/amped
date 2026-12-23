@@ -9,6 +9,13 @@ import "tag_model.dart";
 /// (`moov/udta/meta/ilst`) and the channels and sample rate of its sound.
 /// Read only.
 class Mp4Tags {
+  Mp4Tags._();
+
+  /// Reads the boxes of [raf]. A damaged or cut-off box ends the box it is
+  /// in; what was read up to there is kept.
+  factory Mp4Tags.read(RandomAccessFile raf) =>
+      Mp4Tags._().._walk(raf, 0, raf.lengthSync());
+
   final Map<TagField, String> fields = {};
 
   /// Every metadata item, in file order, by its atom name, or for a
@@ -46,14 +53,6 @@ class Mp4Tags {
     "©cmt": TagField.comment,
     "©wrt": TagField.composer,
   };
-
-  /// Reads the boxes of [raf]. A damaged or cut-off box ends the box it is
-  /// in; what was read up to there is kept.
-  static Mp4Tags read(RandomAccessFile raf) {
-    final tags = Mp4Tags();
-    tags._walk(raf, 0, raf.lengthSync());
-    return tags;
-  }
 
   /// Calls [visit] for each box between [start] and [end]: its name and
   /// where its payload starts and ends.
