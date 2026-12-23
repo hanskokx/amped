@@ -322,12 +322,15 @@ class ColorWheel extends StatelessWidget {
               );
               return KeyEventResult.handled;
             },
-            child: GestureDetector(
-              onTapDown: (d) => _at(d.localPosition, size),
-              onPanUpdate: (d) => _at(d.localPosition, size),
-              child: CustomPaint(
-                size: Size.square(size),
-                painter: _WheelPainter(color),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.precise,
+              child: GestureDetector(
+                onTapDown: (d) => _at(d.localPosition, size),
+                onPanUpdate: (d) => _at(d.localPosition, size),
+                child: CustomPaint(
+                  size: Size.square(size),
+                  painter: _WheelPainter(color),
+                ),
               ),
             ),
           );

@@ -27,15 +27,18 @@ class PicturePreview extends StatelessWidget {
           if (scale <= 0) return const SizedBox.shrink();
           void pan(Offset at) => view?.pan?.call(at / scale);
           return Center(
-            child: GestureDetector(
-              onTapDown: (d) => pan(d.localPosition),
-              onPanUpdate: (d) => pan(d.localPosition),
-              child: ListenableBuilder(
-                listenable: view ?? const AlwaysStoppedAnimation<int>(0),
-                builder: (context, _) => CustomPaint(
-                  size: Size(picture.width * scale, picture.height * scale),
-                  painter: PicturePainter(picture),
-                  foregroundPainter: ViewportPainter(view?.visible, picture),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              child: GestureDetector(
+                onTapDown: (d) => pan(d.localPosition),
+                onPanUpdate: (d) => pan(d.localPosition),
+                child: ListenableBuilder(
+                  listenable: view ?? const AlwaysStoppedAnimation<int>(0),
+                  builder: (context, _) => CustomPaint(
+                    size: Size(picture.width * scale, picture.height * scale),
+                    painter: PicturePainter(picture),
+                    foregroundPainter: ViewportPainter(view?.visible, picture),
+                  ),
                 ),
               ),
             ),

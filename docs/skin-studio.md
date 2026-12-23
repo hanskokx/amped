@@ -193,6 +193,13 @@ their bar (`BarEnd`). A docked toolbar fills its edge, and is gripped by dots
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
 (`DrawingSurface`); panels docked to one side share its height. Where each was
 left is kept in the settings under `amped.skin_studio.layout` (`StudioLayout`).
+A mouse's wheel zooms the picture about the pointer, as a pinch on a trackpad
+does; Shift with the wheel, and two fingers on a trackpad, scroll it. Over the
+picture the pointer is a crosshair, with the pixel under it outlined for the
+pencil and eraser and the tool's picture beside it (`ToolPointer`). In the
+window view, the part under the pointer is lit and named, and the pointer is
+the cursor the skin has for that area (`cursorAt`).
+
 In a split, the panels are in the last pane that shows a picture. A pane
 too small for the toolbars scrolls (`DrawingSurface.minSize`).
 

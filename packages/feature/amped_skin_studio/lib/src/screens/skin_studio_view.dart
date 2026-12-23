@@ -954,6 +954,22 @@ class _PicturePanel extends StatelessWidget {
                     return at == null ? null : controller.bitmapFor(at);
                   },
                   picked: controller.linkedRegion(sheet),
+                  cursor: (name) {
+                    final files = controller.project.files;
+                    final at =
+                        files.resolve("$name.ani") ??
+                        files.resolve("$name.cur");
+                    final art = at == null
+                        ? null
+                        : controller.cursorFor(at)?.art;
+                    return art == null
+                        ? null
+                        : (
+                            picture: art.picture,
+                            x: art.hotspotX,
+                            y: art.hotspotY,
+                          );
+                  },
                   onPick: (sprite) {
                     final at = controller.sheetPath(sprite.sheet);
                     if (at == null) return;

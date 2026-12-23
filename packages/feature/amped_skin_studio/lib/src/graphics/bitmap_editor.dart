@@ -5,6 +5,7 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -16,7 +17,9 @@ import "canvas_view.dart";
 import "color_wells.dart";
 import "drawing_surface.dart";
 import "paint_state.dart";
+import "sprite_label.dart";
 import "studio_layout.dart";
+import "tool_pointer.dart";
 import "tool_rail.dart";
 
 /// The drawing editor of one bitmap: tools, zoom, a grid, selection with copy
@@ -125,6 +128,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
   (int, int)? _hotspot;
   // Where a line or a rectangle starts, while it is dragged.
   (int, int)? _from;
+  // Where the pointer is on the canvas, for the tool's cursor.
+  Offset? _hover;
+  // The zoom a pinch started at, and how far a pinch signal has gone.
+  int _pinched = 4;
+  double _scale = 1;
+  final GlobalKey _canvas = GlobalKey();
 
   final FocusNode _focus = FocusNode();
   final ScrollController _vertical = ScrollController();
@@ -211,6 +220,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _move(PointerMoveEvent event) {
     if (event.pointer != _pointer) return;
+    _hover = event.localPosition;
     final (x, y) = _at(event.localPosition);
     final last = _last;
     final anchor = _anchor;
@@ -496,6 +506,71 @@ class _BitmapEditorState extends State<BitmapEditor> {
     ),
   );
 
+  // Zooms to [zoom], keeping the pixel at [at] under the pointer.
+  void _zoomAt(int zoom, Offset at) {
+    final to = zoom.clamp(1, BitmapEditor.maxZoom);
+    final box = _canvas.currentContext?.findRenderObject() as RenderBox?;
+    if (to == _zoom || box == null) return;
+    final pixel = box.globalToLocal(at) / _zoom.toDouble();
+    setState(() {
+      _zoom = to;
+      _hover = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !box.attached) return;
+      final moved = box.localToGlobal(pixel * to.toDouble()) - at;
+      for (final (controller, by) in [
+        (_horizontal, moved.dx),
+        (_vertical, moved.dy),
+      ]) {
+        if (controller.hasClients) {
+          controller.jumpTo(
+            (controller.offset + by).clamp(
+              0.0,
+              controller.position.maxScrollExtent,
+            ),
+          );
+        }
+      }
+    });
+  }
+
+  // A mouse's wheel zooms; with Shift it scrolls, as a trackpad does.
+  void _signal(PointerSignalEvent event) {
+    if (event is PointerScaleEvent) {
+      _scale *= event.scale;
+      if (_scale > 1.2 || _scale < 1 / 1.2) {
+        _zoomAt(_zoom + (_scale > 1 ? 1 : -1), event.position);
+        _scale = 1;
+      }
+    }
+    if (event is! PointerScrollEvent ||
+        event.kind != PointerDeviceKind.mouse ||
+        event.scrollDelta.dy == 0 ||
+        HardwareKeyboard.instance.isShiftPressed) {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (_) =>
+          _zoomAt(_zoom + (event.scrollDelta.dy < 0 ? 1 : -1), event.position),
+    );
+  }
+
+  void _pinch(PointerPanZoomUpdateEvent event) {
+    if (event.scale == 1) return;
+    _zoomAt((_pinched * event.scale).round(), event.position);
+  }
+
+  // The canvas with the pointer's cursor for the tool: the pixel it is over,
+  // and for some tools their picture beside it.
+  Offset? get _overPixel {
+    final hover = _hover;
+    if (hover == null) return null;
+    final (x, y) = _at(hover);
+    return Offset((x * _zoom).toDouble(), (y * _zoom).toDouble());
+  }
+
   // The largest zoom that shows the whole picture.
   void _fit() => setState(
     () => _zoom = min(
@@ -503,21 +578,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _room.height ~/ _doc.height,
     ).clamp(1, BitmapEditor.maxZoom),
   );
-
-  // A classic sprite's id is read out as words: `main.playButton` is
-  // "Main · Play button". Other parts are named by the skin.
-  String _label(String id) {
-    if (classicSprite(id) == null) return id;
-    final words = id.split(".").map(_words).join(" · ");
-    return words[0].toUpperCase() + words.substring(1);
-  }
-
-  String _words(String part) => part
-      .replaceAll("_", " ")
-      .replaceAllMapped(
-        RegExp("([a-z0-9])([A-Z])"),
-        (m) => "${m[1]} ${m[2]!.toLowerCase()}",
-      );
 
   void _jumpTo(ClassicSprite sprite) {
     setState(() {
@@ -725,7 +785,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   children: [
                     if (axis == Axis.horizontal && _sprite != null)
                       Text(
-                        _label(_sprite!),
+                        spriteLabel(_sprite!),
                         style: AmpedText.rem(0.8, color: AmpedColors.muted),
                       ),
                     if (axis == Axis.horizontal)
@@ -773,37 +833,51 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   controller: _horizontal,
                   scrollDirection: Axis.horizontal,
                   // The picture sits in the middle of the room.
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: constraints.maxWidth,
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Semantics(
-                        label: l10n.skinStudioCanvas,
-                        child: Listener(
-                          onPointerDown: _down,
-                          onPointerMove: _move,
-                          onPointerUp: _up,
-                          onPointerCancel: _up,
-                          child: CustomPaint(
-                            size: Size(
-                              (_doc.width * _zoom).toDouble(),
-                              (_doc.height * _zoom).toDouble(),
-                            ),
-                            painter: BitmapPainter(
-                              document: _doc,
-                              revision: _doc.revision,
-                              zoom: _zoom,
-                              grid: _grid && _zoom >= 4,
-                              sprites: _sprites ? sprites : const [],
-                              selection: _selection,
-                              outline: theme.colorScheme.primary,
-                              onion: widget.onion,
-                              onionRevision: widget.onion?.revision ?? 0,
-                              hotspot: _hotspot ?? widget.hotspot,
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerSignal: _signal,
+                    onPointerPanZoomStart: (_) => _pinched = _zoom,
+                    onPointerPanZoomUpdate: _pinch,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: constraints.maxWidth,
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Semantics(
+                          label: l10n.skinStudioCanvas,
+                          child: ToolPointer(
+                            tool: _tool,
+                            at: _hover,
+                            pixel: _overPixel,
+                            pixelSize: _zoom.toDouble(),
+                            onHover: (at) => setState(() => _hover = at),
+                            child: Listener(
+                              key: _canvas,
+                              onPointerDown: _down,
+                              onPointerMove: _move,
+                              onPointerUp: _up,
+                              onPointerCancel: _up,
+                              child: CustomPaint(
+                                size: Size(
+                                  (_doc.width * _zoom).toDouble(),
+                                  (_doc.height * _zoom).toDouble(),
+                                ),
+                                painter: BitmapPainter(
+                                  document: _doc,
+                                  revision: _doc.revision,
+                                  zoom: _zoom,
+                                  grid: _grid && _zoom >= 4,
+                                  sprites: _sprites ? sprites : const [],
+                                  selection: _selection,
+                                  outline: theme.colorScheme.primary,
+                                  onion: widget.onion,
+                                  onionRevision: widget.onion?.revision ?? 0,
+                                  hotspot: _hotspot ?? widget.hotspot,
+                                ),
+                              ),
                             ),
                           ),
                         ),

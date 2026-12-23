@@ -105,3 +105,37 @@ Iterable<WindowPart> _lettering(String text, int x, int y, int most) sync* {
     );
   }
 }
+
+/// The file name, without its suffix, of the cursor a classic skin shows at
+/// [x], [y] of [window], as the player picks it.
+String cursorAt(ClassicWindow window, int x, int y) {
+  bool within(int left, int top, int width, int height) =>
+      x >= left && x < left + width && y >= top && y < top + height;
+  return switch (window) {
+    ClassicWindow.main => switch (null) {
+      _ when within(6, 3, 9, 9) => "mainmenu",
+      _ when within(244, 3, 9, 9) => "min",
+      _ when within(254, 3, 9, 9) => "winbut",
+      _ when within(264, 3, 9, 9) => "close",
+      _ when y < 14 => "titlebar",
+      _ when within(111, 24, 154, 9) => "songname",
+      _ when within(16, 72, 248, 10) => "posbar",
+      _ when within(107, 57, 68, 13) || within(177, 57, 38, 13) => "volbal",
+      _ => "normal",
+    },
+    ClassicWindow.eq => switch (null) {
+      _ when within(264, 3, 9, 9) => "eqclose",
+      _ when y < 14 => "eqtitle",
+      _ when within(21, 38, 14, 63) || within(78, 38, 176, 63) => "eqslid",
+      _ => "eqnormal",
+    },
+    ClassicWindow.playlist => switch (null) {
+      _ when within(264, 3, 9, 9) => "pclose",
+      _ when within(254, 3, 9, 9) => "pwinbut",
+      _ when y < 20 => "ptbar",
+      _ when within(255, 20, 20, 174) => "pvscroll",
+      _ when within(255, 212, 20, 20) => "psize",
+      _ => "pnormal",
+    },
+  };
+}
