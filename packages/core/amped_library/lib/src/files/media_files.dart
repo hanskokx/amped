@@ -62,26 +62,51 @@ abstract final class MediaFiles {
     return dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
   }
 
-  /// Audio that SoLoud plays through a phone's own decoders: AAC, mostly in
-  /// an MP4 container.
+  /// AAC, mostly in an MP4 container: songs and audiobooks. A phone's
+  /// SoLoud plays these through the system's decoders; on a computer
+  /// media_kit plays them (see [needsDecoder] and [playsInVideoEngine]).
   static const Set<String> systemAudioExtensions = {"m4a", "m4b", "aac"};
 
-  /// Whether [systemAudioExtensions] are taken: on a phone or tablet.
-  static bool takesSystemAudio = Platform.isAndroid || Platform.isIOS;
+  /// Whether SoLoud plays [systemAudioExtensions] itself: on a phone or
+  /// tablet.
+  static bool soLoudPlaysSystemAudio = Platform.isAndroid || Platform.isIOS;
+
+  /// The size above which an `.m4a` or `.aac` file is not decoded to disk
+  /// but played by the video engine: about half an hour at 128 kbps.
+  static const int longSystemAudioBytes = 30 * 1024 * 1024;
 
   static bool isAudio(String path) {
     final extension = extensionOf(path);
     return audioExtensions.contains(extension) ||
         decodedExtensions.contains(extension) ||
-        (takesSystemAudio && systemAudioExtensions.contains(extension));
+        systemAudioExtensions.contains(extension);
+  }
+
+  /// Whether the video engine plays the audio at [path] from the file, with
+  /// no picture: a computer's audiobooks (`.m4b`) and other AAC longer than
+  /// [longSystemAudioBytes], whose decoded sound would fill the disk.
+  static bool playsInVideoEngine(String path) {
+    if (soLoudPlaysSystemAudio) return false;
+    final extension = extensionOf(path);
+    if (!systemAudioExtensions.contains(extension)) return false;
+    if (extension == "m4b") return true;
+    try {
+      return File(path).lengthSync() > longSystemAudioBytes;
+    } on FileSystemException {
+      return false;
+    }
   }
 
   /// Whether [path] is a sound SoLoud cannot decode, so media_kit decodes
   /// it first: by extension, or for `.ogg` and `.oga` by content (Ogg
-  /// Speex and Ogg FLAC; Vorbis and Opus stay with SoLoud).
+  /// Speex and Ogg FLAC; Vorbis and Opus stay with SoLoud). A computer
+  /// decodes [systemAudioExtensions] too, except what [playsInVideoEngine].
   static bool needsDecoder(String path) {
     final extension = extensionOf(path);
     if (decodedExtensions.contains(extension)) return true;
+    if (systemAudioExtensions.contains(extension)) {
+      return !soLoudPlaysSystemAudio && !playsInVideoEngine(path);
+    }
     if (extension != "ogg" && extension != "oga") return false;
     return switch (detectFormat(path)) {
       TagFormat.oggSpeex || TagFormat.oggFlac => true,

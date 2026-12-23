@@ -68,13 +68,18 @@ class FileActions {
   static final List<String> openableExtensions = [
     ...Playlist.audioExtensions,
     ...Playlist.decodedExtensions,
+    ...Playlist.systemAudioExtensions,
     ...Playlist.videoExtensions,
     ...Playlist.listExtensions,
   ];
 
   FileType get audioFiles => (
     localizations.audioFiles,
-    [...Playlist.audioExtensions, ...Playlist.decodedExtensions],
+    [
+      ...Playlist.audioExtensions,
+      ...Playlist.decodedExtensions,
+      ...Playlist.systemAudioExtensions,
+    ],
   );
   FileType get videoFiles => (
     localizations.videoFiles,

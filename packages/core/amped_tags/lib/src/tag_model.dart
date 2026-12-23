@@ -47,7 +47,7 @@ class TagEntry {
   String toString() => "$name=$value";
 }
 
-/// The container formats amped can read and write tags in.
+/// The container formats amped can read tags in, and but for [mp4] write them.
 enum TagFormat {
   mp3,
   flac,
@@ -60,6 +60,9 @@ enum TagFormat {
   /// Monkey's Audio, Musepack, WavPack, TTA, TAK and OptimFROG, whose tags
   /// are APEv2.
   apeTagged,
+
+  /// MPEG-4 (M4A, M4B, MP4, MOV), whose tags are read but not written.
+  mp4,
   unknown,
 }
 

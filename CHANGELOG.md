@@ -267,6 +267,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] The Media Library's radio pages look and work like its other views: a
   table that can be sorted, or a grid of station logos, with the genres in a
   pane. On desktop a click now picks a station and a double-click plays it.
+- [all] Skipping and jumping to a time lands exactly there on long tracks: on an
+  audiobook many hours long, a 5 second skip could do nothing, and a jump could
+  miss by minutes.
+- [all] File Info shows the tags and embedded covers of M4A, M4B and MP4 files.
+  They can't be edited yet.
 
 ### [android]
 
@@ -405,6 +410,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   lists", as before.
 - [desktop] Paragraphs in the Visualizer Studio's reference flow to the width of
   the panel instead of breaking partway.
+- [desktop] Plays `.m4a`, `.m4b` and `.aac` files from your folders and file
+  dialogs, so audiobooks can be added. Songs keep the equalizer and
+  visualizations; `.m4b` books and other large AAC files play without them.
 - [desktop] A local folder can be said to hold music, movies, TV shows,
   audiobooks or podcasts, when it is added or later in its settings. Books,
   episodes and movies are then listed as such, named from their folders and

@@ -178,6 +178,12 @@ abstract class FileInfoLocalizations {
   /// **'WAV'**
   String get formatWav;
 
+  /// Name of the MPEG-4 format (M4A, M4B, MP4) shown in the file info format details.
+  ///
+  /// In en, this message translates to:
+  /// **'MPEG-4'**
+  String get formatMp4;
+
   /// Shown in the file info format details when the file's format is not recognized.
   ///
   /// In en, this message translates to:

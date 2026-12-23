@@ -53,6 +53,9 @@ class FileInfoLocalizationsEn extends FileInfoLocalizations {
   String get formatWav => 'WAV';
 
   @override
+  String get formatMp4 => 'MPEG-4';
+
+  @override
   String get formatUnknown => 'Unknown format';
 
   @override

@@ -251,6 +251,8 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
             lookup != null &&
             tags != null &&
             tags.error == null &&
+            // A lookup has nothing to fill in where nothing can be written.
+            tags.editable.isNotEmpty &&
             !state.saving;
         return CallbackShortcuts(
           bindings: {
@@ -732,6 +734,7 @@ abstract final class _FormatInfo {
         TagFormat.oggFlac => l10n.formatOggFlac,
         TagFormat.apeTagged => l10n.formatApeTagged,
         TagFormat.wav => l10n.formatWav,
+        TagFormat.mp4 => l10n.formatMp4,
         TagFormat.unknown => l10n.formatUnknown,
       },
       if (tags.tagTypes.isEmpty)
