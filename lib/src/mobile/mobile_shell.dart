@@ -12,7 +12,11 @@ import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
-    show DownloadsPage, mediaSourcesPreferences, pickFolderKind;
+    show
+        DownloadsPage,
+        handheldFolderKinds,
+        mediaSourcesPreferences,
+        pickFolderKind;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";

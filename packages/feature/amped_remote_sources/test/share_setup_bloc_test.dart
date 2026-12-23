@@ -13,6 +13,14 @@ class _Api implements RemoteSourcesApi {
   final List<String> asked = [];
   AppError? failure;
   String? password = "kept";
+  AppError? unreadable;
+  final List<String> removed = [];
+
+  @override
+  Future<Result<void, AppError>> remove(String id) async {
+    removed.add(id);
+    return failure == null ? const Result.ok(null) : Result.error(failure!);
+  }
 
   @override
   Future<Result<void, AppError>> save(SourceSave request) async {
@@ -23,6 +31,7 @@ class _Api implements RemoteSourcesApi {
   @override
   Future<Result<String?, AppError>> savedPassword(String id) async {
     asked.add(id);
+    if (unreadable case final error?) return Result.error(error);
     return Result.ok(password);
   }
 
@@ -134,12 +143,12 @@ void main() {
     return created;
   }
 
-  test("Next with an empty host does nothing", () async {
+  test("Next with an empty host says so", () async {
     final setup = bloc();
     await change(setup, (form) => form.copyWith(host: "  "));
     final state = await next(setup);
     expect(state.step, SetupStep.server);
-    expect(state.failure, isNull);
+    expect(state.input, ShareInputProblem.noHost);
     expect(reached, isEmpty);
   });
 
@@ -328,6 +337,85 @@ void main() {
     expect(state.saveError, const SourceFailure.text("No"));
   });
 
+  test("an invalid port is said, not ignored", () async {
+    final setup = bloc(type: RemoteSourceType.webdav);
+    await change(setup, (form) => form.copyWith(host: "nas", port: "99999"));
+    var state = await next(setup);
+    expect(state.input, ShareInputProblem.invalidPort);
+    expect(reached, isEmpty);
+    state = await change(setup, (form) => form.copyWith(port: "8080"));
+    expect(state.input, isNull);
+  });
+
+  test("a pasted port, path and HTTP do not stay with another host", () async {
+    final setup = bloc(type: RemoteSourceType.webdav);
+    await change(setup, (form) => form.copyWith(host: "http://a:8443/dav"));
+    await next(setup);
+    await send(setup, const ShareSetupBack());
+    final state = await change(setup, (form) => form.copyWith(host: "b"));
+    expect(state.form.port, isEmpty);
+    expect(state.form.path, isEmpty);
+    expect(state.form.https, isTrue);
+    await next(setup);
+    expect(reached.last, "b:443");
+  });
+
+  test("a pasted port stays while only the path is retyped", () async {
+    final setup = bloc(type: RemoteSourceType.webdav);
+    await change(setup, (form) => form.copyWith(host: "https://a:8443/dav"));
+    await next(setup);
+    await send(setup, const ShareSetupBack());
+    final state = await change(
+      setup,
+      (form) => form.copyWith(host: "a/other", path: const []),
+    );
+    expect(state.form.port, "8443");
+  });
+
+  test("a pasted Samba path does not stay with another host", () async {
+    final setup = bloc();
+    await change(setup, (form) => form.copyWith(host: "smb://a/Music"));
+    await next(setup);
+    await send(setup, const ShareSetupBack());
+    final state = await change(setup, (form) => form.copyWith(host: "b"));
+    expect(state.form.path, isEmpty);
+  });
+
+  test("a Samba server that lists nothing needs a share typed", () async {
+    share.tree.remove("/");
+    final setup = bloc();
+    await change(setup, (form) => form.copyWith(host: "nas"));
+    await next(setup);
+    expect((await next(setup)).folders, isNull);
+    final state = await next(setup);
+    expect(state.step, SetupStep.folder);
+    expect(state.input, ShareInputProblem.noShare);
+  });
+
+  test("Next on the finish step searches again after a failure", () async {
+    final setup = await finished();
+    final albums = share.tree.remove("/Music/Albums")!;
+    var state = await change(
+      setup,
+      (form) => form.copyWith(kind: FolderKind.music),
+    );
+    expect(state.failure?.problem, ShareProblem.folderNotFound);
+    share.tree["/Music/Albums"] = albums;
+    state = await next(setup);
+    expect(state.failure, isNull);
+    expect(state.playable, isTrue);
+  });
+
+  test("settings the user set are saved as they are", () async {
+    final setup = await finished();
+    await change(setup, (form) => form.copyWith(kind: FolderKind.podcasts));
+    await send(
+      setup,
+      const ShareSetupSaved(SourceSettings.music(), chosen: true),
+    );
+    expect(api.saved.single.settings, const SourceSettings.music());
+  });
+
   test("a name without a login is not tested", () async {
     final setup = bloc();
     await change(setup, (form) => form.copyWith(host: "nas"));
@@ -335,6 +423,7 @@ void main() {
     await change(setup, (form) => form.copyWith(guest: false));
     final state = await next(setup);
     expect(state.step, SetupStep.signIn);
+    expect(state.input, ShareInputProblem.noUser);
     expect(connections, isEmpty);
   });
 
@@ -402,6 +491,91 @@ void main() {
       expect(request.server, "smb://nas/Music/Albums?smb=1");
       expect(request.user, "DOM;ann");
       expect(request.kind, FolderKind.mixed);
+    });
+
+    test("removing removes the source", () async {
+      final setup = bloc(editing: config());
+      final state = await send(setup, const ShareSetupRemoved());
+      expect(api.removed, ["smb-1"]);
+      expect(state.saved, isTrue);
+    });
+
+    test("a saved password that can't be read is said so", () async {
+      for (final breaks in [
+        () => api.password = null,
+        () => api.unreadable = const UnexpectedError("locked"),
+      ]) {
+        breaks();
+        final setup = bloc(editing: config());
+        await next(setup);
+        final state = await next(setup);
+        expect(state.step, SetupStep.signIn);
+        expect(state.input, ShareInputProblem.passwordUnreadable);
+        expect(state.failure, isNull);
+        expect(connections, isEmpty);
+      }
+    });
+
+    for (final (what, type, server, edit) in [
+      (
+        "host",
+        RemoteSourceType.smb,
+        "smb://nas/Music",
+        (ShareForm form) => form.copyWith(host: "other"),
+      ),
+      (
+        "HTTPS",
+        RemoteSourceType.webdav,
+        "webdavs://nas/Music",
+        (ShareForm form) => form.copyWith(https: false),
+      ),
+      (
+        "port",
+        RemoteSourceType.webdav,
+        "webdavs://nas/Music",
+        (ShareForm form) => form.copyWith(port: "8443"),
+      ),
+    ]) {
+      test("another $what never gets the saved password", () async {
+        final editing = RemoteSourceConfig(
+          id: "s",
+          type: type,
+          name: "Home",
+          server: server,
+          user: "ann",
+        );
+        final setup = bloc(type: type, editing: editing);
+        expect(setup.savedPasswordUsable(setup.state.form), isTrue);
+        await change(setup, edit);
+        expect(setup.savedPasswordUsable(setup.state.form), isFalse);
+        await next(setup);
+        var state = await next(setup);
+        expect(state.step, SetupStep.signIn);
+        expect(state.input, ShareInputProblem.passwordNeeded);
+        expect(connections, isEmpty);
+        expect(api.asked, isEmpty);
+        await change(setup, (form) => form.copyWith(password: "new"));
+        state = await next(setup);
+        expect(state.step, SetupStep.folder);
+        expect(connections.map((c) => c.password).toSet(), {"new"});
+      });
+    }
+
+    test("the usual port written out is the same server", () {
+      final editing = RemoteSourceConfig(
+        id: "s",
+        type: RemoteSourceType.webdav,
+        name: "Home",
+        server: "webdavs://NAS/dav",
+        user: "ann",
+      );
+      final setup = bloc(type: RemoteSourceType.webdav, editing: editing);
+      expect(
+        setup.savedPasswordUsable(
+          setup.state.form.copyWith(host: "nas", port: "443"),
+        ),
+        isTrue,
+      );
     });
 
     test("turning to a guest drops the saved password", () async {

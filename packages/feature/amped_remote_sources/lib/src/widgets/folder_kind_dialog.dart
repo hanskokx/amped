@@ -3,6 +3,14 @@ import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
 
+/// The kinds a phone or tablet offers: it plays no video.
+const handheldFolderKinds = [
+  FolderKind.mixed,
+  FolderKind.music,
+  FolderKind.audiobooks,
+  FolderKind.podcasts,
+];
+
 /// What a folder of [kind] is said to hold.
 String folderKindName(RemoteSourcesLocalizations l10n, FolderKind kind) =>
     switch (kind) {

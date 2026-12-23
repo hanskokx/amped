@@ -3,6 +3,8 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_remote_sources/src/screens/library_preferences_page.dart";
+import "package:amped_remote_sources/src/screens/share_setup_page.dart";
+import "package:amped_remote_sources/src/screens/source_form.dart";
 import "package:amped_remote_sources/src/widgets/remote_source_card.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -75,6 +77,62 @@ void main() {
     expect(find.text(l10n.libraryAddSourceTitle("Plex")), findsOneWidget);
     await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
+    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
+  });
+
+  testWidgets("picking a share opens its setup, not the source form", (
+    tester,
+  ) async {
+    await show(tester, RemoteSourcesView(sources: manager));
+    for (final title in [l.libraryTypeSamba, "WebDAV"]) {
+      await tester.tap(find.text(title));
+      await tester.pump();
+      expect(find.byType(ShareSetupPage), findsOneWidget);
+      expect(find.byType(SourceForm), findsNothing);
+      await tester.tap(find.byTooltip(l10n.libraryBack));
+      await tester.pump();
+      expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
+    }
+  });
+
+  testWidgets("editing a share opens its setup, which can remove it", (
+    tester,
+  ) async {
+    await manager.addShare(
+      type: RemoteSourceType.smb,
+      name: "Nas",
+      url: "smb://nas/Music",
+      user: "",
+      password: "",
+    );
+    await show(tester, RemoteSourcesView(sources: manager));
+    await tester.tap(find.byTooltip(l.libraryEditSource));
+    await tester.pump();
+    expect(find.byType(ShareSetupPage), findsOneWidget);
+    expect(find.byType(SourceForm), findsNothing);
+    expect(find.text(l10n.libraryEditSourceTitle("Nas")), findsOneWidget);
+    await tester.tap(find.text(l.libraryRemoveSource));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key("source-remove-confirm")));
+    await tester.pumpAndSettle();
+    expect(manager.remotes, isEmpty);
+    expect(find.byType(ShareSetupPage), findsNothing);
+  });
+
+  testWidgets("a handheld page steps back through a share's setup", (
+    tester,
+  ) async {
+    await show(
+      tester,
+      RemoteSourcesView(sources: manager, handheld: true),
+      size: const Size(400, 900),
+    );
+    await tester.tap(find.text("WebDAV"));
+    await tester.pump();
+    expect(find.byType(ShareSetupPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.byType(ShareSetupPage), findsNothing);
     expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
   });
 

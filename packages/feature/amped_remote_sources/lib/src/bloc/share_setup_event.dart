@@ -60,7 +60,19 @@ class ShareSetupFolderOpened extends ShareSetupEvent
       GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
 )
 class ShareSetupSaved extends ShareSetupEvent with ShareSetupSavedMappable {
-  const ShareSetupSaved(this.settings);
+  const ShareSetupSaved(this.settings, {this.chosen = false});
 
   final SourceSettings settings;
+
+  /// Whether the user set [settings], which are then saved as they are.
+  final bool chosen;
+}
+
+/// The user removed the source being edited.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class ShareSetupRemoved extends ShareSetupEvent with ShareSetupRemovedMappable {
+  const ShareSetupRemoved();
 }

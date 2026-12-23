@@ -479,4 +479,148 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   String libraryRemoveConfirm(String name) {
     return 'Remove $name? Its saved sign-in is forgotten.';
   }
+
+  @override
+  String shareStep(int step, String name) {
+    return 'Step $step of 4: $name';
+  }
+
+  @override
+  String get shareStepServer => 'Server';
+
+  @override
+  String get shareStepSignIn => 'Sign in';
+
+  @override
+  String get shareStepFolder => 'Folder';
+
+  @override
+  String get shareStepFinish => 'Finish';
+
+  @override
+  String get shareNext => 'Next';
+
+  @override
+  String get shareHttps => 'Use HTTPS (encrypted)';
+
+  @override
+  String get sharePort => 'Port (optional)';
+
+  @override
+  String get shareGuest => 'Sign in as a guest';
+
+  @override
+  String get shareDomain => 'Domain (optional)';
+
+  @override
+  String get shareSmbVersion => 'SMB version';
+
+  @override
+  String get shareSmbAutomatic => 'Automatic (SMB 1 to 2.1)';
+
+  @override
+  String get shareSmb1 => 'SMB 1 only';
+
+  @override
+  String get shareUnencrypted =>
+      'With HTTPS off, the password is sent unencrypted.';
+
+  @override
+  String get sharePasswordNeeded =>
+      'The server, port or encryption changed. Type the password again: the saved one is only sent where it was saved for.';
+
+  @override
+  String get sharePasswordUnreadable =>
+      'The saved password could not be read. Type it again.';
+
+  @override
+  String get shareNoHost => 'Type the server\'s name or address.';
+
+  @override
+  String get shareInvalidPort => 'The port is a number from 1 to 65535.';
+
+  @override
+  String get shareNoUser => 'Type a username, or sign in as a guest.';
+
+  @override
+  String get shareNoShare => 'Type the name of a share.';
+
+  @override
+  String get shareFolderPath => 'Folder path';
+
+  @override
+  String get shareFolderHint =>
+      'Choose the folder to add from the list, or type its path.';
+
+  @override
+  String get shareFolderUp => 'Up one folder';
+
+  @override
+  String get shareNoList =>
+      'This server does not list its shares. Type the share and folder, such as Media/Music.';
+
+  @override
+  String get shareNoFolders => 'No folders in here.';
+
+  @override
+  String shareReaching(String host) {
+    return 'Looking for $host...';
+  }
+
+  @override
+  String get shareSigningIn => 'Signing in...';
+
+  @override
+  String get shareReading => 'Reading the folder...';
+
+  @override
+  String get shareSearching => 'Looking for something to play...';
+
+  @override
+  String get shareFound => 'Found something to play.';
+
+  @override
+  String get shareNothing =>
+      'Nothing playable was found here. You can still use this folder.';
+
+  @override
+  String get shareUnchecked =>
+      'Could not check the folder for something to play. You can still use it.';
+
+  @override
+  String get shareRetry => 'Try again';
+
+  @override
+  String get shareProblemHostNotFound => 'The server was not found.';
+
+  @override
+  String get shareProblemUnreachable =>
+      'Nothing answers at that address and port.';
+
+  @override
+  String get shareProblemTimedOut => 'The server took too long to answer.';
+
+  @override
+  String get shareProblemCertificate =>
+      'The server\'s certificate is not accepted.';
+
+  @override
+  String get shareProblemLogin => 'The username or password was refused.';
+
+  @override
+  String get shareProblemGuest => 'The server does not let guests in.';
+
+  @override
+  String get shareProblemVersion =>
+      'No common SMB version. The server may require SMB 3, which Amped does not support.';
+
+  @override
+  String get shareProblemNoFolder => 'There is no such folder.';
+
+  @override
+  String get shareProblemForbidden =>
+      'You are not allowed to read this folder.';
+
+  @override
+  String get shareProblemOther => 'That did not work.';
 }

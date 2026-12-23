@@ -11,6 +11,11 @@ part "share_setup_bloc.mapper.dart";
 part "share_setup_event.dart";
 part "share_setup_state.dart";
 
+/// The saved password of the source being edited could not be read.
+class _NoSavedPassword implements Exception {
+  const _NoSavedPassword();
+}
+
 /// The guided setup of a network share: each step is tested before the next
 /// one opens. While a test runs, further events are ignored.
 class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
@@ -26,6 +31,7 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     on<ShareSetupBack>(_onBack);
     on<ShareSetupFolderOpened>(_onFolderOpened);
     on<ShareSetupSaved>(_onSaved);
+    on<ShareSetupRemoved>(_onRemoved);
   }
 
   final RemoteSourcesApi _api;
@@ -39,6 +45,11 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
 
   /// The name last filled in, which another folder may replace.
   String _prefilled = "";
+
+  /// What a pasted address set besides the host, which goes with that host.
+  bool _portFromAddress = false;
+  bool _pathFromAddress = false;
+  bool _httpsFromAddress = false;
 
   bool get _isSamba => type == RemoteSourceType.smb;
 
@@ -71,7 +82,7 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
   ) async {
     if (state.busy) return;
     final old = state.form;
-    final form = event.form;
+    final form = _withoutPasted(old, event.form);
     final SetupStep? undone;
     if (form.host != old.host ||
         form.port != old.port ||
@@ -93,6 +104,7 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
         state.copyWith(
           step: state.step.index < undone.index ? state.step : undone,
           form: form,
+          input: null,
           failure: null,
           folders: null,
           playable: null,
@@ -101,10 +113,27 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       );
       return;
     }
-    emit(state.copyWith(form: form, saveError: null));
+    emit(state.copyWith(form: form, input: null, saveError: null));
     if (form.kind != old.kind && state.step == SetupStep.finish) {
       await _search(emit);
     }
+  }
+
+  /// [form] without what the pasted address of another host had set.
+  ShareForm _withoutPasted(ShareForm old, ShareForm form) {
+    if (form.port != old.port) _portFromAddress = false;
+    if (form.https != old.https) _httpsFromAddress = false;
+    if (!_samePath(form.path, old.path)) _pathFromAddress = false;
+    String hostOf(ShareForm of) =>
+        parseShareAddress(of.host).host.toLowerCase();
+    if (form.host == old.host || hostOf(form) == hostOf(old)) return form;
+    final without = form.copyWith(
+      port: _portFromAddress ? "" : form.port,
+      https: _httpsFromAddress || form.https,
+      path: _pathFromAddress ? const [] : form.path,
+    );
+    _portFromAddress = _pathFromAddress = _httpsFromAddress = false;
+    return without;
   }
 
   Future<void> _onNext(
@@ -120,12 +149,16 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       case SetupStep.folder:
         await _chooseFolder(emit);
       case SetupStep.finish:
+        if (state.failure != null) await _search(emit);
     }
   }
 
   Future<void> _reach(Emitter<ShareSetupState> emit) async {
     final typed = state.form;
-    if (typed.host.trim().isEmpty) return;
+    if (typed.host.trim().isEmpty) {
+      emit(state.copyWith(input: ShareInputProblem.noHost, failure: null));
+      return;
+    }
     // A whole address can be pasted where the host goes. It is taken apart
     // here and not as it is typed, which would undo a half-typed one.
     final address = parseShareAddress(typed.host);
@@ -138,12 +171,14 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     );
     final port = int.tryParse(form.port);
     if (form.port.isNotEmpty && (port == null || port < 1 || port > 65535)) {
+      emit(state.copyWith(input: ShareInputProblem.invalidPort, failure: null));
       return;
     }
     final location = address.host.isEmpty ? null : _location(form);
     if (location == null) {
       emit(
         state.copyWith(
+          input: null,
           failure: const ShareFailure(
             ShareStep.server,
             ShareProblem.hostNotFound,
@@ -152,7 +187,10 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       );
       return;
     }
-    emit(state.copyWith(form: form, busy: true, failure: null));
+    _portFromAddress |= !_isSamba && address.port != null;
+    _pathFromAddress |= address.path.isNotEmpty;
+    _httpsFromAddress |= address.secure != null;
+    emit(state.copyWith(form: form, busy: true, input: null, failure: null));
     try {
       await _probe.reach(location);
       emit(state.copyWith(step: SetupStep.signIn, busy: false));
@@ -163,8 +201,23 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
 
   Future<void> _signIn(Emitter<ShareSetupState> emit) async {
     final form = state.form;
-    if (!form.guest && form.user.trim().isEmpty) return;
-    emit(state.copyWith(busy: true, failure: null));
+    final ShareInputProblem? lacking;
+    if (form.guest) {
+      lacking = null;
+    } else if (form.user.trim().isEmpty) {
+      lacking = ShareInputProblem.noUser;
+    } else if (form.password.isEmpty &&
+        _hasSavedPassword &&
+        !savedPasswordUsable(form)) {
+      lacking = ShareInputProblem.passwordNeeded;
+    } else {
+      lacking = null;
+    }
+    if (lacking != null) {
+      emit(state.copyWith(input: lacking, failure: null));
+      return;
+    }
+    emit(state.copyWith(busy: true, input: null, failure: null));
     // A Samba login is tried against the server: what is wrong with a typed
     // path is for the folder step. A WebDAV server may answer only below its
     // base path.
@@ -174,6 +227,9 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       found = await _probe.signIn(await _signedIn(form, path: path));
     } on ShareFailure catch (failure) {
       emit(state.copyWith(busy: false, failure: failure));
+      return;
+    } on _NoSavedPassword {
+      _sayUnreadable(emit);
       return;
     }
     if (_samePath(path, form.path)) {
@@ -192,7 +248,7 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     Emitter<ShareSetupState> emit,
     List<String> path,
   ) async {
-    emit(state.copyWith(busy: true, failure: null));
+    emit(state.copyWith(busy: true, input: null, failure: null));
     try {
       final folders = await _probe.folders(
         await _signedIn(state.form, path: path),
@@ -206,6 +262,8 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       );
     } on ShareFailure catch (failure) {
       emit(state.copyWith(busy: false, failure: failure));
+    } on _NoSavedPassword {
+      _sayUnreadable(emit);
     }
   }
 
@@ -222,8 +280,12 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       for (final part in state.form.path)
         if (part.isNotEmpty) part,
     ];
+    if (_isSamba && path.isEmpty && state.folders == null) {
+      emit(state.copyWith(input: ShareInputProblem.noShare, failure: null));
+      return;
+    }
     await _list(emit, path);
-    if (state.failure != null) return;
+    if (state.failure != null || state.input != null) return;
     var form = state.form;
     if (form.name.isEmpty || form.name == _prefilled) {
       _prefilled = path.lastOrNull ?? form.host;
@@ -235,7 +297,9 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
 
   /// Looks for something to play in the chosen folder.
   Future<void> _search(Emitter<ShareSetupState> emit) async {
-    emit(state.copyWith(busy: true, failure: null, playable: null));
+    emit(
+      state.copyWith(busy: true, input: null, failure: null, playable: null),
+    );
     try {
       final playable = await _probe.hasPlayable(
         await _signedIn(state.form, path: state.form.path),
@@ -244,6 +308,8 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       emit(state.copyWith(busy: false, playable: playable));
     } on ShareFailure catch (failure) {
       emit(state.copyWith(busy: false, failure: failure));
+    } on _NoSavedPassword {
+      _sayUnreadable(emit);
     }
   }
 
@@ -252,6 +318,7 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     emit(
       state.copyWith(
         step: SetupStep.values[state.step.index - 1],
+        input: null,
         failure: null,
         saveError: null,
       ),
@@ -266,8 +333,10 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     final form = state.form;
     final server = _location(form)!.uri.toString();
     final source = editing;
-    final settings = _settingsFor(form.kind, event.settings);
-    emit(state.copyWith(busy: true, saveError: null));
+    final settings = event.chosen
+        ? event.settings
+        : settingsFor(form.kind, event.settings);
+    emit(state.copyWith(busy: true, saving: true, saveError: null));
     final result = await _api.save(
       source == null
           ? AddShare(
@@ -293,22 +362,68 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       result.isFailure
           ? state.copyWith(
               busy: false,
+              saving: false,
               saveError: RemoteSourceFormBloc.failureOf(result.error),
             )
-          : state.copyWith(busy: false, saved: true),
+          : state.copyWith(busy: false, saving: false, saved: true),
+    );
+  }
+
+  Future<void> _onRemoved(
+    ShareSetupRemoved event,
+    Emitter<ShareSetupState> emit,
+  ) async {
+    final source = editing;
+    if (state.busy || source == null) return;
+    emit(state.copyWith(busy: true, saving: true, saveError: null));
+    final result = await _api.remove(source.id);
+    emit(
+      result.isFailure
+          ? state.copyWith(
+              busy: false,
+              saving: false,
+              saveError: RemoteSourceFormBloc.failureOf(result.error),
+            )
+          : state.copyWith(busy: false, saving: false, saved: true),
     );
   }
 
   /// The password an edit saves: null keeps the saved one, and a guest has
   /// none.
-  static String? _newPassword(ShareForm form, RemoteSourceConfig source) {
+  String? _newPassword(ShareForm form, RemoteSourceConfig source) {
     if (form.guest) return source.user.isEmpty ? null : "";
-    return form.password.isEmpty ? null : form.password;
+    if (form.password.isNotEmpty) return form.password;
+    return savedPasswordUsable(form) ? null : "";
   }
+
+  bool get _hasSavedPassword => editing?.user.isNotEmpty ?? false;
+
+  /// Whether an empty password in [form] stands for the saved one: only while
+  /// it points at the server that one was saved for, with the same encryption
+  /// and port. It is never sent anywhere else.
+  bool savedPasswordUsable(ShareForm form) {
+    final source = editing;
+    if (source == null || !_hasSavedPassword) return false;
+    final saved = RemoteLocation.tryParse(source.server);
+    final now = _location(form, path: const []);
+    if (saved == null || now == null) return false;
+    int portOf(RemoteLocation of) => switch (of.scheme) {
+      RemoteScheme.smb => 445,
+      RemoteScheme.webdav => of.port ?? (of.secure ? 443 : 80),
+    };
+    return saved.scheme == now.scheme &&
+        (saved.scheme == RemoteScheme.smb || saved.secure == now.secure) &&
+        saved.host.toLowerCase() == now.host.toLowerCase() &&
+        portOf(saved) == portOf(now);
+  }
+
+  void _sayUnreadable(Emitter<ShareSetupState> emit) => emit(
+    state.copyWith(busy: false, input: ShareInputProblem.passwordUnreadable),
+  );
 
   /// [settings] as given, unless they are the usual ones of another kind of
   /// source and were left alone: a podcast share has to refresh by itself.
-  SourceSettings _settingsFor(FolderKind kind, SourceSettings settings) {
+  SourceSettings settingsFor(FolderKind kind, SourceSettings settings) {
     final wasPodcast = editing?.kind == FolderKind.podcasts;
     final isPodcast = kind == FolderKind.podcasts;
     final usual = SourceSettings.usualFor(podcast: wasPodcast);
@@ -337,7 +452,8 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
       );
 
   /// [_location] with the login of [form]; an empty password stands for the
-  /// saved one of the source being edited.
+  /// saved one where that may be used (see [savedPasswordUsable]). Throws
+  /// [_NoSavedPassword] when it can't be read.
   Future<RemoteLocation> _signedIn(
     ShareForm form, {
     required List<String> path,
@@ -346,9 +462,11 @@ class ShareSetupBloc extends Bloc<ShareSetupEvent, ShareSetupState> {
     if (form.guest) return location;
     var password = form.password;
     final source = editing;
-    if (password.isEmpty && source != null) {
+    if (password.isEmpty && source != null && savedPasswordUsable(form)) {
       final saved = await _api.savedPassword(source.id);
-      password = saved.isFailure ? "" : saved.value ?? "";
+      final value = saved.isFailure ? null : saved.value;
+      if (value == null) throw const _NoSavedPassword();
+      password = value;
     }
     return location.withLogin(form.login, password);
   }
