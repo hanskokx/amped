@@ -1,5 +1,6 @@
 import "dart:math";
 import "dart:typed_data";
+import "dart:ui" show Rect;
 
 import "package:amped_classic_skin/amped_classic_skin.dart" show decodeBmp;
 import "package:amped_skin_project/amped_skin_project.dart";
@@ -7,6 +8,7 @@ import "package:flutter/foundation.dart";
 import "package:image/image.dart" as img;
 
 import "edited_file.dart";
+import "layer_art.dart";
 import "paint_state.dart";
 
 /// A rectangle of pixels, in pixels of the bitmap.
@@ -58,6 +60,7 @@ class BitmapLayer {
     this.name = "",
     this.visible = true,
     this.opacity = 1,
+    this.art,
   });
 
   final Uint32List pixels;
@@ -66,6 +69,10 @@ class BitmapLayer {
   final String name;
   final bool visible;
   final double opacity;
+
+  /// What the [pixels] are drawn from, on a layer that can still be changed as
+  /// a shape or gradient; null on one of plain pixels.
+  final LayerArt? art;
 
   BitmapLayer copyWith({
     Uint32List? pixels,
@@ -76,6 +83,7 @@ class BitmapLayer {
     name: name,
     visible: visible ?? this.visible,
     opacity: opacity ?? this.opacity,
+    art: art,
   );
 }
 
@@ -350,8 +358,13 @@ class BitmapDocument implements EditedFile {
   // Gives the active layer pixels of its own to draw on.
   void _own() {
     _layers = [..._layers];
-    _layers[_active] = _layers[_active].copyWith(
-      pixels: Uint32List.fromList(_pixels),
+    final layer = _layers[_active];
+    // Drawn on, art is plain pixels.
+    _layers[_active] = BitmapLayer(
+      Uint32List.fromList(_pixels),
+      name: layer.name,
+      visible: layer.visible,
+      opacity: layer.opacity,
     );
   }
 
@@ -379,48 +392,20 @@ class BitmapDocument implements EditedFile {
     int width = 1,
   }) {
     final box = PixelRect.between(x1, y1, x2, y2);
-    bool inside(int x, int y) =>
-        x >= 0 &&
-        y >= 0 &&
-        x < box.width &&
-        y < box.height &&
-        _inShape(kind, x + 0.5, y + 0.5, box.width, box.height);
-    for (var y = 0; y < box.height; y++) {
-      for (var x = 0; x < box.width; x++) {
-        if (!inside(x, y)) continue;
-        // An outline is the pixels this close to the outside.
-        if (filled ||
-            [
-              for (var d = 1; d <= width; d++)
-                !inside(x - d, y) ||
-                    !inside(x + d, y) ||
-                    !inside(x, y - d) ||
-                    !inside(x, y + d),
-            ].contains(true)) {
-          setPixel(box.left + x, box.top + y, color);
-        }
-      }
-    }
-  }
-
-  // Whether the point is in the shape that fills a box of this size.
-  static bool _inShape(ShapeKind kind, double x, double y, int w, int h) {
-    final dx = (x - w / 2).abs() / (w / 2);
-    final dy = (y - h / 2).abs() / (h / 2);
-    switch (kind) {
-      case ShapeKind.rectangle:
-        return true;
-      case ShapeKind.roundedRectangle:
-        final r = min(w, h) / 4;
-        final cx = x.clamp(r, w - r);
-        final cy = y.clamp(r, h - r);
-        return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r + 0.25;
-      case ShapeKind.ellipse:
-        return dx * dx + dy * dy <= 1;
-      case ShapeKind.triangle:
-        return (x - w / 2).abs() <= max(0.5, y / h * w / 2);
-      case ShapeKind.hexagon:
-        return dx <= 1 - dy / 2;
+    final pixels = ShapeArt.box(
+      kind,
+      Rect.fromLTWH(
+        box.left.toDouble(),
+        box.top.toDouble(),
+        box.width.toDouble(),
+        box.height.toDouble(),
+      ),
+      stroke: 1,
+      fill: filled ? 1 : 0,
+      width: width,
+    ).render(this.width, height);
+    for (var i = 0; i < pixels.length; i++) {
+      if (pixels[i] != 0) setPixel(i % this.width, i ~/ this.width, color);
     }
   }
 
@@ -446,6 +431,51 @@ class BitmapDocument implements EditedFile {
     _layers = [..._layers];
     change(_layers);
     _revision++;
+  }
+
+  /// What the active layer is drawn from; null when it is plain pixels.
+  LayerArt? get art => _layers[_active].art;
+
+  /// Puts a layer drawn from [art] above the active one, as one step.
+  void addArt(LayerArt art) => _restack(
+    (layers) => layers.insert(
+      ++_active,
+      BitmapLayer(art.render(width, height), art: art),
+    ),
+  );
+
+  /// Starts a step that changes the active layer's art.
+  void beginArtStep() {
+    _remember();
+    _layers = [..._layers];
+  }
+
+  /// Draws the active layer from [art] instead, within the step under way.
+  void setArt(LayerArt art) {
+    final layer = _layers[_active];
+    _layers = [..._layers];
+    _layers[_active] = BitmapLayer(
+      art.render(width, height),
+      name: layer.name,
+      visible: layer.visible,
+      opacity: layer.opacity,
+      art: art,
+    );
+    _revision++;
+  }
+
+  /// The topmost layer whose art covers the pixel; null when none does.
+  int? artAt(int x, int y) {
+    if (!contains(x, y)) return null;
+    for (var i = _layers.length - 1; i >= 0; i--) {
+      final layer = _layers[i];
+      if (layer.visible &&
+          layer.art != null &&
+          layer.pixels[y * width + x] >>> 24 != 0) {
+        return i;
+      }
+    }
+    return null;
   }
 
   /// Puts a clear layer above the active one, and draws on it from now on.

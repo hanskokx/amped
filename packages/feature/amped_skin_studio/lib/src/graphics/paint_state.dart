@@ -15,7 +15,13 @@ enum PaintTool {
   selectEllipse,
   lasso,
   wand,
+  move,
+  direct,
+  gradient,
   hotspot;
+
+  /// Whether the tool changes shapes and gradients already drawn.
+  bool get arranges => this == move || this == direct;
 
   /// Whether the tool picks pixels.
   bool get selects =>
@@ -52,6 +58,22 @@ class PaintState extends ChangeNotifier {
     if (tool == _tool) return;
     _tool = tool;
     if (tool.selects) _selectTool = tool;
+    if (tool.arranges) _arrangeTool = tool;
+    notifyListeners();
+  }
+
+  PaintTool _arrangeTool = PaintTool.move;
+
+  /// The arranging tool used last, which stands for the two.
+  PaintTool get arrangeTool => _arrangeTool;
+
+  bool _radial = false;
+
+  /// Whether a gradient runs in circles rather than along a line.
+  bool get radial => _radial;
+
+  set radial(bool value) {
+    _radial = value;
     notifyListeners();
   }
 

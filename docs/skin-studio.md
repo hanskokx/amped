@@ -218,7 +218,19 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   (`SelectionPainter`), still where animations are turned off. Delete clears
   it, Escape drops it, and Copy takes the picked pixels alone.
 - **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
-  outlined or filled. Shift keeps it as wide as it is tall.
+  outlined in the foreground color and, filled, with the background color
+  inside. Shift keeps it as wide as it is tall and Alt draws it from its
+  middle.
+- **Shape and gradient layers** (`LayerArt`). Each shape or gradient drawn is a
+  layer of its own that stays editable. The move tool picks the one under the
+  pointer, moves it and stretches it by the corners of its box; direct select
+  drags one corner. A rectangle's corners are rounded together, or one at a
+  time with direct select. A color or setting changed while one is picked is
+  given to it, and Delete removes it. The gradient tool runs the foreground
+  color into the background color, straight or radial, over the selection if
+  there is one, and its two ends can be dragged. The pencil and line draw on a
+  new layer above art; erasing, filling and pasting turn art into plain pixels.
+  Art is not kept in the skin's file, which has only the pixels.
 - **Colors.** A foreground and a background color (`ColorWells`), under the
   tools and in the Color panel: X swaps them and D goes back to black and
   white. Erasing on the bottom layer of a picture without transparency leaves

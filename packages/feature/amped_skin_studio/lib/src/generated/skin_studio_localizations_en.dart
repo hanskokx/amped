@@ -331,6 +331,29 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioContiguous => 'Joined pixels only';
 
   @override
+  String get skinStudioToolMove => 'Move';
+
+  @override
+  String get skinStudioToolDirect => 'Direct select';
+
+  @override
+  String get skinStudioToolGradient => 'Gradient';
+
+  @override
+  String skinStudioCornerRadius(int pixels) {
+    return 'Radius $pixels';
+  }
+
+  @override
+  String get skinStudioLessRounded => 'Sharper corners';
+
+  @override
+  String get skinStudioMoreRounded => 'Rounder corners';
+
+  @override
+  String get skinStudioRadialGradient => 'Radial gradient';
+
+  @override
   String get skinStudioHexColor => 'Hex color';
 
   @override

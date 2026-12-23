@@ -8,6 +8,7 @@ import "selection.dart";
 class SelectionPainter extends CustomPainter {
   SelectionPainter({
     required this.selection,
+    required this.handles,
     required this.lasso,
     required this.zoom,
     required this.step,
@@ -15,6 +16,9 @@ class SelectionPainter extends CustomPainter {
 
   final PixelSelection? selection;
   final List<(int, int)> lasso;
+
+  /// The points of the art picked that can be dragged.
+  final List<Offset> handles;
   final int zoom;
 
   /// How far the ants have walked.
@@ -72,11 +76,18 @@ class SelectionPainter extends CustomPainter {
         canvas.drawPath(metric.extractPath(at, at + _dash), light);
       }
     }
+    for (final handle in handles) {
+      final knob = Rect.fromCenter(center: handle * z, width: 8, height: 8);
+      canvas
+        ..drawRect(knob, Paint()..color = const Color(0xFFFFFFFF))
+        ..drawRect(knob, dark);
+    }
   }
 
   @override
   bool shouldRepaint(SelectionPainter old) =>
       old.selection != selection ||
       old.lasso.length != lasso.length ||
-      old.zoom != zoom;
+      old.zoom != zoom ||
+      !listEquals(old.handles, handles);
 }

@@ -35,6 +35,7 @@ class ToolPointer extends StatelessWidget {
       PaintTool.fill => Icons.format_color_fill,
       PaintTool.picker => Icons.colorize,
       PaintTool.hotspot => Icons.my_location,
+      PaintTool.gradient => Icons.gradient,
       PaintTool.wand => Icons.auto_fix_high,
       PaintTool.lasso => Icons.gesture,
       PaintTool.pencil => Icons.edit,
@@ -44,7 +45,11 @@ class ToolPointer extends StatelessWidget {
     final at = this.at;
     final pixel = this.pixel;
     return MouseRegion(
-      cursor: SystemMouseCursors.precise,
+      cursor: switch (tool) {
+        PaintTool.move => SystemMouseCursors.move,
+        PaintTool.direct => SystemMouseCursors.basic,
+        _ => SystemMouseCursors.precise,
+      },
       onHover: (event) => onHover(event.localPosition),
       onExit: (_) => onHover(null),
       child: Stack(

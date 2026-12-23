@@ -433,6 +433,39 @@
   "@skinStudioContiguous": {
     "description": "Toggle that keeps filling and the magic wand to connected pixels."
   },
+  "skinStudioToolMove": "Move",
+  "@skinStudioToolMove": {
+    "description": "Tool that picks, moves and resizes shapes."
+  },
+  "skinStudioToolDirect": "Direct select",
+  "@skinStudioToolDirect": {
+    "description": "Tool that moves one corner of a shape."
+  },
+  "skinStudioToolGradient": "Gradient",
+  "@skinStudioToolGradient": {
+    "description": "Tool that draws one color running into another."
+  },
+  "skinStudioCornerRadius": "Radius {pixels}",
+  "@skinStudioCornerRadius": {
+    "description": "How far a corner is rounded.",
+    "placeholders": {
+      "pixels": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioLessRounded": "Sharper corners",
+  "@skinStudioLessRounded": {
+    "description": "Button that rounds corners less."
+  },
+  "skinStudioMoreRounded": "Rounder corners",
+  "@skinStudioMoreRounded": {
+    "description": "Button that rounds corners more."
+  },
+  "skinStudioRadialGradient": "Radial gradient",
+  "@skinStudioRadialGradient": {
+    "description": "Toggle between a straight and a circular gradient."
+  },
   "skinStudioHexColor": "Hex color",
   "@skinStudioHexColor": {
     "description": "Hint of the box where a color is typed as six hexadecimal digits."

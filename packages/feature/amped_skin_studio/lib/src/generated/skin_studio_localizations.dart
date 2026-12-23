@@ -652,6 +652,48 @@ abstract class SkinStudioLocalizations {
   /// **'Joined pixels only'**
   String get skinStudioContiguous;
 
+  /// Tool that picks, moves and resizes shapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get skinStudioToolMove;
+
+  /// Tool that moves one corner of a shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct select'**
+  String get skinStudioToolDirect;
+
+  /// Tool that draws one color running into another.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get skinStudioToolGradient;
+
+  /// How far a corner is rounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Radius {pixels}'**
+  String skinStudioCornerRadius(int pixels);
+
+  /// Button that rounds corners less.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharper corners'**
+  String get skinStudioLessRounded;
+
+  /// Button that rounds corners more.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounder corners'**
+  String get skinStudioMoreRounded;
+
+  /// Toggle between a straight and a circular gradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Radial gradient'**
+  String get skinStudioRadialGradient;
+
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:
