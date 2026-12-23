@@ -185,6 +185,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
   shows there while the skin is previewed.
 - [desktop] Code and function signatures in the studios' reference are colored as
   in the editor.
+- [desktop] The Skin Studio's menus have icons.
 
 ## Unreleased
 

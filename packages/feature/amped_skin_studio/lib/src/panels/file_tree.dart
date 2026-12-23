@@ -66,40 +66,48 @@ class SkinFileTree extends StatelessWidget {
         if (scripts) ...[
           StudioMenuEntry(
             value: FileAction.newScript,
+            iconData: Icons.code,
             label: l10n.skinStudioNewScript,
           ),
           StudioMenuEntry(
             value: FileAction.newXml,
+            iconData: Icons.data_object,
             label: l10n.skinStudioNewXml,
           ),
         ],
         StudioMenuEntry(
           value: FileAction.newFile,
+          iconData: Icons.note_add_outlined,
           label: l10n.skinStudioNewFile,
         ),
         const StudioMenuEntry.separator(),
         if (path != null) ...[
           StudioMenuEntry(
             value: FileAction.duplicate,
+            iconData: Icons.control_point_duplicate,
             label: l10n.skinStudioDuplicate,
           ),
           StudioMenuEntry(
             value: FileAction.rename,
+            iconData: Icons.edit_outlined,
             label: l10n.skinStudioRename,
           ),
           StudioMenuEntry(
             value: FileAction.copy,
+            iconData: Icons.content_copy,
             label: l10n.skinStudioCopyFile,
           ),
         ],
         StudioMenuEntry(
           value: FileAction.paste,
+          iconData: Icons.content_paste,
           label: l10n.skinStudioPasteFile,
           enabled: canPaste,
         ),
         if (path != null)
           StudioMenuEntry(
             value: FileAction.delete,
+            iconData: Icons.delete_outline,
             label: l10n.skinStudioDelete,
           ),
       ],

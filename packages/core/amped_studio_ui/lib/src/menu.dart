@@ -15,6 +15,7 @@ class StudioMenuEntry<T> {
     required this.value,
     required this.label,
     this.icon,
+    this.iconData,
     this.check = StudioCheck.none,
     this.radio = false,
     this.enabled = true,
@@ -25,6 +26,7 @@ class StudioMenuEntry<T> {
     : value = null,
       label = "",
       icon = null,
+      iconData = null,
       check = StudioCheck.none,
       radio = false,
       enabled = true,
@@ -34,6 +36,7 @@ class StudioMenuEntry<T> {
   const StudioMenuEntry.heading(this.label)
     : value = null,
       icon = null,
+      iconData = null,
       check = StudioCheck.none,
       radio = false,
       enabled = true,
@@ -43,6 +46,9 @@ class StudioMenuEntry<T> {
   final T? value;
   final String label;
   final StudioIcon? icon;
+
+  /// A picture from an app's own icons, where [icon] has none for it.
+  final IconData? iconData;
   final StudioCheck check;
   final bool radio;
 
@@ -289,6 +295,9 @@ class _Item<T> extends StatelessWidget {
                 ],
                 if (entry.icon != null) ...[
                   StudioIconView(entry.icon!, color: color),
+                  const SizedBox(width: 8),
+                ] else if (entry.iconData != null) ...[
+                  Icon(entry.iconData, size: 16, color: color),
                   const SizedBox(width: 8),
                 ],
                 Expanded(
