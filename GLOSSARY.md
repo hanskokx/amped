@@ -218,6 +218,10 @@ preview or window view. Panels can share one box as tabs.
 The color the tools draw with, and the one behind it that erasing an opaque
 picture leaves.
 
+**Swatch** (skin studio):
+A color kept to pick again. **My swatches** are the ones the person keeps,
+beside the colors of the picture shown and those used lately.
+
 **Console** (skin studio):
 The tab of the bottom panel that lists what the studio reports as it works:
 compile results and the preview starting and stopping, later the debugger's

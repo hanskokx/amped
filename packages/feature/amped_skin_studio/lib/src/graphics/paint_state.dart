@@ -1,3 +1,6 @@
+import "dart:async";
+
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 
 /// What the pointer does on a picture.
@@ -105,6 +108,47 @@ class PaintState extends ChangeNotifier {
 
   set filled(bool value) {
     _filled = value;
+    notifyListeners();
+  }
+
+  static const String swatchesKey = "amped.skin_studio.swatches";
+
+  KeyValueStore? _store;
+  final List<int> _swatches = [];
+
+  /// The colors the person keeps, in the order they were added.
+  List<int> get swatches => List.unmodifiable(_swatches);
+
+  /// Reads the kept colors from [store], and writes them there from now on.
+  void keepIn(KeyValueStore store) {
+    if (_store != null) return;
+    _store = store;
+    for (final text in (store.getString(swatchesKey) ?? "").split(",")) {
+      final color = int.tryParse(text, radix: 16);
+      if (color != null && !_swatches.contains(color)) _swatches.add(color);
+    }
+  }
+
+  void addSwatch(int color) {
+    if (_swatches.contains(color)) return;
+    _swatches.add(color);
+    _keep();
+  }
+
+  void removeSwatch(int color) {
+    if (_swatches.remove(color)) _keep();
+  }
+
+  void _keep() {
+    final store = _store;
+    if (store != null) {
+      unawaited(
+        store.setString(
+          swatchesKey,
+          [for (final color in _swatches) color.toRadixString(16)].join(","),
+        ),
+      );
+    }
     notifyListeners();
   }
 

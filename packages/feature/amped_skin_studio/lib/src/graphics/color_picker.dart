@@ -1,12 +1,14 @@
+import "dart:async";
 import "dart:math";
 
 import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
-import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "color_swatch.dart";
+import "color_value.dart";
 import "color_wells.dart";
 import "paint_state.dart";
 
@@ -56,21 +58,34 @@ class _ColorPickerState extends State<ColorPicker> {
       if (_hsv.toColor().toARGB32() != color) {
         _hsv = HSVColor.fromColor(Color(color));
       }
-      if (int.tryParse(_hex.text, radix: 16) != (color & 0xFFFFFF)) {
+      if (parseColor(_hex.text) != color) {
         _hex.text = PaintSwatch.hex(color);
       }
     });
   }
 
   void _choose(HSVColor hsv) {
-    setState(() => _hsv = hsv);
-    widget.paint.edited = hsv.toColor().toARGB32();
+    // A color chosen from transparent is one to be seen.
+    final shown = hsv.withAlpha(1);
+    setState(() => _hsv = shown);
+    widget.paint.edited = shown.toColor().toARGB32();
   }
 
   void _typed(String text) {
-    if (text.length != 6) return;
-    final rgb = int.tryParse(text, radix: 16);
-    if (rgb != null) widget.paint.edited = 0xFF000000 | rgb;
+    // A short form is not taken while the long one may still be typed.
+    if (text.replaceFirst("#", "").length == 3) return;
+    final color = parseColor(text);
+    if (color != null) widget.paint.edited = color;
+  }
+
+  Future<void> _copy() => Clipboard.setData(
+    ClipboardData(text: "#${PaintSwatch.hex(widget.paint.edited)}"),
+  );
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final color = parseColor(data?.text ?? "");
+    if (color != null && mounted) widget.paint.edited = color;
   }
 
   @override
@@ -133,12 +148,29 @@ class _ColorPickerState extends State<ColorPicker> {
               l10n.skinStudioColorPart(label, value),
               style: AmpedText.rem(0.8, color: AmpedColors.muted),
             ),
-            StudioSlider(
-              value: value,
-              min: 0,
-              max: max,
-              semanticLabel: label,
-              onChanged: (v) => slide(part, v),
+            Row(
+              spacing: 6,
+              children: [
+                Expanded(
+                  child: StudioSlider(
+                    value: value,
+                    min: 0,
+                    max: max,
+                    semanticLabel: label,
+                    onChanged: (v) => slide(part, v),
+                  ),
+                ),
+                SizedBox(
+                  width: 56,
+                  child: _Number(
+                    key: ValueKey("$_mode $part"),
+                    value: value,
+                    max: max,
+                    label: label,
+                    onChanged: (v) => slide(part, v),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -164,10 +196,22 @@ class _ColorPickerState extends State<ColorPicker> {
         ],
       ),
       ColorMode.swatches => SingleChildScrollView(
-        child: _Swatches(
-          title: l10n.skinStudioPictureColors,
-          colors: widget.palette,
-          paint: paint,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            _Swatches(
+              title: l10n.skinStudioMySwatches,
+              colors: paint.swatches,
+              paint: paint,
+              kept: true,
+            ),
+            _Swatches(
+              title: l10n.skinStudioPictureColors,
+              colors: widget.palette,
+              paint: paint,
+            ),
+          ],
         ),
       ),
       _ => SingleChildScrollView(child: Column(children: slides)),
@@ -186,14 +230,37 @@ class _ColorPickerState extends State<ColorPicker> {
               label: l10n.skinStudioPreviousColor,
               onTap: () => paint.edited = paint.previous,
             ),
+            PaintSwatch(
+              color: 0,
+              label: l10n.skinStudioTransparent,
+              selected: paint.edited == 0,
+              onTap: () => paint.edited = 0,
+            ),
+          ],
+        ),
+        Row(
+          spacing: 4,
+          children: [
             const Text("#", style: AmpedText.button),
             Expanded(
               child: AmpedTextField(
                 controller: _hex,
-                maxLength: 6,
+                maxLength: 24,
                 semanticLabel: l10n.skinStudioHexColor,
                 onChanged: _typed,
               ),
+            ),
+            IconButton(
+              tooltip: l10n.skinStudioCopyColor,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.copy, size: 16),
+              onPressed: () => unawaited(_copy()),
+            ),
+            IconButton(
+              tooltip: l10n.skinStudioPasteColor,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.paste, size: 16),
+              onPressed: () => unawaited(_paste()),
             ),
           ],
         ),
@@ -235,38 +302,124 @@ class _ColorPickerState extends State<ColorPicker> {
   }
 }
 
+/// A field to type one part of a color in as a number.
+class _Number extends StatefulWidget {
+  const _Number({
+    required this.value,
+    required this.max,
+    required this.label,
+    required this.onChanged,
+    super.key,
+  });
+
+  final int value;
+  final int max;
+  final String label;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_Number> createState() => _NumberState();
+}
+
+class _NumberState extends State<_Number> {
+  late final TextEditingController _text = TextEditingController(
+    text: "${widget.value}",
+  );
+
+  @override
+  void didUpdateWidget(_Number old) {
+    super.didUpdateWidget(old);
+    final typed = int.tryParse(_text.text);
+    // What is typed stays while it says the same, as an emptied field does.
+    if (old.value != widget.value && typed != widget.value) {
+      _text.text = "${widget.value}";
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AmpedTextField(
+    controller: _text,
+    maxLength: 3,
+    semanticLabel: widget.label,
+    onChanged: (text) {
+      final value = int.tryParse(text);
+      if (value != null && value <= widget.max) widget.onChanged(value);
+    },
+  );
+}
+
+/// Colors to pick from. The [kept] ones can be added to and removed from; any
+/// other can be added to them, from its menu.
 class _Swatches extends StatelessWidget {
   const _Swatches({
     required this.title,
     required this.colors,
     required this.paint,
+    this.kept = false,
   });
 
   final String title;
   final List<int> colors;
   final PaintState paint;
+  final bool kept;
+
+  Future<void> _menu(BuildContext context, int color, Offset at) async {
+    final l10n = SkinStudioLocalizations.of(context);
+    final chosen = await showStudioMenu<bool>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        StudioMenuEntry(
+          value: true,
+          label: kept ? l10n.skinStudioRemoveSwatch : l10n.skinStudioAddSwatch,
+        ),
+      ],
+    );
+    if (chosen != true) return;
+    kept ? paint.removeSwatch(color) : paint.addSwatch(color);
+  }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 4,
-    children: [
-      Text(title, style: AmpedText.rem(0.8, color: AmpedColors.muted)),
-      Wrap(
-        spacing: 2,
-        runSpacing: 2,
-        children: [
-          for (final color in colors)
-            PaintSwatch(
-              color: color,
-              label: title,
-              selected: color == paint.edited,
-              onTap: () => paint.edited = color,
-            ),
-        ],
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        Text(title, style: AmpedText.rem(0.8, color: AmpedColors.muted)),
+        Wrap(
+          spacing: 2,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final color in colors)
+              PaintSwatch(
+                color: color,
+                label: title,
+                selected: color == paint.edited,
+                onTap: () => paint.edited = color,
+                onRemove: kept ? () => paint.removeSwatch(color) : null,
+                onMenu: (at) => unawaited(_menu(context, color, at)),
+              ),
+            if (kept)
+              IconButton(
+                tooltip: l10n.skinStudioAddSwatch,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.add, size: 16),
+                onPressed: () => paint.addSwatch(paint.edited),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// Hue around and saturation out from the middle, as bright as the color's

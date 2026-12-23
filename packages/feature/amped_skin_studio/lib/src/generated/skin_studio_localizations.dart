@@ -550,6 +550,42 @@ abstract class SkinStudioLocalizations {
   /// **'Sprite outlines'**
   String get skinStudioSpriteOutlines;
 
+  /// Swatch that picks no color.
+  ///
+  /// In en, this message translates to:
+  /// **'Transparent'**
+  String get skinStudioTransparent;
+
+  /// Button that copies the color's hex code.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the color'**
+  String get skinStudioCopyColor;
+
+  /// Button that takes a color from the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a color'**
+  String get skinStudioPasteColor;
+
+  /// Heading of the colors the person keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'My swatches'**
+  String get skinStudioMySwatches;
+
+  /// Button and menu entry that keeps a color.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my swatches'**
+  String get skinStudioAddSwatch;
+
+  /// Menu entry that stops keeping a color.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove swatch'**
+  String get skinStudioRemoveSwatch;
+
   /// Hint of the box where a color is typed as six hexadecimal digits.
   ///
   /// In en, this message translates to:

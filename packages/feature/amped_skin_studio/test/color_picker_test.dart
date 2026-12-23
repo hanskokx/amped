@@ -1,7 +1,11 @@
 import "package:amped_skin_studio/src/generated/skin_studio_localizations.dart";
 import "package:amped_skin_studio/src/graphics/color_picker.dart";
 import "package:amped_skin_studio/src/graphics/color_swatch.dart";
+import "package:amped_skin_studio/src/graphics/color_value.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:flutter/gestures.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -51,7 +55,7 @@ void main() {
     tester,
   ) async {
     final paint = await _pump(tester);
-    await tester.enterText(find.byType(EditableText), "336699");
+    await tester.enterText(find.byType(EditableText).first, "#336699");
     expect(paint.color, 0xFF336699);
     await tester.tap(find.text("RGB"));
     await tester.pump();
@@ -77,5 +81,92 @@ void main() {
     );
     await tester.pump();
     expect(paint.color, paint.previous);
+  });
+  test("colors are read however they are written", () {
+    for (final text in ["#1a2b3c", "1A2B3C", "rgb(26, 43, 60)"]) {
+      expect(parseColor(text), 0xFF1A2B3C, reason: text);
+    }
+    expect(parseColor("#abc"), 0xFFAABBCC);
+    expect(parseColor("hsl(0, 100%, 50%)"), 0xFFFF0000);
+    expect(parseColor("transparent"), 0);
+    for (final text in ["", "red", "rgb(300, 0, 0)", "hsl(0, 101%, 0%)"]) {
+      expect(parseColor(text), isNull, reason: text);
+    }
+  });
+
+  testWidgets("each part has a number to type, and the color copies", (
+    tester,
+  ) async {
+    final paint = await _pump(tester);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == "Clipboard.setData") {
+          copied = (call.arguments as Map)["text"] as String;
+        }
+        return call.method == "Clipboard.getData"
+            ? {"text": "rgb(1, 2, 3)"}
+            : null;
+      },
+    );
+    await tester.tap(find.text("RGB"));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText).at(1), "200");
+    await tester.pump();
+    expect(paint.color, 0xFFC80000);
+    await tester.enterText(find.byType(EditableText).at(1), "999");
+    expect(paint.color, 0xFFC80000);
+    await tester.tap(find.byTooltip("Copy the color"));
+    expect(copied, "#c80000");
+    await tester.tap(find.byTooltip("Paste a color"));
+    await tester.pump();
+    expect(paint.color, 0xFF010203);
+    expect(find.text("Red: 1"), findsOneWidget);
+  });
+
+  testWidgets("swatches are kept and removed, and transparent is picked", (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore();
+    final paint = await _pump(tester)
+      ..keepIn(store);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is PaintSwatch && w.label == "Transparent",
+      ),
+    );
+    await tester.pump();
+    expect(paint.color, 0);
+    await tester.tap(find.text("Swatches"));
+    await tester.pump();
+    await tester.tap(find.byTooltip("Add to my swatches"));
+    await tester.pump();
+    expect(paint.swatches, [0]);
+
+    // From the menu of a color of the picture.
+    Finder swatch(int color) => find.byWidgetPredicate(
+      (w) => w is PaintSwatch && w.color == color && w.onMenu != null,
+    );
+    await tester.tap(swatch(0xFF00FF00), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Add to my swatches").last);
+    await tester.pumpAndSettle();
+    expect(paint.swatches, [0, 0xFF00FF00]);
+    final kept = PaintState()..keepIn(store);
+    addTearDown(kept.dispose);
+    expect(kept.swatches, [0, 0xFF00FF00]);
+
+    // By Alt-click, and from its menu.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.tap(swatch(0).first);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pump();
+    expect(paint.swatches, [0xFF00FF00]);
+    await tester.longPress(swatch(0xFF00FF00).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Remove swatch"));
+    await tester.pumpAndSettle();
+    expect(paint.swatches, isEmpty);
   });
 }

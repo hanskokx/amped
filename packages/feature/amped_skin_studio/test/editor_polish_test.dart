@@ -126,7 +126,7 @@ void main() {
       find.byType(ColorWheel),
       find.descendant(
         of: find.byType(ColorPicker),
-        matching: find.byType(EditableText),
+        matching: find.byType(EditableText).first,
       ),
       find.text("Brightness: 0"),
     ]) {

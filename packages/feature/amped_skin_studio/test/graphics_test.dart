@@ -152,7 +152,7 @@ void main() {
       await tester.enterText(
         find.descendant(
           of: find.byType(ColorPicker),
-          matching: find.byType(EditableText),
+          matching: find.byType(EditableText).first,
         ),
         "ff0000",
       );
