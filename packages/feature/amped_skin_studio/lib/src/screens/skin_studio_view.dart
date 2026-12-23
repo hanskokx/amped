@@ -38,6 +38,7 @@ import "../panels/problems_panel.dart";
 import "../panels/quick_open.dart";
 import "../panels/reference_panel.dart";
 import "../panels/references_panel.dart";
+import "../panels/search_panel.dart";
 import "../reference/reference_library.dart";
 import "reveal.dart";
 import "split_drop.dart";
@@ -101,6 +102,12 @@ class _SkinStudioViewState extends State<SkinStudioView> {
 
   void _pick(_Picker? picker) => setState(() => _picker = picker);
 
+  // Brings the search across files up.
+  void _searchFiles() => setState(() {
+    _bottomOpen = true;
+    _bottomTab = 2;
+  });
+
   void _ask(EditorCommand command) {
     final path = _c.activePath;
     if (path == null) return;
@@ -130,6 +137,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       ),
       StudioCommand(l10n.skinStudioOpenFile, widget.host.open),
       StudioCommand(l10n.skinStudioOpenFolder, widget.host.openFolder),
+      StudioCommand(l10n.skinStudioSearchInFiles, _searchFiles),
       StudioCommand(l10n.skinStudioGoToFile, () => _pick(_Picker.files)),
       StudioCommand(l10n.skinStudioGoToSymbol, () => _pick(_Picker.symbols)),
       StudioCommand(l10n.skinStudioToggleGraphics, _c.toggleGraphics),
@@ -170,6 +178,11 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           l10n.skinStudioGoToLine,
           () => _ask(EditorCommand.goToLine),
         ),
+        if (script)
+          StudioCommand(
+            l10n.skinStudioRenameSymbol,
+            () => _ask(EditorCommand.renameSymbol),
+          ),
       ],
       if (script) ...[
         StudioCommand(
@@ -418,6 +431,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           heading: false,
         ),
       ),
+      BottomTab(
+        label: l10n.skinStudioSearchTab,
+        body: SearchPanel(controller: _c),
+      ),
       if (references != null)
         BottomTab(
           label: l10n.skinStudioReferencesTab,
@@ -437,8 +454,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     _references = references;
     if (references != null) {
       _bottomOpen = true;
-      _bottomTab = 2;
-    } else if (_bottomTab == 2) {
+      _bottomTab = 3;
+    } else if (_bottomTab == 3) {
       _bottomTab = 0;
     }
   }
@@ -621,6 +638,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                       shift: true,
                     ): () =>
                         _pick(_Picker.commands),
+                  for (final meta in const [false, true])
+                    SingleActivator(
+                      LogicalKeyboardKey.keyH,
+                      control: !meta,
+                      meta: meta,
+                      shift: true,
+                    ): _searchFiles,
                   for (final meta in const [false, true])
                     SingleActivator(
                       LogicalKeyboardKey.keyT,
@@ -1438,6 +1462,8 @@ class _FileArea extends StatelessWidget {
             ? (offset) => controller.followCaret(path, offset)
             : null,
         onFindReferences: (offset) => controller.findReferences(path, offset),
+        renameable: (offset) => controller.renameable(path, offset),
+        onRename: (offset, to) => controller.rename(path, offset, to),
         describe: describe,
         request: request,
       );

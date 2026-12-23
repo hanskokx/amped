@@ -292,6 +292,11 @@ copies them; Ctrl or Cmd+Shift+K deletes them. Indented blocks fold from the
 arrows beside the line numbers or with Ctrl or Cmd+Alt and a bracket, and faint
 guides mark each step of indentation. The editor has one caret.
 
+The Search tab (Ctrl or Cmd+Shift+H) finds text in every text file of the skin
+and replaces it in all of them, asking first. F2 renames the name at the caret
+wherever the scripts use it, by the same lookup as go to definition; ids in XML
+are not renamed with it.
+
 A modern skin's XML is colored and completed (`completeSkinXml`): element
 names, the closing tag, attribute names, and inside quotes the ids of bitmaps,
 cursors, fonts and groups and the files of the skin. A `file` that names

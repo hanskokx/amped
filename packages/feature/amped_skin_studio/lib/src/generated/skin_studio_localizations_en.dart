@@ -1129,4 +1129,31 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioOnionAfter => 'Frames after';
+
+  @override
+  String get skinStudioSearchTab => 'Search';
+
+  @override
+  String get skinStudioSearchInFiles => 'Search all files';
+
+  @override
+  String skinStudioSearchCount(int matches, int files) {
+    return '$matches in $files';
+  }
+
+  @override
+  String skinStudioReplaceInFilesAsk(int matches, int files) {
+    return 'Replace $matches matches in $files files? This cannot be undone across files.';
+  }
+
+  @override
+  String get skinStudioRenameSymbol => 'Rename symbol';
+
+  @override
+  String skinStudioRenameSymbolBody(String name) {
+    return 'New name for $name';
+  }
+
+  @override
+  String get skinStudioRenameConfirm => 'Rename';
 }
