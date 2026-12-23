@@ -10,4 +10,5 @@ export "src/widgets/mobile_preferences_group_view.dart";
 export "src/widgets/preferences_group_view.dart";
 export "src/widgets/preferences_groups_page.dart";
 export "src/widgets/preferences_page_header.dart";
+export "src/widgets/preferences_studio_button.dart";
 export "src/widgets/preferences_widgets.dart";
