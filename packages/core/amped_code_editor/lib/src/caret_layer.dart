@@ -31,9 +31,13 @@ class CodeCaretLayer extends StatefulWidget {
 
 class _CodeCaretLayerState extends State<CodeCaretLayer> {
   final GlobalKey _stack = GlobalKey();
-  // Where an Alt drag started, and whether it has moved.
+  // Where an Alt drag started, within the text so that it scrolls with it;
+  // where the pointer is, on screen; and whether it has moved.
   Offset? _anchor;
+  Offset _pointer = Offset.zero;
   bool _dragged = false;
+  // What scrolls the text, watched while the drag lasts.
+  List<ScrollPosition> _scrolls = const [];
 
   // The text the field draws.
   RenderEditable? get _editable {
@@ -54,24 +58,58 @@ class _CodeCaretLayerState extends State<CodeCaretLayer> {
   void _down(PointerDownEvent event) {
     if (event.buttons != kPrimaryButton) return;
     if (!HardwareKeyboard.instance.isAltPressed) return widget.carets.clear();
+    final editable = _editable;
+    if (editable == null) return;
     widget.focusNode.requestFocus();
-    _anchor = event.position;
+    _end();
+    _anchor = editable.globalToLocal(event.position);
+    _pointer = event.position;
     _dragged = false;
+    _scrolls = [
+      for (final axis in Axis.values)
+        ?Scrollable.maybeOf(context, axis: axis)?.position,
+    ];
+    for (final scroll in _scrolls) {
+      scroll.addListener(_stretch);
+    }
   }
 
   void _move(PointerMoveEvent event) {
+    if (_anchor == null) return;
+    _pointer = event.position;
+    _stretch();
+  }
+
+  // Draws the box from where the drag started to the pointer.
+  void _stretch() {
+    final editable = _editable;
     final anchor = _anchor;
-    if (anchor == null) return;
-    if (!_dragged && (event.position - anchor).distance < 4) return;
+    if (editable == null || anchor == null) return;
+    final from = editable.localToGlobal(anchor);
+    if (!_dragged && (_pointer - from).distance < 4) return;
     _dragged = true;
-    final box = _box(anchor, event.position);
+    final box = _box(from, _pointer);
     if (box.isNotEmpty) widget.carets.select(box);
+  }
+
+  void _end() {
+    _anchor = null;
+    for (final scroll in _scrolls) {
+      scroll.removeListener(_stretch);
+    }
+    _scrolls = const [];
+  }
+
+  @override
+  void dispose() {
+    _end();
+    super.dispose();
   }
 
   void _up(PointerUpEvent event) {
     final editable = _editable;
     if (_anchor == null || editable == null) return;
-    _anchor = null;
+    _end();
     if (_dragged) return;
     final at = TextSelection.collapsed(
       offset: editable.getPositionForPoint(event.position).offset,
@@ -126,7 +164,7 @@ class _CodeCaretLayerState extends State<CodeCaretLayer> {
           onPointerDown: _down,
           onPointerMove: _move,
           onPointerUp: _up,
-          onPointerCancel: (_) => _anchor = null,
+          onPointerCancel: (_) => _end(),
           child: _AltShield(child: widget.child),
         ),
       ),
