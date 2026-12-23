@@ -21,6 +21,7 @@ class SmbFileSystem implements RemoteFileSystem {
         domain: location.domain,
         username: user ?? "guest",
         password: location.password ?? "",
+        forceSmb1: location.smb1Only,
       );
       return SmbFileSystem._(connection);
     } on Object catch (error) {
@@ -38,9 +39,19 @@ class SmbFileSystem implements RemoteFileSystem {
   @override
   Future<List<RemoteEntry>> list(String path) async {
     // The root of a server holds its shares.
-    final files = path == "/"
-        ? await _connection.listShares()
-        : await _connection.listFiles(await _connection.file(_folder(path)));
+    final List<SmbFile> files;
+    if (path == "/") {
+      files = await _connection.listShares();
+    } else {
+      final folder = await _connection.file(_folder(path));
+      if (!folder.isExists) {
+        throw RemoteFileException.problem(
+          SourceProblem.fileNotFound,
+          subject: path,
+        );
+      }
+      files = await _connection.listFiles(folder);
+    }
     return [
       for (final file in files)
         if (_name(file.name) case final name

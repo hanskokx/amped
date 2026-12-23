@@ -53,6 +53,10 @@ class RemoteLocation {
     return name == "webdavs" || name == "davs";
   }
 
+  /// Whether a Samba share is to be spoken to in SMB 1 only (`?smb=1`).
+  bool get smb1Only =>
+      scheme == RemoteScheme.smb && uri.queryParameters["smb"] == "1";
+
   /// The name to sign in with, or null for a guest. A Windows domain can
   /// be put in front: `DOMAIN;name`.
   String? get user => _credentials.$1;
@@ -115,10 +119,8 @@ class RemoteLocation {
     final reference = Uri(
       pathSegments: relative.replaceAll(r"\", "/").split("/"),
     );
-    return uri
-        .replace(query: "", fragment: "")
-        .resolveUri(reference)
-        .toString();
+    final resolved = uri.replace(query: "", fragment: "").resolveUri(reference);
+    return (smb1Only ? resolved.replace(query: "smb=1") : resolved).toString();
   }
 
   /// The server this is on, as credentials are saved by it: `smb://nas`.
