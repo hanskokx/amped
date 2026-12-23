@@ -2,7 +2,6 @@ import "dart:async";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_file_info/amped_file_info.dart";
-import "package:amped_library/amped_library.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show AddPodcastFlow;
@@ -24,7 +23,7 @@ import "../dialogs/remote_login_page.dart";
 import "../dialogs/remove_source_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
-import "amped_shell.dart";
+import "../dialogs/unsubscribe_page.dart";
 import "dialog_registry.dart";
 import "dialog_windows.dart";
 import "fullscreen_video.dart";
@@ -205,6 +204,24 @@ void registerAmpedDialogs(DialogRegistry registry) {
       ),
     )
     ..register(
+      AmpedDialog.unsubscribe,
+      DialogSpec(
+        size: const Size(440, 340),
+        minSize: const Size(360, 280),
+        title: (text) => text.mlMenuUnsubscribe,
+        body: (shell, _) {
+          final podcast = shell.requests.unsubscribeRequest;
+          if (podcast == null) return const SizedBox.shrink();
+          return UnsubscribePage(
+            key: ObjectKey(podcast),
+            sources: shell.sources,
+            podcast: podcast,
+            onClose: () => shell.dialogManager.close(AmpedDialog.unsubscribe),
+          );
+        },
+      ),
+    )
+    ..register(
       AmpedDialog.addPodcast,
       DialogSpec(
         size: const Size(520, 480),
@@ -354,11 +371,6 @@ void registerAmpedDialogs(DialogRegistry registry) {
           );
           final collection = shell.requests.itemInfoCollection;
           if (collection != null) {
-            // A podcast the device is subscribed to can be unsubscribed
-            // from here, as it can from the library's menu of it.
-            final subscription = shell.sources.subscriptionOf([
-              for (final track in collection.tracks) track.path,
-            ]);
             return ItemInfoList(
               key: ValueKey(collection.title),
               items: [
@@ -369,9 +381,6 @@ void registerAmpedDialogs(DialogRegistry registry) {
                 ),
               ],
               readCover: cover,
-              onUnsubscribe: subscription == null
-                  ? null
-                  : () => unawaited(_unsubscribe(shell, subscription)),
             );
           }
           final entries = {
@@ -393,14 +402,4 @@ void registerAmpedDialogs(DialogRegistry registry) {
         },
       ),
     );
-}
-
-/// Removes the subscribed podcast [source] behind the Item Information
-/// window's Unsubscribe button, through the same confirmation the library's
-/// menu of it asks, the window closing once the podcast is gone.
-Future<void> _unsubscribe(AmpedShell shell, RemoteSourceConfig source) async {
-  await shell.libraryMenus.removeSource(source);
-  if (shell.sources.typeOf(source.id) == null) {
-    shell.requests.closeItemInfo();
-  }
 }

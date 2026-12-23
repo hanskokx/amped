@@ -114,18 +114,26 @@ own pages live in `lib/src/dialogs/`.
 A sparse dialog leads with a `DialogHero` (`amped_shared_ui`): an icon on a
 soft round plate, tinted with what it says — the error colour for a
 destructive question (Clear Library, Remove source), the primary colour for
-an invitation (the Add podcast dialog before its first search). The Item
-information window of a podcast the device is subscribed to has an
-Unsubscribe button below the item (`ItemInfoList.onUnsubscribe`), which
-removes the subscription after asking and closes the window.
+an invitation (the Add podcast dialog before its first search).
+
+A podcast has no Item information window: the Media Library's details panel
+says what is known of it. Unsubscribing a server from a podcast it holds opens
+`AmpedDialog.unsubscribe` (`UnsubscribePage`), on a phone as a dialog over the
+page; the page does the removal and stays open with the reason when the server
+refuses.
 
 The Add podcast dialog (`AmpedDialog.addPodcast`) mounts `AddPodcastFlow`
 from the remote sources feature. The Media Library window never imports that
-feature: the app hands it a `PodcastDiscovery` (a search, what subscribing
-to a result does, and what the plus button opens), and
+feature: the app hands it a `PodcastDiscovery` (a search, what reading a
+result's feed gives, what subscribing to it does, and what the plus button
+opens), and
 `DialogRequests.showAddPodcast` opens the dialog, on a phone as a dialog
 over the page, with the podcast to subscribe to at once when a result was
 picked.
+
+The Media Library's radio pages follow the same rule: `RadioLibraryPage`
+(`lib/src/common/`) reads the radio feature's `RadioBloc` and hands the
+library browser's `StationPage` plain stations and labels.
 
 `AmpedDialog` is only the key: a name, and a const instance for each of the
 app's dialogs. A feature adds a dialog by making a key

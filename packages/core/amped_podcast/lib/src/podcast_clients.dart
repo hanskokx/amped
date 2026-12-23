@@ -353,6 +353,10 @@ class PodcastSearchResult {
     required this.name,
     required this.feed,
     this.image,
+    this.author,
+    this.genre,
+    this.episodes,
+    this.latest,
   });
 
   final String name;
@@ -360,6 +364,14 @@ class PodcastSearchResult {
   /// The RSS feed to subscribe to.
   final String feed;
   final String? image;
+  final String? author;
+  final String? genre;
+
+  /// How many episodes the directory counts.
+  final int? episodes;
+
+  /// When the newest episode came out.
+  final DateTime? latest;
 }
 
 /// Searches the iTunes podcast directory (the public iTunes Search API).
@@ -394,6 +406,12 @@ class ItunesSearch {
               name: result["collectionName"] as String,
               feed: result["feedUrl"] as String,
               image: result["artworkUrl600"] as String?,
+              author: result["artistName"] as String?,
+              genre: result["primaryGenreName"] as String?,
+              episodes: result["trackCount"] as int?,
+              latest: DateTime.tryParse(
+                result["releaseDate"] as String? ?? "",
+              ),
             ),
       ];
     } on Object {

@@ -265,6 +265,17 @@ class RemoteSourcesApi {
     }
   }, map: _mapException);
 
+  /// What the feed of a podcast says of it, for a search result's details.
+  Future<Result<Podcast, AppError>> podcastDetails(String feed) =>
+      guard(() async {
+        final client = RssClient(feed: feed);
+        try {
+          return await client.podcast();
+        } finally {
+          client.close();
+        }
+      }, map: _mapException);
+
   Future<Result<void, AppError>> remove(String id) =>
       guard(() => _sources.remove(id), map: _mapException);
 

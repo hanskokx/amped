@@ -704,9 +704,13 @@
       }
     }
   },
-  "mlSourceAllVideos": "All videos",
-  "@mlSourceAllVideos": {
-    "description": "Name of the source in the Media Library's Videos section that lists the videos of all sources."
+  "mlSourceAllMovies": "All movies",
+  "@mlSourceAllMovies": {
+    "description": "Name of the source in the Media Library's Videos section that lists the movies of all sources."
+  },
+  "mlSourceAllShows": "All TV shows",
+  "@mlSourceAllShows": {
+    "description": "Name of the source in the Media Library's Videos section that lists the TV shows of all sources."
   },
   "mlTrackCount": "{count} items",
   "@mlTrackCount": {
@@ -786,6 +790,47 @@
   "mlMenuRefreshSource": "Refresh",
   "@mlMenuRefreshSource": {
     "description": "Media Library context menu entry that loads a remote source, or the tracks of one, from its server again."
+  },
+  "unsubscribeServerQuestion": "Unsubscribe from {name}? This removes it from {server} for everyone who uses that server, along with their listening progress.",
+  "@unsubscribeServerQuestion": {
+    "description": "Question of the dialog that unsubscribes a server from a podcast.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "unsubscribeRemoveDownloads": "{count, plural, =1{Also remove the downloaded episode from this device ({size})} other{Also remove the {count} downloaded episodes from this device ({size})}}",
+  "@unsubscribeRemoveDownloads": {
+    "description": "Checkbox of the unsubscribe dialog: delete the episodes downloaded to this device.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "unsubscribeDeleteFiles": "Also delete its episode files on the server",
+  "@unsubscribeDeleteFiles": {
+    "description": "Checkbox of the unsubscribe dialog: have the server delete the podcast's files."
+  },
+  "unsubscribeKeptFilesNote": "If you keep the files, the server may add the podcast back when it next scans.",
+  "@unsubscribeKeptFilesNote": {
+    "description": "Note under the checkbox for deleting the server's files."
+  },
+  "unsubscribeFailed": "Couldn't unsubscribe. {reason}",
+  "@unsubscribeFailed": {
+    "description": "Shown in the unsubscribe dialog when the server refuses or can't be reached.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   },
   "mlMenuRefreshPodcast": "Check for new episodes",
   "@mlMenuRefreshPodcast": {
@@ -2435,10 +2480,6 @@
         "type": "int"
       }
     }
-  },
-  "viewPodcastInfo": "View podcast information...",
-  "@viewPodcastInfo": {
-    "description": "Context menu entry that opens the information window for the podcast that was right-clicked."
   },
   "viewBookInfo": "View audiobook information...",
   "@viewBookInfo": {

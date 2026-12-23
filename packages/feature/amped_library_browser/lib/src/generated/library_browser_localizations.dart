@@ -1360,6 +1360,90 @@ abstract class LibraryBrowserLocalizations {
   /// **'Nothing in your library matches. The podcasts could not be searched.'**
   String get mlPodcastSearchFailed;
 
+  /// How many episodes a podcast found by the search has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 episode} other{{count} episodes}}'**
+  String mlPodcastEpisodeCount(int count);
+
+  /// Button on a podcast search result that shows what is known of the show.
+  ///
+  /// In en, this message translates to:
+  /// **'About this show'**
+  String get mlPodcastAbout;
+
+  /// When a podcast's newest episode came out. {date} is a date.
+  ///
+  /// In en, this message translates to:
+  /// **'latest {date}'**
+  String mlPodcastLatest(String date);
+
+  /// Heading over the newest episodes of a podcast found by the search.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent episodes'**
+  String get mlPodcastRecentEpisodes;
+
+  /// Shown while the description of a podcast found by the search is read.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the show\'s feed…'**
+  String get mlPodcastDetailsLoading;
+
+  /// Shown when the description of a podcast found by the search can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this show\'s feed.'**
+  String get mlPodcastDetailsFailed;
+
+  /// On a narrow screen, leaves a podcast's details for the list of search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to results'**
+  String get mlPodcastBackToResults;
+
+  /// Tooltip of the button that lists radio stations in a table.
+  ///
+  /// In en, this message translates to:
+  /// **'Station list'**
+  String get mlLayoutStations;
+
+  /// Tooltip of the button that shows radio stations as a grid of logos.
+  ///
+  /// In en, this message translates to:
+  /// **'Station logos'**
+  String get mlLayoutStationCovers;
+
+  /// Column heading: the name of a radio station.
+  ///
+  /// In en, this message translates to:
+  /// **'Station'**
+  String get mlStation;
+
+  /// Column heading: what a radio station plays.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get mlStationGenre;
+
+  /// Column heading: a radio station's format and bitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get mlStationQuality;
+
+  /// Column heading, and what a screen reader calls the column: whether a radio station is a favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get mlStationFavorite;
+
+  /// Shown while the radio directory is asked for stations.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading stations…'**
+  String get mlStationsLoading;
+
   /// Media Library: button of a podcast found below the search field that subscribes to it.
   ///
   /// In en, this message translates to:

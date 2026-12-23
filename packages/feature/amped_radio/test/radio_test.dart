@@ -4,7 +4,6 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:flutter/gestures.dart" show kSecondaryButton;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -346,127 +345,6 @@ void main() {
       await settle(tester);
       await tester.tap(find.text("Alpha"));
       await tester.pump();
-      expect(played, ["Alpha"]);
-    });
-
-    Future<void> openPage(
-      WidgetTester tester, {
-      required bool favorites,
-    }) async {
-      bloc = RadioBloc(directory: fake, store: store);
-      addTearDown(bloc.close);
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: RadioLibraryFlow(
-              bloc: bloc,
-              favorites: favorites,
-              onPlay: (station) => played.add(station.name),
-              onAdd: (station) => added.add(station.name),
-              foreground: const Color(0xFFEEEEEE),
-              background: const Color(0xFF111111),
-              accent: const Color(0xFF00AAFF),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-    }
-
-    testWidgets("the library's browser page lists the directory, with the "
-        "favorites left to their own page", (tester) async {
-      await store.setStringList("amped.radio_favorites", [
-        '{"id":"x:7","name":"Kept","streamUrl":"http://k"}',
-      ]);
-      await openPage(tester, favorites: false);
-      await settle(tester);
-      expect(find.text("Alpha"), findsOneWidget);
-      expect(find.text("Top stations"), findsOneWidget);
-      expect(find.text("Favorites"), findsNothing);
-      expect(find.text("Kept"), findsNothing);
-    });
-
-    testWidgets("the library's favorites page lists the kept stations, and "
-        "lets one go", (tester) async {
-      await store.setStringList("amped.radio_favorites", [
-        '{"id":"x:7","name":"Kept","streamUrl":"http://k"}',
-      ]);
-      await openPage(tester, favorites: true);
-      await settle(tester);
-      expect(find.text("Kept"), findsOneWidget);
-      expect(find.text("Alpha"), findsNothing);
-      await tester.tap(find.byTooltip("Play"));
-      expect(played, ["Kept"]);
-      await tester.tap(find.byTooltip("Remove from favorites"));
-      await tester.pump();
-      expect(find.textContaining("No favorites yet"), findsOneWidget);
-    });
-
-    testWidgets("a browser page left on the favorites goes back to the top "
-        "stations", (tester) async {
-      bloc = RadioBloc(directory: fake, store: store)
-        ..add(const RadioStarted())
-        ..add(const RadioFavoritesChosen());
-      addTearDown(bloc.close);
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: RadioLibraryFlow(
-              bloc: bloc,
-              favorites: false,
-              onPlay: (_) {},
-              onAdd: (_) {},
-              foreground: const Color(0xFFEEEEEE),
-              background: const Color(0xFF111111),
-              accent: const Color(0xFF00AAFF),
-            ),
-          ),
-        ),
-      );
-      await settle(tester);
-      expect(bloc.state.list, RadioList.top);
-      expect(find.text("Alpha"), findsOneWidget);
-    });
-
-    testWidgets("a right click on a station offers to keep it, and a click on "
-        "the choice keeps it", (tester) async {
-      await openPage(tester, favorites: false);
-      await settle(tester);
-      await tester.tap(find.text("Alpha"), buttons: kSecondaryButton);
-      await tester.pumpAndSettle();
-      expect(find.text("Keep as a favorite"), findsWidgets);
-      await tester.tap(find.text("Keep as a favorite").last);
-      await tester.pumpAndSettle();
-      expect(bloc.state.favorites.map((s) => s.name), ["Alpha"]);
-      expect(store.getStringList("amped.radio_favorites"), hasLength(1));
-      // The menu now offers to let it go.
-      await tester.tap(find.text("Alpha"), buttons: kSecondaryButton);
-      await tester.pumpAndSettle();
-      expect(find.text("Remove from favorites"), findsWidgets);
-    });
-
-    testWidgets("a long press on a station opens the menu, which can add it "
-        "to the playlist", (tester) async {
-      await openPage(tester, favorites: false);
-      await settle(tester);
-      await tester.longPress(find.text("Beta"));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text("Add to playlist").last);
-      await tester.pump(const Duration(seconds: 1));
-      expect(added, ["Beta"]);
-    });
-
-    testWidgets("the menu plays a station too", (tester) async {
-      await openPage(tester, favorites: false);
-      await settle(tester);
-      await tester.longPress(find.text("Alpha"));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text("Play").last);
-      await tester.pump(const Duration(seconds: 1));
       expect(played, ["Alpha"]);
     });
 

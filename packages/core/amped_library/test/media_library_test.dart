@@ -360,4 +360,14 @@ void main() {
       expect(library.tracks.first.artist, "The Apple");
     });
   });
+
+  test("an x splits artists only with a space on both sides", () {
+    List<String> names(String artist) =>
+        MediaLibrary.artistNames(artist, parseCollaborators: true);
+    for (final whole in ["X-Men '97", "Lil Nas X", "X Ambassadors"]) {
+      expect(names(whole), [whole]);
+    }
+    expect(names("Sigala x Becky Hill"), ["Sigala", "Becky Hill"]);
+    expect(names("A X B"), ["A", "B"]);
+  });
 }

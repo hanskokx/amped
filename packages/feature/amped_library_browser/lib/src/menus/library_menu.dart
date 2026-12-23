@@ -49,6 +49,9 @@ abstract interface class LibraryMenuActions {
   /// Asks whether to remove [source], and removes it when confirmed.
   Future<void> removeSource(RemoteSourceConfig source);
 
+  /// Asks before unsubscribing [podcast]'s server from it.
+  void unsubscribeServerPodcast(ServerPodcast podcast);
+
   /// Whether the Media Library shows the artwork of [kind] of content.
   bool artworkShown(LibraryArtworkKind kind);
 
@@ -166,15 +169,14 @@ abstract final class LibraryMenu {
     return localizations.viewItemInfo(count);
   }
 
-  /// The entry that shows what is known of [collection].
+  /// The entry that shows what is known of [collection], a book or a show: a
+  /// podcast has none, as the library's details panel says it.
   static String collectionInfoLabel(
     AppLocalizations localizations,
     SourceCollection collection,
-  ) => switch (collection.kind) {
-    SourceCollectionKind.podcast => localizations.viewPodcastInfo,
-    SourceCollectionKind.book => localizations.viewBookInfo,
-    SourceCollectionKind.show => localizations.viewShowInfo,
-  };
+  ) => collection.kind == SourceCollectionKind.book
+      ? localizations.viewBookInfo
+      : localizations.viewShowInfo;
 
   /// The Media Library's menu for the tracks at [paths] (right-click): what
   /// the playlist's context menu offers for files, plus playing and
@@ -286,6 +288,11 @@ abstract final class LibraryMenu {
           NativeMenuItem(
             label: localizations.mlMenuUnsubscribe,
             onSelected: () => unawaited(shell.removeSource(subscription)),
+          )
+        else if (shell.sources.serverPodcastOf(paths) case final podcast?)
+          NativeMenuItem(
+            label: localizations.mlMenuUnsubscribe,
+            onSelected: () => shell.unsubscribeServerPodcast(podcast),
           ),
       ],
       const NativeMenuItem.separator(),
@@ -317,12 +324,14 @@ abstract final class LibraryMenu {
               }
             },
           ),
-        if (shell.sources.collectionOf(paths) case final collection?)
+        if (shell.sources.collectionOf(paths) case final collection?
+            when collection.kind != SourceCollectionKind.podcast)
           NativeMenuItem(
             label: collectionInfoLabel(localizations, collection),
             onSelected: () => shell.showCollectionInfo(collection),
           )
-        else
+        // Several episodes of a podcast have no information of their own.
+        else if (count == 1 || !paths.every(shell.sources.isPodcast) || books)
           NativeMenuItem(
             label: itemInfoLabel(localizations, shell.sources, paths),
             onSelected: () => shell.showFileInfo(paths),

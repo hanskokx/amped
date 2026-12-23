@@ -127,8 +127,10 @@ the subscription goes to this device or to the server.
 
 **Podcast discovery**:
 What the Media Library does to find and add podcasts: the matches of a
-search the library itself has no answer to, listed under the search field,
-and the plus button beside the field that opens the Add podcast dialog.
+search the library itself has no answer to, listed in the library's place
+with each show's cover and facts, a details pane beside them that reads the
+show's feed, and the plus button beside the field that opens the Add podcast
+dialog.
 Discovery is only where podcasts are browsed: a music, video or radio
 section has no plus button and no podcast search. A search leaves out a
 podcast the device is already subscribed to. Subscribing from either asks
@@ -137,7 +139,9 @@ where it goes, as a Podcast subscriber asks.
 **Subscription**:
 A podcast kept on this device: a Source of its own, with one feed. Unsubscribe
 removes it, with its downloaded episodes. A server's podcasts are not
-subscriptions of this device.
+subscriptions of this device: unsubscribing one removes it from the server for
+everyone who uses it, and keeps its files and this device's downloads unless
+the user says otherwise.
 
 **Server message**:
 The reason a server gave for refusing a request, shown to the user unchanged.
@@ -165,8 +169,9 @@ the Radio Browser directory, which is open and needs no key.
 **Radio section**:
 The Media Library's section of internet radio, of two sources: Browse, which
 shows the directory, and Favorites, which lists the stations the user kept. Both
-are pages (`LibrarySource.page`) of `RadioLibraryFlow`, which share the one
-`RadioBloc` with the radio explorer window. A stream in the playlist, whichever way it was added, can be kept from
+are pages (`LibrarySource.page`) of the app's `RadioLibraryPage`, drawn by the
+library's `StationPage`, and share the one `RadioBloc` with the radio explorer
+window. A stream in the playlist, whichever way it was added, can be kept from
 its menu.
 
 **Skin**:

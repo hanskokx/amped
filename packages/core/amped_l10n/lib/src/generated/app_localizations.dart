@@ -1027,11 +1027,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Use this source for the 1 remaining item} other{Use this source for the {count} remaining items}}'**
   String sourceChoiceRemember(int count);
 
-  /// Name of the source in the Media Library's Videos section that lists the videos of all sources.
+  /// Name of the source in the Media Library's Videos section that lists the movies of all sources.
   ///
   /// In en, this message translates to:
-  /// **'All videos'**
-  String get mlSourceAllVideos;
+  /// **'All movies'**
+  String get mlSourceAllMovies;
+
+  /// Name of the source in the Media Library's Videos section that lists the TV shows of all sources.
+  ///
+  /// In en, this message translates to:
+  /// **'All TV shows'**
+  String get mlSourceAllShows;
 
   /// Status showing how many tracks the library list shows. {count} is the number of tracks.
   ///
@@ -1098,6 +1104,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get mlMenuRefreshSource;
+
+  /// Question of the dialog that unsubscribes a server from a podcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsubscribe from {name}? This removes it from {server} for everyone who uses that server, along with their listening progress.'**
+  String unsubscribeServerQuestion(String name, String server);
+
+  /// Checkbox of the unsubscribe dialog: delete the episodes downloaded to this device.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Also remove the downloaded episode from this device ({size})} other{Also remove the {count} downloaded episodes from this device ({size})}}'**
+  String unsubscribeRemoveDownloads(int count, String size);
+
+  /// Checkbox of the unsubscribe dialog: have the server delete the podcast's files.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete its episode files on the server'**
+  String get unsubscribeDeleteFiles;
+
+  /// Note under the checkbox for deleting the server's files.
+  ///
+  /// In en, this message translates to:
+  /// **'If you keep the files, the server may add the podcast back when it next scans.'**
+  String get unsubscribeKeptFilesNote;
+
+  /// Shown in the unsubscribe dialog when the server refuses or can't be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t unsubscribe. {reason}'**
+  String unsubscribeFailed(String reason);
 
   /// Media Library context menu entry that loads a podcast's episodes from its server again.
   ///
@@ -3077,12 +3113,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{View episode information...} other{View information for episodes...}}'**
   String viewEpisodeInfo(int count);
-
-  /// Context menu entry that opens the information window for the podcast that was right-clicked.
-  ///
-  /// In en, this message translates to:
-  /// **'View podcast information...'**
-  String get viewPodcastInfo;
 
   /// Context menu entry that opens the information window for the audiobook that was right-clicked.
   ///

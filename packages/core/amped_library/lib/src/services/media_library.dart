@@ -233,14 +233,18 @@ class MediaLibrary extends ArcaneService {
   static final _collaboratorSeparator = RegExp(
     r"\s*(?:,|;|&|\+|\bw\/|"
     r"\b(?:feat(?:uring)?|ft)\b\.?|"
-    r"\b(?:and|x|with|vs)\b\.?)\s*",
+    r"\b(?:and|with|vs)\b\.?|"
+    // A lone x, between spaces: "X-Men" and "Lil Nas X" keep theirs.
+    r"(?<=\s)x(?=\s))\s*",
     caseSensitive: false,
   );
 
   static final _collaboratorSeparatorWithoutAmpersand = RegExp(
     r"\s*(?:,|;|\+|\bw\/|"
     r"\b(?:feat(?:uring)?|ft)\b\.?|"
-    r"\b(?:and|x|with|vs)\b\.?)\s*",
+    r"\b(?:and|with|vs)\b\.?|"
+    // A lone x, between spaces: "X-Men" and "Lil Nas X" keep theirs.
+    r"(?<=\s)x(?=\s))\s*",
     caseSensitive: false,
   );
 

@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped/src/common/radio_library_page.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -13,6 +14,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../dialogs/unsubscribe_page.dart";
 import "device_music.dart";
 import "mobile_library_frame.dart";
 import "mobile_library_menus.dart";
@@ -88,9 +90,8 @@ List<LibrarySourceSection> mobileSections(
 }
 
 /// The radio: the directory to browse and the stations kept as favorites,
-/// wearing the skin's colors.
+/// drawn by the library's station page.
 LibrarySourceSection _radioSection(MobileShell shell) {
-  final colors = shell.skin?.pledit ?? const PlEditConfig();
   final text = lookupRadioLocalizations(
     Locale(shell.localizations.localeName.split("_").first),
   );
@@ -106,28 +107,24 @@ LibrarySourceSection _radioSection(MobileShell shell) {
         id: radioBrowseSourceId,
         label: text.radioBrowse,
         icon: Icons.travel_explore,
-        page: (_) => RadioLibraryFlow(
+        page: (_) => RadioLibraryPage(
           bloc: shell.radio,
           favorites: false,
+          text: text,
           onPlay: play,
           onAdd: add,
-          foreground: colors.normal,
-          background: colors.normalBg,
-          accent: colors.current,
         ),
       ),
       LibrarySource(
         id: radioFavoritesSourceId,
         label: text.radioFavorites,
         icon: Icons.favorite_border,
-        page: (_) => RadioLibraryFlow(
+        page: (_) => RadioLibraryPage(
           bloc: shell.radio,
           favorites: true,
+          text: text,
           onPlay: play,
           onAdd: add,
-          foreground: colors.normal,
-          background: colors.normalBg,
-          accent: colors.current,
         ),
       ),
     ],
@@ -265,6 +262,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       removeConfirmation(shell.localizations, shell.sources, subscription),
       () => shell.sources.remove(subscription.id),
     ),
+    unsubscribeServer: _unsubscribeServer,
   );
 
   @override
@@ -474,6 +472,21 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   );
 
   /// Asks [question], and calls [remove] once it is confirmed.
+  Future<void> _unsubscribeServer(ServerPodcast podcast) => showDialog<void>(
+    context: shell.dialogContext(context),
+    builder: (dialog) => Dialog(
+      child: SizedBox(
+        width: 440,
+        height: 360,
+        child: UnsubscribePage(
+          sources: shell.sources,
+          podcast: podcast,
+          onClose: () => Navigator.of(dialog).pop(),
+        ),
+      ),
+    ),
+  );
+
   Future<void> _confirmRemove(
     String question,
     Future<void> Function() remove,
@@ -665,6 +678,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                         );
                       },
                       podcasts: PodcastDiscovery(
+                        details: (podcast) => RemoteSourcesApi(
+                          shell.sources,
+                        ).podcastDetails(podcast.feed),
                         search: RemoteSourcesApi(shell.sources).searchPodcasts,
                         onSubscribe: (podcast) => _addPodcast(podcast),
                         onAdd: _addPodcast,

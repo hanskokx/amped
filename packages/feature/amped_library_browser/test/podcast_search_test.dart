@@ -35,14 +35,30 @@ void main() {
   late List<String> searched;
   late List<String> subscribed;
   late int added;
+  late List<String> read;
+  late Result<Podcast, AppError> details;
   late Result<List<PodcastSearchResult>, AppError> answer;
 
   setUp(() {
     searched = [];
     subscribed = [];
     added = 0;
+    read = [];
+    details = const Result.ok(
+      Podcast(
+        title: "Quiet Hours",
+        description: "Slow talk at night.",
+        episodes: [PodcastEpisode(id: "1", title: "Dusk", audioUrl: "u")],
+      ),
+    );
     answer = const Result.ok([
-      PodcastSearchResult(name: "Quiet Hours", feed: "http://quiet/feed"),
+      PodcastSearchResult(
+        name: "Quiet Hours",
+        feed: "http://quiet/feed",
+        author: "Ada",
+        genre: "Society",
+        episodes: 12,
+      ),
       PodcastSearchResult(name: "Quiet Minds", feed: "http://minds/feed"),
     ]);
   });
@@ -112,6 +128,10 @@ void main() {
                           onSubscribe: (podcast) =>
                               subscribed.add(podcast.feed),
                           onAdd: () => added++,
+                          details: (podcast) async {
+                            read.add(podcast.feed);
+                            return details;
+                          },
                         )
                       : null,
                 ),
@@ -192,6 +212,44 @@ void main() {
       find.byKey(const ValueKey("podcast-subscribe:http://minds/feed")),
     );
     expect(subscribed, ["http://minds/feed"]);
+  });
+
+  testWidgets("a result says who made the show and how much there is", (
+    tester,
+  ) async {
+    await pumpView(tester, podcastSource: true);
+    await type(tester, "quiet");
+    await rest(tester);
+    expect(find.text("Ada · Society · 12 episodes"), findsOneWidget);
+    expect(read, isEmpty);
+  });
+
+  testWidgets("the info button reads the feed, with no second Subscribe", (
+    tester,
+  ) async {
+    await pumpView(tester, podcastSource: true);
+    await type(tester, "quiet");
+    await rest(tester);
+    await tester.tap(
+      find.byKey(const ValueKey("podcast-about:http://quiet/feed")),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(read, ["http://quiet/feed"]);
+    expect(find.text("Slow talk at night."), findsOneWidget);
+    expect(find.text("Dusk"), findsOneWidget);
+    expect(find.text(l10n.mlPodcastSubscribe), findsNWidgets(2));
+  });
+
+  testWidgets("a feed that can't be read says so", (tester) async {
+    details = const Result.error(NetworkError("offline"));
+    await pumpView(tester, podcastSource: true);
+    await type(tester, "quiet");
+    await rest(tester);
+    await tester.tap(find.text("Quiet Hours"));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(l10n.mlPodcastDetailsFailed), findsOneWidget);
   });
 
   testWidgets("a term that is too short is not searched for", (tester) async {

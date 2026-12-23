@@ -3,8 +3,10 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_library_browser/src/screens/library_view_columns.dart";
+import "package:amped_library_browser/src/screens/library_view_toolbar.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -319,6 +321,104 @@ void main() {
       );
       expect(find.byType(CoverGrid), findsOneWidget);
       expect(find.byKey(const ValueKey("episode:/e/1")), findsOneWidget);
+    });
+  });
+
+  group("the cover size control", () {
+    final control = find.byKey(const ValueKey("cover-size"));
+
+    testWidgets("is one button, with no arrows on the layouts", (tester) async {
+      await show(tester, movies, movieSource, layout: "covers");
+      expect(control, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey("cover-size-toggle:covers")),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey("layout-button:coversOnly")));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(control, findsOneWidget);
+    });
+
+    testWidgets("is gone where nothing shows covers", (tester) async {
+      await show(tester, movies, movieSource, layout: "tracks");
+      expect(control, findsNothing);
+    });
+
+    testWidgets("is there for a list shown as covers", (tester) async {
+      await show(
+        tester,
+        movies,
+        movieSource,
+        layout: "tracks",
+        looks: {PanelKeys.movies: PanelLook.covers},
+      );
+      expect(control, findsOneWidget);
+    });
+
+    testWidgets("follows the panels a layout has", (tester) async {
+      await show(
+        tester,
+        episodes,
+        showSource,
+        layout: "split",
+        looks: {PanelKeys.shows: PanelLook.covers},
+      );
+      expect(control, findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey("layout-button:tracks")));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(control, findsNothing);
+    });
+
+    testWidgets("is there for a grid of podcasts", (tester) async {
+      await show(
+        tester,
+        podcastEpisodes,
+        podcastSource,
+        kind: LibrarySourceKind.podcasts,
+        layout: "browser",
+        looks: {PanelKeys.podcasts: PanelLook.covers},
+      );
+      expect(control, findsOneWidget);
+    });
+
+    testWidgets("is not there for row pictures", (tester) async {
+      await show(
+        tester,
+        podcastEpisodes,
+        podcastSource,
+        kind: LibrarySourceKind.podcasts,
+        layout: "browser",
+        looks: {PanelKeys.podcasts: PanelLook.listCovers},
+      );
+      expect(control, findsNothing);
+    });
+
+    testWidgets("is there for a book panel shown as covers", (tester) async {
+      await show(
+        tester,
+        bookParts,
+        bookSource,
+        kind: LibrarySourceKind.audiobooks,
+        layout: "split",
+        looks: {PanelKeys.bookAuthors: PanelLook.covers},
+        width: 1200,
+      );
+      expect(find.byType(CoverGrid), findsOneWidget);
+      expect(control, findsOneWidget);
+    });
+
+    testWidgets("is set with the arrow keys", (tester) async {
+      await show(tester, movies, movieSource, layout: "covers");
+      await tester.tap(control);
+      await tester.pump(const Duration(milliseconds: 400));
+      final slider = find.byType(SizeSlider);
+      final before = tester.widget<SizeSlider>(slider).value;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.widget<SizeSlider>(slider).value, before + 8);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(slider, findsNothing);
     });
   });
 

@@ -121,6 +121,18 @@ abstract interface class RefreshesCredentials {
   String? get refreshedPassword;
 }
 
+/// A [RemoteLibrarySource] whose server can unsubscribe from a podcast it
+/// holds.
+abstract interface class UnsubscribesFromPodcasts {
+  /// Removes the podcast [podcastId] from the server, for everyone who uses
+  /// it, and its episode files too with [deleteFiles]. Throws when the server
+  /// refuses.
+  Future<void> unsubscribePodcast(
+    String podcastId, {
+    required bool deleteFiles,
+  });
+}
+
 /// A [RemoteLibrarySource] whose server can subscribe to a podcast feed.
 abstract interface class SubscribesToPodcasts {
   /// Subscribes the server to the podcast [title] from the feed at

@@ -18,6 +18,7 @@ class MobileLibraryActions {
     required this.tagsOf,
     required this.tracksNear,
     required this.unsubscribe,
+    required this.unsubscribeServer,
   });
 
   final MobileShell shell;
@@ -31,6 +32,9 @@ class MobileLibraryActions {
 
   /// Takes the podcast subscription away once the user has confirmed it.
   final Future<void> Function(RemoteSourceConfig subscription) unsubscribe;
+
+  /// Asks before unsubscribing a server from a podcast it holds.
+  final Future<void> Function(ServerPodcast podcast) unsubscribeServer;
 
   /// [paths] as entries of a saved playlist, with their titles: a server's
   /// address names nothing a person would know.
@@ -120,7 +124,6 @@ class MobileLibraryActions {
       for (final count in [1, 2]) ...{
         text.mlMenuDownload(count): Icons.download_outlined,
         text.viewEpisodeInfo(count): Icons.info_outline,
-        text.viewPodcastInfo: Icons.info_outline,
         text.viewBookInfo: Icons.info_outline,
         text.viewShowInfo: Icons.info_outline,
         text.viewMovieInfo(count): Icons.info_outline,
@@ -223,6 +226,11 @@ class MobileLibraryActions {
           NativeMenuItem(
             label: text.mlMenuUnsubscribe,
             onSelected: () => unawaited(unsubscribe(subscription)),
+          )
+        else if (shell.sources.serverPodcastOf(paths) case final podcast?)
+          NativeMenuItem(
+            label: text.mlMenuUnsubscribe,
+            onSelected: () => unawaited(unsubscribeServer(podcast)),
           ),
       ],
       const NativeMenuItem.separator(),
@@ -230,12 +238,14 @@ class MobileLibraryActions {
         label: text.mlMenuRate(count),
         children: shell.ratingItems(paths),
       ),
-      if (shell.sources.collectionOf(paths) case final collection?)
+      if (shell.sources.collectionOf(paths) case final collection?
+          when collection.kind != SourceCollectionKind.podcast)
         NativeMenuItem(
           label: LibraryMenu.collectionInfoLabel(text, collection),
           onSelected: () => unawaited(shell.showCollectionInfo(collection)),
         )
-      else
+      // Several episodes of a podcast have no information of their own.
+      else if (count == 1 || !podcasts || books)
         NativeMenuItem(
           label: LibraryMenu.itemInfoLabel(text, shell.sources, paths),
           onSelected: () => unawaited(shell.showItemInfo(paths)),

@@ -397,37 +397,33 @@ class SheetLayoutsState extends State<SheetLayouts> {
                 b.onPicked?.call();
               },
             ),
-            if ((own == MusicLayout.covers || own == MusicLayout.coversOnly) &&
-                b.layout == own &&
-                b.onCoverSize != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-                child: Row(
-                  children: [
-                    Text(l10n.mlCoverSize),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SizedBox(
-                        height: compactTarget,
-                        child: SizeSlider(
-                          colors: colors,
-                          value:
-                              _size ??
-                              b.coverSize ??
-                              CoverGrid.defaultTileWidth,
-                          min: CoverGrid.minTileWidth,
-                          max: CoverGrid.maxTileWidth,
-                          onChanged: (size) {
-                            setState(() => _size = size);
-                            b.onCoverSize!(size);
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
           ],
+        if (b.onCoverSize != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+            child: Row(
+              children: [
+                Text(l10n.mlCoverSize),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SizedBox(
+                    height: compactTarget,
+                    child: SizeSlider(
+                      colors: colors,
+                      label: l10n.mlCoverSize,
+                      value: _size ?? b.coverSize ?? CoverGrid.defaultTileWidth,
+                      min: CoverGrid.minTileWidth,
+                      max: CoverGrid.maxTileWidth,
+                      onChanged: (size) {
+                        setState(() => _size = size);
+                        b.onCoverSize!(size);
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

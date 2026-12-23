@@ -10,8 +10,8 @@ import "package:material_ui/material_ui.dart" show Icons;
 import "../generated/library_browser_localizations.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart" show Tap;
+import "library_view_podcast_results.dart";
 import "library_view_toolbar.dart";
-import "library_view_touch.dart";
 
 /// How the library finds and adds podcasts, for the app to hand it: a search
 /// of the podcast directory, what subscribing to a result does, and what the
@@ -22,6 +22,7 @@ class PodcastDiscovery {
     required this.search,
     required this.onSubscribe,
     required this.onAdd,
+    required this.details,
   });
 
   /// The podcasts that match a term.
@@ -29,6 +30,10 @@ class PodcastDiscovery {
     String term,
   )
   search;
+
+  /// What the feed of a podcast a search found says of it.
+  final Future<Result<Podcast, AppError>> Function(PodcastSearchResult podcast)
+  details;
 
   /// Subscribes to a podcast a search found.
   final void Function(PodcastSearchResult podcast) onSubscribe;
@@ -121,14 +126,22 @@ class AddPodcastButton extends StatelessWidget {
   }
 }
 
-/// Below the search field: the podcasts that match what was searched, when
+/// [child], or in its place the podcasts that match what was searched when
 /// the library has nothing that does.
 class PodcastSearchResults extends StatefulWidget {
   const PodcastSearchResults({
     super.key,
     required this.query,
     required this.colors,
+    required this.child,
+    this.coverProvider,
   });
+
+  /// The library, shown while it has something that matches.
+  final Widget child;
+
+  /// Gives the picture at an address.
+  final ImageProvider Function(String url)? coverProvider;
 
   /// The text of the search field.
   final TextEditingController query;
@@ -139,9 +152,6 @@ class PodcastSearchResults extends StatefulWidget {
 
   /// The shortest term the directory is searched for.
   static const minLength = 2;
-
-  /// The most room the results take, in rows.
-  static const maxRows = 5;
 
   @override
   State<PodcastSearchResults> createState() => _PodcastSearchResultsState();
@@ -254,112 +264,17 @@ class _PodcastSearchResultsState extends State<PodcastSearchResults> {
   @override
   Widget build(BuildContext context) {
     final discovery = PodcastDiscoveryScope.maybeOf(context)?.discovery;
-    if (discovery == null || !_wanted) return const SizedBox.shrink();
+    if (discovery == null || !_wanted) return widget.child;
     return PodcastResultsPanel(
+      // A new search starts with nothing picked.
+      key: ValueKey(_term),
       colors: widget.colors,
+      coverProvider: widget.coverProvider,
+      details: discovery.details,
       searching: _searching || (_found == null && !_failed),
       failed: _failed,
       found: _found,
       onSubscribe: discovery.onSubscribe,
-    );
-  }
-}
-
-/// The box the podcasts found are listed in, or what stands in for them
-/// while they are searched for, when the search failed or found none.
-class PodcastResultsPanel extends StatelessWidget {
-  const PodcastResultsPanel({
-    super.key,
-    required this.colors,
-    required this.searching,
-    required this.failed,
-    required this.found,
-    required this.onSubscribe,
-  });
-
-  final PlEditConfig colors;
-  final bool searching;
-  final bool failed;
-  final List<PodcastSearchResult>? found;
-  final void Function(PodcastSearchResult podcast) onSubscribe;
-
-  static const _rowHeight = 30.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = LibraryBrowserLocalizations.of(context);
-    final found = this.found;
-    final style = TextStyle(color: colors.normal);
-    final Widget content;
-    if (searching) {
-      content = Text(l10n.mlPodcastSearching, style: style);
-    } else if (failed) {
-      content = Text(l10n.mlPodcastSearchFailed, style: style);
-    } else if (found == null || found.isEmpty) {
-      content = Text(l10n.mlPodcastSearchNone, style: style);
-    } else {
-      content = ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxHeight: _rowHeight * PodcastSearchResults.maxRows,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final podcast in found)
-              SizedBox(
-                key: ValueKey("podcast-result:${podcast.feed}"),
-                height: _rowHeight,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        podcast.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: style,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedIconButton(
-                      key: ValueKey("podcast-subscribe:${podcast.feed}"),
-                      colors: colors,
-                      icon: Icons.add,
-                      label: l10n.mlPodcastSubscribe,
-                      onTap: () => onSubscribe(podcast),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(3, 0, 3, 3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: barRadius,
-          color: colors.normalBg,
-          border: Border.all(color: colors.normal.withAlpha(90)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!searching && !failed && (found?.isNotEmpty ?? false)) ...[
-                Text(
-                  l10n.mlPodcastSearchHeading,
-                  style: style.copyWith(color: colors.normal.withAlpha(180)),
-                ),
-                const SizedBox(height: 4),
-              ],
-              content,
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

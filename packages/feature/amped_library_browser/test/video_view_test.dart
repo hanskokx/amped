@@ -117,6 +117,32 @@ void main() {
     expect(find.text("Heat"), findsOneWidget);
   });
 
+  testWidgets("local videos are a table of titles and lengths", (
+    tester,
+  ) async {
+    await show(
+      tester,
+      movies,
+      (library) => LibrarySource(
+        id: "v",
+        label: "Plex",
+        library: library,
+        plainVideos: true,
+      ),
+    );
+    expect(find.textContaining(l10n.mlColumnTitle), findsWidgets);
+    expect(find.textContaining(l.mlColumnLength), findsWidgets);
+    for (final heading in [
+      l10n.mlColumnArtist,
+      l10n.mlColumnAlbum,
+      l10n.mlColumnYear,
+    ]) {
+      expect(find.textContaining(heading), findsNothing, reason: heading);
+    }
+    expect(find.byKey(const ValueKey("layout-button:tracks")), findsNothing);
+    expect(find.text("Heat"), findsOneWidget);
+  });
+
   testWidgets("episodes have show, season and episode columns", (
     tester,
   ) async {
@@ -274,15 +300,8 @@ void main() {
     expect(find.textContaining(l10n.mlColumnCategory), findsNothing);
     expect(find.textContaining(l10n.mlColumnPlaylist), findsNothing);
     expect(find.textContaining(l10n.mlColumnTitle), findsNothing);
-    // The covers of this layout size with a slider of their own.
-    await tester.tap(
-      find.byKey(const ValueKey("cover-size-toggle:coversOnly")),
-    );
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(
-      find.byWidgetPredicate((w) => w.runtimeType.toString() == "SizeSlider"),
-      findsOneWidget,
-    );
+    // The covers of this layout can be sized.
+    expect(find.byKey(const ValueKey("cover-size")), findsOneWidget);
   });
 
   testWidgets("show covers fill the show, season and episode panels", (
@@ -390,8 +409,10 @@ void main() {
     );
     await tester.tap(find.text("Plex"));
     await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey("layout-button:covers")));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(
-      find.byKey(const ValueKey("cover-size-toggle:covers")),
+      find.byKey(const ValueKey("cover-size")),
     );
     await tester.pump(const Duration(milliseconds: 400));
     // Pressing at the left end of the slider makes the covers smallest.

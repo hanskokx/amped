@@ -43,6 +43,10 @@ class _Api implements RemoteSourcesApi {
   }) async => _result("$token-switched");
 
   @override
+  Future<Result<Podcast, AppError>> podcastDetails(String feed) async =>
+      const Result.ok(Podcast(title: "Show", episodes: []));
+
+  @override
   Future<Result<List<PodcastSearchResult>, AppError>> searchPodcasts(
     String term,
   ) async {
