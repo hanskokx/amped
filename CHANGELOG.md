@@ -26,6 +26,8 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio looks like the Visualizer Studio: the same
+  colors, tabs, buttons, fields, sliders, menus and code colors.
 - [desktop] In the Skin Studio the command palette floats and opens with Ctrl
   or Cmd+P, the file list can be hidden, a drawing has no problems panel, the
   drawing editor has a View menu, zoom controls at the right and quieter panels,

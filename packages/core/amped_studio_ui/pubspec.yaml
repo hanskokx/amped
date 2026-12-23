@@ -1,7 +1,7 @@
 name: amped_studio_ui
 description: >-
-  The widgets the studios share: buttons, menus, fields, panels, icons, the
-  split pane, the tab strip and a Markdown view. Every string comes in as a
+  The design and widgets the studios share: buttons, menus, fields, panels,
+  icons, the split pane, tabs and a Markdown view. Every string comes in as a
   parameter.
 version: 0.1.0
 publish_to: "none"
@@ -15,6 +15,7 @@ environment:
 dependencies:
   amped_theme:
     path: ../amped_theme
+  dockable_toolbar: ^1.1.0
   flutter:
     sdk: flutter
   flutter_svg: ^2.2.0

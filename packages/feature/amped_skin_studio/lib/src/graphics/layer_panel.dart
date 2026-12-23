@@ -1,3 +1,4 @@
+import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
@@ -147,18 +148,17 @@ class _OpacityState extends State<_Opacity> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(label),
         ),
-        Slider(
-          value: _value,
-          semanticFormatterCallback: (v) =>
-              SkinStudioLocalizations.of(context).skinStudioOpacity(
-                (v * 100).round(),
-              ),
-          label: SkinStudioLocalizations.of(
-            context,
-          ).skinStudioOpacity((_value * 100).round()),
-          divisions: 20,
-          onChanged: (v) => setState(() => _value = v),
-          onChangeEnd: widget.onChanged,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: StudioSlider(
+            // In steps of five percent.
+            value: (_value * 20).round(),
+            min: 0,
+            max: 20,
+            semanticLabel: label,
+            onChanged: (v) => setState(() => _value = v / 20),
+            onChangeEnd: (v) => widget.onChanged(v / 20),
+          ),
         ),
       ],
     );

@@ -9,7 +9,7 @@ import "../editor/maki_code_controller.dart";
 MarkdownStyle guideStyle(ThemeData theme) {
   final scheme = theme.colorScheme;
   final body = TextStyle(fontSize: 13, height: 1.45, color: scheme.onSurface);
-  final colors = MakiSyntaxColors.of(scheme);
+  final colors = MakiSyntaxColors.studio;
   return MarkdownStyle(
     body: body,
     code: const TextStyle(

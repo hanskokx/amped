@@ -1,5 +1,8 @@
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+
+import "document_tab.dart";
 
 /// One tab of a [StudioTabStrip].
 class StudioTab {
@@ -69,22 +72,22 @@ class StudioTabStrip extends StatelessWidget {
   final String Function(String title) closeLabel;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      height: 36,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        border: Border(bottom: BorderSide(color: theme.dividerColor)),
-      ),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (final tab in tabs)
-            _Draggable(
-              id: tab.id,
-              title: tab.title,
-              onMove: onMove,
+  Widget build(BuildContext context) => Container(
+    height: 36,
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: AmpedColors.line)),
+    ),
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      children: [
+        for (final tab in tabs)
+          _Draggable(
+            id: tab.id,
+            title: tab.title,
+            onMove: onMove,
+            // At the foot of the strip, against its line.
+            child: Align(
+              alignment: Alignment.bottomCenter,
               child: _Tab(
                 tab: tab,
                 errorLabel: errorLabel,
@@ -104,10 +107,10 @@ class StudioTabStrip extends StatelessWidget {
                 onClose: () => onClose(tab.id),
               ),
             ),
-        ],
-      ),
-    );
-  }
+          ),
+      ],
+    ),
+  );
 }
 
 /// A tab that can be dragged onto another one.
@@ -175,70 +178,27 @@ class _Tab extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
-      // A middle click closes the tab.
-      onTertiaryTapUp: (_) => onClose(),
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.only(left: 12, right: 4),
-          decoration: BoxDecoration(
-            color: selected || marked ? theme.colorScheme.surface : null,
-            border: Border(
-              top: BorderSide(
-                width: 2,
-                color: selected
-                    ? theme.colorScheme.primary
-                    : marked
-                    ? theme.colorScheme.secondary
-                    : Colors.transparent,
-              ),
+  Widget build(BuildContext context) => StudioDocumentTab(
+    title: tab.title,
+    selected: selected,
+    marked: marked,
+    italic: tab.preview,
+    unsaved: tab.unsaved,
+    onSelect: onTap,
+    onClose: onClose,
+    closeLabel: closeLabel,
+    tooltips: (
+      (child) => Tooltip(message: closeLabel, child: child),
+      (child) => Tooltip(message: unsavedLabel, child: child),
+    ),
+    mark: tab.error
+        ? Tooltip(
+            message: errorLabel,
+            child: const Padding(
+              padding: EdgeInsets.only(left: 6),
+              child: Icon(Icons.error, size: 12, color: AmpedColors.bad),
             ),
-          ),
-          child: Row(
-            children: [
-              Text(
-                tab.title,
-                style: tab.preview
-                    ? const TextStyle(fontStyle: FontStyle.italic)
-                    : null,
-              ),
-              if (tab.error)
-                Tooltip(
-                  message: errorLabel,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Icon(
-                      Icons.error,
-                      size: 12,
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                ),
-              if (tab.unsaved)
-                Tooltip(
-                  message: unsavedLabel,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Icon(
-                      Icons.circle,
-                      size: 8,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
-              IconButton(
-                tooltip: closeLabel,
-                icon: const Icon(Icons.close, size: 14),
-                visualDensity: VisualDensity.compact,
-                onPressed: onClose,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+          )
+        : null,
+  );
 }

@@ -1,10 +1,11 @@
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "edits.dart";
 import "xml_tokens.dart";
 
-/// The colors a script's parts are shown in, taken from the theme.
+/// The colors a script's parts are shown in.
 class MakiSyntaxColors {
   const MakiSyntaxColors({
     required this.keyword,
@@ -18,16 +19,17 @@ class MakiSyntaxColors {
     required this.warning,
   });
 
-  factory MakiSyntaxColors.of(ColorScheme scheme) => MakiSyntaxColors(
-    keyword: scheme.primary,
-    type: scheme.tertiary,
-    className: scheme.secondary,
-    number: scheme.tertiary,
-    string: scheme.secondary,
-    comment: scheme.onSurface.withValues(alpha: 0.5),
-    preprocessor: scheme.primary.withValues(alpha: 0.75),
-    error: scheme.error,
-    warning: scheme.tertiary,
+  /// The visualizer studio's colors for code.
+  static final MakiSyntaxColors studio = MakiSyntaxColors(
+    keyword: AmpedColors.syntax["keyword"]!,
+    type: AmpedColors.syntax["property"]!,
+    className: AmpedColors.syntax["function"]!,
+    number: AmpedColors.syntax["number"]!,
+    string: AmpedColors.syntax["string"]!,
+    comment: AmpedColors.syntax["comment"]!,
+    preprocessor: AmpedColors.syntax["header"]!,
+    error: AmpedColors.bad,
+    warning: AmpedColors.hot,
   );
 
   final Color keyword;
@@ -119,7 +121,7 @@ class MakiCodeController extends TextEditingController {
     TextStyle? style,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final colors = MakiSyntaxColors.of(scheme);
+    final colors = MakiSyntaxColors.studio;
     final source = text;
     // The stretches to mark, by offset, with what marks them.
     final marks = <(int, int, TextStyle)>[];

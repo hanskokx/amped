@@ -44,6 +44,13 @@ not yet follow the rules.
    across features, and it is never copied.
 6. A dev dependency, used by a package's tests, does not count in the layer
    rules.
+7. The studios have one design, in `amped_studio_ui`. A studio is built
+   inside a `StudioTheme`, which styles Material widgets and dockable toolbars
+   and panels, and it uses the shared widgets (`StudioButton`, `ToolButton`,
+   `StudioDocumentTab`, `StudioTabs`, `StudioSlider` and the rest) before
+   writing its own. A color, type style or shape comes from `amped_theme` or
+   the shared theme, never a literal in the studio. What a studio is missing is
+   added to the shared package.
 
 Where a package sits is decided by what it is. A skin format
 (`amped_classic_skin`, `amped_wasabi`) or a source adapter (`amped_plex`) is
