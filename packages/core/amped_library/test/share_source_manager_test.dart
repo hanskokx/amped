@@ -533,6 +533,14 @@ void main() {
       expect(credentials.logins, isEmpty);
     });
 
+    test("put off, says so and changes nothing", () async {
+      takeOnly("new");
+      manager.loginPrompt = (_) async => throw const RemoteLoginPostponed();
+      final before = {...credentials.logins};
+      expect(await manager.signInToShare(item, refused), ShareSignIn.later);
+      expect(credentials.logins, before);
+    });
+
     group("of two sources, with one dialog", () {
       late String other;
       late RemoteLoginQueue dialog;

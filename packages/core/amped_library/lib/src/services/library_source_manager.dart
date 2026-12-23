@@ -1456,6 +1456,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         );
       } on RemoteLoginNotAsked {
         return ShareSignIn.unavailable;
+      } on RemoteLoginPostponed {
+        return ShareSignIn.later;
       }
       if (entered == null) return ShareSignIn.cancelled;
       if (_disposed || _find(id) == null) return ShareSignIn.unavailable;

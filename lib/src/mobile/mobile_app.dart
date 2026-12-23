@@ -164,8 +164,11 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
     _lifecycle = AppLifecycleListener(
       // The last chance to save before the system may end the app.
       onHide: () => unawaited(widget.shell.save()),
-      // Music may have come or gone while the app was out of sight.
-      onResume: () => unawaited(widget.shell.music?.rescan()),
+      onResume: () {
+        // Music may have come or gone while the app was out of sight.
+        unawaited(widget.shell.music?.rescan());
+        unawaited(widget.shell.postponedSignIn.ask());
+      },
     );
   }
 

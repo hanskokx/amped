@@ -72,8 +72,15 @@ class RemoteLoginNotAsked implements Exception {
   const RemoteLoginNotAsked();
 }
 
+/// The question for a login came while the app is in the background: it is put
+/// off until the user is back.
+class RemoteLoginPostponed implements Exception {
+  const RemoteLoginPostponed();
+}
+
 /// Asks the user to sign in; null when they cancel. Throws a
-/// [RemoteLoginNotAsked] when they did not get to answer.
+/// [RemoteLoginNotAsked] when they did not get to answer, and a
+/// [RemoteLoginPostponed] when they are to be asked later.
 typedef RemoteLoginPrompt = Future<RemoteLogin?> Function(
   RemoteLoginRequest request,
 );

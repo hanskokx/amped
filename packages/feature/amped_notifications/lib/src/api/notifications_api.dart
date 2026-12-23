@@ -1,9 +1,9 @@
 import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:flutter/services.dart" show MethodChannel;
 
+import "logged_call.dart";
 import "native_notifier.dart";
 
 /// The system's notifications. A call that fails is returned as a `Result`.
@@ -67,16 +67,5 @@ class SystemNotificationsApi implements NotificationsApi {
   Future<Result<void, AppError>> _log(
     String message,
     Future<void> Function() call,
-  ) async {
-    final result = await guard(call);
-    if (result.isFailure) {
-      Arcane.log(
-        message,
-        metadata: {"error": result.error.message},
-        level: Level.warning,
-        module: "NotificationsApi",
-      );
-    }
-    return result;
-  }
+  ) => loggedCall("NotificationsApi", message, call);
 }

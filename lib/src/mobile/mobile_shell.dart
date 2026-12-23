@@ -8,6 +8,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_radio/amped_radio.dart";
@@ -60,6 +61,7 @@ import "mobile_sources_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
 import "mobile_window_state.dart";
+import "postponed_sign_in.dart";
 import "source_choice_dialog.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
@@ -72,10 +74,18 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     PlaylistPersistence? persistence,
     DeviceBridge? bridge,
     DeviceMusic? music,
+    PhoneNotificationsApi? notices,
     this._presetStore,
     this._stationNames,
   }) : bridge = bridge ?? DeviceBridge(),
        _musicOverride = music,
+       _notices =
+           notices ??
+           SystemPhoneNotificationsApi(
+             channelId: "com.ampedplayer.amped.sign_in",
+             channelName: localizations.mobileSignInChannel,
+             androidIcon: "ic_stat_amped",
+           ),
        persistence =
            persistence ??
            PlaylistPersistence.playlistOnly(
@@ -93,6 +103,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// The music of a test, in place of the phone's.
   final DeviceMusic? _musicOverride;
+
+  /// The notification that says a network share needs a login.
+  final PhoneNotificationsApi _notices;
 
   /// How the playlist names its streams, or null to resolve them over the
   /// Radio Browser directory.
@@ -340,6 +353,17 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     resolveLocation: resolveLocation,
     artworkOf: artworkOf,
     isDeviceSong: (location) => device.song(location) != null,
+    postponeSignIn: postponedSignIn.postpone,
+  );
+
+  /// The sign-in to a network share that came up in the background.
+  late final PostponedSignIn postponedSignIn = PostponedSignIn(
+    player: player,
+    sources: sources,
+    localizations: localizations,
+    store: injector<KeyValueStore>(),
+    notices: _notices,
+    canAsk: () => playbackSources.canAsk,
   );
 
   /// Lets the player and playlist play what the sources hold: their
@@ -432,6 +456,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     // First: the playlist's source tracks need their sources.
     await sources.restore();
     _watchBackgroundRefresh();
+    postponedSignIn.watchShares();
     // Looks at the sources as their settings say while the app is open; the
     // system does it when it isn't (see BackgroundRefresh).
     sources.startRefreshing();
@@ -451,6 +476,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       unawaited(folders.load());
     }
     player.playlist.addListener(_saveSoon);
+    unawaited(postponedSignIn.restore());
   }
 
   /// A phone can end the app at any moment, so the playlist is saved soon
@@ -471,6 +497,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
     player.removeListener(playbackSources.loadPlayingRating);
+    postponedSignIn.dispose();
     music?.dispose();
     unawaited(_radio?.close());
     _albumArt?.dispose();

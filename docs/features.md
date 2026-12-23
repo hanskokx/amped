@@ -369,3 +369,18 @@ fails is only logged, and the tracks that were read stay. `FailedSource`
 (`amped_library_browser`) draws all of this for the desktop's skins and the
 phone: `RainyCloud`, the reason, Retry (`LibraryView.onRetrySource`) and Fix
 (`onFixSource`), or the sign-in button.
+
+**A share's login at playback.** When a share refuses its saved login, the
+player asks through `SourceLocation.shareSignIn`, which
+`LibrarySourceManager.signInToShare` answers after a question in the app's one
+sign-in dialog (`RemoteLoginQueue`). On a phone in the background the question
+is put off (`RemoteLoginPostponed`, `ShareSignIn.later`): the player stops at
+the entry, and `PostponedSignIn` (`lib/src/mobile`) keeps its location in the
+settings and posts "Sign in to ... to keep playing" through
+`PhoneNotificationsApi`. The notification carries nothing but that text. The
+app's return to the front, by a tap on it or otherwise, or its next start,
+takes the notification away and asks; signed in, the entry plays. Playing
+something else gives the question up. Permission to notify is asked for when a
+share is added; without it only the notification is missing. The plugin is also
+registered on the desktops, which do not use it: on macOS `AppDelegate` takes
+the notification center's delegate back from it.

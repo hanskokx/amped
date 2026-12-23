@@ -303,6 +303,32 @@ void main() {
       expect(remote.streamed, isEmpty);
     });
 
+    test("a media server's track that fails skips on from where it is "
+        "now", () async {
+      final gate = Completer<String>();
+      SourceLocation.shareResolver = (_) async => null;
+      SourceLocation.resolver = (_) => gate.future;
+      addTearDown(() => SourceLocation.resolver = null);
+      await state.playlist.add([
+        track("x.mp3"),
+        track("song.m4a"),
+        track("b.mp3"),
+      ]);
+      final unreadable = <(String, int)>[];
+      state.onUnreadable = (entry, index) async {
+        unreadable.add((entry.location, index));
+        return true;
+      };
+      final playing = state.playIndex(1);
+      await pumpEventQueue();
+
+      state.playlist.removeAt({0});
+      gate.completeError(StateError("gone"));
+      await playing;
+
+      expect(unreadable, [(track("song.m4a"), 0)]);
+    });
+
     test("video is streamed, with the subtitles beside it", () async {
       remote.beside = ["clip.srt"];
       await state.playlist.add([track("clip.mkv")]);
@@ -467,6 +493,18 @@ void main() {
         state.togglePlay();
         await settle();
         expect(asked, hasLength(2));
+      });
+
+      test("to be asked later, it stops there", () async {
+        answer = () async => ShareSignIn.later;
+        await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await settle();
+
+        expect(asked, hasLength(1));
+        expect((state.playing, state.playlist.current), (false, 0));
+        expect(audio.played, isEmpty);
       });
 
       test("not asked, it skips on as before", () async {

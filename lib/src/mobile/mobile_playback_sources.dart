@@ -29,6 +29,7 @@ class MobilePlaybackSources {
     required this._resolveLocation,
     required this._artworkOf,
     required this._isDeviceSong,
+    required this._postponeSignIn,
   });
 
   final PlayerState player;
@@ -51,6 +52,10 @@ class MobilePlaybackSources {
   /// Whether [location] is a song of the phone's Music library, which keeps
   /// no place in its songs for us.
   final bool Function(String location) _isDeviceSong;
+
+  /// Playback stops at the entry at [location], whose share needs a login that
+  /// can only be asked for once the app is in front again.
+  final void Function(String location) _postponeSignIn;
 
   /// Counts a play of [entry] in the statistics: a song or a podcast episode
   /// (audiobooks are not counted).
@@ -116,16 +121,7 @@ class MobilePlaybackSources {
     SourceLocation.resolver = _resolveLocation;
     SourceLocation.shareResolver = sources.shareUrl;
     sources.loginPrompt = promptLogin;
-    SourceLocation.shareSignIn =
-        (location, error, {required isWanted, required onChecking}) async =>
-            _dialogContext == null
-            ? ShareSignIn.unavailable
-            : await sources.signInToShare(
-                location,
-                error,
-                isWanted: isWanted,
-                onChecking: onChecking,
-              );
+    SourceLocation.shareSignIn = _signInToShare;
     SourceLocation.shareCheck = sources.isShareItem;
     SourceLocation.artworkResolver = _artworkOf;
     player.keepsPlace = sources.keepsProgress;
@@ -149,14 +145,37 @@ class MobilePlaybackSources {
     };
   }
 
+  Future<ShareSignIn> _signInToShare(
+    String location,
+    Object error, {
+    required bool Function() isWanted,
+    required void Function({required bool checking}) onChecking,
+  }) async {
+    if (_context() == null) return ShareSignIn.unavailable;
+    final answer = await sources.signInToShare(
+      location,
+      error,
+      isWanted: isWanted,
+      onChecking: onChecking,
+    );
+    if (answer == ShareSignIn.later && isWanted()) _postponeSignIn(location);
+    return answer;
+  }
+
+  /// Whether a dialog can open now.
+  bool get canAsk => _dialogContext != null;
+
+  /// Whether the app is out of the user's sight, or on its way there or back.
+  static bool get _inBackground {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle != null && lifecycle != AppLifecycleState.resumed;
+  }
+
   /// Where a dialog can open now; null when there is no screen, or the app is
   /// in the background and there is nobody to ask.
   BuildContext? get _dialogContext {
     final context = _context();
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    return context == null ||
-            !context.mounted ||
-            (lifecycle != null && lifecycle != AppLifecycleState.resumed)
+    return context == null || !context.mounted || _inBackground
         ? null
         : context;
   }
@@ -174,10 +193,16 @@ class MobilePlaybackSources {
   );
 
   /// Asks for the login of a network share in a dialog; null when it is
-  /// cancelled. Asked one at a time ([RemoteLoginQueue]), and not at all while
-  /// there is nobody to ask.
-  Future<RemoteLogin?> promptLogin(RemoteLoginRequest request) =>
-      _logins.ask(request);
+  /// cancelled. Asked one at a time ([RemoteLoginQueue]). In the background it
+  /// throws a [RemoteLoginPostponed].
+  Future<RemoteLogin?> promptLogin(RemoteLoginRequest request) async {
+    try {
+      return await _logins.ask(request);
+    } on RemoteLoginNotAsked {
+      if (!_inBackground || !request.isWanted) rethrow;
+      throw const RemoteLoginPostponed();
+    }
+  }
 
   bool _showLogin(RemoteLoginRequest request) {
     final context = _dialogContext;

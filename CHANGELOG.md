@@ -480,6 +480,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   developer's page in the browser, as the About window's and the update
   dialog's button does.
 
+### [mobile]
+
+- [mobile] When a Samba or WebDAV share no longer accepts its password while
+  Amped plays in the background, playback stops at that track and a notification
+  asks you to sign in. Open Amped, sign in, and the track plays.
+
 ## 0.5.1
 
 - [desktop] The artist and album panes of the Media Library show a small picture

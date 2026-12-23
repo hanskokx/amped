@@ -124,7 +124,7 @@ What each feature owns:
 | `amped_file_info` | reading and editing a file's tags and pictures (`FileInfoFlow`) |
 | `amped_audio_cd` | audio CDs as a Media Library source, their MusicBrainz lookup and playback from the disc, and the rip window (`RipBloc`); `AudioCdService` is a service |
 | `amped_updates` | the release check, the downloader, the update dialog (`UpdatesBloc`) |
-| `amped_notifications` | the notification settings and popup (`NotificationsBloc`) |
+| `amped_notifications` | the notification settings and popup (`NotificationsBloc`) of the desktop; the one notification a phone posts (`PhoneNotificationsApi`, through `flutter_local_notifications`) |
 | `amped_visualization` | `VisHost`, `PresetStore`, the visualization window and options; a service, not a Bloc |
 | `amped_skins` | `SkinManager`, color themes, per-skin settings, the online skin browser (`SkinBrowserBloc`) |
 | `amped_radio` | the radio explorer and the Media Library's Radio section: the Radio Browser directory, search, genres, favorites (`RadioBloc`, `RadioFlow`) |

@@ -2316,6 +2316,18 @@ abstract class AppLocalizations {
   /// **'Playback'**
   String get mobileNotificationChannel;
 
+  /// Android: name, in the system settings, of the channel of the notification that says a network share needs the user to sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in needed'**
+  String get mobileSignInChannel;
+
+  /// Notification on a phone in the background: playback stopped because a network share no longer accepts the saved login. Tapping it opens the app, which asks for the login.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {source} to keep playing'**
+  String mobileSignInNotice(String source);
+
   /// Phone and tablet app: under the Remote sources heading.
   ///
   /// In en, this message translates to:

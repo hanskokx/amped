@@ -2,7 +2,11 @@ import "dart:async";
 
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
+import "package:amped/src/mobile/postponed_sign_in.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
+import "package:amped_core/amped_core.dart";
+import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -46,6 +50,39 @@ void main() {
     h.shell.showVisualizer();
     await tester.pump(const Duration(seconds: 1));
     expect(h.shell.windowState.libraryOpen, isTrue);
+    await settle(tester);
+  });
+
+  testWidgets("a sign-in put off is taken up when the app is resumed", (
+    tester,
+  ) async {
+    h = (await tester.runAsync(MobileHarness.start))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    await tester.pumpWidget(AmpedMobileApp(shell: h.shell));
+    await tester.pump(const Duration(seconds: 1));
+    void go(List<AppLifecycleState> states) =>
+        states.forEach(tester.binding.handleAppLifecycleStateChanged);
+    go([
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    // Its source is gone, so taking it up is giving it up.
+    final location = SourceLocation.build("gone", "a.mp3");
+    await tester.runAsync(() => h.player.playlist.add([location]));
+    h.player.playlist.setCurrent(0);
+    h.shell.postponedSignIn.postpone(location);
+    await tester.pump();
+    final store = injector<KeyValueStore>();
+    expect(store.getString(PostponedSignIn.storeKey), location);
+
+    go([
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await tester.pump();
+    expect(store.getString(PostponedSignIn.storeKey), isNull);
     await settle(tester);
   });
 

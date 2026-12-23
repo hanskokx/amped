@@ -184,6 +184,9 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     migrateFromOldBundleIdentifier()
     let engine = FlutterEngine(name: "amped", project: nil)
     RegisterGeneratedPlugins(registry: engine)
+    // flutter_local_notifications, which only the phones use, makes itself the
+    // delegate when it is registered. The notifications here are Amped's own.
+    UNUserNotificationCenter.current().delegate = self
     // Register the menu channel before Dart starts so its startup menu-state
     // sync is not dropped.
     let channel = FlutterMethodChannel(

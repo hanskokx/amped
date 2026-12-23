@@ -1765,6 +1765,20 @@
   "@mobileNotificationChannel": {
     "description": "Android: name of the media notification's channel in the system settings."
   },
+  "mobileSignInChannel": "Sign-in needed",
+  "@mobileSignInChannel": {
+    "description": "Android: name, in the system settings, of the channel of the notification that says a network share needs the user to sign in."
+  },
+  "mobileSignInNotice": "Sign in to {source} to keep playing",
+  "@mobileSignInNotice": {
+    "description": "Notification on a phone in the background: playback stopped because a network share no longer accepts the saved login. Tapping it opens the app, which asks for the login.",
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Living room NAS"
+      }
+    }
+  },
   "mobileRemoteSourcesHint": "Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.",
   "@mobileRemoteSourcesHint": {
     "description": "Phone and tablet app: under the Remote sources heading."

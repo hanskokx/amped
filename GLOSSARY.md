@@ -130,6 +130,11 @@ read: names come from its files and folders, and music takes its artist and
 album from the two folders above a file. It is neither watched nor
 downloadable.
 
+**Postponed sign-in**:
+The question for a share source's login, put off because a phone's app was in
+the background when playback needed it (`PostponedSignIn`). A notification
+says so, and it is asked when the app is next in front.
+
 **Unavailable source**:
 A Source that could not be read for any reason but its login, such as a server
 on another network. The library shows a rainy cloud, the reason and a Retry

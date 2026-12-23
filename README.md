@@ -122,6 +122,7 @@ A folder on a share can also be a source in the Media Library: pick **Samba shar
 - Audio is copied to a temporary file to play; video is streamed, and so are `.m4b` audiobooks on a computer.
 - Tracks from a share source cannot be downloaded or cast.
 - When a share source's login is no longer accepted, for example after the password was changed on the server, playing one of its tracks asks for the name and password and saves them to that source. A source added as a guest is asked the same way.
+- On a phone or tablet in the background, playback stops at that track and a notification asks you to sign in. The question comes up when you open Amped, and the track plays once you have signed in. Amped asks to send notifications when you add a share; if you say no, it still asks for the login the next time you open it.
 - When the server can't be reached, for example from another network, the Media Library says so and keeps trying to reconnect: after 15 seconds, then every 30. **Retry** tries at once. This holds for every kind of server, not only shares.
 - When editing a source, leave the password empty to keep the saved one. After a change of server, port or HTTPS it has to be typed again.
 

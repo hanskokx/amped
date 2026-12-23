@@ -56,13 +56,16 @@ class _Sources implements LibrarySourceManager {
     Object error, {
     bool Function()? isWanted,
     void Function({required bool checking})? onChecking,
-  }) async =>
-      await loginPrompt!(
-            const RemoteLoginRequest("smb://nas", source: "Living room"),
-          ) ==
-          null
-      ? ShareSignIn.cancelled
-      : ShareSignIn.signedIn;
+  }) async {
+    try {
+      final login = await loginPrompt!(
+        const RemoteLoginRequest("smb://nas", source: "Living room"),
+      );
+      return login == null ? ShareSignIn.cancelled : ShareSignIn.signedIn;
+    } on RemoteLoginPostponed {
+      return ShareSignIn.later;
+    }
+  }
 
   @override
   DownloadService? downloads;
@@ -118,12 +121,13 @@ class _Stats implements PlayStats {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<ShareSignIn> signIn() => SourceLocation.shareSignIn!(
-    "x",
-    "refused",
-    isWanted: () => true,
-    onChecking: ({required checking}) {},
-  );
+  Future<ShareSignIn> signIn({bool isWanted = true}) =>
+      SourceLocation.shareSignIn!(
+        "x",
+        "refused",
+        isWanted: () => isWanted,
+        onChecking: ({required checking}) {},
+      );
 
   final text = lookupAppLocalizations(const Locale("en"));
   late PlayerState player;
@@ -132,6 +136,7 @@ void main() {
   late _Stats stats;
   late List<String> messages;
   late Set<String> deviceSongs;
+  late List<String> postponed;
   late MobilePlaybackSources playback;
 
   setUp(() {
@@ -141,6 +146,7 @@ void main() {
     stats = _Stats();
     messages = [];
     deviceSongs = {};
+    postponed = [];
     playback = MobilePlaybackSources(
       player: player,
       sources: sources,
@@ -152,6 +158,7 @@ void main() {
       resolveLocation: (location) async => location,
       artworkOf: (_) async => null,
       isDeviceSong: deviceSongs.contains,
+      postponeSignIn: postponed.add,
     );
   });
 
@@ -256,6 +263,7 @@ void main() {
       resolveLocation: (location) async => location,
       artworkOf: (_) async => null,
       isDeviceSong: deviceSongs.contains,
+      postponeSignIn: postponed.add,
     );
     await playing.playlist.add(["/x/one.mp3"]);
     await playing.playIndex(0);
@@ -319,6 +327,7 @@ void main() {
         resolveLocation: (location) async => location,
         artworkOf: (_) async => null,
         isDeviceSong: deviceSongs.contains,
+        postponeSignIn: postponed.add,
       );
       sources.resume["episode"] = const Duration(minutes: 5);
       player.autoResume = false;
@@ -446,10 +455,16 @@ void main() {
         expect(find.byType(Dialog), findsNothing);
       });
 
-      testWidgets("in the background is not asked, not cancelled", (
-        tester,
-      ) async {
+      testWidgets("in the background is put off", (tester) async {
+        addTearDown(() {
+          SourceLocation.resolver = null;
+          SourceLocation.artworkResolver = null;
+          SourceLocation.shareResolver = null;
+          SourceLocation.shareSignIn = null;
+        });
         await show(tester);
+        playback.attach();
+        expect(playback.canAsk, isTrue);
         for (final state in [
           AppLifecycleState.inactive,
           AppLifecycleState.hidden,
@@ -466,8 +481,16 @@ void main() {
             tester.binding.handleAppLifecycleStateChanged(state);
           }
         });
+        expect(playback.canAsk, isFalse);
+        expect(await signIn(), ShareSignIn.later);
+        expect(postponed, ["x"]);
+        // One nobody wants any more is not put off.
+        expect(await signIn(isWanted: false), ShareSignIn.later);
+        expect(postponed, ["x"]);
         await expectLater(
-          playback.promptLogin(request),
+          playback.promptLogin(
+            RemoteLoginRequest("smb://nas", isWanted: () => false),
+          ),
           throwsA(isA<RemoteLoginNotAsked>()),
         );
       });

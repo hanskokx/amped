@@ -8,8 +8,12 @@ enum ShareSignIn {
   /// The user was asked and cancelled.
   cancelled,
 
-  /// The user was not asked, or not to the end, or the server could not be tried: the item can't
-  /// be opened, for a reason that no login puts right now.
+  /// The app is in the background, so the user is asked when they are back.
+  later,
+
+  /// The user was not asked, or not to the end, or the server could not be
+  /// tried: the item can't be opened, for a reason that no login puts right
+  /// now.
   unavailable,
 }
 

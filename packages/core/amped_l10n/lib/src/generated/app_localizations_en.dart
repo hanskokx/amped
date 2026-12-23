@@ -1343,6 +1343,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileNotificationChannel => 'Playback';
 
   @override
+  String get mobileSignInChannel => 'Sign-in needed';
+
+  @override
+  String mobileSignInNotice(String source) {
+    return 'Sign in to $source to keep playing';
+  }
+
+  @override
   String get mobileRemoteSourcesHint =>
       'Music, podcasts and audiobooks from this device, your servers and online accounts. They appear in the Media Library.';
 

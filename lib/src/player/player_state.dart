@@ -671,14 +671,16 @@ class PlayerState extends ArcaneService
             ? await _signIn(entry, request, error)
             : ShareSignIn.unavailable;
         if (request != _playRequest) return;
-        place = playlist.entries.indexWhere((e) => identical(e, entry));
+        place = _placeOf(entry);
         if (answer == ShareSignIn.unavailable) {
           _cannotOpen(entry, place, request, error);
           return;
         }
-        // The next entry may want the same login, so a Cancel does not move
-        // on to it. Nor is another entry made current meanwhile played over.
+        // The next entry may want the same login, so neither a Cancel nor a
+        // question put off moves on to it. Nor is another entry made current
+        // meanwhile played over.
         if (answer == ShareSignIn.cancelled ||
+            answer == ShareSignIn.later ||
             !identical(playlist.currentEntry, entry)) {
           stop();
           return;
@@ -708,7 +710,7 @@ class PlayerState extends ArcaneService
       try {
         videoLocation = await SourceLocation.resolve(entry.location);
       } on Object catch (error) {
-        _cannotOpen(entry, place, request, error);
+        _cannotOpen(entry, _placeOf(entry), request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -847,6 +849,10 @@ class PlayerState extends ArcaneService
       return ShareSignIn.unavailable;
     }
   }
+
+  /// Where [entry] is in the playlist now, or -1 when it was taken out.
+  int _placeOf(PlaylistEntry entry) =>
+      playlist.entries.indexWhere((e) => identical(e, entry));
 
   /// Logs that [entry], now at [index], could not be opened for [request], and
   /// moves on, unless another track has been chosen meanwhile. An [index] of
