@@ -120,6 +120,33 @@ void main() {
       expect(other.$1, 404);
     });
 
+    test("told not to ask, does not ask when it connects again", () async {
+      var refusing = false;
+      var prompts = 0;
+      final strict = RemoteFiles(
+        prompt: (_) async {
+          prompts++;
+          return null;
+        },
+        factories: {
+          RemoteScheme.smb: (_) async => refusing
+              ? throw const RemoteAuthException("A login is needed")
+              : share,
+        },
+      );
+      addTearDown(strict.dispose);
+      final url = await strict.stream("smb://nas/s/movie.mp4", ask: false);
+      // The first request uses the connection made to read the size.
+      expect((await get(url)).$3, "0123456789");
+
+      refusing = true;
+      // The next one has to connect again, or finds the kept connection.
+      await get(url);
+      await get(url);
+
+      expect(prompts, 0);
+    });
+
     test("a file that is not there can't be streamed", () async {
       await expectLater(
         remote.stream("smb://nas/s/missing.mp4"),

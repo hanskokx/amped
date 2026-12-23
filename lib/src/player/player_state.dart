@@ -619,7 +619,7 @@ class PlayerState extends ArcaneService
       try {
         share = await SourceLocation.shareResolver?.call(entry.location);
       } on Object catch (error) {
-        _cannotOpen(index, request, error);
+        _cannotOpen(entry, index, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -632,6 +632,9 @@ class PlayerState extends ArcaneService
         share == null &&
         SourceLocation.playsInVideoEngine(entry.location);
     var location = share ?? entry.location;
+    // A source's login was given when it was added, so it is never asked for
+    // here; a typed address may ask.
+    final ask = share == null;
     final isFile = !entry.isUrl || RemoteFiles.isRemote(location);
     var longAudio =
         video != null && isFile && Playlist.playsInVideoEngine(entry.location);
@@ -642,9 +645,12 @@ class PlayerState extends ArcaneService
         (isVideo || longAudio) &&
         video != null) {
       try {
-        location = videoLocation = await _remoteFiles.stream(location);
+        location = videoLocation = await _remoteFiles.stream(
+          location,
+          ask: ask,
+        );
       } on Object catch (error) {
-        _cannotOpen(index, request, error);
+        _cannotOpen(entry, index, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -653,6 +659,7 @@ class PlayerState extends ArcaneService
         _bufferingClock.reset();
         location = videoLocation = await _remoteFiles.fetch(
           location,
+          ask: ask,
           onProgress: (progress) {
             if (request != _playRequest) return;
             final first = !_bufferingClock.isRunning;
@@ -669,7 +676,7 @@ class PlayerState extends ArcaneService
         );
       } on Object catch (error) {
         if (request == _playRequest) buffering.value = null;
-        _cannotOpen(index, request, error);
+        _cannotOpen(entry, index, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -691,7 +698,7 @@ class PlayerState extends ArcaneService
       try {
         videoLocation = await SourceLocation.resolve(entry.location);
       } on Object catch (error) {
-        _cannotOpen(index, request, error);
+        _cannotOpen(entry, index, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -720,7 +727,12 @@ class PlayerState extends ArcaneService
       if (videoAutoOpen && !soundInVideoEngine) setVideoOpen(true);
       if (isVideo && !soundInVideoEngine) {
         unawaited(
-          _addSubtitleFiles(share ?? entry.location, video, request),
+          _addSubtitleFiles(
+            share ?? entry.location,
+            video,
+            request,
+            ask: ask,
+          ),
         );
       }
       _startedPlaying(entry, length);
@@ -761,15 +773,21 @@ class PlayerState extends ArcaneService
     }
   }
 
-  /// Logs that entry [index], asked for by [request], could not be opened,
-  /// and moves on, unless another track has been chosen meanwhile.
-  void _cannotOpen(int index, int request, Object error) {
+  /// Logs that [entry], at [index] when [request] asked for it, could not be
+  /// opened, and moves on, unless another track has been chosen meanwhile.
+  /// The playlist may no longer hold it.
+  void _cannotOpen(
+    PlaylistEntry entry,
+    int index,
+    int request,
+    Object error,
+  ) {
     if (request != _playRequest) return;
     Arcane.log(
       "Could not open the entry",
       // An error from a share may quote its URL, password and all.
       metadata: {
-        "location": redact(playlist.entryAt(index).location),
+        "location": redact(entry.location),
         "error": redactError(error),
       },
       level: Level.warning,
@@ -1013,8 +1031,9 @@ class PlayerState extends ArcaneService
   Future<void> _addSubtitleFiles(
     String location,
     VideoEngine video,
-    int request,
-  ) async {
+    int request, {
+    required bool ask,
+  }) async {
     try {
       final List<SubtitleFile> files;
       if (RemoteFiles.isRemote(location)) {
@@ -1022,6 +1041,7 @@ class PlayerState extends ArcaneService
         final neighbours = await _remoteFiles.neighbours(
           location,
           subtitleFolders,
+          ask: ask,
         );
         final urls = {for (final e in neighbours) e.key: e.value};
         files = [
@@ -1042,7 +1062,7 @@ class PlayerState extends ArcaneService
       for (final file in files) {
         if (request != _playRequest) return;
         final path = RemoteFiles.isRemote(file.location)
-            ? await _remoteFiles.fetch(file.location)
+            ? await _remoteFiles.fetch(file.location, ask: ask)
             : file.location;
         local.add(
           SubtitleFile(

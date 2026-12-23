@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
@@ -132,7 +133,7 @@ void main() {
   });
 
   group("a track of a network share source", () {
-    const password = "pw";
+    const password = "Zq7-hidden-Xv9";
     late _Engine audio;
     late _Video video;
     late _Remote remote;
@@ -169,6 +170,8 @@ void main() {
       await state.playIndex(0);
 
       expect(remote.fetched, [url("a.mp3")]);
+      // A source's login is the source's: the player never asks for one.
+      expect(remote.asked, [false]);
       expect(audio.played, ["/copy/a.mp3"]);
       expect(state.playing, isTrue);
       expect(state.playlist.currentEntry!.location, track("a.mp3"));
@@ -207,6 +210,45 @@ void main() {
       expect(video.played, ["http://127.0.0.1/0/clip.mkv"]);
       expect(remote.listed, [url("clip.mkv")]);
       expect(video.addedSubtitles, ["/copy/clip.srt"]);
+      // The stream, the folder listing and the subtitle's copy.
+      expect(remote.asked, [false, false, false]);
+    });
+
+    test("an .mp4 is a video, with its window and subtitles", () async {
+      remote.beside = ["clip.srt"];
+      await state.playlist.add([track("clip.mp4")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(remote.streamed, [url("clip.mp4")]);
+      expect(video.played, ["http://127.0.0.1/0/clip.mp4"]);
+      expect(state.videoOpen, isTrue);
+      expect(video.addedSubtitles, ["/copy/clip.srt"]);
+    });
+
+    test("a typed share address may ask for a login", () async {
+      await state.playlist.add([url("a.mp3")]);
+
+      await state.playIndex(0);
+
+      expect(remote.asked, [true]);
+    });
+
+    test("a playlist cleared while a fetch fails is no error", () async {
+      remote
+        ..failing = url("a.mp3")
+        ..gate = Completer<void>();
+      await state.playlist.add([track("a.mp3")]);
+      final playing = state.playIndex(0);
+      await pumpEventQueue();
+
+      state.playlist.clear();
+      remote.gate!.complete();
+
+      await expectLater(playing, completes);
+      expect(log.text, contains("Could not open the entry"));
+      expect(state.playing, isFalse);
     });
 
     test("a resolver that returns null leaves the location", () async {
@@ -232,7 +274,7 @@ void main() {
 
         expect(audio.played, ["/copy/b.mp3"]);
         expect(log.text, contains("Could not open the entry"));
-        expect(log.text, isNot(contains(":$password@")));
+        expect(log.text, isNot(contains(password)));
       });
     }
 
@@ -246,7 +288,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(log.text, contains("Could not look for subtitles"));
-      expect(log.text, isNot(contains(":$password@")));
+      expect(log.text, isNot(contains(password)));
     });
 
     test("an address that is not found skips on", () async {
@@ -378,6 +420,12 @@ class _Remote extends RemoteFiles {
   List<String> beside = [];
   String? failing;
 
+  /// Holds a fetch back until it completes.
+  Completer<void>? gate;
+
+  /// Whether each call might ask for a login, in turn.
+  final List<bool> asked = [];
+
   void _check(String location) {
     if (location == failing) {
       throw RemoteFileException("Could not read $location");
@@ -390,15 +438,19 @@ class _Remote extends RemoteFiles {
   Future<String> fetch(
     String location, {
     void Function(RemoteProgress progress)? onProgress,
+    bool ask = true,
   }) async {
     fetched.add(location);
+    asked.add(ask);
+    await gate?.future;
     _check(location);
     return "/copy/${_name(location)}";
   }
 
   @override
-  Future<String> stream(String location) async {
+  Future<String> stream(String location, {bool ask = true}) async {
     streamed.add(location);
+    asked.add(ask);
     _check(location);
     return "http://127.0.0.1/0/${_name(location)}";
   }
@@ -406,9 +458,11 @@ class _Remote extends RemoteFiles {
   @override
   Future<List<MapEntry<String, String>>> neighbours(
     String location,
-    List<String> subfolders,
-  ) async {
+    List<String> subfolders, {
+    bool ask = true,
+  }) async {
     listed.add(location);
+    asked.add(ask);
     final remote = RemoteLocation.tryParse(location)!;
     return [for (final name in beside) MapEntry(name, remote.sibling(name))];
   }
