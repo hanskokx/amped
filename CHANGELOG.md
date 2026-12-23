@@ -202,6 +202,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] The plus button beside the Media Library's search field, and the
   podcast search below it, only show where podcasts are browsed: a music or
   video section no longer offers them.
+- [all] The Media Library can hide guest-only artists: with Parse
+  collaborators on, a new option leaves artists who only appear as a guest on
+  someone else's track out of the artist lists.
 - [all] The Media Library has one Cover size button, beside the layout
   buttons, in place of the arrows on the two cover layouts. It shows whenever
   something in the view is a grid of covers, in any layout, and is gone

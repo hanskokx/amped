@@ -597,6 +597,13 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
 
   @override
+  String get mediaLibraryPrefsHideGuestArtists => 'Hide guest-only artists';
+
+  @override
+  String get mediaLibraryPrefsHideGuestArtistsHint =>
+      'Leaves out artists who only appear as a guest on someone else\'s track.';
+
+  @override
   String get mediaLibraryPrefsParseCollaboratorsHint =>
       'Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.';
 

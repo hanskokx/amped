@@ -449,13 +449,11 @@ abstract final class LibraryMenu {
 
   /// The choices of a "Rate" menu for the items at [locations]: five stars
   /// down to none, with the rating they all have checked, or each of theirs
-  /// marked when they differ. [starsLabel] writes a rating of one star or
-  /// more; [onRate] rates instead of [ratings] alone.
+  /// marked when they differ. [onRate] rates instead of [ratings] alone.
   static List<NativeMenuItem> ratingItems(
     Ratings ratings,
     AppLocalizations localizations,
     List<String> locations, {
-    String Function(int stars)? starsLabel,
     Future<void> Function(List<String> locations, int stars)? onRate,
   }) {
     final current = {
@@ -467,7 +465,7 @@ abstract final class LibraryMenu {
         NativeMenuItem(
           label: stars == 0
               ? _featureStrings(localizations).noRating
-              : starsLabel?.call(stars) ?? "*" * stars,
+              : "★" * stars,
           checkable: true,
           checked: current.length == 1 && current.contains(stars),
           mixed: current.length > 1 && current.contains(stars),

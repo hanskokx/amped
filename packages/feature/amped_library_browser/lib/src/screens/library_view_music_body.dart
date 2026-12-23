@@ -115,12 +115,15 @@ class MusicRows {
         !(source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
     final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
+    final hideGuestArtists =
+        parseCollaborators && view.settings.hideGuestArtists;
     // Tags edited since may have renamed what is picked away: back
     // to everything, rather than an empty list.
     final known = library
         .artistsFor(
           parseCollaborators: parseCollaborators,
           splitAmpersands: splitAmpersands,
+          hideGuestOnly: hideGuestArtists,
         )
         .toSet();
     if (!known.containsAll(host.picks.artists)) {
@@ -1045,6 +1048,8 @@ class MusicPanes extends StatelessWidget {
                   host.query.text,
                   parseCollaborators: parseCollaborators,
                   splitAmpersands: splitAmpersands,
+                  hideGuestOnly:
+                      parseCollaborators && view.settings.hideGuestArtists,
                 )
               : const <String>[];
           final drillAlbums = layout == MusicLayout.drill
@@ -1165,6 +1170,8 @@ class MusicPanes extends StatelessWidget {
               query: host.query.text,
               parseCollaborators: parseCollaborators,
               splitAmpersands: splitAmpersands,
+              hideGuestArtists:
+                  parseCollaborators && view.settings.hideGuestArtists,
               artists: host.picks.artists,
               albums: host.picks.albums,
               onAll: () {
@@ -1383,6 +1390,11 @@ class MusicPanes extends StatelessWidget {
               host.picks.artists,
               parseCollaborators: parseCollaborators,
               splitAmpersands: splitAmpersands,
+              hidden: view.settings.hideGuestArtists && parseCollaborators
+                  ? rows.library.guestOnlyArtists(
+                      splitAmpersands: splitAmpersands,
+                    )
+                  : const {},
             ),
             onMenu: (panel, name) => host.panelMenu(
               panel,

@@ -469,7 +469,8 @@ class LibraryViewState extends State<LibraryView> {
         _viewSettings.hideWatched != saved.hideWatched ||
         _viewSettings.hideListened != saved.hideListened ||
         oldWidget.settings.parseCollaborators != saved.parseCollaborators ||
-        oldWidget.settings.splitAmpersands != saved.splitAmpersands;
+        oldWidget.settings.splitAmpersands != saved.splitAmpersands ||
+        oldWidget.settings.hideGuestArtists != saved.hideGuestArtists;
     if (!changed) return;
     setState(() {
       _viewSettings.sortColumn = saved.sortColumn;
@@ -527,6 +528,7 @@ class LibraryViewState extends State<LibraryView> {
       hiddenColumns: {..._viewSettings.hiddenColumns},
       parseCollaborators: widget.settings.parseCollaborators,
       splitAmpersands: widget.settings.splitAmpersands,
+      hideGuestArtists: widget.settings.hideGuestArtists,
       albumArtwork: widget.settings.albumArtwork,
       bookArtwork: widget.settings.bookArtwork,
       podcastArtwork: widget.settings.podcastArtwork,
@@ -703,6 +705,9 @@ class LibraryViewState extends State<LibraryView> {
 
   bool get _splitAmpersands =>
       _parseCollaborators && widget.settings.splitAmpersands;
+
+  bool get _hideGuestArtists =>
+      _parseCollaborators && widget.settings.hideGuestArtists;
 
   /// On a phone: the section opened though it has no source (so no tab has
   /// the library of the one before).

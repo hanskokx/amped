@@ -29,6 +29,7 @@ class LibraryViewSettings {
     this.musicSortAscending = true,
     this.parseCollaborators = false,
     this.splitAmpersands = false,
+    this.hideGuestArtists = false,
     this.albumArtwork = false,
     this.bookArtwork = false,
     this.podcastArtwork = false,
@@ -87,6 +88,10 @@ class LibraryViewSettings {
 
   /// Whether `&` separates collaborators when [parseCollaborators] is on.
   final bool splitAmpersands;
+
+  /// Whether artists who are only ever guests on another artist's track are
+  /// left out of the artist lists, when [parseCollaborators] is on.
+  final bool hideGuestArtists;
 
   /// Whether the rows of music show the album's artwork before them.
   final bool albumArtwork;
@@ -204,6 +209,7 @@ class LibraryViewSettings {
     bool? hideListened,
     bool? parseCollaborators,
     bool? splitAmpersands,
+    bool? hideGuestArtists,
     bool? albumArtwork,
     bool? bookArtwork,
     bool? podcastArtwork,
@@ -231,6 +237,7 @@ class LibraryViewSettings {
     musicSortAscending: musicSortAscending ?? this.musicSortAscending,
     parseCollaborators: parseCollaborators ?? this.parseCollaborators,
     splitAmpersands: splitAmpersands ?? this.splitAmpersands,
+    hideGuestArtists: hideGuestArtists ?? this.hideGuestArtists,
     albumArtwork: albumArtwork ?? this.albumArtwork,
     bookArtwork: bookArtwork ?? this.bookArtwork,
     podcastArtwork: podcastArtwork ?? this.podcastArtwork,
@@ -304,6 +311,7 @@ class LibraryViewSettings {
         musicSortAscending: json["musicSortAscending"] as bool? ?? true,
         parseCollaborators: json["parseCollaborators"] as bool? ?? false,
         splitAmpersands: json["splitAmpersands"] as bool? ?? false,
+        hideGuestArtists: json["hideGuestArtists"] as bool? ?? false,
         albumArtwork: json["albumArtwork"] as bool? ?? false,
         bookArtwork: json["bookArtwork"] as bool? ?? false,
         podcastArtwork: json["podcastArtwork"] as bool? ?? false,
@@ -436,6 +444,7 @@ class LibraryViewSettings {
       "musicSortAscending": musicSortAscending,
       "parseCollaborators": parseCollaborators,
       "splitAmpersands": splitAmpersands,
+      "hideGuestArtists": hideGuestArtists,
       "albumArtwork": albumArtwork,
       "bookArtwork": bookArtwork,
       "podcastArtwork": podcastArtwork,
