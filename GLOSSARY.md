@@ -244,6 +244,10 @@ What both studios edit code with (`CodeEditor` in `amped_code_editor`): line
 numbers, folding, find and replace, completion, the colors of each language,
 the keys of Visual Studio Code, several carets and block selection.
 
+**Start page** (skin studio):
+What the studio's window shows while no skin is open: the ways to start a skin
+beside the recent ones.
+
 **Command palette** (skin studio):
 The floating field, opened with Ctrl or Cmd+P or Ctrl or Cmd+Shift+P, that
 runs one of the studio's commands by name.

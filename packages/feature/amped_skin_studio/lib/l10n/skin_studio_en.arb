@@ -1700,5 +1700,83 @@
   "skinStudioFrameUnit": "/60 s",
   "@skinStudioFrameUnit": {
     "description": "Unit after a frame's time."
+  },
+  "skinStudioWelcomeTitle": "Skin Studio",
+  "@skinStudioWelcomeTitle": {
+    "description": "Heading of the page shown while no skin is open."
+  },
+  "skinStudioWelcomeStart": "Start",
+  "@skinStudioWelcomeStart": {
+    "description": "Heading of the ways to start a skin."
+  },
+  "skinStudioWelcomeRecent": "Recent",
+  "@skinStudioWelcomeRecent": {
+    "description": "Heading of the skins opened lately."
+  },
+  "skinStudioWelcomeNewClassic": "New classic skin",
+  "@skinStudioWelcomeNewClassic": {
+    "description": "Button that starts a classic skin."
+  },
+  "skinStudioWelcomeNewModern": "New modern skin",
+  "@skinStudioWelcomeNewModern": {
+    "description": "Button that starts a modern skin."
+  },
+  "skinStudioWelcomeRecommended": "Recommended",
+  "@skinStudioWelcomeRecommended": {
+    "description": "Badge on the kind of skin to start with."
+  },
+  "skinStudioWelcomeAdvanced": "Advanced",
+  "@skinStudioWelcomeAdvanced": {
+    "description": "Badge on the kind of skin that takes more work."
+  },
+  "skinStudioWelcomeClassicBody": "Pictures for the player's windows, which keep their layout. You draw them in the editor, with no code to write.",
+  "@skinStudioWelcomeClassicBody": {
+    "description": "Explains a classic skin."
+  },
+  "skinStudioWelcomeModernBody": "Your own windows, shapes and behavior, described in XML and Maki scripts.",
+  "@skinStudioWelcomeModernBody": {
+    "description": "Explains a modern skin."
+  },
+  "skinStudioWelcomeConversionNote": "A classic skin can be converted to a modern one later. A modern skin cannot be converted back once it uses anything a classic skin lacks.",
+  "@skinStudioWelcomeConversionNote": {
+    "description": "Note on converting between the kinds of skin."
+  },
+  "skinStudioWelcomeOpenFile": "Open a skin file...",
+  "@skinStudioWelcomeOpenFile": {
+    "description": "Button that opens a skin archive."
+  },
+  "skinStudioWelcomeOpenFolder": "Open a folder...",
+  "@skinStudioWelcomeOpenFolder": {
+    "description": "Button that opens a skin from a folder."
+  },
+  "skinStudioWelcomeNoRecent": "Skins you open or save show up here.",
+  "@skinStudioWelcomeNoRecent": {
+    "description": "Shown while the list of recent skins is empty."
+  },
+  "skinStudioWelcomeMissing": "Not found",
+  "@skinStudioWelcomeMissing": {
+    "description": "Said of a recent skin whose file is gone."
+  },
+  "skinStudioStartPage": "Start page",
+  "@skinStudioStartPage": {
+    "description": "Button and command that leave the skin for the start page."
+  },
+  "skinStudioWelcomeForget": "Remove {name} from recent skins",
+  "@skinStudioWelcomeForget": {
+    "description": "Button that drops a skin from the recent list.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioWelcomeOpenFailed": "Could not open {name}. It may have been moved, or it is not a skin.",
+  "@skinStudioWelcomeOpenFailed": {
+    "description": "Said on the start page when a skin cannot be opened.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

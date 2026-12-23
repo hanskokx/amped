@@ -43,13 +43,38 @@ class FakeHost implements SkinStudioHost {
   @override
   Future<void> stopPreview() async => stops++;
 
+  /// The name [open], [openFolder] and [openPath] answer with: a failure.
+  String? failure;
+
   @override
-  Future<void> open() async => opens++;
+  Future<String?> open() async {
+    opens++;
+    return failure;
+  }
 
   int folderOpens = 0;
 
   @override
-  Future<void> openFolder() async => folderOpens++;
+  Future<String?> openFolder() async {
+    folderOpens++;
+    return failure;
+  }
+
+  final List<String> opened = [];
+  final Set<String> gone = {};
+  int closes = 0;
+
+  @override
+  Future<String?> openPath(String path) async {
+    opened.add(path);
+    return failure;
+  }
+
+  @override
+  Future<bool> isThere(String path) async => !gone.contains(path);
+
+  @override
+  Future<void> close() async => closes++;
 
   @override
   void create(SkinKind kind) => creates.add(kind);

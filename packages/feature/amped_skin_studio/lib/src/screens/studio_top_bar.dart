@@ -12,6 +12,7 @@ class StudioTopBar extends StatelessWidget {
     required this.kind,
     required this.name,
     required this.previewing,
+    required this.onStartPage,
     required this.onNew,
     required this.onOpen,
     required this.onOpenFolder,
@@ -27,6 +28,7 @@ class StudioTopBar extends StatelessWidget {
   final SkinKind kind;
   final String name;
   final bool previewing;
+  final VoidCallback onStartPage;
   final ValueChanged<SkinKind> onNew;
   final VoidCallback onOpen;
   final VoidCallback onOpenFolder;
@@ -56,6 +58,11 @@ class StudioTopBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
+                IconButton(
+                  tooltip: l10n.skinStudioStartPage,
+                  icon: const Icon(Icons.home_outlined),
+                  onPressed: onStartPage,
+                ),
                 Text(name, style: AmpedText.rem(1, weight: FontWeight.w700)),
                 Text(
                   kind == SkinKind.classic
