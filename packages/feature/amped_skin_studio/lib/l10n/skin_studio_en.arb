@@ -450,11 +450,11 @@
   "@skinStudioContiguous": {
     "description": "Toggle that keeps filling and the magic wand to connected pixels."
   },
-  "skinStudioToolMove": "Move",
+  "skinStudioToolMove": "Selection",
   "@skinStudioToolMove": {
     "description": "Tool that picks, moves and resizes shapes."
   },
-  "skinStudioToolDirect": "Direct select",
+  "skinStudioToolDirect": "Direct selection",
   "@skinStudioToolDirect": {
     "description": "Tool that moves one corner of a shape."
   },
@@ -540,10 +540,6 @@
   "skinStudioEditMask": "Draw on the mask",
   "@skinStudioEditMask": {
     "description": "Button that directs drawing to the mask."
-  },
-  "skinStudioShapeLayer": "Shape",
-  "@skinStudioShapeLayer": {
-    "description": "Name of a layer holding a shape."
   },
   "skinStudioGradientLayer": "Gradient",
   "@skinStudioGradientLayer": {
@@ -1394,5 +1390,25 @@
   "skinStudioExampleThirdSong": "Placeholder - Untitled Waltz",
   "skinStudioHideFiles": "Hide the files",
   "skinStudioShowFiles": "Show the files",
-  "skinStudioViewMenu": "View"
+  "skinStudioViewMenu": "View",
+  "skinStudioRenameLayer": "Rename",
+  "@skinStudioRenameLayer": {
+    "description": "Menu entry that renames a layer or group."
+  },
+  "skinStudioLockLayer": "Lock layer",
+  "@skinStudioLockLayer": {
+    "description": "Locks a layer against changes."
+  },
+  "skinStudioUnlockLayer": "Unlock layer",
+  "@skinStudioUnlockLayer": {
+    "description": "Unlocks a locked layer."
+  },
+  "skinStudioGroupLayers": "Group",
+  "@skinStudioGroupLayers": {
+    "description": "Menu entry that groups the picked layers."
+  },
+  "skinStudioUngroup": "Ungroup",
+  "@skinStudioUngroup": {
+    "description": "Menu entry that takes a layer group apart."
+  }
 }

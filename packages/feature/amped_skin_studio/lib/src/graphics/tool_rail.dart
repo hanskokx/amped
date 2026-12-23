@@ -9,11 +9,23 @@ class RailTool<T> {
     required this.icon,
     required this.label,
     this.onHold,
+    this.startsGroup = false,
+    this.picture,
+    this.shortcut,
   });
 
   final T value;
   final IconData icon;
   final String label;
+
+  /// Shown in place of [icon].
+  final Widget? picture;
+
+  /// The key that picks it, for the label to say.
+  final String? shortcut;
+
+  /// Whether it is set apart from the tools before it.
+  final bool startsGroup;
 
   /// Opens the other tools of this one's group, at the place given.
   final ValueChanged<Offset>? onHold;
@@ -50,13 +62,23 @@ class ToolRail<T> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 2,
       children: [
-        for (final tool in tools)
+        for (final tool in tools) ...[
+          if (tool.startsGroup)
+            Container(
+              width: axis == Axis.vertical ? 22 : 1,
+              height: axis == Axis.vertical ? 1 : 22,
+              margin: const EdgeInsets.all(2),
+              color: AmpedColors.overlayLine,
+            ),
           Builder(
             builder: (context) => ToolButton(
               label: tool.label,
               lit: tool.value == selected,
               atEnd: atEnd,
-              iconWidget: Icon(tool.icon, size: 18, color: AmpedColors.text),
+              iconWidget:
+                  tool.picture ??
+                  Icon(tool.icon, size: 18, color: AmpedColors.text),
+              shortcut: tool.shortcut,
               onPressed: () => onSelected(tool.value),
               onHold: tool.onHold == null
                   ? null
@@ -68,6 +90,7 @@ class ToolRail<T> extends StatelessWidget {
                     },
             ),
           ),
+        ],
         ?footer,
       ],
     );

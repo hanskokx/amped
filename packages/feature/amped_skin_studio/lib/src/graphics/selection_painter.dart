@@ -12,7 +12,15 @@ class SelectionPainter extends CustomPainter {
     required this.lasso,
     required this.zoom,
     required this.step,
+    this.box = const [],
+    this.knob,
   }) : super(repaint: step);
+
+  /// The corners of the picked shape's bounding box, in the picture's pixels.
+  final List<Offset> box;
+
+  /// Where its turning handle is, on the canvas.
+  final Offset? knob;
 
   final PixelSelection? selection;
   final List<(int, int)> lasso;
@@ -31,27 +39,9 @@ class SelectionPainter extends CustomPainter {
     final z = zoom.toDouble();
     final path = Path();
     final picked = selection;
-    final bounds = picked?.bounds;
-    if (picked != null && bounds != null) {
-      // Runs along each row and column edge, where one side is picked and the
-      // other is not.
-      for (var y = bounds.top; y <= bounds.top + bounds.height; y++) {
-        for (var x = bounds.left; x < bounds.left + bounds.width; x++) {
-          if (picked.contains(x, y) != picked.contains(x, y - 1)) {
-            path
-              ..moveTo(x * z, y * z)
-              ..lineTo((x + 1) * z, y * z);
-          }
-        }
-      }
-      for (var x = bounds.left; x <= bounds.left + bounds.width; x++) {
-        for (var y = bounds.top; y < bounds.top + bounds.height; y++) {
-          if (picked.contains(x, y) != picked.contains(x - 1, y)) {
-            path
-              ..moveTo(x * z, y * z)
-              ..lineTo(x * z, (y + 1) * z);
-          }
-        }
+    if (picked != null) {
+      for (final loop in selectionOutlines(picked)) {
+        path.addPolygon([for (final corner in loop) corner * z], true);
       }
     }
     for (final (i, (x, y)) in lasso.indexed) {
@@ -76,6 +66,20 @@ class SelectionPainter extends CustomPainter {
         canvas.drawPath(metric.extractPath(at, at + _dash), light);
       }
     }
+    if (box.isNotEmpty) {
+      final outline = Path()
+        ..addPolygon([for (final corner in box) corner * z], true);
+      canvas
+        ..drawPath(outline, dark)
+        ..drawPath(outline, light..strokeWidth = 1);
+    }
+    if (this.knob case final at?) {
+      final top = (box[0] + box[1]) / 2 * z;
+      canvas
+        ..drawLine(top, at, dark)
+        ..drawCircle(at, 4.5, Paint()..color = const Color(0xFFFFFFFF))
+        ..drawCircle(at, 4.5, dark);
+    }
     for (final handle in handles) {
       final knob = Rect.fromCenter(center: handle * z, width: 8, height: 8);
       canvas
@@ -89,5 +93,52 @@ class SelectionPainter extends CustomPainter {
       old.selection != selection ||
       old.lasso.length != lasso.length ||
       old.zoom != zoom ||
-      !listEquals(old.handles, handles);
+      !listEquals(old.handles, handles) ||
+      !listEquals(old.box, box) ||
+      old.knob != knob;
+}
+
+/// The closed outlines around what [selection] picks, corner to corner in the
+/// picture's pixels, so that dashes can walk each one all the way round.
+List<List<Offset>> selectionOutlines(PixelSelection selection) {
+  final bounds = selection.bounds;
+  if (bounds == null) return const [];
+  // Each edge between a picked pixel and one that is not, going clockwise
+  // around the picked one, by the corner it leaves.
+  final edges = <(int, int), List<(int, int)>>{};
+  void edge(int x1, int y1, int x2, int y2) =>
+      (edges[(x1, y1)] ??= []).add((x2, y2));
+  for (var y = bounds.top; y < bounds.top + bounds.height; y++) {
+    for (var x = bounds.left; x < bounds.left + bounds.width; x++) {
+      if (!selection.contains(x, y)) continue;
+      if (!selection.contains(x, y - 1)) edge(x, y, x + 1, y);
+      if (!selection.contains(x + 1, y)) edge(x + 1, y, x + 1, y + 1);
+      if (!selection.contains(x, y + 1)) edge(x + 1, y + 1, x, y + 1);
+      if (!selection.contains(x - 1, y)) edge(x, y + 1, x, y);
+    }
+  }
+  final loops = <List<Offset>>[];
+  while (edges.isNotEmpty) {
+    final start = edges.keys.first;
+    var at = start;
+    final corners = <(int, int)>[];
+    do {
+      final from = edges[at]!;
+      final next = from.removeLast();
+      if (from.isEmpty) edges.remove(at);
+      corners.add(at);
+      at = next;
+    } while (at != start);
+    // Only where it turns is a corner.
+    loops.add([
+      for (final (i, (x, y)) in corners.indexed)
+        if (() {
+          final (px, py) = corners[(i - 1 + corners.length) % corners.length];
+          final (nx, ny) = corners[(i + 1) % corners.length];
+          return (x - px) != (nx - x) || (y - py) != (ny - y);
+        }())
+          Offset(x.toDouble(), y.toDouble()),
+    ]);
+  }
+  return loops;
 }

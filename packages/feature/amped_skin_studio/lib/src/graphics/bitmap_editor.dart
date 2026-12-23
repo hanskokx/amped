@@ -23,6 +23,7 @@ import "selection.dart";
 import "selection_painter.dart";
 import "sprite_label.dart";
 import "studio_layout.dart";
+import "tool_icon.dart";
 import "tool_options.dart";
 import "tool_pointer.dart";
 import "tool_rail.dart";
@@ -355,8 +356,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _walk = null;
     } else {
       _walk ??= Timer.periodic(
-        const Duration(milliseconds: 240),
-        (_) => _ants.value += 2,
+        const Duration(milliseconds: 80),
+        (_) => _ants.value++,
       );
     }
   }
@@ -421,16 +422,43 @@ class _BitmapEditorState extends State<BitmapEditor> {
   List<Offset> get _handles {
     if (!_tool.arranges && _tool != PaintTool.gradient) return const [];
     return switch (_doc.art) {
-      final ShapeArt shape when _tool == PaintTool.move => [
-        shape.bounds.topLeft,
-        shape.bounds.topRight,
-        shape.bounds.bottomRight,
-        shape.bounds.bottomLeft,
-      ],
+      final ShapeArt shape when _tool == PaintTool.move => shape.corners,
       final ShapeArt shape when _tool == PaintTool.direct => shape.points,
       final GradientArt gradient => gradient.points,
       _ => const [],
     };
+  }
+
+  // Where the turned box's turning handle is on the canvas: out from the
+  // middle of its top edge.
+  Offset? get _knob {
+    final art = _doc.art;
+    if (_tool != PaintTool.move || art is! ShapeArt || _doc.locked) return null;
+    final [topLeft, topRight, ...] = art.corners;
+    final top = (topLeft + topRight) / 2 * _zoom.toDouble();
+    final out = top - art.center * _zoom.toDouble();
+    return out.distance == 0
+        ? top - const Offset(0, _reach)
+        : top + out / out.distance * _reach;
+  }
+
+  static const double _reach = 20;
+
+  // Takes hold of the turning handle, or of the air just outside a corner.
+  bool _grabTurn(Offset at) {
+    final art = _doc.art;
+    final knob = _knob;
+    if (art is! ShapeArt || knob == null) return false;
+    final z = _zoom.toDouble();
+    final middle = art.center * z;
+    final beside = art.corners.any((corner) {
+      final there = corner * z;
+      return (there - at).distance <= _reach &&
+          (at - middle).distance > (there - middle).distance;
+    });
+    if ((knob - at).distance > 8 && !beside) return false;
+    _grab = _Grab(null, art, at, turning: true);
+    return true;
   }
 
   // Takes hold of the handle at the place on the canvas, if there is one.
@@ -447,7 +475,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // A handle of the art picked before, or the art under the pointer.
   void _grabArt(Offset at, int x, int y) {
-    if (_grabHandle(at)) return;
+    if (_grabHandle(at) || _grabTurn(at)) return;
     final layer = _doc.artAt(x, y);
     if (layer == null) return;
     if (layer != _doc.active) _vertex = null;
@@ -464,20 +492,24 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
     final art = grab.art;
     final handle = grab.handle;
+    if (grab.turning && art is ShapeArt) {
+      final middle = art.center * _zoom.toDouble();
+      var by = (at - middle).direction - (grab.from - middle).direction;
+      // Shift turns in steps of 15 degrees.
+      if (HardwareKeyboard.instance.isShiftPressed) {
+        const step = pi / 12;
+        by = ((art.angle + by) / step).roundToDouble() * step - art.angle;
+      }
+      setState(() => _doc.setArt(art.rotated(by)));
+      return;
+    }
     // Whole pixels, so that edges stay where they can be drawn.
     final whole = Offset(by.dx.roundToDouble(), by.dy.roundToDouble());
     setState(() {
       if (handle == null) {
         _doc.setArt(art.moved(whole));
       } else if (art is ShapeArt && _tool == PaintTool.move) {
-        final box = art.bounds;
-        final corner = [
-          box.topLeft,
-          box.topRight,
-          box.bottomRight,
-          box.bottomLeft,
-        ][handle];
-        _doc.setArt(art.stretched(handle, corner + whole));
+        _doc.setArt(art.stretched(handle, art.corners[handle] + whole));
       } else {
         _doc.setArt(art.withPoint(handle, art.points[handle] + whole));
       }
@@ -598,33 +630,22 @@ class _BitmapEditorState extends State<BitmapEditor> {
         label: _shapeName(l10n, kind),
         selected: kind == _paint.shape,
         pictureOnly: true,
-        onChosen: () => _paint.shape = kind,
+        onChosen: () => _paint
+          ..shape = kind
+          ..tool = PaintTool.rectangle,
       ),
+    FlyoutItem(
+      icon: const Icon(Icons.horizontal_rule, size: 22),
+      label: l10n.skinStudioToolLine,
+      selected: _paint.shapeTool == PaintTool.line,
+      pictureOnly: true,
+      onChosen: () => _paint.tool = PaintTool.line,
+    ),
   ];
 
-  static IconData _arrangeIcon(PaintTool tool) =>
-      tool == PaintTool.direct ? Icons.near_me_outlined : Icons.open_with;
-
-  static String _arrangeName(SkinStudioLocalizations l10n, PaintTool tool) =>
-      tool == PaintTool.direct
-      ? l10n.skinStudioToolDirect
-      : l10n.skinStudioToolMove;
-
-  List<FlyoutItem> _arrangeItems(SkinStudioLocalizations l10n) => [
-    for (final tool in [PaintTool.move, PaintTool.direct])
-      FlyoutItem(
-        icon: Icon(_arrangeIcon(tool), size: 18),
-        label: _arrangeName(l10n, tool),
-        selected: tool == _paint.arrangeTool,
-        onChosen: () => _paint.tool = tool,
-      ),
-  ];
-
-  static const List<PaintTool> _selectTools = [
+  static const List<PaintTool> _marqueeTools = [
     PaintTool.select,
     PaintTool.selectEllipse,
-    PaintTool.lasso,
-    PaintTool.wand,
   ];
 
   static IconData _selectIcon(PaintTool tool) => switch (tool) {
@@ -642,12 +663,25 @@ class _BitmapEditorState extends State<BitmapEditor> {
         _ => l10n.skinStudioToolSelect,
       };
 
-  List<FlyoutItem> _selectItems(SkinStudioLocalizations l10n) => [
-    for (final tool in _selectTools)
+  List<FlyoutItem> _marqueeItems(SkinStudioLocalizations l10n) => [
+    for (final tool in _marqueeTools)
       FlyoutItem(
-        icon: Icon(_selectIcon(tool), size: 18),
+        icon: ToolIcon(tool),
         label: _selectName(l10n, tool),
-        selected: tool == _paint.selectTool,
+        selected: tool == _paint.marqueeTool,
+        onChosen: () => _paint.tool = tool,
+      ),
+  ];
+
+  List<FlyoutItem> _fillItems(SkinStudioLocalizations l10n) => [
+    for (final (tool, icon, label) in [
+      (PaintTool.gradient, Icons.gradient, l10n.skinStudioToolGradient),
+      (PaintTool.fill, Icons.format_color_fill, l10n.skinStudioToolFill),
+    ])
+      FlyoutItem(
+        icon: Icon(icon, size: 18),
+        label: label,
+        selected: tool == _paint.fillTool,
         onChosen: () => _paint.tool = tool,
       ),
   ];
@@ -669,6 +703,35 @@ class _BitmapEditorState extends State<BitmapEditor> {
     ShapeKind.hexagon => Icons.hexagon_outlined,
   };
 
+  // Photoshop's keys for the tools: each picks its group's last used one, and
+  // with Shift the next of the group.
+  static final Map<LogicalKeyboardKey, List<PaintTool>> _toolKeys = {
+    LogicalKeyboardKey.keyV: [PaintTool.move],
+    LogicalKeyboardKey.keyA: [PaintTool.direct],
+    LogicalKeyboardKey.keyM: [PaintTool.select, PaintTool.selectEllipse],
+    LogicalKeyboardKey.keyL: [PaintTool.lasso],
+    LogicalKeyboardKey.keyW: [PaintTool.wand],
+    LogicalKeyboardKey.keyI: [PaintTool.picker],
+    LogicalKeyboardKey.keyB: [PaintTool.pencil],
+    LogicalKeyboardKey.keyE: [PaintTool.eraser],
+    LogicalKeyboardKey.keyG: [PaintTool.gradient, PaintTool.fill],
+    LogicalKeyboardKey.keyU: [PaintTool.rectangle, PaintTool.line],
+  };
+
+  void _pickTool(List<PaintTool> group) {
+    final at = group.indexOf(_tool);
+    if (at >= 0 && HardwareKeyboard.instance.isShiftPressed) {
+      _paint.tool = group[(at + 1) % group.length];
+    } else if (at < 0) {
+      _paint.tool = switch (group.first) {
+        PaintTool.select => _paint.marqueeTool,
+        PaintTool.gradient => _paint.fillTool,
+        PaintTool.rectangle => _paint.shapeTool,
+        final only => only,
+      };
+    }
+  }
+
   // X swaps the colors and D brings back black and white, as long as nothing
   // is being typed into.
   KeyEventResult _key(FocusNode node, KeyEvent event) {
@@ -686,7 +749,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final larger =
         event.logicalKey == LogicalKeyboardKey.bracketRight ||
         event.logicalKey == LogicalKeyboardKey.braceRight;
-    if ((smaller || larger) && shift) {
+    if (_toolKeys[event.logicalKey] case final group?) {
+      _pickTool(group);
+    } else if ((smaller || larger) && shift) {
       _paint.brushHardness += larger ? 25 : -25;
     } else if (smaller) {
       _paint.brushSize--;
@@ -1047,70 +1112,107 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   ),
                 ),
                 tools: [
-                  for (final (tool, icon, label) in [
+                  for (final (tool, icon, label, starts) in [
                     (
-                      PaintTool.pencil,
-                      Icons.edit,
-                      l10n.skinStudioToolPencil,
+                      _paint.marqueeTool,
+                      _selectIcon(_paint.marqueeTool),
+                      _selectName(l10n, _paint.marqueeTool),
+                      false,
                     ),
                     (
-                      PaintTool.eraser,
-                      Icons.auto_fix_normal,
-                      l10n.skinStudioToolEraser,
+                      PaintTool.lasso,
+                      _selectIcon(PaintTool.lasso),
+                      l10n.skinStudioToolLasso,
+                      false,
                     ),
                     (
-                      PaintTool.line,
-                      Icons.horizontal_rule,
-                      l10n.skinStudioToolLine,
-                    ),
-                    (
-                      PaintTool.gradient,
-                      Icons.gradient,
-                      l10n.skinStudioToolGradient,
-                    ),
-                    (
-                      PaintTool.rectangle,
-                      _shapeIcon(_paint.shape),
-                      _shapeName(l10n, _paint.shape),
-                    ),
-                    (
-                      PaintTool.fill,
-                      Icons.format_color_fill,
-                      l10n.skinStudioToolFill,
+                      PaintTool.wand,
+                      _selectIcon(PaintTool.wand),
+                      l10n.skinStudioToolWand,
+                      false,
                     ),
                     (
                       PaintTool.picker,
                       Icons.colorize,
                       l10n.skinStudioToolPicker,
+                      true,
                     ),
                     (
-                      _paint.arrangeTool,
-                      _arrangeIcon(_paint.arrangeTool),
-                      _arrangeName(l10n, _paint.arrangeTool),
+                      PaintTool.pencil,
+                      Icons.edit,
+                      l10n.skinStudioToolPencil,
+                      true,
                     ),
                     (
-                      _paint.selectTool,
-                      _selectIcon(_paint.selectTool),
-                      _selectName(l10n, _paint.selectTool),
+                      PaintTool.eraser,
+                      Icons.auto_fix_normal,
+                      l10n.skinStudioToolEraser,
+                      false,
+                    ),
+                    (
+                      _paint.fillTool,
+                      _paint.fillTool == PaintTool.fill
+                          ? Icons.format_color_fill
+                          : Icons.gradient,
+                      _paint.fillTool == PaintTool.fill
+                          ? l10n.skinStudioToolFill
+                          : l10n.skinStudioToolGradient,
+                      false,
+                    ),
+                    (
+                      PaintTool.move,
+                      Icons.near_me,
+                      l10n.skinStudioToolMove,
+                      true,
+                    ),
+                    (
+                      PaintTool.direct,
+                      Icons.near_me_outlined,
+                      l10n.skinStudioToolDirect,
+                      false,
+                    ),
+                    (
+                      _paint.shapeTool,
+                      _paint.shapeTool == PaintTool.line
+                          ? Icons.horizontal_rule
+                          : _shapeIcon(_paint.shape),
+                      _paint.shapeTool == PaintTool.line
+                          ? l10n.skinStudioToolLine
+                          : _shapeName(l10n, _paint.shape),
+                      false,
                     ),
                     if (widget.onHotspot != null)
                       (
                         PaintTool.hotspot,
                         Icons.my_location,
                         l10n.skinStudioToolHotspot,
+                        true,
                       ),
                   ])
                     RailTool(
                       value: tool,
                       icon: icon,
                       label: label,
-                      onHold: tool == PaintTool.rectangle
-                          ? (at) => _flyout(at, _shapeItems(l10n))
-                          : tool.arranges
-                          ? (at) => _flyout(at, _arrangeItems(l10n))
-                          : tool.selects
-                          ? (at) => _flyout(at, _selectItems(l10n))
-                          : null,
+                      picture: tool == PaintTool.rectangle
+                          ? null
+                          : ToolIcon(tool),
+                      shortcut: _toolKeys.entries
+                          .where((e) => e.value.contains(tool))
+                          .firstOrNull
+                          ?.key
+                          .keyLabel,
+                      startsGroup: starts,
+                      onHold: switch (tool) {
+                        PaintTool.select || PaintTool.selectEllipse => (
+                          at,
+                        ) => _flyout(at, _marqueeItems(l10n)),
+                        PaintTool.gradient ||
+                        PaintTool.fill => (at) => _flyout(at, _fillItems(l10n)),
+                        PaintTool.rectangle || PaintTool.line => (
+                          at,
+                        ) => _flyout(at, _shapeItems(l10n)),
+                        _ => null,
+                      },
                     ),
                 ],
               ),
@@ -1285,6 +1387,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                 foregroundPainter: SelectionPainter(
                                   selection: _selection,
                                   handles: _handles,
+                                  box: switch (_doc.art) {
+                                    final ShapeArt shape
+                                        when _tool == PaintTool.move =>
+                                      shape.corners,
+                                    _ => const [],
+                                  },
+                                  knob: _knob,
                                   lasso: _lasso,
                                   zoom: _zoom,
                                   step: _ants,
@@ -1308,7 +1417,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
 /// A drag of a shape or gradient: by one handle, or all of it.
 class _Grab {
-  _Grab(this.handle, this.art, this.from);
+  _Grab(this.handle, this.art, this.from, {this.turning = false});
+
+  final bool turning;
 
   final int? handle;
   final LayerArt art;

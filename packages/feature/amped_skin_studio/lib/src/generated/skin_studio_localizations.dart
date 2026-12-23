@@ -673,13 +673,13 @@ abstract class SkinStudioLocalizations {
   /// Tool that picks, moves and resizes shapes.
   ///
   /// In en, this message translates to:
-  /// **'Move'**
+  /// **'Selection'**
   String get skinStudioToolMove;
 
   /// Tool that moves one corner of a shape.
   ///
   /// In en, this message translates to:
-  /// **'Direct select'**
+  /// **'Direct selection'**
   String get skinStudioToolDirect;
 
   /// Tool that draws one color running into another.
@@ -783,12 +783,6 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Draw on the mask'**
   String get skinStudioEditMask;
-
-  /// Name of a layer holding a shape.
-  ///
-  /// In en, this message translates to:
-  /// **'Shape'**
-  String get skinStudioShapeLayer;
 
   /// Name of a layer holding a gradient.
   ///
@@ -1827,6 +1821,36 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'View'**
   String get skinStudioViewMenu;
+
+  /// Menu entry that renames a layer or group.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get skinStudioRenameLayer;
+
+  /// Locks a layer against changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock layer'**
+  String get skinStudioLockLayer;
+
+  /// Unlocks a locked layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock layer'**
+  String get skinStudioUnlockLayer;
+
+  /// Menu entry that groups the picked layers.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get skinStudioGroupLayers;
+
+  /// Menu entry that takes a layer group apart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup'**
+  String get skinStudioUngroup;
 }
 
 class _SkinStudioLocalizationsDelegate

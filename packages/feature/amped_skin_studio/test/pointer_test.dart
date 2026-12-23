@@ -3,6 +3,7 @@ import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/sprite_label.dart";
+import "package:amped_skin_studio/src/graphics/tool_icon.dart";
 import "package:amped_skin_studio/src/graphics/window_state.dart";
 import "package:amped_skin_studio/src/graphics/window_view.dart";
 import "package:flutter/gestures.dart";
@@ -73,7 +74,6 @@ void main() {
     for (final (tool, icon) in [
       (PaintTool.fill, Icons.format_color_fill),
       (PaintTool.picker, Icons.colorize),
-      (PaintTool.eraser, Icons.auto_fix_normal),
       (PaintTool.pencil, Icons.edit),
     ]) {
       c.paint.tool = tool;
@@ -82,6 +82,13 @@ void main() {
       await tester.pump();
       expect(badge(icon), findsOneWidget);
     }
+    // The eraser is drawn, the icon font having none.
+    c.paint.tool = PaintTool.eraser;
+    await tester.pump();
+    expect(
+      find.byWidgetPredicate((w) => w is ToolIcon && w.shadow),
+      findsOneWidget,
+    );
     c.paint.tool = PaintTool.select;
     await tester.pump();
     expect(badge(Icons.edit), findsNothing);

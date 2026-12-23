@@ -3,6 +3,7 @@ import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/selection.dart";
+import "package:amped_skin_studio/src/graphics/selection_painter.dart";
 import "package:amped_skin_studio/src/graphics/tool_pointer.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
@@ -36,6 +37,18 @@ Finder get _canvas => find
     .first;
 
 void main() {
+  test("a selection's outline is one closed walk around each part", () {
+    final box = PixelSelection.rect(8, 8, const PixelRect(1, 2, 3, 2));
+    expect(selectionOutlines(box), [
+      const [Offset(1, 2), Offset(4, 2), Offset(4, 4), Offset(1, 4)],
+    ]);
+    final two = box.combine(
+      PixelSelection.rect(8, 8, const PixelRect(5, 5, 2, 2)),
+      remove: false,
+    )!;
+    expect(selectionOutlines(two), hasLength(2));
+  });
+
   test("the brush has a size and a shape, and outlines a width", () {
     final square = _blank()..stamp(10, 10, _red, size: 4);
     expect(_count(square, _red), 16);
@@ -99,12 +112,34 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    await held.moveTo(tester.getCenter(find.text("Lasso")));
+    await held.moveTo(
+      tester.getCenter(find.text("Elliptical selection")),
+    );
     await tester.pump();
     await held.up();
     await tester.pumpAndSettle();
-    expect(c.paint.tool, PaintTool.lasso);
-    expect(toolButton("Lasso"), findsOneWidget);
+    expect(c.paint.tool, PaintTool.selectEllipse);
+    expect(toolButton("Elliptical selection"), findsOneWidget);
+    // Photoshop's keys pick tools, and Shift the next of a group.
+    await tester.tapAt(origin + const Offset(2, 2));
+    await tester.pump();
+    for (final (key, tool) in [
+      (LogicalKeyboardKey.keyB, PaintTool.pencil),
+      (LogicalKeyboardKey.keyV, PaintTool.move),
+      (LogicalKeyboardKey.keyM, PaintTool.selectEllipse),
+      (LogicalKeyboardKey.keyL, PaintTool.lasso),
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+      expect(c.paint.tool, tool);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyG);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyG);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(c.paint.tool, PaintTool.fill);
+    c.paint.tool = PaintTool.lasso;
+    await tester.pump();
 
     await tester.dragFrom(origin + const Offset(2, 2), const Offset(40, 0));
     await tester.pump(const Duration(seconds: 1));

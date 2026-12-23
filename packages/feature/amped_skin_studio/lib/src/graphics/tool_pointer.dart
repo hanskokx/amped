@@ -2,6 +2,7 @@ import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "paint_state.dart";
+import "tool_icon.dart";
 
 /// The pointer over a picture, as its tool has it: a crosshair, the pixel
 /// under it outlined for the tools that change one, and the tool's picture
@@ -38,16 +39,16 @@ class ToolPointer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = switch (tool) {
-      PaintTool.eraser => Icons.auto_fix_normal,
-      PaintTool.fill => Icons.format_color_fill,
-      PaintTool.picker => Icons.colorize,
-      PaintTool.hotspot => Icons.my_location,
-      PaintTool.gradient => Icons.gradient,
-      PaintTool.wand => Icons.auto_fix_high,
-      PaintTool.lasso => Icons.gesture,
-      PaintTool.pencil => Icons.edit,
-      _ => null,
+    final badged = switch (tool) {
+      PaintTool.eraser ||
+      PaintTool.fill ||
+      PaintTool.picker ||
+      PaintTool.hotspot ||
+      PaintTool.gradient ||
+      PaintTool.wand ||
+      PaintTool.lasso ||
+      PaintTool.pencil => true,
+      _ => false,
     };
     final outlined = switch (tool) {
       PaintTool.pencil || PaintTool.eraser || PaintTool.line => true,
@@ -80,17 +81,12 @@ class ToolPointer extends StatelessWidget {
                 ),
               ),
             ),
-          if (icon != null && at != null)
+          if (badged && at != null)
             Positioned(
               left: at.dx + 10,
               top: at.dy + 8,
               child: IgnorePointer(
-                child: Icon(
-                  icon,
-                  size: 14,
-                  color: AmpedColors.text,
-                  shadows: const [Shadow(blurRadius: 3)],
-                ),
+                child: ToolIcon(tool, size: 14, shadow: true),
               ),
             ),
         ],
