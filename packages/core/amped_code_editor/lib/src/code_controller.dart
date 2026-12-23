@@ -27,6 +27,15 @@ class CodeController extends TextEditingController {
   int _current = -1;
   List<TextRange> _folded = const [];
 
+  /// The colored stretches of the text, worked out once for each text.
+  List<CodeSpan> get spans {
+    if (_colored != text) {
+      _colored = text;
+      _spans = _language.highlight(text);
+    }
+    return _spans;
+  }
+
   /// Takes the stretches of folded blocks out of sight.
   void showFolded(List<TextRange> folded) => _folded = folded;
 
@@ -85,10 +94,6 @@ class CodeController extends TextEditingController {
     TextStyle? style,
   }) {
     final source = text;
-    if (_colored != source) {
-      _colored = source;
-      _spans = _language.highlight(source);
-    }
     final colored = <TextSpan>[];
     var at = 0;
     void plain(int end) {
@@ -98,7 +103,7 @@ class CodeController extends TextEditingController {
       }
     }
 
-    for (final span in _spans) {
+    for (final span in spans) {
       plain(span.start);
       final color = AmpedColors.syntax[span.kind];
       colored.add(
