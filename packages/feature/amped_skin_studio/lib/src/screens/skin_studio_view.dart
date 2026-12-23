@@ -534,6 +534,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           body: l10n.skinStudioDeleteBody,
           confirm: l10n.skinStudioDelete,
           cancel: l10n.skinStudioCancel,
+          danger: true,
         );
         if (yes && mounted) _c.deleteFile(path);
     }

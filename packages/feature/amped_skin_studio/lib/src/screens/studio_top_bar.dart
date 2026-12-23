@@ -140,7 +140,7 @@ class StudioTopBar extends StatelessWidget {
               children: [
                 IconButton(
                   tooltip: l10n.skinStudioCommands,
-                  icon: const Icon(Icons.terminal),
+                  icon: const Icon(Icons.keyboard_command_key),
                   onPressed: onCommands,
                 ),
                 IconButton(

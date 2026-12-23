@@ -19,6 +19,7 @@ class StudioMenuEntry<T> {
     this.check = StudioCheck.none,
     this.radio = false,
     this.enabled = true,
+    this.danger = false,
   }) : separator = false,
        heading = false;
 
@@ -30,6 +31,7 @@ class StudioMenuEntry<T> {
       check = StudioCheck.none,
       radio = false,
       enabled = true,
+      danger = false,
       separator = true,
       heading = false;
 
@@ -40,6 +42,7 @@ class StudioMenuEntry<T> {
       check = StudioCheck.none,
       radio = false,
       enabled = true,
+      danger = false,
       separator = false,
       heading = true;
 
@@ -54,6 +57,9 @@ class StudioMenuEntry<T> {
 
   /// Whether it can be chosen: one that can't is dimmed and does nothing.
   final bool enabled;
+
+  /// Whether choosing it destroys something.
+  final bool danger;
   final bool separator;
   final bool heading;
 }
@@ -271,7 +277,9 @@ class _Item<T> extends StatelessWidget {
       toggled: entry.radio || checkColumn ? checked : null,
       builder: (context, state) {
         final marked = checked && !checkColumn;
-        final color = marked ? AmpedColors.accentSoft : AmpedColors.text;
+        final color = entry.danger
+            ? AmpedColors.bad
+            : (marked ? AmpedColors.accentSoft : AmpedColors.text);
         return Opacity(
           opacity: onTap == null ? 0.4 : 1,
           child: Container(

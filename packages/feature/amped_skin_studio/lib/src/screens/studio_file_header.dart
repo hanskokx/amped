@@ -44,12 +44,14 @@ class StudioFileHeader extends StatelessWidget {
           if (onCompile != null)
             StudioButton(
               label: l10n.skinStudioCompile,
+              icon: StudioIcon.check,
               compact: true,
               onPressed: onCompile,
             ),
           if (onFormat != null)
             StudioButton(
               label: l10n.skinStudioFormat,
+              icon: StudioIcon.format,
               compact: true,
               onPressed: onFormat,
             ),

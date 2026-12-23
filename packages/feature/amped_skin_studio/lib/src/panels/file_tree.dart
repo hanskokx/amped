@@ -104,12 +104,15 @@ class SkinFileTree extends StatelessWidget {
           label: l10n.skinStudioPasteFile,
           enabled: canPaste,
         ),
-        if (path != null)
+        if (path != null) ...[
+          const StudioMenuEntry.separator(),
           StudioMenuEntry(
             value: FileAction.delete,
+            danger: true,
             iconData: Icons.delete_outline,
             label: l10n.skinStudioDelete,
           ),
+        ],
       ],
     );
     if (action != null) onAction(action, path: path, folder: folder);
