@@ -86,10 +86,7 @@ class _SkinStudioStartPageState extends State<SkinStudioStartPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: 24,
                           children: [
-                            Text(
-                              l10n.skinStudioWelcomeTitle,
-                              style: AmpedText.rem(2, weight: FontWeight.w700),
-                            ),
+                            _Title(l10n.skinStudioWelcomeTitle),
                             if (box.maxWidth >= 720)
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,6 +115,45 @@ class _SkinStudioStartPageState extends State<SkinStudioStartPage> {
   );
 }
 
+/// The page's name, lettered as the website's headings are: the last word in
+/// the accent's sweep into the hot color and back.
+class _Title extends StatelessWidget {
+  const _Title(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AmpedText.rem(
+      2.6,
+      weight: FontWeight.w700,
+    ).copyWith(letterSpacing: -1.2);
+    final cut = text.lastIndexOf(" ") + 1;
+    return Semantics(
+      header: true,
+      label: text,
+      excludeSemantics: true,
+      child: Wrap(
+        children: [
+          if (cut > 0) Text(text.substring(0, cut), style: style),
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: const LinearGradient(
+              colors: [
+                AmpedColors.accentSoft,
+                AmpedColors.hot,
+                AmpedColors.accentSoft,
+              ],
+              transform: GradientRotation(0.17),
+            ).createShader,
+            child: Text(text.substring(cut), style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Start extends StatelessWidget {
   const _Start({
     required this.host,
@@ -138,41 +174,94 @@ class _Start extends StatelessWidget {
       children: [
         _Heading(l10n.skinStudioWelcomeStart),
         _NewSkin(
+          kind: SkinKind.classic,
           title: l10n.skinStudioWelcomeNewClassic,
           badge: l10n.skinStudioWelcomeRecommended,
           body: l10n.skinStudioWelcomeClassicBody,
-          recommended: true,
           onPressed: () => host.create(SkinKind.classic),
         ),
         _NewSkin(
+          kind: SkinKind.modern,
           title: l10n.skinStudioWelcomeNewModern,
           badge: l10n.skinStudioWelcomeAdvanced,
           body: l10n.skinStudioWelcomeModernBody,
-          recommended: false,
           onPressed: () => host.create(SkinKind.modern),
         ),
-        Text(
-          l10n.skinStudioWelcomeConversionNote,
-          style: AmpedText.rem(0.85, color: AmpedColors.muted),
-        ),
-        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children: [
-            StudioButton(
+            _OpenButton(
+              icon: Icons.insert_drive_file_outlined,
               label: l10n.skinStudioWelcomeOpenFile,
               onPressed: onOpen,
             ),
-            StudioButton(
+            _OpenButton(
+              icon: Icons.folder_open_outlined,
               label: l10n.skinStudioWelcomeOpenFolder,
               onPressed: onOpenFolder,
             ),
           ],
         ),
+        const Divider(height: 16, color: AmpedColors.line),
+        Text(
+          l10n.skinStudioWelcomeConversionNote,
+          style: AmpedText.rem(0.85, color: AmpedColors.muted),
+        ),
       ],
     );
   }
+}
+
+class _OpenButton extends StatelessWidget {
+  const _OpenButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onPressed,
+    icon: Icon(icon, size: 18),
+    label: Text(label),
+    style: TextButton.styleFrom(foregroundColor: AmpedColors.accentSoft),
+  );
+}
+
+/// The color and icon a kind of skin is shown with.
+extension on SkinKind {
+  Color get color => switch (this) {
+    SkinKind.classic => AmpedColors.accentSoft,
+    SkinKind.modern => AmpedColors.hot,
+  };
+
+  IconData get icon => switch (this) {
+    SkinKind.classic => Icons.brush_outlined,
+    SkinKind.modern => Icons.code,
+  };
+}
+
+/// The icon of a kind of skin on a tile of its color.
+class _KindIcon extends StatelessWidget {
+  const _KindIcon(this.kind, {this.size = 40});
+
+  final SkinKind kind;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: kind.color.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(size / 4),
+    ),
+    child: Icon(kind.icon, color: kind.color, size: size * 0.55),
+  );
 }
 
 class _Heading extends StatelessWidget {
@@ -187,21 +276,21 @@ class _Heading extends StatelessWidget {
   );
 }
 
-/// A kind of skin to start, with what it is. The recommended one is outlined
-/// in the accent.
+/// A kind of skin to start, with what it is. The classic one, which is
+/// recommended, is outlined in its color.
 class _NewSkin extends StatelessWidget {
   const _NewSkin({
+    required this.kind,
     required this.title,
     required this.badge,
     required this.body,
-    required this.recommended,
     required this.onPressed,
   });
 
+  final SkinKind kind;
   final String title;
   final String badge;
   final String body;
-  final bool recommended;
   final VoidCallback onPressed;
 
   @override
@@ -209,38 +298,55 @@ class _NewSkin extends StatelessWidget {
     margin: EdgeInsets.zero,
     color: AmpedColors.card,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(
-        color: recommended ? AmpedColors.accent : AmpedColors.line,
-        width: recommended ? 1.5 : 1,
-      ),
+      borderRadius: BorderRadius.circular(10),
+      side: kind == SkinKind.classic
+          ? BorderSide(color: kind.color, width: 1.5)
+          : const BorderSide(color: AmpedColors.line),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onPressed,
+      hoverColor: kind.color.withValues(alpha: 0.08),
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
+        padding: const EdgeInsets.all(14),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
+          spacing: 14,
           children: [
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(title, style: AmpedText.rem(1, weight: FontWeight.w600)),
-                Text(
-                  badge,
-                  style: AmpedText.rem(
-                    0.75,
-                    color: recommended
-                        ? AmpedColors.accentSoft
-                        : AmpedColors.hot,
+            _KindIcon(kind),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        style: AmpedText.rem(1, weight: FontWeight.w600),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: kind.color.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          badge,
+                          style: AmpedText.rem(0.75, color: kind.color),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  Text(
+                    body,
+                    style: AmpedText.rem(0.85, color: AmpedColors.muted),
+                  ),
+                ],
+              ),
             ),
-            Text(body, style: AmpedText.rem(0.85, color: AmpedColors.muted)),
           ],
         ),
       ),
@@ -280,15 +386,35 @@ class _Recent extends StatelessWidget {
             ),
           ),
         if (skins.isEmpty)
-          Text(
-            l10n.skinStudioWelcomeNoRecent,
-            style: AmpedText.rem(0.85, color: AmpedColors.muted),
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AmpedColors.card,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AmpedColors.line),
+            ),
+            child: Column(
+              spacing: 8,
+              children: [
+                const Icon(
+                  Icons.history,
+                  size: 32,
+                  color: AmpedColors.accentSoftest,
+                ),
+                Text(
+                  l10n.skinStudioWelcomeNoRecent,
+                  textAlign: TextAlign.center,
+                  style: AmpedText.rem(0.85, color: AmpedColors.muted),
+                ),
+              ],
+            ),
           ),
         for (final skin in skins)
           ListTile(
             key: ValueKey(skin.path),
             dense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: _KindIcon(skin.kind, size: 32),
             title: Text(skin.name, overflow: TextOverflow.ellipsis),
             subtitle: Text(
               [
