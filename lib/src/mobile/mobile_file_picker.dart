@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:file_selector/file_selector.dart" as picker;
 import "package:material_ui/material_ui.dart";
@@ -108,11 +109,11 @@ class MobileFilePicker {
   }
 
   /// Android: adds a folder to the Media Library, watched for changes.
-  Future<void> addMusicFolder() async {
+  Future<void> addMusicFolder([FolderKind kind = FolderKind.mixed]) async {
     final folders = _music();
     if (folders is! FolderMusic) return;
     final folder = await _pickAndroidFolder();
-    if (folder != null) await folders.add(folder);
+    if (folder != null) await folders.add(folder, kind: kind);
   }
 
   /// Picks tracks, keeps copies of them and returns the copies' paths.

@@ -7,11 +7,13 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 
+import "../classes/folder_kind.dart";
 import "media_library.dart";
 
-/// The folders Preferences > Media Library watches. Their audio files are
-/// in the Local source, and files that appear, change or go away under
-/// them are added, re-read or removed in the background.
+/// The folders Preferences > Media Library watches. Files that appear,
+/// change or go away under them are added, re-read or removed in the
+/// background. Each folder has a [FolderKind], which decides whether its
+/// audio files, its video files or both are taken.
 class WatchFolders extends ArcaneService {
   WatchFolders({
     required this.library,
@@ -22,6 +24,9 @@ class WatchFolders extends ArcaneService {
   });
 
   static const String _key = "amped.watch_folders";
+
+  /// The kinds of the folders that are not mixed, as `kind:folder`.
+  static const String _kindsKey = "amped.watch_folder_kinds";
 
   final MediaLibrary library;
 
@@ -55,6 +60,35 @@ class WatchFolders extends ArcaneService {
   /// The watched folders, in the order they were added.
   List<String> get folders => List.unmodifiable(_folders);
 
+  Map<String, FolderKind> _kinds = {};
+
+  /// The kind of the watched [folder].
+  FolderKind kindFor(String folder) => _kinds[folder] ?? FolderKind.mixed;
+
+  /// The deepest watched folder [path] is in, or null when it is in none.
+  String? folderOf(String path) {
+    String? deepest;
+    for (final folder in _folders) {
+      if (_isInside(path, folder) && folder.length > (deepest?.length ?? -1)) {
+        deepest = folder;
+      }
+    }
+    return deepest;
+  }
+
+  /// The kind of the deepest watched folder [path] is in; mixed for a file
+  /// that is in none, which was added by hand.
+  FolderKind kindOf(String path) => switch (folderOf(path)) {
+    final folder? => kindFor(folder),
+    null => FolderKind.mixed,
+  };
+
+  /// Whether [library] takes the file at [path], by its folder's kind.
+  bool _takes(MediaLibrary library, String path) {
+    final kind = kindOf(path);
+    return identical(library, videos) ? kind.takesVideo : kind.takesAudio;
+  }
+
   /// Whether [path] is under a watched folder that could not be reached.
   /// Its tracks stay in the library, shown greyed out, until it is back.
   bool isOffline(String path) => _isUnder(path, _offline.toList());
@@ -62,6 +96,13 @@ class WatchFolders extends ArcaneService {
   /// Loads the saved folders, scans them and starts watching.
   Future<void> restore() async {
     _folders = [...?store.getStringList(_key)];
+    final byName = FolderKind.values.asNameMap();
+    _kinds = {
+      for (final entry in store.getStringList(_kindsKey) ?? const <String>[])
+        if (entry.indexOf(":") case final colon when colon > 0)
+          if (byName[entry.substring(0, colon)] case final kind?)
+            entry.substring(colon + 1): kind,
+    };
     if (_disposed) return;
     notifyListeners();
     await Future.wait([for (final folder in _folders) _watch(folder)]);
@@ -69,13 +110,30 @@ class WatchFolders extends ArcaneService {
   }
 
   /// Watches [folder] too, and adds what is in it to the library.
-  Future<void> add(String folder) async {
+  Future<void> add(String folder, {FolderKind kind = FolderKind.mixed}) async {
     if (_folders.contains(folder)) return;
     _folders = [..._folders, folder];
+    _setKind(folder, kind);
     notifyListeners();
     await _save();
     await _watch(folder);
     await _scan([folder]);
+  }
+
+  /// Changes what the watched [folder] holds: the files its new kind does
+  /// not take leave the library, and the ones it now takes are added. An
+  /// unreachable folder is changed once it is back.
+  Future<void> setKind(String folder, FolderKind kind) async {
+    if (!_folders.contains(folder) || kindFor(folder) == kind) return;
+    _setKind(folder, kind);
+    notifyListeners();
+    await _save();
+    await _scan([folder]);
+  }
+
+  void _setKind(String folder, FolderKind kind) {
+    _kinds = {..._kinds}..remove(folder);
+    if (kind != FolderKind.mixed) _kinds[folder] = kind;
   }
 
   /// Looks at every folder again, for changes that no watch reported: a
@@ -92,12 +150,16 @@ class WatchFolders extends ArcaneService {
     _folders = [..._folders];
     await _watches.remove(folder)?.cancel();
     _offline.remove(folder);
+    _setKind(folder, FolderKind.mixed);
     notifyListeners();
     await _save();
   }
 
   Future<void> _save() async {
     await store.setStringList(_key, _folders);
+    await store.setStringList(_kindsKey, [
+      for (final MapEntry(:key, :value) in _kinds.entries) "${value.name}:$key",
+    ]);
   }
 
   /// Adds what [folders] hold now, and forgets the tracks under them whose
@@ -110,7 +172,22 @@ class WatchFolders extends ArcaneService {
     if (folders.isEmpty) return;
     await _whenIdle(() async {
       for (final library in _libraries) {
-        await library.add(folders);
+        // Watched folders inside these have a say of their own.
+        final wanted = [
+          for (final folder in {
+            ...folders,
+            for (final inner in _folders)
+              if (_isUnder(inner, folders)) inner,
+          })
+            if (_takes(library, folder)) folder,
+        ];
+        await library.add(wanted);
+        final unwanted = [
+          for (final track in library.tracks)
+            if (_isUnder(track.path, folders) && !_takes(library, track.path))
+              track.path,
+        ];
+        if (unwanted.isNotEmpty) await library.remove(unwanted);
         final missing = await _missing([
           for (final track in library.tracks)
             if (_isUnder(track.path, folders)) track.path,
@@ -233,7 +310,9 @@ class WatchFolders extends ArcaneService {
       for (final path in changed) {
         if (await FileSystemEntity.isDirectory(path)) {
           added.add(path);
-        } else if (!library.accepts(path) || !await File(path).exists()) {
+        } else if (!library.accepts(path) ||
+            !_takes(library, path) ||
+            !await File(path).exists()) {
           continue;
         } else if (known.contains(path)) {
           edited.add(path);
@@ -242,7 +321,16 @@ class WatchFolders extends ArcaneService {
         }
       }
       if (edited.isNotEmpty) await library.refresh(edited);
-      if (added.isNotEmpty) await library.add(added);
+      if (added.isNotEmpty) {
+        await library.add(added);
+        // A new folder can hold files its watched folder does not take.
+        final unwanted = [
+          for (final track in library.tracks)
+            if (_isUnder(track.path, added) && !_takes(library, track.path))
+              track.path,
+        ];
+        if (unwanted.isNotEmpty) await library.remove(unwanted);
+      }
     }
   });
 

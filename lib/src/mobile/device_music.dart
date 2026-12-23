@@ -140,6 +140,14 @@ class MusicAppLibrary extends DeviceMusic {
   }
 }
 
+/// The kinds of folder a phone offers: it lists and plays no video.
+const handheldFolderKinds = [
+  FolderKind.mixed,
+  FolderKind.music,
+  FolderKind.audiobooks,
+  FolderKind.podcasts,
+];
+
 /// Android: the folders added to the Media Library, watched for changes.
 class FolderMusic extends DeviceMusic {
   FolderMusic(
@@ -205,7 +213,8 @@ class FolderMusic extends DeviceMusic {
   Future<void> rescan() => watched.rescan();
 
   /// Adds [folder] and watches it.
-  Future<void> add(String folder) => watched.add(folder);
+  Future<void> add(String folder, {FolderKind kind = FolderKind.mixed}) =>
+      watched.add(folder, kind: kind);
 
   /// Forgets [folder] and its tracks.
   Future<void> remove(String folder) async {

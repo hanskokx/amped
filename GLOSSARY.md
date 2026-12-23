@@ -115,6 +115,13 @@ _Avoid_: remote, server — as a name for the thing itself.
 A source in the Media Library's list has a menu — Refresh, Edit, Remove —
 on a right click or a long press.
 
+**Folder kind**:
+What a watched folder is said to hold (`FolderKind`): music, movies, TV shows,
+audiobooks, podcasts, or mixed (music and videos, the default). It decides
+which files are taken from the folder and where the Media Library lists them.
+For books, podcasts, movies and shows, what a file's tags don't say comes from
+its name and folders. The deepest watched folder a file is in decides.
+
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:
 the source shown, or the sources of the episodes a combined source lists. A

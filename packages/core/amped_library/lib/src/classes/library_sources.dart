@@ -245,6 +245,10 @@ const audiobooksSectionId = "audiobooks";
 /// the server it is of.
 const bookSourcePrefix = "books:";
 
+/// The ids of the sources of the audiobooks and the podcasts in local folders.
+const localBooksSourceId = "books:local";
+const localPodcastsSourceId = "podcasts:local";
+
 /// The id of the "Playlists" section.
 const playlistsSectionId = "playlists";
 

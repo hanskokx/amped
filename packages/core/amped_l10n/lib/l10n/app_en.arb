@@ -640,6 +640,15 @@
       }
     }
   },
+  "mlSeason": "Season {number}",
+  "@mlSeason": {
+    "description": "The name of a season of a TV show in a local folder that has no folder of its own.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "mlSourceAll": "All",
   "@mlSourceAll": {
     "description": "Name of the source in the Media Library that lists the music, podcasts or audiobooks of all sources, shown when there is more than one source."

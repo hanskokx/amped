@@ -522,7 +522,14 @@ class PlayerState extends ArcaneService
   Duration _lastReported = Duration.zero;
   bool _ended = false;
 
-  /// Reports the current track's progress when it is a remote one:
+  /// Whether the local file at a location keeps its place, as a source's
+  /// track does: an audiobook or a podcast episode of a local folder.
+  bool Function(String location)? keepsPlace;
+
+  bool _keepsPlace(PlaylistEntry entry) =>
+      entry.isSource || (keepsPlace?.call(entry.location) ?? false);
+
+  /// Reports the current track's progress when it keeps its place:
   /// [position] (the engine's by default), or the whole track when
   /// [finished].
   void _reportProgress({Duration? position, bool finished = false}) {
@@ -531,7 +538,7 @@ class PlayerState extends ArcaneService
     final report = progressReporter;
     if (entry == null ||
         report == null ||
-        !entry.isSource ||
+        !_keepsPlace(entry) ||
         length == null ||
         length <= Duration.zero ||
         // A track is being loaded: the position is the previous one's.
@@ -594,7 +601,7 @@ class PlayerState extends ArcaneService
     // A source track's tags are in the cache; the notification wants them.
     if (entry.isSource) await playlist.tagsRead(entry);
     if (request != _playRequest) return;
-    final resumeAt = entry.isSource ? await resumeOffer?.call(entry) : null;
+    final resumeAt = _keepsPlace(entry) ? await resumeOffer?.call(entry) : null;
     if (request != _playRequest) return;
     // AUTO loads the track's preset before it starts.
     if (eqAuto) {
