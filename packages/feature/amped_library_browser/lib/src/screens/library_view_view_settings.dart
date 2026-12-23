@@ -54,6 +54,7 @@ class ViewSettings {
   Map<String, double> coverSizes = {};
   VideoFilter videoFilter = VideoFilter.all;
   MusicLayout podcastLayout = MusicLayout.browser;
+  MusicLayout stationLayout = MusicLayout.tracks;
 
   /// How music is laid out, and how much of the height the artist and album
   /// panels have in the split layout.

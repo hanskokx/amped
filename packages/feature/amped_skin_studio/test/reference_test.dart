@@ -157,6 +157,34 @@ void main() {
     await tester.pump();
     await tester.tap(play.first);
     await tester.pump();
+
+    // The piece clicked on the picture is the row marked in the list.
+    bool marked(String label) =>
+        tester
+            .widget<ColoredBox>(
+              find
+                  .ancestor(
+                    of: find.text(label).first,
+                    matching: find.byType(ColoredBox),
+                  )
+                  .first,
+            )
+            .color !=
+        Colors.transparent;
+
+    final picture = find.bySemanticsLabel("The pieces of cbuttons.bmp").first;
+    await tester.ensureVisible(picture);
+    await tester.pumpAndSettle();
+    final box = tester.getRect(picture);
+    // The play button starts 23 pixels into the 136 of the bitmap.
+    final onPlay = box.topLeft + const Offset(30, 8) * (box.width / 136);
+    await tester.tapAt(onPlay);
+    await tester.pumpAndSettle();
+    expect(marked("Cbuttons · play"), isTrue);
+    expect(marked("Cbuttons · pause"), isFalse);
+    await tester.tapAt(onPlay);
+    await tester.pumpAndSettle();
+    expect(marked("Cbuttons · play"), isFalse);
     expect(tester.takeException(), isNull);
   });
 }

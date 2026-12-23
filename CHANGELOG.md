@@ -30,7 +30,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   from a hard edge to a soft one, and the pointer outlines the brush.
 - [desktop] The Skin Studio's reference follows the kind of skin you are
   making. For classic skins it has new guides to every window, bitmap and text
-  file, with each bitmap shown and its pieces outlined.
+  file, with each bitmap shown and its pieces outlined. Click a piece in the
+  picture or its row in the list to mark it in both.
 - [desktop] The Skin Studio gains layer groups and layer masks, and its
   project files keep them along with editable shapes and gradients.
 - [desktop] Shapes in the Skin Studio stay editable on layers of their own:
@@ -202,6 +203,32 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] The plus button beside the Media Library's search field, and the
   podcast search below it, only show where podcasts are browsed: a music or
   video section no longer offers them.
+- [all] The Media Library can hide guest-only artists: with Parse
+  collaborators on, a new option leaves artists who only appear as a guest on
+  someone else's track out of the artist lists.
+- [all] The Media Library has one Cover size button, beside the layout
+  buttons, in place of the arrows on the two cover layouts. It shows whenever
+  something in the view is a grid of covers, in any layout, and is gone
+  otherwise. On a phone the View menu follows the same rule, and the slider
+  works with the arrow keys and screen readers.
+- [all] "All videos" in the Media Library is now two lists, "All movies" and
+  "All TV shows", each browsed the way a server's own movies and shows are.
+  Before, it was drawn as music, with artist and album columns.
+- [all] The local videos list shows each video's title and length, without the
+  music columns and layouts.
+- [all] An "x" no longer splits an artist's name unless it has a space on both
+  sides, so names such as "Lil Nas X" and "X Ambassadors" stay whole.
+- [all] A podcast's menu no longer has View podcast information, which opened
+  a window saying what the library's details panel already does.
+- [all] A podcast held by an Audiobookshelf server can be unsubscribed from its
+  menu. It asks first, and can also delete the episode files on the server and
+  the episodes downloaded to this device; both are kept unless ticked.
+- [all] A podcast search with no match in your library now fills the library
+  with what the directory found, each show with its cover, publisher, genre
+  and episode count. An info button shows its description and newest episodes.
+- [all] The Media Library's radio pages look and work like its other views: a
+  table that can be sorted, or a grid of station logos, with the genres in a
+  pane. On desktop a click now picks a station and a double-click plays it.
 
 ### [android]
 
@@ -335,6 +362,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   covers. Until a choice is made the podcast list follows "Show podcast
   artwork in lists" and the book panels follow "Show audiobook artwork in
   lists", as before.
+- [desktop] Paragraphs in the Visualizer Studio's reference flow to the width of
+  the panel instead of breaking partway.
 
 ### [ios]
 

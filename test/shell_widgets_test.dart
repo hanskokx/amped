@@ -2,10 +2,10 @@ import "package:amped/src/app/album_art_view.dart";
 import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/notification_view.dart";
 import "package:amped/src/app/skinned_window.dart";
+import "package:amped/src/common/radio_library_page.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show SkinCursor;
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart" show PlaylistEntry;
-import "package:amped_radio/amped_radio.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
@@ -49,11 +49,11 @@ void main() {
     expect(find.text("Favorites"), findsOneWidget);
     await tester.tap(find.text("Browse"));
     await tester.pump();
-    expect(find.byType(RadioLibraryFlow), findsOneWidget);
+    expect(find.byType(RadioLibraryPage), findsOneWidget);
     await tester.tap(find.text("Favorites"));
     await tester.pump();
     expect(
-      tester.widget<RadioLibraryFlow>(find.byType(RadioLibraryFlow)).favorites,
+      tester.widget<RadioLibraryPage>(find.byType(RadioLibraryPage)).favorites,
       isTrue,
     );
   });

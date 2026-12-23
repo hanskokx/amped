@@ -154,6 +154,7 @@ dependencies:
   file_selector: ^1.0.0
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.0.0
   flutter_secure_storage: ^11.2.0
   flutter_soloud: ^5.2.2
   material_ui: ^1.0.0

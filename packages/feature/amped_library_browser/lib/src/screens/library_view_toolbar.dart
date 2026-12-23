@@ -4,6 +4,7 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
@@ -180,12 +181,14 @@ class MusicStats {
   /// How many tracks all of this is of.
   final int trackCount;
 
-  /// The stats of [tracks], the albums being those of [picked] artists.
+  /// The stats of [tracks], the albums being those of [picked] artists. The
+  /// artists whose lowercased name is in [hidden] are not listed.
   factory MusicStats.of(
     List<TrackTags> tracks,
     Set<String> picked, {
     bool parseCollaborators = false,
     bool splitAmpersands = false,
+    Set<String> hidden = const {},
   }) {
     // Artists that differ only by capitalization are one, labeled by the
     // spelling with the most tracks.
@@ -226,11 +229,12 @@ class MusicStats {
     return MusicStats(
       artists: [
         for (final key in tracksOf.keys)
-          (
-            name: MediaLibrary.mostCommonSpelling(spellings[key]!)!,
-            albums: albumsOf[key]?.length ?? 0,
-            tracks: tracksOf[key]!,
-          ),
+          if (!hidden.contains(key))
+            (
+              name: MediaLibrary.mostCommonSpelling(spellings[key]!)!,
+              albums: albumsOf[key]?.length ?? 0,
+              tracks: tracksOf[key]!,
+            ),
       ],
       albums: [
         for (final name in albumTracks.keys)
@@ -366,60 +370,60 @@ Color libraryLinkColor(PlEditConfig colors) {
   return legible(colors);
 }
 
-/// A covers layout's button: its covers half, and a little arrow on its
-/// right that opens a slider for how big the covers are.
-class CoverSplitButton extends StatefulWidget {
-  const CoverSplitButton({
+/// The button that opens a slider for how big the covers are. It is there
+/// only while something in the view shows covers, whatever the layout.
+class CoverSizeButton extends StatefulWidget {
+  const CoverSizeButton({
     super.key,
     required this.colors,
-    required this.own,
     required this.label,
-    required this.sizeLabel,
-    required this.on,
     required this.size,
-    required this.onSelect,
     required this.onSize,
   });
 
   final PlEditConfig colors;
-
-  /// Which covers layout this button is for.
-  final MusicLayout own;
   final String label;
-  final String sizeLabel;
-  final bool on;
   final double size;
-  final VoidCallback onSelect;
   final ValueChanged<double> onSize;
 
   @override
-  State<CoverSplitButton> createState() => CoverSplitButtonState();
+  State<CoverSizeButton> createState() => CoverSizeButtonState();
 }
 
-class CoverSplitButtonState extends State<CoverSplitButton> {
+class CoverSizeButtonState extends State<CoverSizeButton> {
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
 
-  void _toggle() {
-    if (_portal.isShowing) {
-      _portal.hide();
-    } else {
-      _portal.show();
+  /// The slider's focus, which it takes when it opens so the arrow keys
+  /// move it.
+  final FocusNode _focus = FocusNode();
+
+  void _show(bool show) {
+    if (show == _portal.isShowing) return;
+    setState(show ? _portal.show : _portal.hide);
+    if (show) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
     }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final on = widget.on;
+    final on = _portal.isShowing;
     final touch = Touch.of(context);
-    const height = barButtonHeight;
-    final tint = on ? colors.current : colors.normal;
     return CompositedTransformTarget(
       link: _link,
       child: TapRegion(
         groupId: this,
-        onTapOutside: (_) => _portal.hide(),
+        onTapOutside: (_) => _show(false),
         child: OverlayPortal(
           controller: _portal,
           overlayChildBuilder: (context) => CompositedTransformFollower(
@@ -431,23 +435,35 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
               alignment: Alignment.topLeft,
               child: TapRegion(
                 groupId: this,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: barRadius,
-                    color: colors.normalBg.withAlpha(255),
-                    border: Border.all(color: legible(colors)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(5),
-                    child: SizedBox(
-                      width: touch ? 200 : 140,
-                      height: touch ? touchButtonHeight : 14,
-                      child: SizeSlider(
-                        colors: colors,
-                        value: widget.size,
-                        min: CoverGrid.minTileWidth,
-                        max: CoverGrid.maxTileWidth,
-                        onChanged: widget.onSize,
+                child: Focus(
+                  canRequestFocus: false,
+                  onKeyEvent: (_, event) {
+                    if (event.logicalKey != LogicalKeyboardKey.escape) {
+                      return KeyEventResult.ignored;
+                    }
+                    _show(false);
+                    return KeyEventResult.handled;
+                  },
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: barRadius,
+                      color: colors.normalBg.withAlpha(255),
+                      border: Border.all(color: legible(colors)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(5),
+                      child: SizedBox(
+                        width: touch ? 200 : 140,
+                        height: touch ? touchButtonHeight : 14,
+                        child: SizeSlider(
+                          colors: colors,
+                          label: widget.label,
+                          focusNode: _focus,
+                          value: widget.size,
+                          min: CoverGrid.minTileWidth,
+                          max: CoverGrid.maxTileWidth,
+                          onChanged: widget.onSize,
+                        ),
                       ),
                     ),
                   ),
@@ -455,47 +471,37 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
               ),
             ),
           ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: barRadius,
-              color: on ? colors.selectedBg : colors.normalBg,
-              border: Border.all(color: colors.normal.withAlpha(on ? 200 : 90)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _BarPart(
-                  colors: colors,
-                  onTap: widget.onSelect,
-                  tip: widget.label,
-                  width: barButtonWidth,
-                  child: Icon(
-                    layoutIcons[widget.own],
-                    key: ValueKey("layout-button:${widget.own.name}"),
-                    size: barIconSize,
-                    color: tint,
+          child: Semantics(
+            button: true,
+            label: widget.label,
+            child: HoverTip(
+              message: widget.label,
+              colors: colors,
+              child: Tap(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _show(!_portal.isShowing),
+                child: DecoratedBox(
+                  key: const ValueKey("cover-size"),
+                  decoration: BoxDecoration(
+                    borderRadius: barRadius,
+                    color: on ? colors.selectedBg : colors.normalBg,
+                    border: Border.all(
+                      color: colors.normal.withAlpha(on ? 200 : 90),
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: barButtonWidth,
+                    height: barButtonHeight,
+                    child: Center(
+                      child: Icon(
+                        Icons.photo_size_select_large,
+                        size: barIconSize,
+                        color: on ? colors.current : colors.normal,
+                      ),
+                    ),
                   ),
                 ),
-                SizedBox(
-                  height: height,
-                  child: ColoredBox(
-                    color: colors.normal.withAlpha(90),
-                    child: const SizedBox(width: 1),
-                  ),
-                ),
-                _BarPart(
-                  colors: colors,
-                  onTap: _toggle,
-                  tip: widget.sizeLabel,
-                  width: barButtonWidth * 0.7,
-                  child: Icon(
-                    Icons.arrow_drop_down,
-                    key: ValueKey("cover-size-toggle:${widget.own.name}"),
-                    size: barIconSize,
-                    color: tint,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -505,7 +511,8 @@ class CoverSplitButtonState extends State<CoverSplitButton> {
 }
 
 /// A horizontal slider in the list's colors: drag the knob, or press on the
-/// line, to a value between [min] and [max].
+/// line, or use the arrow, Home and End keys, to a value between [min] and
+/// [max].
 class SizeSlider extends StatelessWidget {
   const SizeSlider({
     super.key,
@@ -514,6 +521,8 @@ class SizeSlider extends StatelessWidget {
     required this.min,
     required this.max,
     required this.onChanged,
+    required this.label,
+    this.focusNode,
   });
 
   final PlEditConfig colors;
@@ -521,6 +530,34 @@ class SizeSlider extends StatelessWidget {
   final double min;
   final double max;
   final ValueChanged<double> onChanged;
+
+  /// What a screen reader calls it.
+  final String label;
+  final FocusNode? focusNode;
+
+  /// How far one press of an arrow key moves it.
+  static const step = 8.0;
+
+  double _clamped(double to) => to.clamp(min, max).roundToDouble();
+
+  String _spoken(double of) =>
+      "${((_clamped(of) - min) / (max - min) * 100).round()}%";
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final to = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft ||
+      LogicalKeyboardKey.arrowDown => value - step,
+      LogicalKeyboardKey.arrowRight ||
+      LogicalKeyboardKey.arrowUp => value + step,
+      LogicalKeyboardKey.home => min,
+      LogicalKeyboardKey.end => max,
+      _ => null,
+    };
+    if (to == null) return KeyEventResult.ignored;
+    onChanged(_clamped(to));
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -532,7 +569,7 @@ class SizeSlider extends StatelessWidget {
         (min + ((x - knob / 2) / room).clamp(0.0, 1.0) * (max - min))
             .roundToDouble(),
       );
-      return MouseRegion(
+      final track = MouseRegion(
         cursor: SystemMouseCursors.click,
         child: Listener(
           behavior: HitTestBehavior.opaque,
@@ -558,12 +595,22 @@ class SizeSlider extends StatelessWidget {
           ),
         ),
       );
+      return Semantics(
+        slider: true,
+        label: label,
+        value: _spoken(value),
+        increasedValue: _spoken(value + step),
+        decreasedValue: _spoken(value - step),
+        onIncrease: () => onChanged(_clamped(value + step)),
+        onDecrease: () => onChanged(_clamped(value - step)),
+        child: Focus(focusNode: focusNode, onKeyEvent: _onKey, child: track),
+      );
     },
   );
 }
 
 /// What the layout buttons are for.
-enum LayoutKind { music, books, podcasts, movies, shows }
+enum LayoutKind { music, books, podcasts, movies, shows, stations }
 
 /// The buttons that choose how music is laid out.
 class LayoutButtons extends StatelessWidget {
@@ -615,8 +662,8 @@ class LayoutButtons extends StatelessWidget {
   /// What is laid out, which words the tooltips.
   final LayoutKind kind;
 
-  /// How wide the covers are, and called with a new width from the slider
-  /// beside the covers button (none without).
+  /// How wide the covers are, and called with a new width from the cover
+  /// size slider; null where nothing in the view shows covers.
   final double? coverSize;
   final ValueChanged<double>? onCoverSize;
   final ValueChanged<MusicLayout> onLayout;
@@ -627,6 +674,7 @@ class LayoutButtons extends StatelessWidget {
   String labelOf(MusicLayout own) => switch (own) {
     MusicLayout.drill => _featureStrings.mlLayoutDrill,
     MusicLayout.tracks => switch (kind) {
+      LayoutKind.stations => _featureStrings.mlLayoutStations,
       LayoutKind.movies => _featureStrings.mlLayoutMovies,
       LayoutKind.shows ||
       LayoutKind.podcasts => _featureStrings.mlLayoutEpisodes,
@@ -651,6 +699,7 @@ class LayoutButtons extends StatelessWidget {
       LayoutKind.movies => _featureStrings.mlLayoutMovieCovers,
       LayoutKind.shows => _featureStrings.mlLayoutShowCovers,
       LayoutKind.music => _featureStrings.mlLayoutCovers,
+      LayoutKind.stations => _featureStrings.mlLayoutStationCovers,
     },
     // Only movies offer it, so its name needs no switch on the kind.
     MusicLayout.coversOnly => _featureStrings.mlLayoutMovieCoversOnly,
@@ -682,26 +731,22 @@ class LayoutButtons extends StatelessWidget {
             if (layouts.contains(candidate)) candidate,
         ].indexed) ...[
           if (i > 0) const SizedBox(width: 2),
-          if ((own == MusicLayout.covers || own == MusicLayout.coversOnly) &&
-              onCoverSize != null)
-            CoverSplitButton(
-              colors: colors,
-              own: own,
-              label: labelOf(own),
-              sizeLabel: _featureStrings.mlCoverSize,
-              on: layout == own,
-              size: coverSize ?? CoverGrid.defaultTileWidth,
-              onSelect: () => onLayout(own),
-              onSize: onCoverSize!,
-            )
-          else
-            _LayoutButton(
-              colors: colors,
-              own: own,
-              label: labelOf(own),
-              on: layout == own,
-              onTap: () => onLayout(own),
-            ),
+          _LayoutButton(
+            colors: colors,
+            own: own,
+            label: labelOf(own),
+            on: layout == own,
+            onTap: () => onLayout(own),
+          ),
+        ],
+        if (onCoverSize case final onSize?) ...[
+          const SizedBox(width: 6),
+          CoverSizeButton(
+            colors: colors,
+            label: _featureStrings.mlCoverSize,
+            size: coverSize ?? CoverGrid.defaultTileWidth,
+            onSize: onSize,
+          ),
         ],
       ],
     );
@@ -760,36 +805,4 @@ class _LayoutButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A half of the covers button: its icon, and the tip that says what it does.
-class _BarPart extends StatelessWidget {
-  const _BarPart({
-    required this.colors,
-    required this.onTap,
-    required this.tip,
-    required this.width,
-    required this.child,
-  });
-
-  final PlEditConfig colors;
-  final VoidCallback onTap;
-  final String tip;
-  final double width;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => HoverTip(
-    message: tip,
-    colors: colors,
-    child: Tap(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        width: width,
-        height: barButtonHeight,
-        child: Center(child: child),
-      ),
-    ),
-  );
 }

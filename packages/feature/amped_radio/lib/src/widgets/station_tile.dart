@@ -1,7 +1,6 @@
 import "dart:async";
 
 import "package:material_ui/material_ui.dart";
-import "package:window_dock/window_dock.dart";
 
 import "../classes/radio_station.dart";
 import "../generated/radio_localizations.dart";
@@ -16,7 +15,6 @@ class StationTile extends StatelessWidget {
     required this.onPlay,
     required this.onAdd,
     required this.onFavorite,
-    this.onShowChoices,
     super.key,
   });
 
@@ -26,42 +24,40 @@ class StationTile extends StatelessWidget {
   final ValueChanged<RadioStation> onAdd;
   final ValueChanged<RadioStation> onFavorite;
 
-  /// Shows the menu natively, for a window that has no [Navigator] to open
-  /// one in.
-  final void Function(List<NativeMenuItem> choices)? onShowChoices;
-
   /// Opens the menu of what can be done with the station at [position].
   Future<void> _openMenu(BuildContext context, Offset position) async {
     final l10n = RadioLocalizations.of(context);
-    final choices = [
-      (l10n.radioPlay, () => onPlay(station)),
-      (l10n.radioAddToPlaylist, () => onAdd(station)),
-      (
-        favorite ? l10n.radioRemoveFavorite : l10n.radioAddFavorite,
-        () => onFavorite(station),
-      ),
-    ];
-    if (onShowChoices case final show?) {
-      show([
-        for (final (label, choose) in choices)
-          NativeMenuItem(label: label, onSelected: choose),
-      ]);
-      return;
-    }
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final choose = await showMenu<VoidCallback>(
+    final choice = await showMenu<_Choice>(
       context: context,
       position: RelativeRect.fromRect(
         position & const Size.square(1),
         Offset.zero & overlay.size,
       ),
       items: [
-        for (final (label, choose) in choices)
-          PopupMenuItem(value: choose, child: Text(label)),
+        PopupMenuItem(value: _Choice.play, child: Text(l10n.radioPlay)),
+        PopupMenuItem(
+          value: _Choice.add,
+          child: Text(l10n.radioAddToPlaylist),
+        ),
+        PopupMenuItem(
+          value: _Choice.favorite,
+          child: Text(
+            favorite ? l10n.radioRemoveFavorite : l10n.radioAddFavorite,
+          ),
+        ),
       ],
     );
-    choose?.call();
+    switch (choice) {
+      case _Choice.play:
+        onPlay(station);
+      case _Choice.add:
+        onAdd(station);
+      case _Choice.favorite:
+        onFavorite(station);
+      case null:
+    }
   }
 
   @override
@@ -119,3 +115,6 @@ class StationTile extends StatelessWidget {
     );
   }
 }
+
+/// What a station's menu offers.
+enum _Choice { play, add, favorite }

@@ -131,6 +131,7 @@ void main() {
     testWidgets("the music option parses collaborators", (tester) async {
       await pump(tester);
       expect(find.text(l10n.mediaLibraryPrefsSplitAmpersands), findsNothing);
+      expect(find.text(l10n.mediaLibraryPrefsHideGuestArtists), findsNothing);
       await reveal(tester, find.text(l10n.mediaLibraryPrefsParseCollaborators));
       await tester.tap(find.text(l10n.mediaLibraryPrefsParseCollaborators));
       await tester.pump();
@@ -140,6 +141,10 @@ void main() {
       await tester.tap(find.text(l10n.mediaLibraryPrefsSplitAmpersands));
       await tester.pump();
       expect(settings.splitAmpersands, isTrue);
+      await reveal(tester, find.text(l10n.mediaLibraryPrefsHideGuestArtists));
+      await tester.tap(find.text(l10n.mediaLibraryPrefsHideGuestArtists));
+      await tester.pump();
+      expect(settings.hideGuestArtists, isTrue);
       await reveal(tester, find.text(l10n.mediaLibraryPrefsParseCollaborators));
       await tester.tap(find.text(l10n.mediaLibraryPrefsParseCollaborators));
       await tester.pump();
@@ -299,10 +304,12 @@ void main() {
     await const LibraryViewSettings(
       parseCollaborators: true,
       splitAmpersands: true,
+      hideGuestArtists: true,
     ).save(store);
     final loaded = LibraryViewSettings.load(store);
     expect(loaded.parseCollaborators, isTrue);
     expect(loaded.splitAmpersands, isTrue);
+    expect(loaded.hideGuestArtists, isTrue);
   });
 
   group("Local Folder sources", () {

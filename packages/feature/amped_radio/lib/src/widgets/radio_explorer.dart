@@ -2,7 +2,6 @@ import "dart:async";
 
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
-import "package:window_dock/window_dock.dart";
 
 import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
@@ -19,7 +18,6 @@ class RadioExplorer extends StatefulWidget {
     required this.onPlay,
     required this.onAdd,
     this.showFavorites = true,
-    this.onShowChoices,
     super.key,
   });
 
@@ -30,7 +28,6 @@ class RadioExplorer extends StatefulWidget {
   final TextEditingController search;
   final ValueChanged<RadioStation> onPlay;
   final ValueChanged<RadioStation> onAdd;
-  final void Function(List<NativeMenuItem> choices)? onShowChoices;
 
   /// Whether the favorites are one of the lists to pick from.
   final bool showFavorites;
@@ -110,7 +107,6 @@ class _RadioExplorerState extends State<RadioExplorer> {
                   state: widget.state,
                   onPlay: widget.onPlay,
                   onAdd: widget.onAdd,
-                  onShowChoices: widget.onShowChoices,
                 ),
               ),
             ],

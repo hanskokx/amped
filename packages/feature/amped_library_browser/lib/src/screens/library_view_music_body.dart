@@ -5,6 +5,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../classes/library_view_settings.dart";
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/empty_note.dart";
@@ -37,6 +38,7 @@ class MusicRows {
     required this.dateOf,
     required this.everything,
     required this.dates,
+    this.plain = false,
   });
 
   final MediaLibrary library;
@@ -44,6 +46,10 @@ class MusicRows {
   final MusicLayout layout;
   final bool isMovies;
   final bool video;
+
+  /// Video files not known as movies or episodes: they are listed as movies
+  /// are, but only as a table of titles and lengths.
+  final bool plain;
   final List<TrackTags> tracks;
   final List<String> paths;
   final List<String> target;
@@ -51,6 +57,30 @@ class MusicRows {
   final DateTime? Function(TrackTags track) dateOf;
   final List<TrackTags> everything;
   final Map<String, DateTime?> dates;
+
+  /// Whether the movies or episodes are a grid of covers in place of the
+  /// table: in every layout but the covers one where the settings say so, and
+  /// always in the covers-only layout.
+  bool tracksGrid(LibraryViewSettings settings) =>
+      (isMovies || video) &&
+      layout != MusicLayout.covers &&
+      !library.isEmpty &&
+      (layout == MusicLayout.coversOnly ||
+          settings.lookOf(isMovies ? PanelKeys.movies : PanelKeys.episodes) ==
+              PanelLook.covers);
+
+  /// Whether anything in the view is a grid of covers, whose size the user
+  /// can choose.
+  bool showsCovers(LibraryViewSettings settings) {
+    if (library.isEmpty) return false;
+    bool covers(String key) => settings.lookOf(key) == PanelLook.covers;
+    return layout == MusicLayout.covers ||
+        tracksGrid(settings) ||
+        layout == MusicLayout.split &&
+            !isMovies &&
+            (covers(video ? PanelKeys.shows : PanelKeys.musicArtists) ||
+                covers(video ? PanelKeys.seasons : PanelKeys.musicAlbums));
+  }
 
   /// Works out what the views show from the library and what is picked, and
   /// keeps the picks to what is there.
@@ -64,12 +94,15 @@ class MusicRows {
     // Movies are a plain list; the rest, as chosen.
     final video = source?.shows ?? false;
     // Shows have no albums to drill through: their list.
-    final layout = (source?.movies ?? false)
+    final plain = source?.plainVideos ?? false;
+    final layout = plain
+        ? MusicLayout.tracks
+        : (source?.movies ?? false)
         ? host.viewSettings.movieLayout
         : video && host.viewSettings.musicLayout == MusicLayout.drill
         ? MusicLayout.browser
         : host.viewSettings.musicLayout;
-    final isMovies = source?.movies ?? false;
+    final isMovies = plain || (source?.movies ?? false);
     final articles = sortArticlesOf(
       view.localizations,
       ignore: view.settings.ignoreArticles,
@@ -82,12 +115,15 @@ class MusicRows {
         !(source?.audiobooks ?? false) &&
         view.settings.parseCollaborators;
     final splitAmpersands = parseCollaborators && view.settings.splitAmpersands;
+    final hideGuestArtists =
+        parseCollaborators && view.settings.hideGuestArtists;
     // Tags edited since may have renamed what is picked away: back
     // to everything, rather than an empty list.
     final known = library
         .artistsFor(
           parseCollaborators: parseCollaborators,
           splitAmpersands: splitAmpersands,
+          hideGuestOnly: hideGuestArtists,
         )
         .toSet();
     if (!known.containsAll(host.picks.artists)) {
@@ -219,6 +255,7 @@ class MusicRows {
       layout: layout,
       isMovies: isMovies,
       video: video,
+      plain: plain,
       tracks: tracks,
       paths: paths,
       target: target,
@@ -686,54 +723,59 @@ class MusicSearchRow extends StatelessWidget {
               onShowChoices: view.onShowChoices,
             )
           : view.searchTrailing?.call(context, rows.source),
-      leading: LayoutButtons(
-        colors: colors,
-        localizations: view.localizations,
-        layout: layout,
-        layouts: isMovies
-            ? const [
-                MusicLayout.tracks,
-                MusicLayout.split,
-                MusicLayout.covers,
-                MusicLayout.coversOnly,
-              ]
-            : video
-            ? const [
-                MusicLayout.tracks,
-                MusicLayout.browser,
-                MusicLayout.split,
-                MusicLayout.covers,
-              ]
-            : const [
-                MusicLayout.drill,
-                MusicLayout.browser,
-                MusicLayout.split,
-                MusicLayout.tracks,
-                MusicLayout.covers,
-              ],
-        kind: isMovies
-            ? LayoutKind.movies
-            : video
-            ? LayoutKind.shows
-            : LayoutKind.music,
-        coverSize: host.coverSize(
-          isMovies
-              ? "movies"
-              : video
-              ? "shows"
-              : "music",
-          isMovies ? CoverGrid.defaultTileWidth : 92,
-        ),
-        onCoverSize: (size) => host.viewSettings.setCoverSize(
-          isMovies
-              ? "movies"
-              : video
-              ? "shows"
-              : "music",
-          size,
-        ),
-        onLayout: host.setLayout,
-      ),
+      // Plain videos have only their table to show.
+      leading: rows.plain
+          ? null
+          : LayoutButtons(
+              colors: colors,
+              localizations: view.localizations,
+              layout: layout,
+              layouts: isMovies
+                  ? const [
+                      MusicLayout.tracks,
+                      MusicLayout.split,
+                      MusicLayout.covers,
+                      MusicLayout.coversOnly,
+                    ]
+                  : video
+                  ? const [
+                      MusicLayout.tracks,
+                      MusicLayout.browser,
+                      MusicLayout.split,
+                      MusicLayout.covers,
+                    ]
+                  : const [
+                      MusicLayout.drill,
+                      MusicLayout.browser,
+                      MusicLayout.split,
+                      MusicLayout.tracks,
+                      MusicLayout.covers,
+                    ],
+              kind: isMovies
+                  ? LayoutKind.movies
+                  : video
+                  ? LayoutKind.shows
+                  : LayoutKind.music,
+              coverSize: host.coverSize(
+                isMovies
+                    ? "movies"
+                    : video
+                    ? "shows"
+                    : "music",
+                isMovies ? CoverGrid.defaultTileWidth : 92,
+              ),
+              onCoverSize: rows.showsCovers(view.settings)
+                  ? (size) => host.viewSettings.setCoverSize(
+                      isMovies
+                          ? "movies"
+                          : video
+                          ? "shows"
+                          : "music",
+                      size,
+                    )
+                  : null,
+              onLayout: host.setLayout,
+            ),
     );
   }
 }
@@ -777,7 +819,13 @@ class MusicTrackTable extends StatelessWidget {
             sortColumn: host.viewSettings.musicSortColumn,
             sortAscending: host.viewSettings.musicSortAscending,
             onSort: host.viewSettings.sortMusicBy,
-            columns: isMovies
+            columns: rows.plain
+                ? [
+                    for (final c in host.viewSettings.movieColumns)
+                      if (c == LibraryColumn.title || c == LibraryColumn.length)
+                        c,
+                  ]
+                : isMovies
                 ? host.viewSettings.movieColumns
                 : video
                 ? [
@@ -956,18 +1004,7 @@ class MusicPanes extends StatelessWidget {
             LibraryViewState.minPaneWidth,
             widest,
           );
-          // Movies and episodes can be a grid of covers in place of the
-          // table, in every layout but the covers one; the covers-only
-          // layout is a grid whatever the panel looks are.
-          final tracksGrid =
-              (isMovies || video) &&
-              layout != MusicLayout.covers &&
-              !library.isEmpty &&
-              (layout == MusicLayout.coversOnly ||
-                  view.settings.lookOf(
-                        isMovies ? PanelKeys.movies : PanelKeys.episodes,
-                      ) ==
-                      PanelLook.covers);
+          final tracksGrid = rows.tracksGrid(view.settings);
           final gridId = isMovies ? "movieCovers" : "episodeCovers";
           final Widget plainContent = MusicTrackTable(host: host, rows: rows);
           final Widget content = tracksGrid
@@ -1011,6 +1048,8 @@ class MusicPanes extends StatelessWidget {
                   host.query.text,
                   parseCollaborators: parseCollaborators,
                   splitAmpersands: splitAmpersands,
+                  hideGuestOnly:
+                      parseCollaborators && view.settings.hideGuestArtists,
                 )
               : const <String>[];
           final drillAlbums = layout == MusicLayout.drill
@@ -1131,6 +1170,8 @@ class MusicPanes extends StatelessWidget {
               query: host.query.text,
               parseCollaborators: parseCollaborators,
               splitAmpersands: splitAmpersands,
+              hideGuestArtists:
+                  parseCollaborators && view.settings.hideGuestArtists,
               artists: host.picks.artists,
               albums: host.picks.albums,
               onAll: () {
@@ -1349,6 +1390,11 @@ class MusicPanes extends StatelessWidget {
               host.picks.artists,
               parseCollaborators: parseCollaborators,
               splitAmpersands: splitAmpersands,
+              hidden: view.settings.hideGuestArtists && parseCollaborators
+                  ? rows.library.guestOnlyArtists(
+                      splitAmpersands: splitAmpersands,
+                    )
+                  : const {},
             ),
             onMenu: (panel, name) => host.panelMenu(
               panel,

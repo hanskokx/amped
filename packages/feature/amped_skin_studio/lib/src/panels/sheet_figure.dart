@@ -7,8 +7,8 @@ import "../generated/skin_studio_localizations.dart";
 import "../graphics/sprite_label.dart";
 
 /// A bitmap of a classic skin with its pieces outlined, and where each one is.
-/// The picture is the starter skin's, which is Amped's own. Picking a piece in
-/// the list marks it on the picture.
+/// The picture is the starter skin's, which is Amped's own. Picking a piece, in
+/// the list or on the picture, marks it in both.
 class SheetFigure extends StatefulWidget {
   const SheetFigure({required this.sheet, super.key});
 
@@ -23,6 +23,33 @@ class _SheetFigureState extends State<SheetFigure> {
   static final Map<String, Uint8List> _starter = classicStarterFiles();
 
   String? _picked;
+  final Map<String, GlobalKey> _rows = {};
+
+  void _pick(String? id) => setState(() => _picked = _picked == id ? null : id);
+
+  /// Picks the piece at [point], in the bitmap's pixels, and brings its row
+  /// into view. Where pieces overlap, the smallest one is meant.
+  void _pickAt(List<ClassicSprite> sprites, Offset point) {
+    ClassicSprite? hit;
+    for (final s in sprites) {
+      final rect = Rect.fromLTWH(
+        s.x.toDouble(),
+        s.y.toDouble(),
+        s.w.toDouble(),
+        s.h.toDouble(),
+      );
+      if (rect.contains(point) && (hit == null || s.w * s.h < hit.w * hit.h)) {
+        hit = s;
+      }
+    }
+    _pick(hit?.id);
+    final row = _rows[_picked]?.currentContext;
+    if (row == null) return;
+    Scrollable.ensureVisible(
+      row,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,19 +78,28 @@ class _SheetFigureState extends State<SheetFigure> {
               // A sheet wider than the panel is shrunk to fit it.
               return FittedBox(
                 fit: BoxFit.scaleDown,
-                child: CustomPaint(
-                  foregroundPainter: _OutlinePainter(
-                    sprites: sprites,
-                    scale: scale,
-                    picked: _picked,
-                  ),
-                  child: Image.memory(
-                    bytes,
-                    width: sheet.width * scale,
-                    height: sheet.height * scale,
-                    fit: BoxFit.fill,
-                    filterQuality: FilterQuality.none,
-                    semanticLabel: l10n.skinStudioSheetPicture(widget.sheet),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTapUp: (details) =>
+                        _pickAt(sprites, details.localPosition / scale),
+                    child: CustomPaint(
+                      foregroundPainter: _OutlinePainter(
+                        sprites: sprites,
+                        scale: scale,
+                        picked: _picked,
+                      ),
+                      child: Image.memory(
+                        bytes,
+                        width: sheet.width * scale,
+                        height: sheet.height * scale,
+                        fit: BoxFit.fill,
+                        filterQuality: FilterQuality.none,
+                        semanticLabel: l10n.skinStudioSheetPicture(
+                          widget.sheet,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               );
@@ -71,9 +107,8 @@ class _SheetFigureState extends State<SheetFigure> {
           ),
           for (final sprite in sprites)
             InkWell(
-              onTap: () => setState(
-                () => _picked = _picked == sprite.id ? null : sprite.id,
-              ),
+              key: _rows.putIfAbsent(sprite.id, GlobalKey.new),
+              onTap: () => _pick(sprite.id),
               child: ColoredBox(
                 color: _picked == sprite.id
                     ? AmpedColors.controlOn

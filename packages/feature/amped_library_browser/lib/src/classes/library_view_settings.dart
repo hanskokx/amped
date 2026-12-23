@@ -29,6 +29,7 @@ class LibraryViewSettings {
     this.musicSortAscending = true,
     this.parseCollaborators = false,
     this.splitAmpersands = false,
+    this.hideGuestArtists = false,
     this.albumArtwork = false,
     this.bookArtwork = false,
     this.podcastArtwork = false,
@@ -38,6 +39,7 @@ class LibraryViewSettings {
     this.bookLayout = MusicLayout.split,
     this.movieLayout = MusicLayout.tracks,
     this.podcastLayout = MusicLayout.browser,
+    this.stationLayout = MusicLayout.tracks,
     this.videoSort = VideoSort.name,
     this.videoFilter = VideoFilter.all,
     this.coverSizes = const {},
@@ -87,6 +89,10 @@ class LibraryViewSettings {
   /// Whether `&` separates collaborators when [parseCollaborators] is on.
   final bool splitAmpersands;
 
+  /// Whether artists who are only ever guests on another artist's track are
+  /// left out of the artist lists, when [parseCollaborators] is on.
+  final bool hideGuestArtists;
+
   /// Whether the rows of music show the album's artwork before them.
   final bool albumArtwork;
 
@@ -113,6 +119,9 @@ class LibraryViewSettings {
   /// How movies and podcasts are laid out.
   final MusicLayout movieLayout;
   final MusicLayout podcastLayout;
+
+  /// Whether radio stations are a list or a grid of their logos.
+  final MusicLayout stationLayout;
 
   /// How movies and shows are ordered, and which are listed.
   final VideoSort videoSort;
@@ -200,6 +209,7 @@ class LibraryViewSettings {
     bool? hideListened,
     bool? parseCollaborators,
     bool? splitAmpersands,
+    bool? hideGuestArtists,
     bool? albumArtwork,
     bool? bookArtwork,
     bool? podcastArtwork,
@@ -227,6 +237,7 @@ class LibraryViewSettings {
     musicSortAscending: musicSortAscending ?? this.musicSortAscending,
     parseCollaborators: parseCollaborators ?? this.parseCollaborators,
     splitAmpersands: splitAmpersands ?? this.splitAmpersands,
+    hideGuestArtists: hideGuestArtists ?? this.hideGuestArtists,
     albumArtwork: albumArtwork ?? this.albumArtwork,
     bookArtwork: bookArtwork ?? this.bookArtwork,
     podcastArtwork: podcastArtwork ?? this.podcastArtwork,
@@ -236,6 +247,7 @@ class LibraryViewSettings {
     bookLayout: bookLayout,
     movieLayout: movieLayout,
     podcastLayout: podcastLayout,
+    stationLayout: stationLayout,
     videoSort: videoSort ?? this.videoSort,
     videoFilter: videoFilter ?? this.videoFilter,
     coverSizes: coverSizes,
@@ -299,6 +311,7 @@ class LibraryViewSettings {
         musicSortAscending: json["musicSortAscending"] as bool? ?? true,
         parseCollaborators: json["parseCollaborators"] as bool? ?? false,
         splitAmpersands: json["splitAmpersands"] as bool? ?? false,
+        hideGuestArtists: json["hideGuestArtists"] as bool? ?? false,
         albumArtwork: json["albumArtwork"] as bool? ?? false,
         bookArtwork: json["bookArtwork"] as bool? ?? false,
         podcastArtwork: json["podcastArtwork"] as bool? ?? false,
@@ -320,6 +333,9 @@ class LibraryViewSettings {
           (layout) => layout.name == json["podcastLayout"],
           orElse: () => MusicLayout.browser,
         ),
+        stationLayout: json["stationLayout"] == MusicLayout.covers.name
+            ? MusicLayout.covers
+            : MusicLayout.tracks,
         videoSort: VideoSort.values.firstWhere(
           (sort) => sort.name == json["videoSort"],
           orElse: () => VideoSort.name,
@@ -428,6 +444,7 @@ class LibraryViewSettings {
       "musicSortAscending": musicSortAscending,
       "parseCollaborators": parseCollaborators,
       "splitAmpersands": splitAmpersands,
+      "hideGuestArtists": hideGuestArtists,
       "albumArtwork": albumArtwork,
       "bookArtwork": bookArtwork,
       "podcastArtwork": podcastArtwork,
@@ -437,6 +454,7 @@ class LibraryViewSettings {
       "bookLayout": bookLayout.name,
       "movieLayout": movieLayout.name,
       "podcastLayout": podcastLayout.name,
+      "stationLayout": stationLayout.name,
       "videoSort": videoSort.name,
       "videoFilter": videoFilter.name,
       "coverSizes": coverSizes,

@@ -519,7 +519,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mlSourceAllVideos => 'All videos';
+  String get mlSourceAllMovies => 'All movies';
+
+  @override
+  String get mlSourceAllShows => 'All TV shows';
 
   @override
   String mlTrackCount(int count) {
@@ -603,6 +606,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mlMenuRefreshSource => 'Refresh';
+
+  @override
+  String unsubscribeServerQuestion(String name, String server) {
+    return 'Unsubscribe from $name? This removes it from $server for everyone who uses that server, along with their listening progress.';
+  }
+
+  @override
+  String unsubscribeRemoveDownloads(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Also remove the $count downloaded episodes from this device ($size)',
+      one: 'Also remove the downloaded episode from this device ($size)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unsubscribeDeleteFiles =>
+      'Also delete its episode files on the server';
+
+  @override
+  String get unsubscribeKeptFilesNote =>
+      'If you keep the files, the server may add the podcast back when it next scans.';
+
+  @override
+  String unsubscribeFailed(String reason) {
+    return 'Couldn\'t unsubscribe. $reason';
+  }
 
   @override
   String get mlMenuRefreshPodcast => 'Check for new episodes';
@@ -1848,9 +1881,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get viewPodcastInfo => 'View podcast information...';
 
   @override
   String get viewBookInfo => 'View audiobook information...';

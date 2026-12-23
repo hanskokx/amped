@@ -597,6 +597,13 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
 
   @override
+  String get mediaLibraryPrefsHideGuestArtists => 'Hide guest-only artists';
+
+  @override
+  String get mediaLibraryPrefsHideGuestArtistsHint =>
+      'Leaves out artists who only appear as a guest on someone else\'s track.';
+
+  @override
   String get mediaLibraryPrefsParseCollaboratorsHint =>
       'Lists \"Artist feat. Guest\" under both artists, not as an artist of its own.';
 
@@ -810,6 +817,58 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   @override
   String get mlPodcastSearchFailed =>
       'Nothing in your library matches. The podcasts could not be searched.';
+
+  @override
+  String mlPodcastEpisodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes',
+      one: '1 episode',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mlPodcastAbout => 'About this show';
+
+  @override
+  String mlPodcastLatest(String date) {
+    return 'latest $date';
+  }
+
+  @override
+  String get mlPodcastRecentEpisodes => 'Recent episodes';
+
+  @override
+  String get mlPodcastDetailsLoading => 'Reading the show\'s feed…';
+
+  @override
+  String get mlPodcastDetailsFailed => 'Couldn\'t read this show\'s feed.';
+
+  @override
+  String get mlPodcastBackToResults => 'Back to results';
+
+  @override
+  String get mlLayoutStations => 'Station list';
+
+  @override
+  String get mlLayoutStationCovers => 'Station logos';
+
+  @override
+  String get mlStation => 'Station';
+
+  @override
+  String get mlStationGenre => 'Genre';
+
+  @override
+  String get mlStationQuality => 'Quality';
+
+  @override
+  String get mlStationFavorite => 'Favorite';
+
+  @override
+  String get mlStationsLoading => 'Loading stations…';
 
   @override
   String get mlPodcastSubscribe => 'Subscribe';

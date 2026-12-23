@@ -19,6 +19,22 @@ void main() {
   late List<List<String>> menus;
   late List<LibraryViewSettings> saved;
 
+  MediaLibrary makeGuestLibrary() {
+    final library = MediaLibrary();
+    library.fill(
+      (add, _) async => add([
+        const TrackTags("a", artist: "Lead", album: "One", title: "Solo"),
+        const TrackTags(
+          "b",
+          artist: "Lead feat. Visitor",
+          album: "One",
+          title: "Two",
+        ),
+      ]),
+    );
+    return library;
+  }
+
   MediaLibrary makeLibrary() {
     final library = MediaLibrary();
     library.fill(
@@ -45,12 +61,13 @@ void main() {
     bool artwork = false,
     Size window = const Size(1100, 700),
     LibraryViewSettings? settings,
+    MediaLibrary? tracks,
   }) async {
     played = [];
     enqueued = [];
     menus = [];
     saved = [];
-    final library = makeLibrary();
+    final library = tracks ?? makeLibrary();
     final ratio = touch ? 3.0 : 1.0;
     tester.view.physicalSize = window * ratio;
     tester.view.devicePixelRatio = ratio;
@@ -177,6 +194,33 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final layout in [
+    MusicLayout.split,
+    MusicLayout.drill,
+    MusicLayout.browser,
+    MusicLayout.covers,
+  ]) {
+    for (final hide in [false, true]) {
+      testWidgets("${layout.name}: guest-only artists are "
+          "${hide ? "left out" : "listed"}", (tester) async {
+        await show(
+          tester,
+          layout: layout,
+          tracks: makeGuestLibrary(),
+          settings: LibraryViewSettings(
+            musicLayout: layout,
+            parseCollaborators: true,
+            hideGuestArtists: hide,
+            treeWidth: 120,
+            browserWidth: 200,
+          ),
+        );
+        expect(find.text("Visitor"), hide ? findsNothing : findsWidgets);
+        expect(find.text("Lead"), findsWidgets);
+      });
+    }
   }
 
   testWidgets("the covers are shown with the artwork option", (tester) async {

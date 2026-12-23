@@ -143,17 +143,54 @@ class MediaLibrary extends ArcaneService {
   List<String> get artists => artistsFor();
 
   /// The artists of the tracks, including collaborators when requested.
-  /// [splitAmpersands] treats `&` as a separator too.
+  /// [splitAmpersands] treats `&` as a separator too. [hideGuestOnly] leaves
+  /// out the [guestOnlyArtists].
   List<String> artistsFor({
     bool parseCollaborators = false,
     bool splitAmpersands = false,
-  }) => _distinct(
-    _artistNamesOf(
-      tracks,
-      parseCollaborators: parseCollaborators,
-      splitAmpersands: splitAmpersands,
+    bool hideGuestOnly = false,
+  }) => _withoutGuests(
+    _distinct(
+      _artistNamesOf(
+        tracks,
+        parseCollaborators: parseCollaborators,
+        splitAmpersands: splitAmpersands,
+      ),
     ),
+    hide: hideGuestOnly && parseCollaborators,
+    splitAmpersands: splitAmpersands,
   );
+
+  /// The lowercased names that are credited only after another artist, on
+  /// every track that names them, when collaborators are parsed.
+  Set<String> guestOnlyArtists({bool splitAmpersands = false}) {
+    final leads = <String>{};
+    final guests = <String>{};
+    for (final track in tracks) {
+      final names = artistNames(
+        track.artist,
+        parseCollaborators: true,
+        splitAmpersands: splitAmpersands,
+      );
+      if (names.isEmpty) continue;
+      leads.add(names.first.toLowerCase());
+      guests.addAll(names.skip(1).map((name) => name.toLowerCase()));
+    }
+    return guests.difference(leads);
+  }
+
+  List<String> _withoutGuests(
+    List<String> names, {
+    required bool hide,
+    required bool splitAmpersands,
+  }) {
+    if (!hide) return names;
+    final guests = guestOnlyArtists(splitAmpersands: splitAmpersands);
+    return [
+      for (final name in names)
+        if (!guests.contains(name.toLowerCase())) name,
+    ];
+  }
 
   Iterable<String> _artistNamesOf(
     Iterable<TrackTags> from, {
@@ -233,14 +270,18 @@ class MediaLibrary extends ArcaneService {
   static final _collaboratorSeparator = RegExp(
     r"\s*(?:,|;|&|\+|\bw\/|"
     r"\b(?:feat(?:uring)?|ft)\b\.?|"
-    r"\b(?:and|x|with|vs)\b\.?)\s*",
+    r"\b(?:and|with|vs)\b\.?|"
+    // A lone x, between spaces: "X-Men" and "Lil Nas X" keep theirs.
+    r"(?<=\s)x(?=\s))\s*",
     caseSensitive: false,
   );
 
   static final _collaboratorSeparatorWithoutAmpersand = RegExp(
     r"\s*(?:,|;|\+|\bw\/|"
     r"\b(?:feat(?:uring)?|ft)\b\.?|"
-    r"\b(?:and|x|with|vs)\b\.?)\s*",
+    r"\b(?:and|with|vs)\b\.?|"
+    // A lone x, between spaces: "X-Men" and "Lil Nas X" keep theirs.
+    r"(?<=\s)x(?=\s))\s*",
     caseSensitive: false,
   );
 
@@ -258,18 +299,24 @@ class MediaLibrary extends ArcaneService {
   ).any((name) => name.toLowerCase() == artist.toLowerCase());
 
   /// The artists of the tracks that match [query] (see [search]), sorted.
+  /// [hideGuestOnly] leaves out the [guestOnlyArtists].
   List<String> artistsMatching(
     String query, {
     bool parseCollaborators = false,
     bool splitAmpersands = false,
+    bool hideGuestOnly = false,
   }) {
     final words = _words(query);
-    return _distinct(
-      _artistNamesOf(
-        tracks.where((t) => _matches(t, words)),
-        parseCollaborators: parseCollaborators,
-        splitAmpersands: splitAmpersands,
+    return _withoutGuests(
+      _distinct(
+        _artistNamesOf(
+          tracks.where((t) => _matches(t, words)),
+          parseCollaborators: parseCollaborators,
+          splitAmpersands: splitAmpersands,
+        ),
       ),
+      hide: hideGuestOnly && parseCollaborators,
+      splitAmpersands: splitAmpersands,
     );
   }
 

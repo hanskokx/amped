@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped/src/common/radio_library_page.dart";
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
@@ -144,8 +145,8 @@ class LibraryContent extends StatelessWidget {
   }
 
   /// The radio: the directory to browse and the stations kept as favorites,
-  /// both wearing the library's colors.
-  LibrarySourceSection _radioSection(PlEditConfig colors) {
+  /// both drawn by the library's station page.
+  LibrarySourceSection _radioSection() {
     final text = lookupRadioLocalizations(
       Locale(shell.localizations.localeName.split("_").first),
     );
@@ -161,30 +162,24 @@ class LibraryContent extends StatelessWidget {
           id: radioBrowseSourceId,
           label: text.radioBrowse,
           icon: Icons.travel_explore,
-          page: (_) => RadioLibraryFlow(
+          page: (_) => RadioLibraryPage(
             bloc: shell.radio,
             favorites: false,
+            text: text,
             onPlay: play,
             onAdd: add,
-            onShowChoices: (items) => shell.showMenu(items, null),
-            foreground: colors.normal,
-            background: colors.normalBg,
-            accent: colors.current,
           ),
         ),
         LibrarySource(
           id: radioFavoritesSourceId,
           label: text.radioFavorites,
           icon: Icons.favorite_border,
-          page: (_) => RadioLibraryFlow(
+          page: (_) => RadioLibraryPage(
             bloc: shell.radio,
             favorites: true,
+            text: text,
             onPlay: play,
             onAdd: add,
-            onShowChoices: (items) => shell.showMenu(items, null),
-            foreground: colors.normal,
-            background: colors.normalBg,
-            accent: colors.current,
           ),
         ),
       ],
@@ -223,13 +218,14 @@ class LibraryContent extends StatelessWidget {
                 sections: [
                   ...shell.sources.sections(
                     localLabel: shell.localizations.mlSourceLocal,
-                    allVideosLabel: shell.localizations.mlSourceAllVideos,
+                    allMoviesLabel: shell.localizations.mlSourceAllMovies,
+                    allShowsLabel: shell.localizations.mlSourceAllShows,
                     allLabel: shell.localizations.mlSourceAll,
                     moviesLabel: shell.localizations.mlSourceMovies,
                     showsLabel: shell.localizations.mlSourceShows,
                   ),
                   ?shell.audioCd?.section(onRip: shell.ripDisc),
-                  _radioSection(_colors(skin)),
+                  _radioSection(),
                 ],
                 colors: _colors(skin),
                 buttonBuilder: _buttonBuilder(),
@@ -309,6 +305,9 @@ class LibraryContent extends StatelessWidget {
                 },
                 podcasts: PodcastDiscovery(
                   search: RemoteSourcesApi(shell.sources).searchPodcasts,
+                  details: (podcast) => RemoteSourcesApi(
+                    shell.sources,
+                  ).podcastDetails(podcast.feed),
                   onSubscribe: (podcast) =>
                       shell.requests.showAddPodcast(initial: podcast),
                   onAdd: shell.requests.showAddPodcast,

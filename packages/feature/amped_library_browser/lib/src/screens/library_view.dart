@@ -32,6 +32,7 @@ import "library_view_picks.dart";
 import "library_view_playlist_body.dart";
 import "library_view_podcast_body.dart";
 import "library_view_podcast_search.dart";
+import "library_view_stations.dart";
 import "library_view_toolbar.dart";
 import "library_view_touch.dart";
 import "library_view_tracks.dart";
@@ -418,6 +419,7 @@ class LibraryViewState extends State<LibraryView> {
     _viewSettings.coverSizes = {...saved.coverSizes};
     _viewSettings.videoFilter = saved.videoFilter;
     _viewSettings.podcastLayout = saved.podcastLayout;
+    _viewSettings.stationLayout = saved.stationLayout;
     _viewSettings.bookColumns = saved.bookColumns;
     _viewSettings.bookSortColumn = saved.bookSortColumn;
     _viewSettings.bookSortAscending = saved.bookSortAscending;
@@ -467,7 +469,8 @@ class LibraryViewState extends State<LibraryView> {
         _viewSettings.hideWatched != saved.hideWatched ||
         _viewSettings.hideListened != saved.hideListened ||
         oldWidget.settings.parseCollaborators != saved.parseCollaborators ||
-        oldWidget.settings.splitAmpersands != saved.splitAmpersands;
+        oldWidget.settings.splitAmpersands != saved.splitAmpersands ||
+        oldWidget.settings.hideGuestArtists != saved.hideGuestArtists;
     if (!changed) return;
     setState(() {
       _viewSettings.sortColumn = saved.sortColumn;
@@ -506,6 +509,7 @@ class LibraryViewState extends State<LibraryView> {
       coverSizes: _viewSettings.coverSizes,
       videoFilter: _viewSettings.videoFilter,
       podcastLayout: _viewSettings.podcastLayout,
+      stationLayout: _viewSettings.stationLayout,
       bookColumns: _viewSettings.bookColumns,
       bookSortColumn: _viewSettings.bookSortColumn,
       bookSortAscending: _viewSettings.bookSortAscending,
@@ -524,6 +528,7 @@ class LibraryViewState extends State<LibraryView> {
       hiddenColumns: {..._viewSettings.hiddenColumns},
       parseCollaborators: widget.settings.parseCollaborators,
       splitAmpersands: widget.settings.splitAmpersands,
+      hideGuestArtists: widget.settings.hideGuestArtists,
       albumArtwork: widget.settings.albumArtwork,
       bookArtwork: widget.settings.bookArtwork,
       podcastArtwork: widget.settings.podcastArtwork,
@@ -700,6 +705,9 @@ class LibraryViewState extends State<LibraryView> {
 
   bool get _splitAmpersands =>
       _parseCollaborators && widget.settings.splitAmpersands;
+
+  bool get _hideGuestArtists =>
+      _parseCollaborators && widget.settings.hideGuestArtists;
 
   /// On a phone: the section opened though it has no source (so no tab has
   /// the library of the one before).
@@ -1022,7 +1030,10 @@ class LibraryViewState extends State<LibraryView> {
                         } else if (source?.playList case final list?) {
                           content = StatsBody(host: _host, list: list);
                         } else if (source?.page case final page?) {
-                          content = Builder(builder: page);
+                          content = LibraryPageScope(
+                            host: _host,
+                            child: Builder(builder: page),
+                          );
                         } else if (browsed == null) {
                           content = Center(
                             child: Padding(

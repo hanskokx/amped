@@ -310,9 +310,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await showItems(menus.trackMenu());
   }
 
-  /// A rating as stars: `★★★`.
-  static String starsOf(int stars) => MobilePlaybackSources.starsOf(stars);
-
   /// The choices of a "Rate" menu for the items at [locations].
   List<NativeMenuItem> ratingItems(List<String> locations) =>
       playbackSources.ratingItems(locations);

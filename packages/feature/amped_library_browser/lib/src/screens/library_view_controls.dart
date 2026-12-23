@@ -13,7 +13,7 @@ import "../generated/library_browser_localizations.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
 import "library_view_compact.dart";
-import "library_view_podcast_search.dart";
+import "library_view_podcast_search.dart" show AddPodcastButton;
 import "library_view_toolbar.dart";
 import "library_view_touch.dart";
 
@@ -271,7 +271,6 @@ class SearchRow extends StatelessWidget {
                 },
               ),
       ),
-      PodcastSearchResults(query: controller, colors: colors),
     ],
   );
 }

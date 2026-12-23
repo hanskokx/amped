@@ -128,6 +128,41 @@ void main() {
     );
   });
 
+  test("can leave out artists who only appear as guests", () async {
+    const artists = ["Lead", "Lead feat. Second", "second", "Lead & Guest"];
+    var next = 0;
+    final library = MediaLibrary();
+    await library.fill(
+      (add, _) async => add([
+        for (final artist in artists)
+          TrackTags("${next++}", artist: artist, title: "Song $artist"),
+      ]),
+    );
+
+    expect(library.guestOnlyArtists(splitAmpersands: true), {"guest"});
+    expect(
+      library.artistsFor(
+        parseCollaborators: true,
+        splitAmpersands: true,
+        hideGuestOnly: true,
+      ),
+      ["Lead", "Second"],
+    );
+    expect(
+      library.artistsMatching(
+        "guest",
+        parseCollaborators: true,
+        splitAmpersands: true,
+        hideGuestOnly: true,
+      ),
+      ["Lead"],
+    );
+    // The tracks stay findable.
+    expect(library.search(query: "guest"), hasLength(1));
+    // Without parsing, a tag is one artist and nobody is a guest.
+    expect(library.artistsFor(hideGuestOnly: true), library.artists);
+  });
+
   test("keeps the tags in the cache and reads each file once", () async {
     final cache = MemoryTagCache();
     final reads = <String>[];
@@ -359,5 +394,15 @@ void main() {
       // The names themselves are unchanged.
       expect(library.tracks.first.artist, "The Apple");
     });
+  });
+
+  test("an x splits artists only with a space on both sides", () {
+    List<String> names(String artist) =>
+        MediaLibrary.artistNames(artist, parseCollaborators: true);
+    for (final whole in ["X-Men '97", "Lil Nas X", "X Ambassadors"]) {
+      expect(names(whole), [whole]);
+    }
+    expect(names("Sigala x Becky Hill"), ["Sigala", "Becky Hill"]);
+    expect(names("A X B"), ["A", "B"]);
   });
 }

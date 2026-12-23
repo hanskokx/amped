@@ -120,6 +120,7 @@ class BrowserList extends StatelessWidget {
     required this.query,
     required this.parseCollaborators,
     required this.splitAmpersands,
+    required this.hideGuestArtists,
     required this.artists,
     required this.albums,
     required this.onAll,
@@ -142,6 +143,9 @@ class BrowserList extends StatelessWidget {
   final String query;
   final bool parseCollaborators;
   final bool splitAmpersands;
+
+  /// Whether the guest-only artists are left out of the artists listed.
+  final bool hideGuestArtists;
 
   /// How artist and album names are shown.
   final String Function(String name) display;
@@ -168,6 +172,7 @@ class BrowserList extends StatelessWidget {
       query,
       parseCollaborators: parseCollaborators,
       splitAmpersands: splitAmpersands,
+      hideGuestOnly: hideGuestArtists,
     );
     // The albums shown, in order: under each picked artist, or all of them
     // after the artists when none is.

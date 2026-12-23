@@ -1,7 +1,6 @@
 import "package:amped_core/amped_core.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
-import "package:window_dock/window_dock.dart";
 
 import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
@@ -15,14 +14,12 @@ class StationList extends StatelessWidget {
     required this.state,
     required this.onPlay,
     required this.onAdd,
-    this.onShowChoices,
     super.key,
   });
 
   final RadioState state;
   final ValueChanged<RadioStation> onPlay;
   final ValueChanged<RadioStation> onAdd;
-  final void Function(List<NativeMenuItem> choices)? onShowChoices;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +67,6 @@ class StationList extends StatelessWidget {
         favorite: state.isFavorite(stations[index]),
         onPlay: onPlay,
         onAdd: onAdd,
-        onShowChoices: onShowChoices,
         onFavorite: (station) => context.read<RadioBloc>().add(
           RadioFavoriteToggled(station),
         ),
