@@ -84,6 +84,34 @@ class SkinProject {
     return project;
   }
 
+  /// A copy of the project whose `skin.xml` loads the compiled script [maki],
+  /// for running it; the project itself where an XML file already names it.
+  SkinProject loading(String maki) {
+    final name = maki.split("/").last.toLowerCase();
+    final named = RegExp(
+      "file\\s*=\\s*[\"'](?:[^\"']*[/\\\\])?${RegExp.escape(name)}[\"']",
+      caseSensitive: false,
+    );
+    for (final path in files.paths) {
+      if (path.toLowerCase().endsWith(".xml") &&
+          named.hasMatch(files.readText(path) ?? "")) {
+        return this;
+      }
+    }
+    final copy = SkinProject.fromFiles({
+      for (final path in files.paths) path: files.read(path)!,
+    }, fallbackName: this.name);
+    final xml = copy.files.readText("skin.xml") ?? "";
+    final end = xml.lastIndexOf("</");
+    if (end >= 0) {
+      copy.files.writeText(
+        "skin.xml",
+        '${xml.substring(0, end)}<script file="$maki"/>\n${xml.substring(end)}',
+      );
+    }
+    return copy;
+  }
+
   /// Opens the zip [bytes] (a `.wsz` or a `.wal`). A skin with a `skin.xml` is
   /// modern, and its folder is the root, whatever folder it was zipped in;
   /// any other is classic. [fallbackName] names a skin that gives none, as a

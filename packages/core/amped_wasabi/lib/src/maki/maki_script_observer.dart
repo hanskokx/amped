@@ -14,6 +14,10 @@ abstract interface class WasabiScriptObserver {
     String path,
   );
 
+  /// A script of [runtime] said [message], as with `debugString`, or the
+  /// runtime said something about its scripts.
+  void scriptLogged(WasabiScriptRuntime runtime, String message);
+
   /// [runtime] is gone with its scripts.
   void runtimeDisposed(WasabiScriptRuntime runtime);
 }

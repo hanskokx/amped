@@ -23,6 +23,9 @@ class SkinDebugSession extends ChangeNotifier implements WasabiScriptObserver {
   int _frame = 0;
   bool _disposed = false;
 
+  /// Told what the watched scripts say.
+  void Function(String message)? onOutput;
+
   /// Called when a handler stops.
   VoidCallback? onPaused;
 
@@ -106,6 +109,15 @@ class SkinDebugSession extends ChangeNotifier implements WasabiScriptObserver {
     if (!file.startsWith(root)) return;
     final inside = file.substring(root.length).replaceFirst(RegExp("^/+"), "");
     script.debugInfo = _infos[inside.toLowerCase()];
+  }
+
+  @override
+  void scriptLogged(WasabiScriptRuntime runtime, String message) {
+    if (!_controllers.containsKey(runtime)) return;
+    // Scripts can speak while widgets are being built.
+    scheduleMicrotask(() {
+      if (!_disposed) onOutput?.call(message);
+    });
   }
 
   @override

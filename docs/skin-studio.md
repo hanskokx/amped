@@ -309,6 +309,12 @@ Cmd+T goes to a declaration of any script. Ctrl+G goes to a line. Indented block
 numbers or with Ctrl or Cmd+Alt and a bracket (Ctrl or Cmd+K then 0 folds them
 all, then J opens them), and faint guides mark each step of indentation.
 
+Run compiles every script and runs the skin's scripts without putting it on
+(`SkinStudioHost.runScripts`), on a copy whose `skin.xml` loads the open script
+where no XML file does (`SkinProject.loading`). What scripts say, as with
+`debugString`, goes to the console, here and during a preview, and breakpoints
+stop as they do there.
+
 An XML file's markup is checked too (`checkXml`): a misplaced `<?xml …?>`, a tag
 never closed, a closing tag with nothing open and unfinished markup are errors,
 as is a second outermost element in `skin.xml`. What the player reads past, such

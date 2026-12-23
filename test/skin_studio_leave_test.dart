@@ -127,4 +127,46 @@ void main() {
       expect(studio.controller, isNull);
     });
   });
+
+  testWidgets("a script nothing loads is run, and says what it says", (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final studio = SkinStudio(
+        store: MemoryKeyValueStore(),
+        files: _Files(),
+        skins: _Skins(),
+        dialogs: _Dialogs(),
+        localizations: () => lookupAppLocalizations(const Locale("en")),
+        changed: () {},
+      );
+      final project = SkinProject.blank(SkinKind.modern, "Mine")
+        ..files.writeText("scripts/new.m", """
+#include <lib/std.mi>
+
+System.onScriptLoaded() {
+  debugString("Hello world", 0);
+}
+""");
+      final c = SkinStudioController(project)..open("scripts/new.m");
+      addTearDown(c.dispose);
+      expect(c.compileAll(), 0);
+      final said = <String>[];
+      c.debug
+        ..onOutput = said.add
+        ..attach();
+
+      final run = project.loading("scripts/new.maki");
+      expect(run, isNot(same(project)));
+      expect(project.files.readText("skin.xml"), isNot(contains("new.maki")));
+      expect(run.loading("scripts/new.maki"), same(run));
+
+      await studio.runScripts(run, onFolder: c.debug.debugIn);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(said, contains("MAKI: Hello world"));
+
+      await studio.stopScripts();
+      c.debug.detach();
+    });
+  });
 }

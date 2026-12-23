@@ -299,6 +299,36 @@
   "@skinStudioConsoleEmpty": {
     "description": "Shown in the console before it has a line."
   },
+  "skinStudioRun": "Run",
+  "@skinStudioRun": {
+    "description": "Button and command: run the open script and show what it says."
+  },
+  "skinStudioStopRun": "Stop",
+  "@skinStudioStopRun": {
+    "description": "Button and command: end the script that is running."
+  },
+  "skinStudioRunStarted": "Running {file}",
+  "@skinStudioRunStarted": {
+    "description": "Console line: a script was started.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioRunStopped": "Script stopped",
+  "@skinStudioRunStopped": {
+    "description": "Console line: the running script was ended."
+  },
+  "skinStudioRunFailed": "The script couldn't be run: {reason}",
+  "@skinStudioRunFailed": {
+    "description": "Console line: running a script failed.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "skinStudioPreviewStarted": "Preview started",
   "@skinStudioPreviewStarted": {
     "description": "Console line: the skin was put on in the player to be looked at."

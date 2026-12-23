@@ -234,6 +234,25 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioConsoleEmpty => 'Nothing reported yet';
 
   @override
+  String get skinStudioRun => 'Run';
+
+  @override
+  String get skinStudioStopRun => 'Stop';
+
+  @override
+  String skinStudioRunStarted(String file) {
+    return 'Running $file';
+  }
+
+  @override
+  String get skinStudioRunStopped => 'Script stopped';
+
+  @override
+  String skinStudioRunFailed(String reason) {
+    return 'The script couldn\'t be run: $reason';
+  }
+
+  @override
   String get skinStudioPreviewStarted => 'Preview started';
 
   @override

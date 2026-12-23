@@ -180,6 +180,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio opens on a start page: start a classic or a modern skin, or reopen a recent one.
 - [desktop] The Skin Studio reports broken XML, such as a `skin.xml` pasted twice
   or a tag that is never closed, as you type and when you export.
+- [desktop] A script in the Skin Studio has a Run button, which runs it even where
+  the skin doesn't load it yet and shows its output in the Console. Output also
+  shows there while the skin is previewed.
 
 ## Unreleased
 

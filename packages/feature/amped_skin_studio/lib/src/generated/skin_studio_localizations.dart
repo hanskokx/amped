@@ -466,6 +466,36 @@ abstract class SkinStudioLocalizations {
   /// **'Nothing reported yet'**
   String get skinStudioConsoleEmpty;
 
+  /// Button and command: run the open script and show what it says.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get skinStudioRun;
+
+  /// Button and command: end the script that is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get skinStudioStopRun;
+
+  /// Console line: a script was started.
+  ///
+  /// In en, this message translates to:
+  /// **'Running {file}'**
+  String skinStudioRunStarted(String file);
+
+  /// Console line: the running script was ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Script stopped'**
+  String get skinStudioRunStopped;
+
+  /// Console line: running a script failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The script couldn\'t be run: {reason}'**
+  String skinStudioRunFailed(String reason);
+
   /// Console line: the skin was put on in the player to be looked at.
   ///
   /// In en, this message translates to:

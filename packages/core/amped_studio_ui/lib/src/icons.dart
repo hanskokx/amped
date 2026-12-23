@@ -100,6 +100,9 @@ enum StudioIcon {
   pause(
     '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
   ),
+  stop(
+    '<rect width="14" height="14" x="5" y="5" rx="1.5"/>',
+  ),
   play(
     '<polygon points="6 3 20 12 6 21 6 3"/>',
   ),
