@@ -7,6 +7,7 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart" show kSecondaryButton;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart";
 
 void main() {
   setUpAll(() => HttpOverrides.global = null);
@@ -402,6 +403,58 @@ void main() {
       await tester.tap(find.byTooltip("Remove from favorites"));
       await tester.pump();
       expect(find.textContaining("No favorites yet"), findsOneWidget);
+    });
+
+    testWidgets("a right click hands a station's menu to a host with no "
+        "Navigator, as the desktop's library has none", (tester) async {
+      var menu = <NativeMenuItem>[];
+      bloc = RadioBloc(directory: fake, store: store);
+      addTearDown(bloc.close);
+      final entry = OverlayEntry(
+        builder: (context) => RadioLibraryFlow(
+          bloc: bloc,
+          favorites: false,
+          onPlay: (station) => played.add(station.name),
+          onAdd: (station) => added.add(station.name),
+          onShowChoices: (choices) => menu = choices,
+          foreground: const Color(0xFFEEEEEE),
+          background: const Color(0xFF111111),
+          accent: const Color(0xFF00AAFF),
+        ),
+      );
+      addTearDown(entry.dispose);
+      addTearDown(entry.remove);
+      await tester.pumpWidget(
+        Localizations(
+          locale: const Locale("en"),
+          delegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+          ],
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(800, 600)),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Overlay(initialEntries: [entry]),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text("Alpha"), buttons: kSecondaryButton);
+      await tester.pump();
+      expect(menu.map((item) => item.label), [
+        "Play",
+        "Add to playlist",
+        "Keep as a favorite",
+      ]);
+      for (final item in menu) {
+        item.onSelected!();
+      }
+      await tester.pump();
+      expect(played, ["Alpha"]);
+      expect(added, ["Alpha"]);
+      expect(bloc.state.favorites.single.name, "Alpha");
     });
 
     testWidgets("a browser page left on the favorites goes back to the top "

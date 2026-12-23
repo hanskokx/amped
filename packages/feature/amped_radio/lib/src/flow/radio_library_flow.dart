@@ -1,5 +1,6 @@
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart";
 
 import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
@@ -20,6 +21,7 @@ class RadioLibraryFlow extends StatefulWidget {
     required this.foreground,
     required this.background,
     required this.accent,
+    this.onShowChoices,
     super.key,
   });
 
@@ -36,6 +38,10 @@ class RadioLibraryFlow extends StatefulWidget {
 
   /// The colors of the text, the page and what is picked, from the skin the
   /// library wears.
+  /// Shows a station's menu natively, for a host with no [Navigator] to open
+  /// one in.
+  final void Function(List<NativeMenuItem> choices)? onShowChoices;
+
   final Color foreground;
   final Color background;
   final Color accent;
@@ -113,6 +119,7 @@ class _RadioLibraryFlowState extends State<RadioLibraryFlow> {
                   ),
                   onPlay: widget.onPlay,
                   onAdd: widget.onAdd,
+                  onShowChoices: widget.onShowChoices,
                 );
               }
               return RadioExplorer(
@@ -120,6 +127,7 @@ class _RadioLibraryFlowState extends State<RadioLibraryFlow> {
                 search: _search,
                 onPlay: widget.onPlay,
                 onAdd: widget.onAdd,
+                onShowChoices: widget.onShowChoices,
                 showFavorites: false,
               );
             },
