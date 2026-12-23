@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:material_ui/material_ui.dart";
@@ -72,6 +74,10 @@ class DrawingSurface extends StatelessWidget {
   final List<EditorPanel> panels;
   final Widget child;
 
+  /// The least room the toolbars are laid out in. A smaller pane scrolls:
+  /// the toolbar layout fails when the canvas would have less than nothing.
+  static const Size minSize = Size(360, 420);
+
   static const DockableToolbarThemeData theme = DockableToolbarThemeData(
     frame: DockableToolbarFrameThemeData(
       backgroundColor: AmpedColors.background,
@@ -87,6 +93,28 @@ class DrawingSurface extends StatelessWidget {
       border: BorderSide(color: AmpedColors.line),
     ),
   );
+
+  // The scroll views are always there, so that the editor under them keeps
+  // its state as the pane is resized.
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: max(constraints.maxWidth, minSize.width),
+          height: max(constraints.maxHeight, minSize.height),
+          child: _Toolbars(this),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Toolbars extends StatelessWidget {
+  const _Toolbars(this.surface);
+
+  final DrawingSurface surface;
 
   static Axis _axis(DockableToolbarOrientation orientation) =>
       orientation == DockableToolbarOrientation.horizontal
@@ -108,11 +136,11 @@ class DrawingSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     return DockableToolbarTheme(
-      data: theme,
+      data: DrawingSurface.theme,
       child: DockableToolbarSurface(
         canvasPadding: EdgeInsets.zero,
         toolbars: [
-          for (final bar in toolbars)
+          for (final bar in surface.toolbars)
             DockableToolbarEntry(
               id: bar.id,
               expand: true,
@@ -120,12 +148,15 @@ class DrawingSurface extends StatelessWidget {
                   DotGridHandle(toolbar: _axis(orientation)),
               dragHandleLabel: l10n.skinStudioMoveNamed(bar.title),
               orientationToggleTooltip: l10n.skinStudioTurnToolbar,
-              initialPlacement: layout.placementOf(bar.id, _docked(bar.edge)),
-              onPlacementChanged: (p) => layout.place(bar.id, p),
+              initialPlacement: surface.layout.placementOf(
+                bar.id,
+                _docked(bar.edge),
+              ),
+              onPlacementChanged: (p) => surface.layout.place(bar.id, p),
               builder: (context, orientation) =>
                   bar.builder(context, _axis(orientation)),
             ),
-          for (final panel in panels)
+          for (final panel in surface.panels)
             if (panel.open)
               DockablePanelEntry(
                 id: panel.id,
@@ -135,16 +166,16 @@ class DrawingSurface extends StatelessWidget {
                 collapseLabel: l10n.skinStudioCollapsePanel,
                 expandLabel: l10n.skinStudioExpandPanel,
                 initialSize: Size(240, panel.height),
-                initialPlacement: layout.placementOf(
+                initialPlacement: surface.layout.placementOf(
                   panel.id,
                   _docked(panel.edge),
                 ),
-                onPlacementChanged: (p) => layout.place(panel.id, p),
+                onPlacementChanged: (p) => surface.layout.place(panel.id, p),
                 onClose: panel.onToggle,
                 builder: (context, _) => panel.builder(context),
               ),
         ],
-        child: child,
+        child: surface.child,
       ),
     );
   }

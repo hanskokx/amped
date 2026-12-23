@@ -2,6 +2,7 @@ import "dart:io";
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/src/generated/skins_localizations.dart";
 import "package:amped_skins/src/screens/skins_pages.dart";
@@ -160,6 +161,13 @@ void main() {
         ),
       );
       await tester.pump();
+      // Never above the page's title, against the top edge.
+      expect(
+        tester.getTopLeft(find.text(l.skinStudioMenu)).dy,
+        greaterThan(
+          tester.getTopLeft(find.byType(PreferencesPageHeader)).dy,
+        ),
+      );
       await tester.tap(find.text(l.skinStudioMenu));
     }
     expect(opened, 2);

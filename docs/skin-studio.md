@@ -185,7 +185,8 @@ opens a closed one. A docked toolbar fills its edge, and is gripped by dots
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
 (`DrawingSurface`); panels docked to one side share its height. Where each was
 left is kept in the settings under `amped.skin_studio.layout` (`StudioLayout`).
-In a split, the panels are in the last pane that shows a picture.
+In a split, the panels are in the last pane that shows a picture. A pane
+too small for the toolbars scrolls (`DrawingSurface.minSize`).
 
 - **Shapes.** A long press or right click on the shape tool picks a rectangle,
   rounded rectangle, ellipse, triangle or hexagon, outlined or filled. Shift
