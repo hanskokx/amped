@@ -24,6 +24,7 @@ class SkinLayer {
     this.mask,
     this.group,
     this.art,
+    this.blend,
   });
 
   /// What the person calls it; empty for one they have not named.
@@ -47,6 +48,10 @@ class SkinLayer {
   /// What the layer's pixels are drawn from, as the studio wrote it, for it to
   /// be changed again; null for plain pixels.
   final Map<String, Object?>? art;
+
+  /// The name of how the layer mixes with those under it; null for plainly
+  /// over them.
+  final String? blend;
 }
 
 /// A group of layers, hidden and faded together.
@@ -140,6 +145,7 @@ class SkinStudioFile {
                 },
               if (layer.art != null) "art": layer.art,
               if (layer.locked) "locked": true,
+              if (layer.blend != null) "blend": layer.blend,
               "name": layer.name,
               "visible": layer.visible,
               "opacity": layer.opacity,
@@ -228,6 +234,7 @@ class SkinStudioFile {
                     _ => null,
                   },
                   art: layer["art"] as Map<String, Object?>?,
+                  blend: layer["blend"] as String?,
                 ),
             ],
         },

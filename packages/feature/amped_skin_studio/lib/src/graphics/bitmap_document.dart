@@ -53,6 +53,29 @@ class PixelPatch {
   final Uint8List? mask;
 }
 
+/// How a layer's colors mix with those under it.
+enum LayerBlend {
+  normal,
+  multiply,
+  screen,
+  overlay,
+  darken,
+  lighten;
+
+  /// The channel seen where [top] is over [under], both from 0 to 255.
+  int mix(int top, int under) => switch (this) {
+    normal => top,
+    multiply => top * under ~/ 255,
+    screen => 255 - (255 - top) * (255 - under) ~/ 255,
+    overlay =>
+      under < 128
+          ? 2 * top * under ~/ 255
+          : 255 - 2 * (255 - top) * (255 - under) ~/ 255,
+    darken => top < under ? top : under,
+    lighten => top > under ? top : under,
+  };
+}
+
 /// A group of layers, hidden and faded together. Its members are next to each
 /// other and share it.
 @immutable
@@ -90,6 +113,7 @@ class BitmapLayer {
     this.mask,
     this.group,
     this.locked = false,
+    this.blend = LayerBlend.normal,
   });
 
   final Uint32List pixels;
@@ -112,6 +136,8 @@ class BitmapLayer {
   /// Whether the layer is kept from being drawn on, moved or deleted.
   final bool locked;
 
+  final LayerBlend blend;
+
   BitmapLayer copyWith({
     Uint32List? pixels,
     String? name,
@@ -124,6 +150,7 @@ class BitmapLayer {
     bool ungrouped = false,
     LayerArt? art,
     bool dropArt = false,
+    LayerBlend? blend,
   }) => BitmapLayer(
     pixels ?? this.pixels,
     name: name ?? this.name,
@@ -133,6 +160,7 @@ class BitmapLayer {
     art: dropArt ? null : art ?? this.art,
     mask: dropMask ? null : mask ?? this.mask,
     group: ungrouped ? null : group ?? this.group,
+    blend: blend ?? this.blend,
   );
 }
 
@@ -271,13 +299,15 @@ class BitmapDocument implements EditedFile {
 
   /// Whether there is more here than the flat picture.
   bool get layered {
-    final BitmapLayer(:visible, :opacity, :art, :mask, :group) = _layers[0];
+    final BitmapLayer(:visible, :opacity, :art, :mask, :group, :blend) =
+        _layers[0];
     return _layers.length > 1 ||
         !visible ||
         opacity < 1 ||
         art != null ||
         mask != null ||
-        group != null;
+        group != null ||
+        blend != LayerBlend.normal;
   }
 
   /// Changes whenever the pixels do, so a view can tell.
@@ -436,13 +466,31 @@ class BitmapDocument implements EditedFile {
   static void _lay(BitmapLayer layer, Uint32List out) {
     if (!layer.visible) return;
     final mask = layer.mask;
+    final blend = layer.blend;
     for (var i = 0; i < out.length; i++) {
       out[i] = _over(
-        layer.pixels[i],
+        blend == LayerBlend.normal
+            ? layer.pixels[i]
+            : _blended(blend, layer.pixels[i], out[i]),
         mask == null ? layer.opacity : layer.opacity * (mask[i] & 0xFF) / 255,
         out[i],
       );
     }
+  }
+
+  // [top] with its colors mixed with [under]'s, as far as [under] is there.
+  static int _blended(LayerBlend blend, int top, int under) {
+    final there = (under >>> 24) / 255;
+    int channel(int shift) {
+      final mine = (top >> shift) & 0xFF;
+      final mixed = blend.mix(mine, (under >> shift) & 0xFF);
+      return (mine + (mixed - mine) * there).round();
+    }
+
+    return (top & 0xFF000000) |
+        (channel(16) << 16) |
+        (channel(8) << 8) |
+        channel(0);
   }
 
   static int _over(int top, double opacity, int under) {
@@ -644,7 +692,12 @@ class BitmapDocument implements EditedFile {
     _restack((layers) {
       final under = layers[_active - 1];
       layers
-        ..[_active - 1] = BitmapLayer(out, name: under.name, group: under.group)
+        ..[_active - 1] = BitmapLayer(
+          out,
+          name: under.name,
+          group: under.group,
+          blend: under.blend,
+        )
         ..removeAt(_active);
       _active--;
       _onMask = false;
@@ -714,6 +767,17 @@ class BitmapDocument implements EditedFile {
   void showLayer(int index, {required bool visible}) => _restack(
     (layers) => layers[index] = layers[index].copyWith(visible: visible),
   );
+
+  void setBlend(LayerBlend blend) {
+    if (locked || blend == _layers[_active].blend) return;
+    _restack(
+      (layers) => layers[_active] = layers[_active].copyWith(blend: blend),
+    );
+  }
+
+  /// Puts a layer of [pixels], called [name], above the active one.
+  void addPixels(Uint32List pixels, String name) =>
+      _insert(BitmapLayer(pixels, name: name));
 
   void setOpacity(double opacity) {
     if (locked) return;
@@ -898,6 +962,7 @@ class BitmapDocument implements EditedFile {
           null => null,
         },
         art: layer.art?.toJson(),
+        blend: layer.blend == LayerBlend.normal ? null : layer.blend.name,
       ),
   ];
 
@@ -947,6 +1012,8 @@ class BitmapDocument implements EditedFile {
                     opacity: group.opacity,
                   ),
                 ),
+          blend:
+              LayerBlend.values.asNameMap()[layer.blend] ?? LayerBlend.normal,
           art: layer.art == null
               ? null
               : LayerArt.fromJson(layer.art!, width, height),

@@ -27,6 +27,7 @@ import "selection.dart";
 import "selection_painter.dart";
 import "sprite_label.dart";
 import "studio_layout.dart";
+import "text_stamp.dart";
 import "tool_icon.dart";
 import "tool_options.dart";
 import "tool_pointer.dart";
@@ -288,6 +289,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
           _paint.color = _doc.pixel(x, y);
         case PaintTool.hotspot:
           _hotspot = _within(x, y);
+        case PaintTool.text:
+          unawaited(_placeText(x, y));
         case PaintTool.select || PaintTool.selectEllipse:
           _before = _selection;
           _anchor = (x, y);
@@ -354,16 +357,26 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   // Draws with the brush from one pixel to the other.
-  void _dab(int x1, int y1, int x2, int y2) => _doc.line(
-    x1,
-    y1,
-    x2,
-    y2,
-    _tool == PaintTool.eraser ? _erased : _color,
-    size: _paint.brushSize,
-    round: _paint.brushRound,
-    hardness: _paint.brushHardness / 100,
-  );
+  void _dab(int x1, int y1, int x2, int y2) {
+    final color = _tool == PaintTool.eraser ? _erased : _color;
+    // The same stroke again, across the middle, for each mirror.
+    for (final across in [false, if (_paint.mirrorX) true]) {
+      for (final down in [false, if (_paint.mirrorY) true]) {
+        int x(int x) => across ? _doc.width - 1 - x : x;
+        int y(int y) => down ? _doc.height - 1 - y : y;
+        _doc.line(
+          x(x1),
+          y(y1),
+          x(x2),
+          y(y2),
+          color,
+          size: _paint.brushSize,
+          round: _paint.brushRound,
+          hardness: _paint.brushHardness / 100,
+        );
+      }
+    }
+  }
 
   PixelSelection _box(int x1, int y1, int x2, int y2) {
     final rect = PixelRect.between(x1, y1, x2, y2);
@@ -699,6 +712,35 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (chosen == #replace) await _replaceColor();
   }
 
+  // Asks for words, and puts them on a layer of their own with their top left
+  // corner at the pixel, in the foreground color.
+  Future<void> _placeText(int x, int y) async {
+    final l10n = SkinStudioLocalizations.of(context);
+    final document = _doc;
+    final color = _color;
+    final asked = await askText(
+      context,
+      title: l10n.skinStudioToolText,
+      body: l10n.skinStudioText,
+      sizeLabel: l10n.skinStudioTextSize,
+      confirm: l10n.skinStudioApply,
+      cancel: l10n.skinStudioCancel,
+    );
+    if (asked == null || !mounted) return;
+    final (words, size) = asked;
+    final pixels = await textPixels(
+      words,
+      size: size,
+      color: color,
+      width: document.width,
+      height: document.height,
+      at: (x, y),
+    );
+    if (!mounted) return;
+    setState(() => document.addPixels(pixels, words));
+    widget.onChanged();
+  }
+
   void _cut() {
     if (_selection == null) return;
     _keepTransform();
@@ -1011,6 +1053,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     LogicalKeyboardKey.keyB: [PaintTool.pencil],
     LogicalKeyboardKey.keyE: [PaintTool.eraser],
     LogicalKeyboardKey.keyG: [PaintTool.gradient, PaintTool.fill],
+    LogicalKeyboardKey.keyT: [PaintTool.text],
     LogicalKeyboardKey.keyU: [PaintTool.rectangle, PaintTool.line],
   };
 
@@ -1478,6 +1521,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
                           ? l10n.skinStudioToolFill
                           : l10n.skinStudioToolGradient,
                       false,
+                    ),
+                    (
+                      PaintTool.text,
+                      Icons.title,
+                      l10n.skinStudioToolText,
+                      true,
                     ),
                     (
                       PaintTool.move,
