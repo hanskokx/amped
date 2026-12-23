@@ -43,6 +43,17 @@ void main() {
     );
   });
 
+  test("an IPv6 zone is kept, plain or escaped", () {
+    for (final typed in ["fe80::1%en0", "[fe80::1%25en0]:445"]) {
+      final host = parseShareAddress(typed).host;
+      expect(host, startsWith("fe80::1%"), reason: typed);
+      expect(
+        shareUrl(scheme: RemoteScheme.smb, host: host),
+        "smb://[fe80::1%25en0]",
+      );
+    }
+  });
+
   test("escapes that are not UTF-8 are kept as typed", () {
     expect(parseShareAddress("https://nas/M%F6tley/%FF").path, [
       "M%F6tley",
@@ -62,6 +73,12 @@ void main() {
       "[fe80::1",
       "a::b::c",
       "https://nas:abc/dav",
+      "fe80::1%%%",
+      "fe80::1%a#b",
+      "fe80::1%?x",
+      "[fe80::1%#]:4",
+      "fe80::1%",
+      "fe80::1%a b",
     ]) {
       expect(parseShareAddress(typed).host, "", reason: typed);
     }

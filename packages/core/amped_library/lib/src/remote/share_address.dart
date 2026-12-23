@@ -72,15 +72,21 @@ String shareUrl({
   return (bracketed ?? match[2] ?? "", port);
 }
 
-/// Whether [host] is an IPv6 address, with or without a zone (`%en0`).
+/// Whether [host] is an IPv6 address, with or without a zone (`%en0`, or
+/// `%25en0` as a URL writes it).
 bool _isIPv6(String host) {
+  final zone = host.indexOf("%");
+  if (zone >= 0 && !_zone.hasMatch(host.substring(zone))) return false;
   try {
-    Uri.parseIPv6Address(host.split("%").first);
+    Uri.parseIPv6Address(zone < 0 ? host : host.substring(0, zone));
     return true;
   } on FormatException {
     return false;
   }
 }
+
+/// The name or number of a network interface, after its `%`.
+final _zone = RegExp(r"^%[A-Za-z0-9._~-]+$");
 
 String _decoded(String part) {
   try {
