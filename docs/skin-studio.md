@@ -383,8 +383,9 @@ cursor file holds the layers laid over each other.
 
 Authoring is the drawing editor with a hotspot tool (`CursorDocument` holds
 the frames, `CursorEditor` shows them), a strip of frames for an animated
-cursor (duplicate, remove, reorder, time each, show the one before faintly,
-undo), import from PNG files, a GIF (with its frame times) or a strip of
+cursor (play, step with comma and period, duplicate, remove, drag to reorder,
+reverse, run forward and back, time each or all, undo), an onion skin of up to
+three frames before and after, import from PNG files, a GIF (with its frame times) or a strip of
 square frames, and a moving preview at real size on
 a light and a dark ground. Only the largest size in a file is drawn on; the
 others are kept, their hotspot moving with it. A still cursor is made animated

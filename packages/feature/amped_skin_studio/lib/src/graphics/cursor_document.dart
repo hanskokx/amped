@@ -178,6 +178,48 @@ class CursorDocument implements EditedFile {
     _selected = to;
   }
 
+  /// Moves the step at [from] to be at [to], and shows it.
+  void moveTo(int from, int to) {
+    if (from == to ||
+        from < 0 ||
+        from >= _steps.length ||
+        to < 0 ||
+        to >= _steps.length) {
+      return;
+    }
+    _remember();
+    _steps.insert(to, _steps.removeAt(from));
+    _selected = to;
+  }
+
+  /// Puts the steps in the opposite order.
+  void reverse() {
+    if (_steps.length < 2) return;
+    _remember();
+    _steps = _steps.reversed.toList();
+    _selected = _steps.length - 1 - _selected;
+  }
+
+  /// Whether there are frames between the ends to go back through, and room.
+  bool get canPingPong =>
+      _steps.length > 2 && _steps.length * 2 - 2 <= CursorLimits.maxFrames;
+
+  /// Adds the frames between the ends in reverse, sharing their pictures, so
+  /// that the animation goes forward and then back.
+  void pingPong() {
+    if (!canPingPong) return;
+    _remember();
+    _steps.addAll(_steps.sublist(1, _steps.length - 1).reversed.toList());
+  }
+
+  /// Shows every step for as long as the shown one.
+  void timeAll() {
+    final jiffies = _steps[_selected].jiffies;
+    if (_steps.every((step) => step.jiffies == jiffies)) return;
+    _remember();
+    _steps = [for (final step in _steps) (art: step.art, jiffies: jiffies)];
+  }
+
   void setJiffies(int jiffies) {
     if (jiffies < 1 || jiffies == _steps[_selected].jiffies) return;
     _remember();

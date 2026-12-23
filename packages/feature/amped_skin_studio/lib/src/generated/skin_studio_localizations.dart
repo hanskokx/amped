@@ -1063,7 +1063,7 @@ abstract class SkinStudioLocalizations {
   /// Toggle that shows the frame before faintly under the one drawn.
   ///
   /// In en, this message translates to:
-  /// **'Show previous frame'**
+  /// **'Onion skin'**
   String get skinStudioOnionSkin;
 
   /// Name of a frame of an animated cursor.
@@ -1108,7 +1108,7 @@ abstract class SkinStudioLocalizations {
   /// **'Step out'**
   String get skinStudioStepOut;
 
-  /// Debugger button that stops at the next statement.
+  /// Button: stops playing the frames.
   ///
   /// In en, this message translates to:
   /// **'Pause'**
@@ -1983,6 +1983,54 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Unfold block'**
   String get skinStudioUnfold;
+
+  /// Button: plays the frames of an animated cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get skinStudioPlay;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous frame'**
+  String get skinStudioPreviousFrame;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Next frame'**
+  String get skinStudioNextFrame;
+
+  /// Button: puts the frames in the opposite order.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse frames'**
+  String get skinStudioReverseFrames;
+
+  /// Button: appends the frames in reverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Play forward, then back'**
+  String get skinStudioPingPong;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Give every frame this time'**
+  String get skinStudioTimeAll;
+
+  /// Onion skin setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames before'**
+  String get skinStudioOnionBefore;
+
+  /// Onion skin setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames after'**
+  String get skinStudioOnionAfter;
 }
 
 class _SkinStudioLocalizationsDelegate

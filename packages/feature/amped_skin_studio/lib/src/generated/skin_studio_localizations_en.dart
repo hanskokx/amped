@@ -590,7 +590,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioFrameTime => 'Time in 1/60 s';
 
   @override
-  String get skinStudioOnionSkin => 'Show previous frame';
+  String get skinStudioOnionSkin => 'Onion skin';
 
   @override
   String skinStudioFrame(int number) {
@@ -1105,4 +1105,28 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioUnfold => 'Unfold block';
+
+  @override
+  String get skinStudioPlay => 'Play';
+
+  @override
+  String get skinStudioPreviousFrame => 'Previous frame';
+
+  @override
+  String get skinStudioNextFrame => 'Next frame';
+
+  @override
+  String get skinStudioReverseFrames => 'Reverse frames';
+
+  @override
+  String get skinStudioPingPong => 'Play forward, then back';
+
+  @override
+  String get skinStudioTimeAll => 'Give every frame this time';
+
+  @override
+  String get skinStudioOnionBefore => 'Frames before';
+
+  @override
+  String get skinStudioOnionAfter => 'Frames after';
 }

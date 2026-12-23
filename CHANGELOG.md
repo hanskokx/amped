@@ -159,6 +159,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio's code editor folds blocks, draws indentation
   guides, goes to a line, moves, copies and deletes lines, and picks the next
   occurrence of a word.
+- [desktop] Animated cursors in the Skin Studio play and step on the canvas,
+  their frames drag to reorder, reverse, run forward and back and share a
+  time, and the onion skin shows frames before and after.
 
 ## Unreleased
 

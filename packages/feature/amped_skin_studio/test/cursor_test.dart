@@ -158,7 +158,7 @@ void main() {
     expect(c.activePath, "normal.ani");
     await tester.tap(find.byTooltip("Duplicate frame"));
     await tester.pump();
-    await tester.tap(find.byTooltip("Show previous frame"));
+    await tester.tap(find.byTooltip("Onion skin"));
     await tester.tap(find.byTooltip("Move frame earlier"));
     await tester.pump();
     await tester.tap(find.byTooltip("Move frame later"));
