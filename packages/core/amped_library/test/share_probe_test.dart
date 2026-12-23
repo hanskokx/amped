@@ -29,6 +29,8 @@ class _FakeShare implements RemoteFileSystem {
     listed.add(path);
     if (silent.contains(path)) return Completer<List<RemoteEntry>>().future;
     final failure = failures[path];
+    // The share libraries throw strings and errors, not only exceptions.
+    // ignore: only_throw_errors
     if (failure != null) throw failure;
     final entries = tree[path];
     if (entries == null) {

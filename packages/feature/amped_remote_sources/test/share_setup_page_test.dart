@@ -5,9 +5,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
-import "package:amped_remote_sources/src/api/remote_sources_api.dart";
 import "package:amped_remote_sources/src/screens/share_setup_page.dart";
-import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 

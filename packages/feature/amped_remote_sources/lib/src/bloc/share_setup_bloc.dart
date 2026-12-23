@@ -1,4 +1,3 @@
-import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:dart_mappable/dart_mappable.dart";

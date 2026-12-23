@@ -141,7 +141,7 @@ void main() {
   });
 
   test("a source saved without a kind is mixed", () {
-    final config = RemoteSourceConfig.fromJson({
+    final config = RemoteSourceConfig.fromJson(const {
       "id": "1",
       "type": "webdav",
       "name": "NAS",

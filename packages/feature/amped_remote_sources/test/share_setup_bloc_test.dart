@@ -501,13 +501,13 @@ void main() {
   });
 
   test("a password is in no text of the flow", () async {
-    final form = const ShareForm(
+    const form = ShareForm(
       host: "smb://ann:hunter2@nas",
       password: "hunter2",
     );
     expect("$form", isNot(contains("hunter2")));
-    expect("${ShareSetupChanged(form)}", isNot(contains("hunter2")));
-    expect("${ShareSetupState(form: form)}", isNot(contains("hunter2")));
+    expect("${const ShareSetupChanged(form)}", isNot(contains("hunter2")));
+    expect("${const ShareSetupState(form: form)}", isNot(contains("hunter2")));
   });
 
   group("editing", () {
