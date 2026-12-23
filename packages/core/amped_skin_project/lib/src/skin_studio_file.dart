@@ -20,6 +20,9 @@ class SkinLayer {
     required this.png,
     this.visible = true,
     this.opacity = 1,
+    this.mask,
+    this.group,
+    this.art,
   });
 
   /// What the person calls it; empty for one they have not named.
@@ -29,6 +32,46 @@ class SkinLayer {
 
   /// From 0 (clear) to 1.
   final double opacity;
+
+  /// A `.png` as large as the layer, black where the layer is hidden; null for
+  /// a layer without one.
+  final Uint8List? mask;
+
+  /// The group the layer is in; null for none. Members are next to each other.
+  final SkinLayerGroup? group;
+
+  /// What the layer's pixels are drawn from, as the studio wrote it, for it to
+  /// be changed again; null for plain pixels.
+  final Map<String, Object?>? art;
+}
+
+/// A group of layers, hidden and faded together.
+class SkinLayerGroup {
+  const SkinLayerGroup({
+    required this.id,
+    required this.name,
+    this.visible = true,
+    this.opacity = 1,
+  });
+
+  /// Tells it apart from the picture's other groups.
+  final int id;
+  final String name;
+  final bool visible;
+
+  /// From 0 (clear) to 1.
+  final double opacity;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkinLayerGroup &&
+      other.id == id &&
+      other.name == name &&
+      other.visible == visible &&
+      other.opacity == opacity;
+
+  @override
+  int get hashCode => Object.hash(id, name, visible, opacity);
 }
 
 /// A skin that is still being made, as it is saved: the skin's files, the
@@ -78,7 +121,20 @@ class SkinStudioFile {
           () {
             final file = "layers/${at++}.png";
             add(file, layer.png);
+            final mask = layer.mask;
+            final maskFile = mask == null ? null : "layers/${at++}.png";
+            if (maskFile != null) add(maskFile, mask!);
+            final group = layer.group;
             return {
+              if (maskFile != null) "mask": maskFile,
+              if (group != null)
+                "group": {
+                  "id": group.id,
+                  "name": group.name,
+                  "visible": group.visible,
+                  "opacity": group.opacity,
+                },
+              if (layer.art != null) "art": layer.art,
               "name": layer.name,
               "visible": layer.visible,
               "opacity": layer.opacity,
@@ -153,6 +209,19 @@ class SkinStudioFile {
                   visible: layer["visible"]! as bool,
                   opacity: (layer["opacity"]! as num).toDouble(),
                   png: entries[layer["file"]]!.content,
+                  mask: layer["mask"] == null
+                      ? null
+                      : entries[layer["mask"]]!.content,
+                  group: switch (layer["group"]) {
+                    final Map<String, Object?> group => SkinLayerGroup(
+                      id: group["id"]! as int,
+                      name: group["name"]! as String,
+                      visible: group["visible"]! as bool,
+                      opacity: (group["opacity"]! as num).toDouble(),
+                    ),
+                    _ => null,
+                  },
+                  art: layer["art"] as Map<String, Object?>?,
                 ),
             ],
         },

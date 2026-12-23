@@ -354,6 +354,52 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioRadialGradient => 'Radial gradient';
 
   @override
+  String get skinStudioGroupLayer => 'Group with the layer below';
+
+  @override
+  String get skinStudioUngroupLayer => 'Take out of the group';
+
+  @override
+  String skinStudioGroupName(int number) {
+    return 'Group $number';
+  }
+
+  @override
+  String skinStudioGroupOpacity(int percent) {
+    return 'Group opacity: $percent%';
+  }
+
+  @override
+  String get skinStudioHideGroup => 'Hide group';
+
+  @override
+  String get skinStudioShowGroup => 'Show group';
+
+  @override
+  String get skinStudioCollapseGroup => 'Collapse group';
+
+  @override
+  String get skinStudioExpandGroup => 'Expand group';
+
+  @override
+  String get skinStudioAddMask => 'Add a layer mask';
+
+  @override
+  String get skinStudioRemoveMask => 'Remove the mask';
+
+  @override
+  String get skinStudioApplyMask => 'Apply the mask';
+
+  @override
+  String get skinStudioEditMask => 'Draw on the mask';
+
+  @override
+  String get skinStudioShapeLayer => 'Shape';
+
+  @override
+  String get skinStudioGradientLayer => 'Gradient';
+
+  @override
   String get skinStudioHexColor => 'Hex color';
 
   @override

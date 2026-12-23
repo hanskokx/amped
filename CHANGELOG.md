@@ -26,6 +26,8 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio gains layer groups and layer masks, and its
+  project files keep them along with editable shapes and gradients.
 - [desktop] Shapes in the Skin Studio stay editable on layers of their own:
   move and resize them, drag single corners, round corners and draw from the
   middle. A new gradient tool stays editable too.

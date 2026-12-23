@@ -1,3 +1,4 @@
+import "dart:convert";
 import "dart:math";
 import "dart:typed_data";
 import "dart:ui" show Offset, Rect;
@@ -13,6 +14,57 @@ import "selection.dart";
 @immutable
 sealed class LayerArt {
   const LayerArt();
+
+  /// The art [json] holds, as [toJson] wrote it, on a picture of [width] by
+  /// [height]; null when it is none.
+  static LayerArt? fromJson(
+    Map<String, Object?> json,
+    int width,
+    int height,
+  ) {
+    try {
+      Offset point(Object? value) {
+        final [x, y] = (value! as List).cast<num>();
+        return Offset(x.toDouble(), y.toDouble());
+      }
+
+      if (json["type"] == "shape") {
+        final points = [for (final p in json["points"]! as List) point(p)];
+        final radii = [
+          for (final r in (json["radii"]! as List).cast<num>()) r.toDouble(),
+        ];
+        if (points.length < 3 || radii.length != points.length) return null;
+        return ShapeArt(
+          kind: ShapeKind.values.byName(json["kind"]! as String),
+          points: points,
+          radii: radii,
+          stroke: json["stroke"]! as int,
+          fill: json["fill"]! as int,
+          width: json["width"]! as int,
+        );
+      }
+      if (json["type"] == "gradient") {
+        final within = json["within"] as String?;
+        final mask = within == null ? null : base64Decode(within);
+        if (mask != null && mask.length != width * height) return null;
+        return GradientArt(
+          from: point(json["from"]),
+          to: point(json["to"]),
+          start: json["start"]! as int,
+          end: json["end"]! as int,
+          radial: json["radial"]! as bool,
+          within: mask == null
+              ? null
+              : PixelSelection.masked(width, height, mask),
+        );
+      }
+    } on Object {
+      // A hand-edited project file makes the casts throw.
+    }
+    return null;
+  }
+
+  Map<String, Object?> toJson();
 
   /// The points that can be dragged one by one.
   List<Offset> get points;
@@ -152,6 +204,19 @@ class ShapeArt extends LayerArt {
   }
 
   @override
+  Map<String, Object?> toJson() => {
+    "type": "shape",
+    "kind": kind.name,
+    "points": [
+      for (final p in points) [p.dx, p.dy],
+    ],
+    "radii": radii,
+    "stroke": stroke,
+    "fill": fill,
+    "width": width,
+  };
+
+  @override
   ShapeArt withPoint(int index, Offset to) {
     // An ellipse fills its box, which a corner stretches.
     if (kind == ShapeKind.ellipse) return stretched(index, to);
@@ -287,6 +352,17 @@ class GradientArt extends LayerArt {
     radial: radial ?? this.radial,
     within: within,
   );
+
+  @override
+  Map<String, Object?> toJson() => {
+    "type": "gradient",
+    "from": [from.dx, from.dy],
+    "to": [to.dx, to.dy],
+    "start": start,
+    "end": end,
+    "radial": radial,
+    if (within != null) "within": base64Encode(within!.mask),
+  };
 
   @override
   GradientArt withPoint(int index, Offset to) =>

@@ -19,7 +19,15 @@ void main() {
         layers: {
           "art/a.png": [
             SkinLayer(name: "", png: png),
-            SkinLayer(name: "Top", png: png, visible: false, opacity: 0.5),
+            SkinLayer(
+              name: "Top",
+              png: png,
+              visible: false,
+              opacity: 0.5,
+              mask: png,
+              group: const SkinLayerGroup(id: 1, name: "G", opacity: 0.25),
+              art: const {"type": "shape"},
+            ),
           ],
         },
         openPaths: const ["skin.xml"],
