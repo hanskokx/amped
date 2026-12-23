@@ -178,6 +178,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   several carets and block selection. Format is now Shift+Alt+F,
   Ctrl or Cmd+Shift+F searches every file, and go to line is Ctrl+G.
 - [desktop] The Skin Studio opens on a start page: start a classic or a modern skin, or reopen a recent one.
+- [desktop] The Skin Studio reports broken XML, such as a `skin.xml` pasted twice
+  or a tag that is never closed, as you type and when you export.
 
 ## Unreleased
 

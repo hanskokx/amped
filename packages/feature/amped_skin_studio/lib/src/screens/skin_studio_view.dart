@@ -1384,6 +1384,28 @@ List<MakiDiagnostic> _xmlProblems(
   SkinStudioLocalizations l10n,
   String? path,
 ) => [
+  if (path != null && path.toLowerCase().endsWith(".xml"))
+    for (final fault in checkXml(
+      controller.textOf(path),
+      oneRoot: path.toLowerCase() == "skin.xml",
+    ))
+      MakiDiagnostic(
+        severity: MakiSeverity.error,
+        message: switch (fault.kind) {
+          XmlFaultKind.declarationNotFirst =>
+            l10n.skinStudioIssueXmlDeclaration,
+          XmlFaultKind.secondRoot => l10n.skinStudioIssueXmlSecondRoot(
+            fault.name!,
+          ),
+          XmlFaultKind.unclosed => l10n.skinStudioIssueXmlUnclosed(fault.name!),
+          XmlFaultKind.unopened => l10n.skinStudioIssueXmlUnopened(fault.name!),
+          XmlFaultKind.unterminated => l10n.skinStudioIssueXmlUnterminated,
+        },
+        path: path,
+        line: fault.line,
+        column: fault.column,
+        length: fault.length,
+      ),
   for (final missing in controller.missingFiles(path ?? ""))
     MakiDiagnostic(
       severity: SkinStudioController.isRequiredFile(missing.tag)

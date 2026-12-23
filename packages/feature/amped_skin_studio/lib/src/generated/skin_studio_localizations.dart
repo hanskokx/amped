@@ -1258,6 +1258,36 @@ abstract class SkinStudioLocalizations {
   /// **'The skin has no skin.xml'**
   String get skinStudioIssueNoSkinXml;
 
+  /// A problem: a misplaced XML declaration.
+  ///
+  /// In en, this message translates to:
+  /// **'The <?xml …?> line can only be at the start of the file'**
+  String get skinStudioIssueXmlDeclaration;
+
+  /// A problem: two root elements.
+  ///
+  /// In en, this message translates to:
+  /// **'<{name}> is a second outermost element; skin.xml can have only one'**
+  String skinStudioIssueXmlSecondRoot(String name);
+
+  /// A problem: an XML element left open.
+  ///
+  /// In en, this message translates to:
+  /// **'<{name}> is never closed'**
+  String skinStudioIssueXmlUnclosed(String name);
+
+  /// A problem: a closing tag with no opening one.
+  ///
+  /// In en, this message translates to:
+  /// **'</{name}> closes an element that isn\'t open'**
+  String skinStudioIssueXmlUnopened(String name);
+
+  /// A problem: unfinished XML markup.
+  ///
+  /// In en, this message translates to:
+  /// **'This tag or comment is never finished'**
+  String get skinStudioIssueXmlUnterminated;
+
   /// A problem: a file the skin's XML names is missing.
   ///
   /// In en, this message translates to:

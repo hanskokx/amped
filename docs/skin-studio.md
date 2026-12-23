@@ -309,6 +309,11 @@ Cmd+T goes to a declaration of any script. Ctrl+G goes to a line. Indented block
 numbers or with Ctrl or Cmd+Alt and a bracket (Ctrl or Cmd+K then 0 folds them
 all, then J opens them), and faint guides mark each step of indentation.
 
+An XML file's markup is checked too (`checkXml`): a misplaced `<?xml …?>`, a tag
+never closed, a closing tag with nothing open and unfinished markup are errors,
+as is a second outermost element in `skin.xml`. What the player reads past, such
+as an unquoted value or a bare `&`, is not reported.
+
 Both studios use one editor, `CodeEditor` of `amped_code_editor`: each gives it
 its text, its words and what its language knows (`CodeAssist`). Its keys are
 Visual Studio Code's. Tab indents, and after Escape it moves the focus on. With Ctrl or Cmd: D picks the word and then each next

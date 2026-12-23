@@ -45,6 +45,13 @@ enum SkinIssueCode {
 
   /// A script, or a file it includes, is newer than its `.maki`.
   scriptOutOfDate,
+
+  /// The markup of an XML file is broken; one code for each [XmlFaultKind].
+  xmlDeclarationNotFirst,
+  xmlSecondRoot,
+  xmlUnclosed,
+  xmlUnopened,
+  xmlUnterminated,
 }
 
 /// A problem found in a skin project.

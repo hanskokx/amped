@@ -708,6 +708,29 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioIssueNoSkinXml => 'The skin has no skin.xml';
 
   @override
+  String get skinStudioIssueXmlDeclaration =>
+      'The <?xml …?> line can only be at the start of the file';
+
+  @override
+  String skinStudioIssueXmlSecondRoot(String name) {
+    return '<$name> is a second outermost element; skin.xml can have only one';
+  }
+
+  @override
+  String skinStudioIssueXmlUnclosed(String name) {
+    return '<$name> is never closed';
+  }
+
+  @override
+  String skinStudioIssueXmlUnopened(String name) {
+    return '</$name> closes an element that isn\'t open';
+  }
+
+  @override
+  String get skinStudioIssueXmlUnterminated =>
+      'This tag or comment is never finished';
+
+  @override
   String skinStudioIssueMissingFile(String file) {
     return '$file is named but is not there';
   }

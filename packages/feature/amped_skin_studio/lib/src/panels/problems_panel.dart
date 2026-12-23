@@ -81,6 +81,18 @@ class ProblemsPanel extends StatelessWidget {
     final found = issue.found ?? "";
     return switch (issue.code) {
       SkinIssueCode.noSkinXml => l10n.skinStudioIssueNoSkinXml,
+      SkinIssueCode.xmlDeclarationNotFirst =>
+        l10n.skinStudioIssueXmlDeclaration,
+      SkinIssueCode.xmlSecondRoot => l10n.skinStudioIssueXmlSecondRoot(
+        issue.subject!,
+      ),
+      SkinIssueCode.xmlUnclosed => l10n.skinStudioIssueXmlUnclosed(
+        issue.subject!,
+      ),
+      SkinIssueCode.xmlUnopened => l10n.skinStudioIssueXmlUnopened(
+        issue.subject!,
+      ),
+      SkinIssueCode.xmlUnterminated => l10n.skinStudioIssueXmlUnterminated,
       SkinIssueCode.missingReference => l10n.skinStudioIssueMissingFile(
         subject,
       ),

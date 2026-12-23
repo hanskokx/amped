@@ -9,6 +9,7 @@ import "image_size.dart";
 import "skin_files.dart";
 import "skin_issue.dart";
 import "skin_xml_service.dart";
+import "xml_check.dart";
 import "starter/classic_starter.dart";
 
 /// The two kinds of skin the studio makes.
@@ -386,6 +387,7 @@ class SkinProject {
     for (final path in files.paths) {
       final lower = path.toLowerCase();
       if (lower.endsWith(".xml")) {
+        _checkMarkup(path, issues);
         _checkReferences(path, issues);
       } else if (lower.endsWith(".m") && scripts.contains(path)) {
         final compiled = _binaryOf(path);
@@ -506,6 +508,31 @@ class SkinProject {
           ),
         );
       }
+    }
+  }
+
+  void _checkMarkup(String xmlPath, List<SkinIssue> issues) {
+    final read = files.readText(xmlPath);
+    if (read == null) return;
+    final oneRoot = xmlPath.toLowerCase() == "skin.xml";
+    for (final fault in checkXml(read, oneRoot: oneRoot)) {
+      issues.add(
+        SkinIssue(
+          SkinIssueSeverity.error,
+          switch (fault.kind) {
+            XmlFaultKind.declarationNotFirst =>
+              SkinIssueCode.xmlDeclarationNotFirst,
+            XmlFaultKind.secondRoot => SkinIssueCode.xmlSecondRoot,
+            XmlFaultKind.unclosed => SkinIssueCode.xmlUnclosed,
+            XmlFaultKind.unopened => SkinIssueCode.xmlUnopened,
+            XmlFaultKind.unterminated => SkinIssueCode.xmlUnterminated,
+          },
+          xmlPath,
+          line: fault.line,
+          column: fault.column,
+          subject: fault.name,
+        ),
+      );
     }
   }
 
