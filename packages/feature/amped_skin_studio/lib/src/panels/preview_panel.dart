@@ -111,6 +111,7 @@ class _PreviewPanelState extends State<PreviewPanel> {
                         ),
                       )
               : ClassicWindowView(
+                  listColors: widget.controller.listColors,
                   windows: ClassicWindow.values,
                   sheet: (name) {
                     final at = widget.controller.sheetPath(name);

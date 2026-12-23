@@ -214,7 +214,7 @@ final List<ClassicSprite> classicSprites = List.unmodifiable([
   const ClassicSprite("pledit.top.right.active", "pledit", 153, 0, 25, 20),
   const ClassicSprite("pledit.top.right.inactive", "pledit", 153, 21, 25, 20),
   const ClassicSprite("pledit.side.left", "pledit", 0, 42, 12, 29),
-  const ClassicSprite("pledit.side.right", "pledit", 31, 42, 25, 29),
+  const ClassicSprite("pledit.side.right", "pledit", 31, 42, 20, 29),
   const ClassicSprite("pledit.bottom.left", "pledit", 0, 72, 125, 38),
   const ClassicSprite("pledit.bottom.right", "pledit", 126, 72, 150, 38),
   const ClassicSprite("pledit.scroll.track", "pledit", 36, 42, 8, 29),

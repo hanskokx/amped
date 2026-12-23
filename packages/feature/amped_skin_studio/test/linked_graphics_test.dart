@@ -2,6 +2,7 @@ import "package:amped_cursor/amped_cursor.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
+import "package:amped_skin_studio/src/graphics/window_state.dart";
 import "package:amped_skin_studio/src/graphics/window_view.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -89,16 +90,20 @@ void main() {
   test("the windows of a bitmap and what is drawn where", () {
     expect(windowsOf("cbuttons"), [ClassicWindow.main]);
     expect(windowsOf("text"), isEmpty);
-    expect(
-      ClassicWindowView.spriteAt(ClassicWindow.main, 40, 90)!.id,
-      "cbuttons.play",
+    final parts = windowParts(
+      ClassicWindow.main,
+      has: (_) => false,
+      title: "a?",
     );
-    // A slider draws its thumb in the middle of its track.
-    final volume = ClassicWindow.main.elements.firstWhere(
-      (e) => e.id == "Volume",
-    );
-    expect(placedSprite(volume)!.$1.id, "volume.thumb");
-    expect(ClassicWindowView.spriteAt(ClassicWindow.main, 900, 0), isNull);
+    String? at(int x, int y) => ClassicWindowView.spriteAt(parts, x, y)?.id;
+    expect(at(40, 90), "cbuttons.play");
+    // With a song loaded and stopped: the digits, the title and the lights,
+    // the seek thumb at the start and the playlist button lit.
+    expect(at(49, 27), "numbers.digit.0");
+    expect(at(112, 28), "text.glyphs");
+    expect(at(17, 73), "posbar.thumb");
+    expect(at(243, 59), "shufrep.playlist.on");
+    expect(at(900, 0), isNull);
   });
 
   test("a cursor frame's layers are kept in the project file", () {

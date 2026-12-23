@@ -157,7 +157,8 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
 - **Panels in tabs.** The preview, the console and the reference
   (`StudioPanel`) can each have a tab, and so be split with a file or with each
   other. The preview pane draws the skin without playing it: a classic skin's
-  windows from its bitmaps (`ClassicWindowView`), a modern skin loaded by the
+  windows from its bitmaps (`ClassicWindowView`) with a song loaded and
+  stopped at 0:00 (`windowParts`), a modern skin loaded by the
   host from a folder of its own and shown by `WasabiSkinPreview`, loaded again
   a moment after a file changes.
 - **Linked panes.** A graphics pane and a code pane act on the same project.
@@ -174,7 +175,8 @@ A picture opens in the drawing editor (`BitmapDocument` holds the pixels): a
 centered canvas (pencil, eraser, line, rectangle, fill, color picker, selection
 with copy and paste, undo and redo, whole-number zoom with Fit, a pixel grid,
 and on a classic bitmap the sprites' outlines and a list to jump to one). A
-`.bmp` is written as 24-bit without transparency; a `.png` keeps its alpha.
+`.bmp` is read by the player's decoder (skins often compress theirs) and
+written as plain 24-bit without transparency; a `.png` keeps its alpha.
 
 Around the canvas are three toolbars (tools, editing, zoom) and the panels:
 Color, docked at the left, and Layers, Preview and, for a classic bitmap, the

@@ -44,6 +44,11 @@ void main() {
     }
   });
 
+  test("a 24-bit bitmap that declares bit fields reads as plain", () {
+    final image = decodeBmp(_bitfields(24, const [0, 0, 0], 0x102030));
+    expect(image.rgba, [0x10, 0x20, 0x30, 0xFF]);
+  });
+
   test("a 32-bit bitfields bitmap scales its 8-bit channels", () {
     final bmp = decodeBmp(
       _bitfields(32, [0xFF0000, 0xFF00, 0xFF], 0xFF336699),

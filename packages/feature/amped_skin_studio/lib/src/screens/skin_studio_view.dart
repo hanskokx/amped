@@ -337,6 +337,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           open: _c.windowShown,
           onToggle: _c.toggleWindow,
           builder: (context) => ClassicWindowView(
+            listColors: _c.listColors,
             windows: windows,
             sheet: (name) {
               final at = _c.sheetPath(name);
@@ -630,7 +631,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                         onSave: _save,
                         onSwitchKind: _switchKind,
                         onPreview: () => _togglePreview(l10n),
-                        onPreviewPane: () => _c.openPanel(StudioPanel.preview),
+                        onPreviewPane: () =>
+                            _c.togglePanel(StudioPanel.preview),
                         onCommands: () => _pick(_Picker.commands),
                         onExport: () => _export(l10n),
                       ),

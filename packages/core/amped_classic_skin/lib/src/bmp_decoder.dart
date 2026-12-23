@@ -153,7 +153,9 @@ BmpImage decodeBmp(Uint8List data) {
         alphaMask,
       );
     case 24:
-      if (compression == 0) {
+      // Some encoders declare bit fields, which say nothing at this depth:
+      // the pixels are blue, green and red all the same.
+      if (compression == 0 || compression == 3) {
         return _decode24(data, dataOffset, width, absHeight, bottomUp);
       }
       throw BmpDecodeException(
