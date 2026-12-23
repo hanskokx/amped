@@ -160,6 +160,29 @@ void main() {
       expect(closed, [true]);
     });
 
+    testWidgets(
+      "a file whose tags cannot be written is listed as not updated",
+      (
+        tester,
+      ) async {
+        final (saved, closed) = await pump(tester, [
+          tagged({TagField.title: "One"}),
+          tagged({TagField.title: "Book"}, editable: const {}),
+        ]);
+        await tester.enterText(
+          find.byKey(const ValueKey(TagField.genre)),
+          "Rock",
+        );
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, "Update"));
+        await tester.pumpAndSettle();
+
+        expect([for (final (path, _) in saved) path], ["/m/0.mp3"]);
+        expect(find.textContaining("/m/1.mp3"), findsOneWidget);
+        expect(closed, isEmpty);
+      },
+    );
+
     testWidgets("unticking undoes the edit", (tester) async {
       final (saved, _) = await pump(tester, files);
       await tester.enterText(

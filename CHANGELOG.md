@@ -270,6 +270,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] Skipping and jumping to a time lands exactly there on long tracks: on an
   audiobook many hours long, a 5 second skip could do nothing, and a jump could
   miss by minutes.
+- [all] File Info shows the tags and embedded covers of M4A, M4B and MP4 files.
+  They can't be edited yet.
 
 ### [android]
 

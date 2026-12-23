@@ -8,6 +8,7 @@ import "ape_tags.dart";
 import "flac_tags.dart";
 import "id3v1.dart";
 import "id3v2.dart";
+import "mp4_tags.dart";
 import "ogg_tags.dart";
 import "picture.dart";
 import "riff_tags.dart";
@@ -42,6 +43,7 @@ TagFormat detectFormat(String path) {
     return TagFormat.unknown;
   }
   if (hasAscii(head, 0, "fLaC")) return TagFormat.flac;
+  if (hasAscii(head, 4, "ftyp")) return TagFormat.mp4;
   if (hasAscii(head, 0, "RIFF") && hasAscii(head, 8, "WAVE")) {
     return TagFormat.wav;
   }
@@ -120,6 +122,7 @@ FileTags readFileTags(String path) {
         TagFormat.oggFlac => _readOgg(raf, stream),
         TagFormat.apeTagged => _readApe(raf, stream),
         TagFormat.wav => _readWav(raf, stream),
+        TagFormat.mp4 => _readMp4(raf, stream),
         TagFormat.unknown => FileTags.unreadable(
           format,
           const TagFailure.problem(TagProblem.unsupportedFileType),
@@ -170,7 +173,7 @@ void writeFileTags(
       ApeTag.update(file, changes, pictures: pictures, create: true);
     case TagFormat.wav:
       RiffTags.write(file, changes, pictures: pictures);
-    case TagFormat.unknown:
+    case TagFormat.mp4 || TagFormat.unknown:
       throw const TagWriteException.problem(TagProblem.unsupportedFileType);
   }
 }
@@ -228,6 +231,8 @@ FilePictures readFilePictures(String path) {
             RiffTags.read(raf).id3?.pictures ?? const [],
             editable: true,
           );
+        case TagFormat.mp4:
+          return FilePictures(Mp4Tags.read(raf).pictures, editable: false);
         case TagFormat.unknown:
           return const FilePictures.unreadable(
             TagFailure.problem(TagProblem.unsupportedFileType),
@@ -399,6 +404,27 @@ FileTags _readWav(RandomAccessFile raf, StreamInfo stream) {
     raw: tags.entries,
     editable: tags.editable,
     stream: _withReplayGain(stream, tags.id3?.entries ?? const []),
+  );
+}
+
+FileTags _readMp4(RandomAccessFile raf, StreamInfo stream) {
+  final tags = Mp4Tags.read(raf);
+  return FileTags(
+    format: TagFormat.mp4,
+    tagTypes: [if (tags.hasTags) "MP4"],
+    fields: tags.fields,
+    raw: tags.entries,
+    editable: const {},
+    stream: _withReplayGain(
+      StreamInfo(
+        fileSize: stream.fileSize,
+        duration: stream.duration,
+        bitrate: stream.bitrate,
+        sampleRate: tags.sampleRate ?? stream.sampleRate,
+        channels: tags.channels,
+      ),
+      tags.entries,
+    ),
   );
 }
 
