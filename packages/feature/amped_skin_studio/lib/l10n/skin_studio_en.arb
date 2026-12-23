@@ -1499,5 +1499,17 @@
         "type": "String"
       }
     }
+  },
+  "skinStudioGoToLine": "Go to line",
+  "@skinStudioGoToLine": {
+    "description": "Field and command: jumps to a line of a script."
+  },
+  "skinStudioFold": "Fold block",
+  "@skinStudioFold": {
+    "description": "Button beside a line number: hides the lines under it."
+  },
+  "skinStudioUnfold": "Unfold block",
+  "@skinStudioUnfold": {
+    "description": "Button beside a line number: shows the hidden lines."
   }
 }

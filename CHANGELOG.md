@@ -156,6 +156,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   none or the rest and cuts, and a drag with Space held moves the view.
 - [desktop] Skin Studio layers can be duplicated (Ctrl or Cmd and J), merged
   down (E) and flattened (Shift and E), by key or from the layer menu.
+- [desktop] The Skin Studio's code editor folds blocks, draws indentation
+  guides, goes to a line, moves, copies and deletes lines, and picks the next
+  occurrence of a word.
 
 ## Unreleased
 

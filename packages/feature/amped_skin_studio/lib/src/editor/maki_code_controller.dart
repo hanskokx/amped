@@ -84,6 +84,19 @@ class MakiCodeController extends TextEditingController {
   List<TextRange> _found = const [];
   int _current = -1;
 
+  List<TextRange> _folded = const [];
+
+  /// Takes the stretches of folded blocks out of sight.
+  void showFolded(List<TextRange> folded) {
+    if (folded.length == _folded.length &&
+        Iterable<int>.generate(folded.length).every(
+          (i) => folded[i] == _folded[i],
+        )) {
+      return;
+    }
+    _folded = folded;
+  }
+
   /// Marks the matches of a search, [current] being the one stood on.
   void showFound(List<TextRange> found, int current) {
     if (found.isEmpty && _found.isEmpty) return;
@@ -114,6 +127,14 @@ class MakiCodeController extends TextEditingController {
     return offset > text.length ? null : offset;
   }
 
+  // Too small to take room, a line or a letter.
+  static const TextStyle _hidden = TextStyle(
+    fontSize: 0.001,
+    height: 0.001,
+    color: Color(0x00000000),
+    backgroundColor: Color(0x00000000),
+  );
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,
@@ -124,7 +145,10 @@ class MakiCodeController extends TextEditingController {
     final colors = MakiSyntaxColors.studio;
     final source = text;
     // The stretches to mark, by offset, with what marks them.
-    final marks = <(int, int, TextStyle)>[];
+    final marks = <(int, int, TextStyle)>[
+      for (final fold in _folded)
+        if (fold.end <= source.length) (fold.start, fold.end, _hidden),
+    ];
     for (final (i, found) in _found.indexed) {
       if (found.end > source.length) continue;
       final alpha = i == _current ? 0.5 : 0.2;
