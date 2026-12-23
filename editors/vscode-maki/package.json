@@ -1,7 +1,7 @@
 {
   "name": "maki",
-  "displayName": "Maki",
-  "description": "Maki scripts for modern skins: syntax highlighting and the makils language server (diagnostics, completion, hover, go to definition, references, outline, formatting).",
+  "displayName": "Amped: Maki and visualizer presets",
+  "description": "Maki scripts for modern skins and Amped visualizer presets: syntax highlighting and language servers (diagnostics, completion, hover, go to definition, references, outline, formatting).",
   "version": "0.1.0",
   "publisher": "amped",
   "license": "SEE LICENSE IN ../../LICENSE",
@@ -31,6 +31,18 @@
           ".mi"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "amped-preset",
+        "aliases": [
+          "Amped visualizer preset"
+        ],
+        "extensions": [
+          ".ampvis",
+          ".avz",
+          ".aviz"
+        ],
+        "configuration": "./preset-language-configuration.json"
       }
     ],
     "grammars": [
@@ -38,10 +50,15 @@
         "language": "maki",
         "scopeName": "source.maki",
         "path": "./syntaxes/maki.tmLanguage.json"
+      },
+      {
+        "language": "amped-preset",
+        "scopeName": "source.amped-preset",
+        "path": "./syntaxes/amped-preset.tmLanguage.json"
       }
     ],
     "configuration": {
-      "title": "Maki",
+      "title": "Amped",
       "properties": {
         "maki.server.path": {
           "type": "string",
@@ -63,6 +80,19 @@
           },
           "default": [],
           "markdownDescription": "Folders to search for headers, set as `MAKI_INCLUDE` for the server."
+        },
+        "ampedPreset.server.path": {
+          "type": "string",
+          "default": "presetls",
+          "markdownDescription": "The `presetls` executable. Compile it with `dart compile exe bin/presetls.dart -o presetls` in `packages/core/amped_preset`, or leave the default when it is on the `PATH`."
+        },
+        "ampedPreset.server.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Arguments for the server. `presetls` takes none; set this when `ampedPreset.server.path` is `dart` (`[\"run\", \"amped_preset:presetls\"]`)."
         }
       }
     },
@@ -70,6 +100,10 @@
       {
         "command": "maki.restartServer",
         "title": "Maki: Restart Language Server"
+      },
+      {
+        "command": "ampedPreset.restartServer",
+        "title": "Amped Preset: Restart Language Server"
       }
     ]
   },

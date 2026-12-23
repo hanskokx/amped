@@ -16,6 +16,7 @@ workspace:
   - packages/core/amped_core
   - packages/core/amped_device
   - packages/core/amped_lame
+  - packages/core/amped_lsp
   - packages/core/amped_disc
   - packages/feature/amped_audio_cd
   - packages/core/amped_downloads

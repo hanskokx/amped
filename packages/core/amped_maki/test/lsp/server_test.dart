@@ -2,7 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_maki/amped_maki.dart";
-import "package:amped_maki/src/lsp/json_rpc.dart";
+import "package:amped_lsp/amped_lsp.dart";
 import "package:amped_maki/src/lsp/server.dart";
 import "package:test/test.dart";
 

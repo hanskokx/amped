@@ -452,6 +452,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   keys, several carets (Alt or Option click) and block selection (Alt or Option
   drag), and gains find and replace, go to line, folding, indent guides and a
   map of the code.
+- [desktop] [web] The Visualizer Studio's editor suggests names as you type a
+  preset, says what a name is when you point at it, shows a function's
+  parameters and goes to where a name is declared (F12).
 
 ### [ios]
 

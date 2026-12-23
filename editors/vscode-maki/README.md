@@ -1,9 +1,13 @@
-# Maki for VS Code
+# Maki and visualizer presets for VS Code
 
-An extension for Maki scripts (`*.m`, `*.mi`), the scripting language of modern
-skins. It colors scripts and starts `makils`, the Maki language server of
-[`amped_maki`](../../packages/core/amped_maki), which adds diagnostics,
-completion, hover, go to definition, references, the outline and formatting.
+An extension for two of Amped's languages: Maki scripts (`*.m`, `*.mi`), the
+scripting language of modern skins, and visualizer presets (`*.ampvis`,
+`*.avz`, `*.aviz`). It colors both, and starts a language server for each:
+`makils` of [`amped_maki`](../../packages/core/amped_maki) and `presetls` of
+[`amped_preset`](../../packages/core/amped_preset). They add diagnostics,
+completion, hover, go to definition, references, the outline and formatting,
+and `presetls` signature help. A server starts with the first file of its
+language, so you only need the one you use.
 
 The extension is not published. Build it from this repository and install the
 file it makes, as below. CI builds it too: the `vscode_extension` job of a
@@ -36,6 +40,13 @@ the output is `makils.exe`.
 
 Compile it again after pulling changes to `amped_maki`; the extension and the
 server are separate, and the extension does not need rebuilding for that.
+
+For presets, compile `presetls` the same way:
+
+```sh
+cd packages/core/amped_preset
+dart compile exe bin/presetls.dart -o presetls
+```
 
 ## 2. Install the extension's packages
 
@@ -79,13 +90,15 @@ Open a `.m` file; the status of the language is "Maki". Settings are under
 | `maki.server.path` | The `makils` executable. Default `makils`, found on the `PATH`. |
 | `maki.server.args` | Its arguments. None for `makils`. |
 | `maki.includePaths` | Folders searched for headers, passed to the server as `MAKI_INCLUDE`. |
+| `ampedPreset.server.path` | The `presetls` executable. Default `presetls`, found on the `PATH`. |
+| `ampedPreset.server.args` | Its arguments. None for `presetls`. |
 
 To run the server from source instead of the compiled file, set
 `maki.server.path` to `dart`, `maki.server.args` to
 `["run", "amped_maki:makils"]`, and open the repository as the workspace.
 
-Changing a setting restarts the server. "Maki: Restart Language Server" in the
-command palette does too.
+Changing a setting restarts its server. "Maki: Restart Language Server" and
+"Amped Preset: Restart Language Server" in the command palette do too.
 
 ## Troubleshooting
 
@@ -107,8 +120,10 @@ command palette does too.
 ## Files
 
 - `package.json`: the manifest, the settings and the build scripts.
-- `extension.js`: starts the server and restarts it when settings change.
-- `syntaxes/maki.tmLanguage.json`: the highlighting. Its class names are a fixed
-  list; the server does not color text.
-- `language-configuration.json`: comments, brackets and indentation.
+- `extension.js`: starts the servers and restarts them when settings change.
+- `syntaxes/`: the highlighting of the two languages. Their lists of names are
+  fixed; the servers do not color text. A test in `amped_preset` keeps the
+  preset grammar's names those of the language.
+- `language-configuration.json`, `preset-language-configuration.json`:
+  comments, brackets and indentation.
 - `test/grammar.test.js`: what `npm run check` runs.
