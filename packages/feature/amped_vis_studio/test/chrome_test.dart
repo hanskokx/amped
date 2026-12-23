@@ -31,6 +31,18 @@ void main() {
     await pumpStudio(tester, controller);
   }
 
+  studioTest("the Open in Amped picture fits its button", (tester) async {
+    await start(tester);
+    final logo = find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == "assets/amped-logo.png",
+    );
+    final picture = find.ancestor(of: logo, matching: find.byType(SizedBox));
+    expect(tester.getSize(picture.first), const Size.square(18));
+  });
+
   group("toasts", () {
     studioTest("saving says so, and the toast leaves by itself", (
       tester,

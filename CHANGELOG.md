@@ -513,6 +513,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   asks you to sign in. Open Amped, sign in, and the track plays. Stop gives the
   question up, and a server that can't be reached then is said so.
 
+### [web]
+
+- [web] The Visualizer Studio's **Open in Amped** button no longer draws an
+  overflow warning across its picture.
+
 ## 0.5.1
 
 - [desktop] The artist and album panes of the Media Library show a small picture
