@@ -1,0 +1,28 @@
+name: amped_code_editor
+description: >-
+  The code editor the studios share: syntax highlighting, the keys of a code
+  editor, several carets and block selection.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_maki:
+    path: ../amped_maki
+  amped_preset:
+    path: ../amped_preset
+  amped_theme:
+    path: ../amped_theme
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter
+  material_ui: ^1.0.0

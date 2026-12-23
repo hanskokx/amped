@@ -1,6 +1,6 @@
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/editor/maki_code_controller.dart";
-import "package:amped_skin_studio/src/editor/xml_tokens.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 

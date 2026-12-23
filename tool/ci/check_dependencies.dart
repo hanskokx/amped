@@ -26,6 +26,7 @@ enum Layer { core, feature, app }
 /// package has to be placed on purpose.
 const Map<String, Layer> layers = <String, Layer>{
   // Utilities, and the domain-aware pieces everything else builds on.
+  "amped_code_editor": Layer.core,
   "amped_core": Layer.core,
   "amped_device": Layer.core,
   "amped_disc": Layer.core,

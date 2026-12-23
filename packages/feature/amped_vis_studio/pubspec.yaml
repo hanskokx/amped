@@ -13,6 +13,8 @@ environment:
   flutter: ^3.50.3
 
 dependencies:
+  amped_code_editor:
+    path: ../../core/amped_code_editor
   amped_preset:
     path: ../../core/amped_preset
   amped_studio_ui:

@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -144,6 +145,10 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   late final MakiCodeController _controller = MakiCodeController(
     text: widget.text,
   );
+  late final CodeCarets _carets = CodeCarets(
+    _controller,
+    comments: () => _controller.language.comments,
+  );
   final FocusNode _focus = FocusNode();
   final ScrollController _vertical = ScrollController();
   final ScrollController _horizontal = ScrollController();
@@ -206,7 +211,9 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       case EditorCommand.parameterHints:
         _hint();
       case EditorCommand.toggleComment:
-        _edit(toggleComment);
+        _carets.command(
+          (v) => toggleComment(v, _controller.language.comments),
+        );
       case EditorCommand.goToLine:
         _askLine();
       case EditorCommand.renameSymbol:
@@ -336,21 +343,6 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _scrollTo(at);
   }
 
-  // Picks the word, then the next place it is said.
-  void _selectNext() {
-    _controller.value = selectNext(_controller.value);
-    final selection = _controller.selection;
-    if (selection.isValid) _scrollTo(selection.start);
-  }
-
-  // Every place the word is said, to be typed over in the find bar.
-  void _changeAll() {
-    if (_controller.selection.isValid && _controller.selection.isCollapsed) {
-      _controller.value = selectNext(_controller.value);
-    }
-    _openFind();
-  }
-
   // Brings the line of [offset] into the middle when it is out of sight.
   void _scrollTo(int offset) {
     if (!_vertical.hasClients) return;
@@ -465,6 +457,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   void _complete({required bool force}) {
     final offset = _controller.selection.baseOffset;
     if (offset < 0) return;
+    if (_carets.several) return _hide();
     final text = _controller.text;
     final xml = widget.xml;
     if (xml != null) return _completeXml(xml(text, offset), offset, force);
@@ -679,20 +672,63 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     if (_hover != null) setState(() => _hover = null);
   }
 
+  // Whether Ctrl or Cmd+K was just pressed: the next key finishes the chord.
+  bool _chording = false;
+
+  // Ctrl or Cmd+K, then 0 folds every block and J opens them.
+  bool _chord(LogicalKeyboardKey key) {
+    final keys = HardwareKeyboard.instance;
+    final command = keys.isControlPressed || keys.isMetaPressed;
+    if (command && !keys.isShiftPressed && key == LogicalKeyboardKey.keyK) {
+      return _chording = true;
+    }
+    if (!_chording) return false;
+    final fold = key == LogicalKeyboardKey.digit0;
+    if (!fold && key != LogicalKeyboardKey.keyJ) {
+      // A modifier on the way to the second key leaves the chord waiting.
+      if (key.synonyms.isEmpty) _chording = false;
+      return false;
+    }
+    _chording = false;
+    setState(() {
+      _folds.clear();
+      if (fold) _folds.addAll(_regions.keys);
+      _refold();
+    });
+    return true;
+  }
+
+  // The next problem after the caret, or the one before it.
+  void _problem({required bool back}) {
+    final places = [
+      for (final d in widget.problems)
+        if (d.line != null && d.column != null)
+          ?_controller.offsetOf(d.line!, d.column!),
+    ]..sort();
+    if (places.isEmpty) return;
+    final caret = _controller.selection.baseOffset;
+    final at = back
+        ? places.lastWhere((p) => p < caret, orElse: () => places.last)
+        : places.firstWhere((p) => p > caret, orElse: () => places.first);
+    _controller.selection = TextSelection.collapsed(offset: at);
+    _scrollTo(at);
+  }
+
+  // The next match, opening the find bar when it is shut.
+  void _findAgain({required bool back}) {
+    if (!_finding) return _openFind();
+    _step(back ? -1 : 1);
+  }
+
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
-    final keys = HardwareKeyboard.instance;
-    final vertical =
-        key == LogicalKeyboardKey.arrowUp ||
-        key == LogicalKeyboardKey.arrowDown;
-    if (vertical && keys.isAltPressed) {
-      final down = key == LogicalKeyboardKey.arrowDown;
-      _edit(
-        keys.isShiftPressed
-            ? duplicateLines
-            : (value) => moveLines(value, down: down),
-      );
+    if (_chord(key)) return KeyEventResult.handled;
+    // The list of suggestions has the arrows, Enter and Tab while it is open.
+    if ((_completions.isEmpty || _carets.several) && _carets.handleKey(event)) {
+      _hide();
+      final caret = _controller.selection.baseOffset;
+      if (caret >= 0) _scrollTo(caret);
       return KeyEventResult.handled;
     }
     if (_completions.isEmpty) {
@@ -734,6 +770,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
 
   @override
   void dispose() {
+    _carets.dispose();
     _controller.dispose();
     _query.dispose();
     _replacement.dispose();
@@ -778,14 +815,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
             widget.onCompile?.call(),
         const SingleActivator(
           LogicalKeyboardKey.keyF,
-          control: true,
           shift: true,
-        ): () =>
-            widget.onFormat?.call(),
-        const SingleActivator(
-          LogicalKeyboardKey.keyF,
-          meta: true,
-          shift: true,
+          alt: true,
         ): () =>
             widget.onFormat?.call(),
         const SingleActivator(LogicalKeyboardKey.space, control: true): () =>
@@ -793,34 +824,33 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         const SingleActivator(LogicalKeyboardKey.keyF, control: true):
             _openFind,
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _openFind,
-        const SingleActivator(LogicalKeyboardKey.slash, control: true): () =>
-            _edit(toggleComment),
-        const SingleActivator(LogicalKeyboardKey.slash, meta: true): () =>
-            _edit(toggleComment),
+        // Go to line is Ctrl+G everywhere; Cmd+G finds the next match.
+        const SingleActivator(LogicalKeyboardKey.keyG, control: true): _askLine,
+        const SingleActivator(LogicalKeyboardKey.keyG, meta: true): () =>
+            _findAgain(back: false),
+        const SingleActivator(LogicalKeyboardKey.f3): () =>
+            _findAgain(back: false),
+        const SingleActivator(LogicalKeyboardKey.f3, shift: true): () =>
+            _findAgain(back: true),
+        const SingleActivator(LogicalKeyboardKey.f8): () =>
+            _problem(back: false),
+        const SingleActivator(LogicalKeyboardKey.f8, shift: true): () =>
+            _problem(back: true),
+        const SingleActivator(LogicalKeyboardKey.keyH, control: true):
+            _openFind,
+        const SingleActivator(
+          LogicalKeyboardKey.keyF,
+          meta: true,
+          alt: true,
+        ): _openFind,
         for (final meta in const [false, true]) ...{
           SingleActivator(
-            LogicalKeyboardKey.keyG,
-            control: !meta,
-            meta: meta,
-          ): _askLine,
-          SingleActivator(
-            LogicalKeyboardKey.keyD,
-            control: !meta,
-            meta: meta,
-          ): _selectNext,
-          SingleActivator(
-            LogicalKeyboardKey.keyK,
+            LogicalKeyboardKey.keyB,
             control: !meta,
             meta: meta,
             shift: true,
           ): () =>
-              _edit(deleteLines),
-          SingleActivator(
-            LogicalKeyboardKey.keyL,
-            control: !meta,
-            meta: meta,
-            shift: true,
-          ): _changeAll,
+              widget.onCompile?.call(),
           SingleActivator(
             LogicalKeyboardKey.bracketLeft,
             control: !meta,
@@ -947,53 +977,65 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
                                           ),
                                         ),
                                       ),
-                                      MouseRegion(
-                                        onHover: (e) => _point(e.localPosition),
-                                        onExit: (_) => _unpoint(),
-                                        child: TextField(
-                                          controller: _controller,
-                                          focusNode: _focus,
-                                          minLines: max(1, rows),
-                                          maxLines: null,
-                                          style: style,
-                                          // Every line is held to one height,
-                                          // except while some are folded: then
-                                          // the floor under them is next to
-                                          // nothing, for those to take no room.
-                                          strutStyle: _folds.isEmpty
-                                              ? null
-                                              : const StrutStyle(
-                                                  fontSize: 0.001,
-                                                  height: 0.001,
-                                                  leading: 0,
+                                      CodeCaretLayer(
+                                        carets: _carets,
+                                        focusNode: _focus,
+                                        color: theme.colorScheme.primary,
+                                        child: MouseRegion(
+                                          onHover: (e) =>
+                                              _point(e.localPosition),
+                                          onExit: (_) => _unpoint(),
+                                          child: TextField(
+                                            controller: _controller,
+                                            focusNode: _focus,
+                                            minLines: max(1, rows),
+                                            maxLines: null,
+                                            style: style,
+                                            // Every line is held to one height,
+                                            // except while some are folded: then
+                                            // the floor under them is next to
+                                            // nothing, for those to take no room.
+                                            strutStyle: _folds.isEmpty
+                                                ? null
+                                                : const StrutStyle(
+                                                    fontSize: 0.001,
+                                                    height: 0.001,
+                                                    leading: 0,
+                                                  ),
+                                            cursorColor:
+                                                theme.colorScheme.primary,
+                                            inputFormatters: [
+                                              _carets.formatter(
+                                                MakiTyping(
+                                                  pairs: widget.isScript,
                                                 ),
-                                          cursorColor:
-                                              theme.colorScheme.primary,
-                                          inputFormatters: [
-                                            MakiTyping(pairs: widget.isScript),
-                                          ],
-                                          onTap: () {
-                                            final keys =
-                                                HardwareKeyboard.instance;
-                                            if (keys.isControlPressed ||
-                                                keys.isMetaPressed) {
-                                              _goToDefinition();
-                                            }
-                                          },
-                                          keyboardType: TextInputType.multiline,
-                                          autocorrect: false,
-                                          enableSuggestions: false,
-                                          decoration: const InputDecoration(
-                                            isCollapsed: true,
-                                            filled: false,
-                                            border: InputBorder.none,
-                                            enabledBorder: InputBorder.none,
-                                            focusedBorder: InputBorder.none,
-                                            contentPadding: EdgeInsets.fromLTRB(
-                                              8,
-                                              0,
-                                              8,
-                                              0,
+                                              ),
+                                            ],
+                                            onTap: () {
+                                              final keys =
+                                                  HardwareKeyboard.instance;
+                                              if (keys.isControlPressed ||
+                                                  keys.isMetaPressed) {
+                                                _goToDefinition();
+                                              }
+                                            },
+                                            keyboardType:
+                                                TextInputType.multiline,
+                                            autocorrect: false,
+                                            enableSuggestions: false,
+                                            decoration: const InputDecoration(
+                                              isCollapsed: true,
+                                              filled: false,
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              contentPadding:
+                                                  EdgeInsets.fromLTRB(
+                                                    8,
+                                                    0,
+                                                    8,
+                                                    0,
+                                                  ),
                                             ),
                                           ),
                                         ),

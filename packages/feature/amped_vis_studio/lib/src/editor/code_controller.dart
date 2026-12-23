@@ -1,16 +1,17 @@
 import "dart:math";
 
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_preset/amped_preset.dart";
 import "package:flutter/widgets.dart";
 
 import "../theme/colors.dart";
 
-const String _indent = "  ";
+const String _indent = indentStep;
 
 /// A preset's text, colored by what each part of it is, with the place of an
 /// error marked.
-class PresetCodeController extends TextEditingController {
-  PresetCodeController({super.text});
+class PresetCodeController extends CodeController {
+  PresetCodeController({super.text}) : super(language: CodeLanguage.preset);
 
   /// The line and column to mark as wrong, both from 1.
   (int, int)? get errorPlace => _errorPlace;
@@ -25,57 +26,22 @@ class PresetCodeController extends TextEditingController {
   /// The line with the error, from 1.
   int? get errorLine => _errorPlace?.$1;
 
-  /// The text the colors were last worked out for.
-  String? _colored;
-  List<PresetSpan> _highlight = const [];
-
   @override
-  TextSpan buildTextSpan({
-    required BuildContext context,
-    required bool withComposing,
-    TextStyle? style,
-  }) {
-    final source = text;
-    if (_colored != source) {
-      _colored = source;
-      _highlight = highlightPreset(source);
-    }
+  List<(int, int, TextStyle)> marks(BuildContext context, String source) {
     final mark = _markOffset(source);
-    const wrong = TextStyle(
-      backgroundColor: AmpedColors.errorMark,
-      decoration: TextDecoration.underline,
-      decorationColor: AmpedColors.bad,
-      decorationThickness: 2,
-    );
-    final children = <TextSpan>[];
-    var at = 0;
-    // The text up to [end] in [color], with the place of the error marked.
-    void add(int end, Color? color) {
-      while (at < end) {
-        final marked = at == mark;
-        var stop = end;
-        if (marked) {
-          stop = min(stop, at + 1);
-        } else if (mark > at) {
-          stop = min(stop, mark);
-        }
-        final plain = color == null ? null : TextStyle(color: color);
-        children.add(
-          TextSpan(
-            text: source.substring(at, stop),
-            style: marked ? wrong.merge(plain) : plain,
+    return [
+      if (mark >= 0 && mark < source.length)
+        (
+          mark,
+          mark + 1,
+          const TextStyle(
+            backgroundColor: AmpedColors.errorMark,
+            decoration: TextDecoration.underline,
+            decorationColor: AmpedColors.bad,
+            decorationThickness: 2,
           ),
-        );
-        at = stop;
-      }
-    }
-
-    for (final span in _highlight) {
-      add(span.start, null);
-      add(span.end, AmpedColors.syntax[span.kind.name]);
-    }
-    add(source.length, null);
-    return TextSpan(style: style, children: children);
+        ),
+    ];
   }
 
   /// Where the error's one marked character is, or -1. On a line-wide

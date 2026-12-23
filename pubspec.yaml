@@ -12,6 +12,7 @@ workspace:
   - packages/core/amped_audiobookshelf
   - packages/core/amped_bamp_skin
   - packages/core/amped_classic_skin
+  - packages/core/amped_code_editor
   - packages/core/amped_core
   - packages/core/amped_device
   - packages/core/amped_lame
@@ -72,6 +73,8 @@ dependencies:
     path: packages/core/amped_audiobookshelf
   amped_classic_skin:
     path: packages/core/amped_classic_skin
+  amped_code_editor:
+    path: packages/core/amped_code_editor
   amped_core:
     path: packages/core/amped_core
   amped_device:

@@ -1,8 +1,17 @@
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:flutter/services.dart";
 
-/// One step of indentation.
-const String indentStep = "  ";
+export "package:amped_code_editor/amped_code_editor.dart"
+    show
+        deleteLines,
+        duplicateLines,
+        indent,
+        indentStep,
+        moveLines,
+        outdent,
+        selectNext,
+        toggleComment;
 
 const Map<String, String> _pairs = {"(": ")", "[": "]", "{": "}"};
 const String _quote = '"';
@@ -89,92 +98,6 @@ class MakiTyping extends TextInputFormatter {
   }
 }
 
-// The lines the selection touches, as offsets of their start and end.
-(int, int) _lines(TextEditingValue value) {
-  final text = value.text;
-  final selection = value.selection;
-  final start = selection.start == 0
-      ? 0
-      : text.lastIndexOf("\n", selection.start - 1) + 1;
-  // A selection that ends at the start of a line leaves that line out.
-  var last = selection.end;
-  if (!selection.isCollapsed && text[last - 1] == "\n") last--;
-  final end = text.indexOf("\n", last);
-  return (start, end < 0 ? text.length : end);
-}
-
-// The value with the selected lines replaced by what [change] makes of them.
-// A caret stays on its text; a selection covers the changed lines.
-TextEditingValue _change(
-  TextEditingValue value,
-  List<String> Function(List<String> lines) change,
-) {
-  if (!value.selection.isValid) return value;
-  final (start, end) = _lines(value);
-  final old = value.text.substring(start, end);
-  final changed = change(old.split("\n")).join("\n");
-  final text = value.text.replaceRange(start, end, changed);
-  final TextSelection selection;
-  if (value.selection.isCollapsed) {
-    final at = value.selection.baseOffset + changed.length - old.length;
-    selection = TextSelection.collapsed(offset: at < start ? start : at);
-  } else {
-    selection = TextSelection(
-      baseOffset: start,
-      extentOffset: start + changed.length,
-    );
-  }
-  return TextEditingValue(text: text, selection: selection);
-}
-
-/// Comments the selected lines out with `//`, or back in when every one of
-/// them that says something is commented.
-TextEditingValue toggleComment(TextEditingValue value) => _change(value, (
-  lines,
-) {
-  final full = lines.where((l) => l.trim().isNotEmpty);
-  if (full.isEmpty) return lines;
-  if (full.every((l) => l.trimLeft().startsWith("//"))) {
-    return [for (final l in lines) l.replaceFirst(RegExp("// ?"), "")];
-  }
-  final depth = full
-      .map((l) => _space.firstMatch(l)![0]!.length)
-      .reduce((a, b) => a < b ? a : b);
-  return [
-    for (final l in lines)
-      l.trim().isEmpty ? l : "${l.substring(0, depth)}// ${l.substring(depth)}",
-  ];
-});
-
-/// Indents the selected lines a step, or puts a step in at the caret.
-TextEditingValue indent(TextEditingValue value) {
-  final selection = value.selection;
-  if (selection.isValid && selection.isCollapsed) {
-    return TextEditingValue(
-      text: value.text.replaceRange(
-        selection.start,
-        selection.end,
-        indentStep,
-      ),
-      selection: TextSelection.collapsed(
-        offset: selection.start + indentStep.length,
-      ),
-    );
-  }
-  return _change(
-    value,
-    (lines) => [for (final l in lines) l.isEmpty ? l : "$indentStep$l"],
-  );
-}
-
-/// Takes a step of indentation off the selected lines.
-TextEditingValue outdent(TextEditingValue value) => _change(
-  value,
-  (lines) => [
-    for (final l in lines) l.replaceFirst(RegExp("^(?: {1,2}|\t)"), ""),
-  ],
-);
-
 /// The offsets of the bracket beside [caret] and of its partner, or null.
 /// Brackets in strings and comments do not count.
 (int, int)? matchingBrackets(String text, List<MakiToken> tokens, int caret) {
@@ -212,97 +135,4 @@ List<TextRange> findAll(String text, String query, {bool matchCase = false}) {
     for (final m in pattern.allMatches(text))
       TextRange(start: m.start, end: m.end),
   ];
-}
-
-/// Moves the selected lines one up, or with [down] one down.
-TextEditingValue moveLines(TextEditingValue value, {required bool down}) {
-  if (!value.selection.isValid) return value;
-  final (start, end) = _lines(value);
-  final text = value.text;
-  if (down ? end == text.length : start == 0) return value;
-  final moved = text.substring(start, end);
-  final int from, to, at;
-  final String swapped;
-  if (down) {
-    final next = text.indexOf("\n", end + 1);
-    to = next < 0 ? text.length : next;
-    from = start;
-    final other = text.substring(end + 1, to);
-    swapped = "$other\n$moved";
-    at = start + other.length + 1;
-  } else {
-    from = start < 2 ? 0 : text.lastIndexOf("\n", start - 2) + 1;
-    to = end;
-    swapped = "$moved\n${text.substring(from, start - 1)}";
-    at = from;
-  }
-  final by = at - start;
-  return TextEditingValue(
-    text: text.replaceRange(from, to, swapped),
-    selection: value.selection.copyWith(
-      baseOffset: value.selection.baseOffset + by,
-      extentOffset: value.selection.extentOffset + by,
-    ),
-  );
-}
-
-/// Puts a copy of the selected lines below them, and stands on the copy.
-TextEditingValue duplicateLines(TextEditingValue value) {
-  if (!value.selection.isValid) return value;
-  final (start, end) = _lines(value);
-  final copy = "\n${value.text.substring(start, end)}";
-  return TextEditingValue(
-    text: value.text.replaceRange(end, end, copy),
-    selection: value.selection.copyWith(
-      baseOffset: value.selection.baseOffset + copy.length,
-      extentOffset: value.selection.extentOffset + copy.length,
-    ),
-  );
-}
-
-/// Takes the selected lines out.
-TextEditingValue deleteLines(TextEditingValue value) {
-  if (!value.selection.isValid) return value;
-  var (start, end) = _lines(value);
-  final text = value.text;
-  if (end < text.length) {
-    end++;
-  } else if (start > 0) {
-    start--;
-  }
-  final left = text.replaceRange(start, end, "");
-  return TextEditingValue(
-    text: left,
-    selection: TextSelection.collapsed(offset: start.clamp(0, left.length)),
-  );
-}
-
-final RegExp _word = RegExp("[A-Za-z_0-9]");
-
-/// Picks the word at the caret; with something picked already, the next place
-/// it says the same, going round to the top.
-TextEditingValue selectNext(TextEditingValue value) {
-  final selection = value.selection;
-  if (!selection.isValid) return value;
-  final text = value.text;
-  if (selection.isCollapsed) {
-    var start = selection.start, end = selection.start;
-    while (start > 0 && _word.hasMatch(text[start - 1])) {
-      start--;
-    }
-    while (end < text.length && _word.hasMatch(text[end])) {
-      end++;
-    }
-    return start == end
-        ? value
-        : value.copyWith(
-            selection: TextSelection(baseOffset: start, extentOffset: end),
-          );
-  }
-  final picked = selection.textInside(text);
-  var at = text.indexOf(picked, selection.end);
-  if (at < 0) at = text.indexOf(picked);
-  return value.copyWith(
-    selection: TextSelection(baseOffset: at, extentOffset: at + picked.length),
-  );
 }
