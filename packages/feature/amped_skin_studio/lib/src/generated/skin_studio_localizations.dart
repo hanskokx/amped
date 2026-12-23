@@ -2031,6 +2031,48 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Frames after'**
   String get skinStudioOnionAfter;
+
+  /// Tab under the editor: search in every file.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get skinStudioSearchTab;
+
+  /// Field hint and command.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all files'**
+  String get skinStudioSearchInFiles;
+
+  /// How many matches in how many files.
+  ///
+  /// In en, this message translates to:
+  /// **'{matches} in {files}'**
+  String skinStudioSearchCount(int matches, int files);
+
+  /// Question before replacing everywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace {matches} matches in {files} files? This cannot be undone across files.'**
+  String skinStudioReplaceInFilesAsk(int matches, int files);
+
+  /// Command and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename symbol'**
+  String get skinStudioRenameSymbol;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'New name for {name}'**
+  String skinStudioRenameSymbolBody(String name);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get skinStudioRenameConfirm;
 }
 
 class _SkinStudioLocalizationsDelegate

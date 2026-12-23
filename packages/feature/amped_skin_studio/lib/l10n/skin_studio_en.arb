@@ -1547,5 +1547,54 @@
   "skinStudioOnionAfter": "Frames after",
   "@skinStudioOnionAfter": {
     "description": "Onion skin setting."
+  },
+  "skinStudioSearchTab": "Search",
+  "@skinStudioSearchTab": {
+    "description": "Tab under the editor: search in every file."
+  },
+  "skinStudioSearchInFiles": "Search all files",
+  "@skinStudioSearchInFiles": {
+    "description": "Field hint and command."
+  },
+  "skinStudioSearchCount": "{matches} in {files}",
+  "@skinStudioSearchCount": {
+    "description": "How many matches in how many files.",
+    "placeholders": {
+      "matches": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioReplaceInFilesAsk": "Replace {matches} matches in {files} files? This cannot be undone across files.",
+  "@skinStudioReplaceInFilesAsk": {
+    "description": "Question before replacing everywhere.",
+    "placeholders": {
+      "matches": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioRenameSymbol": "Rename symbol",
+  "@skinStudioRenameSymbol": {
+    "description": "Command and dialog title."
+  },
+  "skinStudioRenameSymbolBody": "New name for {name}",
+  "@skinStudioRenameSymbolBody": {
+    "description": "Dialog body.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioRenameConfirm": "Rename",
+  "@skinStudioRenameConfirm": {
+    "description": "Button."
   }
 }

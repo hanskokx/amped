@@ -10,6 +10,7 @@ import "package:flutter/painting.dart" show Axis, AxisDirection;
 
 import "../debug/skin_debug_session.dart";
 import "../editor/code_editor.dart";
+import "../editor/edits.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/cursor_document.dart";
 import "../graphics/edited_file.dart";
@@ -1164,6 +1165,98 @@ System.onScriptLoaded() {
     if (!_listingReferences) return;
     _listingReferences = false;
     notifyListeners();
+  }
+
+  /// What the search across files looks for, and puts in its place.
+  String searchQuery = "";
+  String searchReplacement = "";
+  bool searchMatchCase = false;
+
+  /// Every place a text file of the skin says [query].
+  List<SkinReference> search(String query, {bool matchCase = false}) => [
+    if (query.isNotEmpty)
+      for (final path in project.files.paths.where(isText))
+        for (final match in findAll(
+          textOf(path),
+          query,
+          matchCase: matchCase,
+        ))
+          _referenceAt(path, match.start),
+  ];
+
+  SkinReference _referenceAt(String path, int offset) {
+    final text = textOf(path);
+    final before = text.substring(0, offset).split("\n");
+    final line = before.length;
+    return SkinReference(
+      path,
+      line,
+      before.last.length + 1,
+      text.split("\n")[line - 1].trim(),
+    );
+  }
+
+  /// Puts [by] wherever a text file of the skin says [query].
+  void replaceInFiles(String query, String by, bool matchCase) {
+    for (final path in project.files.paths.where(isText).toList()) {
+      var text = textOf(path);
+      for (final match in findAll(
+        text,
+        query,
+        matchCase: matchCase,
+      ).reversed) {
+        text = text.replaceRange(match.start, match.end, by);
+      }
+      setText(path, text);
+    }
+  }
+
+  static final RegExp _identifier = RegExp(r"^[A-Za-z_][A-Za-z_0-9]*$");
+
+  // Every place that uses or declares the name at [offset], in any script.
+  Set<MakiLocation> _usesOf(String path, int offset) {
+    final found = languageFor(path)?.definitionAt(path, offset);
+    if (found == null) return const {};
+    final sources = _sources();
+    final seen = <(String, int)>{};
+    return {
+      for (final script in project.files.paths.where(isScript))
+        if (MakiLanguageService(sources, script) case final service
+            when service.paths.contains(found.path))
+          for (final use in service.referencesTo(found.path, found.offset))
+            if (seen.add((use.path, use.offset))) use,
+    };
+  }
+
+  /// The name at [offset] of [path] that can be renamed; null where there is
+  /// none declared in the skin.
+  String? renameable(String path, int offset) {
+    for (final use in _usesOf(path, offset)) {
+      if (use.path == path &&
+          offset >= use.offset &&
+          offset <= use.offset + use.length) {
+        return textOf(path).substring(use.offset, use.offset + use.length);
+      }
+    }
+    return null;
+  }
+
+  /// Calls what is named at [offset] of [path] [to] wherever it is used; false
+  /// when that is no name.
+  bool rename(String path, int offset, String to) {
+    if (!_identifier.hasMatch(to)) return false;
+    final byPath = <String, List<MakiLocation>>{};
+    for (final use in _usesOf(path, offset)) {
+      (byPath[use.path] ??= []).add(use);
+    }
+    for (final MapEntry(key: file, value: uses) in byPath.entries) {
+      var text = textOf(file);
+      for (final use in uses..sort((a, b) => b.offset.compareTo(a.offset))) {
+        text = text.replaceRange(use.offset, use.offset + use.length, to);
+      }
+      setText(file, text);
+    }
+    return byPath.isNotEmpty;
   }
 
   /// Records that the project is saved: nothing is unsaved after this.

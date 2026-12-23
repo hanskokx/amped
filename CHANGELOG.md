@@ -162,6 +162,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] Animated cursors in the Skin Studio play and step on the canvas,
   their frames drag to reorder, reverse, run forward and back and share a
   time, and the onion skin shows frames before and after.
+- [desktop] The Skin Studio searches and replaces across every file of a skin
+  (Ctrl or Cmd, Shift and H), and F2 renames a script's name everywhere.
 
 ## Unreleased
 

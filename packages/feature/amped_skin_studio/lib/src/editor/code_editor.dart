@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:math";
 
 import "package:amped_maki/amped_maki_core.dart";
@@ -8,6 +9,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "../panels/file_dialogs.dart";
 import "edits.dart";
 import "find_bar.dart";
 import "folding.dart";
@@ -35,6 +37,7 @@ enum EditorCommand {
   parameterHints,
   toggleComment,
   goToLine,
+  renameSymbol,
 }
 
 /// A request for the editor showing [path] to run a command, taken once.
@@ -68,6 +71,8 @@ class MakiCodeEditor extends StatefulWidget {
     this.currentLine,
     this.onGoTo,
     this.onFindReferences,
+    this.renameable,
+    this.onRename,
     this.describe,
     this.request,
     this.xml,
@@ -111,6 +116,10 @@ class MakiCodeEditor extends StatefulWidget {
 
   /// Says the uses of the name at an offset were asked for.
   final ValueChanged<int>? onFindReferences;
+
+  /// The name at an offset that can be renamed, and how it is.
+  final String? Function(int offset)? renameable;
+  final void Function(int offset, String to)? onRename;
 
   /// What a member of a class of the language is for, said with its
   /// parameters.
@@ -199,6 +208,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         _edit(toggleComment);
       case EditorCommand.goToLine:
         _askLine();
+      case EditorCommand.renameSymbol:
+        unawaited(_rename());
     }
   }
 
@@ -605,6 +616,25 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     setState(_search);
   }
 
+  // Asks for a new name for what is at the caret.
+  Future<void> _rename() async {
+    final offset = _controller.selection.baseOffset;
+    if (offset < 0 || !widget.isScript) return;
+    final name = widget.renameable?.call(offset);
+    if (name == null) return;
+    final l10n = SkinStudioLocalizations.of(context);
+    final to = await askFileName(
+      context,
+      title: l10n.skinStudioRenameSymbol,
+      body: l10n.skinStudioRenameSymbolBody(name),
+      confirm: l10n.skinStudioRenameConfirm,
+      cancel: l10n.skinStudioCancel,
+      initial: name,
+    );
+    if (to == null || to == name || !mounted) return;
+    widget.onRename?.call(offset, to);
+  }
+
   void _goToDefinition() {
     final offset = _controller.selection.baseOffset;
     if (offset < 0 || !widget.isScript) return;
@@ -805,6 +835,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
           ): () =>
               _foldHere(folded: false),
         },
+        const SingleActivator(LogicalKeyboardKey.f2): () =>
+            unawaited(_rename()),
         const SingleActivator(LogicalKeyboardKey.f12): _goToDefinition,
         const SingleActivator(LogicalKeyboardKey.f12, shift: true):
             _findReferences,
