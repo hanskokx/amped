@@ -248,8 +248,10 @@ void main() {
     addTearDown(() {
       SourceLocation.resolver = resolver;
       SourceLocation.artworkResolver = artwork;
+      SourceLocation.shareResolver = null;
     });
     playback.attach();
+    expect(SourceLocation.shareResolver, isNotNull);
     expect(await SourceLocation.resolver!("x"), "x");
     expect(await SourceLocation.artworkResolver!("x"), isNull);
     expect(player.resumeOffer, isNotNull);

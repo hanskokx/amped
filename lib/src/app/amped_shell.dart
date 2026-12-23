@@ -1010,6 +1010,7 @@ class AmpedShell extends ChangeNotifier
         discs != null && discs.owns(location)
         ? discs.resolve(location)
         : sources.resolve(location);
+    SourceLocation.shareResolver = sources.shareUrl;
     sources.startRefreshing();
     SourceLocation.artworkResolver = (location) =>
         discs != null && discs.owns(location)

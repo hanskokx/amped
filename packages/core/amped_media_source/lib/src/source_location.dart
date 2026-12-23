@@ -59,6 +59,11 @@ class SourceLocation {
   /// Turns a source location into the URL to play; set by the app.
   static Future<String> Function(String location)? resolver;
 
+  /// The URL of a network share's item, with the login in it, or null for
+  /// anything else; set by the app. Such a URL is read through `RemoteFiles`
+  /// and is never to be logged or saved.
+  static Future<String?> Function(String location)? shareResolver;
+
   /// Fetches the cover of a source location; set by the app.
   static Future<Uint8List?> Function(String location)? artworkResolver;
 

@@ -113,6 +113,7 @@ class MobilePlaybackSources {
   /// addresses, covers and how far an episode was heard.
   void attach() {
     SourceLocation.resolver = _resolveLocation;
+    SourceLocation.shareResolver = sources.shareUrl;
     SourceLocation.artworkResolver = _artworkOf;
     player.keepsPlace = sources.keepsProgress;
     player.resumeOffer = offerResume;

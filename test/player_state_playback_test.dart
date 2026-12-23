@@ -2,9 +2,14 @@ import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/subtitle_files.dart";
+import "package:amped/src/player/video_engine.dart";
 import "package:amped_downloads/amped_downloads.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:flutter/foundation.dart";
+import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// "Plays" every track with a fixed length, and records the volume and the
@@ -13,6 +18,7 @@ class _Engine extends AudioEngine {
   final List<double> volumes = [];
   final List<Duration> seeks = [];
   int stops = 0;
+  final List<String> played = [];
   Duration at = Duration.zero;
 
   @override
@@ -22,7 +28,10 @@ class _Engine extends AudioEngine {
     required double speed,
     required VoidCallback onFinished,
     Duration? crossfade,
-  }) async => const Duration(seconds: 100);
+  }) async {
+    played.add(location);
+    return const Duration(seconds: 100);
+  }
 
   @override
   void setVolume(double volume) => volumes.add(volume);
@@ -120,6 +129,136 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     player.dispose();
     expect(engine.stops, greaterThan(before));
+  });
+
+  group("a track of a network share source", () {
+    const password = "pw";
+    late _Engine audio;
+    late _Video video;
+    late _Remote remote;
+    late MemoryInterface log;
+    late PlayerState state;
+
+    String track(String name) => SourceLocation.build("nas", name);
+    String url(String name) => "smb://ann:$password@nas/Music/$name";
+
+    setUp(() async {
+      // Without the redacting interceptor: the player itself has to keep the
+      // password out of what it logs.
+      log = MemoryInterface();
+      Arcane.logger.reset();
+      await Arcane.logger.registerInterface(log);
+      addTearDown(Arcane.logger.reset);
+      SourceLocation.shareResolver = (location) async =>
+          url(SourceLocation.parse(location)!.itemId);
+      addTearDown(() => SourceLocation.shareResolver = null);
+      audio = _Engine();
+      video = _Video();
+      remote = _Remote();
+      state = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: audio,
+        video: video,
+        remoteFiles: remote,
+      );
+    });
+
+    test("audio is fetched and played from the copy", () async {
+      await state.playlist.add([track("a.mp3")]);
+
+      await state.playIndex(0);
+
+      expect(remote.fetched, [url("a.mp3")]);
+      expect(audio.played, ["/copy/a.mp3"]);
+      expect(state.playing, isTrue);
+      expect(state.playlist.currentEntry!.location, track("a.mp3"));
+    });
+
+    test("audio that needs decoding is decoded from the copy", () async {
+      // SMB 1 only is told by a query, after the file's extension.
+      SourceLocation.shareResolver = (_) async => "${url("a.spx")}?smb=1";
+      await state.playlist.add([track("a.spx")]);
+
+      await state.playIndex(0);
+
+      expect(video.extracted, ["/copy/a.spx"]);
+      expect(audio.played, ["/copy/a.spx.wav"]);
+    });
+
+    test("an .m4b is streamed to the video engine", () async {
+      await state.playlist.add([track("a.m4b")]);
+
+      await state.playIndex(0);
+
+      expect(remote.streamed, [url("a.m4b")]);
+      expect(remote.fetched, isEmpty);
+      expect(video.played, ["http://127.0.0.1/0/a.m4b"]);
+      expect(audio.played, isEmpty);
+    });
+
+    test("video is streamed, with the subtitles beside it", () async {
+      remote.beside = ["clip.srt"];
+      await state.playlist.add([track("clip.mkv")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(remote.streamed, [url("clip.mkv")]);
+      expect(video.played, ["http://127.0.0.1/0/clip.mkv"]);
+      expect(remote.listed, [url("clip.mkv")]);
+      expect(video.addedSubtitles, ["/copy/clip.srt"]);
+    });
+
+    test("a resolver that returns null leaves the location", () async {
+      SourceLocation.shareResolver = (_) async => null;
+      await state.playlist.add([track("a.mp3")]);
+
+      await state.playIndex(0);
+
+      expect(remote.fetched, isEmpty);
+      expect(audio.played, [track("a.mp3")]);
+    });
+
+    for (final (name, file) in [
+      ("fetch", "a.mp3"),
+      ("stream", "a.mkv"),
+    ]) {
+      test("a $name that fails skips on, keeping the password", () async {
+        remote.failing = url(file);
+        await state.playlist.add([track(file), track("b.mp3")]);
+
+        await state.playIndex(0);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(audio.played, ["/copy/b.mp3"]);
+        expect(log.text, contains("Could not open the entry"));
+        expect(log.text, isNot(contains(":$password@")));
+      });
+    }
+
+    test("a subtitle that fails keeps the password", () async {
+      remote
+        ..beside = ["clip.srt"]
+        ..failing = url("clip.srt");
+      await state.playlist.add([track("clip.mkv")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(log.text, contains("Could not look for subtitles"));
+      expect(log.text, isNot(contains(":$password@")));
+    });
+
+    test("an address that is not found skips on", () async {
+      SourceLocation.shareResolver = (location) async =>
+          location == track("a.mp3") ? throw StateError("gone") : null;
+      await state.playlist.add([track("a.mp3"), track("b.mp3")]);
+
+      await state.playIndex(0);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(audio.played, [track("b.mp3")]);
+    });
   });
 
   group("a stream that fails", () {
@@ -228,4 +367,103 @@ class _FakeDownloads extends ChangeNotifier implements DownloadService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A share whose files are "copied" and "served" without a server. The file
+/// at [failing] can't be read, and says so naming its whole URL.
+class _Remote extends RemoteFiles {
+  final List<String> fetched = [];
+  final List<String> streamed = [];
+  final List<String> listed = [];
+  List<String> beside = [];
+  String? failing;
+
+  void _check(String location) {
+    if (location == failing) {
+      throw RemoteFileException("Could not read $location");
+    }
+  }
+
+  String _name(String location) => RemoteLocation.tryParse(location)!.name;
+
+  @override
+  Future<String> fetch(
+    String location, {
+    void Function(RemoteProgress progress)? onProgress,
+  }) async {
+    fetched.add(location);
+    _check(location);
+    return "/copy/${_name(location)}";
+  }
+
+  @override
+  Future<String> stream(String location) async {
+    streamed.add(location);
+    _check(location);
+    return "http://127.0.0.1/0/${_name(location)}";
+  }
+
+  @override
+  Future<List<MapEntry<String, String>>> neighbours(
+    String location,
+    List<String> subfolders,
+  ) async {
+    listed.add(location);
+    final remote = RemoteLocation.tryParse(location)!;
+    return [for (final name in beside) MapEntry(name, remote.sibling(name))];
+  }
+}
+
+class _Video extends VideoEngine {
+  final List<String> played = [];
+  final List<String> extracted = [];
+  final List<String> addedSubtitles = [];
+
+  @override
+  bool get active => false;
+
+  @override
+  Size? get videoSize => null;
+
+  @override
+  final ValueNotifier<int?> textureId = ValueNotifier(null);
+
+  @override
+  Future<String?> extractAudio(String location) async {
+    extracted.add(location);
+    return "$location.wav";
+  }
+
+  @override
+  Future<void> addSubtitleFiles(List<SubtitleFile> files) async =>
+      addedSubtitles.addAll([for (final file in files) file.location]);
+
+  @override
+  Future<Duration?> play(
+    String location, {
+    required double volume,
+    required double speed,
+    required VoidCallback onFinished,
+  }) async {
+    played.add(location);
+    return const Duration(minutes: 30);
+  }
+
+  @override
+  Duration get position => Duration.zero;
+
+  @override
+  void setVolume(double volume) {}
+
+  @override
+  void setSpeed(double speed) {}
+
+  @override
+  void setPaused(bool paused) {}
+
+  @override
+  void seek(Duration position) {}
+
+  @override
+  Future<void> stop() async {}
 }

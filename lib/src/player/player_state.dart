@@ -612,34 +612,39 @@ class PlayerState extends ArcaneService
     // A video plays, sound and picture, through the video engine.
     final video = this.video;
     final isVideo = Playlist.isVideo(entry.location);
-    // A source's AAC (audiobooks) is played by the video engine, from the
-    // address it is streamed from, with no picture. So is a long AAC file,
-    // an audiobook on this machine or a network share.
+    // A network share source's track is read from the share like any other
+    // file on one. Its URL holds the login.
+    String? share;
+    if (entry.isSource) {
+      try {
+        share = await SourceLocation.shareResolver?.call(entry.location);
+      } on Object catch (error) {
+        _cannotOpen(index, request, error);
+        return;
+      }
+      if (request != _playRequest) return;
+    }
+    // A media server's AAC (audiobooks) is played by the video engine, from
+    // the address it is streamed from, with no picture. So is a long AAC
+    // file, an audiobook on this machine or a network share.
     final sourceAudio =
-        video != null && SourceLocation.playsInVideoEngine(entry.location);
-    final isFile = !entry.isUrl || RemoteFiles.isRemote(entry.location);
+        video != null &&
+        share == null &&
+        SourceLocation.playsInVideoEngine(entry.location);
+    var location = share ?? entry.location;
+    final isFile = !entry.isUrl || RemoteFiles.isRemote(location);
     var longAudio =
         video != null && isFile && Playlist.playsInVideoEngine(entry.location);
-    var location = entry.location;
     // A video or audiobook on a network share is streamed from it; any other
     // track on one plays from a copy on this machine.
-    var videoLocation = entry.location;
+    var videoLocation = location;
     if (RemoteFiles.isRemote(location) &&
         (isVideo || longAudio) &&
         video != null) {
       try {
         location = videoLocation = await _remoteFiles.stream(location);
       } on Object catch (error) {
-        Arcane.log(
-          "Could not open the entry",
-          metadata: {"location": entry.location, "error": "$error"},
-          level: Level.warning,
-          module: "PlayerState",
-        );
-        if (request == _playRequest) {
-          if (_startingRequest == request) _startingRequest = -1;
-          _skipUnplayable(index);
-        }
+        _cannotOpen(index, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -664,16 +669,7 @@ class PlayerState extends ArcaneService
         );
       } on Object catch (error) {
         if (request == _playRequest) buffering.value = null;
-        Arcane.log(
-          "Could not open the entry",
-          metadata: {"location": entry.location, "error": "$error"},
-          level: Level.warning,
-          module: "PlayerState",
-        );
-        if (request == _playRequest) {
-          if (_startingRequest == request) _startingRequest = -1;
-          _skipUnplayable(index);
-        }
+        _cannotOpen(index, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -695,14 +691,7 @@ class PlayerState extends ArcaneService
       try {
         videoLocation = await SourceLocation.resolve(entry.location);
       } on Object catch (error) {
-        Arcane.log(
-          "Could not open the entry",
-          metadata: {"location": entry.location, "error": "$error"},
-          level: Level.warning,
-          module: "PlayerState",
-        );
-        if (_startingRequest == request) _startingRequest = -1;
-        if (request == _playRequest) _skipUnplayable(index);
+        _cannotOpen(index, request, error);
         return;
       }
       if (request != _playRequest) return;
@@ -730,7 +719,9 @@ class PlayerState extends ArcaneService
       }
       if (videoAutoOpen && !soundInVideoEngine) setVideoOpen(true);
       if (isVideo && !soundInVideoEngine) {
-        unawaited(_addSubtitleFiles(entry.location, video, request));
+        unawaited(
+          _addSubtitleFiles(share ?? entry.location, video, request),
+        );
       }
       _startedPlaying(entry, length);
       if (resumeAt != null && resumeAt < length) {
@@ -768,6 +759,24 @@ class PlayerState extends ArcaneService
       _engine.seek(resumeAt);
       _resumedAt(resumeAt, length);
     }
+  }
+
+  /// Logs that entry [index], asked for by [request], could not be opened,
+  /// and moves on, unless another track has been chosen meanwhile.
+  void _cannotOpen(int index, int request, Object error) {
+    if (request != _playRequest) return;
+    Arcane.log(
+      "Could not open the entry",
+      // An error from a share may quote its URL, password and all.
+      metadata: {
+        "location": redact(playlist.entryAt(index).location),
+        "error": redactError(error),
+      },
+      level: Level.warning,
+      module: "PlayerState",
+    );
+    if (_startingRequest == request) _startingRequest = -1;
+    _skipUnplayable(index);
   }
 
   /// Shows the playback as already [resumeAt] into the [length] long track.
@@ -1048,7 +1057,11 @@ class PlayerState extends ArcaneService
     } on Object catch (error) {
       Arcane.log(
         "Could not look for subtitles",
-        metadata: {"location": location, "error": "$error"},
+        // A share's URL, and an error quoting it, hold the password.
+        metadata: {
+          "location": redact(location),
+          "error": redactError(error),
+        },
         level: Level.warning,
         module: "PlayerState",
       );
