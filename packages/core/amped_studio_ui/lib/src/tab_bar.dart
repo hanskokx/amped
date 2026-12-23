@@ -27,35 +27,53 @@ class StudioTabs extends StatelessWidget {
           selected: i == selected,
           child: Pressable(
             onPressed: () => onSelected(i),
-            builder: (context, state) {
-              final chosen = i == selected;
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: state.hovered || state.focused
-                      ? AmpedColors.controlHover
-                      : null,
-                  border: Border(
-                    bottom: BorderSide(
-                      width: 2,
-                      color: chosen ? AmpedColors.accentSoft : AmpedColors.line,
-                    ),
-                  ),
-                ),
-                child: Text(
-                  label,
-                  style: AmpedText.button.copyWith(
-                    fontSize: 12.8,
-                    color: chosen ? AmpedColors.text : AmpedColors.muted,
-                  ),
-                ),
-              );
-            },
+            builder: (context, state) => StudioTabLabel(
+              label: label,
+              chosen: i == selected,
+              lit: state.hovered || state.focused,
+            ),
           ),
         ),
     ],
+  );
+}
+
+/// How one tab of [StudioTabs] looks, for a tab that something else presses,
+/// such as a dockable panel's.
+class StudioTabLabel extends StatelessWidget {
+  const StudioTabLabel({
+    required this.label,
+    required this.chosen,
+    this.lit = false,
+    super.key,
+  });
+
+  final String label;
+  final bool chosen;
+
+  /// Whether it is pointed at or has the focus.
+  final bool lit;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: lit ? AmpedColors.controlHover : null,
+      border: Border(
+        bottom: BorderSide(
+          width: 2,
+          color: chosen ? AmpedColors.accentSoft : AmpedColors.line,
+        ),
+      ),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AmpedText.button.copyWith(
+        fontSize: 12.8,
+        color: chosen ? AmpedColors.text : AmpedColors.muted,
+      ),
+    ),
   );
 }

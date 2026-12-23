@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio's panels can be stacked as tabs and pulled apart,
+  and resized by dragging the line between them. A short panel scrolls instead
+  of cutting anything off, and a docked toolbar's grip shows when pointed at.
 - [desktop] The Skin Studio looks like the Visualizer Studio: the same
   colors, tabs, buttons, fields, sliders, menus and code colors.
 - [desktop] In the Skin Studio the command palette floats and opens with Ctrl

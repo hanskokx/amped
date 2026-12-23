@@ -2,6 +2,9 @@ import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:material_ui/material_ui.dart";
 
+import "icons.dart";
+import "tab_bar.dart";
+
 /// The studios' design, over whatever theme the app has: the colors, type and
 /// shapes of the visualizer studio, for Material's widgets and for dockable
 /// toolbars and panels. Both studios are built inside one.
@@ -14,19 +17,42 @@ class StudioTheme extends StatelessWidget {
 
   /// Docked toolbars and panels have no outline; floating ones do, to stand
   /// apart from what is under them.
-  static const DockableToolbarThemeData toolbars = DockableToolbarThemeData(
-    frame: DockableToolbarFrameThemeData(
+  static final DockableToolbarThemeData toolbars = DockableToolbarThemeData(
+    frame: const DockableToolbarFrameThemeData(
       backgroundColor: AmpedColors.background,
     ),
-    docked: DockableToolbarDockedThemeData(
+    docked: const DockableToolbarDockedThemeData(
       borderRadius: BorderRadius.all(Radius.circular(radius)),
-      border: BorderSide.none,
       padding: EdgeInsets.zero,
       spacing: 0,
+      hideGripUntilHover: true,
     ),
-    floating: DockableToolbarFloatingThemeData(
+    floating: const DockableToolbarFloatingThemeData(
       borderRadius: BorderRadius.all(Radius.circular(radius)),
       border: BorderSide(color: AmpedColors.overlayLine),
+    ),
+    panel: DockableToolbarPanelThemeData(
+      titleStyle: AmpedText.rem(0.95, weight: FontWeight.w700, height: 1.2),
+      iconColor: AmpedColors.muted,
+      tabBuilder: (context, panel, selected) => Center(
+        widthFactor: 1,
+        child: StudioTabLabel(label: panel.title, chosen: selected),
+      ),
+      buttonBuilder: (context, button, label, onPressed) => IconButton(
+        tooltip: label.isEmpty ? null : label,
+        visualDensity: VisualDensity.compact,
+        iconSize: 14,
+        onPressed: onPressed,
+        icon: StudioIconView(
+          switch (button) {
+            DockablePanelButton.collapse => StudioIcon.chevronDown,
+            DockablePanelButton.expand => StudioIcon.expand,
+            DockablePanelButton.close => StudioIcon.close,
+          },
+          size: 14,
+          color: AmpedColors.muted,
+        ),
+      ),
     ),
   );
 

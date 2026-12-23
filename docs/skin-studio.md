@@ -183,10 +183,13 @@ written as plain 24-bit without transparency; a `.png` keeps its alpha.
 Around the canvas are three toolbars (tools, editing, zoom) and the panels:
 Color, docked at the left, and Layers and Preview at the right. Each is dragged
 by its grip or title, docks to an edge or floats, and a panel is resized,
-collapsed or closed. The editing toolbar's View menu shows the grid and the
+collapsed or closed. A panel dropped on another's title bar becomes a tab of
+it, and a tab is dragged away to stand alone; the divider between two docked
+panels resizes them. A panel too short for its content scrolls
+(`EditorPanel.contentHeight`). The editing toolbar's View menu shows the grid and the
 outlines and opens a closed panel; the zoom controls sit at the far end of
 their bar (`BarEnd`). A docked toolbar fills its edge, and is gripped by dots
-(`DotGridHandle`). This is the
+(`DotGridHandle`) that show while the pointer is over it. This is the
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
 (`DrawingSurface`); panels docked to one side share its height. Where each was
 left is kept in the settings under `amped.skin_studio.layout` (`StudioLayout`).

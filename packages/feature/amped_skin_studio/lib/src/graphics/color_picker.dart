@@ -221,14 +221,14 @@ class _ColorPickerState extends State<ColorPicker> {
 
     // Too small a box scrolls rather than cut anything off.
     return LayoutBuilder(
+      // Its panel scrolls it where it is too short; it scrolls sideways
+      // itself where it is too narrow.
       builder: (context, constraints) => SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: max(constraints.maxWidth, ColorPicker.minSize.width),
-            height: max(constraints.maxHeight, ColorPicker.minSize.height),
-            child: Padding(padding: const EdgeInsets.all(8), child: picker),
-          ),
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: max(constraints.maxWidth, ColorPicker.minSize.width),
+          height: constraints.maxHeight,
+          child: Padding(padding: const EdgeInsets.all(8), child: picker),
         ),
       ),
     );

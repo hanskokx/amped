@@ -39,12 +39,58 @@ void main() {
       ),
     );
     expect(theme.colorScheme.surface, AmpedColors.background);
-    expect(toolbars.docked?.border, BorderSide.none);
+    expect(toolbars.docked?.border, isNull);
+    expect(toolbars.docked?.hideGripUntilHover, isTrue);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: tester.getCenter(find.text("Keep")));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("draws dockable panels' tabs and buttons as the studio's", (
+    tester,
+  ) async {
+    var closed = 0;
+    DockablePanelEntry panel(String id, {String? tabOf}) => DockablePanelEntry(
+      id: id,
+      title: id,
+      closeLabel: "Close $id",
+      collapseLabel: "Collapse $id",
+      expandLabel: "Expand $id",
+      onClose: () => closed++,
+      initialPlacement: DockableToolbarPlacement(
+        offset: Offset.zero,
+        orientation: DockableToolbarOrientation.vertical,
+        dockEdge: DockableToolbarDockEdge.right,
+        tabOf: tabOf,
+        tabIndex: tabOf == null ? 0 : 1,
+      ),
+      builder: (context, _) => Text("body $id"),
+    );
+    await tester.pumpWidget(
+      _themed(
+        DockableToolbarSurface(
+          tabbedPanels: true,
+          toolbars: [
+            panel("Color"),
+            panel("Layers", tabOf: "Color"),
+          ],
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(StudioTabLabel), findsNWidgets(2));
+    await tester.tap(find.text("Layers"));
+    await tester.pumpAndSettle();
+    expect(find.text("body Layers"), findsOneWidget);
+    await tester.tap(find.byTooltip("Close Layers"));
+    expect(closed, 1);
+    await tester.tap(find.byTooltip("Collapse Color"));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip("Expand Color"), findsOneWidget);
+    expect(find.byType(StudioIconView), findsNWidgets(2));
   });
 
   testWidgets("a document tab shows a dot until the pointer is over it", (

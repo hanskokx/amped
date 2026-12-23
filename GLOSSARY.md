@@ -212,7 +212,7 @@ reference, outline, debugger or cursors.
 
 **Panel** (skin studio drawing editor):
 A titled box docked beside the picture or floating over it: color, layers,
-preview or window view.
+preview or window view. Panels can share one box as tabs.
 
 **Foreground and background color** (skin studio):
 The color the tools draw with, and the one behind it that erasing an opaque
