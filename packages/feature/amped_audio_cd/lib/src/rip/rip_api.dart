@@ -171,7 +171,6 @@ class RipApi {
     RipOptions? options,
   }) => guard(
     () async {
-      final metadata = disc.metadata;
       // What was chosen when the rip began holds for all of it: the options
       // given, else the user's settings.
       final chosen = options ?? settings.options;
