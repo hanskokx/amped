@@ -1739,6 +1739,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagProblemFlacPictureTooLarge => 'Picture too large for FLAC';
 
   @override
+  String get tagProblemUnsupportedPictureType =>
+      'The file can\'t hold this image type. Use a JPEG or PNG image';
+
+  @override
+  String get tagProblemUnsafeMp4Layout =>
+      'This MP4 file can\'t be rewritten safely, so it was left unchanged';
+
+  @override
   String sourceUnsupportedScheme(String scheme) {
     return 'Unsupported address scheme: $scheme';
   }

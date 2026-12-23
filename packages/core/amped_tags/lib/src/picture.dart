@@ -134,16 +134,25 @@ class EmbeddedPicture {
 
 /// What `readFilePictures` found in one file.
 class FilePictures {
-  const FilePictures(this.pictures, {required this.editable}) : error = null;
+  const FilePictures(
+    this.pictures, {
+    required this.editable,
+    this.keepsTypes = true,
+  }) : error = null;
 
   const FilePictures.unreadable(this.error)
     : pictures = const [],
-      editable = false;
+      editable = false,
+      keepsTypes = true;
 
   final List<EmbeddedPicture> pictures;
 
   /// Whether pictures can be written to this file.
   final bool editable;
+
+  /// Whether the file keeps what each picture shows; an MP4 does not, and
+  /// every picture in it reads as a front cover.
+  final bool keepsTypes;
 
   /// Why reading failed, when it did.
   final TagFailure? error;

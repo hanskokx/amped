@@ -22,6 +22,12 @@ enum TagProblem {
 
   /// The picture would be too large for FLAC.
   flacPictureTooLarge,
+
+  /// The image is of a type the file cannot hold.
+  unsupportedPictureType,
+
+  /// The MP4 is damaged, or laid out in a way the writer cannot rewrite.
+  unsafeMp4Layout,
 }
 
 /// Why something with a file's tags failed: the words of the system, kept as
@@ -59,4 +65,6 @@ String _english(TagProblem problem) => switch (problem) {
   TagProblem.oggBlockTooLarge => "Block too large for Ogg FLAC",
   TagProblem.flacCommentsTooLarge => "Comments too large for FLAC",
   TagProblem.flacPictureTooLarge => "Picture too large for FLAC",
+  TagProblem.unsupportedPictureType => "The file cannot hold this image type",
+  TagProblem.unsafeMp4Layout => "This MP4 file cannot be rewritten safely",
 };

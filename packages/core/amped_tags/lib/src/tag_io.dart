@@ -9,6 +9,7 @@ import "flac_tags.dart";
 import "id3v1.dart";
 import "id3v2.dart";
 import "mp4_tags.dart";
+import "mp4_writer.dart";
 import "ogg_tags.dart";
 import "picture.dart";
 import "riff_tags.dart";
@@ -173,6 +174,10 @@ void writeFileTags(
       ApeTag.update(file, changes, pictures: pictures, create: true);
     case TagFormat.wav:
       RiffTags.write(file, changes, pictures: pictures);
+    // Only the pictures of an MP4's audio files; its tags are read only.
+    case TagFormat.mp4
+        when changes.isEmpty && pictures != null && isMp4Audio(path):
+      writeMp4Pictures(file, pictures);
     case TagFormat.mp4 || TagFormat.unknown:
       throw const TagWriteException.problem(TagProblem.unsupportedFileType);
   }
@@ -232,7 +237,11 @@ FilePictures readFilePictures(String path) {
             editable: true,
           );
         case TagFormat.mp4:
-          return FilePictures(Mp4Tags.read(raf).pictures, editable: false);
+          return FilePictures(
+            Mp4Tags.read(raf).pictures,
+            editable: isMp4Audio(path),
+            keepsTypes: false,
+          );
         case TagFormat.unknown:
           return const FilePictures.unreadable(
             TagFailure.problem(TagProblem.unsupportedFileType),

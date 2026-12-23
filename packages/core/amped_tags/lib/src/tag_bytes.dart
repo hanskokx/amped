@@ -71,10 +71,11 @@ typedef FileEdit = ({int start, int end, List<int> bytes});
 /// Applies [edits] (non-overlapping) to [file]: in place when none changes
 /// the size, otherwise by copying into a temporary file next to it and
 /// renaming that over the original, so a failure leaves the original
-/// untouched.
-void editFile(File file, List<FileEdit> edits) {
+/// untouched. With [inPlace] false the copy is made even when no edit changes
+/// the size.
+void editFile(File file, List<FileEdit> edits, {bool inPlace = true}) {
   final sorted = [...edits]..sort((a, b) => a.start.compareTo(b.start));
-  if (sorted.every((e) => e.bytes.length == e.end - e.start)) {
+  if (inPlace && sorted.every((e) => e.bytes.length == e.end - e.start)) {
     final raf = file.openSync(mode: FileMode.append);
     try {
       for (final edit in sorted) {
@@ -97,7 +98,10 @@ void editFile(File file, List<FileEdit> edits) {
         var left = to - from;
         while (left > 0) {
           final chunk = source.readSync(left < 1 << 20 ? left : 1 << 20);
-          if (chunk.isEmpty) break;
+          // Never let a short copy take the original's place.
+          if (chunk.isEmpty) {
+            throw FileSystemException("The file ended early", file.path);
+          }
           out.writeFromSync(chunk);
           left -= chunk.length;
         }
@@ -110,6 +114,7 @@ void editFile(File file, List<FileEdit> edits) {
         at = edit.end;
       }
       copy(at, source.lengthSync());
+      out.flushSync();
     } finally {
       out.closeSync();
       source.closeSync();

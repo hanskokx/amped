@@ -112,6 +112,21 @@ void main() {
     expect(tester.widget<OutlinedButton>(lookUp).onPressed, isNull);
   });
 
+  testWidgets("no picture type to choose when the file keeps none", (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      pictures: const FilePictures([], editable: true, keepsTypes: false),
+    );
+    await tester.tap(find.text("Artwork"));
+    await tester.pumpAndSettle();
+    final types = tester.widget<DropdownButton<ArtworkType>>(
+      find.byKey(const ValueKey("artworkType")),
+    );
+    expect(types.onChanged, isNull);
+  });
+
   testWidgets("shows the tags and saves only what changed", (tester) async {
     final (saved, closed) = await pump(tester);
 

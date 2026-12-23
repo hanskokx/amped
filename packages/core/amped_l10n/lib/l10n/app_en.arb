@@ -2292,6 +2292,14 @@
   "@tagProblemFlacPictureTooLarge": {
     "description": "Why a picture can't be written to a FLAC file."
   },
+  "tagProblemUnsupportedPictureType": "The file can't hold this image type. Use a JPEG or PNG image",
+  "@tagProblemUnsupportedPictureType": {
+    "description": "Why a picture can't be written to an MP4 file."
+  },
+  "tagProblemUnsafeMp4Layout": "This MP4 file can't be rewritten safely, so it was left unchanged",
+  "@tagProblemUnsafeMp4Layout": {
+    "description": "Why a picture can't be written to a damaged or unusual MP4 file."
+  },
   "sourceUnsupportedScheme": "Unsupported address scheme: {scheme}",
   "@sourceUnsupportedScheme": {
     "description": "Why a network location can't be opened. {scheme} is the part of the address before the colon, such as ftp.",
