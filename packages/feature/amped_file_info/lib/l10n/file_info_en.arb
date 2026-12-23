@@ -545,5 +545,66 @@
         "type": "int"
       }
     }
+  },
+  "videoTab": "Video",
+  "@videoTab": {
+    "description": "Tab of the file info dialog with a video's details."
+  },
+  "showLabel": "Show",
+  "@showLabel": {
+    "description": "Video field: the series an episode is in."
+  },
+  "seasonLabel": "Season",
+  "@seasonLabel": {
+    "description": "Video field: the season number."
+  },
+  "episodeLabel": "Episode",
+  "@episodeLabel": {
+    "description": "Video field: the episode number."
+  },
+  "airDateLabel": "Air date",
+  "@airDateLabel": {
+    "description": "Video field: when an episode was first shown."
+  },
+  "taglineLabel": "Tagline",
+  "@taglineLabel": {
+    "description": "Video field: the movie's slogan."
+  },
+  "directorLabel": "Director",
+  "@directorLabel": {
+    "description": "Video field: who directed it."
+  },
+  "writersLabel": "Writers",
+  "@writersLabel": {
+    "description": "Video field: who wrote it."
+  },
+  "castLabel": "Cast",
+  "@castLabel": {
+    "description": "Video field: the actors."
+  },
+  "studioLabel": "Studio",
+  "@studioLabel": {
+    "description": "Video field: the studio."
+  },
+  "ratingLabel": "Rating",
+  "@ratingLabel": {
+    "description": "Video field: the score out of ten."
+  },
+  "certificateLabel": "Rated",
+  "@certificateLabel": {
+    "description": "Video field: the age rating, such as PG-13."
+  },
+  "plotLabel": "Plot",
+  "@plotLabel": {
+    "description": "Video group heading: what happens."
+  },
+  "chapterNumber": "Chapter {number}",
+  "@chapterNumber": {
+    "description": "A chapter that has no name of its own.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   }
 }

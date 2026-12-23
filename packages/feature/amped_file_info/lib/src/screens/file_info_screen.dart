@@ -10,7 +10,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../bloc/file_info_bloc.dart";
 import "../generated/file_info_localizations.dart";
-import "../widgets/audiobook_tabs.dart";
+import "../widgets/details_tabs.dart";
 import "../widgets/fingerprint_image.dart";
 import "../widgets/group_box.dart";
 import "tag_lookup_dialog.dart";
@@ -254,11 +254,20 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
         final tags = state.tags;
         final saveError = state.saveError;
         final book = state.book;
-        // Music's lookup would rewrite a book's tags with a song's.
-        final lookup = widget.canEdit && book == null ? widget.lookup : null;
-        final chapters = book?.chapters ?? const [];
+        final video = state.video;
+        final music = book == null && video == null;
+        // Music's lookup would rewrite their tags with a song's.
+        final lookup = widget.canEdit && music ? widget.lookup : null;
+        final chapters = book?.chapters ?? video?.chapters ?? const [];
+        // A video's formats mostly have no tags to show, and its poster is
+        // not for editing here.
+        final advanced = video == null || tags?.error == null;
+        final artwork = video == null;
         final id3Tabs =
-            tags != null && tags.error == null && tags.format == TagFormat.mp3;
+            video == null &&
+            tags != null &&
+            tags.error == null &&
+            tags.format == TagFormat.mp3;
         final canLookUp =
             lookup != null &&
             tags != null &&
@@ -272,7 +281,12 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                 widget.onClose(ok: false),
           },
           child: DefaultTabController(
-            length: 3 + (chapters.isEmpty ? 0 : 1) + (id3Tabs ? 2 : 0),
+            length:
+                1 +
+                (chapters.isEmpty ? 0 : 1) +
+                (advanced ? 1 : 0) +
+                (artwork ? 1 : 0) +
+                (id3Tabs ? 2 : 0),
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
@@ -300,7 +314,11 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                     tabAlignment: TabAlignment.start,
                     tabs: [
                       Tab(
-                        text: book == null ? l10n.basicInfo : l10n.bookLabel,
+                        text: video != null
+                            ? l10n.videoTab
+                            : book != null
+                            ? l10n.bookLabel
+                            : l10n.basicInfo,
                         height: 32,
                       ),
                       if (chapters.isNotEmpty)
@@ -308,8 +326,8 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                           text: l10n.chaptersTab(chapters.length),
                           height: 32,
                         ),
-                      Tab(text: l10n.advancedTab, height: 32),
-                      Tab(text: l10n.artworkTab, height: 32),
+                      if (advanced) Tab(text: l10n.advancedTab, height: 32),
+                      if (artwork) Tab(text: l10n.artworkTab, height: 32),
                       if (id3Tabs) ...[
                         Tab(text: l10n.id3v1Tab, height: 32),
                         Tab(text: l10n.id3v2Tab, height: 32),
@@ -322,57 +340,82 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                         : TabBarView(
                             children: [
                               for (final tab in [
-                                if (book == null)
+                                if (video != null)
+                                  DetailsTab(
+                                    heading: video.title,
+                                    rows: videoRows(video, localizations, l10n),
+                                    about: video.plot,
+                                    aboutLabel: l10n.plotLabel,
+                                    moreRows: [(l10n.castLabel, video.cast)],
+                                    format: _FormatInfo.ofVideo(
+                                      widget.path,
+                                      tags,
+                                      l10n,
+                                    ),
+                                    cover: video.poster,
+                                  )
+                                else if (book == null)
                                   _BasicInfoTab(
                                     tags: tags,
                                     controllers: _controllers,
                                     canEdit: widget.canEdit,
                                   )
                                 else
-                                  AudiobookTab(
-                                    book: book,
+                                  DetailsTab(
+                                    heading: book.book,
+                                    rows: audiobookRows(
+                                      book,
+                                      localizations,
+                                      l10n,
+                                    ),
+                                    about: book.description,
+                                    aboutLabel: l10n.descriptionLabel,
                                     format: _FormatInfo.describe(tags, l10n),
                                     cover: coverOf(state.pictures)?.data,
                                   ),
                                 if (chapters.isNotEmpty)
                                   ChaptersTab(chapters: chapters),
-                                _AdvancedTab(tags: tags),
-                                _ArtworkTab(
-                                  file: state.filePictures,
-                                  pictures: state.pictures,
-                                  selected: state.selectedPicture,
-                                  newType: state.newPictureType,
-                                  notAnImage: state.notAnImage,
-                                  onSelect: (index) =>
-                                      bloc.add(FileInfoPictureSelected(index)),
-                                  onNewType: (type) => bloc.add(
-                                    FileInfoPictureTypeChanged(type),
-                                  ),
-                                  onLoad: () => bloc.add(
-                                    const FileInfoPictureLoadRequested(
-                                      replaceSelected: false,
+                                if (advanced) _AdvancedTab(tags: tags),
+                                if (artwork)
+                                  _ArtworkTab(
+                                    file: state.filePictures,
+                                    pictures: state.pictures,
+                                    selected: state.selectedPicture,
+                                    newType: state.newPictureType,
+                                    notAnImage: state.notAnImage,
+                                    onSelect: (index) => bloc.add(
+                                      FileInfoPictureSelected(index),
                                     ),
-                                  ),
-                                  onDownload: _download,
-                                  downloading: state.downloading,
-                                  noDownload: state.noDownload,
-                                  canStore:
-                                      widget.canEdit && bloc.api.canStoreImage,
-                                  storedInDatabase: state.storedInDatabase,
-                                  onChange: () => bloc.add(
-                                    const FileInfoPictureLoadRequested(
-                                      replaceSelected: true,
+                                    onNewType: (type) => bloc.add(
+                                      FileInfoPictureTypeChanged(type),
                                     ),
+                                    onLoad: () => bloc.add(
+                                      const FileInfoPictureLoadRequested(
+                                        replaceSelected: false,
+                                      ),
+                                    ),
+                                    onDownload: _download,
+                                    downloading: state.downloading,
+                                    noDownload: state.noDownload,
+                                    canStore:
+                                        widget.canEdit &&
+                                        bloc.api.canStoreImage,
+                                    storedInDatabase: state.storedInDatabase,
+                                    onChange: () => bloc.add(
+                                      const FileInfoPictureLoadRequested(
+                                        replaceSelected: true,
+                                      ),
+                                    ),
+                                    onSaveAs: !bloc.api.canExportImage
+                                        ? null
+                                        : () => bloc.add(
+                                            const FileInfoPictureExported(),
+                                          ),
+                                    onDelete: () => bloc.add(
+                                      const FileInfoPictureDeleted(),
+                                    ),
+                                    canEdit: widget.canEdit,
                                   ),
-                                  onSaveAs: !bloc.api.canExportImage
-                                      ? null
-                                      : () => bloc.add(
-                                          const FileInfoPictureExported(),
-                                        ),
-                                  onDelete: () =>
-                                      bloc.add(const FileInfoPictureDeleted()),
-                                  canEdit: widget.canEdit,
-                                ),
                                 if (id3Tabs) ...[
                                   _Id3Tab(
                                     version: 1,
@@ -750,6 +793,19 @@ class _Id3Row extends StatelessWidget {
 
 /// The Format Info box's text.
 abstract final class _FormatInfo {
+  /// [describe], naming by its extension a video whose tags can't be read.
+  static String ofVideo(
+    String path,
+    FileTags tags,
+    FileInfoLocalizations l10n,
+  ) {
+    if (tags.format != TagFormat.unknown) return describe(tags, l10n);
+    return [
+      path.substring(path.lastIndexOf(".") + 1).toUpperCase(),
+      if (tags.stream.fileSize case final size?) l10n.formatInfoSize(size),
+    ].join("\n");
+  }
+
   static String describe(FileTags tags, FileInfoLocalizations l10n) {
     final stream = tags.stream;
     final channels = stream.channels;

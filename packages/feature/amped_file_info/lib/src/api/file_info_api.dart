@@ -19,6 +19,9 @@ typedef FileInfoSaver = Future<void> Function(
 /// Reads what a file says about its audiobook; null when it is not one.
 typedef BookReader = Future<AudiobookInfo?> Function(String path);
 
+/// Reads what is known about a video file; null when it has no picture.
+typedef VideoReader = Future<VideoInfo?> Function(String path);
+
 /// Reads the pictures embedded in a file.
 typedef PictureReader = Future<FilePictures> Function(String path);
 
@@ -42,6 +45,7 @@ class FileInfoApi {
     required this._read,
     required this._readPictures,
     required this._readBook,
+    required this._readVideo,
     required this._save,
     required this._openImage,
     required this._downloadImage,
@@ -54,6 +58,7 @@ class FileInfoApi {
   final TagReader _read;
   final PictureReader _readPictures;
   final BookReader _readBook;
+  final VideoReader _readVideo;
   final FileInfoSaver _save;
   final ImageOpener _openImage;
   final CoverDownloader _downloadImage;
@@ -76,6 +81,10 @@ class FileInfoApi {
   /// The audiobook the file at [path] is part of, or null when it is none.
   Future<Result<AudiobookInfo?, AppError>> book(String path) =>
       guard(() => _readBook(path));
+
+  /// What is known about the video at [path], or null when it is none.
+  Future<Result<VideoInfo?, AppError>> video(String path) =>
+      guard(() => _readVideo(path));
 
   /// The pictures embedded in the file at [path].
   Future<Result<FilePictures, AppError>> pictures(String path) =>

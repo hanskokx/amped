@@ -9,6 +9,7 @@ class FileInfoState with FileInfoStateMappable {
   const FileInfoState({
     this.tags,
     this.book,
+    this.video,
     this.filePictures,
     this.pictures = const [],
     this.picturesChanged = false,
@@ -30,6 +31,10 @@ class FileInfoState with FileInfoStateMappable {
   /// The audiobook the file is part of, read along with [tags]; null for
   /// any other file.
   final AudiobookInfo? book;
+
+  /// The video the file is, read along with [tags]; null for any other
+  /// file.
+  final VideoInfo? video;
 
   /// The pictures the file holds, once read.
   final FilePictures? filePictures;

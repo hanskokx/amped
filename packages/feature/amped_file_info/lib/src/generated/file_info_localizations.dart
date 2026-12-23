@@ -735,6 +735,90 @@ abstract class FileInfoLocalizations {
   /// In en, this message translates to:
   /// **'Chapters ({count})'**
   String chaptersTab(int count);
+
+  /// Tab of the file info dialog with a video's details.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get videoTab;
+
+  /// Video field: the series an episode is in.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get showLabel;
+
+  /// Video field: the season number.
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get seasonLabel;
+
+  /// Video field: the episode number.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode'**
+  String get episodeLabel;
+
+  /// Video field: when an episode was first shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Air date'**
+  String get airDateLabel;
+
+  /// Video field: the movie's slogan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagline'**
+  String get taglineLabel;
+
+  /// Video field: who directed it.
+  ///
+  /// In en, this message translates to:
+  /// **'Director'**
+  String get directorLabel;
+
+  /// Video field: who wrote it.
+  ///
+  /// In en, this message translates to:
+  /// **'Writers'**
+  String get writersLabel;
+
+  /// Video field: the actors.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get castLabel;
+
+  /// Video field: the studio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get studioLabel;
+
+  /// Video field: the score out of ten.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get ratingLabel;
+
+  /// Video field: the age rating, such as PG-13.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated'**
+  String get certificateLabel;
+
+  /// Video group heading: what happens.
+  ///
+  /// In en, this message translates to:
+  /// **'Plot'**
+  String get plotLabel;
+
+  /// A chapter that has no name of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {number}'**
+  String chapterNumber(int number);
 }
 
 class _FileInfoLocalizationsDelegate

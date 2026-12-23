@@ -393,4 +393,48 @@ class FileInfoLocalizationsEn extends FileInfoLocalizations {
   String chaptersTab(int count) {
     return 'Chapters ($count)';
   }
+
+  @override
+  String get videoTab => 'Video';
+
+  @override
+  String get showLabel => 'Show';
+
+  @override
+  String get seasonLabel => 'Season';
+
+  @override
+  String get episodeLabel => 'Episode';
+
+  @override
+  String get airDateLabel => 'Air date';
+
+  @override
+  String get taglineLabel => 'Tagline';
+
+  @override
+  String get directorLabel => 'Director';
+
+  @override
+  String get writersLabel => 'Writers';
+
+  @override
+  String get castLabel => 'Cast';
+
+  @override
+  String get studioLabel => 'Studio';
+
+  @override
+  String get ratingLabel => 'Rating';
+
+  @override
+  String get certificateLabel => 'Rated';
+
+  @override
+  String get plotLabel => 'Plot';
+
+  @override
+  String chapterNumber(int number) {
+    return 'Chapter $number';
+  }
 }

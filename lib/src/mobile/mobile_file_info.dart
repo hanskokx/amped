@@ -4,7 +4,7 @@ import "dart:typed_data";
 
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_library/amped_library.dart" show FolderKind;
+import "package:amped_library/amped_library.dart" show FolderKind, MediaFiles;
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -26,6 +26,7 @@ class MobileFileInfoPage extends StatelessWidget {
     this.read = readFileTagsInBackground,
     this.readPictures = readFilePicturesInBackground,
     this.readBook,
+    this.readVideo,
     super.key,
   });
 
@@ -38,6 +39,7 @@ class MobileFileInfoPage extends StatelessWidget {
   final TagReader read;
   final PictureReader readPictures;
   final BookReader? readBook;
+  final VideoReader? readVideo;
 
   /// Whether [path] is in a folder added as audiobooks (Android only).
   bool get _inAudiobookFolder {
@@ -65,6 +67,8 @@ class MobileFileInfoPage extends StatelessWidget {
           read: read,
           readPictures: readPictures,
           readBook: readBook,
+          video: MediaFiles.isVideo(path),
+          readVideo: readVideo,
           audiobookFolder: _inAudiobookFolder,
           save: _save,
           openImage: _openImage,

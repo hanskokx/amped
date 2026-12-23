@@ -12,17 +12,33 @@ const TextStyle _text = TextStyle(fontSize: 12);
 /// Narrower than this, the cover and format go under the book.
 const double _narrowWidth = 480;
 
-/// What an audiobook's File Info shows in place of the music fields: the book
-/// and its description, read only, beside its cover and format.
-class AudiobookTab extends StatelessWidget {
-  const AudiobookTab({
-    required this.book,
+/// What File Info shows in place of the music fields: an audiobook's or a
+/// video's details and what it is about, read only, beside its picture and
+/// format.
+class DetailsTab extends StatelessWidget {
+  const DetailsTab({
+    required this.rows,
+    required this.aboutLabel,
     required this.format,
+    this.heading,
+    this.about,
+    this.moreRows = const [],
     this.cover,
     super.key,
   });
 
-  final AudiobookInfo book;
+  /// The book's name or the video's title.
+  final String? heading;
+
+  /// Labels and values; one with no value has no row.
+  final List<(String, String?)> rows;
+
+  /// The description or plot, and what the box around it is called.
+  final String? about;
+  final String aboutLabel;
+
+  /// Rows that run long, shown under [about] so they don't push it away.
+  final List<(String, String?)> moreRows;
 
   /// The Format Info text.
   final String format;
@@ -30,40 +46,28 @@ class AudiobookTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
     final l10n = FileInfoLocalizations.of(context);
-    final rows = [
-      (localizations.tagTitle, _ownTitle(book)),
-      (l10n.authorLabel, book.author),
-      (l10n.narratorLabel, book.narrator),
-      (l10n.seriesLabel, book.series),
-      (l10n.partLabel, book.part),
-      (localizations.tagDisc, book.disc),
-      (localizations.tagYear, book.year),
-      (
-        localizations.tagGenre,
-        book.genre?.toLowerCase() == "audiobook" ? null : book.genre,
-      ),
-      (localizations.tagPublisher, book.publisher),
-    ];
-    final about = [
-      if (book.book case final name?)
+    final details = [
+      if (heading case final heading?)
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: SelectableText(
-            name,
+            heading,
             style: _text.copyWith(fontSize: 15, fontWeight: FontWeight.bold),
           ),
         ),
       for (final (label, value) in rows)
         if (value != null) _Row(label, value),
-      if (book.description case final description?) ...[
+      if (about case final about?) ...[
         const SizedBox(height: 12),
         GroupBox(
-          label: l10n.descriptionLabel,
-          child: SelectableText(description, style: _text),
+          label: aboutLabel,
+          child: SelectableText(about, style: _text),
         ),
+        const SizedBox(height: 8),
       ],
+      for (final (label, value) in moreRows)
+        if (value != null) _Row(label, value),
     ];
     final picture = cover == null
         ? null
@@ -91,7 +95,7 @@ class AudiobookTab extends StatelessWidget {
                     picture,
                     const SizedBox(height: 16),
                   ],
-                  ...about,
+                  ...details,
                   const SizedBox(height: 12),
                   formatBox,
                 ],
@@ -106,7 +110,7 @@ class AudiobookTab extends StatelessWidget {
                     padding: padding,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: about,
+                      children: details,
                     ),
                   ),
                 ),
@@ -132,6 +136,47 @@ class AudiobookTab extends StatelessWidget {
     );
   }
 }
+
+/// A book's name, people and the rest, without what only repeats itself.
+List<(String, String?)> audiobookRows(
+  AudiobookInfo book,
+  AppLocalizations localizations,
+  FileInfoLocalizations l10n,
+) => [
+  (localizations.tagTitle, _ownTitle(book)),
+  (l10n.authorLabel, book.author),
+  (l10n.narratorLabel, book.narrator),
+  (l10n.seriesLabel, book.series),
+  (l10n.partLabel, book.part),
+  (localizations.tagDisc, book.disc),
+  (localizations.tagYear, book.year),
+  (
+    localizations.tagGenre,
+    book.genre?.toLowerCase() == "audiobook" ? null : book.genre,
+  ),
+  (localizations.tagPublisher, book.publisher),
+];
+
+/// A movie's or an episode's details.
+List<(String, String?)> videoRows(
+  VideoInfo video,
+  AppLocalizations localizations,
+  FileInfoLocalizations l10n,
+) => [
+  (l10n.showLabel, video.show),
+  (l10n.seasonLabel, video.season),
+  (l10n.episodeLabel, video.episode),
+  (l10n.airDateLabel, video.aired),
+  // An episode's air date says its year.
+  (localizations.tagYear, video.aired == null ? video.year : null),
+  (l10n.taglineLabel, video.tagline),
+  (l10n.directorLabel, video.director),
+  (l10n.writersLabel, video.writers),
+  (l10n.studioLabel, video.studio),
+  (localizations.tagGenre, video.genre),
+  (l10n.ratingLabel, video.rating),
+  (l10n.certificateLabel, video.certificate),
+];
 
 /// The file's title, unless it only says the book's name again (with the
 /// series or edition after it); one that names a part or chapter stays.
@@ -211,7 +256,7 @@ class _Row extends StatelessWidget {
   );
 }
 
-/// The book's chapters, each with the time it starts.
+/// The book's or video's chapters, each with the time it starts.
 class ChaptersTab extends StatelessWidget {
   const ChaptersTab({required this.chapters, super.key});
 
@@ -237,7 +282,14 @@ class ChaptersTab extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(chapters[i].title, style: _text)),
+          Expanded(
+            child: Text(
+              chapters[i].title.isEmpty
+                  ? FileInfoLocalizations.of(context).chapterNumber(i + 1)
+                  : chapters[i].title,
+              style: _text,
+            ),
+          ),
         ],
       ),
     ),

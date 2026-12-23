@@ -53,13 +53,21 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
   };
 
   Future<void> _readTags(Emitter<FileInfoState> emit) async {
-    // Together, so the dialog never shows music fields for a book.
-    final (result, book) = await (api.tags(path), api.book(path)).wait;
+    // Together, so the dialog never shows music fields for a book or a video.
+    final (result, book, video) = await (
+      api.tags(path),
+      api.book(path),
+      api.video(path),
+    ).wait;
     if (book.isFailure) _warn("Could not read the audiobook", book.error);
+    if (video.isFailure) _warn("Could not read the video", video.error);
+    final shown = video.isSuccess ? video.value : null;
     if (emit.isDone) return;
     emit(
       state.copyWith(
-        book: book.isSuccess ? book.value : null,
+        // A file with a picture is shown as a video, whatever its tags say.
+        book: shown == null && book.isSuccess ? book.value : null,
+        video: shown,
         tags: result.isSuccess
             ? result.value
             : FileTags.unreadable(TagFormat.unknown, _failure(result.error)),
