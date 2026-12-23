@@ -45,7 +45,7 @@ void main() {
     await tester.pump();
     final box = tester.getRect(find.byType(ColorWheel));
     // The right edge of the wheel is full red.
-    await tester.tapAt(Offset(box.center.dx + 119, box.center.dy));
+    await tester.tapAt(Offset(box.center.dx + 89, box.center.dy));
     await tester.pump();
     expect((paint.color >> 16) & 0xFF, 0xFF);
     expect(paint.color & 0xFF, lessThan(8));

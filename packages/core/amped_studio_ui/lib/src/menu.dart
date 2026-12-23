@@ -63,6 +63,7 @@ class StudioMenuBox<T> extends StatelessWidget {
     this.flared = false,
     this.attachWidth,
     this.joined = true,
+    this.checkColumn = false,
     super.key,
   });
 
@@ -85,6 +86,11 @@ class StudioMenuBox<T> extends StatelessWidget {
 
   /// Whether the menu's top is the color of the button's.
   final bool joined;
+
+  /// Whether checks have a column of their own before the labels, and a
+  /// checked entry looks no different otherwise: for a menu of things turned
+  /// on and off, where most may be on at once.
+  final bool checkColumn;
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +183,7 @@ class StudioMenuBox<T> extends StatelessWidget {
                       else
                         _Item<T>(
                           entry: entry,
+                          checkColumn: checkColumn,
                           onTap: entry.enabled
                               ? () => onSelected(entry.value as T)
                               : null,
@@ -238,7 +245,13 @@ class _TopEdgePainter extends CustomPainter {
 }
 
 class _Item<T> extends StatelessWidget {
-  const _Item({required this.entry, required this.onTap});
+  const _Item({
+    required this.entry,
+    required this.onTap,
+    required this.checkColumn,
+  });
+
+  final bool checkColumn;
 
   final StudioMenuEntry<T> entry;
   final VoidCallback? onTap;
@@ -249,9 +262,10 @@ class _Item<T> extends StatelessWidget {
     return Pressable(
       onPressed: onTap,
       semanticLabel: entry.label,
-      toggled: entry.radio ? checked : null,
+      toggled: entry.radio || checkColumn ? checked : null,
       builder: (context, state) {
-        final color = checked ? AmpedColors.accentSoft : AmpedColors.text;
+        final marked = checked && !checkColumn;
+        final color = marked ? AmpedColors.accentSoft : AmpedColors.text;
         return Opacity(
           opacity: onTap == null ? 0.4 : 1,
           child: Container(
@@ -259,11 +273,20 @@ class _Item<T> extends StatelessWidget {
             decoration: BoxDecoration(
               color: onTap != null && (state.hovered || state.focused)
                   ? AmpedColors.controlHover
-                  : (checked ? const Color(0x14FFFFFF) : null),
+                  : (marked ? const Color(0x14FFFFFF) : null),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: [
+                if (checkColumn) ...[
+                  SizedBox(
+                    width: 16,
+                    child: checked
+                        ? StudioIconView(StudioIcon.check, color: color)
+                        : null,
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 if (entry.icon != null) ...[
                   StudioIconView(entry.icon!, color: color),
                   const SizedBox(width: 8),
@@ -275,7 +298,7 @@ class _Item<T> extends StatelessWidget {
                     style: AmpedText.button.copyWith(color: color),
                   ),
                 ),
-                if (checked) ...[
+                if (marked) ...[
                   const SizedBox(width: 8),
                   StudioIconView(
                     StudioIcon.check,

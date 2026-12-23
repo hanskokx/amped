@@ -1684,5 +1684,17 @@
   "skinStudioCompareBody": "Lines marked - are saved, lines marked + are new.",
   "@skinStudioCompareBody": {
     "description": "Dialog body."
+  },
+  "skinStudioViewShow": "Show",
+  "@skinStudioViewShow": {
+    "description": "Heading in the view menu."
+  },
+  "skinStudioViewPanels": "Panels",
+  "@skinStudioViewPanels": {
+    "description": "Heading in the view menu."
+  },
+  "skinStudioFrameUnit": "/60 s",
+  "@skinStudioFrameUnit": {
+    "description": "Unit after a frame's time."
   }
 }

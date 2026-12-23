@@ -327,34 +327,40 @@ class _LayerPanelState extends State<LayerPanel> {
                 ),
             ],
           ),
-          Row(
-            children: [
-              Text("${l10n.skinStudioBlend}: "),
-              Expanded(
-                child: DropdownButton<LayerBlend>(
-                  isExpanded: true,
-                  value: layer.blend,
-                  isDense: true,
-                  items: [
-                    for (final blend in LayerBlend.values)
-                      DropdownMenuItem(
-                        value: blend,
-                        child: Text(switch (blend) {
-                          LayerBlend.normal => l10n.skinStudioBlendNormal,
-                          LayerBlend.multiply => l10n.skinStudioBlendMultiply,
-                          LayerBlend.screen => l10n.skinStudioBlendScreen,
-                          LayerBlend.overlay => l10n.skinStudioBlendOverlay,
-                          LayerBlend.darken => l10n.skinStudioBlendDarken,
-                          LayerBlend.lighten => l10n.skinStudioBlendLighten,
-                        }),
-                      ),
-                  ],
-                  onChanged: layer.locked
-                      ? null
-                      : (blend) => change(() => document.setBlend(blend!)),
-                ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: DropdownButtonHideUnderline(
+              child: Row(
+                children: [
+                  Text("${l10n.skinStudioBlend}: "),
+                  Expanded(
+                    child: DropdownButton<LayerBlend>(
+                      isExpanded: true,
+                      value: layer.blend,
+                      isDense: true,
+                      items: [
+                        for (final blend in LayerBlend.values)
+                          DropdownMenuItem(
+                            value: blend,
+                            child: Text(switch (blend) {
+                              LayerBlend.normal => l10n.skinStudioBlendNormal,
+                              LayerBlend.multiply =>
+                                l10n.skinStudioBlendMultiply,
+                              LayerBlend.screen => l10n.skinStudioBlendScreen,
+                              LayerBlend.overlay => l10n.skinStudioBlendOverlay,
+                              LayerBlend.darken => l10n.skinStudioBlendDarken,
+                              LayerBlend.lighten => l10n.skinStudioBlendLighten,
+                            }),
+                          ),
+                      ],
+                      onChanged: layer.locked
+                          ? null
+                          : (blend) => change(() => document.setBlend(blend!)),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
           _Opacity(
             key: ValueKey((active, layer.opacity)),

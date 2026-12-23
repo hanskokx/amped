@@ -1214,4 +1214,13 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   @override
   String get skinStudioCompareBody =>
       'Lines marked - are saved, lines marked + are new.';
+
+  @override
+  String get skinStudioViewShow => 'Show';
+
+  @override
+  String get skinStudioViewPanels => 'Panels';
+
+  @override
+  String get skinStudioFrameUnit => '/60 s';
 }

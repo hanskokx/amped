@@ -452,7 +452,7 @@ class ColorWheel extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = min(
-            240.0,
+            180.0,
             min(constraints.maxWidth, constraints.maxHeight),
           );
           return Focus(

@@ -151,9 +151,9 @@ void main() {
     await tester.tapAt(origin + const Offset(14, 18));
     await tester.pump();
     expect(find.text("Hotspot 3, 4"), findsOneWidget);
-    await tester.tap(find.text("Import PNG or GIF"));
+    await tester.tap(find.byTooltip("Import PNG or GIF"));
     await tester.pump();
-    await tester.tap(find.text("Make animated"));
+    await tester.tap(find.byTooltip("Make animated"));
     await tester.pump();
     expect(c.activePath, "normal.ani");
     await tester.tap(find.byTooltip("Duplicate frame"));
@@ -174,7 +174,7 @@ void main() {
     await tester.tap(find.byTooltip("Undo frame change"));
     await tester.pump();
     host.images = [Uint8List(3)];
-    await tester.tap(find.text("Import PNG or GIF"));
+    await tester.tap(find.byTooltip("Import PNG or GIF"));
     await tester.pump();
     expect(find.textContaining("can’t be used"), findsOneWidget);
   });

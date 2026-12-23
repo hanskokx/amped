@@ -67,6 +67,10 @@ class StudioDock extends StatelessWidget {
                   for (final panel in panels)
                     RailTool(
                       value: panel,
+                      // Reading, running and drawing apart.
+                      startsGroup:
+                          panel == DockPanel.debugger ||
+                          panel == DockPanel.cursors,
                       icon: switch (panel) {
                         DockPanel.reference => Icons.menu_book_outlined,
                         DockPanel.outline => Icons.segment,
