@@ -10,7 +10,9 @@ import "package:material_ui/material_ui.dart";
 
 import "../bloc/file_info_bloc.dart";
 import "../generated/file_info_localizations.dart";
+import "../widgets/audiobook_tabs.dart";
 import "../widgets/fingerprint_image.dart";
+import "../widgets/group_box.dart";
 import "tag_lookup_dialog.dart";
 
 /// The classic player's File Info dialog (`IDD_FILEINFO` with its Basic Info tab,
@@ -164,11 +166,18 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
   /// new picture.
   void _download() {
     if (!widget.canEdit) return;
+    final book = _state.book;
     context.read<FileInfoBloc>().add(
-      FileInfoPictureDownloadRequested(
-        artist: _controllers[TagField.artist]!.text.trim(),
-        album: _controllers[TagField.album]!.text.trim(),
-      ),
+      book == null
+          ? FileInfoPictureDownloadRequested(
+              artist: _controllers[TagField.artist]!.text.trim(),
+              album: _controllers[TagField.album]!.text.trim(),
+            )
+          : FileInfoPictureDownloadRequested(
+              artist: book.author ?? "",
+              album: book.book ?? "",
+              audiobook: true,
+            ),
     );
   }
 
@@ -244,7 +253,10 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
         final l10n = FileInfoLocalizations.of(context);
         final tags = state.tags;
         final saveError = state.saveError;
-        final lookup = widget.canEdit ? widget.lookup : null;
+        final book = state.book;
+        // Music's lookup would rewrite a book's tags with a song's.
+        final lookup = widget.canEdit && book == null ? widget.lookup : null;
+        final chapters = book?.chapters ?? const [];
         final id3Tabs =
             tags != null && tags.error == null && tags.format == TagFormat.mp3;
         final canLookUp =
@@ -260,7 +272,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                 widget.onClose(ok: false),
           },
           child: DefaultTabController(
-            length: id3Tabs ? 5 : 3,
+            length: 3 + (chapters.isEmpty ? 0 : 1) + (id3Tabs ? 2 : 0),
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
@@ -287,7 +299,15 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     tabs: [
-                      Tab(text: l10n.basicInfo, height: 32),
+                      Tab(
+                        text: book == null ? l10n.basicInfo : l10n.bookLabel,
+                        height: 32,
+                      ),
+                      if (chapters.isNotEmpty)
+                        Tab(
+                          text: l10n.chaptersTab(chapters.length),
+                          height: 32,
+                        ),
                       Tab(text: l10n.advancedTab, height: 32),
                       Tab(text: l10n.artworkTab, height: 32),
                       if (id3Tabs) ...[
@@ -302,11 +322,20 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                         : TabBarView(
                             children: [
                               for (final tab in [
-                                _BasicInfoTab(
-                                  tags: tags,
-                                  controllers: _controllers,
-                                  canEdit: widget.canEdit,
-                                ),
+                                if (book == null)
+                                  _BasicInfoTab(
+                                    tags: tags,
+                                    controllers: _controllers,
+                                    canEdit: widget.canEdit,
+                                  )
+                                else
+                                  AudiobookTab(
+                                    book: book,
+                                    format: _FormatInfo.describe(tags, l10n),
+                                    cover: coverOf(state.pictures)?.data,
+                                  ),
+                                if (chapters.isNotEmpty)
+                                  ChaptersTab(chapters: chapters),
                                 _AdvancedTab(tags: tags),
                                 _ArtworkTab(
                                   file: state.filePictures,
@@ -477,7 +506,7 @@ class _BasicInfoTab extends StatelessWidget {
     final localizations = AppLocalizations.of(context);
     final l10n = FileInfoLocalizations.of(context);
     final error = tags.error;
-    final metadata = _GroupBox(
+    final metadata = GroupBox(
       label: l10n.metadataGroup,
       child: error != null
           ? Text(l10n.fileInfoReadError(error.describe(localizations)))
@@ -490,7 +519,7 @@ class _BasicInfoTab extends StatelessWidget {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _GroupBox(
+        GroupBox(
           label: l10n.formatInfoGroup,
           child: SelectableText(
             _FormatInfo.describe(tags, l10n),
@@ -498,7 +527,7 @@ class _BasicInfoTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        _GroupBox(
+        GroupBox(
           label: l10n.replayGainGroup,
           child: SelectableText(
             [
@@ -592,7 +621,7 @@ class _Id3Tab extends StatelessWidget {
       alignment: Alignment.topLeft,
       child: SizedBox(
         width: v1 ? 330 : 420,
-        child: _GroupBox(
+        child: GroupBox(
           label: v1 ? l10n.id3v1Tab : l10n.id3v2Tab,
           child: SingleChildScrollView(
             child: Column(
@@ -1021,23 +1050,6 @@ class _GenreField extends StatelessWidget {
   );
 }
 
-class _GroupBox extends StatelessWidget {
-  const _GroupBox({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => InputDecorator(
-    decoration: InputDecoration(
-      labelText: label,
-      border: const OutlineInputBorder(),
-      contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-    ),
-    child: child,
-  );
-}
-
 /// The Advanced tab: every raw tag item, by name and value.
 class _AdvancedTab extends StatelessWidget {
   const _AdvancedTab({required this.tags});
@@ -1168,7 +1180,7 @@ class _ArtworkTab extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       visualDensity: VisualDensity.compact,
     );
-    final shown = _GroupBox(
+    final shown = GroupBox(
       label: picture == null
           ? l10n.noImage
           : _ArtworkDetails.describe(picture, l10n),
@@ -1226,7 +1238,7 @@ class _ArtworkTab extends StatelessWidget {
       ),
     );
     return LayoutBuilder(
-      builder: (context, constraints) => _GroupBox(
+      builder: (context, constraints) => GroupBox(
         label: l10n.artworkEditorGroup,
         child: constraints.maxWidth < _narrowWidth
             // The picture under the list, all of it scrolling.

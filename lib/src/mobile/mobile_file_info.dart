@@ -4,6 +4,7 @@ import "dart:typed_data";
 
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart" show FolderKind;
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_tags/amped_tags.dart";
@@ -24,6 +25,7 @@ class MobileFileInfoPage extends StatelessWidget {
     this.total = 1,
     this.read = readFileTagsInBackground,
     this.readPictures = readFilePicturesInBackground,
+    this.readBook,
     super.key,
   });
 
@@ -35,6 +37,14 @@ class MobileFileInfoPage extends StatelessWidget {
   final int total;
   final TagReader read;
   final PictureReader readPictures;
+  final BookReader? readBook;
+
+  /// Whether [path] is in a folder added as audiobooks (Android only).
+  bool get _inAudiobookFolder {
+    final music = shell.music;
+    return music is FolderMusic &&
+        music.watched.kindOf(path) == FolderKind.audiobooks;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +64,8 @@ class MobileFileInfoPage extends StatelessWidget {
           canEdit: !Platform.isIOS,
           read: read,
           readPictures: readPictures,
+          readBook: readBook,
+          audiobookFolder: _inAudiobookFolder,
           save: _save,
           openImage: _openImage,
           // The phone has no "Save As" picker.

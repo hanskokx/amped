@@ -8,6 +8,7 @@ part of "file_info_bloc.dart";
 class FileInfoState with FileInfoStateMappable {
   const FileInfoState({
     this.tags,
+    this.book,
     this.filePictures,
     this.pictures = const [],
     this.picturesChanged = false,
@@ -25,6 +26,10 @@ class FileInfoState with FileInfoStateMappable {
 
   /// What the file holds, once read.
   final FileTags? tags;
+
+  /// The audiobook the file is part of, read along with [tags]; null for
+  /// any other file.
+  final AudiobookInfo? book;
 
   /// The pictures the file holds, once read.
   final FilePictures? filePictures;

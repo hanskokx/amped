@@ -3,6 +3,7 @@ library;
 
 export "src/album_art_fetch.dart";
 export "src/ape_tags.dart";
+export "src/audiobook_info.dart";
 export "src/flac_tags.dart";
 export "src/id3v1.dart";
 export "src/id3v2.dart";

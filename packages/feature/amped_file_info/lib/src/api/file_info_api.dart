@@ -16,6 +16,9 @@ typedef FileInfoSaver = Future<void> Function(
   Id3Edit? id3,
 });
 
+/// Reads what a file says about its audiobook; null when it is not one.
+typedef BookReader = Future<AudiobookInfo?> Function(String path);
+
 /// Reads the pictures embedded in a file.
 typedef PictureReader = Future<FilePictures> Function(String path);
 
@@ -38,9 +41,11 @@ class FileInfoApi {
   const FileInfoApi({
     required this._read,
     required this._readPictures,
+    required this._readBook,
     required this._save,
     required this._openImage,
     required this._downloadImage,
+    required this._downloadBookImage,
     required this._makeFileIcon,
     this._exportImage,
     this._storeImage,
@@ -48,9 +53,11 @@ class FileInfoApi {
 
   final TagReader _read;
   final PictureReader _readPictures;
+  final BookReader _readBook;
   final FileInfoSaver _save;
   final ImageOpener _openImage;
   final CoverDownloader _downloadImage;
+  final CoverDownloader _downloadBookImage;
   final Future<Uint8List?> Function(Uint8List cover) _makeFileIcon;
   final ImageExporter? _exportImage;
   final Future<bool> Function(String path, Uint8List bytes)? _storeImage;
@@ -65,6 +72,10 @@ class FileInfoApi {
   /// The tags of the file at [path].
   Future<Result<FileTags, AppError>> tags(String path) =>
       guard(() => _read(path));
+
+  /// The audiobook the file at [path] is part of, or null when it is none.
+  Future<Result<AudiobookInfo?, AppError>> book(String path) =>
+      guard(() => _readBook(path));
 
   /// The pictures embedded in the file at [path].
   Future<Result<FilePictures, AppError>> pictures(String path) =>
@@ -96,6 +107,13 @@ class FileInfoApi {
     required String artist,
     required String album,
   }) => guard(() => _downloadImage(artist: artist, album: album));
+
+  /// The cover of the audiobook [book] by [author], or null when none is
+  /// found.
+  Future<Result<Uint8List?, AppError>> downloadBookCover({
+    required String author,
+    required String book,
+  }) => guard(() => _downloadBookImage(artist: author, album: book));
 
   /// Keeps [bytes] as the cover of [path] in the database. Whether it was.
   Future<Result<bool, AppError>> storeCover(String path, Uint8List bytes) =>

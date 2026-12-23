@@ -370,4 +370,27 @@ class FileInfoLocalizationsEn extends FileInfoLocalizations {
 
   @override
   String get uploadArtwork => 'Choose...';
+
+  @override
+  String get authorLabel => 'Author';
+
+  @override
+  String get narratorLabel => 'Narrator';
+
+  @override
+  String get bookLabel => 'Book';
+
+  @override
+  String get seriesLabel => 'Series';
+
+  @override
+  String get partLabel => 'Part';
+
+  @override
+  String get descriptionLabel => 'Description';
+
+  @override
+  String chaptersTab(int count) {
+    return 'Chapters ($count)';
+  }
 }

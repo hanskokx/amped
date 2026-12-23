@@ -30,6 +30,9 @@ class FileInfoFlow extends StatelessWidget {
     this.read = readFileTagsInBackground,
     this.readPictures = readFilePicturesInBackground,
     this.downloadImage = _fetchArt,
+    this.downloadBookImage = _fetchBookArt,
+    this.audiobookFolder = false,
+    this.readBook,
     this.makeFileIcon = scaleToFileIcon,
     super.key,
   });
@@ -69,6 +72,16 @@ class FileInfoFlow extends StatelessWidget {
   /// Finds the cover of an album online (the "Download Artwork" button).
   final CoverDownloader downloadImage;
 
+  /// Finds the cover of an audiobook online, by author and book.
+  final CoverDownloader downloadBookImage;
+
+  /// Whether the file is in a folder of audiobooks, which makes it one.
+  final bool audiobookFolder;
+
+  /// Reads the file's audiobook; [readAudiobook] in the background without
+  /// one.
+  final BookReader? readBook;
+
   /// Makes the 32x32 PNG file icon from a front cover's image, or null
   /// when it can't.
   final Future<Uint8List?> Function(Uint8List cover) makeFileIcon;
@@ -84,9 +97,16 @@ class FileInfoFlow extends StatelessWidget {
           api: FileInfoApi(
             read: read,
             readPictures: readPictures,
+            readBook:
+                readBook ??
+                (path) => readAudiobookInBackground(
+                  path,
+                  inAudiobookFolder: audiobookFolder,
+                ),
             save: save,
             openImage: openImage,
             downloadImage: downloadImage,
+            downloadBookImage: downloadBookImage,
             makeFileIcon: makeFileIcon,
             exportImage: exportImage,
             storeImage: storeImage,
@@ -108,3 +128,8 @@ Future<Uint8List?> _fetchArt({
   required String artist,
   required String album,
 }) => fetchAlbumArt(artist: artist, album: album);
+
+Future<Uint8List?> _fetchBookArt({
+  required String artist,
+  required String album,
+}) => fetchAlbumArt(artist: artist, album: album, audiobook: true);

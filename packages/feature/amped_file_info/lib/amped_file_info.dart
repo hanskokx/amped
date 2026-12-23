@@ -3,6 +3,7 @@ library;
 
 export "src/api/file_info_api.dart"
     show
+        BookReader,
         CoverDownloader,
         FileInfoSaver,
         ImageExporter,

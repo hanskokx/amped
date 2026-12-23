@@ -39,6 +39,8 @@ void main() {
       api: FileInfoApi(
         read: (_) async => tags,
         readPictures: (_) async => pictures,
+        readBook: (_) async => null,
+        downloadBookImage: ({required artist, required album}) async => null,
         save: (path, changes, {pictures, id3}) async {
           await failSave?.call();
           saved.add(changes);
@@ -79,6 +81,8 @@ void main() {
       api: FileInfoApi(
         read: (_) async => throw const FormatException("no such file"),
         readPictures: (_) async => throw const FormatException("no such file"),
+        readBook: (_) async => null,
+        downloadBookImage: ({required artist, required album}) async => null,
         save: (path, changes, {pictures, id3}) async {},
         openImage: () async => null,
         downloadImage: ({required artist, required album}) async => null,
