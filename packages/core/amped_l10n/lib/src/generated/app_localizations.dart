@@ -2124,6 +2124,12 @@ abstract class AppLocalizations {
   /// **'Navidrome / Subsonic'**
   String get libraryTypeNavidrome;
 
+  /// A kind of source: a folder on a Samba (Windows file sharing) server
+  ///
+  /// In en, this message translates to:
+  /// **'Samba share'**
+  String get libraryTypeSamba;
+
   /// Preferences > Remote sources: a kind of source.
   ///
   /// In en, this message translates to:
@@ -2159,6 +2165,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subscribe by searching or by RSS feed'**
   String get libraryDescribePodcast;
+
+  /// What a Samba share source brings
+  ///
+  /// In en, this message translates to:
+  /// **'A folder on a NAS or a Windows computer'**
+  String get libraryDescribeSamba;
+
+  /// What a WebDAV source brings
+  ///
+  /// In en, this message translates to:
+  /// **'A folder on a WebDAV server, such as Nextcloud'**
+  String get libraryDescribeWebDav;
 
   /// Preferences > Remote sources: what a kind of source is.
   ///

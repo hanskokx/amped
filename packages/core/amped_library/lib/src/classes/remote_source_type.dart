@@ -1,5 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 
+import "folder_kind.dart";
+
 /// The kinds of remote source that can be added. Plex, Jellyfin and SoundCloud add
 /// theirs here, with a [RemoteLibrarySource] each.
 enum RemoteSourceType {
@@ -9,6 +11,16 @@ enum RemoteSourceType {
   jellyfin,
   podcast,
   audiobookshelf,
+
+  /// A folder on a Samba share.
+  smb,
+
+  /// A folder on a WebDAV server.
+  webdav;
+
+  /// Whether it is a folder on a network share, whose [FolderKind] says what
+  /// it holds.
+  bool get isShare => this == smb || this == webdav;
 }
 
 /// What Preferences calls a [RemoteSourceType].
@@ -21,6 +33,8 @@ extension RemoteSourceTypeText on RemoteSourceType {
     RemoteSourceType.plex => "Plex",
     RemoteSourceType.jellyfin => "Jellyfin",
     RemoteSourceType.audiobookshelf => "Audiobookshelf",
+    RemoteSourceType.smb => localizations.libraryTypeSamba,
+    RemoteSourceType.webdav => "WebDAV",
   };
 
   /// What it brings. A phone or tablet ([handheld]) plays no video.
@@ -41,5 +55,7 @@ extension RemoteSourceTypeText on RemoteSourceType {
     RemoteSourceType.podcast => localizations.libraryDescribePodcast,
     RemoteSourceType.audiobookshelf =>
       localizations.libraryDescribeAudiobookshelf,
+    RemoteSourceType.smb => localizations.libraryDescribeSamba,
+    RemoteSourceType.webdav => localizations.libraryDescribeWebDav,
   };
 }

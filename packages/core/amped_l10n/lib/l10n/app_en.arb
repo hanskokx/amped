@@ -1606,6 +1606,10 @@
   "@libraryTypeNavidrome": {
     "description": "Preferences > Remote sources: a kind of source."
   },
+  "libraryTypeSamba": "Samba share",
+  "@libraryTypeSamba": {
+    "description": "A kind of source: a folder on a Samba (Windows file sharing) server"
+  },
   "libraryTypePodcast": "Podcast",
   "@libraryTypePodcast": {
     "description": "Preferences > Remote sources: a kind of source."
@@ -1629,6 +1633,14 @@
   "libraryDescribePodcast": "Subscribe by searching or by RSS feed",
   "@libraryDescribePodcast": {
     "description": "Preferences > Remote sources: what a kind of source is."
+  },
+  "libraryDescribeSamba": "A folder on a NAS or a Windows computer",
+  "@libraryDescribeSamba": {
+    "description": "What a Samba share source brings"
+  },
+  "libraryDescribeWebDav": "A folder on a WebDAV server, such as Nextcloud",
+  "@libraryDescribeWebDav": {
+    "description": "What a WebDAV source brings"
   },
   "libraryDescribeAudiobookshelf": "Podcasts and audiobooks from your server",
   "@libraryDescribeAudiobookshelf": {

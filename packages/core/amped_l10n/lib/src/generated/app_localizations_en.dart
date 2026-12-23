@@ -1209,6 +1209,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryTypeNavidrome => 'Navidrome / Subsonic';
 
   @override
+  String get libraryTypeSamba => 'Samba share';
+
+  @override
   String get libraryTypePodcast => 'Podcast';
 
   @override
@@ -1228,6 +1231,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryDescribePodcast => 'Subscribe by searching or by RSS feed';
+
+  @override
+  String get libraryDescribeSamba => 'A folder on a NAS or a Windows computer';
+
+  @override
+  String get libraryDescribeWebDav =>
+      'A folder on a WebDAV server, such as Nextcloud';
 
   @override
   String get libraryDescribeAudiobookshelf =>

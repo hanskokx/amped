@@ -17,11 +17,14 @@ import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
 import "../cache/tag_cache.dart";
+import "../classes/folder_kind.dart";
 import "../classes/library_sources.dart";
 import "../classes/remote_source_type.dart";
 import "../classes/source_settings.dart";
 import "../remote/browser_sign_in.dart";
 import "../remote/remote_credentials.dart";
+import "../remote/remote_location.dart";
+import "../remote/share_source.dart";
 import "combined_library.dart";
 import "local_folder_views.dart";
 import "media_library.dart";
@@ -29,12 +32,15 @@ import "ratings.dart";
 import "source_choice.dart";
 import "watch_folders.dart";
 
+/// Whether a source of [type] holds podcasts; [kind] says for a share.
+bool _holdsPodcasts(RemoteSourceType type, FolderKind kind) =>
+    type == RemoteSourceType.podcast ||
+    type == RemoteSourceType.audiobookshelf ||
+    (type.isShare && kind == FolderKind.podcasts);
+
 /// A remote source the user added, as it is saved: everything but the
 /// password, which is in the credential store.
 @immutable
-bool _podcastType(RemoteSourceType type) =>
-    type == RemoteSourceType.podcast || type == RemoteSourceType.audiobookshelf;
-
 class RemoteSourceConfig {
   RemoteSourceConfig({
     required this.id,
@@ -43,14 +49,20 @@ class RemoteSourceConfig {
     required this.server,
     required this.user,
     this.account,
+    this.kind = FolderKind.mixed,
     SourceSettings? settings,
   }) : settings =
-           settings ?? SourceSettings.usualFor(podcast: _podcastType(type));
+           settings ??
+           SourceSettings.usualFor(podcast: _holdsPodcasts(type, kind));
 
   factory RemoteSourceConfig.fromJson(Map<String, dynamic> json) {
     final type = RemoteSourceType.values.firstWhere(
       (type) => type.name == json["type"],
       orElse: () => RemoteSourceType.navidrome,
+    );
+    final kind = FolderKind.values.firstWhere(
+      (kind) => kind.name == json["kind"],
+      orElse: () => FolderKind.mixed,
     );
     return RemoteSourceConfig(
       id: json["id"] as String,
@@ -59,9 +71,10 @@ class RemoteSourceConfig {
       server: json["server"] as String,
       user: json["user"] as String,
       account: json["account"] as String?,
+      kind: kind,
       settings: SourceSettings.fromJson(
         json["settings"] as Map<String, dynamic>?,
-        SourceSettings.usualFor(podcast: _podcastType(type)),
+        SourceSettings.usualFor(podcast: _holdsPodcasts(type, kind)),
       ),
     );
   }
@@ -80,6 +93,29 @@ class RemoteSourceConfig {
   /// user, shown on its card. Null when it is the account's own.
   final String? account;
 
+  /// What a share's folder holds; [FolderKind.mixed] for any other source.
+  final FolderKind kind;
+
+  /// Whether its tracks are listed under podcasts.
+  bool get holdsPodcasts => _holdsPodcasts(type, kind);
+
+  /// Whether it has audiobooks, listed under audiobooks.
+  bool get holdsBooks =>
+      type == RemoteSourceType.audiobookshelf ||
+      (type.isShare && kind == FolderKind.audiobooks);
+
+  /// Whether its tracks are music: any source but those of podcasts and the
+  /// shares of another kind.
+  bool get holdsMusic => !holdsPodcasts && (!type.isShare || kind.isMusic);
+
+  /// Whether it can have videos.
+  bool get holdsVideos => !holdsPodcasts && (!type.isShare || kind.takesVideo);
+
+  /// Whether it is a share of nothing but books, or nothing but videos: what
+  /// is read of it first is then not its tracks.
+  bool get onlyBooks => type.isShare && kind == FolderKind.audiobooks;
+  bool get onlyVideos => type.isShare && !kind.takesAudio;
+
   /// Whether and how often it is refreshed, and when an episode of it counts
   /// as played.
   final SourceSettings settings;
@@ -93,6 +129,7 @@ class RemoteSourceConfig {
     String? server,
     String? user,
     String? account,
+    FolderKind? kind,
     SourceSettings? settings,
   }) => RemoteSourceConfig(
     id: id,
@@ -101,6 +138,7 @@ class RemoteSourceConfig {
     server: server ?? this.server,
     user: user ?? this.user,
     account: account ?? this.account,
+    kind: kind ?? this.kind,
     settings: settings ?? this.settings,
   );
 
@@ -111,6 +149,7 @@ class RemoteSourceConfig {
     "server": server,
     "user": user,
     if (account != null) "account": account,
+    if (kind != FolderKind.mixed) "kind": kind.name,
     "settings": settings.toJson(),
   };
 }
@@ -133,6 +172,11 @@ RemoteLibrarySource createRemote(RemoteSourceConfig config, String password) {
     RemoteSourceType.audiobookshelf => AudiobookshelfRemote(
       connection,
       password,
+    ),
+    RemoteSourceType.smb || RemoteSourceType.webdav => ShareSource(
+      connection,
+      password,
+      kind: config.kind,
     ),
   };
 }
@@ -180,8 +224,9 @@ class _Remote {
     videos.update(tags);
   }
 
-  /// The loads of [library] and [videos] that are running.
+  /// The loads of [library], [books] and [videos] that are running.
   Future<void>? opening;
+  Future<void>? openingBooks;
   Future<void>? openingVideos;
 
   /// The writes of ratings to the server, one after the other.
@@ -310,7 +355,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           tracks: localMusic.tracks,
         ),
       for (final remote in _remotes)
-        if (!_isPodcast(remote.config.type) && !remote.library.isEmpty)
+        if (remote.config.holdsMusic && !remote.library.isEmpty)
           SourceTracks(
             sourceId: remote.config.id,
             label: remote.config.name,
@@ -326,7 +371,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           tracks: views.podcasts.tracks,
         ),
       for (final remote in _remotes)
-        if (_isPodcast(remote.config.type) && !remote.library.isEmpty)
+        if (remote.config.holdsPodcasts && !remote.library.isEmpty)
           SourceTracks(
             sourceId: remote.config.id,
             label: remote.config.name,
@@ -342,8 +387,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           tracks: views.books.tracks,
         ),
       for (final remote in _remotes)
-        if (remote.config.type == RemoteSourceType.audiobookshelf &&
-            !remote.books.isEmpty)
+        if (remote.config.holdsBooks && !remote.books.isEmpty)
           SourceTracks(
             sourceId: "$bookSourcePrefix${remote.config.id}",
             label: remote.config.name,
@@ -408,7 +452,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// Whether a podcast source (an RSS feed, Audiobookshelf) is added, so new
   /// episodes can come up.
   bool get hasPodcastSource =>
-      _remotes.any((remote) => _isPodcast(remote.config.type));
+      _remotes.any((remote) => remote.config.holdsPodcasts);
 
   /// Keeps the video sources in step with the videos of the sources.
   void _watchVideos(MediaLibrary videos) => videos.addListener(_mergeVideos);
@@ -466,7 +510,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   }
 
   /// Whether the source with [id] is loading its tracks.
-  bool isLoading(String id) => _find(id)?.library.scanning ?? false;
+  bool isLoading(String id) => switch (_find(id)) {
+    final remote? when remote.config.onlyBooks => remote.books.scanning,
+    final remote? when remote.config.onlyVideos => remote.videos.scanning,
+    final remote => remote?.library.scanning ?? false,
+  };
 
   /// The reason the source with [id] couldn't load, or null.
   SourceFailure? errorOf(String id) => _find(id)?.error;
@@ -486,7 +534,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (remote == null) return null;
     final first = given.first;
     for (final (kind, library) in [
-      if (_isPodcast(remote.config.type))
+      if (remote.config.holdsPodcasts)
         (SourceCollectionKind.podcast, remote.library),
       (SourceCollectionKind.book, remote.books),
       (SourceCollectionKind.show, remote.shows),
@@ -653,9 +701,15 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// again, which is [edit]ing it with the new one.
   bool needsLogin(String id) => _find(id)?.needsLogin ?? false;
 
-  /// The remote source that the source with [id] is of: [id] itself, or the
-  /// server whose audiobooks it lists. Null for a local one.
+  /// The remote source that the source with [id] is of: [id] itself, the
+  /// server whose audiobooks it lists, or the share of videos only whose
+  /// movies or shows it lists. Null for a local one.
   RemoteSourceConfig? remoteOf(String id) {
+    if (id.startsWith(videoSourcePrefix)) {
+      final share = id.substring(videoSourcePrefix.length).split(":").first;
+      final config = _find(share)?.config;
+      return (config?.onlyVideos ?? false) ? config : null;
+    }
     final server = id.startsWith(bookSourcePrefix)
         ? id.substring(bookSourcePrefix.length)
         : id;
@@ -1062,6 +1116,64 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     return config;
   }
 
+  /// Adds a folder on a Samba or WebDAV share: [url] is the folder's, and a
+  /// guest has an empty [user] and [password]. The name defaults to the
+  /// folder's, or the server's. Throws what [check] throws, and then adds
+  /// nothing.
+  Future<RemoteSourceConfig> addShare({
+    required RemoteSourceType type,
+    required String name,
+    required String url,
+    required String user,
+    required String password,
+    FolderKind kind = FolderKind.mixed,
+    SourceSettings? settings,
+  }) async {
+    final server = _shareServer(url);
+    final folder = RemoteLocation.tryParse(server);
+    final called = name.trim().isNotEmpty
+        ? name
+        : switch (folder?.name) {
+            null || "" => folder?.host ?? server,
+            final last => last,
+          };
+    final config = RemoteSourceConfig(
+      id: "${type.name}-${DateTime.now().microsecondsSinceEpoch}",
+      type: type,
+      name: called,
+      server: server,
+      user: user,
+      kind: kind,
+      settings: settings,
+    );
+    await check(config, password);
+    await credentials.write(
+      _credentialKey(config.id),
+      RemoteLogin(user, password),
+    );
+    _remotes.add(_track(_addRemote(config)));
+    notifyListeners();
+    await _save();
+    return config;
+  }
+
+  /// [url] as it is saved: without a name or password.
+  static String _shareServer(String url) {
+    final location = RemoteLocation.tryParse(url);
+    return location == null || location.uri.userInfo.isEmpty
+        ? url.trim()
+        : location.display;
+  }
+
+  /// The URL of the item of a share at [location], with the login in it, or
+  /// null when it isn't a share's or plays from a download. Never to be
+  /// logged or saved.
+  Future<String?> shareUrl(String location) async {
+    final type = _remoteOf(location)?.config.type;
+    if (type == null || !type.isShare || isDownloaded(location)) return null;
+    return resolve(location);
+  }
+
   static String _normalizeServer(RemoteSourceType type, String server) =>
       switch (type) {
         RemoteSourceType.navidrome => SubsonicClient.normalizeServer(server),
@@ -1074,6 +1186,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         RemoteSourceType.audiobookshelf => AudiobookshelfClient.normalizeServer(
           server,
         ),
+        RemoteSourceType.smb || RemoteSourceType.webdav => _shareServer(server),
       };
 
   /// Changes a source. [password] null keeps the saved one. Throws when the
@@ -1085,6 +1198,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     String? user,
     String? account,
     String? password,
+    FolderKind? kind,
     SourceSettings? settings,
     bool browserSignIn = false,
   }) async {
@@ -1098,6 +1212,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           : _normalizeServer(remote.config.type, server),
       user: user,
       account: account,
+      kind: kind,
     );
     final saved = await _login(id);
     var newPassword = password ?? saved?.password ?? "";
@@ -1120,9 +1235,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final settingsChanged = changed.settings != remote.config.settings;
     // A source that was read, or tried, is on screen: nothing else asks for
     // it again once it is saved, so it is read again here.
-    final wasOpened = remote.loaded || remote.error != null;
+    final wasOpened =
+        remote.loaded ||
+        remote.error != null ||
+        (changed.type.isShare && (remote.videosLoaded || remote.booksLoaded));
+    final reread = reconnect || changed.kind != remote.config.kind;
     remote.config = changed;
-    if (_refreshStarted && (settingsChanged || reconnect)) {
+    if (_refreshStarted && (settingsChanged || reread)) {
       // The next look is one interval from now.
       _scheduleRefresh(
         remote,
@@ -1130,8 +1249,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         atStart: false,
       );
     }
-    if (reconnect) {
-      // Its tracks may be another server's now.
+    if (reread) {
+      // Its tracks may be another server's, or of another kind, now.
       remote.loaded = false;
       remote.videosLoaded = false;
       remote.error = null;
@@ -1146,7 +1265,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     notifyListeners();
     await _save();
-    if (reconnect && wasOpened) await reload(id);
+    if (!reread) return;
+    if (wasOpened) await reload(id);
+    // Videos are listed once there are some, so they are looked for now.
+    if (changed.type.isShare && _refreshStarted) await openVideos(id);
   }
 
   /// Takes the source away; the password is forgotten too.
@@ -1239,6 +1361,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   Future<void> open(String id) {
     final remote = _find(id);
     if (remote == null) return Future.value();
+    if (remote.config.onlyBooks) return openBooks(id);
+    if (remote.config.onlyVideos) return openVideos(id);
     return remote.opening ??= _open(
       remote,
     ).whenComplete(() => remote.opening = null);
@@ -1250,15 +1374,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     remote.error = null;
     remote.needsLogin = false;
     final login = await _login(id);
-    if (login == null) {
-      remote.error = SourceFailure.problem(
-        SourceProblem.noSavedPassword,
-        subject: remote.config.name,
-      );
-      remote.needsLogin = true;
-      notifyListeners();
-      return;
-    }
+    if (login == null) return _noLogin(remote);
     final connection = remoteFactory(remote.config, login.password);
     final saved = await _savedProgress(id);
     try {
@@ -1279,9 +1395,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.loaded = true;
       _retryTimers.remove(id)?.cancel();
     } on Object catch (error) {
-      remote.needsLogin = error is RemoteAuthException;
-      remote.error = sourceFailureOf(error);
-      _retryLater(remote);
+      _failed(remote, error);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1289,10 +1403,37 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
   }
 
+  /// Keeps why [remote] could not be read, to be shown, and tries again later.
+  void _failed(_Remote remote, Object error) {
+    remote.needsLogin = error is RemoteAuthException;
+    remote.error = sourceFailureOf(error);
+    _retryLater(remote);
+  }
+
+  void _noLogin(_Remote remote) {
+    remote.error = SourceFailure.problem(
+      SourceProblem.noSavedPassword,
+      subject: remote.config.name,
+    );
+    remote.needsLogin = true;
+    notifyListeners();
+  }
+
+  /// The connection to [remote], told what a share's names need.
+  RemoteLibrarySource _connectionTo(_Remote remote, String password) {
+    final connection = remoteFactory(remote.config, password);
+    if (connection case final ShareSource share) {
+      share.seasonLabel = _seasonLabel;
+    }
+    return connection;
+  }
+
+  String Function(int season) _seasonLabel = (season) => "Season $season";
+
   /// Loads the videos (movies, episodes) of the source with [id], unless that
   /// was done already. Kept apart from [open] so that browsing a server's
-  /// music never waits for its movies. A failure is only logged: the music
-  /// of the source is not affected.
+  /// music never waits for its movies. A failure is only logged, as the music
+  /// of the source is not affected, unless the source has nothing but videos.
   Future<void> openVideos(String id) {
     final remote = _find(id);
     if (remote == null) return Future.value();
@@ -1305,12 +1446,20 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final id = remote.config.id;
     if (remote.videosLoaded ||
         remote.videos.scanning ||
-        _isPodcast(remote.config.type)) {
+        !remote.config.holdsVideos) {
       return;
     }
+    final only = remote.config.onlyVideos;
+    if (only) {
+      remote.error = null;
+      remote.needsLogin = false;
+    }
     final login = await _login(id);
-    if (login == null) return;
-    final connection = remoteFactory(remote.config, login.password);
+    if (login == null) {
+      if (only) _noLogin(remote);
+      return;
+    }
+    final connection = _connectionTo(remote, login.password);
     try {
       await remote.videos.fill(
         (add, isCancelled) => connection.loadVideos((videos) {
@@ -1319,6 +1468,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         }, isCancelled),
       );
       remote.videosLoaded = true;
+      if (only) _retryTimers.remove(id)?.cancel();
       try {
         if (connection is HasVideoPlaylists) {
           remote.videoPlaylists = await (connection as HasVideoPlaylists)
@@ -1339,6 +1489,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         level: Level.warning,
         module: "LibrarySourceManager",
       );
+      if (only) _failed(remote, error);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1347,14 +1498,30 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   }
 
   /// Loads the audiobooks of the source with [id] (a server that has them),
-  /// unless that was done already. A failure is only logged: the podcasts of
-  /// the source are not affected.
-  Future<void> openBooks(String id) async {
+  /// unless that was done already. A failure is only logged, as the podcasts
+  /// of the source are not affected, unless the source has nothing but books.
+  Future<void> openBooks(String id) {
     final remote = _find(id);
-    if (remote == null || remote.booksLoaded || remote.books.scanning) return;
+    if (remote == null) return Future.value();
+    return remote.openingBooks ??= _openBooks(
+      remote,
+    ).whenComplete(() => remote.openingBooks = null);
+  }
+
+  Future<void> _openBooks(_Remote remote) async {
+    final id = remote.config.id;
+    if (remote.booksLoaded || remote.books.scanning) return;
+    final only = remote.config.onlyBooks;
+    if (only) {
+      remote.error = null;
+      remote.needsLogin = false;
+    }
     final login = await _login(id);
-    if (login == null) return;
-    final connection = remoteFactory(remote.config, login.password);
+    if (login == null) {
+      if (only) _noLogin(remote);
+      return;
+    }
+    final connection = _connectionTo(remote, login.password);
     if (connection is! HasBooks) {
       connection.close();
       return;
@@ -1369,6 +1536,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         }, isCancelled),
       );
       remote.booksLoaded = true;
+      if (only) _retryTimers.remove(id)?.cancel();
     } on Object catch (error) {
       Arcane.log(
         "Could not load the books",
@@ -1376,6 +1544,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         level: Level.warning,
         module: "LibrarySourceManager",
       );
+      if (only) _failed(remote, error);
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
@@ -1485,7 +1654,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
     final settings = remote.config.settings;
     if (settings.deleteListened &&
-        _isPodcast(remote.config.type) &&
+        remote.config.holdsPodcasts &&
         (done ||
             settings.completion.isCompleted(
               position: position,
@@ -1568,9 +1737,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
   }
 
-  /// Whether [location] can be downloaded: it is an item of a source.
+  /// Whether [location] can be downloaded: it is an item of a source, and not
+  /// of a share.
   bool canDownload(String location) =>
-      downloads != null && SourceLocation.isSource(location);
+      downloads != null &&
+      SourceLocation.isSource(location) &&
+      !(_remoteOf(location)?.config.type.isShare ?? false);
 
   /// Queues the items at [locations] for download. [auto] marks the ones
   /// that a podcast's automatic downloading may delete again.
@@ -1580,7 +1752,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final requests = <DownloadRequest>[];
     for (final location in locations) {
       final parsed = SourceLocation.parse(location);
-      if (parsed == null) continue;
+      if (parsed == null || !canDownload(location)) continue;
       final tags = tagsOf(location);
       requests.add(
         DownloadRequest(
@@ -1658,7 +1830,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (localFolders?.podcasts.tagsOf(location) != null) return true;
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
-    return remote != null && _isPodcast(remote.config.type);
+    return remote != null && remote.config.holdsPodcasts;
   }
 
   /// Whether [location] is a video of a server.
@@ -2190,7 +2362,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   Future<void> refreshPodcasts() async {
     for (final remote in [..._remotes]) {
       if (_disposed) return;
-      if (_isPodcast(remote.config.type)) await _refresh(remote);
+      if (remote.config.holdsPodcasts) await _refresh(remote);
     }
   }
 
@@ -2206,8 +2378,12 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     try {
       final login = await _login(id);
       if (login == null || _disposed || !_remotes.contains(remote)) return;
-      final connection = remoteFactory(remote.config, login.password);
+      final connection = _connectionTo(remote, login.password);
       try {
+        if (remote.config.onlyBooks || remote.config.onlyVideos) {
+          await _refreshOnly(remote, connection);
+          return;
+        }
         final saved = await _savedProgress(id);
         final fresh = <TrackTags>[];
         await connection.load(
@@ -2242,7 +2418,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         remote.error = null;
         await _markRefreshed(id);
         if (changed) notifyListeners();
-        if (added.isNotEmpty && _isPodcast(remote.config.type)) {
+        if (added.isNotEmpty && remote.config.holdsPodcasts) {
           final notify = remote.config.settings.notifyNewEpisodes;
           Arcane.log(
             notify
@@ -2255,7 +2431,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           );
           if (notify) onNewEpisodes?.call(remote.config.name, added);
         }
-        if (_isPodcast(remote.config.type)) {
+        if (remote.config.holdsPodcasts) {
           unawaited(_autoDownload(remote, fresh, added));
         }
         // The audiobooks, if they were looked at, are kept up to date too.
@@ -2290,21 +2466,70 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
   }
 
+  /// [_refresh] for a share of nothing but books or videos. Throws what the
+  /// share does.
+  Future<void> _refreshOnly(
+    _Remote remote,
+    RemoteLibrarySource connection,
+  ) async {
+    final books = remote.config.onlyBooks;
+    final library = books ? remote.books : remote.videos;
+    if (library.scanning) return;
+    final saved = await _savedProgress(remote.config.id);
+    final fresh = <TrackTags>[];
+    void add(List<TrackTags> tracks) => fresh.addAll(_withSaved(tracks, saved));
+    if (books) {
+      await (connection as HasBooks).loadBooks(add, () => _disposed);
+    } else {
+      await connection.loadVideos(add, () => _disposed);
+    }
+    if (_disposed || !_remotes.contains(remote) || library.scanning) return;
+    final changed =
+        !(books ? remote.booksLoaded : remote.videosLoaded) ||
+        fresh.length != library.tracks.length ||
+        fresh.any((track) => library.tagsOf(track.path) != track);
+    if (changed) {
+      library.replaceWith(fresh);
+      onTracks?.call(fresh);
+    }
+    books ? remote.booksLoaded = true : remote.videosLoaded = true;
+    final failed = remote.error != null;
+    remote.error = null;
+    await _markRefreshed(remote.config.id);
+    if (changed || failed) notifyListeners();
+  }
+
   /// Loads the source again, from the server.
   Future<void> reload(String id) async {
     final remote = _find(id);
     if (remote == null) return;
+    final config = remote.config;
+    if (config.onlyBooks) remote.booksLoaded = false;
+    if (config.onlyVideos) remote.videosLoaded = false;
     remote.loaded = false;
     await open(id);
+    if (config.onlyBooks) return;
     if (remote.booksLoaded) {
       remote.booksLoaded = false;
       await openBooks(id);
     }
+    // A share's videos are files among the rest, so they are read again too.
+    if (config.type.isShare && !config.onlyVideos && remote.videosLoaded) {
+      remote.videosLoaded = false;
+      await openVideos(id);
+    }
   }
 
-  static bool _isPodcast(RemoteSourceType type) =>
-      type == RemoteSourceType.podcast ||
-      type == RemoteSourceType.audiobookshelf;
+  /// Whether [remote] has a source for [library], its movies or its shows
+  /// ([kind] says which): once there is something to show or to say, or at
+  /// once for a share of that kind.
+  static bool _listsVideos(
+    _Remote remote,
+    MediaLibrary library,
+    FolderKind kind,
+  ) => remote.config.onlyVideos
+      ? remote.config.kind == kind
+      : remote.error != null || !library.isEmpty;
 
   static String _moviesOf(String name) => "$name - Movies";
   static String _showsOf(String name) => "$name - TV shows";
@@ -2320,6 +2545,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     String Function(int season)? seasonLabel,
   }) {
     localSourceLabel = localLabel;
+    if (seasonLabel != null) _seasonLabel = seasonLabel;
     final views = localFolders;
     if (views != null && seasonLabel != null) views.seasonLabel = seasonLabel;
     final localBooks = views != null && !views.books.isEmpty;
@@ -2352,15 +2578,16 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     );
     final musicRemotes = [
       for (final remote in _remotes)
-        if (!_isPodcast(remote.config.type)) remote,
+        if (remote.config.holdsMusic) remote,
     ];
     final podcastRemotes = [
       for (final remote in _remotes)
-        if (_isPodcast(remote.config.type)) remote,
+        if (remote.config.holdsPodcasts) remote,
     ];
+    // The servers that have audiobooks, each as a source of its own.
     final bookRemotes = [
       for (final remote in _remotes)
-        if (remote.config.type == RemoteSourceType.audiobookshelf) remote,
+        if (remote.config.holdsBooks) remote,
     ];
     if (musicRemotes.isNotEmpty) {
       final localSection = base.first;
@@ -2424,8 +2651,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           plainVideos: true,
         ),
       for (final remote in _remotes)
-        if (!_isPodcast(remote.config.type)) ...[
-          if (remote.error != null || !remote.movies.isEmpty)
+        if (remote.config.holdsVideos) ...[
+          // A share of movies or shows is listed to be opened: nothing else
+          // would read it.
+          if (_listsVideos(remote, remote.movies, FolderKind.movies))
             LibrarySource(
               id: "$videoSourcePrefix${remote.config.id}:movies",
               label: moviesLabel(remote.config.name),
@@ -2433,10 +2662,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
               error: remote.error,
               type: remote.config.type,
               movies: true,
+              needsLogin: remote.config.onlyVideos && remote.needsLogin,
               lists: remote.videoPlaylists,
               onOpen: () => unawaited(openVideos(remote.config.id)),
             ),
-          if (remote.error != null || !remote.shows.isEmpty)
+          if (_listsVideos(remote, remote.shows, FolderKind.shows))
             LibrarySource(
               id: "$videoSourcePrefix${remote.config.id}:shows",
               label: showsLabel(remote.config.name),
@@ -2444,6 +2674,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
               error: remote.error,
               type: remote.config.type,
               shows: true,
+              needsLogin: remote.config.onlyVideos && remote.needsLogin,
               onOpen: () => unawaited(openVideos(remote.config.id)),
             ),
         ],
@@ -2459,12 +2690,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     LibrarySourceSection? section(
       String id,
       LibrarySourceKind kind,
-      bool Function(RemoteSourceType type) wanted,
+      List<_Remote> remotes,
     ) {
-      final remotes = [
-        for (final remote in _remotes)
-          if (wanted(remote.config.type)) remote,
-      ];
       final here = kind == LibrarySourceKind.podcasts && localPodcasts;
       if (remotes.isEmpty && !here) return null;
       return LibrarySourceSection(
@@ -2503,25 +2730,16 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       );
     }
 
-    // The servers that have audiobooks, each as a source of its own.
-    final books = [
-      for (final remote in _remotes)
-        if (remote.config.type == RemoteSourceType.audiobookshelf) remote,
-    ];
     return [
       ...base,
-      ?section(
-        remoteSectionId,
-        LibrarySourceKind.remote,
-        (type) => !_isPodcast(type),
-      ),
-      ?section("podcasts", LibrarySourceKind.podcasts, _isPodcast),
-      if (books.isNotEmpty || localBooks)
+      ?section(remoteSectionId, LibrarySourceKind.remote, musicRemotes),
+      ?section("podcasts", LibrarySourceKind.podcasts, podcastRemotes),
+      if (bookRemotes.isNotEmpty || localBooks)
         LibrarySourceSection(
           id: audiobooksSectionId,
           kind: LibrarySourceKind.audiobooks,
           sources: [
-            if (books.length + (localBooks ? 1 : 0) > 1)
+            if (bookRemotes.length + (localBooks ? 1 : 0) > 1)
               all(
                 allBooksSourceId,
                 allBooks,
@@ -2539,7 +2757,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
                 audiobooks: true,
                 onOpen: () => unawaited(views.loadProgress()),
               ),
-            for (final remote in books)
+            for (final remote in bookRemotes)
               LibrarySource(
                 id: "$bookSourcePrefix${remote.config.id}",
                 label: remote.config.name,

@@ -3,8 +3,7 @@ import "package:svg_flutter/svg.dart";
 
 import "../classes/remote_source_type.dart";
 
-/// The square badge that stands for a kind of source: its logo, or for
-/// podcasts an icon.
+/// The square badge that stands for a kind of source: its logo, or an icon.
 class SourceTypeIcon extends StatelessWidget {
   const SourceTypeIcon(this.type, {super.key});
 
@@ -32,6 +31,8 @@ class SourceTypeIcon extends StatelessWidget {
           RemoteSourceType.jellyfin => 26,
           RemoteSourceType.podcast => 22,
           RemoteSourceType.audiobookshelf => 28,
+          RemoteSourceType.smb => 22,
+          RemoteSourceType.webdav => 22,
         },
         textColor: theme.colorScheme.onSurface,
         iconColor: theme.colorScheme.primary,
@@ -40,8 +41,7 @@ class SourceTypeIcon extends StatelessWidget {
   }
 }
 
-/// The logo of a kind of source, or for podcasts an icon, as wide as
-/// [width].
+/// The logo of a kind of source, or an icon, as wide as [width].
 class SourceTypeLogo extends StatelessWidget {
   const SourceTypeLogo(
     this.type, {
@@ -57,7 +57,7 @@ class SourceTypeLogo extends StatelessWidget {
   /// Fills a logo's lettering.
   final Color textColor;
 
-  /// The color of the podcasts' icon.
+  /// The color of an icon.
   final Color iconColor;
 
   @override
@@ -78,6 +78,17 @@ class SourceTypeLogo extends StatelessWidget {
       color: iconColor,
     ),
     RemoteSourceType.audiobookshelf => _Logo("audiobookshelf", width: width),
+    // A share is served by many products.
+    RemoteSourceType.smb => Icon(
+      Icons.folder_shared_outlined,
+      size: width,
+      color: iconColor,
+    ),
+    RemoteSourceType.webdav => Icon(
+      Icons.cloud_queue,
+      size: width,
+      color: iconColor,
+    ),
   };
 }
 

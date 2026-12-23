@@ -22,6 +22,7 @@ export "src/remote/remote_progress_text.dart";
 export "src/remote/remote_stream_server.dart";
 export "src/remote/share_address.dart";
 export "src/remote/share_probe.dart";
+export "src/remote/share_source.dart";
 export "src/remote/smb_file_system.dart";
 export "src/remote/webdav_file_system.dart";
 export "src/services/combined_library.dart";
