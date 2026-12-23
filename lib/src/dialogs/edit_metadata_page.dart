@@ -120,7 +120,13 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
     });
     for (final (i, file) in files.indexed) {
       final changes = changesFor(file, values);
-      if (changes.isNotEmpty) {
+      // A file that was read but takes no tags at all (MP4) is reported.
+      if (file.error == null && file.editable.isEmpty) {
+        _errors.add((
+          widget.paths[i],
+          const TagFailure.problem(TagProblem.unsupportedFileType),
+        ));
+      } else if (changes.isNotEmpty) {
         try {
           await widget.save(widget.paths[i], changes);
         } on Object catch (error) {

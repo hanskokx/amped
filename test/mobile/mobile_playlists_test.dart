@@ -38,7 +38,7 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
-    Playlist.takesSystemAudio = true;
+    Playlist.soLoudPlaysSystemAudio = true;
     root = await Directory.systemTemp.createTemp("playlists");
     final cache = await SqliteTagCache.open("${root.path}/tags.sqlite");
     final phonePlayer = PlayerState(
@@ -62,7 +62,7 @@ void main() {
     await shell.savedPlaylists.open(cache);
   });
   tearDown(() async {
-    Playlist.takesSystemAudio = false;
+    Playlist.soLoudPlaysSystemAudio = false;
     await root.delete(recursive: true);
   });
 

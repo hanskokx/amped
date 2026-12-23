@@ -56,6 +56,10 @@
   "@formatWav": {
     "description": "Name of the WAV format shown in the file info format details."
   },
+  "formatMp4": "MPEG-4",
+  "@formatMp4": {
+    "description": "Name of the MPEG-4 format (M4A, M4B, MP4) shown in the file info format details."
+  },
   "formatUnknown": "Unknown format",
   "@formatUnknown": {
     "description": "Shown in the file info format details when the file's format is not recognized."

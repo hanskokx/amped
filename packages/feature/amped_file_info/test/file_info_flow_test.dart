@@ -41,6 +41,7 @@ void main() {
     FilePictures pictures = const FilePictures([], editable: true),
     bool canEdit = true,
     List<Uint8List?> opened = const [],
+    TagLookupFn? lookup,
     Future<Uint8List?> Function({
       required String artist,
       required String album,
@@ -67,6 +68,7 @@ void main() {
           body: FileInfoFlow(
             path: "/music/a.wav",
             canEdit: canEdit,
+            lookup: lookup,
             read: (_) async => fileTags,
             readPictures: (_) async => pictures,
             save: (path, changes, {pictures, id3}) async {
@@ -90,6 +92,25 @@ void main() {
 
   TextField field(WidgetTester tester, TagField f) =>
       tester.widget<TextField>(find.byKey(ValueKey(f)));
+
+  testWidgets("tags that cannot be written offer no lookup", (tester) async {
+    await pump(
+      tester,
+      fileTags: const FileTags(
+        format: TagFormat.mp4,
+        tagTypes: ["MP4"],
+        fields: {TagField.title: "Book"},
+        raw: [TagEntry("©nam", "Book")],
+        editable: {},
+      ),
+      pictures: const FilePictures([], editable: false),
+      lookup: (path, {cachedFingerprint = ""}) => Future.error("unused"),
+    );
+    expect(find.textContaining("MPEG-4"), findsOneWidget);
+    expect(find.text("Book"), findsOneWidget);
+    final lookUp = find.widgetWithText(OutlinedButton, "Look up tags...");
+    expect(tester.widget<OutlinedButton>(lookUp).onPressed, isNull);
+  });
 
   testWidgets("shows the tags and saves only what changed", (tester) async {
     final (saved, closed) = await pump(tester);

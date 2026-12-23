@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
@@ -31,6 +32,10 @@ class _FakeAudio extends AudioEngine {
 class _FakeDecoder extends VideoEngine {
   final List<String> extracted = [];
   final List<String> opened = [];
+  final List<Duration> seeks = [];
+
+  /// What [play] answers: null for a file it cannot play.
+  Duration? length;
 
   @override
   bool get active => false;
@@ -55,7 +60,7 @@ class _FakeDecoder extends VideoEngine {
     required VoidCallback onFinished,
   }) async {
     opened.add(location);
-    return null;
+    return length;
   }
 
   @override
@@ -71,7 +76,7 @@ class _FakeDecoder extends VideoEngine {
   void setPaused(bool paused) {}
 
   @override
-  void seek(Duration position) {}
+  void seek(Duration position) => seeks.add(position);
 
   @override
   Future<void> stop() async {}
@@ -182,5 +187,73 @@ void main() {
     await bare.playIndex(0);
     expect(audio.played, [mp3]);
     bare.stop();
+  });
+
+  group("AAC on a computer", () {
+    /// A file of [bytes] bytes, sparse where the file system allows it.
+    String sized(String name, int bytes) {
+      final path = file(name);
+      File(path).openSync(mode: FileMode.write)
+        ..truncateSync(bytes)
+        ..closeSync();
+      return path;
+    }
+
+    setUp(() => decoder.length = const Duration(hours: 9));
+
+    test("an m4b plays in the video engine from its file and seeks", () async {
+      final book = file("book.m4b");
+      await player.playlist.add([book]);
+      await player.playIndex(0);
+      expect(decoder.opened, [book]);
+      expect(decoder.extracted, isEmpty);
+      expect(audio.played, isEmpty);
+      expect(player.playing, isTrue);
+      player.seekTo(const Duration(hours: 4));
+      expect(decoder.seeks, [const Duration(hours: 4)]);
+      player.seekBy(const Duration(seconds: 5));
+      expect(decoder.seeks.last, const Duration(hours: 4, seconds: 5));
+      player.pause();
+      expect(player.paused, isTrue);
+      player.pause();
+      expect(player.playing, isTrue);
+      expect(player.paused, isFalse);
+      expect(decoder.opened, [book]);
+    });
+
+    test("a song is decoded, so it keeps the equalizer", () async {
+      final song = file("song.m4a");
+      final raw = file("raw.aac");
+      await player.playlist.add([song, raw]);
+      await player.playIndex(0);
+      await player.playIndex(1);
+      expect(decoder.extracted, [song, raw]);
+      expect(audio.played, ["$song.wav", "$raw.wav"]);
+      expect(decoder.opened, isEmpty);
+    });
+
+    test("a long m4a plays in the video engine, not decoded to disk", () async {
+      final book = sized("book.m4a", MediaFiles.longSystemAudioBytes + 1);
+      await player.playlist.add([book]);
+      await player.playIndex(0);
+      expect(decoder.opened, [book]);
+      expect(decoder.extracted, isEmpty);
+    });
+
+    test("the playlist takes them from a folder", () async {
+      final paths = [file("a.aac"), file("b.m4a"), file("c.m4b")];
+      final playlist = Playlist();
+      await playlist.add([dir.path]);
+      expect(playlist.entries.map((e) => e.location), paths);
+    });
+
+    test("a phone's SoLoud plays them itself", () {
+      MediaFiles.soLoudPlaysSystemAudio = true;
+      addTearDown(() => MediaFiles.soLoudPlaysSystemAudio = false);
+      for (final name in ["a.m4a", "a.m4b", "a.aac"]) {
+        expect(Playlist.needsDecoder(name), isFalse, reason: name);
+        expect(Playlist.playsInVideoEngine(name), isFalse, reason: name);
+      }
+    });
   });
 }

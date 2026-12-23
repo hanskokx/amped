@@ -136,9 +136,8 @@ class NowPlaying {
       case "previous":
         player.prev();
       case "seek":
-        final total = player.playlist.currentEntry?.duration;
-        if (position != null && total != null && total.inMilliseconds > 0) {
-          player.setSeek(position * 1000 * 256 ~/ total.inMilliseconds);
+        if (position != null) {
+          player.seekTo(Duration(milliseconds: (position * 1000).round()));
         }
     }
   }

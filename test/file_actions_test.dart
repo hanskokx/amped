@@ -105,6 +105,10 @@ void main() {
       expect(files.eqFiles.$2, ["eqf", "q1"]);
       expect(files.saveFormats.map((f) => f.$2.first), ["m3u", "pls", "m3u8"]);
       expect(FileActions.openableExtensions, contains("m3u8"));
+      expect(
+        FileActions.openableExtensions,
+        containsAll(["m4a", "m4b", "aac"]),
+      );
     });
   });
 

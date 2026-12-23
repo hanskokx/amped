@@ -68,6 +68,7 @@ copies, so metadata edits there would not update the original songs.
 | FLAC           | `.flac`                 | SoLoud    | Vorbis comments, APEv2 |
 | Ogg Vorbis     | `.ogg`, `.oga`          | SoLoud    | Vorbis comments        |
 | Opus           | `.opus`, `.ogg`, `.oga` | SoLoud    | Vorbis comments        |
+| AAC            | `.m4a`, `.m4b`, `.aac`  | see below | MP4 tags (read only)   |
 | Ogg Speex      | `.spx`, `.ogg`, `.oga`  | media_kit | Vorbis comments        |
 | Ogg FLAC       | `.oga`, `.ogg`          | media_kit | Vorbis comments        |
 | Monkey's Audio | `.ape`, `.mac`          | media_kit | APEv2                  |
@@ -78,6 +79,8 @@ copies, so metadata edits there would not update the original songs.
 | OptimFROG      | `.ofr`                  | media_kit | APEv2                  |
 
 SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, playback speed and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. URLs of media_kit formats are not supported.
+
+On a computer, media_kit also plays AAC. A song is decoded first, like the formats above. An audiobook (`.m4b`), or an `.m4a` or `.aac` file over 30 MB, plays straight from the file instead, without the equalizer, visualizations or crossfade, so that hours of sound are not written to disk. On a phone or tablet, SoLoud plays AAC itself.
 
 ### Video
 
