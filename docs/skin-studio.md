@@ -127,8 +127,11 @@ The window has, from the edges in:
   deletes the focused file. Renaming does not rewrite the XML that names the
   file; the problems list shows what is then missing.
 - In the middle the tabs, a line of what can be done with the shown file
-  (Compile and Format for a script, the split buttons) with what was last said
-  about it, and the editor.
+  (Compile and Format for a script) with what was last said about it, and the
+  editor. A tab dragged near a side of the editor shows its file in that half
+  and leaves the tab bar; the pane's header, dragged back to the bar or closed,
+  ends the split. Shift, Ctrl or Cmd click marks a second tab, which the
+  command palette splits with the shown one.
 - Under the editor one panel with a tab each for Problems, the console and,
   when names are looked up, the references. It is resized by its top edge and
   collapses to its tabs. While every pane shows a drawing, the panel is put

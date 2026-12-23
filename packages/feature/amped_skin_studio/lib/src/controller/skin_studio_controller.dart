@@ -6,7 +6,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/foundation.dart";
-import "package:flutter/painting.dart" show Axis;
+import "package:flutter/painting.dart" show Axis, AxisDirection;
 
 import "../debug/skin_debug_session.dart";
 import "../editor/code_editor.dart";
@@ -173,6 +173,8 @@ class SkinStudioController extends ChangeNotifier {
   (String, String)? _pair;
   // A tab picked to be split with the active one.
   String? _picked;
+  // The half of the split that was moved off the tab bar into its pane.
+  String? _docked;
 
   /// The two files shown at once, or null while one is shown: a split is of
   /// its two tabs, so another tab is shown on its own.
@@ -187,6 +189,56 @@ class SkinStudioController extends ChangeNotifier {
   /// How the two files of [splitPair] are placed: [Axis.horizontal] side by
   /// side, [Axis.vertical] one above the other.
   Axis? get splitAxis => splitPair == null ? null : _splitAxis;
+
+  /// The tab that is in a pane of the split shown and so not on the tab bar.
+  String? get dockedPath => splitPair == null ? null : _docked;
+
+  /// Whether the tab [path] can be dropped into a half of the editors.
+  bool canDock(String path) => _open.contains(path) && _open.length > 1;
+
+  /// Shows the tab [path] in the half of the editors at [side], beside the
+  /// file shown; when that is [path] itself, beside its neighbor.
+  void dock(String path, AxisDirection side) {
+    if (!canDock(path)) return;
+    final pair = splitPair;
+    final first = side == AxisDirection.left || side == AxisDirection.up;
+    String? host;
+    if (pair != null) {
+      // The other half stays; with a third file, the one not under it.
+      host = switch (path) {
+        _ when path == pair.$1 => pair.$2,
+        _ when path == pair.$2 => pair.$1,
+        _ => first ? pair.$2 : pair.$1,
+      };
+    } else if (_active != path) {
+      host = _active;
+    } else {
+      final at = _open.indexOf(path);
+      host = _open[at > 0 ? at - 1 : at + 1];
+    }
+    if (host == null) return;
+    keep(path);
+    keep(host);
+    _pair = first ? (path, host) : (host, path);
+    _docked = path;
+    _picked = null;
+    _splitAxis = side == AxisDirection.left || side == AxisDirection.right
+        ? Axis.horizontal
+        : Axis.vertical;
+    _active = host;
+    notifyListeners();
+  }
+
+  /// Ends the split by taking [path] out of its pane: it is on the tab bar
+  /// again, and the other file is shown.
+  void undock(String path) {
+    final pair = splitPair;
+    if (pair == null) return;
+    final other = path == pair.$1 ? pair.$2 : pair.$1;
+    _pair = null;
+    _active = other;
+    notifyListeners();
+  }
 
   /// The tabs marked beside the active one: the one picked, or else the other
   /// half of the split shown.
@@ -218,6 +270,7 @@ class SkinStudioController extends ChangeNotifier {
     if (active != null && picked != null) {
       keep(active);
       _pair = (active, picked);
+      _docked = picked;
       _picked = null;
     } else if (splitPair == null) {
       return;
@@ -867,6 +920,8 @@ System.onScriptLoaded() {
 
   /// Puts the tab [path] where the tab [onto] is.
   void move(String path, String onto) {
+    // A tab dragged out of its pane back among the others.
+    if (path == dockedPath) undock(path);
     final from = _open.indexOf(path);
     final to = _open.indexOf(onto);
     if (from < 0 || to < 0 || from == to) return;

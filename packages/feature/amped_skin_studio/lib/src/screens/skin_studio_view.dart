@@ -40,6 +40,7 @@ import "../panels/reference_panel.dart";
 import "../panels/references_panel.dart";
 import "../reference/reference_library.dart";
 import "reveal.dart";
+import "split_drop.dart";
 import "studio_bottom_panel.dart";
 import "studio_command.dart";
 import "studio_dock.dart";
@@ -138,6 +139,15 @@ class _SkinStudioViewState extends State<SkinStudioView> {
             : l10n.skinStudioToClassic,
         _switchKind,
       ),
+      if (_c.canSplit) ...[
+        StudioCommand(
+          l10n.skinStudioSplitRight,
+          () => _c.split(Axis.horizontal),
+        ),
+        StudioCommand(l10n.skinStudioSplitDown, () => _c.split(Axis.vertical)),
+      ],
+      if (_c.splitPair != null)
+        StudioCommand(l10n.skinStudioUnsplit, _c.unsplit),
       StudioCommand(l10n.skinStudioOutline, () => _toggle(DockPanel.outline)),
       StudioCommand(l10n.skinStudioCursors, () => _toggle(DockPanel.cursors)),
       StudioCommand(l10n.skinStudioDebugger, () => _toggle(DockPanel.debugger)),
@@ -718,86 +728,117 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                       child: Column(
                                         children: [
                                           if (_c.openPaths.isNotEmpty)
-                                            StudioTabStrip(
-                                              tabs: [
-                                                for (final path in _c.openPaths)
-                                                  StudioTab(
-                                                    id: path,
-                                                    title:
-                                                        switch (StudioPanel.of(
-                                                          path,
-                                                        )) {
-                                                          final panel? =>
-                                                            _panelTitle(
-                                                              l10n,
-                                                              panel,
-                                                            ),
-                                                          null =>
-                                                            path
-                                                                .split("/")
-                                                                .last,
-                                                        },
-                                                    unsaved: _c.isDirty(path),
-                                                    preview: _c.isPreviewTab(
-                                                      path,
-                                                    ),
-                                                    error: _c.hasError(path),
-                                                  ),
-                                              ],
-                                              onMove: _c.move,
-                                              errorLabel:
-                                                  l10n.skinStudioFileHasErrors,
-                                              activeId: _c.activePath,
-                                              markedIds: _c.markedPaths,
-                                              onMark: _c.pick,
-                                              onActivate: _c.activate,
-                                              onClose: _c.close,
-                                              unsavedLabel:
-                                                  l10n.skinStudioUnsaved,
-                                              closeLabel:
-                                                  l10n.skinStudioCloseTab,
+                                            DragTarget<String>(
+                                              onWillAcceptWithDetails: (drag) =>
+                                                  drag.data ==
+                                                      _c.splitPair?.$1 ||
+                                                  drag.data == _c.splitPair?.$2,
+                                              onAcceptWithDetails: (drag) =>
+                                                  _c.undock(drag.data),
+                                              builder: (context, _, _) => ColoredBox(
+                                                color: Colors.transparent,
+                                                child: StudioTabStrip(
+                                                  tabs: [
+                                                    for (final path
+                                                        in _c.openPaths)
+                                                      if (path != _c.dockedPath)
+                                                        StudioTab(
+                                                          id: path,
+                                                          title:
+                                                              switch (StudioPanel.of(
+                                                                path,
+                                                              )) {
+                                                                final panel? =>
+                                                                  _panelTitle(
+                                                                    l10n,
+                                                                    panel,
+                                                                  ),
+                                                                null =>
+                                                                  path
+                                                                      .split(
+                                                                        "/",
+                                                                      )
+                                                                      .last,
+                                                              },
+                                                          unsaved: _c.isDirty(
+                                                            path,
+                                                          ),
+                                                          preview: _c
+                                                              .isPreviewTab(
+                                                                path,
+                                                              ),
+                                                          error: _c.hasError(
+                                                            path,
+                                                          ),
+                                                        ),
+                                                  ],
+                                                  onMove: _c.move,
+                                                  errorLabel: l10n
+                                                      .skinStudioFileHasErrors,
+                                                  activeId:
+                                                      _c.dockedPath ==
+                                                          _c.activePath
+                                                      ? (_c.splitPair!.$1 ==
+                                                                _c.dockedPath
+                                                            ? _c.splitPair!.$2
+                                                            : _c.splitPair!.$1)
+                                                      : _c.activePath,
+                                                  markedIds: _c.markedPaths,
+                                                  onMark: _c.pick,
+                                                  onActivate: _c.activate,
+                                                  onClose: _c.close,
+                                                  unsavedLabel:
+                                                      l10n.skinStudioUnsaved,
+                                                  closeLabel:
+                                                      l10n.skinStudioCloseTab,
+                                                ),
+                                              ),
                                             ),
-                                          StudioFileHeader(
-                                            status: _status,
-                                            split: _c.splitAxis,
-                                            canSplit: _c.canSplit,
-                                            onSplit: (axis) => axis == null
-                                                ? _c.unsplit()
-                                                : _c.split(axis),
-                                            onCompile: script
-                                                ? () => _compile(l10n)
-                                                : null,
-                                            onFormat: script
-                                                ? () =>
-                                                      _c.format(_c.activePath!)
-                                                : null,
-                                          ),
+                                          if (script ||
+                                              (_status ?? "").isNotEmpty)
+                                            StudioFileHeader(
+                                              status: _status,
+                                              onCompile: script
+                                                  ? () => _compile(l10n)
+                                                  : null,
+                                              onFormat: script
+                                                  ? () => _c.format(
+                                                      _c.activePath!,
+                                                    )
+                                                  : null,
+                                            ),
                                           Expanded(
-                                            child: _Workspace(
-                                              controller: _c,
-                                              host: widget.host,
-                                              onSave: _save,
-                                              onCompile: () => _compile(l10n),
-                                              onDrawn: _drawn,
-                                              pickImages:
-                                                  widget.host.pickImages,
-                                              describe: _library.describe,
-                                              request: _request,
-                                              onFrame: () => setState(() {}),
-                                              onShowColors: () =>
-                                                  _layout.setOpen(
-                                                    "color",
-                                                    open: true,
-                                                  ),
-                                              layout: _layout,
-                                              view: _view,
-                                              panelPath: _panelPath,
-                                              panels: _panelPath == null
-                                                  ? const []
-                                                  : _editorPanels(
-                                                      l10n,
-                                                      _panelPath!,
+                                            child: SplitDrop(
+                                              accepts: _c.canDock,
+                                              onDrop: _c.dock,
+                                              child: _Workspace(
+                                                titleOf: (panel) =>
+                                                    _panelTitle(l10n, panel),
+                                                controller: _c,
+                                                host: widget.host,
+                                                onSave: _save,
+                                                onCompile: () => _compile(l10n),
+                                                onDrawn: _drawn,
+                                                pickImages:
+                                                    widget.host.pickImages,
+                                                describe: _library.describe,
+                                                request: _request,
+                                                onFrame: () => setState(() {}),
+                                                onShowColors: () =>
+                                                    _layout.setOpen(
+                                                      "color",
+                                                      open: true,
                                                     ),
+                                                layout: _layout,
+                                                view: _view,
+                                                panelPath: _panelPath,
+                                                panels: _panelPath == null
+                                                    ? const []
+                                                    : _editorPanels(
+                                                        l10n,
+                                                        _panelPath!,
+                                                      ),
+                                              ),
                                             ),
                                           ),
                                           Reveal(
@@ -1146,6 +1187,7 @@ class _LeaveBanner extends StatelessWidget {
 /// which open file it shows.
 class _Workspace extends StatelessWidget {
   const _Workspace({
+    required this.titleOf,
     required this.controller,
     required this.host,
     required this.onSave,
@@ -1163,6 +1205,9 @@ class _Workspace extends StatelessWidget {
   });
 
   final SkinStudioController controller;
+
+  /// What a panel's tab is called.
+  final String Function(StudioPanel panel) titleOf;
   final SkinStudioHost host;
   final VoidCallback onSave;
   final VoidCallback onCompile;
@@ -1209,22 +1254,38 @@ class _Workspace extends StatelessWidget {
       for (final path in [pair.$1, pair.$2])
         Listener(
           onPointerDown: (_) => controller.activate(path),
-          child: _FileArea(
-            controller: controller,
-            host: host,
-            path: path,
-            onSave: onSave,
-            onCompile: onCompile,
-            onDrawn: onDrawn,
-            pickImages: pickImages,
-            describe: describe,
-            request: request,
-            onFrame: onFrame,
-            onShowColors: onShowColors,
-            layout: layout,
-            panelPath: panelPath,
-            panels: panels,
-            view: view,
+          child: Column(
+            children: [
+              PaneHeader(
+                path: path,
+                title: StudioPanel.of(path) == null
+                    ? path.split("/").last
+                    : titleOf(StudioPanel.of(path)!),
+                closeLabel: SkinStudioLocalizations.of(
+                  context,
+                ).skinStudioUnsplit,
+                onClose: () => controller.undock(path),
+              ),
+              Expanded(
+                child: _FileArea(
+                  controller: controller,
+                  host: host,
+                  path: path,
+                  onSave: onSave,
+                  onCompile: onCompile,
+                  onDrawn: onDrawn,
+                  pickImages: pickImages,
+                  describe: describe,
+                  request: request,
+                  onFrame: onFrame,
+                  onShowColors: onShowColors,
+                  layout: layout,
+                  panelPath: panelPath,
+                  panels: panels,
+                  view: view,
+                ),
+              ),
+            ],
           ),
         ),
     ];

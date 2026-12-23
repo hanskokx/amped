@@ -137,7 +137,8 @@ class _Draggable extends StatelessWidget {
       onAcceptWithDetails: (drag) => move(drag.data, id),
       builder: (context, over, _) => Draggable<String>(
         data: id,
-        axis: Axis.horizontal,
+        // Dragged off the strip too, onto what takes it.
+        dragAnchorStrategy: pointerDragAnchorStrategy,
         feedback: Material(
           elevation: 2,
           child: Padding(
