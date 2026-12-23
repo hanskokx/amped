@@ -362,6 +362,27 @@ void main() {
     expect(cancelled, 1);
   });
 
+  testWidgets("unstyled text in a dialog takes the dialog's style", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudioDialogBox(
+          title: "Title",
+          body: "Body",
+          content: const Text("Content"),
+          actions: const [],
+          onCancel: () {},
+        ),
+      ),
+    );
+    final style = DefaultTextStyle.of(
+      tester.element(find.text("Content")),
+    ).style;
+    expect(style.decoration, isNot(TextDecoration.underline));
+    expect(style.fontSize, lessThan(24));
+  });
+
   testWidgets("a panel has a title, an action and its children", (
     tester,
   ) async {

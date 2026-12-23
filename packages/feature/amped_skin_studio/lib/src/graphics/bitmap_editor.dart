@@ -1670,8 +1670,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     ),
                   ),
                   ...widget.actions,
-                  _Divider(axis),
                   ToolOptions(
+                    leading: _Divider(axis),
                     paint: _paint,
                     tool: _tool,
                     axis: axis,

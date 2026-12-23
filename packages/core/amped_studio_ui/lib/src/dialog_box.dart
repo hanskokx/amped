@@ -76,7 +76,12 @@ class StudioDialogBox extends StatelessWidget {
                       Text(body, style: AmpedText.base),
                       if (content != null) ...[
                         const SizedBox(height: 16),
-                        content!,
+                        // For text in it that says nothing of its style:
+                        // there is none to take up here otherwise.
+                        DefaultTextStyle(
+                          style: AmpedText.base,
+                          child: content!,
+                        ),
                       ],
                       const SizedBox(height: 16),
                       Wrap(spacing: 8, runSpacing: 8, children: actions),
