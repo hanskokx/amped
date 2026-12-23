@@ -168,8 +168,12 @@ void main() {
       find.descendant(of: legend, matching: find.text(text)),
     );
 
-    expect(at(l10n.ripTokenArtist).dy, at("{artist}").dy);
-    expect(at(l10n.ripTokenQuality).dy, at("{quality}").dy);
+    // A meaning that wraps is taller than its token, so their middles line up.
+    double middle(String text) => tester
+        .getCenter(find.descendant(of: legend, matching: find.text(text)))
+        .dy;
+    expect(middle(l10n.ripTokenArtist), middle("{artist}"));
+    expect(middle(l10n.ripTokenQuality), middle("{quality}"));
     // Tokens and meanings each start in line down their column.
     expect(at("{year}").dx, at("{artist}").dx);
     expect(at(l10n.ripTokenYear).dx, at(l10n.ripTokenArtist).dx);
