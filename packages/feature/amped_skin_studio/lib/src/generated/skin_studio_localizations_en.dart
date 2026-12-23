@@ -400,6 +400,21 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioGradientLayer => 'Gradient';
 
   @override
+  String skinStudioSheetSize(String name, int width, int height) {
+    return '$name.bmp, $width × $height';
+  }
+
+  @override
+  String skinStudioSheetPicture(String name) {
+    return 'The pieces of $name.bmp';
+  }
+
+  @override
+  String skinStudioSpritePlace(int x, int y, int width, int height) {
+    return '$x, $y · $width × $height';
+  }
+
+  @override
   String get skinStudioHexColor => 'Hex color';
 
   @override

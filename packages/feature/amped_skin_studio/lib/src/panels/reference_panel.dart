@@ -1,18 +1,28 @@
 import "dart:async";
 
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "../reference/guide_style.dart";
 import "../reference/reference_library.dart";
+import "sheet_figure.dart";
 
 /// The reference: how-to guides, and the Maki language made from its class
 /// table, with every class, the class it extends, its events and functions,
 /// and what is written about them.
 class ReferencePanel extends StatefulWidget {
-  const ReferencePanel({this.bundle, this.onOpenInTab, super.key});
+  const ReferencePanel({
+    this.kind = SkinKind.modern,
+    this.bundle,
+    this.onOpenInTab,
+    super.key,
+  });
+
+  /// The kind of skin being made, which decides what is shown.
+  final SkinKind kind;
 
   /// Puts the reference in a tab; null where it is in one.
   final VoidCallback? onOpenInTab;
@@ -56,6 +66,16 @@ class _ReferencePanelState extends State<ReferencePanel> {
     if (mounted) setState(() => _library = library);
   }
 
+  // A guide of the other kind of skin is left when the project changes.
+  @override
+  void didUpdateWidget(ReferencePanel old) {
+    super.didUpdateWidget(old);
+    if (old.kind != widget.kind) {
+      _part = _Part.guides;
+      _guide = null;
+    }
+  }
+
   bool _matches(MakiClassInfo klass) {
     if (_query.isEmpty) return true;
     final q = _query.toLowerCase();
@@ -73,6 +93,7 @@ class _ReferencePanelState extends State<ReferencePanel> {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
     final guide = _guide == null ? null : _library.guide(_guide!);
+    final classic = widget.kind == SkinKind.classic;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -88,18 +109,21 @@ class _ReferencePanelState extends State<ReferencePanel> {
               ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: StudioTabs(
-            labels: [l10n.skinStudioGuides, l10n.skinStudioClasses],
-            selected: _part.index,
-            onSelected: (i) => setState(() {
-              _part = _Part.values[i];
-              _guide = null;
-            }),
+        // A classic skin has no scripts, so no classes to look up.
+        if (!classic) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: StudioTabs(
+              labels: [l10n.skinStudioGuides, l10n.skinStudioClasses],
+              selected: _part.index,
+              onSelected: (i) => setState(() {
+                _part = _Part.values[i];
+                _guide = null;
+              }),
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
+          const SizedBox(height: 6),
+        ],
         if (guide == null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -134,16 +158,28 @@ class _ReferencePanelState extends State<ReferencePanel> {
             _Part.guides when guide != null => SingleChildScrollView(
               key: ValueKey(guide.id),
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-              child: MarkdownView(
-                markdown: guide.markdown,
-                style: guideStyle(theme),
-                onLink: _follow,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final part in guideParts(guide.markdown))
+                    if (part.sheet case final sheet?)
+                      SheetFigure(key: ValueKey(sheet), sheet: sheet)
+                    else
+                      MarkdownView(
+                        markdown: part.markdown!,
+                        style: guideStyle(theme),
+                        onLink: _follow,
+                      ),
+                ],
               ),
             ),
             _Part.guides => _GuideList(
               guides: [
-                for (final g in _library.guides)
-                  if (g.markdown.toLowerCase().contains(_query.toLowerCase()))
+                for (final id in classic ? classicGuideIds : modernGuideIds)
+                  if (_library.guide(id) case final g?
+                      when g.markdown.toLowerCase().contains(
+                        _query.toLowerCase(),
+                      ))
                     g,
               ],
               loaded: _library.guides.isNotEmpty,

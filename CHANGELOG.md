@@ -26,6 +26,9 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] The Skin Studio's reference follows the kind of skin you are
+  making. For classic skins it has new guides to every window, bitmap and text
+  file, with each bitmap shown and its pieces outlined.
 - [desktop] The Skin Studio gains layer groups and layer masks, and its
   project files keep them along with editable shapes and gradients.
 - [desktop] Shapes in the Skin Studio stay editable on layers of their own:

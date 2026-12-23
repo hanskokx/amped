@@ -319,12 +319,18 @@ own compile made (nothing extra is written into the skin) and attaches a
 
 ## Reference guide
 
-The reference has two halves. **Guides** are how-tos written for this
-repository, Markdown under `amped_skin_studio/assets/guides/<language>/`, shown
-by `MarkdownView`; a test compiles every `maki` example in them. **Classes** is
-made from `makiClasses`, with what each member is for from
-`assets/reference/<language>/members.json`, keyed `Class.member`; a member
-without a description shows its signature alone. Only English is written.
+What the reference shows follows the kind of skin being made. **Guides** are
+how-tos written for this repository, Markdown under
+`amped_skin_studio/assets/guides/<language>/`, shown by `MarkdownView`;
+`classicGuideIds` and `modernGuideIds` list each kind's. A guide line
+`{sheet:name}` shows that bitmap of the starter skin with its pieces outlined
+and listed (`SheetFigure`, from `classicSprites`), so the pictures and places
+cannot drift from what the player draws. A test compiles every `maki` example.
+
+A modern skin also has **Classes**, made from `makiClasses`, with what each
+member is for from `assets/reference/<language>/members.json`, keyed
+`Class.member`; a member without a description shows its signature alone. Only
+English is written.
 
 ## Cursors
 

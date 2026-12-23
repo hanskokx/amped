@@ -17,3 +17,4 @@ export "src/skin_project.dart";
 export "src/skin_studio_file.dart";
 export "src/skin_xml_elements.g.dart";
 export "src/skin_xml_service.dart";
+export "src/starter/classic_starter.dart";

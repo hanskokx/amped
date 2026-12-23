@@ -1065,7 +1065,10 @@ class _DockBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final path = controller.activePath ?? "";
     return switch (panel) {
-      DockPanel.reference => ReferencePanel(onOpenInTab: onReferenceTab),
+      DockPanel.reference => ReferencePanel(
+        kind: controller.project.kind,
+        onOpenInTab: onReferenceTab,
+      ),
       DockPanel.outline => OutlinePanel(
         symbols: controller.outlineOf(path),
         onGoTo: controller.revealAt,
@@ -1311,7 +1314,7 @@ class _FileArea extends StatelessWidget {
           onClear: controller.clearConsole,
         );
       case StudioPanel.reference:
-        return const ReferencePanel();
+        return ReferencePanel(kind: controller.project.kind);
       case null:
     }
     if (SkinStudioController.isText(path)) {

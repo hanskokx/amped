@@ -1,0 +1,51 @@
+# How a classic skin is put together
+
+A classic skin is a set of bitmaps and a few text files. It has no XML and no
+scripts: the player knows where every button and light is on every bitmap, and
+cuts its pictures from those places. To change the look, repaint a piece where
+it is and keep its size.
+
+## The files, by window
+
+| Window | Bitmaps |
+| --- | --- |
+| Main | `main`, `titlebar`, `cbuttons`, `shufrep`, `volume`, `balance`, `posbar`, `numbers` or `nums_ex`, `playpaus`, `monoster`, `text` |
+| Equalizer | `eqmain`, `eq_ex` |
+| Playlist | `pledit` |
+| Video and other windows | `video`, `gen` |
+| Kept, not drawn by Amped | `genex`, `mb`, `avs` |
+
+| Text file | What it sets |
+| --- | --- |
+| `viscolor.txt` | The colors of the visualizer |
+| `pledit.txt` | The colors and font of the playlist |
+| `region.txt` | The shape of the main and equalizer windows |
+
+Cursors are `.cur` or `.ani` files. See [Cursors](cursors).
+
+## Rules that hold everywhere
+
+- A bitmap is a `.bmp`. Amped also takes a `.png` or `.jpg` of the same name.
+- Names do not depend on upper and lower case.
+- A file a skin leaves out is drawn from the player's base skin, so start with
+  any one bitmap. Two exceptions help: without `balance` the balance slider is
+  drawn from `volume`, and without `gen` a frame is made from the colors of
+  `pledit`.
+- A `.bmp` has no transparency. What should seem see-through is painted to
+  match what lies under it, usually that part of `main`.
+- A pressed, lit or inactive state is a second picture somewhere on the sheet.
+  Repaint every state, or a button changes style when clicked.
+
+The drawing editor outlines the pieces of a bitmap. The pictures in these pages
+are of the starter skin that a new classic project begins with.
+
+## Packaging
+
+Export writes the skin as a `.wsz`: a zip archive, renamed, with the files at
+its top level rather than inside a folder. Amped opens a `.wsz` or a `.zip`.
+
+## Next
+
+[Main window](classic-main), [Equalizer](classic-equalizer),
+[Playlist](classic-playlist), [Other windows](classic-other-windows) and
+[Text files](classic-text-files).
