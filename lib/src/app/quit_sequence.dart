@@ -4,19 +4,22 @@ import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
 
 import "../common/amped_dialog.dart";
 import "dialog_manager.dart";
+import "skin_studio.dart";
 
-/// How the app ends: it waits while the visualizer studio has unsaved work,
-/// and otherwise saves what it keeps and exits.
+/// How the app ends: it waits while a studio has unsaved work, and otherwise
+/// saves what it keeps and exits.
 class QuitSequence {
   QuitSequence({
     required this.dialogs,
     required this._studio,
+    required this._skinStudio,
     required this._save,
     required this._exit,
   });
 
   final DialogManager dialogs;
   final StudioController? Function() _studio;
+  final SkinStudio? Function() _skinStudio;
 
   /// Saves the window layout, the playlist and the like, before the exit.
   final Future<void> Function() _save;
@@ -24,18 +27,29 @@ class QuitSequence {
   /// Ends the process.
   final void Function() _exit;
 
-  /// Whether the studio's unsaved changes were answered for the quit.
-  bool _confirmed = false;
+  /// The studios whose unsaved changes were answered for the quit.
+  final Set<AmpedDialog> _confirmed = {};
 
-  /// Whether quitting must wait: the studio has unsaved changes, which it is
+  /// Whether quitting must wait: a studio has unsaved changes, which it is
   /// then brought forward to ask about, quitting once that is answered.
   bool hold() {
-    final studio = _studio();
-    if (_confirmed || studio == null || !studio.hasUnsaved) return false;
-    dialogs.open(AmpedDialog.visStudio);
+    final vis = _studio();
+    if (vis != null && vis.hasUnsaved) {
+      if (_ask(AmpedDialog.visStudio, vis.confirmLeaving)) return true;
+    }
+    final skin = _skinStudio();
+    if (skin != null && skin.hasUnsaved) {
+      if (_ask(AmpedDialog.skinStudio, skin.confirmLeaving)) return true;
+    }
+    return false;
+  }
+
+  bool _ask(AmpedDialog studio, Future<bool> Function() confirmLeaving) {
+    if (_confirmed.contains(studio)) return false;
+    dialogs.open(studio);
     unawaited(() async {
-      if (!await studio.confirmLeaving()) return;
-      _confirmed = true;
+      if (!await confirmLeaving()) return;
+      _confirmed.add(studio);
       await quit();
     }());
     return true;

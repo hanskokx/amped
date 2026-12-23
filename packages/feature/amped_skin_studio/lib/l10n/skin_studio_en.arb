@@ -329,6 +329,23 @@
       }
     }
   },
+  "skinStudioSaveAll": "Save all",
+  "@skinStudioSaveAll": {
+    "description": "Command: save every file of the project."
+  },
+  "skinStudioCloseFileTitle": "Save changes to {name}?",
+  "@skinStudioCloseFileTitle": {
+    "description": "Title of the question asked on closing a tab with changes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioCloseFileBody": "Your changes will be lost if you don't save them.",
+  "@skinStudioCloseFileBody": {
+    "description": "Body of the question asked on closing a tab with changes."
+  },
   "skinStudioPreviewStarted": "Preview started",
   "@skinStudioPreviewStarted": {
     "description": "Console line: the skin was put on in the player to be looked at."

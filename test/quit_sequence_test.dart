@@ -1,5 +1,6 @@
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/quit_sequence.dart";
+import "package:amped/src/app/skin_studio.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
 import "package:flutter_test/flutter_test.dart";
@@ -9,6 +10,21 @@ class _Dialogs implements DialogManager {
 
   @override
   void open(AmpedDialog dialog) => opened.add(dialog);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _SkinStudio implements SkinStudio {
+  _SkinStudio({required this.leave});
+
+  final bool leave;
+
+  @override
+  bool get hasUnsaved => true;
+
+  @override
+  Future<bool> confirmLeaving() async => leave;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -34,12 +50,14 @@ void main() {
   late _Dialogs dialogs;
   late List<String> steps;
 
-  QuitSequence sequence(StudioController? studio) => QuitSequence(
-    dialogs: dialogs,
-    studio: () => studio,
-    save: () async => steps.add("saved"),
-    exit: () => steps.add("exited"),
-  );
+  QuitSequence sequence(StudioController? studio, [SkinStudio? skin]) =>
+      QuitSequence(
+        dialogs: dialogs,
+        studio: () => studio,
+        skinStudio: () => skin,
+        save: () async => steps.add("saved"),
+        exit: () => steps.add("exited"),
+      );
 
   setUp(() {
     dialogs = _Dialogs();
@@ -76,6 +94,21 @@ void main() {
     final quitting = sequence(_Studio(unsaved: true, leave: true));
 
     await quitting.quit();
+    await pumpEventQueue();
+
+    expect(steps, ["saved", "exited"]);
+  });
+
+  test("unsaved work in the skin studio holds the quit too", () async {
+    await sequence(null, _SkinStudio(leave: false)).quit();
+    await pumpEventQueue();
+
+    expect(steps, isEmpty);
+    expect(dialogs.opened, [AmpedDialog.skinStudio]);
+  });
+
+  test("and lets it go once answered", () async {
+    await sequence(null, _SkinStudio(leave: true)).quit();
     await pumpEventQueue();
 
     expect(steps, ["saved", "exited"]);

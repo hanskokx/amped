@@ -496,6 +496,24 @@ abstract class SkinStudioLocalizations {
   /// **'The script couldn\'t be run: {reason}'**
   String skinStudioRunFailed(String reason);
 
+  /// Command: save every file of the project.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all'**
+  String get skinStudioSaveAll;
+
+  /// Title of the question asked on closing a tab with changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes to {name}?'**
+  String skinStudioCloseFileTitle(String name);
+
+  /// Body of the question asked on closing a tab with changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes will be lost if you don\'t save them.'**
+  String get skinStudioCloseFileBody;
+
   /// Console line: the skin was put on in the player to be looked at.
   ///
   /// In en, this message translates to:

@@ -373,6 +373,12 @@ abstract class AppLocalizations {
   /// **'Open Skin'**
   String get skinStudioOpenTitle;
 
+  /// Title of the file dialog that names a new skin project and picks where to keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'New Skin Project'**
+  String get skinStudioNewTitle;
+
   /// Title of the file dialog that picks where the skin studio saves a skin.
   ///
   /// In en, this message translates to:

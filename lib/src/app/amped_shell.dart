@@ -1406,6 +1406,7 @@ class AmpedShell extends ChangeNotifier
   late final QuitSequence quitSequence = QuitSequence(
     dialogs: dialogManager,
     studio: () => studio,
+    skinStudio: () => skinStudio,
     save: _saveForQuit,
     exit: () => exit(0),
   );

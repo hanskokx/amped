@@ -100,6 +100,9 @@ class SkinStudioController extends ChangeNotifier {
   }) : _neverSaved = unsaved {
     _savedPaths = unsaved ? {} : project.files.paths.toSet();
     for (final path in project.files.paths) {
+      _disk[path] = project.files.read(path)!;
+    }
+    for (final path in project.files.paths) {
       if (isText(path)) _saved[path] = project.files.readText(path) ?? "";
     }
     _subscription = project.files.changes.listen((_) {
@@ -110,6 +113,84 @@ class SkinStudioController extends ChangeNotifier {
       _recheck = Timer(analyzeDelay, check);
     });
     if (restore != null) _restore(restore);
+  }
+
+  // Each file as it was last saved, or as it was opened in a project that has
+  // no file yet, and that of a renamed one under its new name.
+  final Map<String, Uint8List> _disk = {};
+  final Map<String, Uint8List> _moved = {};
+
+  /// Whether the project is in no file yet, so that only the whole of it can
+  /// be saved.
+  bool get neverSaved => _neverSaved;
+
+  /// The project file to write when only [path] is saved: it as it is now,
+  /// with the binary of a script, and every other file as last saved.
+  SkinStudioFile snapshotSaving(String path) {
+    if (_neverSaved) return snapshot();
+    final files = Map<String, List<int>>.of(_disk);
+    for (final each in _savedWith(path)) {
+      files[each] = project.files.read(each)!;
+    }
+    return SkinStudioFile(
+      SkinProject.fromFiles(files, fallbackName: project.name),
+      layers: {
+        for (final MapEntry(:key, :value) in _savedLayers.entries)
+          if (!_isOf(key, path)) key: value,
+        for (final MapEntry(:key, :value) in _layers.entries)
+          if (_isOf(key, path)) key: value,
+      },
+      openPaths: openPaths,
+      activePath: _active,
+      breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+    );
+  }
+
+  List<String> _savedWith(String path) => [
+    if (project.files.exists(path)) path,
+    if (isScript(path))
+      ?project.files.resolve("${path.substring(0, path.length - 2)}.maki"),
+  ];
+
+  /// Records that [path] is saved, as [snapshotSaving] wrote it.
+  void markFileSaved(String path) {
+    if (_neverSaved) return markSaved();
+    for (final each in _savedWith(path)) {
+      _disk[each] = project.files.read(each)!;
+      _savedPaths.add(each);
+      _moved.remove(each);
+    }
+    _savedLayers = {
+      for (final MapEntry(:key, :value) in _savedLayers.entries)
+        if (!_isOf(key, path)) key: value,
+      for (final MapEntry(:key, :value) in _layers.entries)
+        if (_isOf(key, path)) key: value,
+    };
+    if (_edited[path] case final document?) {
+      _savedEdited[path] = (project.files.read(path)!, document.encode());
+    }
+    if (isText(path)) _saved[path] = textOf(path);
+    _dirty.remove(path);
+    notifyListeners();
+  }
+
+  /// Puts [path] back to how it was last saved; a file that never was is
+  /// taken out of the project.
+  void revert(String path) {
+    final bytes = _disk[path] ?? _moved[path];
+    if (bytes == null) return deleteFile(path);
+    _edited.remove(path);
+    _savedEdited.remove(path);
+    _forgetLayers(path);
+    _layers.addAll({
+      for (final MapEntry(:key, :value) in _savedLayers.entries)
+        if (_isOf(key, path)) key: value,
+    });
+    project.files.write(path, bytes);
+    _dirty.remove(path);
+    _languageStale = true;
+    _scheduleAnalysis();
+    notifyListeners();
   }
 
   // Takes up where a saved project was left.
@@ -539,6 +620,7 @@ System.onScriptLoaded() {
     if (_active == from) _active = clean;
     if (_previewTab == from) _previewTab = clean;
     _forget(from);
+    if (_disk[from] ?? _moved[from] case final bytes?) _moved[clean] = bytes;
     final edited = _edited.remove(from);
     if (edited != null) _edited[clean] = edited;
     _savedEdited.remove(from);
@@ -1280,6 +1362,12 @@ System.onScriptLoaded() {
     _removed.clear();
     _savedPaths = project.files.paths.toSet();
     _savedLayers = Map.of(_layers);
+    _moved.clear();
+    _disk
+      ..clear()
+      ..addAll({
+        for (final path in project.files.paths) path: project.files.read(path)!,
+      });
     for (final MapEntry(:key, :value) in _edited.entries) {
       _savedEdited[key] = (project.files.read(key)!, value.encode());
     }

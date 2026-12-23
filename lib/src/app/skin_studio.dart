@@ -58,8 +58,41 @@ class SkinStudio implements SkinStudioHost {
     unawaited(() async {
       final current = controller;
       if (current != null && !await _settle(current)) return;
-      _show(SkinProject.blank(kind, "Skin"), null);
+      // A new skin is in a project file from the start, so that saving writes
+      // to it without asking where.
+      final path = await _chooseProject(
+        _localizations().skinStudioNewTitle,
+        "Skin",
+      );
+      if (path == null) return;
+      final name = path.split(Platform.pathSeparator).last;
+      final project = SkinProject.blank(
+        kind,
+        name.substring(0, name.length - skinStudioFileSuffix.length),
+      );
+      await File(path).writeAsBytes(SkinStudioFile(project).encode());
+      await _remember(path, project);
+      _show(project, path);
     }());
+  }
+
+  // Where the person wants a project file, ending in its suffix; null when
+  // they cancel.
+  Future<String?> _chooseProject(String title, String name) async {
+    final text = _localizations();
+    final chosen = await files.dialogs.save(
+      title: title,
+      formatLabel: text.saveAsTypeLabel,
+      name: "$name$skinStudioFileSuffix",
+      types: [
+        (text.skinStudioProjectFiles, [skinStudioFileSuffix.substring(1)]),
+      ],
+    );
+    final path = chosen?.$1;
+    if (path == null) return null;
+    return path.toLowerCase().endsWith(skinStudioFileSuffix)
+        ? path
+        : "$path$skinStudioFileSuffix";
   }
 
   @override
@@ -334,17 +367,12 @@ class SkinStudio implements SkinStudioHost {
     var path = _path;
     // A skin that was opened is left as it is: saving makes a project file.
     if (path == null || !_isProject(path)) {
-      final text = _localizations();
-      final chosen = await files.dialogs.save(
-        title: text.skinStudioSaveTitle,
-        formatLabel: text.saveAsTypeLabel,
-        name: "${file.project.name}$skinStudioFileSuffix",
-        types: [
-          (text.skinStudioProjectFiles, [skinStudioFileSuffix.substring(1)]),
-        ],
+      final chosen = await _chooseProject(
+        _localizations().skinStudioSaveTitle,
+        file.project.name,
       );
       if (chosen == null) return false;
-      path = _path = chosen.$1;
+      path = _path = chosen;
     }
     await File(path).writeAsBytes(file.encode());
     await _remember(path, file.project);
@@ -385,6 +413,15 @@ class SkinStudio implements SkinStudioHost {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) => current.dispose())
       ..scheduleFrame();
+  }
+
+  /// Whether there are changes that are not saved.
+  bool get hasUnsaved => controller?.hasUnsavedChanges ?? false;
+
+  /// Asks what to do with them; false when the person cancels.
+  Future<bool> confirmLeaving() async {
+    final current = controller;
+    return current == null || await _settle(current);
   }
 
   /// Whether the studio's window may close now: it stays while it asks about

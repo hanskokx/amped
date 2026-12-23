@@ -193,6 +193,10 @@
   "@skinStudioOpenTitle": {
     "description": "Title of the file dialog that picks a skin to open in the skin studio."
   },
+  "skinStudioNewTitle": "New Skin Project",
+  "@skinStudioNewTitle": {
+    "description": "Title of the file dialog that names a new skin project and picks where to keep it."
+  },
   "skinStudioSaveTitle": "Save Skin",
   "@skinStudioSaveTitle": {
     "description": "Title of the file dialog that picks where the skin studio saves a skin."
