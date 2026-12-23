@@ -6,6 +6,7 @@ import "package:smb_connect/smb_connect.dart";
 
 import "remote_file_system.dart";
 import "remote_location.dart";
+import "smb1_listing.dart";
 
 /// A Samba (SMB 1 / 2) share, through the pure-Dart `smb_connect`.
 class SmbFileSystem implements RemoteFileSystem {
@@ -50,7 +51,18 @@ class SmbFileSystem implements RemoteFileSystem {
           subject: path,
         );
       }
-      files = await _connection.listFiles(folder);
+      files = _connection.transport.isSMB2()
+          ? await _connection.listFiles(folder)
+          // The tree the folder was found on: the connection ends it. Ending
+          // one here would leave an unread answer in the way of the next.
+          : _connection.mapFileEntries(
+              folder,
+              await listSmb1Folder(
+                await _connection.shareTree(folder.share),
+                _connection.transport,
+                folder,
+              ),
+            );
     }
     return [
       for (final file in files)
