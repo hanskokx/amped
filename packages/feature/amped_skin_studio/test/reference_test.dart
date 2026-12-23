@@ -6,6 +6,7 @@ import "package:amped_skin_studio/src/generated/skin_studio_localizations.dart";
 import "package:amped_skin_studio/src/panels/reference_panel.dart";
 import "package:amped_skin_studio/src/panels/sheet_figure.dart";
 import "package:amped_skin_studio/src/reference/reference_library.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -109,17 +110,26 @@ void main() {
 
   testWidgets("the search filters the guides and the classes", (tester) async {
     await pump(tester);
-    await tester.enterText(find.byType(TextField), "no such words here");
+    await tester.enterText(find.byType(AmpedTextField), "no such words here");
     await tester.pumpAndSettle();
     expect(find.text("Nothing in the reference matches."), findsOneWidget);
     await tester.tap(find.text("Classes"));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), "gotoTarget");
+    await tester.enterText(find.byType(AmpedTextField), "gotoTarget");
+    await tester.pumpAndSettle();
+    // The list says which classes have it, and the class's article what for.
+    await tester.tap(find.textContaining("gotoTarget").last);
     await tester.pumpAndSettle();
     expect(
-      find.text("Starts moving toward the targets; onTargetReached follows."),
+      find.textContaining(
+        "Starts moving toward the targets; onTargetReached follows.",
+        findRichText: true,
+      ),
       findsOneWidget,
     );
+    await tester.tap(find.text("All classes"));
+    await tester.pumpAndSettle();
+    expect(find.byType(AmpedTextField), findsOneWidget);
   });
   test("every bitmap with pieces has a picture in the classic guides", () {
     final shown = {

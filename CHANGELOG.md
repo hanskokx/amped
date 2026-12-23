@@ -455,6 +455,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] [web] The Visualizer Studio's editor suggests names as you type a
   preset, says what a name is when you point at it, shows a function's
   parameters and goes to where a name is declared (F12).
+- [desktop] [web] The Visualizer Studio's language reference is a list of
+  topics you can search, in place of one long page.
 
 ### [ios]
 

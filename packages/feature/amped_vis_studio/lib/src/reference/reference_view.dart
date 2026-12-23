@@ -3,20 +3,19 @@ import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/widgets.dart";
 
 import "../theme/colors.dart";
-import "../theme/text.dart";
 
 /// Where the reference's links to other files go: the repository.
 final Uri referenceBase = Uri.parse(
   "https://github.com/hanskokx/amped/tree/main/packages/amped_preset/doc/",
 );
 
-/// The language reference: the Markdown of the file the engine is
-/// documented in, as widgets, with a table of contents before its first
-/// section.
+/// The language reference: the Markdown of the file the engine is documented
+/// in, in the studios' shared guide, a topic for each of its sections.
 class ReferenceView extends StatelessWidget {
   const ReferenceView({
     required this.markdown,
     required this.onLink,
+    this.actions = const [],
     super.key,
   });
 
@@ -25,26 +24,46 @@ class ReferenceView extends StatelessWidget {
   /// Told of a link that leaves the reference.
   final ValueChanged<Uri> onLink;
 
+  /// Beside the guide's title.
+  final List<Widget> actions;
+
   @override
-  Widget build(BuildContext context) => MarkdownView(
-    markdown: markdown,
+  Widget build(BuildContext context) => StudioGuide(
+    title: "Reference",
+    searchLabel: "Search the reference",
+    noMatches: "Nothing in the reference matches.",
+    actions: actions,
+    highlight: _colored,
     onLink: (href) => onLink(referenceBase.resolve(href)),
-    style: MarkdownStyle(
-      body: AmpedText.base.copyWith(fontSize: 0.93 * 16),
-      code: AmpedText.code(size: 12.5, lineHeight: 12.5 * 1.55),
-      link: const TextStyle(
-        color: AmpedColors.accentSoft,
-        decoration: TextDecoration.underline,
-        decorationColor: AmpedColors.accentSoft,
+    sections: [
+      GuideSection(
+        label: "Reference",
+        allLabel: "All topics",
+        topics: _topics(markdown),
       ),
-      line: AmpedColors.line,
-      codeBackground: AmpedColors.code,
-      heading: (rem) =>
-          AmpedText.rem(rem, weight: FontWeight.w700, height: 1.2),
-      highlight: _colored,
-      contentsLabel: "Contents",
-    ),
+    ],
   );
+}
+
+/// The document's sections: what comes before its first `##` heading, and one
+/// for each of them.
+List<GuideTopic> _topics(String markdown) {
+  final parts = <List<String>>[[]];
+  var fenced = false;
+  for (final line in markdown.split("\n")) {
+    if (line.startsWith("```")) fenced = !fenced;
+    if (!fenced && line.startsWith("## ")) parts.add([]);
+    parts.last.add(line);
+  }
+  return [
+    for (final (i, lines) in parts.indexed)
+      if (lines.any((line) => line.trim().isNotEmpty))
+        GuideTopic(
+          id: "$i",
+          title: lines.first.replaceFirst(RegExp(r"^#+\s*"), ""),
+          markdown: lines.join("\n"),
+        ),
+  ];
 }
 
 /// [code] in the preset language's colors.

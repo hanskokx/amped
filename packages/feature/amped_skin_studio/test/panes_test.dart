@@ -98,7 +98,7 @@ void main() {
     expect(find.byType(ConsolePanel), findsNWidgets(2));
     await tester.tap(toolButton("Reference"));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Open in a tab").last);
+    await tester.tap(toolButton("Open in a tab"));
     await tester.pumpAndSettle();
     expect(c.activePath, "::reference");
     expect(find.byType(ReferencePanel), findsOneWidget);

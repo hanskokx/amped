@@ -17,8 +17,12 @@ class AmpedTextField extends StatefulWidget {
     this.maxLength,
     this.semanticLabel,
     this.style,
+    this.hint,
     super.key,
   });
+
+  /// What an empty field says it is for.
+  final String? hint;
 
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -71,24 +75,40 @@ class _AmpedTextFieldState extends State<AmpedTextField> {
         child: Semantics(
           label: widget.semanticLabel,
           textField: true,
-          child: EditableText(
-            controller: widget.controller,
-            focusNode: _node,
-            style: style,
-            cursorColor: AmpedColors.text,
-            backgroundCursorColor: AmpedColors.muted,
-            selectionColor: AmpedColors.selection,
-            cursorWidth: 1.5,
-            maxLines: 1,
-            inputFormatters: [
-              if (widget.maxLength != null)
-                LengthLimitingTextInputFormatter(widget.maxLength),
+          child: Stack(
+            children: [
+              if (widget.hint case final hint?)
+                ExcludeSemantics(
+                  child: ListenableBuilder(
+                    listenable: widget.controller,
+                    builder: (context, _) => Text(
+                      widget.controller.text.isEmpty ? hint : "",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style.copyWith(color: AmpedColors.muted),
+                    ),
+                  ),
+                ),
+              EditableText(
+                controller: widget.controller,
+                focusNode: _node,
+                style: style,
+                cursorColor: AmpedColors.text,
+                backgroundCursorColor: AmpedColors.muted,
+                selectionColor: AmpedColors.selection,
+                cursorWidth: 1.5,
+                maxLines: 1,
+                inputFormatters: [
+                  if (widget.maxLength != null)
+                    LengthLimitingTextInputFormatter(widget.maxLength),
+                ],
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+                autocorrect: false,
+                enableSuggestions: false,
+                mouseCursor: SystemMouseCursors.text,
+              ),
             ],
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-            autocorrect: false,
-            enableSuggestions: false,
-            mouseCursor: SystemMouseCursors.text,
           ),
         ),
       ),

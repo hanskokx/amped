@@ -65,6 +65,10 @@
   "@skinStudioClasses": {
     "description": "The reference's list of Maki classes."
   },
+  "skinStudioAllClasses": "All classes",
+  "@skinStudioAllClasses": {
+    "description": "Button that goes from one Maki class back to the list."
+  },
   "skinStudioAllGuides": "All guides",
   "@skinStudioAllGuides": {
     "description": "Button that goes from one guide back to the list."

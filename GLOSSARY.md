@@ -248,15 +248,19 @@ the keys of Visual Studio Code, several carets and block selection.
 The floating field, opened with Ctrl or Cmd+P or Ctrl or Cmd+Shift+P, that
 runs one of the studio's commands by name.
 
+**Studio guide**:
+The reference a studio shows while its user works (`StudioGuide`): topics to
+search and pick from, and the article of the one picked.
+
 **Guide** (skin studio):
-One how-to of the reference: a Markdown file under the studio's
+One how-to of the studio guide: a Markdown file under the studio's
 `assets/guides/<language>/`, listed by `guideIds`.
 
 **Studio UI**:
 The design and widgets the two studios share (`amped_studio_ui`):
 `StudioTheme`, buttons and tool buttons, menus, fields, panels, icons, the
 dialog box, the split bar and pane, document tabs and the tab strip, the panel
-header and a Markdown view. They hold no text of their
+header, a Markdown view and the studio guide. They hold no text of their
 own; the studio that mounts one passes its labels in.
 
 **Dock** (skin studio):

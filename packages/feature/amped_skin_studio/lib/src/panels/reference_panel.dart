@@ -3,10 +3,10 @@ import "dart:async";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
-import "package:material_ui/material_ui.dart";
+import "package:flutter/widgets.dart";
 
+import "../editor/maki_code_controller.dart";
 import "../generated/skin_studio_localizations.dart";
-import "../reference/guide_style.dart";
 import "../reference/reference_library.dart";
 import "sheet_figure.dart";
 
@@ -34,14 +34,7 @@ class ReferencePanel extends StatefulWidget {
   State<ReferencePanel> createState() => _ReferencePanelState();
 }
 
-/// The two halves of the reference.
-enum _Part { guides, classes }
-
 class _ReferencePanelState extends State<ReferencePanel> {
-  String _query = "";
-  _Part _part = _Part.guides;
-  // The guide being read, or null for the list.
-  String? _guide;
   ReferenceLibrary _library = const ReferenceLibrary.empty();
   String? _language;
 
@@ -66,291 +59,131 @@ class _ReferencePanelState extends State<ReferencePanel> {
     if (mounted) setState(() => _library = library);
   }
 
-  // A guide of the other kind of skin is left when the project changes.
-  @override
-  void didUpdateWidget(ReferencePanel old) {
-    super.didUpdateWidget(old);
-    if (old.kind != widget.kind) {
-      _part = _Part.guides;
-      _guide = null;
-    }
-  }
-
-  bool _matches(MakiClassInfo klass) {
-    if (_query.isEmpty) return true;
-    final q = _query.toLowerCase();
-    return klass.name.toLowerCase().contains(q) ||
-        klass.members.values.any((m) => m.name.toLowerCase().contains(q));
-  }
-
-  // A link from one guide to another.
-  void _follow(String href) {
-    if (_library.guide(href) != null) setState(() => _guide = href);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
-    final theme = Theme.of(context);
-    final guide = _guide == null ? null : _library.guide(_guide!);
     final classic = widget.kind == SkinKind.classic;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PanelHeader(
-          title: l10n.skinStudioReference,
-          actions: [
-            if (widget.onOpenInTab != null)
-              IconButton(
-                tooltip: l10n.skinStudioOpenInTab,
-                icon: const Icon(Icons.open_in_new, size: 16),
-                visualDensity: VisualDensity.compact,
-                onPressed: widget.onOpenInTab,
-              ),
+    return StudioGuide(
+      // A guide of one kind of skin is left when the project changes.
+      key: ValueKey(widget.kind),
+      title: l10n.skinStudioReference,
+      searchLabel: l10n.skinStudioSearchReference,
+      noMatches: l10n.skinStudioNoReferenceMatches,
+      highlight: _colored,
+      // Only the guides link, and to each other.
+      onLink: (_) {},
+      actions: [
+        if (widget.onOpenInTab case final open?)
+          ToolButton(
+            label: l10n.skinStudioOpenInTab,
+            icon: StudioIcon.open,
+            atEnd: true,
+            onPressed: open,
+          ),
+      ],
+      sections: [
+        GuideSection(
+          label: l10n.skinStudioGuides,
+          allLabel: l10n.skinStudioAllGuides,
+          topics: [
+            for (final id in classic ? classicGuideIds : modernGuideIds)
+              if (_library.guide(id) case final guide?) _guide(guide),
           ],
         ),
         // A classic skin has no scripts, so no classes to look up.
-        if (!classic) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: StudioTabs(
-              labels: [l10n.skinStudioGuides, l10n.skinStudioClasses],
-              selected: _part.index,
-              onSelected: (i) => setState(() {
-                _part = _Part.values[i];
-                _guide = null;
-              }),
-            ),
+        if (!classic)
+          GuideSection(
+            label: l10n.skinStudioClasses,
+            allLabel: l10n.skinStudioAllClasses,
+            topics: [for (final klass in _classes) _class(klass, l10n)],
           ),
-          const SizedBox(height: 6),
-        ],
-        if (guide == null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: TextFormField(
-              key: ValueKey(_part),
-              initialValue: _query,
-              decoration: InputDecoration(
-                isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 18),
-                hintText: l10n.skinStudioSearchReference,
-              ),
-              onChanged: (value) => setState(() => _query = value.trim()),
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: TextButton.icon(
-              onPressed: () => setState(() => _guide = null),
-              icon: const Icon(Icons.arrow_back, size: 16),
-              label: Text(l10n.skinStudioAllGuides),
-            ),
-          ),
-        const SizedBox(height: 6),
-        Expanded(
-          child: switch (_part) {
-            _Part.classes => _ClassList(
-              classes: _classes.where(_matches).toList(),
-              query: _query,
-              library: _library,
-            ),
-            _Part.guides when guide != null => SingleChildScrollView(
-              key: ValueKey(guide.id),
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final part in guideParts(guide.markdown))
-                    if (part.sheet case final sheet?)
-                      SheetFigure(key: ValueKey(sheet), sheet: sheet)
-                    else
-                      MarkdownView(
-                        markdown: part.markdown!,
-                        style: guideStyle(theme),
-                        onLink: _follow,
-                      ),
-                ],
-              ),
-            ),
-            _Part.guides => _GuideList(
-              guides: [
-                for (final id in classic ? classicGuideIds : modernGuideIds)
-                  if (_library.guide(id) case final g?
-                      when g.markdown.toLowerCase().contains(
-                        _query.toLowerCase(),
-                      ))
-                    g,
-              ],
-              loaded: _library.guides.isNotEmpty,
-              onOpen: (id) => setState(() => _guide = id),
-            ),
-          },
-        ),
       ],
     );
   }
-}
 
-/// The guides, by their titles.
-class _GuideList extends StatelessWidget {
-  const _GuideList({
-    required this.guides,
-    required this.loaded,
-    required this.onOpen,
-  });
-
-  final List<Guide> guides;
-  final bool loaded;
-  final ValueChanged<String> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = SkinStudioLocalizations.of(context);
-    if (loaded && guides.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(12),
-        child: Text(l10n.skinStudioNoReferenceMatches),
-      );
-    }
-    return ListView(
+  // A guide, with the pictures of the sheets it names.
+  GuideTopic _guide(Guide guide) => GuideTopic(
+    id: guide.id,
+    title: guide.title,
+    markdown: guide.markdown,
+    article: (context, style, onLink) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final guide in guides)
-          ListTile(
-            dense: true,
-            title: Text(guide.title),
-            onTap: () => onOpen(guide.id),
-          ),
+        for (final part in guideParts(guide.markdown))
+          if (part.sheet case final sheet?)
+            SheetFigure(key: ValueKey(sheet), sheet: sheet)
+          else
+            MarkdownView(
+              markdown: part.markdown!,
+              style: style,
+              onLink: onLink,
+            ),
       ],
-    );
-  }
-}
+    ),
+  );
 
-/// The classes of the language that match the search.
-class _ClassList extends StatelessWidget {
-  const _ClassList({
-    required this.classes,
-    required this.query,
-    required this.library,
-  });
-
-  final List<MakiClassInfo> classes;
-  final String query;
-  final ReferenceLibrary library;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = SkinStudioLocalizations.of(context);
-    if (classes.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(12),
-        child: Text(l10n.skinStudioNoReferenceMatches),
-      );
-    }
-    return ListView.builder(
-      itemCount: classes.length,
-      itemBuilder: (context, i) =>
-          _ClassEntry(klass: classes[i], query: query, library: library),
-    );
-  }
-}
-
-class _ClassEntry extends StatelessWidget {
-  const _ClassEntry({
-    required this.klass,
-    required this.query,
-    required this.library,
-  });
-
-  final MakiClassInfo klass;
-  final String query;
-  final ReferenceLibrary library;
-
-  String? _describe(MakiMemberInfo member) =>
-      library.describe(klass.name, member.name);
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = SkinStudioLocalizations.of(context);
-    final theme = Theme.of(context);
-    final q = query.toLowerCase();
-    final members = [
-      for (final m in klass.members.values)
-        if (q.isEmpty ||
-            klass.name.toLowerCase().contains(q) ||
-            m.name.toLowerCase().contains(q))
-          m,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    final events = [
-      for (final m in members)
-        if (m.name.toLowerCase().startsWith("on")) m,
-    ];
-    final functions = [
-      for (final m in members)
-        if (!m.name.toLowerCase().startsWith("on")) m,
-    ];
+  GuideTopic _class(MakiClassInfo klass, SkinStudioLocalizations l10n) {
+    final members = [...klass.members.values]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final parent = klass.parent == null
         ? null
         : (makiClasses[klass.parent]?.name ?? klass.parent);
-    return ExpansionTile(
-      key: PageStorageKey<String>(klass.name),
-      expandedAlignment: Alignment.centerLeft,
-      initiallyExpanded: q.isNotEmpty,
-      dense: true,
-      shape: const Border(),
-      collapsedShape: const Border(),
-      title: Text(klass.name),
-      subtitle: parent == null ? null : Text(l10n.skinStudioExtends(parent)),
-      childrenPadding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (events.isNotEmpty) ...[
-          Text(l10n.skinStudioEvents, style: theme.textTheme.labelMedium),
-          for (final m in events) _Member(member: m, description: _describe(m)),
-        ],
-        if (functions.isNotEmpty) ...[
-          Text(l10n.skinStudioFunctions, style: theme.textTheme.labelMedium),
-          for (final m in functions)
-            _Member(member: m, description: _describe(m)),
-        ],
-      ],
+    final extending = parent == null ? null : l10n.skinStudioExtends(parent);
+    final text = StringBuffer("# ${klass.name}\n");
+    if (extending != null) text.write("\n$extending\n");
+    for (final (heading, events) in [
+      (l10n.skinStudioEvents, true),
+      (l10n.skinStudioFunctions, false),
+    ]) {
+      final listed = [
+        for (final m in members)
+          if (m.name.toLowerCase().startsWith("on") == events) m,
+      ];
+      if (listed.isEmpty) continue;
+      text.write("\n## $heading\n\n");
+      for (final m in listed) {
+        final returns = m.returns == null ? "" : ": ${m.returns}";
+        text.writeln("- `${m.name}(${m.paramTypes.join(", ")})$returns`");
+        if (_library.describe(klass.name, m.name) case final description?) {
+          text.writeln("\n  $description");
+        }
+      }
+    }
+    return GuideTopic(
+      id: klass.name,
+      title: klass.name,
+      markdown: text.toString(),
+      note: (query) {
+        final found = [
+          if (query.isNotEmpty)
+            for (final m in members)
+              if (m.name.toLowerCase().contains(query.toLowerCase())) m.name,
+        ];
+        return found.isEmpty ? extending : found.join(", ");
+      },
     );
   }
 }
 
-class _Member extends StatelessWidget {
-  const _Member({required this.member, required this.description});
-
-  final MakiMemberInfo member;
-  final String? description;
-
-  @override
-  Widget build(BuildContext context) {
-    final returns = member.returns == null ? "" : ": ${member.returns}";
-    final description = this.description;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "${member.name}(${member.paramTypes.join(", ")})$returns",
-            style: const TextStyle(
-              fontFamily: "monospace",
-              fontFamilyFallback: ["Menlo", "Consolas", "Courier New"],
-              fontSize: 12,
-            ),
-          ),
-          if (description != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Text(
-                description,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-        ],
+/// [code] in Maki's colors; XML in a guide comes out plain.
+List<InlineSpan> _colored(String code) {
+  // XML has no Maki words in it worth coloring.
+  if (code.trimLeft().startsWith("<")) return [TextSpan(text: code)];
+  final colors = MakiSyntaxColors.studio;
+  final spans = <InlineSpan>[];
+  var at = 0;
+  for (final token in tokenizeMaki(code)) {
+    if (token.start > at) {
+      spans.add(TextSpan(text: code.substring(at, token.start)));
+    }
+    spans.add(
+      TextSpan(
+        text: token.text(code),
+        style: TextStyle(color: colors.forKind(token.kind)),
       ),
     );
+    at = token.end;
   }
+  if (at < code.length) spans.add(TextSpan(text: code.substring(at)));
+  return spans;
 }

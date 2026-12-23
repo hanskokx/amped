@@ -372,9 +372,16 @@ own compile made (nothing extra is written into the skin) and attaches a
 
 ## Reference guide
 
+Both studios show their reference in `StudioGuide` (`amped_studio_ui`): topics
+under one or more tabs, a search over what they say, and the article of the
+topic picked, with all its text selectable. A link in an article opens the
+topic with that id or heading, on whichever tab it is. The visualizer studio's
+topics are the `##` sections of the preset language's document
+(`ReferenceView`).
+
 What the reference shows follows the kind of skin being made. **Guides** are
 how-tos written for this repository, Markdown under
-`amped_skin_studio/assets/guides/<language>/`, shown by `MarkdownView`;
+`amped_skin_studio/assets/guides/<language>/`, one topic each;
 `classicGuideIds` and `modernGuideIds` list each kind's. A guide line
 `{sheet:name}` shows that bitmap of the starter skin with its pieces outlined
 and listed (`SheetFigure`, from `classicSprites`), so the pictures and places

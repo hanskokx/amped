@@ -123,8 +123,10 @@ void main() {
     controller.setReference(open: true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(SelectableRegion), findsOneWidget);
     expect(find.text("Reference"), findsWidgets);
+    await tester.tap(find.text("Reference").last);
+    await tester.pump();
+    expect(find.byType(SelectableRegion), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -133,16 +135,22 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: SingleChildScrollView(
-          child: ReferenceView(
-            markdown:
-                'Use `a < b & "c"` here.\n\n```\n'
-                'slider ring "Ring size" 10..100 = 50\nx = a < b && c > d\n```\n',
-            onLink: (_) {},
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: Overlay.wrap(
+            child: ReferenceView(
+              markdown:
+                  '# Code\n\nUse `a < b & "c"` here.\n\n```\n'
+                  'slider ring "Ring size" 10..100 = 50\n'
+                  "x = a < b && c > d\n```\n",
+              onLink: (_) {},
+            ),
           ),
         ),
       ),
     );
+    await tester.tap(find.text("Code"));
+    await tester.pumpAndSettle();
     expect(
       find.textContaining(
         'slider ring "Ring size" 10..100',

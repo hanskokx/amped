@@ -172,6 +172,12 @@ abstract class SkinStudioLocalizations {
   /// **'Classes'**
   String get skinStudioClasses;
 
+  /// Button that goes from one Maki class back to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'All classes'**
+  String get skinStudioAllClasses;
+
   /// Button that goes from one guide back to the list.
   ///
   /// In en, this message translates to:

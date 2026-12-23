@@ -54,6 +54,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioClasses => 'Classes';
 
   @override
+  String get skinStudioAllClasses => 'All classes';
+
+  @override
   String get skinStudioAllGuides => 'All guides';
 
   @override

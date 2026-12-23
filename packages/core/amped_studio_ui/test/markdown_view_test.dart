@@ -51,8 +51,6 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring("link out"));
     await tester.tapOnText(find.textRange.ofSubstring("jump"));
     expect(links, ["other.md"]);
-    // Without a label there is no table of contents.
-    expect(find.text("Contents"), findsNothing);
   });
 
   testWidgets("a paragraph the source wraps flows as one", (tester) async {
