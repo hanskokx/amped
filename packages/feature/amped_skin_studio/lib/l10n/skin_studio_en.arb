@@ -1628,5 +1628,61 @@
   "skinStudioColorRange": "Tolerance",
   "@skinStudioColorRange": {
     "description": "Slider: how far from the color still counts."
+  },
+  "skinStudioBlend": "Blend",
+  "@skinStudioBlend": {
+    "description": "Label of the layer blend mode list."
+  },
+  "skinStudioBlendNormal": "Normal",
+  "@skinStudioBlendNormal": {
+    "description": "Blend mode."
+  },
+  "skinStudioBlendMultiply": "Multiply",
+  "@skinStudioBlendMultiply": {
+    "description": "Blend mode."
+  },
+  "skinStudioBlendScreen": "Screen",
+  "@skinStudioBlendScreen": {
+    "description": "Blend mode."
+  },
+  "skinStudioBlendOverlay": "Overlay",
+  "@skinStudioBlendOverlay": {
+    "description": "Blend mode."
+  },
+  "skinStudioBlendDarken": "Darken",
+  "@skinStudioBlendDarken": {
+    "description": "Blend mode."
+  },
+  "skinStudioBlendLighten": "Lighten",
+  "@skinStudioBlendLighten": {
+    "description": "Blend mode."
+  },
+  "skinStudioMirrorX": "Mirror left and right",
+  "@skinStudioMirrorX": {
+    "description": "Toggle: drawing is repeated across the middle."
+  },
+  "skinStudioMirrorY": "Mirror top and bottom",
+  "@skinStudioMirrorY": {
+    "description": "Toggle: drawing is repeated across the middle."
+  },
+  "skinStudioToolText": "Text",
+  "@skinStudioToolText": {
+    "description": "Drawing tool."
+  },
+  "skinStudioText": "Text to draw",
+  "@skinStudioText": {
+    "description": "Dialog body."
+  },
+  "skinStudioTextSize": "Size in pixels",
+  "@skinStudioTextSize": {
+    "description": "Slider."
+  },
+  "skinStudioCompareSaved": "Compare with saved",
+  "@skinStudioCompareSaved": {
+    "description": "Command and dialog title."
+  },
+  "skinStudioCompareBody": "Lines marked - are saved, lines marked + are new.",
+  "@skinStudioCompareBody": {
+    "description": "Dialog body."
   }
 }

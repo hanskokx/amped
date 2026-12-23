@@ -85,6 +85,30 @@ class ToolOptions extends StatelessWidget {
                 ? () => paint.brushHardness += 25
                 : null,
           ),
+        if (brush && tool != PaintTool.rectangle)
+          for (final (on, label, turn, toggle) in [
+            (
+              paint.mirrorX,
+              l10n.skinStudioMirrorX,
+              0,
+              () => paint.mirrorX = !paint.mirrorX,
+            ),
+            (
+              paint.mirrorY,
+              l10n.skinStudioMirrorY,
+              1,
+              () => paint.mirrorY = !paint.mirrorY,
+            ),
+          ])
+            IconButton(
+              tooltip: label,
+              isSelected: on,
+              icon: RotatedBox(
+                quarterTurns: turn,
+                child: const Icon(Icons.flip, size: 18),
+              ),
+              onPressed: toggle,
+            ),
         if (matches) ...[
           _Stepper(
             axis: axis,

@@ -2103,6 +2103,90 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Tolerance'**
   String get skinStudioColorRange;
+
+  /// Label of the layer blend mode list.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend'**
+  String get skinStudioBlend;
+
+  /// Blend mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get skinStudioBlendNormal;
+
+  /// Blend mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiply'**
+  String get skinStudioBlendMultiply;
+
+  /// Blend mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen'**
+  String get skinStudioBlendScreen;
+
+  /// Blend mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay'**
+  String get skinStudioBlendOverlay;
+
+  /// Blend mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Darken'**
+  String get skinStudioBlendDarken;
+
+  /// Blend mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighten'**
+  String get skinStudioBlendLighten;
+
+  /// Toggle: drawing is repeated across the middle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror left and right'**
+  String get skinStudioMirrorX;
+
+  /// Toggle: drawing is repeated across the middle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror top and bottom'**
+  String get skinStudioMirrorY;
+
+  /// Drawing tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get skinStudioToolText;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to draw'**
+  String get skinStudioText;
+
+  /// Slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Size in pixels'**
+  String get skinStudioTextSize;
+
+  /// Command and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with saved'**
+  String get skinStudioCompareSaved;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines marked - are saved, lines marked + are new.'**
+  String get skinStudioCompareBody;
 }
 
 class _SkinStudioLocalizationsDelegate

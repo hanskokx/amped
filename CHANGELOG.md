@@ -166,6 +166,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   (Ctrl or Cmd, Shift and H), and F2 renames a script's name everywhere.
 - [desktop] The Skin Studio's picture editor shifts hue, saturation and
   lightness (Ctrl or Cmd and U) and replaces a color, with a live preview.
+- [desktop] Skin Studio layers have blend modes, strokes can be mirrored across
+  the middle, and a text tool draws words on a layer of their own.
+- [desktop] A long script in the Skin Studio has a minimap, and a command
+  compares a file with its saved text.
 
 ## Unreleased
 

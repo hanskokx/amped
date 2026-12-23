@@ -1167,6 +1167,9 @@ System.onScriptLoaded() {
     notifyListeners();
   }
 
+  /// The text of [path] as it was saved; null for a file never saved.
+  String? savedText(String path) => _saved[path];
+
   /// What the search across files looks for, and puts in its place.
   String searchQuery = "";
   String searchReplacement = "";

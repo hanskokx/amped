@@ -347,6 +347,7 @@ void main() {
       find.widgetWithText(TextField, "Type a command"),
       "Compile",
     );
+    await tester.pump();
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(c.consoleLines.single.severity, ConsoleSeverity.warning);

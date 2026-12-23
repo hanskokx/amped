@@ -1171,4 +1171,47 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioColorRange => 'Tolerance';
+
+  @override
+  String get skinStudioBlend => 'Blend';
+
+  @override
+  String get skinStudioBlendNormal => 'Normal';
+
+  @override
+  String get skinStudioBlendMultiply => 'Multiply';
+
+  @override
+  String get skinStudioBlendScreen => 'Screen';
+
+  @override
+  String get skinStudioBlendOverlay => 'Overlay';
+
+  @override
+  String get skinStudioBlendDarken => 'Darken';
+
+  @override
+  String get skinStudioBlendLighten => 'Lighten';
+
+  @override
+  String get skinStudioMirrorX => 'Mirror left and right';
+
+  @override
+  String get skinStudioMirrorY => 'Mirror top and bottom';
+
+  @override
+  String get skinStudioToolText => 'Text';
+
+  @override
+  String get skinStudioText => 'Text to draw';
+
+  @override
+  String get skinStudioTextSize => 'Size in pixels';
+
+  @override
+  String get skinStudioCompareSaved => 'Compare with saved';
+
+  @override
+  String get skinStudioCompareBody =>
+      'Lines marked - are saved, lines marked + are new.';
 }

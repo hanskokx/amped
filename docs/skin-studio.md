@@ -268,6 +268,11 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Adjustments.** Hue, saturation and lightness (Ctrl or Cmd+U), or one color
   replaced with another within a tolerance, on the picked pixels of the active
   layer or all of them, previewed as the sliders move.
+- **Blending, mirroring and text.** A layer lies over those under it, or
+  multiplies, screens, overlays, darkens or lightens them (`LayerBlend`). The
+  brush tools can repeat a stroke mirrored left to right or top to bottom. The
+  text tool (T) puts typed words on a layer of their own, as crisp pixels that
+  are not edited as text afterwards.
 - **Joining layers.** A layer is duplicated, merged into the one below, or all
   are flattened into one (Ctrl or Cmd with J, E and Shift E, or the layer
   menu). Merging takes two layers that are seen, unlocked and in the same group.
@@ -298,7 +303,9 @@ guides mark each step of indentation. The editor has one caret.
 The Search tab (Ctrl or Cmd+Shift+H) finds text in every text file of the skin
 and replaces it in all of them, asking first. F2 renames the name at the caret
 wherever the scripts use it, by the same lookup as go to definition; ids in XML
-are not renamed with it.
+are not renamed with it. A script longer than its pane has a minimap where
+there is room, and "Compare with saved" in the command palette marks the lines
+added and removed since the last save.
 
 A modern skin's XML is colored and completed (`completeSkinXml`): element
 names, the closing tag, attribute names, and inside quotes the ids of bitmaps,

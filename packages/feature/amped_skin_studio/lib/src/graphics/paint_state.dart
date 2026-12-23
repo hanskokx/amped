@@ -18,6 +18,7 @@ enum PaintTool {
   move,
   direct,
   gradient,
+  text,
   hotspot;
 
   /// Whether the tool changes shapes and gradients already drawn.
@@ -86,6 +87,24 @@ class PaintState extends ChangeNotifier {
   PaintTool get marqueeTool => _marqueeTool;
   PaintTool get fillTool => _fillTool;
   PaintTool get shapeTool => _shapeTool;
+
+  bool _mirrorX = false;
+  bool _mirrorY = false;
+
+  /// Whether what is drawn is repeated mirrored left to right, or top to
+  /// bottom.
+  bool get mirrorX => _mirrorX;
+  bool get mirrorY => _mirrorY;
+
+  set mirrorX(bool value) {
+    _mirrorX = value;
+    notifyListeners();
+  }
+
+  set mirrorY(bool value) {
+    _mirrorY = value;
+    notifyListeners();
+  }
 
   int _brushSize = 1;
   bool _brushRound = false;

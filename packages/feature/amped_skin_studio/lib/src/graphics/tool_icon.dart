@@ -39,6 +39,7 @@ class ToolIcon extends StatelessWidget {
           PaintTool.fill => Icons.format_color_fill,
           PaintTool.picker => Icons.colorize,
           PaintTool.wand => Icons.auto_fix_high,
+          PaintTool.text => Icons.title,
           PaintTool.hotspot => Icons.my_location,
           _ => Icons.crop_square,
         },
