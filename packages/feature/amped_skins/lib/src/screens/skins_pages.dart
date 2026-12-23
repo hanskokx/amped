@@ -34,20 +34,25 @@ extension SkinFormatLabel on SkinFormat {
 /// The Skins page as the Preferences dialog lists it.
 PreferencesPageSpec skinsOverviewPageSpec({
   required SkinsPreferencesHost host,
+  VoidCallback? onOpenStudio,
 }) => PreferencesPageSpec(
   page: skinsPreferences,
   title: (localizations) => localizations.skins,
   icon: Icons.palette_outlined,
-  builder: (context, {required active}) => SkinsOverviewPage(host: host),
+  builder: (context, {required active}) =>
+      SkinsOverviewPage(host: host, onOpenStudio: onOpenStudio),
 );
 
 /// Preferences > Skins: the skin that is on, with a live preview of it, what
 /// its author says of it and, for a modern skin, its options and color
 /// themes. Picking another skin is the Installed page's work.
 class SkinsOverviewPage extends StatefulWidget {
-  const SkinsOverviewPage({required this.host, super.key});
+  const SkinsOverviewPage({required this.host, this.onOpenStudio, super.key});
 
   final SkinsPreferencesHost host;
+
+  /// Opens the skin studio; its button is there when this is given.
+  final VoidCallback? onOpenStudio;
 
   @override
   State<SkinsOverviewPage> createState() => _SkinsOverviewPageState();
@@ -109,6 +114,10 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
                     hint: l10n.skinsSummaryHint,
                   ),
                   const SizedBox(height: 16),
+                  if (widget.onOpenStudio case final open?) ...[
+                    _StudioButton(onPressed: open),
+                    const SizedBox(height: 16),
+                  ],
                   PreferencesGroup(
                     icon: Icons.palette_outlined,
                     title: l10n.skinsActiveSection,
@@ -338,12 +347,17 @@ Future<void> commitModernChanges(
 PreferencesPageSpec skinsBrowserPageSpec({
   required SkinsPreferencesHost host,
   required Future<void> Function() onAddSkin,
+  VoidCallback? onOpenStudio,
 }) => PreferencesPageSpec(
   page: skinsInstalledPreferences,
   title: (localizations) => localizations.skinsInstalled,
   icon: Icons.inventory_2_outlined,
   builder: (context, {required active}) => PreferencesColumn(
-    child: SkinsBrowserPage(host: host, onAddSkin: onAddSkin),
+    child: SkinsBrowserPage(
+      host: host,
+      onAddSkin: onAddSkin,
+      onOpenStudio: onOpenStudio,
+    ),
   ),
 );
 
@@ -351,10 +365,14 @@ class SkinsBrowserPage extends StatefulWidget {
   const SkinsBrowserPage({
     required this.host,
     required this.onAddSkin,
+    this.onOpenStudio,
     super.key,
   });
 
   final SkinsPreferencesHost host;
+
+  /// Opens the skin studio; its button is there when this is given.
+  final VoidCallback? onOpenStudio;
 
   /// What the drop target does when tapped: lets the user pick skins to
   /// add. The place for another source of skins, such as an online skin
@@ -467,6 +485,10 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.onOpenStudio case final open?) ...[
+                    _StudioButton(onPressed: open),
+                    const SizedBox(height: 8),
+                  ],
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: PreferencesPageHeader(
@@ -1610,4 +1632,20 @@ class ThemeChannelSlider extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StudioButton extends StatelessWidget {
+  const _StudioButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: FilledButton.tonalIcon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.brush_outlined, size: 18),
+      label: Text(AppLocalizations.of(context).skinStudioMenu),
+    ),
+  );
 }

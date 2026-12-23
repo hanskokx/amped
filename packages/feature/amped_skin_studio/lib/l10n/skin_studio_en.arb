@@ -882,10 +882,6 @@
   "@skinStudioLayerDown": {
     "description": "Button."
   },
-  "skinStudioLayerShown": "Show layer",
-  "@skinStudioLayerShown": {
-    "description": "Checkbox that shows or hides a layer."
-  },
   "skinStudioBackgroundLayer": "Background",
   "@skinStudioBackgroundLayer": {
     "description": "Name of the picture's first layer."
@@ -1076,10 +1072,6 @@
       }
     }
   },
-  "skinStudioCurrentColor": "Current color",
-  "@skinStudioCurrentColor": {
-    "description": "The color drawn with."
-  },
   "skinStudioPreviousColor": "Previous color",
   "@skinStudioPreviousColor": {
     "description": "The color used before."
@@ -1120,5 +1112,49 @@
   "skinStudioPicturePreview": "Preview",
   "@skinStudioPicturePreview": {
     "description": "Heading of the panel with the picture at its real size."
+  },
+  "skinStudioForegroundColor": "Foreground color",
+  "@skinStudioForegroundColor": {
+    "description": "The color drawn with."
+  },
+  "skinStudioBackgroundColor": "Background color",
+  "@skinStudioBackgroundColor": {
+    "description": "The color behind, left by erasing."
+  },
+  "skinStudioSwapColors": "Swap colors (X)",
+  "@skinStudioSwapColors": {
+    "description": "Button that swaps foreground and background."
+  },
+  "skinStudioDefaultColors": "Black and white (D)",
+  "@skinStudioDefaultColors": {
+    "description": "Button that goes back to the first colors."
+  },
+  "skinStudioHideLayer": "Hide layer",
+  "@skinStudioHideLayer": {
+    "description": "Button that hides a layer."
+  },
+  "skinStudioShowLayer": "Show layer",
+  "@skinStudioShowLayer": {
+    "description": "Button that shows a hidden layer."
+  },
+  "skinStudioFilledShapes": "Filled",
+  "@skinStudioFilledShapes": {
+    "description": "Menu entry: shapes are filled in."
+  },
+  "skinStudioShapeRounded": "Rounded rectangle",
+  "@skinStudioShapeRounded": {
+    "description": "A shape tool."
+  },
+  "skinStudioShapeEllipse": "Ellipse",
+  "@skinStudioShapeEllipse": {
+    "description": "A shape tool."
+  },
+  "skinStudioShapeTriangle": "Triangle",
+  "@skinStudioShapeTriangle": {
+    "description": "A shape tool."
+  },
+  "skinStudioShapeHexagon": "Hexagon",
+  "@skinStudioShapeHexagon": {
+    "description": "A shape tool."
   }
 }

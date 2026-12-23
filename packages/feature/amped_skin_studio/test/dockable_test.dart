@@ -72,7 +72,7 @@ void main() {
             as Map;
     expect((places["layers"] as Map)["dockEdge"], isNull);
     // The swatch under the tools brings the colors back.
-    await tester.tap(find.bySemanticsLabel(RegExp("Current color")).first);
+    await tester.tap(find.bySemanticsLabel(RegExp("Foreground color")).first);
     await tester.pumpAndSettle();
     expect(find.byType(ColorPicker), findsOneWidget);
   });

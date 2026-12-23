@@ -4,6 +4,7 @@ import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
+import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -13,6 +14,7 @@ import "../editor/code_editor.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/bitmap_editor.dart";
+import "../graphics/canvas_view.dart";
 import "../graphics/color_picker.dart";
 import "../graphics/cursor_editor.dart";
 import "../graphics/cursor_preview.dart";
@@ -64,6 +66,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   // The panel asked for at the right; it shows while it applies.
   DockPanel? _dock;
   late final StudioLayout _layout = StudioLayout(widget.host.store);
+  // What the pane with the panels shows of its picture.
+  final CanvasView _view = CanvasView();
   double _dockWidth = 300;
   bool _bottomOpen = true;
   double _bottomHeight = 160;
@@ -176,6 +180,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   @override
   void dispose() {
     _layout.dispose();
+    _view.dispose();
     super.dispose();
   }
 
@@ -264,7 +269,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       IconData icon,
       WidgetBuilder builder, {
       double height = 220,
+      DockableToolbarDockEdge edge = DockableToolbarDockEdge.right,
     }) => EditorPanel(
+      edge: edge,
       id: id,
       title: title,
       icon: icon,
@@ -281,7 +288,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         "color",
         l10n.skinStudioColor,
         Icons.palette_outlined,
-        height: 320,
+        height: 400,
+        // A column of its own: panels docked to a side share its height.
+        edge: DockableToolbarDockEdge.left,
         (context) => ColorPicker(paint: _c.paint, palette: picture.palette()),
       ),
       panel(
@@ -301,16 +310,24 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         l10n.skinStudioPicturePreview,
         Icons.visibility_outlined,
         height: 160,
-        (context) => cursor == null
-            ? PicturePreview(picture: picture)
-            : Center(
-                child: CursorPreview(
-                  frames: [
-                    for (var i = 0; i < cursor.length; i++)
-                      (cursor.artAt(i).picture, cursor.jiffiesAt(i)),
-                  ],
+        // A cursor moves as it will, until the editor shows only part of it.
+        (context) => ListenableBuilder(
+          listenable: _view,
+          builder: (context, _) =>
+              cursor == null || ViewportPainter(_view.visible, picture).zoomed
+              ? PicturePreview(picture: picture, view: _view)
+              : Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FittedBox(
+                    child: CursorPreview(
+                      frames: [
+                        for (var i = 0; i < cursor.length; i++)
+                          (cursor.artAt(i).picture, cursor.jiffiesAt(i)),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+        ),
       ),
       if (windows.isNotEmpty)
         EditorPanel(
@@ -750,6 +767,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                         open: true,
                                       ),
                                       layout: _layout,
+                                      view: _view,
                                       panelPath: _panelPath,
                                       panels: _panelPath == null
                                           ? const []
@@ -907,6 +925,7 @@ class _Workspace extends StatelessWidget {
     required this.layout,
     required this.panelPath,
     required this.panels,
+    required this.view,
   });
 
   final SkinStudioController controller;
@@ -926,6 +945,7 @@ class _Workspace extends StatelessWidget {
   /// The pane that has [panels].
   final String? panelPath;
   final List<EditorPanel> panels;
+  final CanvasView view;
 
   @override
   Widget build(BuildContext context) {
@@ -947,6 +967,7 @@ class _Workspace extends StatelessWidget {
         layout: layout,
         panelPath: panelPath,
         panels: panels,
+        view: view,
       );
     }
     // Working in a pane makes its file the active one.
@@ -969,6 +990,7 @@ class _Workspace extends StatelessWidget {
             layout: layout,
             panelPath: panelPath,
             panels: panels,
+            view: view,
           ),
         ),
     ];
@@ -1034,6 +1056,7 @@ class _FileArea extends StatelessWidget {
     required this.layout,
     required this.panelPath,
     required this.panels,
+    required this.view,
   });
 
   final SkinStudioController controller;
@@ -1050,6 +1073,7 @@ class _FileArea extends StatelessWidget {
   /// The pane that has [panels].
   final String? panelPath;
   final List<EditorPanel> panels;
+  final CanvasView view;
   final VoidCallback onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
@@ -1123,6 +1147,7 @@ class _FileArea extends StatelessWidget {
     if (document != null) {
       return BitmapEditor(
         layout: layout,
+        view: path == panelPath ? view : null,
         panels: path == panelPath ? panels : const [],
         key: ValueKey(path),
         path: path,
@@ -1145,6 +1170,7 @@ class _FileArea extends StatelessWidget {
     if (cursor != null) {
       return CursorEditor(
         layout: layout,
+        view: path == panelPath ? view : null,
         panels: path == panelPath ? panels : const [],
         key: ValueKey(path),
         path: path,

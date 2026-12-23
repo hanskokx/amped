@@ -165,6 +165,10 @@
   "@mainWindowShade": {
     "description": "Menu entry that collapses the main window to a narrow title strip."
   },
+  "studioMenu": "Studio",
+  "@studioMenu": {
+    "description": "Submenu of the Window menu holding the studios."
+  },
   "skinStudioMenu": "Skin Studio...",
   "@skinStudioMenu": {
     "description": "Menu entry that opens the skin studio, where skins and their Maki scripts are made. The trailing ellipsis marks that a window opens. Desktop only."

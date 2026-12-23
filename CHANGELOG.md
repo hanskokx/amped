@@ -32,6 +32,14 @@ notes. When a flag is removed, its entry moves to Unreleased.
   tools beside a centered picture and a Fit button for the zoom.
 - [desktop] The Skin Studio's file list makes new scripts, XML and other files,
   and duplicates, renames, copies, pastes and deletes them.
+- [desktop] The Window menu has a Studio submenu for the Skin Studio and the
+  Visualizer Studio, and the Skins pages of Preferences have a button for the
+  Skin Studio.
+- [desktop] The Skin Studio's docked toolbars fill the edge they are on.
+- [desktop] The Skin Studio's drawing editor draws rounded rectangles,
+  ellipses, triangles and hexagons, outlined or filled; has foreground and
+  background colors; reorders layers by dragging; and has a preview that fits
+  its panel and moves the canvas.
 - [desktop] The Skin Studio's drawing editor has toolbars and Color, Layers,
   Preview and window panels that dock to its edges or float, and stay where
   they are left.

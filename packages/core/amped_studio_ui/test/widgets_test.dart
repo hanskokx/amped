@@ -304,6 +304,45 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets("a tab bar picks a tab", (tester) async {
+    int? picked;
+    await _pump(
+      tester,
+      StudioTabs(
+        labels: const ["First", "Second"],
+        selected: 0,
+        onSelected: (i) => picked = i,
+      ),
+    );
+    await _hover(tester, find.text("Second"));
+    await tester.tap(find.text("Second"));
+    expect(picked, 1);
+  });
+
+  testWidgets("a tool button with more is held down or right clicked", (
+    tester,
+  ) async {
+    var presses = 0;
+    var holds = 0;
+    await _pump(
+      tester,
+      Align(
+        alignment: Alignment.topLeft,
+        child: ToolButton(
+          label: "Shape",
+          iconWidget: const Icon(Icons.crop_square, size: 18),
+          onHold: () => holds++,
+          onPressed: () => presses++,
+        ),
+      ),
+    );
+    await tester.longPress(find.byType(ToolButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ToolButton), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect((presses, holds), (0, 2));
+  });
+
   testWidgets("a dialog answers by button or Escape", (tester) async {
     var cancelled = 0;
     await _pump(

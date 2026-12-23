@@ -1162,12 +1162,6 @@ abstract class SkinStudioLocalizations {
   /// **'Move layer down'**
   String get skinStudioLayerDown;
 
-  /// Checkbox that shows or hides a layer.
-  ///
-  /// In en, this message translates to:
-  /// **'Show layer'**
-  String get skinStudioLayerShown;
-
   /// Name of the picture's first layer.
   ///
   /// In en, this message translates to:
@@ -1420,12 +1414,6 @@ abstract class SkinStudioLocalizations {
   /// **'{name}: {value}'**
   String skinStudioColorPart(String name, int value);
 
-  /// The color drawn with.
-  ///
-  /// In en, this message translates to:
-  /// **'Current color'**
-  String get skinStudioCurrentColor;
-
   /// The color used before.
   ///
   /// In en, this message translates to:
@@ -1479,6 +1467,72 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Preview'**
   String get skinStudioPicturePreview;
+
+  /// The color drawn with.
+  ///
+  /// In en, this message translates to:
+  /// **'Foreground color'**
+  String get skinStudioForegroundColor;
+
+  /// The color behind, left by erasing.
+  ///
+  /// In en, this message translates to:
+  /// **'Background color'**
+  String get skinStudioBackgroundColor;
+
+  /// Button that swaps foreground and background.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap colors (X)'**
+  String get skinStudioSwapColors;
+
+  /// Button that goes back to the first colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Black and white (D)'**
+  String get skinStudioDefaultColors;
+
+  /// Button that hides a layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide layer'**
+  String get skinStudioHideLayer;
+
+  /// Button that shows a hidden layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show layer'**
+  String get skinStudioShowLayer;
+
+  /// Menu entry: shapes are filled in.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled'**
+  String get skinStudioFilledShapes;
+
+  /// A shape tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded rectangle'**
+  String get skinStudioShapeRounded;
+
+  /// A shape tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse'**
+  String get skinStudioShapeEllipse;
+
+  /// A shape tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get skinStudioShapeTriangle;
+
+  /// A shape tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Hexagon'**
+  String get skinStudioShapeHexagon;
 }
 
 class _SkinStudioLocalizationsDelegate

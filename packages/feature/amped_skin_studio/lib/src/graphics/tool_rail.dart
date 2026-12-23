@@ -8,11 +8,15 @@ class RailTool<T> {
     required this.value,
     required this.icon,
     required this.label,
+    this.onHold,
   });
 
   final T value;
   final IconData icon;
   final String label;
+
+  /// Opens the other tools of this one's group, at the place given.
+  final ValueChanged<Offset>? onHold;
 }
 
 /// The buttons that pick a tool, one of them lit, along [axis]. It is as
@@ -47,12 +51,22 @@ class ToolRail<T> extends StatelessWidget {
       spacing: 2,
       children: [
         for (final tool in tools)
-          ToolButton(
-            label: tool.label,
-            lit: tool.value == selected,
-            atEnd: atEnd,
-            iconWidget: Icon(tool.icon, size: 18, color: AmpedColors.text),
-            onPressed: () => onSelected(tool.value),
+          Builder(
+            builder: (context) => ToolButton(
+              label: tool.label,
+              lit: tool.value == selected,
+              atEnd: atEnd,
+              iconWidget: Icon(tool.icon, size: 18, color: AmpedColors.text),
+              onPressed: () => onSelected(tool.value),
+              onHold: tool.onHold == null
+                  ? null
+                  : () {
+                      final box = context.findRenderObject()! as RenderBox;
+                      tool.onHold!(
+                        box.localToGlobal(Offset(box.size.width, 0)),
+                      );
+                    },
+            ),
           ),
         ?footer,
       ],

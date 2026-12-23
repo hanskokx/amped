@@ -68,6 +68,10 @@ class ShellMenuBar {
         shell.openSkinBrowser();
       case "onlineSkinBrowser":
         shell.openOnlineSkinBrowser();
+      case "openStudio":
+        for (final (key, _, open) in AmpedMenus.studios(shell)) {
+          if (key == call.arguments) open();
+        }
       case "selectColorTheme":
         final skin = shell.skin.wasabi;
         if (skin != null) {
@@ -129,6 +133,7 @@ class ShellMenuBar {
             "visualization": shell.localizations.visualization,
             "albumArt": shell.localizations.albumArt,
             "skins": shell.localizations.skins,
+            "studio": shell.localizations.studioMenu,
             "skinMenu": shell.localizations.skinMenu,
             "skinBrowser": shell.localizations.skinBrowser,
             "onlineSkinBrowser": shell.localizations.onlineSkinBrowser,
@@ -152,6 +157,10 @@ class ShellMenuBar {
       await ampedChannel.invokeMethod("setAlwaysOnTop", {
         "isAlwaysOnTop": shell.player.alwaysOnTop,
       });
+      await ampedChannel.invokeMethod("setStudios", [
+        for (final (key, title, _) in AmpedMenus.studios(shell))
+          {"key": key, "title": title},
+      ]);
       await ampedChannel.invokeMethod("setWindowShade", {
         "on": shell.player.allShadesShaded,
       });

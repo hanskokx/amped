@@ -15,6 +15,7 @@ lives here.
 | `Pressable` | A control that takes a press from the pointer or the keyboard and draws nothing itself. |
 | `StudioMenuBox`, `StudioDropdown` | A menu of entries, and a button that opens one. |
 | `AmpedTextField`, `StudioCheckbox`, `StudioSlider` | A one-line field, a tick box and a slider. |
+| `StudioTabs` | Tabs that pick which of several things is shown. |
 | `StudioDialogBox` | A question in a box over the page. |
 | `showStudioMenu` | A menu at a point, such as where the pointer was. |
 | `StudioIcon`, `StudioIconView` | The studios' outline icons. |

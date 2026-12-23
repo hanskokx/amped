@@ -7,6 +7,7 @@ import "package:flutter/widgets.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "color_swatch.dart";
+import "color_wells.dart";
 import "paint_state.dart";
 
 /// Chooses the color of [paint]: on a wheel, from swatches or by its parts,
@@ -28,14 +29,14 @@ class _ColorPickerState extends State<ColorPicker> {
   ColorMode get _mode => widget.paint.mode;
   // Kept beside the color, so that a gray or black keeps the hue and
   // saturation it was reached by.
-  late HSVColor _hsv = HSVColor.fromColor(Color(widget.paint.color));
+  late HSVColor _hsv = HSVColor.fromColor(Color(widget.paint.edited));
   final TextEditingController _hex = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     widget.paint.addListener(_follow);
-    _hex.text = PaintSwatch.hex(widget.paint.color);
+    _hex.text = PaintSwatch.hex(widget.paint.edited);
   }
 
   @override
@@ -47,7 +48,7 @@ class _ColorPickerState extends State<ColorPicker> {
 
   // Takes up a color chosen elsewhere.
   void _follow() {
-    final color = widget.paint.color;
+    final color = widget.paint.edited;
     setState(() {
       if (_hsv.toColor().toARGB32() != color) {
         _hsv = HSVColor.fromColor(Color(color));
@@ -60,20 +61,20 @@ class _ColorPickerState extends State<ColorPicker> {
 
   void _choose(HSVColor hsv) {
     setState(() => _hsv = hsv);
-    widget.paint.color = hsv.toColor().toARGB32();
+    widget.paint.edited = hsv.toColor().toARGB32();
   }
 
   void _typed(String text) {
     if (text.length != 6) return;
     final rgb = int.tryParse(text, radix: 16);
-    if (rgb != null) widget.paint.color = 0xFF000000 | rgb;
+    if (rgb != null) widget.paint.edited = 0xFF000000 | rgb;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final paint = widget.paint;
-    final color = Color(paint.color);
+    final color = Color(paint.edited);
     final hsl = HSLColor.fromColor(_hsv.toColor());
     final sliders = switch (_mode) {
       ColorMode.rgb => [
@@ -100,8 +101,8 @@ class _ColorPickerState extends State<ColorPicker> {
     void slide(int part, int value) {
       switch (_mode) {
         case ColorMode.rgb:
-          paint.color =
-              (paint.color & ~(0xFF << part)) | (value << part) | 0xFF000000;
+          paint.edited =
+              (paint.edited & ~(0xFF << part)) | (value << part) | 0xFF000000;
         case ColorMode.hsl:
           final next = switch (part) {
             0 => hsl.withHue(value.toDouble()),
@@ -120,96 +121,108 @@ class _ColorPickerState extends State<ColorPicker> {
       }
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(8),
-      child: Column(
+    final slides = [
+      for (final (label, value, max, part) in sliders)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.skinStudioColorPart(label, value),
+              style: AmpedText.rem(0.8, color: AmpedColors.muted),
+            ),
+            StudioSlider(
+              value: value,
+              min: 0,
+              max: max,
+              semanticLabel: label,
+              onChanged: (v) => slide(part, v),
+            ),
+          ],
+        ),
+    ];
+
+    final body = switch (_mode) {
+      // The wheel takes the room the slider under it leaves.
+      ColorMode.wheel => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
         children: [
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [
-              for (final (mode, label) in [
-                (ColorMode.wheel, l10n.skinStudioColorWheel),
-                (ColorMode.swatches, l10n.skinStudioSwatches),
-                (ColorMode.rgb, l10n.skinStudioRgb),
-                (ColorMode.hsl, l10n.skinStudioHsl),
-                (ColorMode.hsv, l10n.skinStudioHsv),
-              ])
-                StudioButton(
-                  label: label,
-                  compact: true,
-                  pressed: mode == _mode,
-                  onPressed: () => setState(() => widget.paint.mode = mode),
-                ),
-            ],
-          ),
-          if (_mode == ColorMode.wheel)
-            Center(
+          Expanded(
+            child: Center(
               child: ColorWheel(
                 color: _hsv,
-                onChanged: _choose,
+                // A color chosen on the wheel is not left black.
+                onChanged: (hsv) =>
+                    _choose(hsv.value == 0 ? hsv.withValue(1) : hsv),
                 label: l10n.skinStudioColorWheel,
               ),
             ),
-          for (final (label, value, max, part) in sliders)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.skinStudioColorPart(label, value),
-                  style: AmpedText.rem(0.8, color: AmpedColors.muted),
-                ),
-                StudioSlider(
-                  value: value,
-                  min: 0,
-                  max: max,
-                  semanticLabel: label,
-                  onChanged: (v) => slide(part, v),
-                ),
-              ],
+          ),
+          ...slides,
+        ],
+      ),
+      ColorMode.swatches => SingleChildScrollView(
+        child: _Swatches(
+          title: l10n.skinStudioPictureColors,
+          colors: widget.palette,
+          paint: paint,
+        ),
+      ),
+      _ => SingleChildScrollView(child: Column(children: slides)),
+    };
+
+    final picker = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Row(
+          spacing: 6,
+          children: [
+            ColorWells(paint: paint),
+            PaintSwatch(
+              color: paint.previous,
+              label: l10n.skinStudioPreviousColor,
+              onTap: () => paint.edited = paint.previous,
             ),
-          if (_mode == ColorMode.swatches) ...[
-            _Swatches(
-              title: l10n.skinStudioPictureColors,
-              colors: widget.palette,
-              paint: paint,
+            const Text("#", style: AmpedText.button),
+            Expanded(
+              child: AmpedTextField(
+                controller: _hex,
+                maxLength: 6,
+                semanticLabel: l10n.skinStudioHexColor,
+                onChanged: _typed,
+              ),
             ),
           ],
-          Row(
-            spacing: 4,
-            children: [
-              PaintSwatch(
-                color: paint.color,
-                label: l10n.skinStudioCurrentColor,
-                size: 32,
-              ),
-              PaintSwatch(
-                color: paint.previous,
-                label: l10n.skinStudioPreviousColor,
-                size: 32,
-                onTap: () => paint.color = paint.previous,
-              ),
-              const SizedBox(width: 4),
-              const Text("#", style: AmpedText.button),
-              Expanded(
-                child: AmpedTextField(
-                  controller: _hex,
-                  maxLength: 6,
-                  semanticLabel: l10n.skinStudioHexColor,
-                  onChanged: _typed,
-                ),
-              ),
-            ],
+        ),
+        StudioTabs(
+          labels: [
+            l10n.skinStudioColorWheel,
+            l10n.skinStudioSwatches,
+            l10n.skinStudioRgb,
+            l10n.skinStudioHsl,
+            l10n.skinStudioHsv,
+          ],
+          selected: _mode.index,
+          onSelected: (i) =>
+              setState(() => widget.paint.mode = ColorMode.values[i]),
+        ),
+        Expanded(child: body),
+        if (paint.recent.isNotEmpty)
+          _Swatches(
+            title: l10n.skinStudioRecentColors,
+            colors: paint.recent.take(8).toList(),
+            paint: paint,
           ),
-          if (paint.recent.isNotEmpty)
-            _Swatches(
-              title: l10n.skinStudioRecentColors,
-              colors: paint.recent,
-              paint: paint,
-            ),
-        ],
+      ],
+    );
+
+    // Too short a box scrolls rather than squash the wheel to nothing.
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: const EdgeInsets.all(8),
+        child: constraints.maxHeight < 330
+            ? SingleChildScrollView(child: SizedBox(height: 320, child: picker))
+            : picker,
       ),
     );
   }
@@ -240,8 +253,8 @@ class _Swatches extends StatelessWidget {
             PaintSwatch(
               color: color,
               label: title,
-              selected: color == paint.color,
-              onTap: () => paint.color = color,
+              selected: color == paint.edited,
+              onTap: () => paint.edited = color,
             ),
         ],
       ),
@@ -278,7 +291,10 @@ class ColorWheel extends StatelessWidget {
       label: label,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final size = min(constraints.maxWidth, 240.0);
+          final size = min(
+            240.0,
+            min(constraints.maxWidth, constraints.maxHeight),
+          );
           return Focus(
             onKeyEvent: (node, event) {
               if (event is KeyUpEvent) return KeyEventResult.ignored;
@@ -347,7 +363,13 @@ class _WheelPainter extends CustomPainter {
       ..drawCircle(
         center,
         radius,
-        Paint()..color = Color.fromRGBO(0, 0, 0, 1 - color.value),
+        Paint()
+          ..color = Color.fromRGBO(
+            0,
+            0,
+            0,
+            color.value == 0 ? 0 : 1 - color.value,
+          ),
       );
     final angle = color.hue * pi / 180;
     final at =

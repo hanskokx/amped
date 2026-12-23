@@ -331,6 +331,12 @@ abstract class AppLocalizations {
   /// **'Main Window Shade'**
   String get mainWindowShade;
 
+  /// Submenu of the Window menu holding the studios.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get studioMenu;
+
   /// Menu entry that opens the skin studio, where skins and their Maki scripts are made. The trailing ellipsis marks that a window opens. Desktop only.
   ///
   /// In en, this message translates to:

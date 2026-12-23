@@ -126,7 +126,7 @@ void main() {
     await press(find.byTooltip("Move layer down"));
     expect(doc.layers.first.name, "Layer 2");
     await press(find.byTooltip("Move layer up"));
-    await press(find.byType(Checkbox).first);
+    await press(find.byTooltip("Hide layer").first);
     expect(doc.layers.last.visible, isFalse);
     await press(find.text("Background"));
     expect(doc.active, 0);

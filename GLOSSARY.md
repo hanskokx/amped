@@ -185,7 +185,8 @@ keeps showing its address.
 The modern skin format (`.wal`), with its own options and color themes.
 
 **Skin studio**:
-The desktop window, opened from Skins > Skin Studio..., where a skin project is
+The desktop window, opened from Skins > Skin Studio..., Window > Studio or a
+button on the Skins pages of Preferences, where a skin project is
 edited: its files in tabs beside a code editor for Maki scripts, with problems
 from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
@@ -211,6 +212,10 @@ reference, outline, debugger or cursors.
 **Panel** (skin studio drawing editor):
 A titled box docked beside the picture or floating over it: color, layers,
 preview or window view.
+
+**Foreground and background color** (skin studio):
+The color the tools draw with, and the one behind it that erasing an opaque
+picture leaves.
 
 **Console** (skin studio):
 The tab of the bottom panel that lists what the studio reports as it works:

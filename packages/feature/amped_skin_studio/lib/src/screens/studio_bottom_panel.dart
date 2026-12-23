@@ -65,13 +65,13 @@ class StudioBottomPanel extends StatelessWidget {
           child: Row(
             spacing: 6,
             children: [
-              for (final (i, tab) in tabs.indexed)
-                StudioButton(
-                  label: tab.label,
-                  compact: true,
-                  pressed: open && tab == shown,
-                  onPressed: () => onSelect(i),
+              Flexible(
+                child: StudioTabs(
+                  labels: [for (final tab in tabs) tab.label],
+                  selected: open ? tabs.indexOf(shown) : null,
+                  onSelected: onSelect,
                 ),
+              ),
               const Spacer(),
               if (open) ...?shown.actions,
               IconButton(

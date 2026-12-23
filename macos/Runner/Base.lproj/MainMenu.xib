@@ -397,6 +397,11 @@
                                     <items />
                                 </menu>
                             </menuItem>
+                            <menuItem title="Studio" identifier="win-studio" id="win-studio">
+                                <menu key="submenu" title="Studio" id="win-studio-submenu">
+                                    <items />
+                                </menu>
+                            </menuItem>
                             <menuItem isSeparatorItem="YES" id="sep-window-3" />
                             <menuItem title="Doublesize mode" id="win-ui-scale">
                                 <modifierMask key="keyEquivalentModifierMask" />
