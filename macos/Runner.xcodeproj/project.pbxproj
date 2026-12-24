@@ -88,6 +88,13 @@
 			remoteGlobalIDString = 7C79FAF5341D6E621EC6C401;
 			remoteInfo = SkinPreview;
 		};
+		7A1C5E2F9B3D4A6E8C0F1B25 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 33CC111A2044C6BA0003C045;
+			remoteInfo = FLX;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -461,6 +468,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				7A1C5E2F9B3D4A6E8C0F1B26 /* PBXTargetDependency */,
 			);
 			name = SkinPreview;
 			productName = SkinPreview;
@@ -725,6 +733,11 @@
 			name = CursorThumbnail;
 			target = 30E775F7FC4442432C2947DD /* CursorThumbnail */;
 			targetProxy = 338BEE5F1C10DF394764DC0E /* PBXContainerItemProxy */;
+		};
+		7A1C5E2F9B3D4A6E8C0F1B26 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 33CC111A2044C6BA0003C045 /* Flutter Assemble */;
+			targetProxy = 7A1C5E2F9B3D4A6E8C0F1B25 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
