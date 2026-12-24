@@ -121,6 +121,28 @@ void main() {
     );
   });
 
+  test("a refused download is taken from the mirror", () async {
+    final sha = sha256Of(body);
+    final step = _Step(manifest("/missing", sha));
+    await fallbackFonts(
+      const BuilderOptions({}),
+      cache: cache,
+      mirror: (url) => url.replaceFirst("/missing", "/a"),
+    ).build(step);
+    expect(step.written.values.single, body);
+    expect(File("${cache.path}/$sha").existsSync(), isTrue);
+  });
+
+  test("the mirror of a file on GitHub is the same commit on jsDelivr", () {
+    expect(
+      jsDelivrMirror(
+        "https://raw.githubusercontent.com/google/fonts/abc123/ofl/A%5Bx%5D.ttf",
+      ),
+      "https://cdn.jsdelivr.net/gh/google/fonts@abc123/ofl/A%5Bx%5D.ttf",
+    );
+    expect(jsDelivrMirror("https://example.com/A.ttf"), isNull);
+  });
+
   test("the extensions name every output", () {
     final builder = fallbackFonts(const BuilderOptions({}), cache: cache);
     expect(
