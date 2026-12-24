@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/skin_studio.dart";
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped/src/platform/file_dialogs.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
@@ -13,7 +14,24 @@ import "package:flutter_test/flutter_test.dart";
 
 import "shell_fakes.dart";
 
+// Answers the save dialog with [path], counting how often it is asked.
+class _SaveDialogs implements FileDialogs {
+  String? path;
+  int asked = 0;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName != #save) return super.noSuchMethod(invocation);
+    asked++;
+    final chosen = path;
+    return Future.value(chosen == null ? null : (chosen, 0));
+  }
+}
+
 class _Files implements FileActions {
+  @override
+  final _SaveDialogs dialogs = _SaveDialogs();
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -167,6 +185,51 @@ System.onScriptLoaded() {
 
       await studio.stopScripts();
       c.debug.detach();
+    });
+  });
+
+  testWidgets("a new skin asks once where it goes, and saves there", (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final folder = await Directory.systemTemp.createTemp("skin_studio");
+      addTearDown(() => folder.delete(recursive: true));
+      final files = _Files();
+      final studio = SkinStudio(
+        store: MemoryKeyValueStore(),
+        files: files,
+        skins: _Skins(),
+        dialogs: _Dialogs(),
+        localizations: () => lookupAppLocalizations(const Locale("en")),
+        changed: () {},
+      );
+      addTearDown(() => studio.controller?.dispose());
+      Future<void> settled() =>
+          Future<void>.delayed(const Duration(milliseconds: 200));
+
+      // Called off: nothing is made.
+      studio.create(SkinKind.modern);
+      await settled();
+      expect((studio.controller, files.dialogs.asked), (null, 1));
+
+      files.dialogs.path = "${folder.path}/Night";
+      studio.create(SkinKind.modern);
+      await settled();
+      final made = File("${folder.path}/Night.ampskin");
+      expect(made.existsSync(), isTrue);
+      final c = studio.controller!;
+      expect(c.project.name, "Night");
+      expect(c.hasUnsavedChanges, isFalse);
+
+      c.setText("skin.xml", "${c.textOf("skin.xml")}<!-- more -->");
+      expect(await studio.save(c.snapshotSaving("skin.xml")), isTrue);
+      expect(files.dialogs.asked, 2);
+      expect(
+        SkinStudioFile.decode(
+          await made.readAsBytes(),
+        )!.project.files.readText("skin.xml"),
+        contains("<!-- more -->"),
+      );
     });
   });
 }

@@ -1,6 +1,8 @@
 import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:flutter/widgets.dart";
 
+import "../controller/skin_studio_controller.dart";
+
 /// Asks for a file's path, with [initial] filled in; null when called off.
 Future<String?> askFileName(
   BuildContext context, {
@@ -54,6 +56,52 @@ Future<bool> askToConfirm(
       ),
     ) ??
     false;
+
+/// Asks whether to save changes before something that would lose them.
+Future<LeaveAnswer> askAboutChanges(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String save,
+  required String discard,
+  required String cancel,
+}) async {
+  LeaveAnswer? answer;
+  await showGeneralDialog<void>(
+    context: context,
+    barrierColor: const Color(0x00000000),
+    transitionDuration: Duration.zero,
+    pageBuilder: (context, _, _) {
+      void choose(LeaveAnswer chosen) {
+        answer = chosen;
+        Navigator.of(context).pop();
+      }
+
+      return StudioDialogBox(
+        title: title,
+        body: body,
+        onCancel: () => choose(LeaveAnswer.cancel),
+        actions: [
+          StudioButton(
+            label: save,
+            autofocus: true,
+            onPressed: () => choose(LeaveAnswer.save),
+          ),
+          StudioButton(
+            label: discard,
+            danger: true,
+            onPressed: () => choose(LeaveAnswer.discard),
+          ),
+          StudioButton(
+            label: cancel,
+            onPressed: () => choose(LeaveAnswer.cancel),
+          ),
+        ],
+      );
+    },
+  );
+  return answer ?? LeaveAnswer.cancel;
+}
 
 class _NameDialog extends StatefulWidget {
   const _NameDialog({

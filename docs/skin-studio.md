@@ -35,8 +35,15 @@ window.
   name, file times, open tabs and breakpoints, and each layer's group and
   art. A picture among the skin's files is always
   its layers laid over each other, so Export and Preview read nothing else.
-  Opening a skin archive or folder leaves it as it is: the first Save asks
-  for a project file. A conversion to the other kind starts without layers.
+  A new skin asks for its project's name and place first, and is written there
+  at once. Opening a skin archive or folder leaves it as it is, and a
+  conversion to the other kind starts without layers: the first Save of either
+  asks for a project file.
+- **Saving.** Save (the button, or Ctrl or Cmd+S) writes the file shown, with a
+  script's binary, and keeps every other file as last saved; deleted and renamed
+  files are written as such with it. "Save all" writes everything. Closing a changed tab asks to save, to put the file back as
+  saved (one never saved is removed), or to stay. Leaving the project, closing
+  the window and quitting the app (`QuitSequence`) ask about all of them.
 
 ## Export and validation
 

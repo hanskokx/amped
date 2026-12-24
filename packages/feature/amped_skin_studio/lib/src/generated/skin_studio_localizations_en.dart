@@ -253,6 +253,18 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String get skinStudioSaveAll => 'Save all';
+
+  @override
+  String skinStudioCloseFileTitle(String name) {
+    return 'Save changes to $name?';
+  }
+
+  @override
+  String get skinStudioCloseFileBody =>
+      'Your changes will be lost if you don\'t save them.';
+
+  @override
   String get skinStudioPreviewStarted => 'Preview started';
 
   @override

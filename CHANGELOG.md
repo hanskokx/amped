@@ -187,6 +187,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   in the editor.
 - [desktop] The Skin Studio's menus have icons, and Delete is set apart and
   colored as something that destroys.
+- [desktop] A new skin in the Skin Studio asks for its name and place first, and
+  Ctrl or Cmd+S then saves the file shown there without asking.
+- [desktop] The Skin Studio asks before closing a tab or quitting Amped would
+  lose changes.
 
 ## Unreleased
 

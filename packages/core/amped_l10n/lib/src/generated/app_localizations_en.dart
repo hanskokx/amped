@@ -153,6 +153,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinStudioOpenTitle => 'Open Skin';
 
   @override
+  String get skinStudioNewTitle => 'New Skin Project';
+
+  @override
   String get skinStudioSaveTitle => 'Save Skin';
 
   @override

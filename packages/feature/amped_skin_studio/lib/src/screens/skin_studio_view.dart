@@ -122,6 +122,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     final shown = _c.activePath ?? "";
     return [
       StudioCommand(l10n.skinStudioSave, _save),
+      StudioCommand(l10n.skinStudioSaveAll, _saveAll),
       if (script)
         StudioCommand(
           _c.running ? l10n.skinStudioStopRun : l10n.skinStudioRun,
@@ -568,8 +569,45 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     if (_c.previewing) await _putOn();
   }
 
-  Future<void> _save() async {
+  // Saves [path], the file shown unless said otherwise. A project in no file
+  // yet can only be written whole.
+  Future<void> _save([String? path]) async {
+    if (_c.neverSaved) return _saveAll();
+    var file = path ?? _c.activePath;
+    if (file != null && !_c.isDirty(file)) file = null;
+    if (file == null && !_c.hasMovedFiles) return;
+    if (await widget.host.save(_c.snapshotSaving(file))) {
+      _c.markFileSaved(file);
+    }
+  }
+
+  Future<void> _saveAll() async {
     if (await widget.host.save(_c.snapshot())) _c.markSaved();
+  }
+
+  // Closes the tab of [path], asking first what to do with its changes.
+  Future<void> _closeTab(SkinStudioLocalizations l10n, String path) async {
+    if (!_c.isDirty(path)) return _c.close(path);
+    final answer = await askAboutChanges(
+      context,
+      title: l10n.skinStudioCloseFileTitle(path.split("/").last),
+      body: l10n.skinStudioCloseFileBody,
+      save: l10n.skinStudioSave,
+      discard: l10n.skinStudioDontSave,
+      cancel: l10n.skinStudioCancel,
+    );
+    if (!mounted) return;
+    switch (answer) {
+      case LeaveAnswer.cancel:
+        return;
+      case LeaveAnswer.discard:
+        _c.revert(path);
+      case LeaveAnswer.save:
+        await _save(path);
+        // The save dialog of a project in no file yet was cancelled.
+        if (_c.isDirty(path)) return;
+    }
+    _c.close(path);
   }
 
   Future<void> _export(SkinStudioLocalizations l10n) async {
@@ -736,7 +774,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                       control: !meta,
                       meta: meta,
                     ): () {
-                      if (_c.activePath case final path?) _c.close(path);
+                      if (_c.activePath case final path?) {
+                        _closeTab(l10n, path);
+                      }
                     },
                   const SingleActivator(
                     LogicalKeyboardKey.tab,
@@ -919,7 +959,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                   markedIds: _c.markedPaths,
                                                   onMark: _c.pick,
                                                   onActivate: _c.activate,
-                                                  onClose: _c.close,
+                                                  onClose: (path) =>
+                                                      _closeTab(l10n, path),
                                                   unsavedLabel:
                                                       l10n.skinStudioUnsaved,
                                                   closeLabel:
@@ -1346,7 +1387,7 @@ class _Workspace extends StatelessWidget {
   /// What a panel's tab is called.
   final String Function(StudioPanel panel) titleOf;
   final SkinStudioHost host;
-  final VoidCallback onSave;
+  final void Function(String path) onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
@@ -1528,7 +1569,7 @@ class _FileArea extends StatelessWidget {
   final String? panelPath;
   final List<EditorPanel> panels;
   final CanvasView view;
-  final VoidCallback onSave;
+  final void Function(String path) onSave;
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
@@ -1585,7 +1626,7 @@ class _FileArea extends StatelessWidget {
         service: () => controller.languageFor(path),
         isScript: SkinStudioController.isScript(path),
         reveal: controller.reveal,
-        onSave: onSave,
+        onSave: () => onSave(path),
         onCompile: onCompile,
         onFormat: () => controller.format(path),
         onGoTo: controller.revealAt,
@@ -1619,7 +1660,7 @@ class _FileArea extends StatelessWidget {
         paint: controller.paint,
         onShowColors: onShowColors,
         onChanged: () => onDrawn(path),
-        onSave: onSave,
+        onSave: () => onSave(path),
       );
     }
     final cursor = controller.cursorFor(path);
@@ -1639,7 +1680,7 @@ class _FileArea extends StatelessWidget {
         onShowColors: onShowColors,
         onAnimate: () => controller.animateCursor(path),
         pickImages: pickImages,
-        onSave: onSave,
+        onSave: () => onSave(path),
       );
     }
     final bytes = controller.project.files.read(path);

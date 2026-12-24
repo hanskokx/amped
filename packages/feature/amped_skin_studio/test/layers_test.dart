@@ -96,7 +96,10 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost()..cancelSave = true;
     await pumpStudio(tester, c, host);
-    c.setText("notes.txt", "changed");
+    c
+      ..open("notes.txt")
+      ..setText("notes.txt", "changed");
+    await tester.pumpAndSettle();
     await tester.tap(find.text("Save"));
     await tester.pump(const Duration(seconds: 1));
     expect(c.hasUnsavedChanges, isTrue);
