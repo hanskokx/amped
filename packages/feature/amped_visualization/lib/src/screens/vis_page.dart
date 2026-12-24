@@ -216,10 +216,10 @@ class _VisPageState extends State<VisPage> {
                       icon: Icons.graphic_eq,
                       text: l10n.visualizers,
                       hint: l10n.visualizersHint,
-                      trailing: OutlinedButton.icon(
+                      trailing: PreferencesStudioButton(
+                        label: l10n.launchVisStudio,
+                        icon: Icons.code,
                         onPressed: widget.onOpenStudio,
-                        icon: const Icon(Icons.code, size: 18),
-                        label: Text(l10n.launchVisStudio),
                       ),
                     ),
                   ),

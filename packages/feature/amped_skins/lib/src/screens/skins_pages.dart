@@ -112,12 +112,16 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
                     icon: Icons.palette_outlined,
                     text: localizations.skins,
                     hint: l10n.skinsSummaryHint,
+                    trailing: switch (widget.onOpenStudio) {
+                      final open? => PreferencesStudioButton(
+                        label: localizations.skinStudioMenu,
+                        icon: Icons.brush_outlined,
+                        onPressed: open,
+                      ),
+                      null => null,
+                    },
                   ),
                   const SizedBox(height: 16),
-                  if (widget.onOpenStudio case final open?) ...[
-                    _StudioButton(onPressed: open),
-                    const SizedBox(height: 16),
-                  ],
                   PreferencesGroup(
                     icon: Icons.palette_outlined,
                     title: l10n.skinsActiveSection,
@@ -551,7 +555,11 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           if (widget.onOpenStudio case final open?) ...[
-                            _StudioButton(onPressed: open),
+                            PreferencesStudioButton(
+                              label: localizations.skinStudioMenu,
+                              icon: Icons.brush_outlined,
+                              onPressed: open,
+                            ),
                             const Spacer(),
                           ],
                           FilledButton(
@@ -1632,20 +1640,4 @@ class ThemeChannelSlider extends StatelessWidget {
       ),
     );
   }
-}
-
-class _StudioButton extends StatelessWidget {
-  const _StudioButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: FilledButton.tonalIcon(
-      onPressed: onPressed,
-      icon: const Icon(Icons.brush_outlined, size: 18),
-      label: Text(AppLocalizations.of(context).skinStudioMenu),
-    ),
-  );
 }
