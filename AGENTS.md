@@ -32,9 +32,17 @@ dart run tool/ci/check_dependencies.dart    # the layer rules
 dart run tool/ci/check_localizations.dart   # every key used, no hardcoded string
 dart tool/ci/check_widget_methods.dart      # no method returns a widget
 dart format lib test tool && dart fix --apply   # before every commit
-flutter analyze                          # must be clean before every commit
-flutter test
+flutter analyze                          # the app; must be clean before every commit
+for p in packages/*/*/; do (cd "$p" && flutter analyze) || echo "FAILED $p"; done
+flutter test                             # the app's tests only
+dart run tool/ci/coverage.dart --check   # the app's and every package's, as CI runs them
 ```
+
+CI analyzes and tests each package on its own, so a clean `flutter analyze` and
+a passing `flutter test` at the root don't cover `packages/`: neither does the
+pre-commit hook. A change that touches a package runs the loop above, or
+`flutter analyze` and `flutter test` inside each package it touched, and then
+`dart fix --apply` there.
 
 Run `dart format`, `dart fix --apply` and `flutter analyze` yourself before
 committing; do not wait for the hooks to fail. The `.githooks` pre-commit hook
