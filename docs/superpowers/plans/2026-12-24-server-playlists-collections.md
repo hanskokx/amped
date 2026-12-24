@@ -287,7 +287,10 @@ Behavior: `readonly: true` gives `edits: {}`, else all five. `entryId` is the en
 - [ ] **Step 1: Write the failing tests** (songs `s1, s2, s1` in playlist `p1`)
 
 ```dart
-test("a read-only playlist has no edits", ...); // edits isEmpty for readonly: true
+test("a read-only playlist has no edits", () async {
+  playlist["readonly"] = true;
+  expect((await remote.loadServerPlaylists()).single.edits, isEmpty);
+});
 test("removes by position, so a repeated song loses one copy", () async {
   final members = await remote.loadMembers(list);
   await remote.removeFromList(list, [members[2]]);
@@ -321,7 +324,7 @@ Also assert rename (`updatePlaylist` with `name`), add (`songIdToAdd` repeated) 
 
 **Files:**
 - Create: `packages/core/amped_library/lib/src/services/server_lists.dart`
-- Modify: `library_source_manager.dart`, `amped_library.dart`, `classes/library_sources.dart`
+- Modify: `library_source_manager.dart`, `amped_library.dart`
 - Test: `packages/core/amped_library/test/server_lists_test.dart`
 
 **Interfaces:**
@@ -362,14 +365,19 @@ class ServerLists extends ChangeNotifier {
   Future<ServerListFailure?> move(String key, List<int> indices, int to);
 }
 ```
-- `LibrarySourceManager.serverLists` (a `ServerLists`); `LibrarySource.serverList` (`String?`, the key); `LibrarySourceKind.collections`; `const collectionsSectionId = "collections"`; `const serverListSourcePrefix = "list:"`.
+- `LibrarySourceManager.serverLists` (a `ServerLists`); `LibrarySourceManager.serverLists` is the only addition to the manager's surface.
 
 Behavior: `canAdd` is true when the list edits `add`, every location parses to that source, and the item's media fits `list.kind`. Indices map to whole members: touching one track of an artist acts on the artist. Members with no tracks keep their place in `reorderList`'s `after`. Edits apply locally, call the server, then re-read the list; a `RemoteAuthException` or `NotAllowedException` returns `notAllowed`, anything else `failed`, and both re-read. A list that is gone on re-read after a remove is dropped with no failure. Each source has a generation counter: results from an older generation are discarded. `connect` throws `RemoteAuthException` without a saved login; loading failures are logged and never touch the source's `_Outage`. The manager calls `refresh(id)` after a successful `_open`, `_refresh` and `reload`, and `drop(id)` from `edit` and `remove`. Opening a movie or show list also calls `openVideos(sourceId)`.
 
 - [ ] **Step 1: Write the failing tests** with a `FakeRemote implements RemoteLibrarySource, HasServerCollections` that records calls and can be told to throw or to wait on a `Completer`
 
 ```dart
-test("loadAll reads names once per source and not their members", ...);
+test("loadAll reads names once per source and not their members", () async {
+  await lists.loadAll();
+  await lists.loadAll();
+  expect(remote.calls, ["playlists", "collections"]);
+  expect(lists.playlists.single.members, isNull);
+});
 test("an edit shows at once and is re-read when refused", () async {
   remote.refuse = true;
   final result = lists.rename(key, "New");
@@ -381,7 +389,10 @@ test("an unplayable member keeps its place when others move", () async {
   await lists.move(key, [1], 0);   // tracks: a, c; b has none
   expect(remote.lastAfter.map((m) => m.itemId), ["c", "a", "b"]);
 });
-test("removing one track of an artist removes the artist", ...); // remote.removed == ["artist1"]
+test("removing one track of an artist removes the artist", () async {
+  await lists.remove(artistsKey, [1]); // artist1 has tracks 0 and 1
+  expect(remote.removed, ["artist1"]);
+});
 test("a playlist the server deleted with its last item leaves quietly", () async {
   remote.deleteWhenEmpty = true;
   expect(await lists.remove(key, [0]), isNull);
@@ -399,8 +410,15 @@ test("a load that outlives its source leaves nothing", () async {
   await loading;
   expect(lists.playlists, isEmpty);
 });
-test("canAdd refuses another server's track", ...);
-test("an edit refused does not sign the source out", ...); // manager.needsLogin("s1") isFalse
+test("canAdd refuses another server's track", () {
+  expect(lists.canAdd(key, [SourceLocation.build("s1", "x")]), isTrue);
+  expect(lists.canAdd(key, [SourceLocation.build("s2", "x")]), isFalse);
+});
+test("a refused edit does not sign the source out", () async {
+  remote.refuse = true;
+  await manager.serverLists.delete(key);
+  expect(manager.needsLogin("s1"), isFalse);
+});
 ```
 
 - [ ] **Step 2: Run** `flutter test test/server_lists_test.dart`. Expected: FAIL to compile.
@@ -412,15 +430,16 @@ test("an edit refused does not sign the source out", ...); // manager.needsLogin
 
 **Files:**
 - Create: `lib/src/screens/library_view_server_list_body.dart` (in `amped_library_browser`, as are the paths below)
-- Modify: `library_view.dart`, `library_view_browser.dart`, `library_view_touch.dart`, `library_view_controls.dart`, `library_view_tracks.dart`, `library_view_keys.dart`, `classes/refresh_scope.dart`, `l10n/*.arb`
+- Modify: `packages/core/amped_library/lib/src/classes/library_sources.dart`, `library_view.dart`, `library_view_browser.dart`, `library_view_touch.dart`, `library_view_controls.dart`, `library_view_tracks.dart`, `library_view_keys.dart`, `classes/refresh_scope.dart`, `l10n/*.arb`
 - Test: `test/server_lists_view_test.dart`
 
 **Interfaces:**
+- Produces in `amped_library`: `LibrarySource.serverList` (`String?`, the key); `LibrarySourceKind.collections`; `const collectionsSectionId = "collections"`; `const serverListSourcePrefix = "list:"`.
 - Produces on `LibraryView`: `ServerLists? serverLists`; `ValueChanged<String>? onServerListMenu`; `void Function(String key, List<int> indices)? onRemoveFromServerList`; `void Function(String key, List<int> indices, int to)? onMoveInServerList`; `void Function(String key, List<String> paths)? onDropOnServerList`; `void Function(String key, List<int> indices, List<String> paths)? onServerListTrackMenu`.
 - Changes: `int? playlistId` on `TrackList` and `TrackDrag` becomes `Object? listId` (an `int` for saved playlists, the key `String` for server ones).
 - `class ServerListBody extends StatelessWidget { const ServerListBody({required LayoutHost host, required ServerListState state}); }`
 
-Behavior: server playlists follow the saved ones in the Playlists section; collections have their own section after it, omitted when empty. Rows show the source type's icon, and " (server name)" when more than one server has lists; collections add their kind (music, movies, TV, mixed). With `touch`, only music playlists and music collections are listed. The view calls `serverLists.loadAll()` when first built and `open(key)` when one is picked. The body shows loading, the error, or the tracks; remove and reorder controls only when `edits` has them. Delete and Alt+Up/Down work as for saved playlists.
+Behavior: server playlists follow the saved ones in the Playlists section; collections have their own section after it, omitted when empty. Rows show the source type's icon, and " (server name)" when more than one server has lists; collections add their kind (music, movies, TV, mixed). With `touch`, only music playlists and music collections are listed. The view calls `serverLists.loadAll()` when first built and `open(key)` when one is picked. The body shows loading, the error, or the tracks; remove and reorder controls only when `edits` has them. Delete and Alt+Up/Down work as for saved playlists. Dragged tracks, and the touch bar's Add sheet, reach `onDropOnServerList` when `canAdd` is true; other rows do not accept the drag.
 
 - [ ] **Step 1: Write the failing widget tests** (pump as `saved_playlists_test.dart` does, with a fake `ServerLists`)
 
@@ -455,7 +474,7 @@ Behavior: Play, Enqueue, separator, Rename (if `rename`), "Save a copy", separat
 - [ ] **Step 1: Write the failing tests**: an editable list offers Rename and Delete; a smart one offers neither but keeps "Save a copy"; "Add to playlist" omits another server's list; an artist collection's remove label.
 - [ ] **Step 2: Run** `flutter test test/library_menu_test.dart`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `flutter test` in the package. Expected: PASS.
+- [ ] **Step 4: Run** `flutter test` in the package. Expected: PASS. The app does not compile until Task 9 implements the new `LibraryMenuActions` members, so the root checks wait for it.
 - [ ] **Step 5: Commit** `feat(library-browser): menus for server playlists and collections`
 
 ### Task 9: Desktop app
