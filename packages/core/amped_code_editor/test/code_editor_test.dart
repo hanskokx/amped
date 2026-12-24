@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/gestures.dart";
@@ -45,6 +47,64 @@ Future<void> _pump(WidgetTester tester, Widget editor) async {
 }
 
 void main() {
+  testWidgets("scrolling during an Alt drag keeps the box's start", (
+    tester,
+  ) async {
+    final controller = CodeController(
+      text: [for (var i = 0; i < 200; i++) "line $i of the text"].join("\n"),
+    );
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      CodeEditor(controller: controller, strings: _strings),
+    );
+    final editable = tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .renderEditable;
+    Offset at(int offset) => editable.localToGlobal(
+      editable.getLocalRectForCaret(TextPosition(offset: offset)).center,
+    );
+    int lineOf(int offset) =>
+        "\n".allMatches(controller.text.substring(0, offset)).length;
+
+    final from = at(controller.offsetAt(3, 1)!);
+    final to = at(controller.offsetAt(6, 5)!);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    final drag = await tester.startGesture(from, kind: PointerDeviceKind.mouse);
+    await drag.moveTo(to);
+    await tester.pump();
+    final last = lineOf(controller.selection.extentOffset);
+
+    // The wheel or trackpad, while the button is held and the mouse is still.
+    final scroll = tester
+        .widgetList<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .firstWhere((s) => s.scrollDirection == Axis.vertical)
+        .controller!;
+    scroll.jumpTo(100);
+    await tester.pump();
+
+    final layer = tester.widget<CodeCaretLayer>(find.byType(CodeCaretLayer));
+    final rows = [for (final s in layer.carets.all) lineOf(s.start)]..sort();
+    expect(rows.first, 2, reason: "the box still starts where it did");
+    expect(rows.last, greaterThan(last), reason: "and reaches further");
+
+    // Moving the mouse afterwards keeps the start too.
+    await drag.moveBy(const Offset(1, 0));
+    await tester.pump();
+    expect(
+      layer.carets.all.map((s) => lineOf(s.start)).reduce(math.min),
+      2,
+    );
+
+    await drag.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    // Once let go, scrolling leaves the carets alone.
+    final kept = layer.carets.all;
+    scroll.jumpTo(200);
+    await tester.pump();
+    expect(layer.carets.all, kept);
+  });
+
   testWidgets("wrapped lines push the next numbers down", (tester) async {
     final controller = CodeController(text: "${"word " * 80}\nb");
     addTearDown(controller.dispose);
