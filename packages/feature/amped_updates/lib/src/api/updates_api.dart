@@ -18,12 +18,11 @@ class UpdatesApi {
     Future<InstallTarget?> Function()? detect,
     Future<Directory> Function()? downloads,
     Future<bool> Function(Uri url)? launch,
-    Future<bool> Function(File file)? install,
+    this._install,
   }) : _downloader = downloader ?? UpdateDownloader(source: releaseFiles),
        _detect = detect ?? InstallTarget.detect,
        _downloads = downloads ?? _downloadsFolder,
-       _launch = launch ?? launchUrl,
-       _install = install;
+       _launch = launch ?? launchUrl;
 
   /// Where people get Amped by hand.
   static final Uri website = Uri.parse("https://www.amped-player.com/");
