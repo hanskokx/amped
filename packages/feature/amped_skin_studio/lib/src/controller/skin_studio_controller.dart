@@ -5,6 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlEditConfig, parsePlEditConfig;
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/painting.dart" show Axis, AxisDirection;
 
@@ -428,6 +429,29 @@ class SkinStudioController extends ChangeNotifier {
   // By path: the file's bytes as saved, and those bytes encoded again, which
   // is what an unchanged one encodes to.
   final Map<String, (Uint8List, Uint8List)> _savedEdited = {};
+
+  /// Where [wrapLines] is kept.
+  static const String wrapKey = "amped.skinStudio.wrapLines";
+  KeyValueStore? _settings;
+  bool _wrapLines = false;
+
+  /// Whether the code goes on to the next row at the edge of its pane.
+  bool get wrapLines => _wrapLines;
+
+  set wrapLines(bool value) {
+    if (value == _wrapLines) return;
+    _wrapLines = value;
+    unawaited(_settings?.setBool(wrapKey, value));
+    notifyListeners();
+  }
+
+  /// Reads how the editor is set from [store], and writes it there from now
+  /// on.
+  void keepIn(KeyValueStore store) {
+    paint.keepIn(store);
+    _settings = store;
+    _wrapLines = store.getBool(wrapKey) ?? _wrapLines;
+  }
 
   /// The tool and color the pictures are drawn with.
   final PaintState paint = PaintState();
@@ -946,6 +970,14 @@ System.onScriptLoaded() {
     open(path);
     _reveal = EditorReveal(path, line, column);
     notifyListeners();
+  }
+
+  /// Opens what [link] leads to: the file, or the line that declares an id.
+  void follow(SkinXmlLink link) {
+    final offset = link.offset;
+    if (offset == null) return open(link.path);
+    final at = _referenceAt(link.path, offset);
+    revealAt(link.path, at.line, at.column);
   }
 
   // The tab that the next file looked at replaces.

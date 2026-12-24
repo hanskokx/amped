@@ -55,6 +55,7 @@ class CodeEditor extends StatefulWidget {
     this.onNewLine,
     this.bindings = const {},
     this.wrap = false,
+    this.ruler,
     this.breakpoints = const {},
     this.onToggleBreakpoint,
     this.currentLine,
@@ -92,6 +93,9 @@ class CodeEditor extends StatefulWidget {
 
   /// Whether long lines go on to the next row.
   final bool wrap;
+
+  /// The column a faint line is drawn after, to write up to; null for none.
+  final int? ruler;
 
   /// Lines, from 1.
   final Set<int> breakpoints;
@@ -155,7 +159,10 @@ class CodeEditorState extends State<CodeEditor>
   int _current = -1;
 
   // What is said about the name pointed at, and where to show it.
-  (String, Offset)? _hover;
+  (CodeHover, Offset)? _hover;
+
+  // Where the mouse is over the text, so a key can show the link under it.
+  Offset? _pointer;
   final GlobalKey _stack = GlobalKey();
 
   bool _asking = false;
@@ -183,6 +190,7 @@ class CodeEditorState extends State<CodeEditor>
   void initState() {
     super.initState();
     _attach();
+    HardwareKeyboard.instance.addHandler(_modified);
     // The browser's own menu has nothing to edit in a canvas.
     if (kIsWeb) unawaited(BrowserContextMenu.disableContextMenu());
   }
@@ -220,6 +228,7 @@ class CodeEditorState extends State<CodeEditor>
   void dispose() {
     if (kIsWeb) unawaited(BrowserContextMenu.enableContextMenu());
     widget.controller.removeListener(_changed);
+    HardwareKeyboard.instance.removeHandler(_modified);
     _carets.dispose();
     _query.dispose();
     _replacement.dispose();
@@ -580,8 +589,41 @@ class CodeEditorState extends State<CodeEditor>
     setState(_search);
   }
 
+  // The offset of the text at [position], null past the end of a line.
+  int? _offsetUnder(Offset position) {
+    final editable = editableTextKey.currentState?.renderEditable;
+    if (editable == null) return null;
+    final offset = editable.getPositionForPoint(position).offset;
+    final caret = editable.getLocalRectForCaret(TextPosition(offset: offset));
+    final at = editable.globalToLocal(position);
+    return (at.dx - caret.center.dx).abs() < _lineHeight ? offset : null;
+  }
+
+  // Underlines the link under the pointer while Ctrl or Cmd is held.
+  void _showLink() {
+    final keys = HardwareKeyboard.instance;
+    final pointer = _pointer;
+    final offset =
+        pointer != null && (keys.isControlPressed || keys.isMetaPressed)
+        ? _offsetUnder(pointer)
+        : null;
+    final link = offset == null ? null : widget.assist.linkAt?.call(offset);
+    // A controller of another kind underlines nothing.
+    if (widget.controller case final CodeController controller) {
+      controller.link = link;
+    }
+  }
+
+  // A key went down or up: only watched, never taken.
+  bool _modified(KeyEvent event) {
+    if (mounted) _showLink();
+    return false;
+  }
+
   // What is said about the name under the pointer.
   void _point(PointerHoverEvent event) {
+    _pointer = event.position;
+    _showLink();
     final hover = widget.assist.hover;
     final editable = editableTextKey.currentState?.renderEditable;
     final stack = _stack.currentContext?.findRenderObject() as RenderBox?;
@@ -598,6 +640,12 @@ class CodeEditorState extends State<CodeEditor>
       editable.localToGlobal(caret.bottomLeft),
     );
     setState(() => _hover = (said, under));
+  }
+
+  void _leave() {
+    _pointer = null;
+    _showLink();
+    _unpoint();
   }
 
   void _unpoint() {
@@ -1009,6 +1057,9 @@ class _Text extends StatelessWidget {
     final controller = editor._controller;
     final focus = editor._focus;
     final selection = controller.selection;
+    final cursor = controller.link == null
+        ? SystemMouseCursors.text
+        : SystemMouseCursors.click;
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
       child: CodeCaretLayer(
@@ -1018,9 +1069,9 @@ class _Text extends StatelessWidget {
         child: editor._gestures.buildGestureDetector(
           behavior: HitTestBehavior.translucent,
           child: MouseRegion(
-            cursor: SystemMouseCursors.text,
+            cursor: cursor,
             onHover: editor._point,
-            onExit: (_) => editor._unpoint(),
+            onExit: (_) => editor._leave(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height),
               child: Stack(
@@ -1048,6 +1099,15 @@ class _Text extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (widget.ruler case final column?)
+                    Positioned(
+                      key: const ValueKey("ruler"),
+                      left: _padSide + column * charWidth,
+                      top: 0,
+                      bottom: 0,
+                      width: 1,
+                      child: const ColoredBox(color: AmpedColors.line),
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       _padSide,
@@ -1098,7 +1158,7 @@ class _Text extends StatelessWidget {
                       enableSuggestions: false,
                       smartDashesType: SmartDashesType.disabled,
                       smartQuotesType: SmartQuotesType.disabled,
-                      mouseCursor: SystemMouseCursors.text,
+                      mouseCursor: cursor,
                       scrollPhysics: const NeverScrollableScrollPhysics(),
                     ),
                   ),
@@ -1106,7 +1166,7 @@ class _Text extends StatelessWidget {
                     Positioned(
                       left: at.dx,
                       top: at.dy,
-                      child: HoverCard(text: said),
+                      child: HoverCard(hover: said),
                     ),
                 ],
               ),

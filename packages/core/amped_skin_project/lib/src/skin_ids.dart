@@ -57,9 +57,10 @@ SkinIdKind _declared(String tag) => switch (tag) {
 // Each quoted value of [source] that is an id: where it is written, what it
 // says and what kind it names; [declares] where the element gives itself that
 // id. A `<group id>` names a group made elsewhere, so it declares nothing.
-Iterable<({int offset, String name, SkinIdKind kind, bool declares})> _values(
-  String source,
-) sync* {
+Iterable<
+  ({int offset, String name, String tag, SkinIdKind kind, bool declares})
+>
+_values(String source) sync* {
   for (final element in _element.allMatches(source)) {
     final tag = element[1]?.toLowerCase();
     if (tag == null) continue;
@@ -82,6 +83,7 @@ Iterable<({int offset, String name, SkinIdKind kind, bool declares})> _values(
       yield (
         offset: from + attribute.end - 1 - name.length,
         name: name,
+        tag: tag,
         kind: kind,
         declares: key == "id" && tag != "group",
       );
@@ -151,4 +153,123 @@ List<SkinIdUse> skinIdUses(SkinFiles files, SkinId id) {
           if (text.toLowerCase() == name) SkinIdUse(path, start, text.length),
       ],
   ];
+}
+
+/// What the XML of a skin points to from one of its attributes.
+class SkinXmlLink {
+  const SkinXmlLink(this.start, this.length, this.path, [this.offset]);
+
+  /// Where the link is written: the attribute's value.
+  final int start;
+  final int length;
+
+  /// The file it leads to.
+  final String path;
+
+  /// Where an id is declared in [path]; null for a link to a whole file.
+  final int? offset;
+}
+
+/// What the attribute value at [offset] of the XML file [path] leads to: the
+/// file a `file` names, looked for beside the XML and then from the root, or
+/// the declaration of an id. Null where there is nowhere to go.
+SkinXmlLink? skinXmlLinkAt(SkinFiles files, String path, int offset) {
+  final source = files.readText(path) ?? "";
+  for (final element in _element.allMatches(source)) {
+    final tag = element[1]?.toLowerCase();
+    if (tag == null || offset < element.start || offset >= element.end) {
+      continue;
+    }
+    final from = element.start + 1 + element[1]!.length;
+    for (final attribute in _attribute.allMatches(element[2]!)) {
+      final value = (attribute[2] ?? attribute[3])!;
+      final start = from + attribute.end - 1 - value.length;
+      if (offset < start || offset > start + value.length) continue;
+      final key = attribute[1]!.toLowerCase();
+      if (key == "file" || key == "filename") {
+        final folder = path.substring(0, path.lastIndexOf("/") + 1);
+        final file =
+            files.resolve("$folder${value.trim()}") ??
+            files.resolve(value.trim());
+        return file == null ? null : SkinXmlLink(start, value.length, file);
+      }
+      if (key == "id" && tag != "group") return null;
+      final kind = key == "id"
+          ? SkinIdKind.object
+          : _bitmapReferences.contains(key)
+          ? SkinIdKind.bitmap
+          : key == "font"
+          ? SkinIdKind.font
+          : key == "color"
+          ? SkinIdKind.color
+          : key == "cursor" || _objectReferences.contains(key)
+          ? SkinIdKind.object
+          : null;
+      // A group and a cursor are each made by one kind of element.
+      final maker = switch (key) {
+        "id" => "groupdef",
+        "cursor" => "cursor",
+        _ => null,
+      };
+      if (kind == null) return null;
+      for (final file in files.paths.where(_isXml)) {
+        for (final found in _values(files.readText(file) ?? "")) {
+          if (found.declares &&
+              found.kind == kind &&
+              (maker == null || found.tag == maker) &&
+              found.name.toLowerCase() == value.toLowerCase()) {
+            return SkinXmlLink(start, value.length, file, found.offset);
+          }
+        }
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+/// What a link leads to, to be shown before it is followed.
+typedef SkinXmlDoc = ({String code, String? comment});
+
+/// The declaring tag of an id's [link] with the comment right above it, or,
+/// for a link to a file, the comment the file opens with.
+SkinXmlDoc skinXmlDoc(SkinFiles files, SkinXmlLink link) {
+  final source = files.readText(link.path) ?? "";
+  final offset = link.offset;
+  if (offset == null) {
+    final opening = _isScript(link.path)
+        ? RegExp(r"^\s*((?://[^\n]*\n\s*?)+|/\*[\s\S]*?\*/)")
+        : RegExp(r"^\s*(?:<\?[^>]*\?>\s*)?<!--([\s\S]*?)-->");
+    final found = _isXml(link.path) || _isScript(link.path)
+        ? opening.firstMatch(source)?.group(1)
+        : null;
+    return (code: "", comment: _words(found));
+  }
+  String? above;
+  var end = 0;
+  for (final element in _element.allMatches(source)) {
+    if (element[1] == null) {
+      above = element[0];
+      end = element.end;
+    } else if (offset < element.end) {
+      // A blank line, or another tag, parts a comment from this one.
+      final between = source.substring(end, element.start);
+      final mine =
+          between.trim().isEmpty && "\n".allMatches(between).length < 2;
+      return (
+        code: element[0]!.replaceAll(RegExp(r"\s+"), " "),
+        comment: mine
+            ? _words(above?.replaceAll(RegExp("^<!--|-->\$"), ""))
+            : null,
+      );
+    } else {
+      above = null;
+    }
+  }
+  return (code: "", comment: null);
+}
+
+String? _words(String? comment) {
+  final text = plainComment(comment ?? "");
+  return text.isEmpty ? null : text;
 }

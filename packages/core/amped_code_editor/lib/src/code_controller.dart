@@ -27,6 +27,20 @@ class CodeController extends TextEditingController {
   int _current = -1;
   List<TextRange> _folded = const [];
 
+  // The link pointed at, and the text it was found in.
+  TextRange? _link;
+  String? _linked;
+
+  /// The stretch underlined as a link; it goes when the text changes.
+  TextRange? get link => _linked == text ? _link : null;
+
+  set link(TextRange? value) {
+    if (value == link) return;
+    _link = value;
+    _linked = text;
+    notifyListeners();
+  }
+
   /// The colored stretches of the text, worked out once for each text.
   List<CodeSpan> get spans {
     if (_colored != text) {
@@ -85,6 +99,12 @@ class CodeController extends TextEditingController {
             ),
           ),
         ),
+    if (link case final link? when link.end <= source.length)
+      (
+        link.start,
+        link.end,
+        const TextStyle(decoration: TextDecoration.underline),
+      ),
   ];
 
   @override

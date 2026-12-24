@@ -434,7 +434,8 @@ void main() {
         controller: controller,
         strings: _strings,
         assist: CodeAssist(
-          hover: (offset) => offset < 5 ? "Int count" : null,
+          hover: (offset) =>
+              offset < 5 ? const CodeHover(docs: "Int count") : null,
           goToDefinition: asked.add,
           findReferences: asked.add,
           rename: asked.add,

@@ -58,6 +58,12 @@ void main() {
     }
   });
 
+  test("every class of the language is described", () {
+    for (final c in makiClasses.values) {
+      expect(library.describeClass(c.name), isNotNull, reason: c.name);
+    }
+  });
+
   test("every description is of a member a class declares", () {
     final declared = {
       for (final c in makiClasses.values)
