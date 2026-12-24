@@ -18,6 +18,8 @@ pull request. Before touching an area, read its document:
 - an API, an error or a log line:
   [docs/errors-and-logging.md](docs/errors-and-logging.md)
 - stored settings: [docs/storage.md](docs/storage.md)
+- app stores, store builds and the updater's limits:
+  [docs/stores.md](docs/stores.md)
 - tests and the checks: [docs/testing.md](docs/testing.md)
 - a word the code uses: [GLOSSARY.md](GLOSSARY.md)
 
