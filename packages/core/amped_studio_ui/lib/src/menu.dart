@@ -15,9 +15,11 @@ class StudioMenuEntry<T> {
     required this.value,
     required this.label,
     this.icon,
+    this.iconData,
     this.check = StudioCheck.none,
     this.radio = false,
     this.enabled = true,
+    this.danger = false,
   }) : separator = false,
        heading = false;
 
@@ -25,29 +27,39 @@ class StudioMenuEntry<T> {
     : value = null,
       label = "",
       icon = null,
+      iconData = null,
       check = StudioCheck.none,
       radio = false,
       enabled = true,
+      danger = false,
       separator = true,
       heading = false;
 
   const StudioMenuEntry.heading(this.label)
     : value = null,
       icon = null,
+      iconData = null,
       check = StudioCheck.none,
       radio = false,
       enabled = true,
+      danger = false,
       separator = false,
       heading = true;
 
   final T? value;
   final String label;
   final StudioIcon? icon;
+
+  /// A picture from an app's own icons, where [icon] has none for it.
+  final IconData? iconData;
   final StudioCheck check;
   final bool radio;
 
   /// Whether it can be chosen: one that can't is dimmed and does nothing.
   final bool enabled;
+
+  /// Whether choosing it destroys something.
+  final bool danger;
   final bool separator;
   final bool heading;
 }
@@ -265,7 +277,9 @@ class _Item<T> extends StatelessWidget {
       toggled: entry.radio || checkColumn ? checked : null,
       builder: (context, state) {
         final marked = checked && !checkColumn;
-        final color = marked ? AmpedColors.accentSoft : AmpedColors.text;
+        final color = entry.danger
+            ? AmpedColors.bad
+            : (marked ? AmpedColors.accentSoft : AmpedColors.text);
         return Opacity(
           opacity: onTap == null ? 0.4 : 1,
           child: Container(
@@ -289,6 +303,9 @@ class _Item<T> extends StatelessWidget {
                 ],
                 if (entry.icon != null) ...[
                   StudioIconView(entry.icon!, color: color),
+                  const SizedBox(width: 8),
+                ] else if (entry.iconData != null) ...[
+                  Icon(entry.iconData, size: 16, color: color),
                   const SizedBox(width: 8),
                 ],
                 Expanded(

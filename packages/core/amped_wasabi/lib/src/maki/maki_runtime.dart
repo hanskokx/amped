@@ -66,11 +66,16 @@ class WasabiScriptRuntime extends ChangeNotifier {
     required this.skin,
     required this.host,
     void Function(String)? log,
-  }) : _log = log ?? debugPrint;
+  }) : _sink = log ?? debugPrint;
 
   final WasabiSkinData skin;
   final WasabiHost host;
-  final void Function(String) _log;
+  final void Function(String) _sink;
+
+  void _log(String message) {
+    _sink(message);
+    observer?.scriptLogged(this, message);
+  }
 
   /// Told of every runtime that starts, for a debugger.
   static WasabiScriptObserver? observer;

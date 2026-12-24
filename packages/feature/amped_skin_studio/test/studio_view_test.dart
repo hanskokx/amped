@@ -100,14 +100,14 @@ void main() {
     for (final label in ["Classic skin", "Modern skin"]) {
       await tester.tap(find.text("New"));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(MenuItemButton, label));
+      await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
     }
     expect(host.creates, [SkinKind.classic, SkinKind.modern]);
     for (final item in ["Skin file", "Folder"]) {
       await tester.tap(find.text("Open..."));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(MenuItemButton, item));
+      await tester.tap(find.text(item).last);
       await tester.pumpAndSettle();
     }
     expect((host.opens, host.folderOpens), (1, 1));

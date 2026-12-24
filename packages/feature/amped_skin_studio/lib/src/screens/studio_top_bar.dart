@@ -39,6 +39,25 @@ class StudioTopBar extends StatelessWidget {
   final VoidCallback onCommands;
   final VoidCallback onExport;
 
+  // A menu under the button of [context], of what [items] do.
+  Future<void> _menu(
+    BuildContext context,
+    SkinStudioLocalizations l10n,
+    List<(String, IconData, VoidCallback)> items,
+  ) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final chosen = await showStudioMenu<VoidCallback>(
+      context: context,
+      at: box.localToGlobal(Offset(0, box.size.height + 2)),
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        for (final (label, icon, run) in items)
+          StudioMenuEntry(value: run, label: label, iconData: icon),
+      ],
+    );
+    chosen?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
@@ -71,36 +90,38 @@ class StudioTopBar extends StatelessWidget {
                   style: AmpedText.rem(0.8, color: AmpedColors.muted),
                 ),
                 const SizedBox(width: 4),
-                MenuAnchor(
-                  menuChildren: [
-                    MenuItemButton(
-                      onPressed: () => onNew(SkinKind.classic),
-                      child: Text(l10n.skinStudioKindClassic),
-                    ),
-                    MenuItemButton(
-                      onPressed: () => onNew(SkinKind.modern),
-                      child: Text(l10n.skinStudioKindModern),
-                    ),
-                  ],
-                  builder: (context, menu, _) => StudioButton(
+                Builder(
+                  builder: (context) => StudioButton(
                     label: l10n.skinStudioNew,
-                    onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                    onPressed: () => _menu(context, l10n, [
+                      (
+                        l10n.skinStudioKindClassic,
+                        Icons.web_asset,
+                        () => onNew(SkinKind.classic),
+                      ),
+                      (
+                        l10n.skinStudioKindModern,
+                        Icons.auto_awesome_outlined,
+                        () => onNew(SkinKind.modern),
+                      ),
+                    ]),
                   ),
                 ),
-                MenuAnchor(
-                  menuChildren: [
-                    MenuItemButton(
-                      onPressed: onOpen,
-                      child: Text(l10n.skinStudioOpenFile),
-                    ),
-                    MenuItemButton(
-                      onPressed: onOpenFolder,
-                      child: Text(l10n.skinStudioOpenFolder),
-                    ),
-                  ],
-                  builder: (context, menu, _) => StudioButton(
+                Builder(
+                  builder: (context) => StudioButton(
                     label: l10n.skinStudioOpen,
-                    onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                    onPressed: () => _menu(context, l10n, [
+                      (
+                        l10n.skinStudioOpenFile,
+                        Icons.insert_drive_file_outlined,
+                        onOpen,
+                      ),
+                      (
+                        l10n.skinStudioOpenFolder,
+                        Icons.folder_outlined,
+                        onOpenFolder,
+                      ),
+                    ]),
                   ),
                 ),
                 StudioButton(label: l10n.skinStudioSave, onPressed: onSave),
@@ -119,7 +140,7 @@ class StudioTopBar extends StatelessWidget {
               children: [
                 IconButton(
                   tooltip: l10n.skinStudioCommands,
-                  icon: const Icon(Icons.terminal),
+                  icon: const Icon(Icons.keyboard_command_key),
                   onPressed: onCommands,
                 ),
                 IconButton(

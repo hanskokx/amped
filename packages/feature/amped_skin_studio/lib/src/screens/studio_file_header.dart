@@ -9,12 +9,18 @@ import "../generated/skin_studio_localizations.dart";
 class StudioFileHeader extends StatelessWidget {
   const StudioFileHeader({
     required this.status,
+    this.onRun,
+    this.running = false,
     this.onCompile,
     this.onFormat,
     super.key,
   });
 
   final String? status;
+
+  /// Runs the script shown, or ends the run; null where there is neither.
+  final VoidCallback? onRun;
+  final bool running;
 
   /// Null where the file is not a script.
   final VoidCallback? onCompile;
@@ -28,15 +34,24 @@ class StudioFileHeader extends StatelessWidget {
       child: Row(
         spacing: 8,
         children: [
+          if (onRun != null)
+            StudioButton(
+              label: running ? l10n.skinStudioStopRun : l10n.skinStudioRun,
+              icon: running ? StudioIcon.stop : StudioIcon.play,
+              compact: true,
+              onPressed: onRun,
+            ),
           if (onCompile != null)
             StudioButton(
               label: l10n.skinStudioCompile,
+              icon: StudioIcon.check,
               compact: true,
               onPressed: onCompile,
             ),
           if (onFormat != null)
             StudioButton(
               label: l10n.skinStudioFormat,
+              icon: StudioIcon.format,
               compact: true,
               onPressed: onFormat,
             ),

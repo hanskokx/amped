@@ -10,6 +10,7 @@ import "skin_files.dart";
 import "skin_issue.dart";
 import "skin_xml_service.dart";
 import "starter/classic_starter.dart";
+import "xml_check.dart";
 
 /// The two kinds of skin the studio makes.
 enum SkinKind {
@@ -81,6 +82,34 @@ class SkinProject {
       }
     }
     return project;
+  }
+
+  /// A copy of the project whose `skin.xml` loads the compiled script [maki],
+  /// for running it; the project itself where an XML file already names it.
+  SkinProject loading(String maki) {
+    final name = maki.split("/").last.toLowerCase();
+    final named = RegExp(
+      "file\\s*=\\s*[\"'](?:[^\"']*[/\\\\])?${RegExp.escape(name)}[\"']",
+      caseSensitive: false,
+    );
+    for (final path in files.paths) {
+      if (path.toLowerCase().endsWith(".xml") &&
+          named.hasMatch(files.readText(path) ?? "")) {
+        return this;
+      }
+    }
+    final copy = SkinProject.fromFiles({
+      for (final path in files.paths) path: files.read(path)!,
+    }, fallbackName: this.name);
+    final xml = copy.files.readText("skin.xml") ?? "";
+    final end = xml.lastIndexOf("</");
+    if (end >= 0) {
+      copy.files.writeText(
+        "skin.xml",
+        '${xml.substring(0, end)}<script file="$maki"/>\n${xml.substring(end)}',
+      );
+    }
+    return copy;
   }
 
   /// Opens the zip [bytes] (a `.wsz` or a `.wal`). A skin with a `skin.xml` is
@@ -386,6 +415,7 @@ class SkinProject {
     for (final path in files.paths) {
       final lower = path.toLowerCase();
       if (lower.endsWith(".xml")) {
+        _checkMarkup(path, issues);
         _checkReferences(path, issues);
       } else if (lower.endsWith(".m") && scripts.contains(path)) {
         final compiled = _binaryOf(path);
@@ -506,6 +536,31 @@ class SkinProject {
           ),
         );
       }
+    }
+  }
+
+  void _checkMarkup(String xmlPath, List<SkinIssue> issues) {
+    final read = files.readText(xmlPath);
+    if (read == null) return;
+    final oneRoot = xmlPath.toLowerCase() == "skin.xml";
+    for (final fault in checkXml(read, oneRoot: oneRoot)) {
+      issues.add(
+        SkinIssue(
+          SkinIssueSeverity.error,
+          switch (fault.kind) {
+            XmlFaultKind.declarationNotFirst =>
+              SkinIssueCode.xmlDeclarationNotFirst,
+            XmlFaultKind.secondRoot => SkinIssueCode.xmlSecondRoot,
+            XmlFaultKind.unclosed => SkinIssueCode.xmlUnclosed,
+            XmlFaultKind.unopened => SkinIssueCode.xmlUnopened,
+            XmlFaultKind.unterminated => SkinIssueCode.xmlUnterminated,
+          },
+          xmlPath,
+          line: fault.line,
+          column: fault.column,
+          subject: fault.name,
+        ),
+      );
     }
   }
 

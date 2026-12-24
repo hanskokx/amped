@@ -178,6 +178,15 @@ notes. When a flag is removed, its entry moves to Unreleased.
   several carets and block selection. Format is now Shift+Alt+F,
   Ctrl or Cmd+Shift+F searches every file, and go to line is Ctrl+G.
 - [desktop] The Skin Studio opens on a start page: start a classic or a modern skin, or reopen a recent one.
+- [desktop] The Skin Studio reports broken XML, such as a `skin.xml` pasted twice
+  or a tag that is never closed, as you type and when you export.
+- [desktop] A script in the Skin Studio has a Run button, which runs it even where
+  the skin doesn't load it yet and shows its output in the Console. Output also
+  shows there while the skin is previewed.
+- [desktop] Code and function signatures in the studios' reference are colored as
+  in the editor.
+- [desktop] The Skin Studio's menus have icons, and Delete is set apart and
+  colored as something that destroys.
 
 ## Unreleased
 

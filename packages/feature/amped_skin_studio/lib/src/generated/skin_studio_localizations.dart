@@ -466,6 +466,36 @@ abstract class SkinStudioLocalizations {
   /// **'Nothing reported yet'**
   String get skinStudioConsoleEmpty;
 
+  /// Button and command: run the open script and show what it says.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get skinStudioRun;
+
+  /// Button and command: end the script that is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get skinStudioStopRun;
+
+  /// Console line: a script was started.
+  ///
+  /// In en, this message translates to:
+  /// **'Running {file}'**
+  String skinStudioRunStarted(String file);
+
+  /// Console line: the running script was ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Script stopped'**
+  String get skinStudioRunStopped;
+
+  /// Console line: running a script failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The script couldn\'t be run: {reason}'**
+  String skinStudioRunFailed(String reason);
+
   /// Console line: the skin was put on in the player to be looked at.
   ///
   /// In en, this message translates to:
@@ -1257,6 +1287,36 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'The skin has no skin.xml'**
   String get skinStudioIssueNoSkinXml;
+
+  /// A problem: a misplaced XML declaration.
+  ///
+  /// In en, this message translates to:
+  /// **'The <?xml …?> line can only be at the start of the file'**
+  String get skinStudioIssueXmlDeclaration;
+
+  /// A problem: two root elements.
+  ///
+  /// In en, this message translates to:
+  /// **'<{name}> is a second outermost element; skin.xml can have only one'**
+  String skinStudioIssueXmlSecondRoot(String name);
+
+  /// A problem: an XML element left open.
+  ///
+  /// In en, this message translates to:
+  /// **'<{name}> is never closed'**
+  String skinStudioIssueXmlUnclosed(String name);
+
+  /// A problem: a closing tag with no opening one.
+  ///
+  /// In en, this message translates to:
+  /// **'</{name}> closes an element that isn\'t open'**
+  String skinStudioIssueXmlUnopened(String name);
+
+  /// A problem: unfinished XML markup.
+  ///
+  /// In en, this message translates to:
+  /// **'This tag or comment is never finished'**
+  String get skinStudioIssueXmlUnterminated;
 
   /// A problem: a file the skin's XML names is missing.
   ///

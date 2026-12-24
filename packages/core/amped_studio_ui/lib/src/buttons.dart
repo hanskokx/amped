@@ -91,6 +91,7 @@ class StudioButton extends StatelessWidget {
     this.iconOnly = false,
     this.compact = false,
     this.autofocus = false,
+    this.danger = false,
     this.focusNode,
     super.key,
   });
@@ -109,6 +110,9 @@ class StudioButton extends StatelessWidget {
   /// A button that fits in a panel's heading.
   final bool compact;
   final bool autofocus;
+
+  /// A button that destroys something: worded in the color of errors.
+  final bool danger;
   final FocusNode? focusNode;
 
   @override
@@ -121,6 +125,7 @@ class StudioButton extends StatelessWidget {
       toggled: pressed,
       builder: (context, state) {
         final shown = (pressed ?? false) ? (pressedIcon ?? icon) : icon;
+        final color = danger ? AmpedColors.bad : AmpedColors.text;
         return StudioBox(
           state: state,
           on: pressed ?? false,
@@ -131,15 +136,16 @@ class StudioButton extends StatelessWidget {
                     ? const EdgeInsets.symmetric(horizontal: 9, vertical: 6)
                     : const EdgeInsets.symmetric(horizontal: 14, vertical: 6)),
           child: DefaultTextStyle(
-            style: compact
-                ? AmpedText.button.copyWith(fontSize: 12.8)
-                : AmpedText.button,
+            style:
+                (compact
+                        ? AmpedText.button.copyWith(fontSize: 12.8)
+                        : AmpedText.button)
+                    .copyWith(color: color),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (shown != null)
-                  StudioIconView(shown, color: AmpedColors.text),
+                if (shown != null) StudioIconView(shown, color: color),
                 if (shown != null && !iconOnly) const SizedBox(width: 8),
                 if (!iconOnly) Flexible(child: Text(label)),
               ],

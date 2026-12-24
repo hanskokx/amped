@@ -52,6 +52,16 @@ abstract interface class SkinStudioHost {
     void Function(String folder)? onFolder,
   });
 
+  /// Runs the scripts of the modern skin [project] without putting it on, in
+  /// place of those already running.
+  Future<void> runScripts(
+    SkinProject project, {
+    void Function(String folder)? onFolder,
+  });
+
+  /// Ends what [runScripts] started.
+  Future<void> stopScripts();
+
   /// The modern skin [project] loaded to be drawn in the studio, or null
   /// where it cannot be.
   Future<SkinRender?> render(SkinProject project);

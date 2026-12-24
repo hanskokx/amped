@@ -299,6 +299,36 @@
   "@skinStudioConsoleEmpty": {
     "description": "Shown in the console before it has a line."
   },
+  "skinStudioRun": "Run",
+  "@skinStudioRun": {
+    "description": "Button and command: run the open script and show what it says."
+  },
+  "skinStudioStopRun": "Stop",
+  "@skinStudioStopRun": {
+    "description": "Button and command: end the script that is running."
+  },
+  "skinStudioRunStarted": "Running {file}",
+  "@skinStudioRunStarted": {
+    "description": "Console line: a script was started.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioRunStopped": "Script stopped",
+  "@skinStudioRunStopped": {
+    "description": "Console line: the running script was ended."
+  },
+  "skinStudioRunFailed": "The script couldn't be run: {reason}",
+  "@skinStudioRunFailed": {
+    "description": "Console line: running a script failed.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "skinStudioPreviewStarted": "Preview started",
   "@skinStudioPreviewStarted": {
     "description": "Console line: the skin was put on in the player to be looked at."
@@ -950,6 +980,41 @@
   "skinStudioIssueNoSkinXml": "The skin has no skin.xml",
   "@skinStudioIssueNoSkinXml": {
     "description": "A problem: a modern skin lacks its main file."
+  },
+  "skinStudioIssueXmlDeclaration": "The <?xml …?> line can only be at the start of the file",
+  "@skinStudioIssueXmlDeclaration": {
+    "description": "A problem: a misplaced XML declaration."
+  },
+  "skinStudioIssueXmlSecondRoot": "<{name}> is a second outermost element; skin.xml can have only one",
+  "@skinStudioIssueXmlSecondRoot": {
+    "description": "A problem: two root elements.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueXmlUnclosed": "<{name}> is never closed",
+  "@skinStudioIssueXmlUnclosed": {
+    "description": "A problem: an XML element left open.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueXmlUnopened": "</{name}> closes an element that isn't open",
+  "@skinStudioIssueXmlUnopened": {
+    "description": "A problem: a closing tag with no opening one.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioIssueXmlUnterminated": "This tag or comment is never finished",
+  "@skinStudioIssueXmlUnterminated": {
+    "description": "A problem: unfinished XML markup."
   },
   "skinStudioIssueMissingFile": "{file} is named but is not there",
   "@skinStudioIssueMissingFile": {

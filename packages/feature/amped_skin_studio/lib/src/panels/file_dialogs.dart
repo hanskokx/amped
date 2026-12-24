@@ -29,6 +29,7 @@ Future<bool> askToConfirm(
   required String body,
   required String confirm,
   required String cancel,
+  bool danger = false,
 }) async =>
     await showGeneralDialog<bool>(
       context: context,
@@ -41,6 +42,7 @@ Future<bool> askToConfirm(
         actions: [
           StudioButton(
             label: confirm,
+            danger: danger,
             onPressed: () => Navigator.of(context).pop(true),
           ),
           StudioButton(

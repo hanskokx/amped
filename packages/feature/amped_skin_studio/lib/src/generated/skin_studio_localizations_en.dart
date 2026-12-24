@@ -234,6 +234,25 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioConsoleEmpty => 'Nothing reported yet';
 
   @override
+  String get skinStudioRun => 'Run';
+
+  @override
+  String get skinStudioStopRun => 'Stop';
+
+  @override
+  String skinStudioRunStarted(String file) {
+    return 'Running $file';
+  }
+
+  @override
+  String get skinStudioRunStopped => 'Script stopped';
+
+  @override
+  String skinStudioRunFailed(String reason) {
+    return 'The script couldn\'t be run: $reason';
+  }
+
+  @override
   String get skinStudioPreviewStarted => 'Preview started';
 
   @override
@@ -706,6 +725,29 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioIssueNoSkinXml => 'The skin has no skin.xml';
+
+  @override
+  String get skinStudioIssueXmlDeclaration =>
+      'The <?xml …?> line can only be at the start of the file';
+
+  @override
+  String skinStudioIssueXmlSecondRoot(String name) {
+    return '<$name> is a second outermost element; skin.xml can have only one';
+  }
+
+  @override
+  String skinStudioIssueXmlUnclosed(String name) {
+    return '<$name> is never closed';
+  }
+
+  @override
+  String skinStudioIssueXmlUnopened(String name) {
+    return '</$name> closes an element that isn\'t open';
+  }
+
+  @override
+  String get skinStudioIssueXmlUnterminated =>
+      'This tag or comment is never finished';
 
   @override
   String skinStudioIssueMissingFile(String file) {

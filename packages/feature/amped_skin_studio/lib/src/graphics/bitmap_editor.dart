@@ -707,8 +707,16 @@ class _BitmapEditorState extends State<BitmapEditor> {
       at: at,
       barrierLabel: l10n.skinStudioClose,
       entries: [
-        StudioMenuEntry(value: #hue, label: l10n.skinStudioHueSaturation),
-        StudioMenuEntry(value: #replace, label: l10n.skinStudioReplaceColor),
+        StudioMenuEntry(
+          value: #hue,
+          label: l10n.skinStudioHueSaturation,
+          iconData: Icons.tune,
+        ),
+        StudioMenuEntry(
+          value: #replace,
+          label: l10n.skinStudioReplaceColor,
+          iconData: Icons.find_replace,
+        ),
       ],
     );
     if (!mounted) return;
@@ -934,12 +942,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
         StudioMenuEntry.heading(l10n.skinStudioViewShow),
         StudioMenuEntry(
           value: #grid,
+          iconData: Icons.grid_on,
           label: l10n.skinStudioGrid,
           check: check(_grid),
         ),
         if (outlines)
           StudioMenuEntry(
             value: #outlines,
+            iconData: Icons.highlight_alt,
             label: l10n.skinStudioSpriteOutlines,
             check: check(_sprites),
           ),
@@ -950,6 +960,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
         for (final panel in widget.panels)
           StudioMenuEntry(
             value: panel,
+            iconData: panel.icon,
             label: panel.title,
             check: check(panel.open),
           ),

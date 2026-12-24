@@ -122,6 +122,11 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     final shown = _c.activePath ?? "";
     return [
       StudioCommand(l10n.skinStudioSave, _save),
+      if (script)
+        StudioCommand(
+          _c.running ? l10n.skinStudioStopRun : l10n.skinStudioRun,
+          () => _toggleRun(l10n),
+        ),
       StudioCommand(l10n.skinStudioCompile, () => _compile(l10n)),
       if (script)
         StudioCommand(l10n.skinStudioFormat, () => _c.format(_c.activePath!)),
@@ -243,6 +248,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
 
   // A script that stops brings the debugger up at its line.
   void _watch(SkinStudioController controller) {
+    controller.debug.onOutput = controller.log;
     controller.debug.onPaused = () {
       if (!mounted) return;
       final at = controller.debug.stop?.position;
@@ -528,6 +534,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           body: l10n.skinStudioDeleteBody,
           confirm: l10n.skinStudioDelete,
           cancel: l10n.skinStudioCancel,
+          danger: true,
         );
         if (yes && mounted) _c.deleteFile(path);
     }
@@ -581,7 +588,54 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     );
   }
 
+  // Runs the script shown, loading it into a copy of the skin where the skin
+  // doesn't, and shows what it says in the console; or ends that run.
+  Future<void> _toggleRun(SkinStudioLocalizations l10n) async {
+    if (_c.running) {
+      await _stopRun();
+      _c.log(l10n.skinStudioRunStopped);
+      return;
+    }
+    final path = _c.activePath;
+    if (path == null || !path.toLowerCase().endsWith(".m")) return;
+    if (_c.previewing) await _togglePreview(l10n);
+    final errors = _c.compileAll();
+    if (errors > 0) {
+      final message = l10n.skinStudioCompileFailed(errors);
+      _c.log(message, ConsoleSeverity.error);
+      setState(() => _status = message);
+      return;
+    }
+    final maki = "${path.substring(0, path.length - 2)}.maki";
+    _c.debug
+      ..detach()
+      ..attach();
+    _c.running = true;
+    _c.log(l10n.skinStudioRunStarted(path.split("/").last));
+    setState(() {
+      _status = null;
+      _bottomOpen = true;
+      _bottomTab = 1;
+    });
+    try {
+      await widget.host.runScripts(
+        _c.project.loading(maki),
+        onFolder: _c.debug.debugIn,
+      );
+    } on Object catch (error) {
+      _c.log(l10n.skinStudioRunFailed("$error"), ConsoleSeverity.error);
+      await _stopRun();
+    }
+  }
+
+  Future<void> _stopRun() async {
+    _c.debug.detach();
+    await widget.host.stopScripts();
+    _c.running = false;
+  }
+
   Future<void> _togglePreview(SkinStudioLocalizations l10n) async {
+    if (_c.running) await _stopRun();
     if (_c.previewing) {
       _c.debug.detach();
       await widget.host.stopPreview();
@@ -877,6 +931,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                               (_status ?? "").isNotEmpty)
                                             StudioFileHeader(
                                               status: _status,
+                                              running: _c.running,
+                                              onRun: script || _c.running
+                                                  ? () => _toggleRun(l10n)
+                                                  : null,
                                               onCompile: script
                                                   ? () => _compile(l10n)
                                                   : null,
@@ -1384,6 +1442,28 @@ List<MakiDiagnostic> _xmlProblems(
   SkinStudioLocalizations l10n,
   String? path,
 ) => [
+  if (path != null && path.toLowerCase().endsWith(".xml"))
+    for (final fault in checkXml(
+      controller.textOf(path),
+      oneRoot: path.toLowerCase() == "skin.xml",
+    ))
+      MakiDiagnostic(
+        severity: MakiSeverity.error,
+        message: switch (fault.kind) {
+          XmlFaultKind.declarationNotFirst =>
+            l10n.skinStudioIssueXmlDeclaration,
+          XmlFaultKind.secondRoot => l10n.skinStudioIssueXmlSecondRoot(
+            fault.name!,
+          ),
+          XmlFaultKind.unclosed => l10n.skinStudioIssueXmlUnclosed(fault.name!),
+          XmlFaultKind.unopened => l10n.skinStudioIssueXmlUnopened(fault.name!),
+          XmlFaultKind.unterminated => l10n.skinStudioIssueXmlUnterminated,
+        },
+        path: path,
+        line: fault.line,
+        column: fault.column,
+        length: fault.length,
+      ),
   for (final missing in controller.missingFiles(path ?? ""))
     MakiDiagnostic(
       severity: SkinStudioController.isRequiredFile(missing.tag)

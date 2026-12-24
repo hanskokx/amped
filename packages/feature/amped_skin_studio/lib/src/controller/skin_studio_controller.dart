@@ -1021,6 +1021,17 @@ System.onScriptLoaded() {
     notifyListeners();
   }
 
+  bool _running = false;
+
+  /// Whether scripts are running by themselves, without the skin put on.
+  bool get running => _running;
+
+  set running(bool value) {
+    if (value == _running) return;
+    _running = value;
+    notifyListeners();
+  }
+
   bool _previewing = false;
 
   /// Whether the skin is on in the player to be looked at.

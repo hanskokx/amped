@@ -214,6 +214,7 @@ class SkinStudio implements SkinStudioHost {
   }) {
     final old = controller;
     if (skins.isPreviewing) unawaited(stopPreview());
+    unawaited(stopScripts());
     _path = path;
     controller = SkinStudioController(
       project,
@@ -283,6 +284,37 @@ class SkinStudio implements SkinStudioHost {
     return folder;
   }
 
+  WasabiScriptRuntime? _script;
+  Directory? _scriptFolder;
+
+  @override
+  Future<void> runScripts(
+    SkinProject project, {
+    void Function(String folder)? onFolder,
+  }) async {
+    await stopScripts();
+    final folder = _scriptFolder = await _writeFolder(project);
+    onFolder?.call(folder.path);
+    final skin = await WasabiSkinData.load(folder, name: project.name);
+    // Stopped, or run again, while the skin was being read.
+    if (_scriptFolder != folder) return;
+    _script = WasabiScriptRuntime(
+      skin: skin,
+      host: WasabiPreviewHost(title: project.name),
+    )..start();
+  }
+
+  @override
+  Future<void> stopScripts() async {
+    final folder = _scriptFolder;
+    _script?.dispose();
+    _script = null;
+    _scriptFolder = null;
+    if (folder != null && folder.existsSync()) {
+      await folder.delete(recursive: true);
+    }
+  }
+
   @override
   Future<void> stopPreview() async {
     await skins.endPreview();
@@ -343,6 +375,7 @@ class SkinStudio implements SkinStudioHost {
     controller = null;
     _path = null;
     if (skins.isPreviewing) unawaited(stopPreview());
+    unawaited(stopScripts());
     _dispose(current);
   }
 
