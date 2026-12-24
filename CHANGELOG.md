@@ -197,359 +197,114 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] A new modern skin in the Skin Studio starts as a copy of Amped
   Modern, to build on.
 
-## Unreleased
+## 0.6.0
 
 ### [all]
 
-- [all] When a refresh finds new podcast episodes but no notification is shown,
-  the log now says why (notifications off, a skin notifier set to never show, or
-  the source set not to notify). Added tests for refreshing Audiobookshelf
-  podcasts in the background.
-- [all] When a track's stream fails to play — the server drops the
-  connection, the network stumbles — the player falls back to the track's
-  downloaded copy when one exists, instead of skipping the track. A copy
-  that will not play either moves on to the next track.
-- [all] Adding a podcast asks where the subscription goes when a connected
-  server can hold it: with an Audiobookshelf source saved, the form offers
-  this device or that server, each by its name and icon, and the podcast
-  goes where the answer points — the server keeping the episodes when it is
-  picked. Without a server that can subscribe, the podcast is added to this
-  device as before.
-- [all] A server in the Media Library's list of sources has a menu, on a right
-  click or a long press: Refresh loads it again, Edit opens its settings and
-  Remove asks first, then takes it out. It is the same for every kind of
-  server, audiobook lists included. The phone's menu had Edit and Remove and
-  gains Refresh; the desktop had no menu there.
-- [all] Right-clicking (or long-pressing, on a phone) the empty space of a
-  Media Library view opens a menu with Refresh, which reads the view anew
-  from its server: in the podcast list it refreshes the podcasts shown and
-  fetches new episodes, and in one podcast's episodes it refreshes that
-  podcast. Music, video, podcast and audiobook sources of a server have it;
-  playlists, statistics and the desktop's local library do not. An item's own
-  menu still opens on an item.
-- [all] Podcasts are easier to add and remove in the Media Library. A
-  right-click (a long press on a phone) on a podcast offers Check for new
-  episodes, which was called Refresh podcast, and Unsubscribe, which removes
-  a podcast kept on this device, after asking. A search that matches nothing in the
-  library looks for podcasts too, and lists the matches under the search
-  field with a Subscribe button each. A plus button beside the search field
-  opens a dialog for searching podcasts and subscribing to them. Both ask
-  where the subscription goes when a connected server can hold it.
-- [all] The About window and the update dialog have a Buy Me a Coffee button,
-  the official artwork, that opens the developer's page in the browser. It
-  looks the same on a light and a dark theme, and screen readers read it as
-  a button labeled "Buy me a coffee".
-- [all] A podcast subscribed on an Audiobookshelf server shows in the Media
-  Library at once: the source is loaded again when the server has taken the
-  subscription, and the server is asked to download the latest episodes, as a
-  new podcast has none and showed nowhere until its next check of the feed.
-- [all] The Media Library has a Radio section, on the phone as well, with
-  the radio stations of the Radio Browser directory to browse and search by
-  genre, and the stations you kept as favorites. Play a station, add it to
-  the playlist, or keep it from the list, from its buttons or from its menu,
-  on a right click or a long press. A radio stream in the playlist has the
-  same choice in its menu, so a station you opened some other way can be kept
-  too.
-- [all] The radio explorer's search box filters as you type: the directory is
-  asked once the typing pauses, and Enter still searches at once. Picking a
-  list clears the box, so the typing never searches over the pick.
-- [all] A radio stream in the playlist shows the name of the station that
-  plays it, not its stream address. The name comes from the Radio Browser
-  directory — the one the Media Library's Radio section uses — or from a
-  station the app already knows, and is kept when the playlist is saved. A
-  stream the directory knows nothing about keeps showing its address.
-- [all] A podcast search no longer lists podcasts the device is already
-  subscribed to: the add-podcast dialog and the library's own search both
-  leave out a result whose feed matches a subscription.
-- [all] The plus button beside the Media Library's search field, and the
-  podcast search below it, only show where podcasts are browsed: a music or
-  video section no longer offers them.
-- [all] The Media Library can hide guest-only artists: with Parse
-  collaborators on, a new option leaves artists who only appear as a guest on
-  someone else's track out of the artist lists.
-- [all] The Media Library has one Cover size button, beside the layout
-  buttons, in place of the arrows on the two cover layouts. It shows whenever
-  something in the view is a grid of covers, in any layout, and is gone
-  otherwise. On a phone the View menu follows the same rule, and the slider
-  works with the arrow keys and screen readers.
-- [all] "All videos" in the Media Library is now two lists, "All movies" and
-  "All TV shows", each browsed the way a server's own movies and shows are.
-  Before, it was drawn as music, with artist and album columns.
-- [all] The local videos list shows each video's title and length, without the
-  music columns and layouts.
-- [all] An "x" no longer splits an artist's name unless it has a space on both
-  sides, so names such as "Lil Nas X" and "X Ambassadors" stay whole.
-- [all] A podcast's menu no longer has View podcast information, which opened
-  a window saying what the library's details panel already does.
-- [all] A podcast held by an Audiobookshelf server can be unsubscribed from its
-  menu. It asks first, and can also delete the episode files on the server and
-  the episodes downloaded to this device; both are kept unless ticked.
-- [all] A podcast search with no match in your library now fills the library
-  with what the directory found, each show with its cover, publisher, genre
-  and episode count. An info button shows its description and newest episodes.
-- [all] The Media Library's radio pages look and work like its other views: a
-  table that can be sorted, or a grid of station logos, with the genres in a
-  pane. On desktop a click now picks a station and a double-click plays it.
-- [all] Skipping and jumping to a time lands exactly there on long tracks: on an
-  audiobook many hours long, a 5 second skip could do nothing, and a jump could
-  miss by minutes.
-- [all] File Info shows the tags and embedded covers of M4A, M4B and MP4 files.
-  They can't be edited yet.
+- [all] The Media Library has a new Radio section, with the stations of the
+  Radio Browser directory to search and browse by genre, and your favorites.
+  Play a station, add it to the playlist or keep it. On desktop it is also in
+  its own window, Play > Radio Explorer. Radio streams in the playlist show
+  their station's name.
 - [all] Add a Samba or WebDAV share as a media source, with a step-by-step
-  setup that tests the connection as you go. When its password was changed on
-  the server, playing one of its tracks asks for the new one.
-- [all] A media source that can't be reached, such as a server at home while you
-  are on another network, says it is unavailable and has a Retry button. Amped
-  keeps trying to reconnect and shows the source once it is back.
-- [all] File Info can add, replace and remove the cover of M4A and M4B files,
-  so an audiobook's cover is embedded in the file itself. Chapters and tags
-  stay as they are, and a file that can't be rewritten safely is left
-  unchanged.
-- [all] File Info shows an audiobook as a book: author, narrator, series,
-  description, cover and a list of chapters, in place of the music fields and
-  the tag lookup. It reads the file's tags and an Audiobookshelf
-  `metadata.json` beside the file, and Download Artwork searches audiobook
+  setup that tests the connection. If its password changes on the server, Amped
+  asks for the new one.
+- [all] Finding and subscribing to podcasts is easier. A search with no match in
+  your library lists podcasts from the directory, and a plus button beside the
+  search field opens a podcast search. When an Audiobookshelf server is
+  connected, you choose whether it or this device keeps the subscription.
+- [all] Unsubscribe from a podcast, on this device or on an Audiobookshelf
+  server, from its menu. For a server podcast you can also delete its files
+  there and its downloads here. Refresh podcast is now Check for new episodes,
+  and View podcast information is gone.
+- [all] Refresh from anywhere in the Media Library: a server source, the empty
+  space of its views and its tracks all offer it on a right click or long press.
+  A server source's menu also has Edit and Remove.
+- [all] A media source that can't be reached says it is unavailable and has a
+  Retry button. Amped keeps trying and shows it once it is back.
+- [all] File Info shows audiobooks, movies and TV episodes with their own
+  details and artwork, reads the tags and covers of M4A, M4B and MP4 files, and
+  can change the cover of M4A and M4B files.
+- [all] A track whose stream fails plays its downloaded copy when there is one.
+- [all] The Media Library has one Cover size button, shown wherever there are
   covers.
-- [all] File Info shows a movie or an episode with its plot, cast, director,
-  chapters and poster, read from the `.nfo` beside it or its MP4 tags.
+- [all] "All videos" is now "All movies" and "All TV shows", and local videos
+  are listed by title and length.
+- [all] With Parse collaborators on, a new option leaves guest-only artists out
+  of the artist lists.
+- [all] An "x" only splits an artist's name when it has a space on both sides,
+  so names such as "Lil Nas X" stay whole.
+- [all] Fixed skipping and jumping to a time on long tracks, such as
+  audiobooks, which could miss by minutes or do nothing.
+- [all] The About window, the update dialog and the macOS About panel have a
+  Buy Me a Coffee button.
+- [all] The log now says why a new podcast episode was not announced.
 
 ### [android]
 
-- [android] Fixed opening files from other apps not working when the app
-  starts through the playback service instead of its window: the channel to
-  the phone's system is now registered with every engine, so the opened
-  files arrive and the audio-access question no longer fails there.
-- [android] A folder can be said to hold music, audiobooks or podcasts; books
-  and podcasts are listed in their own sections and continue where they were
-  left.
+- [android] A folder can be set to hold music, audiobooks or podcasts, and books
+  and podcasts continue where you left them.
+- [android] Fixed opening files from other apps when Amped starts in the
+  background.
 
 ### [desktop]
 
-- [desktop] The Modern skin's EQ drawer slider shows playback speed instead of
-  balance: its ticks, speed labels, tooltip and the ticker text while dragging
-  all say speed, matching what the slider sets, and like the Classic skin's the
-  thumb now rests on the speed ticks instead of between them.
-- [desktop] The list of podcasts or books beside the episodes in the Media
-  Library shows a small picture before each name when "Show podcast artwork in
-  lists" or "Show audiobook artwork in lists" is on. It showed none before.
-- [desktop] The song title says "Buffering..." while a track that is not on
-  this machine loads — a URL downloading, a live stream connecting — where it
-  showed nothing before. A network share copy's detailed progress takes the
-  title's place while it runs, as before.
-- [desktop] Double-clicking the Modern skin's Previous or Next button now
-  skips 15 seconds back or forward, like a double tap does in the Classic skin
-  on a phone, instead of changing the track. A single click waits a moment to
-  tell the two apart before changing the track.
-- [desktop] The color theme generated from a modern skin reads well
-  throughout: its highlight color now reads on both the list's
-  background and the selected row's background, the selection's
-  background giving way to make room. On a skin like "Amped Modern" the
-  highlight color was darkened to near-black to read on the pale
-  selection, and checked toggles' checkmarks then drew near-black on the
-  dark list background.
-- [desktop] The collapsed details pane of the Media Library is outlined at its
-  top like the open one: the clear line the open pane's divider draws, where a
-  faint thin one was before.
-- [desktop] Fixed the Media Library squeezing a podcast's picture when the
-  details pane is dragged taller than it can grow: the picture keeps its size
-  at the top of the pane, and the pane grows upward around it. The picture was
-  squeezed to the pane's leftover room before.
-- [desktop] The message of an empty library names a way to add folders that is
-  there: the Add media... button when the command bar shows it, and File →
-  Add media to Library... when the skin hides the command bar. It named the
-  button before, which a skin that hides the command bar does not show.
-- [desktop] The Media Library's Clear Library entry asks before clearing: the
-  question says every track goes while the files on disk stay, and, when the
-  library watches folders, that tracks in watched folders come back when those
-  folders are next scanned. It cleared without asking before.
-- [desktop] The update dialog's release notes list only the entries of this
-  computer: entries tagged for phones, tablets or the website are left out,
-  and the platform tags are stripped from the entries that stay. Untagged
-  notes, such as the ones GitHub generates, stay. The dialog listed every
-  entry of every platform, tags and all, before.
-- [desktop] The Media Library can show covers panel by panel. A new Covers
-  in panels group in the Media Library preferences sets, for movies, TV
-  shows, seasons, episodes and the artists and albums of music, whether the
-  panel is a plain list, a list with a cover before each row, or a grid of
-  covers. Movies can now be only a grid of covers with no panels above, and
-  in the three-panel TV view the show panel can be covers while the season
-  panel stays a list, or both can be covers. A missing picture shows a
-  placeholder, and the arrow keys and selection work in the grids as in the
-  lists. Every panel stays a list until chosen.
-- [desktop] Play > Radio Explorer... opens a window that browses internet
-  radio stations: search, pick a genre or the top stations, see each
-  station's genre, format and bitrate and picture, then play it, add it to
-  the playlist or keep it as a favorite. It opens on the Radio Browser
-  directory, which needs no key.
-- [desktop] Classic skins can now have animated cursors. A skin that ships an
-  `.ani` file named like a cursor it replaces, such as `normal.ani` in place of
-  `normal.cur`, shows the animation; when it has both, the animated one is
-  used.
-- [desktop] An audio CD in the drive appears in the Media Library, in a Discs
-  section with a disc icon. Its album, artist, track names and cover are
-  found on MusicBrainz and the Cover Art Archive; a disc they don't know
-  keeps its own title, then "Track 1…". The tracks play from the disc, and
-  "Rip…" copies the disc to tagged MP3 files in a folder you pick, with
-  progress, a Stop button and a note on any track a scratch made unreadable.
-  Preferences > Disc ripping sets the file format (MP3, FLAC or WAV), the MP3
-  quality (variable or constant bitrate), whether the cover goes into the files, and whether the ripped album is
-  added to the Media Library. A Rip Disc button beside the search field rips
-  with those settings, and its arrow changes them for just that rip.
-  While a disc is ripped, each of its tracks shows its step (ripping and
-  encoding, tagging, done) with a progress bar, the disc in the sidebar shows how far
-  the rip is, and a notification says how it ended.
-  Right-clicking a disc rips it, looks its metadata up again, or edits it; right-clicking
-  tracks rips or edits just those. What a disc is known as, including what you
-  typed, is kept, so it is recognized when you put it back. A disc that carries
-  its own track names (CD-TEXT) shows them when MusicBrainz doesn't know the disc.
-- [desktop] Audio CD tracks start playing within a second instead of after the
-  whole track has been read from the disc.
-- [desktop] Videos cast to FCast receivers as well as Chromecasts: FCast is
-  FUTO's open casting protocol. Its devices are found on the network like
-  Chromecasts, join the same list, and play the same controls; the connection
-  is encrypted with TLS and pins the receiver's key from its network
-  announcement. Matroska videos cast to an FCast receiver, which plays them
-  as they are, while a Chromecast still cannot. The list's empty message now
-  reads "No devices found" instead of "No Chromecast found", as the list holds
-  both kinds of device.
-- [desktop] The Media Library's movies have a new layout, Movie covers only:
-  the grid of covers on its own, with none of the category and playlist
-  panels the Covers layout shows above them. The layout buttons offer it
-  among the movie layouts, and the choice is kept like the others.
-- [desktop] Fixed windows ending up off the bottom of the screen: a window
-  that would hang off the screen at the new scale — the playlist editor near
-  the bottom of one, or one grown by toggling double-size mode — is moved
-  back onto it, instead of staying out of reach.
-- [desktop] Fixed a crash when switching view modes in the Media Library: a
-  tooltip's window is now destroyed once the frame is over, instead of
-  mid-frame, where destroying it re-entered the engine's frame machinery.
-- [desktop] Fixed podcast pictures disappearing when the Media Library
-  switches between its episodes-only and podcast-and-episodes layouts: the
-  pictures are worked out from every episode of the source, so picking one
-  podcast leaves the others' in place.
-- [desktop] A track from a server that is not a podcast or an audiobook —
-  music, a movie, a show — has Refresh in its menu, which loads its source
-  from its server again, as podcasts and books already had.
-- [desktop] Right-clicking tracks in the Media Library offers Show or Hide
-  artwork for the kind of content the view shows — music, audiobooks or
-  podcasts — the same switch the Media Library preferences hold.
-- [desktop] The Clear Library and Remove source dialogs have an emblem above
-  their question — a broom sweeping for clearing, a broken link for
-  removing — and center it, so the questions read as questions and not as
-  walls of text. Clear Library's button wears the error colour too, as
-  Remove source's already did.
-- [desktop] The Item information window of a podcast the device is subscribed
-  to has an Unsubscribe button below the item: it removes the subscription
-  after asking, as the Media Library's menu on the podcast does, and closes
-  the window once the podcast is gone.
-- [desktop] The Covers in panels group reaches the podcasts and audiobooks
-  too: the podcast list, and the audiobooks' author, series and book panels,
-  can each be a plain list, a list with a cover before each row, or a grid of
-  covers. Until a choice is made the podcast list follows "Show podcast
-  artwork in lists" and the book panels follow "Show audiobook artwork in
-  lists", as before.
-- [desktop] Paragraphs in the Visualizer Studio's reference flow to the width of
-  the panel instead of breaking partway.
-- [desktop] Plays `.m4a`, `.m4b` and `.aac` files from your folders and file
-  dialogs, so audiobooks can be added. Songs keep the equalizer and
-  visualizations; `.m4b` books and other large AAC files play without them.
-- [desktop] A local folder can be said to hold music, movies, TV shows,
-  audiobooks or podcasts, when it is added or later in its settings. Books,
-  episodes and movies are then listed as such, named from their folders and
-  files where the tags say nothing, and local audiobooks and podcasts continue
-  where they were left.
-- [desktop] A video on a network share that lost its connection while playing can
-  be sought in again once the share is back.
-- [desktop] Ripping a CD can go to a default folder, set in Preferences > Disc
-  ripping, with folders and files named your way. The default is now
-  `{artist}/{album} ({year})/{track} - {title}.{type}`, and `{track artist}` and
-  `{quality}` are there to use too. Click a token's chip to add it, or drag it
-  into the name, and drag the tokens already there to move them. A token is
-  stepped over and deleted as one piece. The rip window
-  shows where each track will go, and you can change the names there for just
-  that rip.
+- [desktop] Audio CDs appear in the Media Library, with their names and cover
+  looked up on MusicBrainz. Play them, edit their details, or rip them to MP3,
+  FLAC or WAV, with folders and file names your way. On Windows and Linux, Amped
+  is also offered when you put a CD in.
+- [desktop] A local folder can be set to hold music, movies, TV shows,
+  audiobooks or podcasts, and `.m4a`, `.m4b` and `.aac` files now play,
+  though `.m4b` books and other large AAC files play without the equalizer and
+  visualizations. Audiobooks and podcasts continue where you left them.
+- [desktop] Videos cast to FCast receivers as well as Chromecasts, including
+  Matroska videos, which a Chromecast can't play.
+- [desktop] Classic skins can have animated cursors.
+- [desktop] Each Media Library panel for movies, TV shows, music, podcasts and
+  audiobooks can be a plain list, a list with covers or a grid of covers,
+  chosen under Covers in panels in Preferences. Movies gain a Movie covers only
+  layout, and artwork can be hidden or shown from a right click.
+- [desktop] In the Media Library, drag a box to select, click empty space to
+  clear the selection, and the album panel stays when an artist has one album.
+- [desktop] Clear Library asks first, and its dialog and Remove source's have a
+  new look.
+- [desktop] Fixed several Media Library problems: a crash when switching view
+  modes, podcast pictures disappearing or being squeezed, the collapsed details
+  pane's outline, and the empty library's message naming a hidden button.
+- [desktop] With the Modern skin, double-clicking Previous or Next skips 15
+  seconds, the EQ drawer's speed slider is labeled as speed, and the color theme
+  made from a skin is readable.
+- [desktop] The song title says "Buffering..." while a URL or live stream
+  loads.
+- [desktop] Fixed windows ending up off the screen after a scale or double-size
+  change.
+- [desktop] The update dialog's release notes only list what applies to your
+  computer.
 - [desktop] [web] The Visualizer Studio's editor takes Visual Studio Code's
-  keys, several carets (Alt or Option click) and block selection (Alt or Option
-  drag), and gains find and replace, go to line, folding, indent guides and a
-  map of the code.
-- [desktop] [web] The Visualizer Studio's editor suggests names as you type a
-  preset, says what a name is when you point at it, shows a function's
-  parameters and goes to where a name is declared (F12).
-- [desktop] [web] The Visualizer Studio's language reference is a list of
-  topics you can search, in place of one long page.
-- [desktop] In the Media Library, Hide artwork from a panel's menu hides the
-  artwork in that panel, including the grids of the covers layout, and
-  right-clicking a panel's empty space brings it back.
-- [desktop] In the Media Library, drag a box with the mouse to select tracks,
-  covers, artists or albums (with Ctrl or Cmd to add to them), and click empty
-  space in a list to clear its selection.
-- [desktop] In the Media Library, the album panel stays when an artist has only
-  one album.
+  keys, with multiple carets, find and replace, folding, code suggestions and a
+  map of the code, and its language reference is now searchable topics.
 
 ### [ios]
 
-- [ios] Music goes on after a call or a notification ends: the player resumes
-  it when iOS says the interruption is over. The music stayed paused after it
-  before: the player looked for the go-ahead at the start of the interruption,
-  and iOS only gives it at the end.
+- [ios] Fixed music staying paused after a call or a notification.
 
 ### [linux]
 
-- [linux] Fixed an error when the app closed while a track's cover was still
-  being published to the media session that GNOME, KDE and the media keys
-  use: the session now stays quiet once disposed, instead of signaling on a
-  connection it has closed.
-- [linux] [windows] Amped is offered when you put in an audio CD: Windows lists
-  it in AutoPlay, and Linux desktops list it among the programs for the disc.
-  Picking it plays the CD. macOS has no such setting for a program to join; a
-  disc there still appears in the library.
+- [linux] Fixed an error when closing the app while a cover was being sent to
+  the system's media controls.
 
 ### [macos]
 
-- [macos] The icon of a cursor file in Finder is sharp and shows the cursor
-  itself, not a blurry copy on a white card, and an animated preview plays on
-  a transparent background instead of a white one.
-- [macos] The icon of a cursor file shows the cursor's content in Finder, not
-  the empty margins of its canvas, so the cursor fills the icon.
-- [macos] Quick Look previews of cursor files are sharp: a still cursor is
-  cropped from the empty margins of its canvas and grown pixel for pixel, an
-  animation is grown too, and the grid of a `.crs` scheme is drawn at full
-  resolution, instead of one small image smoothed over the preview.
-- [macos] The grid of a `.crs` cursor scheme shows the cursors it names: the
-  preview and the icon could not read the cursor files beside the scheme and
-  showed the scheme's text instead.
-- [macos] An Xcursor file that holds more than one image of a size, like the
-  animated cursors of some games, plays its images as an animation instead of
-  only one.
-- [macos] Quick Look previews more cursor files: an animated `.ani` plays as
-  an animation instead of only its first frame, a `.crs` cursor scheme shows
-  the cursors it names, and an Xcursor file without an extension previews
-  like the others. Cursor files that used to preview blank or with wrong
-  colors now render correctly.
-- [macos] The player logs its output device and the system's media commands,
-  and watches the device while a track plays, so an unexpected pause or a
-  silence can be traced back to its source. The "output device stopped while
-  playing" watch no longer reports a deliberate pause as a problem: the device
-  stops by design while paused, and the watch called that stop a fault before.
-- [macos] An animated Xcursor file previews at the speed its images name:
-  each image's own delay sets how long it shows, and a tenth of a second
-  stays for an image that names none. Every image showed for a tenth of a
-  second before.
-- [macos] The About panel has a Buy Me a Coffee button too: it opens the
-  developer's page in the browser, as the About window's and the update
-  dialog's button does.
-
-### [mobile]
-
-- [mobile] When a Samba or WebDAV share no longer accepts its password while
-  Amped plays in the background, playback stops at that track and a notification
-  asks you to sign in. Open Amped, sign in, and the track plays. Stop gives the
-  question up, and a server that can't be reached then is said so.
+- [macos] Cursor files look much better in Finder and Quick Look: icons and
+  previews are sharp, more kinds of file preview, and animated cursors play at
+  their own speed.
+- [macos] The log records the output device and system media commands, to help
+  trace unexpected pauses or silence.
 
 ### [web]
 
-- [web] The Visualizer Studio's **Open in Amped** button no longer draws an
-  overflow warning across its picture.
+- [web] Fixed an overflow warning on the Visualizer Studio's Open in Amped
+  button.
 
 ## 0.5.1
 
