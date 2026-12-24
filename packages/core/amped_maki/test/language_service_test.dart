@@ -224,6 +224,55 @@ void main() {
       );
     });
 
+    test("a declaration keeps the comments written for it", () {
+      const source = """
+// ---------------
+/**
+ * Starts it over.
+ */
+Function reset() {}
+
+// Not about `count`: a blank line is between.
+
+Global int count; // How many so far.
+Global Button play;
+
+// Plays.
+// Or pauses.
+play.onLeftClick() {
+  reset();
+  count++;
+  play.leftClick();
+}
+""";
+      final s = MakiLanguageService(
+        MakiMemorySources({"a.m": source}),
+        "a.m",
+      );
+      MakiHover at(String word, [int plus = 1]) =>
+          s.hoverAt("a.m", source.lastIndexOf(word) + plus)!;
+      expect(at("reset").comment, "Starts it over.");
+      expect(at("count").comment, "How many so far.");
+      expect(at("play.left").comment, isNull);
+      expect(at("play.left").className, "button");
+      expect(at("leftClick").member, "leftClick");
+      expect(
+        s.hoverAt("a.m", source.indexOf("onLeftClick"))!.comment,
+        "Plays.\nOr pauses.",
+      );
+    });
+
+    test("an inherited member names the class that declares it", () {
+      const source = "Global Button b;\nSystem.onPlay() { b.hide(); }\n";
+      final s = MakiLanguageService(
+        MakiMemorySources({"a.m": source}),
+        "a.m",
+      );
+      final hover = s.hoverAt("a.m", source.indexOf("hide") + 1)!;
+      expect(hover.code, startsWith("Button.hide("));
+      expect(hover.className, "guiobject");
+    });
+
     test("a class of the language", () {
       final s = _service();
       expect(

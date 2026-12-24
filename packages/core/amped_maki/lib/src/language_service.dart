@@ -105,14 +105,52 @@ class MakiCompletion {
   String toString() => "$kind $label";
 }
 
+/// The words of a comment, or of several: without the marks around them and
+/// the lines that only rule one off.
+String plainComment(String comment) => comment
+    .split("\n")
+    .map(
+      (line) => line
+          .trim()
+          .replaceFirst(RegExp(r"^(//+|/\*+|\*(?!/))"), "")
+          .replaceFirst(RegExp(r"\*+/$"), "")
+          .trim(),
+    )
+    .where((line) => !RegExp(r"^[-=*_#/~]*$").hasMatch(line))
+    .join("\n");
+
 /// What the language service knows about the name under the caret.
 class MakiHover {
-  const MakiHover(this.offset, this.length, this.text);
+  const MakiHover(
+    this.offset,
+    this.length,
+    this.code, {
+    this.comment,
+    this.where,
+    this.className,
+    this.member,
+  });
 
-  /// The name's place in the file and what it is, as plain text lines.
+  /// The name's place in the file.
   final int offset;
   final int length;
-  final String text;
+
+  /// What it is, written as code: a declaration or a signature.
+  final String code;
+
+  /// What the scripts' own comments say about it.
+  final String? comment;
+
+  /// The file it is declared in, when that is another one.
+  final String? where;
+
+  /// The lower-cased class it is, or is an object of; for a [member], the one
+  /// that declares it.
+  final String? className;
+  final String? member;
+
+  /// Everything, as plain text lines.
+  String get text => [code, ?comment, ?where].join("\n");
 }
 
 /// What is being called where the caret is, and which parameter is being
@@ -692,17 +730,42 @@ class MakiLanguageService {
     if (index > 1 && doc.text(doc.code[index - 1]) == ".") {
       final klass = _targetClass(doc, index - 2, at.start);
       final member = klass == null ? null : _member(klass, name);
-      if (member != null && klass != null) {
-        return MakiHover(at.start, at.length, _memberText(klass, member));
+      if (member == null || klass == null) return null;
+      var owner = klass;
+      while (!owner.members.containsKey(name.toLowerCase())) {
+        owner = makiClasses[owner.parent]!;
       }
-      return null;
+      // The script's own handler of it may say what it does here.
+      final handler = _symbols
+          .where(
+            (s) =>
+                s.kind == MakiSymbolKind.handler &&
+                s.path == path &&
+                s.offset == at.start,
+          )
+          .firstOrNull;
+      return MakiHover(
+        at.start,
+        at.length,
+        _memberText(klass, member),
+        comment: handler == null ? null : _commentOf(handler),
+        className: owner.name.toLowerCase(),
+        member: member.name,
+      );
     }
     final symbol = at.kind == MakiTokenKind.identifier
         ? _lookup(name, path, at.start)
         : null;
     if (symbol != null) {
-      final where = symbol.path == path ? "" : "\n${symbol.path}";
-      return MakiHover(at.start, at.length, "${symbol.detail}$where");
+      final type = _aliases[symbol.type] ?? symbol.type;
+      return MakiHover(
+        at.start,
+        at.length,
+        symbol.detail,
+        comment: _commentOf(symbol),
+        where: symbol.path == path ? null : symbol.path,
+        className: makiClasses.containsKey(type) ? type : null,
+      );
     }
     final klass =
         makiClasses[_aliases[name.toLowerCase()] ?? name.toLowerCase()];
@@ -712,12 +775,51 @@ class MakiLanguageService {
       final parent = klass.parent == null
           ? ""
           : " extends ${makiClasses[klass.parent]?.name ?? klass.parent}";
-      return MakiHover(at.start, at.length, "class ${klass.name}$parent");
+      return MakiHover(
+        at.start,
+        at.length,
+        "class ${klass.name}$parent",
+        className: klass.name.toLowerCase(),
+      );
     }
     if (at.kind == MakiTokenKind.type) {
       return MakiHover(at.start, at.length, "type ${name.toLowerCase()}");
     }
     return null;
+  }
+
+  // The comment on the lines right above the declaration of [symbol], or else
+  // the one after it on its line.
+  String? _commentOf(MakiSymbol symbol) {
+    final doc = _docs[symbol.path];
+    if (doc == null) return null;
+    final comments = [
+      for (final t in doc.all)
+        if (t.kind == MakiTokenKind.comment) t,
+    ];
+    int lineOf(int offset) => doc.lineColumn(offset).$1;
+    bool startsLine(MakiToken t) => doc.source
+        .substring(doc.lineStarts[lineOf(t.start) - 1], t.start)
+        .trim()
+        .isEmpty;
+    var below = symbol.line;
+    final above = <String>[];
+    for (final t in comments.reversed) {
+      if (t.start >= symbol.offset) continue;
+      if (lineOf(t.end) < below - 1) break;
+      if (lineOf(t.end) != below - 1 || !startsLine(t)) continue;
+      above.insert(0, doc.text(t));
+      below = lineOf(t.start);
+    }
+    final found = above.isNotEmpty
+        ? above
+        : [
+            for (final t in comments)
+              if (t.start > symbol.offset && lineOf(t.start) == symbol.line)
+                doc.text(t),
+          ];
+    final text = plainComment(found.join("\n"));
+    return text.isEmpty ? null : text;
   }
 
   /// The call whose brackets [offset] is inside, or null: a member of a

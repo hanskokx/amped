@@ -198,6 +198,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           () => _ask(EditorCommand.toggleComment),
         ),
         StudioCommand(
+          l10n.skinStudioWrapLines,
+          () => _c.wrapLines = !_c.wrapLines,
+        ),
+        StudioCommand(
           l10n.skinStudioGoToLine,
           () => _ask(EditorCommand.goToLine),
         ),
@@ -207,11 +211,12 @@ class _SkinStudioViewState extends State<SkinStudioView> {
             () => _ask(EditorCommand.renameSymbol),
           ),
       ],
-      if (script) ...[
+      if (script || _c.isSkinXml(shown))
         StudioCommand(
           l10n.skinStudioGoToDefinition,
           () => _ask(EditorCommand.goToDefinition),
         ),
+      if (script) ...[
         StudioCommand(
           l10n.skinStudioFindReferences,
           () => _ask(EditorCommand.findReferences),
@@ -227,7 +232,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   @override
   void initState() {
     super.initState();
-    _c.paint.keepIn(widget.host.store);
+    _c.keepIn(widget.host.store);
     _watch(_c);
   }
 
@@ -242,7 +247,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   void didUpdateWidget(SkinStudioView old) {
     super.didUpdateWidget(old);
     if (old.controller != widget.controller) {
-      _c.paint.keepIn(widget.host.store);
+      _c.keepIn(widget.host.store);
       _watch(_c);
     }
   }
@@ -968,11 +973,21 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                 ),
                                               ),
                                             ),
-                                          if (script ||
+                                          if (SkinStudioController.isText(
+                                                _c.activePath ?? "",
+                                              ) ||
                                               (_status ?? "").isNotEmpty)
                                             StudioFileHeader(
                                               status: _status,
                                               running: _c.running,
+                                              wrap: _c.wrapLines,
+                                              onWrap:
+                                                  SkinStudioController.isText(
+                                                    _c.activePath ?? "",
+                                                  )
+                                                  ? () => _c.wrapLines =
+                                                        !_c.wrapLines
+                                                  : null,
                                               onRun: script || _c.running
                                                   ? () => _toggleRun(l10n)
                                                   : null,
@@ -1000,6 +1015,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                 pickImages:
                                                     widget.host.pickImages,
                                                 describe: _library.describe,
+                                                describeClass:
+                                                    _library.describeClass,
                                                 request: _request,
                                                 onFrame: () => setState(() {}),
                                                 onShowColors: () =>
@@ -1373,6 +1390,7 @@ class _Workspace extends StatelessWidget {
     required this.onDrawn,
     required this.pickImages,
     required this.describe,
+    required this.describeClass,
     required this.request,
     required this.onFrame,
     required this.onShowColors,
@@ -1392,6 +1410,7 @@ class _Workspace extends StatelessWidget {
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
   final String? Function(String className, String member) describe;
+  final String? Function(String className) describeClass;
   final EditorRequest? request;
 
   /// Another frame of a cursor is shown.
@@ -1418,6 +1437,7 @@ class _Workspace extends StatelessWidget {
         onDrawn: onDrawn,
         pickImages: pickImages,
         describe: describe,
+        describeClass: describeClass,
         request: request,
         onFrame: onFrame,
         onShowColors: onShowColors,
@@ -1454,6 +1474,7 @@ class _Workspace extends StatelessWidget {
                   onDrawn: onDrawn,
                   pickImages: pickImages,
                   describe: describe,
+                  describeClass: describeClass,
                   request: request,
                   onFrame: onFrame,
                   onShowColors: onShowColors,
@@ -1545,6 +1566,7 @@ class _FileArea extends StatelessWidget {
     required this.onDrawn,
     required this.pickImages,
     required this.describe,
+    required this.describeClass,
     required this.request,
     required this.onFrame,
     required this.onShowColors,
@@ -1558,6 +1580,7 @@ class _FileArea extends StatelessWidget {
   final SkinStudioHost host;
   final String? path;
   final String? Function(String className, String member) describe;
+  final String? Function(String className) describeClass;
   final EditorRequest? request;
 
   /// Another frame of a cursor is shown.
@@ -1630,6 +1653,12 @@ class _FileArea extends StatelessWidget {
         onCompile: onCompile,
         onFormat: () => controller.format(path),
         onGoTo: controller.revealAt,
+        linkAt: controller.isSkinXml(path)
+            ? (offset) => skinXmlLinkAt(controller.project.files, path, offset)
+            : null,
+        onFollow: controller.follow,
+        wrap: controller.wrapLines,
+        describeLink: (link) => skinXmlDoc(controller.project.files, link),
         onCaret: controller.isSkinXml(path)
             ? (offset) => controller.followCaret(path, offset)
             : null,
@@ -1637,6 +1666,7 @@ class _FileArea extends StatelessWidget {
         renameable: (offset) => controller.renameable(path, offset),
         onRename: (offset, to) => controller.rename(path, offset, to),
         describe: describe,
+        describeClass: describeClass,
         request: request,
       );
     }

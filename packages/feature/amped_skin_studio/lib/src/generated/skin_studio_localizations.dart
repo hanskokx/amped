@@ -292,6 +292,12 @@ abstract class SkinStudioLocalizations {
   /// **'Compile'**
   String get skinStudioCompile;
 
+  /// Button and command that turns line wrapping in the code editor on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap lines'**
+  String get skinStudioWrapLines;
+
   /// Button that sets out the open script neatly.
   ///
   /// In en, this message translates to:

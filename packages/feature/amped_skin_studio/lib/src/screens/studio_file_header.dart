@@ -13,6 +13,8 @@ class StudioFileHeader extends StatelessWidget {
     this.running = false,
     this.onCompile,
     this.onFormat,
+    this.onWrap,
+    this.wrap = false,
     super.key,
   });
 
@@ -25,6 +27,10 @@ class StudioFileHeader extends StatelessWidget {
   /// Null where the file is not a script.
   final VoidCallback? onCompile;
   final VoidCallback? onFormat;
+
+  /// Turns line wrapping on or off; null where the file is not text.
+  final VoidCallback? onWrap;
+  final bool wrap;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +60,13 @@ class StudioFileHeader extends StatelessWidget {
               icon: StudioIcon.format,
               compact: true,
               onPressed: onFormat,
+            ),
+          if (onWrap != null)
+            StudioButton(
+              label: l10n.skinStudioWrapLines,
+              pressed: wrap,
+              compact: true,
+              onPressed: onWrap,
             ),
           Expanded(
             child: Text(

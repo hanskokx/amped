@@ -57,6 +57,7 @@ class MakiCodeEditor extends StatefulWidget {
     required this.problems,
     required this.service,
     this.isScript = true,
+    this.wrap = false,
     this.reveal,
     this.onSave,
     this.onCompile,
@@ -65,10 +66,14 @@ class MakiCodeEditor extends StatefulWidget {
     this.onToggleBreakpoint,
     this.currentLine,
     this.onGoTo,
+    this.linkAt,
+    this.onFollow,
+    this.describeLink,
     this.onFindReferences,
     this.renameable,
     this.onRename,
     this.describe,
+    this.describeClass,
     this.request,
     this.xml,
     this.onCaret,
@@ -88,6 +93,9 @@ class MakiCodeEditor extends StatefulWidget {
 
   /// Whether the text is a script: shown in color and completed.
   final bool isScript;
+
+  /// Whether long lines go on to the next row.
+  final bool wrap;
 
   /// A place to bring the caret to, with the line and column from 1. A new
   /// request moves it, even to the same place.
@@ -109,6 +117,15 @@ class MakiCodeEditor extends StatefulWidget {
   /// Says a place was asked for: where a name is declared.
   final void Function(String path, int line, int column)? onGoTo;
 
+  /// What an attribute at an offset of a skin's XML leads to.
+  final SkinXmlLink? Function(int offset)? linkAt;
+
+  /// What a link of a skin's XML leads to, to show before it is followed.
+  final SkinXmlDoc Function(SkinXmlLink link)? describeLink;
+
+  /// Says a link of a skin's XML was followed.
+  final ValueChanged<SkinXmlLink>? onFollow;
+
   /// Says the uses of the name at an offset were asked for.
   final ValueChanged<int>? onFindReferences;
 
@@ -119,6 +136,9 @@ class MakiCodeEditor extends StatefulWidget {
   /// What a member of a class of the language is for, said with its
   /// parameters.
   final String? Function(String className, String member)? describe;
+
+  /// What an object of a class of the language is.
+  final String? Function(String className)? describeClass;
 
   /// A command to run; a new request runs it again.
   final EditorRequest? request;
@@ -309,21 +329,85 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     widget.onRename?.call(offset, to);
   }
 
+  // The name or `#include` of a script that has somewhere to go.
+  TextRange? _scriptLink(int offset) {
+    if (widget.service()?.definitionAt(widget.path, offset) == null) {
+      return null;
+    }
+    for (final token in tokenizeMaki(_controller.text)) {
+      if (token.start <= offset && offset <= token.end) {
+        if (token.kind == MakiTokenKind.identifier ||
+            token.kind == MakiTokenKind.preprocessor) {
+          return TextRange(start: token.start, end: token.end);
+        }
+      }
+    }
+    return null;
+  }
+
+  // What the name is, what the scripts and the reference say of it.
+  CodeHover? _scriptHover(int offset) {
+    final found = widget.service()?.hoverAt(widget.path, offset);
+    if (found == null) return null;
+    final about = switch ((found.className, found.member)) {
+      (final name?, final member?) => widget.describe?.call(name, member),
+      (final name?, null) => widget.describeClass?.call(name),
+      _ => null,
+    };
+    return CodeHover(
+      code: found.code,
+      docs: [?found.comment, ?about].join("\n\n"),
+      footnote: found.where ?? "",
+    );
+  }
+
+  // What a link of a skin's XML leads to.
+  CodeHover? _xmlHover(int offset) {
+    final link = widget.linkAt?.call(offset);
+    final found = link == null ? null : widget.describeLink?.call(link);
+    if (link == null || found == null) return null;
+    return CodeHover(
+      code: found.code,
+      docs: found.comment ?? "",
+      footnote: link.path,
+      language: CodeLanguage.xml,
+    );
+  }
+
   CodeAssist _assist() {
     final script = widget.isScript;
     return CodeAssist(
       completions: _completions,
       signature: script ? _signature : null,
       hover: script
-          ? (offset) => widget.service()?.hoverAt(widget.path, offset)?.text
-          : null,
+          ? _scriptHover
+          : widget.linkAt == null
+          ? null
+          : _xmlHover,
       goToDefinition: script
           ? (offset) {
               final at = widget.service()?.definitionAt(widget.path, offset);
               if (at == null) return;
               widget.onGoTo?.call(at.path, at.line, at.column);
             }
-          : null,
+          : widget.linkAt == null
+          ? null
+          : (offset) {
+              final link = widget.linkAt?.call(offset);
+              if (link != null) widget.onFollow?.call(link);
+            },
+      linkAt: script
+          ? _scriptLink
+          : widget.linkAt == null
+          ? null
+          : (offset) {
+              final link = widget.linkAt?.call(offset);
+              if (link == null) return null;
+              return TextRange(
+                start: link.start,
+                end: link.start + link.length,
+              );
+            },
       findReferences: script
           ? (offset) => widget.onFindReferences?.call(offset)
           : null,
@@ -368,6 +452,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         findReferences: l10n.skinStudioFindReferences,
       ),
       assist: _assist(),
+      wrap: widget.wrap,
+      ruler: 80,
       typing: MakiTyping(pairs: widget.isScript),
       onChanged: widget.onChanged,
       onCaret: widget.onCaret,

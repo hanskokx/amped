@@ -26,6 +26,14 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] In the Skin Studio, Ctrl or Cmd click a file name or an id in a
+  skin's XML to go to it. Links, in XML and scripts, are underlined while the
+  key is held over them.
+- [desktop] The Skin Studio's hover cards are colored as code and say more: your
+  own comments, what a class or a member is for, and, in a skin's XML, what a
+  link leads to.
+- [desktop] The Skin Studio's code editor has a line at column 80 and a button
+  that wraps long lines.
 - [desktop] The Skin Studio's pencil, eraser and line brushes have a hardness,
   from a hard edge to a soft one, and the pointer outlines the brush.
 - [desktop] The Skin Studio's reference follows the kind of skin you are

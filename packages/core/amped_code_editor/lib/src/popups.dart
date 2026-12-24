@@ -9,25 +9,72 @@ import "strings.dart";
 
 const Color _surface = AmpedColors.background;
 
-/// What is said about the name pointed at.
+/// What is said about a name pointed at: what it is as code, what it is for,
+/// and where it is from.
 class HoverCard extends StatelessWidget {
-  const HoverCard({required this.text, super.key});
+  const HoverCard({required this.hover, super.key});
 
-  final String text;
+  final CodeHover hover;
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Container(
-      constraints: const BoxConstraints(maxWidth: 420),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: _surface,
-        border: Border.all(color: AmpedColors.line),
-        borderRadius: BorderRadius.circular(4),
+  Widget build(BuildContext context) {
+    final code = hover.code;
+    final spans = <TextSpan>[];
+    var at = 0;
+    for (final span in hover.language.highlight(code)) {
+      final color = AmpedColors.syntax[span.kind];
+      spans
+        ..add(TextSpan(text: code.substring(at, span.start)))
+        ..add(
+          TextSpan(
+            text: code.substring(span.start, span.end),
+            style: color == null ? null : TextStyle(color: color),
+          ),
+        );
+      at = span.end;
+    }
+    spans.add(TextSpan(text: code.substring(at)));
+    return IgnorePointer(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 420),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: _surface,
+          border: Border.all(color: AmpedColors.line),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            if (code.isNotEmpty)
+              Text.rich(
+                TextSpan(children: spans),
+                style: AmpedText.button.copyWith(
+                  fontFamily: "monospace",
+                  color: AmpedColors.text,
+                ),
+                maxLines: 8,
+                overflow: TextOverflow.ellipsis,
+              ),
+            if (hover.docs.isNotEmpty)
+              Text(
+                hover.docs,
+                style: AmpedText.button,
+                maxLines: 14,
+                overflow: TextOverflow.ellipsis,
+              ),
+            if (hover.footnote.isNotEmpty)
+              Text(
+                hover.footnote,
+                style: AmpedText.button.copyWith(color: AmpedColors.muted),
+              ),
+          ],
+        ),
       ),
-      child: Text(text, style: AmpedText.button),
-    ),
-  );
+    );
+  }
 }
 
 /// The parameters of the call being written, the one the caret is at in bold,

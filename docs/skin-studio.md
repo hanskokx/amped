@@ -355,6 +355,8 @@ click's menu or Ctrl or Cmd+. renames the name at the caret. A script's name is
 renamed wherever scripts use it, by the same lookup as go to definition. An id
 (`skinIdUses`) is renamed where the XML declares and refers to it, and an
 object's also in the scripts' strings; a word nothing declares is not renamed.
+The code has a faint line at column 80, and "Wrap lines" above it (also in the
+command palette) takes long lines on to the next row, which is remembered.
 A script longer than its pane has a minimap where
 there is room: the code in its colors, a frame round the part on screen that can
 be dragged, and errors and warnings marked along its edge. "Compare with saved" in the command palette marks the lines
@@ -366,6 +368,18 @@ cursors, fonts and groups and the files of the skin. A `file` that names
 nothing is underlined and listed with the problems. The element and attribute
 names are generated from the skin loader with the schema
 (`skin_xml_elements.g.dart`).
+
+A `file` that names a file of the skin, and an id that the XML declares, are
+links (`skinXmlLinkAt`): Ctrl or Cmd click, F12 or "Go to definition" opens
+the file, or puts the caret on the declaring line. While Ctrl or Cmd is held, a
+link under the pointer is underlined and the pointer is a hand, in XML and in
+scripts.
+
+Hovering over a name in a script shows a card: the declaration or signature in
+color, the comments written above it or beside it, what the reference says of
+the member or the class (`members.json`, `classes.json`), and the file it is
+declared in. Hovering over a link in XML shows the declaring tag and the comment
+above it, or the comment the linked file opens with.
 
 ## Compile, preview and debug
 

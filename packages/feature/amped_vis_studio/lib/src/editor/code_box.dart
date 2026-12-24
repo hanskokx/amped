@@ -144,7 +144,10 @@ class _CodeBoxState extends State<CodeBox> implements EditorHandle {
       assist: CodeAssist(
         completions: _completions,
         signature: _signature,
-        hover: (offset) => _service.hoverAt(offset)?.text,
+        hover: (offset) {
+          final text = _service.hoverAt(offset)?.text;
+          return text == null ? null : CodeHover(docs: text);
+        },
         goToDefinition: _goToDefinition,
       ),
     );

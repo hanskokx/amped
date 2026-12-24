@@ -125,6 +125,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioCompile => 'Compile';
 
   @override
+  String get skinStudioWrapLines => 'Wrap lines';
+
+  @override
   String get skinStudioFormat => 'Format';
 
   @override

@@ -155,6 +155,10 @@
   "@skinStudioCompile": {
     "description": "Button that compiles the open Maki script."
   },
+  "skinStudioWrapLines": "Wrap lines",
+  "@skinStudioWrapLines": {
+    "description": "Button and command that turns line wrapping in the code editor on or off."
+  },
   "skinStudioFormat": "Format",
   "@skinStudioFormat": {
     "description": "Button that sets out the open script neatly."

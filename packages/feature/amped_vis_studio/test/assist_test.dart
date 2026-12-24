@@ -27,7 +27,10 @@ void main() {
     final found = assist.completions!(typed, asked: false)!;
     expect([for (final c in found.items) c.label], ["points"]);
     expect(assist.completions!(0, asked: true), isNull);
-    expect(assist.hover!(text.indexOf("glow") + 1), startsWith("toggle glow"));
+    expect(
+      assist.hover!(text.indexOf("glow") + 1)!.docs,
+      startsWith("toggle glow"),
+    );
     expect(assist.signature!(0), isNull);
     assist.goToDefinition!(text.indexOf("glow") + 1);
     await tester.pump();
