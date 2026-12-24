@@ -885,26 +885,29 @@ class _Code extends StatelessWidget {
     final widget = editor.widget;
     final controller = editor._controller;
     final lines = controller.text.split("\n");
-    // The text in small, where there is room for it beside the code and more
-    // of it than fits.
-    final mapped =
-        !widget.wrap &&
-        constraints.maxWidth > 560 &&
-        lines.length * editor._lineHeight > constraints.maxHeight;
     const scrollbar = 12.0;
     // The gutter's room is taken off before the text is wrapped.
     final gutter = max(54.0, 8.0 * "${lines.length}".length + 40);
+    CodeLayout wrapped(double viewport) => editor._layoutOf(
+      lines,
+      style,
+      widget.wrap ? viewport - 2 * _padSide - scrollbar : null,
+    );
+    // The text in small, where there is room for it beside the code and more
+    // of it than fits, counting the rows that wrapping adds.
+    final mapped =
+        constraints.maxWidth > 560 &&
+        (lines.length * editor._lineHeight > constraints.maxHeight ||
+            widget.wrap &&
+                wrapped(constraints.maxWidth - gutter).height >
+                    constraints.maxHeight);
     final viewport =
         constraints.maxWidth - gutter - (mapped ? Minimap.width : 0);
     final longest = lines.fold<int>(0, (m, l) => max(m, l.length));
     final width = widget.wrap
         ? viewport
         : max(viewport, longest * charWidth + 2 * _padSide + 48);
-    final layout = editor._layoutOf(
-      lines,
-      style,
-      widget.wrap ? viewport - 2 * _padSide - scrollbar : null,
-    );
+    final layout = wrapped(viewport);
     editor._layout = layout;
     final text = _Text(
       editor,
@@ -971,10 +974,7 @@ class _Code extends StatelessWidget {
             spans: controller.spans,
             scroll: editor._vertical,
             lineHeight: editor._lineHeight,
-            hidden: {
-              for (var i = 0; i < layout.count; i++)
-                if (layout.heights[i] == 0) i,
-            },
+            layout: layout,
             errors: {
               if (widget.errorLine case final line?) line - 1,
               for (final (line, _) in widget.problemPlaces)

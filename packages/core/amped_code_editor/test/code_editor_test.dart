@@ -419,6 +419,34 @@ void main() {
     expect(map.scroll.offset, lessThan(map.scroll.position.maxScrollExtent));
   });
 
+  testWidgets("the minimap stays when long lines wrap", (tester) async {
+    // Few enough lines to fit, until they are wrapped.
+    final controller = CodeController(
+      text: [for (var i = 0; i < 12; i++) "word " * 120].join("\n"),
+    );
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      CodeEditor(controller: controller, strings: _strings, wrap: true),
+    );
+    final map = tester.widget<Minimap>(find.byType(Minimap));
+    final layout = tester.widget<CodeGutter>(find.byType(CodeGutter)).layout;
+    // The map has the rows the editor has.
+    expect(map.layout.heights, layout.heights);
+    expect(layout.top(1), greaterThan(map.lineHeight));
+
+    // A click at the foot of the map's text goes to the foot of the code.
+    final foot = layout.height / map.lineHeight * Minimap.row;
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(Minimap)) + Offset(30, foot - 1),
+    );
+    await tester.pump();
+    expect(
+      map.scroll.offset,
+      greaterThan(map.scroll.position.viewportDimension),
+    );
+  });
+
   testWidgets("a name is told under the pointer and gone to", (tester) async {
     final controller = CodeController(
       text: "count = 1",

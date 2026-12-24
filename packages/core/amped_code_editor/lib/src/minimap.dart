@@ -3,11 +3,15 @@ import "dart:math";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
+import "gutter.dart";
 import "language.dart";
 
 /// The text in small beside the editor, in the editor's colors, with the part
 /// on screen framed and the lines with problems marked. A tap goes there and a
 /// drag moves the frame.
+///
+/// A wrapped line takes as many rows here as in the editor, so the frame and a
+/// tap fall on the same text.
 ///
 /// A text too long for the room scrolls in it as the editor scrolls. The marks
 /// at its right edge stand for the whole text, so a problem out of its sight
@@ -18,7 +22,7 @@ class Minimap extends StatelessWidget {
     required this.spans,
     required this.scroll,
     required this.lineHeight,
-    this.hidden = const {},
+    required this.layout,
     this.errors = const {},
     this.warnings = const {},
     super.key,
@@ -33,8 +37,11 @@ class Minimap extends StatelessWidget {
   /// The height of a line in the editor.
   final double lineHeight;
 
-  /// The lines folded away, and those with problems, from 0.
-  final Set<int> hidden;
+  /// How tall the editor draws each line: nothing for one folded away, several
+  /// rows for one wrapped.
+  final CodeLayout layout;
+
+  /// The lines with problems, from 0.
   final Set<int> errors;
   final Set<int> warnings;
 
@@ -54,10 +61,6 @@ class Minimap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = [
-      for (var i = 0; i < lines.length; i++)
-        if (!hidden.contains(i)) i,
-    ];
     final starts = List<int>.filled(lines.length, 0);
     for (var i = 1; i < lines.length; i++) {
       starts[i] = starts[i - 1] + lines[i - 1].length + 1;
@@ -65,7 +68,7 @@ class Minimap extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = constraints.maxHeight;
-        final tall = shown.length * row;
+        final tall = layout.height / lineHeight * row;
         void scrollTo(double offset) => scroll.jumpTo(
           offset.clamp(0, scroll.position.maxScrollExtent),
         );
@@ -97,7 +100,7 @@ class Minimap extends StatelessWidget {
             width: width,
             height: height,
             child: ClipRect(
-              child: CustomPaint(painter: _MinimapPainter(this, shown, starts)),
+              child: CustomPaint(painter: _MinimapPainter(this, starts)),
             ),
           ),
         );
@@ -107,13 +110,11 @@ class Minimap extends StatelessWidget {
 }
 
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.map, this.shown, this.starts)
-    : super(repaint: map.scroll);
+  _MinimapPainter(this.map, this.starts) : super(repaint: map.scroll);
 
   final Minimap map;
 
-  /// The lines drawn, and the offset each line of the text starts at.
-  final List<int> shown;
+  /// The offset each line of the text starts at.
   final List<int> starts;
 
   static const double _left = 4;
@@ -122,34 +123,37 @@ class _MinimapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const row = Minimap.row;
-    final tall = shown.length * row;
+    final layout = map.layout;
+    // The editor's pixels, in the map's.
+    final scale = row / map.lineHeight;
+    final tall = layout.height * scale;
     final shift = Minimap.shiftFor(map.scroll, tall, size.height);
-    final first = max(0, shift ~/ row);
-    for (var i = first; i < shown.length; i++) {
-      final y = i * row - shift;
+    for (var line = 0; line < layout.count; line++) {
+      final y = layout.top(line) * scale - shift;
       if (y > size.height) break;
-      final line = shown[i];
+      final high = layout.heights[line] * scale;
+      if (high == 0 || y + high < 0) continue;
       final mark = _markOf(line);
       if (mark != null) {
         canvas.drawRect(
-          Rect.fromLTWH(0, y, size.width, row),
+          Rect.fromLTWH(0, y, size.width, high),
           Paint()..color = mark.withValues(alpha: 0.35),
         );
       }
-      _text(canvas, size, line, y);
+      _text(canvas, size, line, y, (high / row).round());
     }
 
     // Where the problems are in the whole text.
     final whole = min(tall, size.height);
-    for (var i = 0; i < shown.length; i++) {
-      final mark = _markOf(shown[i]);
-      if (mark == null) continue;
+    for (var line = 0; line < layout.count; line++) {
+      final mark = _markOf(line);
+      if (mark == null || layout.heights[line] == 0) continue;
       canvas.drawRect(
         Rect.fromLTWH(
           size.width - _edge,
-          i / shown.length * whole,
+          layout.top(line) / layout.height * whole,
           _edge,
-          max(2, whole / shown.length),
+          max(2, layout.heights[line] / layout.height * whole),
         ),
         Paint()..color = mark,
       );
@@ -183,10 +187,26 @@ class _MinimapPainter extends CustomPainter {
       ? AmpedColors.hot
       : null;
 
-  // A line's words as blocks, a pixel a character, in their colors.
-  void _text(Canvas canvas, Size size, int line, double y) {
+  // A line's words as blocks, a pixel a character, in their colors. A wrapped
+  // line's characters are shared out evenly over its rows.
+  void _text(Canvas canvas, Size size, int line, double y, int rows) {
     final text = map.lines[line];
-    final start = starts[line];
+    final each = (text.length / rows).ceil();
+    for (var i = 0; i < rows; i++) {
+      final from = i * each;
+      if (from >= text.length) break;
+      _row(
+        canvas,
+        size,
+        text.substring(from, min(from + each, text.length)),
+        starts[line] + from,
+        y + i * Minimap.row,
+      );
+    }
+  }
+
+  // One row of the map: [text], which starts at [start] in the whole text.
+  void _row(Canvas canvas, Size size, String text, int start, double y) {
     // The first stretch that ends past the line's start.
     var low = 0;
     var high = map.spans.length;
