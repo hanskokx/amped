@@ -347,9 +347,13 @@ Ctrl+Tab and Ctrl+Shift+Tab go between tabs, and Ctrl or Cmd+Shift+F searches
 every file.
 
 The Search tab (Ctrl or Cmd+Shift+H) finds text in every text file of the skin
-and replaces it in all of them, asking first. F2 renames the name at the caret
-wherever the scripts use it, by the same lookup as go to definition; ids in XML
-are not renamed with it. A script longer than its pane has a minimap where
+and replaces it in all of them, asking first; it can match case and take a
+regular expression, whose groups the replacement writes as `$1`. F2, the right
+click's menu or Ctrl or Cmd+. renames the name at the caret. A script's name is
+renamed wherever scripts use it, by the same lookup as go to definition. An id
+(`skinIdUses`) is renamed where the XML declares and refers to it, and an
+object's also in the scripts' strings; a word nothing declares is not renamed.
+A script longer than its pane has a minimap where
 there is room: the code in its colors, a frame round the part on screen that can
 be dragged, and errors and warnings marked along its edge. "Compare with saved" in the command palette marks the lines
 added and removed since the last save.

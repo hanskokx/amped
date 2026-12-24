@@ -1,3 +1,4 @@
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../controller/skin_studio_controller.dart";
@@ -43,7 +44,12 @@ class _SearchPanelState extends State<SearchPanel> {
     );
     if (!go || !mounted) return;
     setState(
-      () => _c.replaceInFiles(_c.searchQuery, _by.text, _c.searchMatchCase),
+      () => _c.replaceInFiles(
+        _c.searchQuery,
+        _by.text,
+        _c.searchMatchCase,
+        regex: _c.searchRegex,
+      ),
     );
   }
 
@@ -51,7 +57,15 @@ class _SearchPanelState extends State<SearchPanel> {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
-    final found = _c.search(_c.searchQuery, matchCase: _c.searchMatchCase);
+    final found = _c.search(
+      _c.searchQuery,
+      matchCase: _c.searchMatchCase,
+      regex: _c.searchRegex,
+    );
+    final broken =
+        _c.searchRegex &&
+        _c.searchQuery.isNotEmpty &&
+        searchPattern(_c.searchQuery, regex: true) == null;
     final files = {for (final at in found) at.path}.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,6 +94,16 @@ class _SearchPanelState extends State<SearchPanel> {
                   () => _c.searchMatchCase = !_c.searchMatchCase,
                 ),
               ),
+              IconButton(
+                tooltip: l10n.skinStudioUseRegex,
+                isSelected: _c.searchRegex,
+                iconSize: 16,
+                // The sign every editor gives it.
+                icon: const Icon(Icons.emergency),
+                onPressed: () => setState(
+                  () => _c.searchRegex = !_c.searchRegex,
+                ),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
@@ -105,7 +129,9 @@ class _SearchPanelState extends State<SearchPanel> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
             child: Text(
-              l10n.skinStudioSearchCount(found.length, files),
+              broken
+                  ? l10n.skinStudioBadRegex
+                  : l10n.skinStudioSearchCount(found.length, files),
               style: theme.textTheme.labelSmall,
             ),
           ),

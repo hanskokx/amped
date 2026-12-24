@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
@@ -279,6 +280,25 @@ class CodeEditorState extends State<CodeEditor>
 
   /// Asks for every use of the name at the caret.
   void findReferences() => _atCaret(widget.assist.findReferences);
+
+  /// Offers what can be done with the name at the caret, in a menu there that
+  /// takes the keys.
+  Future<void> showNameActions() async {
+    final editable = editableTextKey.currentState;
+    final offset = _controller.selection.baseOffset;
+    if (editable == null || offset < 0) return;
+    final entries = nameActions(widget.assist, widget.strings, offset);
+    if (entries.isEmpty) return;
+    final render = editable.renderEditable;
+    final caret = render.getLocalRectForCaret(TextPosition(offset: offset));
+    final chosen = await showStudioMenu<VoidCallback>(
+      context: context,
+      at: render.localToGlobal(caret.bottomLeft),
+      entries: entries,
+      barrierLabel: widget.strings.editor,
+    );
+    if (mounted) chosen?.call();
+  }
 
   /// Asks to rename what is at the caret.
   void renameSymbol() => _atCaret(widget.assist.rename);
@@ -724,6 +744,12 @@ class CodeEditorState extends State<CodeEditor>
       shift: true,
     ): showParameters,
     const SingleActivator(LogicalKeyboardKey.f2): renameSymbol,
+    for (final meta in const [false, true])
+      SingleActivator(
+        LogicalKeyboardKey.period,
+        control: !meta,
+        meta: meta,
+      ): showNameActions,
     const SingleActivator(LogicalKeyboardKey.f12): goToDefinition,
     const SingleActivator(LogicalKeyboardKey.f12, shift: true): findReferences,
     for (final meta in const [false, true]) ...{
@@ -1045,6 +1071,7 @@ class _Text extends StatelessWidget {
                               state: state,
                               focus: focus,
                               strings: widget.strings,
+                              assist: widget.assist,
                             ),
                           ),
                       style: style.copyWith(color: AmpedColors.text),
