@@ -332,7 +332,8 @@ The Search tab (Ctrl or Cmd+Shift+H) finds text in every text file of the skin
 and replaces it in all of them, asking first. F2 renames the name at the caret
 wherever the scripts use it, by the same lookup as go to definition; ids in XML
 are not renamed with it. A script longer than its pane has a minimap where
-there is room, and "Compare with saved" in the command palette marks the lines
+there is room: the code in its colors, a frame round the part on screen that can
+be dragged, and errors and warnings marked along its edge. "Compare with saved" in the command palette marks the lines
 added and removed since the last save.
 
 A modern skin's XML is colored and completed (`completeSkinXml`): element

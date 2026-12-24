@@ -2,6 +2,7 @@ import "dart:math" as math;
 
 import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -358,6 +359,64 @@ void main() {
     await tester.drag(map, const Offset(0, -100));
     await tester.pump();
     expect(scroll.offset, isNot(at));
+  });
+
+  testWidgets("the minimap has the colors, the frame and the problems", (
+    tester,
+  ) async {
+    final controller = CodeController(
+      text: [for (var i = 0; i < 600; i++) "  Int n$i = $i; // count"].join(
+        "\n",
+      ),
+      language: CodeLanguage.maki,
+    );
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      CodeEditor(
+        controller: controller,
+        strings: _strings,
+        problemPlaces: const [(3, 1), (5, 1), (500, 1)],
+        warningLines: const {5},
+      ),
+    );
+
+    final map = tester.widget<Minimap>(find.byType(Minimap));
+    expect(map.errors, {2, 499});
+    expect(map.warnings, {4});
+    expect(map.spans, isNotEmpty);
+    final painted = find.descendant(
+      of: find.byType(Minimap),
+      matching: find.byType(CustomPaint),
+    );
+    PaintPattern rect(
+      Color color, [
+      PaintingStyle style = PaintingStyle.fill,
+    ]) => paints
+      ..something((method, arguments) {
+        if (method != #drawRect) return false;
+        final paint = arguments[1] as Paint;
+        return paint.style == style &&
+            paint.color.toARGB32() == color.toARGB32();
+      });
+    // The problem's row, words in more than the plain color, and the frame
+    // round what is on screen.
+    expect(painted, rect(AmpedColors.bad.withValues(alpha: 0.35)));
+    final color = AmpedColors.syntax[map.spans.first.kind]!;
+    expect(painted, rect(color.withValues(alpha: 0.75)));
+    expect(painted, rect(AmpedColors.accentSoft, PaintingStyle.stroke));
+
+    // Far down, the map has moved with the text and the frame stays in it.
+    map.scroll.jumpTo(map.scroll.position.maxScrollExtent);
+    await tester.pump();
+    final height = tester.getSize(find.byType(Minimap)).height;
+    expect(
+      Minimap.shiftFor(map.scroll, 600 * Minimap.row, height),
+      600 * Minimap.row - height,
+    );
+    await tester.drag(find.byType(Minimap), const Offset(0, -100));
+    await tester.pump();
+    expect(map.scroll.offset, lessThan(map.scroll.position.maxScrollExtent));
   });
 
   testWidgets("a name is told under the pointer and gone to", (tester) async {

@@ -59,6 +59,7 @@ class CodeEditor extends StatefulWidget {
     this.currentLine,
     this.errorLine,
     this.problemPlaces = const [],
+    this.warningLines = const {},
     super.key,
   });
 
@@ -103,6 +104,9 @@ class CodeEditor extends StatefulWidget {
 
   /// Where the problems are, as lines and columns from 1, for F8.
   final List<(int, int)> problemPlaces;
+
+  /// The lines of [problemPlaces], from 1, whose problem is only a warning.
+  final Set<int> warningLines;
 
   @override
   State<CodeEditor> createState() => CodeEditorState();
@@ -935,7 +939,23 @@ class _Code extends StatelessWidget {
                   ),
                 ),
         ),
-        if (mapped) Minimap(lines: lines, scroll: editor._vertical),
+        if (mapped)
+          Minimap(
+            lines: lines,
+            spans: controller.spans,
+            scroll: editor._vertical,
+            lineHeight: editor._lineHeight,
+            hidden: {
+              for (var i = 0; i < layout.count; i++)
+                if (layout.heights[i] == 0) i,
+            },
+            errors: {
+              if (widget.errorLine case final line?) line - 1,
+              for (final (line, _) in widget.problemPlaces)
+                if (!widget.warningLines.contains(line)) line - 1,
+            },
+            warnings: {for (final line in widget.warningLines) line - 1},
+          ),
       ],
     );
   }

@@ -372,6 +372,10 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         for (final d in widget.problems)
           if (d.line != null && d.column != null) (d.line!, d.column!),
       ],
+      warningLines: {
+        for (final d in widget.problems)
+          if (d.severity == MakiSeverity.warning) ?d.line,
+      },
       bindings: {
         const SingleActivator(
           LogicalKeyboardKey.keyF,
