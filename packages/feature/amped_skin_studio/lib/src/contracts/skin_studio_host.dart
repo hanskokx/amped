@@ -21,14 +21,27 @@ class SkinRender {
 /// What the studio asks of the place it is shown in: the app saves a project
 /// where it came from and hands an exported archive to the person.
 abstract interface class SkinStudioHost {
-  /// The settings, for where the studio's toolbars and panels are.
+  /// The settings, for where the studio's toolbars and panels are and which
+  /// skins it had lately.
   KeyValueStore get store;
 
-  /// Asks the person for a skin to open and shows it in the studio.
-  Future<void> open();
+  /// Asks the person for a skin to open and shows it in the studio. The name
+  /// of the one picked when it could not be opened, else null.
+  Future<String?> open();
 
-  /// Opens a skin from a folder the person picks.
-  Future<void> openFolder();
+  /// Opens a skin from a folder the person picks, and answers as [open] does.
+  Future<String?> openFolder();
+
+  /// Opens the skin at [path], after asking about changes that are not saved,
+  /// and answers as [open] does.
+  Future<String?> openPath(String path);
+
+  /// Whether there is still a file or folder at [path].
+  Future<bool> isThere(String path);
+
+  /// Leaves the skin for the start page, after asking about changes that are
+  /// not saved.
+  Future<void> close();
 
   /// Starts a new skin of [kind] in the studio.
   void create(SkinKind kind);

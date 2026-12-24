@@ -90,4 +90,41 @@ void main() {
       });
     },
   );
+
+  testWidgets("remembers what was opened and fails on what is gone", (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final folder = await Directory.systemTemp.createTemp("skin_studio");
+      addTearDown(() => folder.delete(recursive: true));
+      final file = File("${folder.path}/kept.ampskin");
+      await file.writeAsBytes(
+        SkinStudioFile(SkinProject.blank(SkinKind.classic, "Kept")).encode(),
+      );
+      final store = MemoryKeyValueStore();
+      var changes = 0;
+      final studio = SkinStudio(
+        store: store,
+        files: _Files(),
+        skins: _Skins(),
+        dialogs: _Dialogs(),
+        localizations: () => lookupAppLocalizations(const Locale("en")),
+        changed: () => changes++,
+      );
+      addTearDown(() => studio.controller?.dispose());
+
+      expect(await studio.openPath(file.path), isNull);
+      expect(RecentSkins(store).all.single.path, file.path);
+      expect(await studio.isThere(file.path), isTrue);
+
+      await studio.close();
+      expect(studio.controller, isNull);
+      expect(changes, 2);
+
+      await file.delete();
+      expect(await studio.isThere(file.path), isFalse);
+      expect(await studio.openPath(file.path), "kept.ampskin");
+      expect(studio.controller, isNull);
+    });
+  });
 }

@@ -115,11 +115,23 @@ Not in the tables: `genex`, `mb` and `avs`. The player draws nothing from them,
 so they are carried over as they are. The band sliders' tracks show one picture
 in a converted skin: a modern slider cannot change its track with its value.
 
+## Start page
+
+With no skin open the window shows `SkinStudioStartPage`: the ways to start one
+(a classic skin, recommended, a modern skin, marked advanced, or opening a file
+or folder) beside the recent ones. The top bar's home button and the Start page
+command return to it, after asking about unsaved changes.
+
+`RecentSkins` keeps the last ten skins opened or saved, with their kind, in the
+settings (`amped.skin_studio.recent`). A skin whose file is gone is marked Not
+found; opening one that cannot be read says so on the page, and each entry can
+be removed.
+
 ## Workspace
 
 The window has, from the edges in:
 
-- A top bar for the skin as a whole: New, Open, Save and Convert, then the
+- A top bar for the skin as a whole: Start page, New, Open, Save and Convert, then the
   command palette, the preview pane, Preview and Export.
 - The file tree at the left, which its header hides. Its + button and right-click menu make a file (a
   script or XML file starts with what makes it one), and duplicate, rename,

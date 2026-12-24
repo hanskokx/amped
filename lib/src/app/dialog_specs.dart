@@ -128,14 +128,10 @@ void registerAmpedDialogs(DialogRegistry registry) {
         size: const Size(1100, 720),
         minSize: const Size(900, 560),
         title: (text) => text.skinStudioWindowTitle,
-        body: (shell, _) => switch (shell.skinStudio.controller) {
-          final studio? => SkinStudioFlow(
-            key: ObjectKey(studio),
-            controller: studio,
-            host: shell.skinStudio,
-          ),
-          null => const SizedBox(),
-        },
+        body: (shell, _) => SkinStudioFlow(
+          controller: shell.skinStudio.controller,
+          host: shell.skinStudio,
+        ),
       ),
     )
     ..register(

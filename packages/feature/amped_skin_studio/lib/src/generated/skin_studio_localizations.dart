@@ -2211,6 +2211,108 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'/60 s'**
   String get skinStudioFrameUnit;
+
+  /// Heading of the page shown while no skin is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin Studio'**
+  String get skinStudioWelcomeTitle;
+
+  /// Heading of the ways to start a skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get skinStudioWelcomeStart;
+
+  /// Heading of the skins opened lately.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get skinStudioWelcomeRecent;
+
+  /// Button that starts a classic skin.
+  ///
+  /// In en, this message translates to:
+  /// **'New classic skin'**
+  String get skinStudioWelcomeNewClassic;
+
+  /// Button that starts a modern skin.
+  ///
+  /// In en, this message translates to:
+  /// **'New modern skin'**
+  String get skinStudioWelcomeNewModern;
+
+  /// Badge on the kind of skin to start with.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get skinStudioWelcomeRecommended;
+
+  /// Badge on the kind of skin that takes more work.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get skinStudioWelcomeAdvanced;
+
+  /// Explains a classic skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures for the player\'s windows, which keep their layout. You draw them in the editor, with no code to write.'**
+  String get skinStudioWelcomeClassicBody;
+
+  /// Explains a modern skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own windows, shapes and behavior, described in XML and Maki scripts.'**
+  String get skinStudioWelcomeModernBody;
+
+  /// Note on converting between the kinds of skin.
+  ///
+  /// In en, this message translates to:
+  /// **'A classic skin can be converted to a modern one later. A modern skin cannot be converted back once it uses anything a classic skin lacks.'**
+  String get skinStudioWelcomeConversionNote;
+
+  /// Button that opens a skin archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a skin file...'**
+  String get skinStudioWelcomeOpenFile;
+
+  /// Button that opens a skin from a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a folder...'**
+  String get skinStudioWelcomeOpenFolder;
+
+  /// Shown while the list of recent skins is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Skins you open or save show up here.'**
+  String get skinStudioWelcomeNoRecent;
+
+  /// Said of a recent skin whose file is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get skinStudioWelcomeMissing;
+
+  /// Button and command that leave the skin for the start page.
+  ///
+  /// In en, this message translates to:
+  /// **'Start page'**
+  String get skinStudioStartPage;
+
+  /// Button that drops a skin from the recent list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from recent skins'**
+  String skinStudioWelcomeForget(String name);
+
+  /// Said on the start page when a skin cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open {name}. It may have been moved, or it is not a skin.'**
+  String skinStudioWelcomeOpenFailed(String name);
 }
 
 class _SkinStudioLocalizationsDelegate

@@ -1226,4 +1226,63 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioFrameUnit => '/60 s';
+
+  @override
+  String get skinStudioWelcomeTitle => 'Skin Studio';
+
+  @override
+  String get skinStudioWelcomeStart => 'Start';
+
+  @override
+  String get skinStudioWelcomeRecent => 'Recent';
+
+  @override
+  String get skinStudioWelcomeNewClassic => 'New classic skin';
+
+  @override
+  String get skinStudioWelcomeNewModern => 'New modern skin';
+
+  @override
+  String get skinStudioWelcomeRecommended => 'Recommended';
+
+  @override
+  String get skinStudioWelcomeAdvanced => 'Advanced';
+
+  @override
+  String get skinStudioWelcomeClassicBody =>
+      'Pictures for the player\'s windows, which keep their layout. You draw them in the editor, with no code to write.';
+
+  @override
+  String get skinStudioWelcomeModernBody =>
+      'Your own windows, shapes and behavior, described in XML and Maki scripts.';
+
+  @override
+  String get skinStudioWelcomeConversionNote =>
+      'A classic skin can be converted to a modern one later. A modern skin cannot be converted back once it uses anything a classic skin lacks.';
+
+  @override
+  String get skinStudioWelcomeOpenFile => 'Open a skin file...';
+
+  @override
+  String get skinStudioWelcomeOpenFolder => 'Open a folder...';
+
+  @override
+  String get skinStudioWelcomeNoRecent =>
+      'Skins you open or save show up here.';
+
+  @override
+  String get skinStudioWelcomeMissing => 'Not found';
+
+  @override
+  String get skinStudioStartPage => 'Start page';
+
+  @override
+  String skinStudioWelcomeForget(String name) {
+    return 'Remove $name from recent skins';
+  }
+
+  @override
+  String skinStudioWelcomeOpenFailed(String name) {
+    return 'Could not open $name. It may have been moved, or it is not a skin.';
+  }
 }

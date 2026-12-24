@@ -45,16 +45,10 @@ class SkinStudio implements SkinStudioHost {
   // project has none until it is saved.
   String? _path;
 
-  /// Opens the studio window, or brings it forward, on a new modern skin when
-  /// nothing is open yet.
+  /// Opens the studio window, or brings it forward. With no skin open it shows
+  /// the start page.
   void openWindow() {
     if (!AmpedFeature.skinStudio.isAvailable) return;
-    controller ??= SkinStudioController(
-      SkinProject.blank(
-        SkinKind.modern,
-        _localizations().skinStudioWindowTitle,
-      ),
-    );
     dialogs.open(AmpedDialog.skinStudio);
     _changed();
   }
@@ -104,9 +98,9 @@ class SkinStudio implements SkinStudioHost {
   }
 
   @override
-  Future<void> open() async {
+  Future<String?> open() async {
     final current = controller;
-    if (current != null && !await _settle(current)) return;
+    if (current != null && !await _settle(current)) return null;
     final text = _localizations();
     final picked = await files.openPanel(
       text.skinStudioOpenTitle,
@@ -116,28 +110,44 @@ class SkinStudio implements SkinStudioHost {
       multiple: false,
     );
     final path = picked.firstOrNull;
-    if (path != null) await _load(path);
+    return path == null ? null : _load(path);
   }
 
   @override
-  Future<void> openFolder() async {
+  Future<String?> openFolder() async {
     final picked = await files.openPanel(
       _localizations().skinStudioOpenTitle,
       folders: true,
       multiple: false,
     );
     final path = picked.firstOrNull;
-    if (path == null) return;
-    final current = controller;
-    if (current != null && !await _settle(current)) return;
-    await _load(path);
+    return path == null ? null : openPath(path);
   }
 
-  /// Opens the archive or folder at [path], dropped on the studio's window.
-  Future<void> openPath(String path) async {
+  /// Also takes an archive or folder dropped on the studio's window.
+  @override
+  Future<String?> openPath(String path) async {
     final current = controller;
-    if (current != null && !await _settle(current)) return;
-    await _load(path);
+    if (current != null && !await _settle(current)) return null;
+    return _load(path);
+  }
+
+  @override
+  Future<bool> isThere(String path) async {
+    try {
+      final type = await FileSystemEntity.type(path);
+      return type != FileSystemEntityType.notFound;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    final current = controller;
+    if (current == null || !await _settle(current)) return;
+    end();
+    _changed();
   }
 
   /// Opens the project file at [path] that the system handed over, bringing
@@ -148,8 +158,27 @@ class SkinStudio implements SkinStudioHost {
     await openPath(path);
   }
 
-  Future<void> _load(String path) async {
+  // The name of the skin at [path] when it could not be opened, else null.
+  Future<String?> _load(String path) async {
     final name = path.split(Platform.pathSeparator).last;
+    try {
+      final (result, saved) = await _read(path, name);
+      if (result case SkinOpened(:final project)) {
+        _show(project, path, restore: saved);
+        await _remember(path, project);
+        return null;
+      }
+    } on FileSystemException {
+      // Gone, or not to be read: said below.
+    }
+    controller?.log(
+      _localizations().skinStudioOpenFailed(name),
+      ConsoleSeverity.error,
+    );
+    return name;
+  }
+
+  Future<(SkinOpen?, SkinStudioFile?)> _read(String path, String name) async {
     SkinOpen? result;
     SkinStudioFile? saved;
     if (_isProject(path)) {
@@ -171,15 +200,11 @@ class SkinStudio implements SkinStudioHost {
         fallbackName: name,
       );
     }
-    if (result case SkinOpened(:final project)) {
-      _show(project, path, restore: saved);
-    } else {
-      controller?.log(
-        _localizations().skinStudioOpenFailed(name),
-        ConsoleSeverity.error,
-      );
-    }
+    return (result, saved);
   }
+
+  Future<void> _remember(String path, SkinProject project) =>
+      RecentSkins(store).add(RecentSkin(path: path, kind: project.kind));
 
   void _show(
     SkinProject project,
@@ -290,6 +315,7 @@ class SkinStudio implements SkinStudioHost {
       path = _path = chosen.$1;
     }
     await File(path).writeAsBytes(file.encode());
+    await _remember(path, file.project);
     return true;
   }
 
