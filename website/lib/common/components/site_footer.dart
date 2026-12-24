@@ -35,6 +35,14 @@ class SiteFooter extends StatelessComponent {
             Component.text("Vilya Softworks"),
           ]),
         ]),
+        // The official button, as its brand supplies it.
+        const a(href: Links.buyMeACoffee, target: Target.blank, classes: "picture-link", [
+          img(
+            src: "/images/buy-me-a-coffee.svg",
+            alt: "Buy Me a Coffee",
+            height: 40,
+          ),
+        ]),
         if (trademarks)
           const small([
             p([
