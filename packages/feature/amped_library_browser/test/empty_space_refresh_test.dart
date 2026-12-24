@@ -20,6 +20,7 @@ void main() {
     ({
       List<List<NativeMenuItem>> shown,
       List<String> refreshed,
+      List<(String, List<String>)> checked,
       List<List<String>> itemMenus,
     })
   >
@@ -28,6 +29,7 @@ void main() {
     bool touch = false,
     bool podcast = true,
     bool Function(String id)? canRefresh,
+    bool checks = false,
   }) async {
     final library = MediaLibrary();
     await library.fill(
@@ -38,6 +40,7 @@ void main() {
     );
     final shown = <List<NativeMenuItem>>[];
     final refreshed = <String>[];
+    final checked = <(String, List<String>)>[];
     final itemMenus = <List<String>>[];
     await tester.pumpWidget(
       Localizations(
@@ -81,6 +84,9 @@ void main() {
                   onShowChoices: shown.add,
                   onRefresh: (id) async => refreshed.add(id),
                   canRefresh: canRefresh,
+                  onCheckEpisodes: checks
+                      ? (id, paths) async => checked.add((id, paths))
+                      : null,
                 ),
               ),
             ),
@@ -90,7 +96,12 @@ void main() {
     );
     await tester.tap(find.text("Show").first);
     await tester.pump(const Duration(seconds: 1));
-    return (shown: shown, refreshed: refreshed, itemMenus: itemMenus);
+    return (
+      shown: shown,
+      refreshed: refreshed,
+      checked: checked,
+      itemMenus: itemMenus,
+    );
   }
 
   // Below the two rows of episodes, to the right of the sources.
@@ -135,5 +146,25 @@ void main() {
     await tester.tapAt(empty, buttons: kSecondaryButton);
     await tester.pump();
     expect(r.shown, isEmpty);
+  });
+
+  testWidgets("a podcast view's Refresh checks for new episodes", (
+    tester,
+  ) async {
+    final r = await pump(tester, checks: true);
+    await tester.tapAt(empty, buttons: kSecondaryButton);
+    await tester.pump();
+    r.shown.single.single.onSelected?.call();
+    expect(r.checked.map((c) => c.$1), ["p"]);
+    expect(r.refreshed, isEmpty);
+  });
+
+  testWidgets("another view's Refresh only reads anew", (tester) async {
+    final r = await pump(tester, checks: true, podcast: false);
+    await tester.tapAt(empty, buttons: kSecondaryButton);
+    await tester.pump();
+    r.shown.single.single.onSelected?.call();
+    expect(r.checked, isEmpty);
+    expect(r.refreshed, ["p"]);
   });
 }

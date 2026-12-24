@@ -347,6 +347,44 @@ class AudiobookshelfClient {
     throw const PodcastException.problem(SourceProblem.noPodcastLibrary);
   }
 
+  /// Asks the server to check the feeds of the podcasts [itemIds], or of
+  /// every podcast it holds, and to download the latest episodes. A podcast
+  /// it refuses to check, as it does for a user who is not an admin, is left
+  /// to the server's own schedule.
+  Future<void> checkForNewEpisodes({Set<String>? itemIds}) async {
+    for (final id in itemIds ?? await _podcastIds()) {
+      await _checkFeed(id);
+    }
+  }
+
+  /// The library items of every podcast library.
+  Future<List<String>> _podcastIds() async {
+    final libraries = (await _get("/api/libraries")) as Map<String, dynamic>;
+    final ids = <String>[];
+    for (final library in libraries["libraries"] as List<dynamic>? ?? []) {
+      if (library is! Map<String, dynamic> ||
+          library["mediaType"] != "podcast") {
+        continue;
+      }
+      final items =
+          (await _get("/api/libraries/${library["id"]}/items?limit=0"))
+              as Map<String, dynamic>;
+      ids.addAll([
+        for (final entry in items["results"] as List<dynamic>? ?? [])
+          if (entry case {"id": final String id}) id,
+      ]);
+    }
+    return ids;
+  }
+
+  Future<void> _checkFeed(String id) async {
+    try {
+      await _get("/api/podcasts/$id/checknew", {"limit": "3"});
+    } on Object {
+      // Episodes then arrive when the server next checks the feed.
+    }
+  }
+
   /// Removes the podcast library item [itemId] from the server, and with
   /// [deleteFiles] its folder of episodes. Throws when the server refuses,
   /// as it does for a user who may not delete.
@@ -363,14 +401,12 @@ class AudiobookshelfClient {
   }
 
   /// Asks the server to download the latest episodes of the podcast it
-  /// answered [created] for. The subscription stands without them, so a
-  /// failure here is left to the server's own schedule.
+  /// answered [created] for. The subscription stands without them.
   Future<void> _fetchLatestEpisodes(String created) async {
     try {
       final item = jsonDecode(created);
       final id = item is Map<String, dynamic> ? item["id"] : null;
-      if (id is String)
-        await _get("/api/podcasts/$id/checknew", {"limit": "3"});
+      if (id is String) await _checkFeed(id);
     } on Object {
       // Episodes then arrive when the server next checks the feed.
     }

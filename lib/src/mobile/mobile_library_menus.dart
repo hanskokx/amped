@@ -218,7 +218,7 @@ class MobileLibraryActions {
           label: books ? text.mlMenuRefreshBooks : text.mlMenuRefreshPodcast,
           onSelected: () {
             for (final id in LibrarySourceManager.sourcesOf(paths)) {
-              unawaited(shell.sources.reload(id));
+              unawaited(shell.sources.checkForNewEpisodes(id, paths: paths));
             }
           },
         ),

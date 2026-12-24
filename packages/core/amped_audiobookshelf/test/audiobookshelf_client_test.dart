@@ -340,6 +340,72 @@ void main() {
       expect(checked, ["/api/podcasts/new-item/checknew?limit=3"]);
     });
 
+    Future<({HttpServer server, List<String> checked})> feeds() async {
+      final checked = <String>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) {
+        final response = request.response;
+        final path = request.uri.path;
+        if (path.endsWith("/checknew")) {
+          checked.add("$path?${request.uri.query}");
+          if (path.contains("/refused/")) {
+            response.statusCode = HttpStatus.forbidden;
+          }
+        } else if (path == "/api/libraries") {
+          response.write(
+            jsonEncode({
+              "libraries": [
+                {"id": "b", "mediaType": "book"},
+                {"id": "p", "mediaType": "podcast"},
+              ],
+            }),
+          );
+        } else if (path == "/api/libraries/p/items") {
+          response.write(
+            jsonEncode({
+              "results": [
+                {"id": "refused"},
+                {"id": "news"},
+              ],
+            }),
+          );
+        } else {
+          response.statusCode = HttpStatus.notFound;
+        }
+        response.close();
+      });
+      addTearDown(() => server.close(force: true));
+      return (server: server, checked: checked);
+    }
+
+    AudiobookshelfClient clientOf(HttpServer server) {
+      final client = AudiobookshelfClient(
+        server: "http://127.0.0.1:${server.port}",
+        token: "abs-token",
+      );
+      addTearDown(client.close);
+      return client;
+    }
+
+    test("every podcast's feed is checked, past one that is refused", () async {
+      final fake = await feeds();
+
+      await clientOf(fake.server).checkForNewEpisodes();
+
+      expect(fake.checked, [
+        "/api/podcasts/refused/checknew?limit=3",
+        "/api/podcasts/news/checknew?limit=3",
+      ]);
+    });
+
+    test("only the named podcasts' feeds are checked", () async {
+      final fake = await feeds();
+
+      await clientOf(fake.server).checkForNewEpisodes(itemIds: {"news"});
+
+      expect(fake.checked, ["/api/podcasts/news/checknew?limit=3"]);
+    });
+
     test("a server with no podcast library cannot be subscribed to", () async {
       final captured = await fake(podcastFolders: <Map<String, dynamic>>[]);
       addTearDown(() => captured.server.close(force: true));

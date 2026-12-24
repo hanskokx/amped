@@ -535,6 +535,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     }
   }
 
+  /// Reads the podcasts of [id] anew, its server asked for new episodes.
+  Future<void> _checkEpisodes(String id, List<String> paths) =>
+      shell.sources.needsLogin(id)
+      ? _refresh(id)
+      : shell.sources.checkForNewEpisodes(id, paths: paths);
+
   /// Opens the form of the server the source [id] is of, where it is signed
   /// in again, as on the desktop.
   void _editSource(String id) {
@@ -690,6 +696,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       ),
                       onShowChoices: _menu,
                       onRefresh: _refresh,
+                      onCheckEpisodes: _checkEpisodes,
                       onFixSource: _editSource,
                       onRetrySource: shell.sources.retry,
                       playlists: shell.savedPlaylists,

@@ -35,6 +35,7 @@ void main() {
   late List<String> items;
   late List<String> deleted;
   late bool refuses;
+  late List<String> checked;
   late Directory dir;
   late LibrarySourceManager manager;
   late DownloadManager downloads;
@@ -43,6 +44,7 @@ void main() {
     items = ["news", "other"];
     deleted = [];
     refuses = false;
+    checked = [];
     http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     http.listen((request) {
       final response = request.response;
@@ -59,6 +61,12 @@ void main() {
         }
         deleted.add("$path ${request.uri.queryParameters["hard"] ?? "soft"}");
         items.remove(path.split("/").last);
+        response.close();
+      } else if (path.endsWith("/checknew")) {
+        checked.add(path.split("/")[3]);
+        if (refuses) response.statusCode = HttpStatus.forbidden;
+        // What the check found is in the server's library from now on.
+        if (!items.contains("late")) items.add("late");
         response.close();
       } else if (path == "/api/libraries") {
         json({
@@ -133,6 +141,38 @@ void main() {
     for (final track in library.tracks)
       if (track.album == title) track.path,
   ];
+
+  String sourceId(MediaLibrary library) =>
+      manager.serverPodcastOf([library.tracks.first.path])!.sourceId;
+
+  test("checking checks every podcast's feed, then reads anew", () async {
+    final library = await open();
+
+    await manager.checkForNewEpisodes(sourceId(library));
+
+    expect(checked, ["news", "other"]);
+    expect(episodesOf(library, "The late"), isNotEmpty);
+  });
+
+  test("checking some episodes checks only their podcast", () async {
+    final library = await open();
+
+    await manager.checkForNewEpisodes(
+      sourceId(library),
+      paths: episodesOf(library, "The other"),
+    );
+
+    expect(checked, ["other"]);
+  });
+
+  test("a server that refuses the check is still read anew", () async {
+    final library = await open();
+    refuses = true;
+
+    await manager.checkForNewEpisodes(sourceId(library));
+
+    expect(episodesOf(library, "The late"), isNotEmpty);
+  });
 
   test("an episode tells which podcast of the server it is of", () async {
     final library = await open();
