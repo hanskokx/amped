@@ -205,14 +205,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] A new modern skin in the Skin Studio starts as a copy of Amped
   Modern, to build on.
 
-## Unreleased
-
-### [web]
-
-- [web] The visualizer studio is a smaller download in browsers that can run
-  WebAssembly, and shows a loading animation with a progress bar until it is
-  ready.
-
 ## 0.6.0
 
 ### [all]
