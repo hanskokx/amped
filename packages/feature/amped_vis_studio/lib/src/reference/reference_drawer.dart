@@ -1,11 +1,10 @@
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
-import "../model/controller.dart";
 import "../theme/colors.dart";
 import "../theme/icons.dart";
-import "../ui/buttons.dart";
 import "../ui/scope.dart";
+import "../ui/tool_button.dart";
 import "reference_view.dart";
 
 /// The preset language's reference, in a drawer at the right edge.
@@ -17,12 +16,12 @@ class ReferenceDrawer extends StatefulWidget {
 }
 
 class _ReferenceDrawerState extends State<ReferenceDrawer> {
-  final FocusNode _close = FocusNode();
+  final FocusNode _focus = FocusNode();
   Future<String>? _text;
 
   @override
   void dispose() {
-    _close.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -34,6 +33,9 @@ class _ReferenceDrawerState extends State<ReferenceDrawer> {
       alignment: Alignment.centerRight,
       child: LayoutBuilder(
         builder: (context, box) => Focus(
+          // So that Escape closes it from the moment it opens.
+          focusNode: _focus,
+          autofocus: true,
           onKeyEvent: (node, event) {
             if (event is KeyDownEvent &&
                 event.logicalKey == LogicalKeyboardKey.escape) {
@@ -58,56 +60,24 @@ class _ReferenceDrawerState extends State<ReferenceDrawer> {
                 ),
               ],
             ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: _Body(controller: controller, text: _text!),
-                ),
-                Positioned(
-                  top: 10,
-                  right: 22,
-                  child: StudioButton(
+            child: FutureBuilder<String>(
+              future: _text,
+              builder: (context, snapshot) => ReferenceView(
+                markdown: snapshot.data ?? "",
+                onLink: controller.backend.openLink,
+                actions: [
+                  ToolButton(
                     label: "Close",
                     icon: StudioIcon.close,
-                    focusNode: _close,
-                    autofocus: true,
+                    atEnd: true,
                     onPressed: () => controller.setReference(open: false),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Body extends StatelessWidget {
-  const _Body({required this.controller, required this.text});
-
-  final StudioController controller;
-  final Future<String> text;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<String>(
-      future: text,
-      builder: (context, snapshot) {
-        final markdown = snapshot.data;
-        if (markdown == null) return const SizedBox.shrink();
-        // All of its text can be selected and copied, Ctrl or Cmd+A included.
-        return SelectableRegion(
-          selectionControls: emptyTextSelectionControls,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 10, 22, 40),
-            child: ReferenceView(
-              markdown: markdown,
-              onLink: controller.backend.openLink,
-            ),
-          ),
-        );
-      },
     );
   }
 }

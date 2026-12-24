@@ -12,7 +12,6 @@ class MarkdownStyle {
     required this.codeBackground,
     required this.heading,
     required this.highlight,
-    this.contentsLabel,
     this.fitTables = false,
   });
 
@@ -33,10 +32,6 @@ class MarkdownStyle {
   /// Colors the lines of a code block.
   final List<InlineSpan> Function(String code) highlight;
 
-  /// The heading of the table of contents before the first section; without
-  /// one there is none.
-  final String? contentsLabel;
-
   /// Whether a table's columns share the width of the view, for a narrow one,
   /// rather than each being as wide as its text.
   final bool fitTables;
@@ -45,14 +40,19 @@ class MarkdownStyle {
 }
 
 /// A Markdown document as widgets. Links within it (`#heading`) scroll to the
-/// heading; the others are told to [onLink] as written.
+/// heading; the others, and those to a heading it has not got, are told to
+/// [onLink] as written.
 class MarkdownView extends StatefulWidget {
   const MarkdownView({
     required this.markdown,
     required this.style,
     required this.onLink,
+    this.anchor,
     super.key,
   });
+
+  /// The heading to be at once shown, by its id.
+  final String? anchor;
 
   final String markdown;
   final MarkdownStyle style;
@@ -79,14 +79,20 @@ class _Refs {
   final Map<String, GlobalKey> anchors = {};
   final Map<String, TapGestureRecognizer> _taps = {};
 
-  void _scrollTo(String id) {
+  void _follow(String href) {
+    if (href.startsWith("#") && scrollTo(href.substring(1))) return;
+    _onLink()(href);
+  }
+
+  bool scrollTo(String id) {
     final context = anchors[id]?.currentContext;
-    if (context == null) return;
+    if (context == null) return false;
     Scrollable.ensureVisible(
       context,
       duration: Duration.zero,
       alignment: 0,
     );
+    return true;
   }
 
   /// The recognizer of the link to [href], made once.
@@ -94,11 +100,7 @@ class _Refs {
     href,
     () => TapGestureRecognizer()
       ..onTap = () {
-        if (href.startsWith("#")) {
-          _scrollTo(href.substring(1));
-        } else {
-          _onLink()(href);
-        }
+        _follow(href);
       },
   );
 
@@ -114,6 +116,16 @@ class _Refs {
 class _MarkdownViewState extends State<MarkdownView> {
   late final _Refs _refs = _Refs(() => widget.onLink, () => widget.style);
   late List<md.Element> _nodes = _parse();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.anchor case final anchor?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refs.scrollTo(anchor);
+      });
+    }
+  }
 
   @override
   void didUpdateWidget(MarkdownView old) {
@@ -139,14 +151,7 @@ class _MarkdownViewState extends State<MarkdownView> {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[];
-    var contentsDone = false;
     for (final node in _nodes) {
-      if (!contentsDone &&
-          node.tag == "h2" &&
-          widget.style.contentsLabel != null) {
-        contentsDone = true;
-        children.add(_Contents(nodes: _nodes, refs: _refs));
-      }
       children.add(_Block(node, refs: _refs, top: children.isEmpty));
     }
     return DefaultTextStyle(
@@ -238,139 +243,6 @@ class _Rich extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text.rich(
     TextSpan(children: _inline(refs, nodes, style), style: style),
-  );
-}
-
-/// The table of contents.
-class _Contents extends StatelessWidget {
-  const _Contents({required this.nodes, required this.refs});
-
-  final List<md.Node> nodes;
-  final _Refs refs;
-
-  @override
-  Widget build(BuildContext context) {
-    final sections = <(md.Element, List<md.Element>)>[];
-    for (final node in nodes) {
-      if (node is! md.Element) continue;
-      if (node.tag == "h2" || (node.tag == "h3" && sections.isEmpty)) {
-        sections.add((node, []));
-      } else if (node.tag == "h3") {
-        sections.last.$2.add(node);
-      }
-    }
-    return Container(
-      margin: const EdgeInsets.only(top: 24),
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-      decoration: BoxDecoration(
-        border: Border.all(color: refs.style.line),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 8),
-            child: Text(
-              refs.style.contentsLabel!,
-              style: refs.style.heading(1.2),
-            ),
-          ),
-          LayoutBuilder(
-            builder: (context, box) {
-              if (box.maxWidth < 460 || sections.length < 2) {
-                return _ContentsColumn(sections, refs: refs);
-              }
-              // Two columns, as the sections fall.
-              var total = 0;
-              for (final (_, under) in sections) {
-                total += 1 + under.length;
-              }
-              var count = 0;
-              var split = sections.length;
-              for (final (i, (_, under)) in sections.indexed) {
-                count += 1 + under.length;
-                if (count >= total / 2) {
-                  split = i + 1;
-                  break;
-                }
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _ContentsColumn(
-                      sections.sublist(0, split),
-                      refs: refs,
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: _ContentsColumn(
-                      sections.sublist(split),
-                      refs: refs,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ContentsColumn extends StatelessWidget {
-  const _ContentsColumn(this.sections, {required this.refs});
-
-  final List<(md.Element, List<md.Element>)> sections;
-  final _Refs refs;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (heading, under) in sections) ...[
-        _ContentsEntry(heading, sub: false, refs: refs),
-        for (final sub in under) _ContentsEntry(sub, sub: true, refs: refs),
-      ],
-    ],
-  );
-}
-
-class _ContentsEntry extends StatelessWidget {
-  const _ContentsEntry(this.heading, {required this.sub, required this.refs});
-
-  final md.Element heading;
-  final bool sub;
-  final _Refs refs;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(left: sub ? 20 : 0, bottom: 1),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 14,
-          child: Text(
-            sub ? "◦" : "•",
-            style: refs.style.body.copyWith(height: 1.7),
-          ),
-        ),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              text: heading.textContent,
-              recognizer: refs.tap("#${_id(heading)}"),
-              style: refs.style.link,
-            ),
-            style: refs.style.body.copyWith(height: 1.7),
-          ),
-        ),
-      ],
-    ),
   );
 }
 

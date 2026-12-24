@@ -1,12 +1,13 @@
 /// The widgets the studios share: the visualizer studio's buttons, menus,
-/// fields, panels and icons, split bar and pane, tab strip, dialog box and a
-/// Markdown view.
+/// fields, panels and icons, split bar and pane, tab strip, dialog box, a
+/// Markdown view and the reference guide.
 library;
 
 export "src/buttons.dart";
 export "src/dialog_box.dart";
 export "src/document_tab.dart";
 export "src/fields.dart";
+export "src/guide.dart";
 export "src/icons.dart";
 export "src/markdown_view.dart";
 export "src/menu.dart";

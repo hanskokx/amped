@@ -72,7 +72,11 @@ void tapSpan(WidgetTester tester, String text) {
 }
 
 void main() {
-  Future<List<Uri>> show(WidgetTester tester, {double width = 800}) async {
+  Future<List<Uri>> show(
+    WidgetTester tester, {
+    double width = 800,
+    String markdown = _markdown,
+  }) async {
     final links = <Uri>[];
     tester.view
       ..physicalSize = Size(width, 1600)
@@ -83,8 +87,8 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: MediaQueryData(size: Size(width, 1600)),
-          child: SingleChildScrollView(
-            child: ReferenceView(markdown: _markdown, onLink: links.add),
+          child: Overlay.wrap(
+            child: ReferenceView(markdown: markdown, onLink: links.add),
           ),
         ),
       ),
@@ -92,14 +96,24 @@ void main() {
     return links;
   }
 
-  testWidgets("shows every kind of block, with a table of contents", (
+  Future<void> open(WidgetTester tester, String topic) async {
+    await tester.tap(find.text(topic));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("lists a topic for the introduction and for each section", (
     tester,
   ) async {
     await show(tester);
+    for (final title in ["The language", "First part", "Second part"]) {
+      expect(find.text(title), findsOneWidget);
+    }
+  });
+
+  testWidgets("a section's article shows every kind of block", (tester) async {
+    await show(tester, width: 400);
+    await open(tester, "First part");
     for (final text in [
-      "The language",
-      "Contents",
-      "First part",
       "A detail",
       "A quoted note",
       "nested",
@@ -107,9 +121,9 @@ void main() {
       "second",
       "Small heading",
       "Smallest",
-      "Closing words.",
       "the first",
       "Meaning",
+      "points 4",
     ]) {
       expect(
         find.textContaining(text, findRichText: true),
@@ -117,42 +131,46 @@ void main() {
         reason: text,
       );
     }
-    expect(find.textContaining("points 4", findRichText: true), findsOneWidget);
+    await open(tester, "All topics");
+    expect(find.text("Second part"), findsOneWidget);
   });
 
-  testWidgets("the contents fall in one column when narrow", (tester) async {
-    await show(tester, width: 400);
-    expect(find.text("Contents"), findsOneWidget);
-    expect(find.text("Second part"), findsWidgets);
+  testWidgets("the search finds topics by what they say", (tester) async {
+    await show(tester);
+    await tester.enterText(find.byType(EditableText), "closing words");
+    await tester.pump();
+    expect(find.text("Second part"), findsOneWidget);
+    expect(find.text("First part"), findsNothing);
+    await tester.enterText(find.byType(EditableText), "zzzz");
+    await tester.pump();
+    expect(find.text("Nothing in the reference matches."), findsOneWidget);
   });
 
   testWidgets("a link to another file goes out, resolved against the repo", (
     tester,
   ) async {
     final links = await show(tester);
+    await open(tester, "The language");
     tapSpan(tester, "link out");
     expect(links.single, referenceBase.resolve("other.md"));
   });
 
-  testWidgets("a link to a section scrolls there instead", (tester) async {
+  testWidgets("a link to another section opens its topic", (tester) async {
     final links = await show(tester);
+    await open(tester, "The language");
     tapSpan(tester, "jump");
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(links, isEmpty);
-    tapSpan(tester, "First part");
-    await tester.pump();
-    expect(links, isEmpty);
+    expect(
+      find.textContaining("Closing words.", findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets("new text replaces the old", (tester) async {
-    final links = await show(tester);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ReferenceView(markdown: "# Another\n\nText.", onLink: links.add),
-      ),
-    );
+    await show(tester);
+    await show(tester, markdown: "# Another\n\nText.");
     expect(find.text("Another"), findsOneWidget);
-    expect(find.textContaining("The language"), findsNothing);
+    expect(find.text("First part"), findsNothing);
   });
 }
