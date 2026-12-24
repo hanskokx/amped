@@ -135,10 +135,11 @@ another server has to find each item in that server's library:
 - Movies: title and year. Episodes: show, season and episode number.
 - Artists by name, albums by artist and title, shows by title and year.
 
-Before anything is created, Amped says how many were found and lists those that
-were not. The user creates the list with what was found, or cancels. Radio
-stations, streams and files the server lacks are reported the same way. Items
-the target list cannot hold (a video in a music playlist) are too.
+An item with no match is dropped and the copy goes ahead with the rest, without
+asking first. Afterwards Amped shows a list of what was dropped. Radio stations,
+streams, files the server lacks and items the target list cannot hold (a video
+in a music playlist) are dropped and listed the same way. If nothing matches,
+no list is created and Amped says so.
 
 A Plex collection belongs to one library, so with several the user picks it. A
 name already taken gets a number. The target's library has to be loaded before
