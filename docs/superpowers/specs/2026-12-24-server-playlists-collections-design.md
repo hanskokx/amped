@@ -1,16 +1,17 @@
-# Plex music playlists and collections
+# Server music playlists and collections (Plex and Jellyfin)
 
 ## Intent
 
-Someone who has arranged their media on a Plex server sees those playlists and
+Someone who has arranged their media on a Plex or Jellyfin server sees those playlists and
 collections in Amped, plays them, and edits them there, without rebuilding them.
 
 ## Goals
 
-- Plex music playlists appear in the Playlists section, desktop and phone.
-- Plex collections (music, movie, TV) appear in a new Collections section.
+- Plex and Jellyfin music playlists appear in the Playlists section, desktop and phone.
+- Plex and Jellyfin collections (music, movie, TV) appear in a new Collections section.
 - Playlists and collections that are not smart can be edited, and the edit is
-  made on the Plex server.
+  made on the server,
+  as far as that server and the signed-in user allow.
 - Smart playlists and smart collections are read-only.
 
 ## Not in scope
@@ -20,9 +21,9 @@ collections in Amped, plays them, and edits them there, without rebuilding them.
 - Editing a smart list's rules.
 - Offline copies or caching of server lists.
 - Rating server playlists.
-- Jellyfin and Subsonic/Navidrome.
+- Subsonic/Navidrome.
 
-Anti-goal: an edit that looks done in Amped but never reached Plex.
+Anti-goal: an edit that looks done in Amped but never reached the server.
 
 ## Approaches
 
@@ -35,17 +36,18 @@ Anti-goal: an edit that looks done in Amped but never reached Plex.
 
 **Who owns a server list**
 
-- Plex owns it: Amped reads it live and sends each edit to the server.
+- The server owns it: Amped reads it live and sends each edit to the server.
   **Chosen.** Nothing to reconcile.
 - Mirror it into Amped's saved playlists and sync both ways. Works offline, but
   needs conflict handling.
 
 ## What the user sees
 
-Server lists carry the Plex icon. With more than one Plex server, each also
-shows its server's name. A collection shows its kind: music, movies or TV.
+Server lists carry their server type's icon. With more than one server, each
+also shows its server's name. A collection shows its kind: music, movies, TV,
+or mixed (a Jellyfin collection can hold several; it lists all of them).
 
-Picking a list shows its items in Plex's order. They can be played, enqueued
+Picking a list shows its items in the server's order. They can be played, enqueued
 and copied into an ordinary Amped playlist ("Save a copy").
 
 A movie collection lists movies. A TV collection lists the episodes of its
@@ -65,25 +67,41 @@ For lists that are not smart, using the controls saved playlists already have
 | Remove | entries | members |
 | Reorder | entries | members |
 
-- A collection's members are what Plex holds: an artist collection holds
+- A collection's members are what the server holds: an artist collection holds
   artists. In one, removing or moving a track acts on its whole artist, and the
   menu says so ("Remove artist from collection"). The same goes for albums and
   TV shows. Adding a track to an artist collection adds its artist.
-- Only items from the same server, and for a collection the same library, can
-  be added. Other targets are not offered.
+- Only items from the same server can be added, and for a Plex collection only
+  from the same library. Other targets are not offered.
 - Plex keeps a custom order in a collection only when its sort is "custom". The
   first reorder switches it.
-- Deleting removes the list from Plex, never the media in it.
+- Deleting removes the list from the server, never the media in it.
 - An edit shows at once. If the server rejects it, the list is read again and a
   message says what failed.
 - A rejected edit (401/403) means "not allowed", and must not mark the source
-  as signed out. A Home or shared user may not be allowed to edit collections.
+  as signed out. A Plex Home or shared user, or a Jellyfin user without the right, may not be
+  allowed.
+
+### Where Jellyfin differs
+
+| | Plex | Jellyfin |
+| --- | --- | --- |
+| Smart lists | read-only | none built in |
+| Collection reorder | yes | no, the API has none |
+| Collection rename | yes | administrators only |
+| Collection add, remove | if allowed | needs collection management |
+| Playlist edits | own playlists | owner, or shared with edit rights |
+
+An edit the server type does not have is not offered. One the user may not be
+allowed to make is offered, and reports "not allowed" if refused. Lists that a
+Jellyfin plugin generates look ordinary, so the plugin may overwrite an edit.
 
 ## How it fits the code
 
 - `amped_media_source`: a capability interface beside `HasVideoPlaylists` for a
   source with server lists: name the lists, read one, and edit one.
-- `amped_plex`: `PlexClient` and `PlexRemote` implement it.
+- `amped_plex` and `amped_jellyfin`: each client and remote implement it. It
+  says which edits that server type has.
 - `amped_library`: `LibrarySourceManager` holds the lists per source.
 - `amped_library_browser`: the sidebar sections and the list body. A server
   list is not a `SavedPlaylist` and has no integer id, so what the views key on
@@ -127,12 +145,34 @@ To confirm against a real server while building: the collection rename and sort
 requests, reading a collection's members, and what Plex does when the last item
 is removed.
 
+## Jellyfin API
+
+As the server's controllers define it:
+
+| Action | Request |
+| --- | --- |
+| List playlists, collections | `GET /Users/{userId}/Items?IncludeItemTypes=Playlist` or `BoxSet` |
+| Playlist items | `GET /Playlists/{id}/Items?UserId=` |
+| Add | `POST /Playlists/{id}/Items?ids=&userId=` |
+| Remove | `DELETE /Playlists/{id}/Items?entryIds=` |
+| Move | `POST /Playlists/{id}/Items/{entryId}/Move/{newIndex}` |
+| Rename playlist | `POST /Playlists/{id}` with `Name` |
+| Add to, remove from collection | `POST`, `DELETE /Collections/{id}/Items?ids=` |
+| Rename collection | `POST /Items/{id}` with the whole item |
+| Delete either | `DELETE /Items/{id}` |
+
+Music playlists have `MediaType` `Audio`. Entry ids are each entry's
+`PlaylistItemId`. Renaming a playlist this way needs a recent server (10.9 or
+later, to confirm). The client turns 401 and 403 into `RemoteAuthException`, so
+list edits have to handle that before it reaches the sign-in flow.
+
 ## Testing and upkeep
 
 Client requests are tested against a fake server, as `plex_video_test.dart`
 does, including rejected edits and smart lists. Bloc and widget behavior is
-tested per package. Also: localized strings, a changelog entry, the
-`amped_plex` README, GLOSSARY.md ("collection", "server playlist"), and the
+tested per package. Also: localized strings, a changelog entry, both
+packages' READMEs, GLOSSARY.md ("collection",
+"server playlist"), and the
 coverage floor.
 
 ## Left to the builder
