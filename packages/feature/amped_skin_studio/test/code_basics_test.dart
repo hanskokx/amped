@@ -1,10 +1,11 @@
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/editor/code_editor.dart";
-import "package:amped_skin_studio/src/editor/edits.dart";
-import "package:amped_skin_studio/src/editor/folding.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+
+import "code_field.dart";
 
 const String _source = """
 function a() {
@@ -75,11 +76,12 @@ void main() {
       ),
     );
     await tester.pump();
-    final field = tester.widget<TextField>(find.byType(TextField)).controller!;
-    String numbers() => tester
-        .widgetList<Text>(find.byType(Text))
-        .map((t) => t.data ?? "")
-        .firstWhere((t) => t.startsWith("1\n"));
+    final field = tester.widget<EditableText>(codeField).controller;
+    String numbers() => [
+      for (final line
+          in tester.widget<CodeGutter>(find.byType(CodeGutter)).lines)
+        "${line + 1}",
+    ].join("\n");
 
     Future<void> command(
       LogicalKeyboardKey key, {
@@ -127,7 +129,7 @@ void main() {
     expect(numbers(), "1\n2\n3\n4\n5\n6\n7\n8");
 
     // By key, around the caret; a caret inside opens it again.
-    await tester.tap(find.byType(TextField));
+    await tester.tap(codeField);
     await tester.pump();
     field.selection = TextSelection.collapsed(offset: _source.indexOf("c()"));
     await tester.pump();

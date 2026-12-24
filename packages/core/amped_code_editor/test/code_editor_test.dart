@@ -1,0 +1,368 @@
+import "package:amped_code_editor/amped_code_editor.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:flutter/gestures.dart";
+import "package:flutter/services.dart";
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+
+import "support.dart";
+
+final CodeEditorStrings _strings = CodeEditorStrings(
+  editor: "Code",
+  find: "Find",
+  replaceWith: "Replace with",
+  noMatches: "No matches",
+  matchCount: (current, count) => "$current of $count",
+  matchCase: "Match case",
+  previousMatch: "Previous",
+  nextMatch: "Next",
+  replace: "Replace",
+  replaceAll: "Replace all",
+  close: "Close",
+  goToLine: "Go to line",
+  fold: "Fold",
+  unfold: "Unfold",
+  suggestions: "Suggestions",
+  parameterHints: "Parameter hints",
+  cut: "Cut",
+  copy: "Copy",
+  paste: "Paste",
+  selectAll: "Select all",
+);
+
+Future<void> _pump(WidgetTester tester, Widget editor) async {
+  await tester.pumpWidget(
+    WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, _) => builder(context),
+      ),
+      home: editor,
+    ),
+  );
+  await tester.pump();
+}
+
+void main() {
+  testWidgets("wrapped lines push the next numbers down", (tester) async {
+    final controller = CodeController(text: "${"word " * 80}\nb");
+    addTearDown(controller.dispose);
+    final key = GlobalKey<CodeEditorState>();
+    Future<double> second({required bool wrap}) async {
+      await _pump(
+        tester,
+        CodeEditor(
+          key: key,
+          controller: controller,
+          strings: _strings,
+          wrap: wrap,
+          errorLine: 2,
+        ),
+      );
+      return tester.widget<CodeGutter>(find.byType(CodeGutter)).layout.top(1);
+    }
+
+    final straight = await second(wrap: false);
+    expect(await second(wrap: true), greaterThan(straight * 2));
+  });
+
+  testWidgets("a right click offers the clipboard", (tester) async {
+    final controller = CodeController(text: "abc");
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      CodeEditor(controller: controller, strings: _strings),
+    );
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(EditableText)) + const Offset(5, 5),
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Select all"), findsOneWidget);
+    await tester.tap(find.text("Select all"));
+    await tester.pumpAndSettle();
+    expect(controller.selection.textInside(controller.text), "abc");
+  });
+
+  testWidgets("Tab indents, and after Escape leaves the editor", (
+    tester,
+  ) async {
+    final controller = CodeController(text: "a");
+    addTearDown(controller.dispose);
+    final key = GlobalKey<CodeEditorState>();
+    await _pump(
+      tester,
+      CodeEditor(key: key, controller: controller, strings: _strings),
+    );
+    key.currentState!.goTo(0);
+    await tester.pump();
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(controller.text, "  a");
+    await press(tester, LogicalKeyboardKey.escape);
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(controller.text, "  a");
+  });
+
+  testWidgets("completions, problems and lines are reached by key", (
+    tester,
+  ) async {
+    final controller = CodeController(text: "one\ntwo\nthree\n");
+    addTearDown(controller.dispose);
+    final key = GlobalKey<CodeEditorState>();
+    await _pump(
+      tester,
+      CodeEditor(
+        key: key,
+        controller: controller,
+        strings: _strings,
+        problemPlaces: const [(2, 1), (3, 1)],
+        assist: CodeAssist(
+          completions: (offset, {required asked}) => asked
+              ? (
+                  start: offset,
+                  items: const [
+                    CodeCompletion("x", detail: "first"),
+                    CodeCompletion("y()", caretBack: 1),
+                  ],
+                )
+              : null,
+          signature: (offset) => const CodeSignature(
+            label: "f(a, b)",
+            parameters: ["a", "b"],
+            active: 1,
+            description: "what f does",
+          ),
+        ),
+      ),
+    );
+    key.currentState!.goTo(0);
+    await tester.pump();
+    await press(tester, LogicalKeyboardKey.f8);
+    expect(controller.selection.baseOffset, 4);
+    await press(tester, LogicalKeyboardKey.f8);
+    expect(controller.selection.baseOffset, 8);
+    await press(tester, LogicalKeyboardKey.f8, shift: true);
+    expect(controller.selection.baseOffset, 4);
+
+    await press(tester, LogicalKeyboardKey.space, control: true);
+    expect(find.text("first"), findsOneWidget);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(controller.text, "one\ny()two\nthree\n");
+
+    key.currentState!.showParameters();
+    await tester.pump();
+    expect(find.text("what f does"), findsOneWidget);
+    await press(tester, LogicalKeyboardKey.escape);
+    expect(find.text("what f does"), findsNothing);
+
+    await press(tester, LogicalKeyboardKey.keyG, control: true);
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText).first, "3");
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(
+      controller.selection.baseOffset,
+      controller.text.indexOf("three"),
+    );
+  });
+
+  testWidgets("finds, steps through the matches and replaces", (tester) async {
+    final controller = CodeController(text: "one two One one");
+    addTearDown(controller.dispose);
+    final changes = <String>[];
+    await _pump(
+      tester,
+      CodeEditor(
+        controller: controller,
+        strings: _strings,
+        onChanged: changes.add,
+      ),
+    );
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(EditableText)) + const Offset(1, 5),
+    );
+    await tester.pump();
+    Future<void> button(String label) async {
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is StudioButton && w.label == label,
+        ),
+      );
+      await tester.pump();
+    }
+
+    Finder field(int i) => find.byType(EditableText).at(i);
+
+    await press(tester, LogicalKeyboardKey.keyF, control: true);
+    await tester.enterText(field(0), "one");
+    await tester.pump();
+    expect(find.text("1 of 3"), findsOneWidget);
+    await button("Next");
+    await button("Next");
+    expect(find.text("2 of 3"), findsOneWidget);
+    await button("Previous");
+    expect(find.text("1 of 3"), findsOneWidget);
+    await button("Match case");
+    expect(find.text("1 of 2"), findsOneWidget);
+    await tester.enterText(field(1), "1");
+    await button("Replace");
+    expect(controller.text, "1 two One one");
+    await button("Replace all");
+    expect(controller.text, "1 two One 1");
+    expect(find.text("No matches"), findsOneWidget);
+    expect(changes.last, controller.text);
+    await button("Close");
+    expect(find.text("Replace all"), findsNothing);
+    // F3 with the bar shut opens it, with what is selected.
+    controller.selection = const TextSelection(baseOffset: 2, extentOffset: 5);
+    await tester.tapAt(
+      tester.getBottomRight(find.byType(CodeEditor)) - const Offset(20, 20),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    controller.selection = const TextSelection(baseOffset: 2, extentOffset: 5);
+    await press(tester, LogicalKeyboardKey.f3);
+    expect(find.text("1 of 1"), findsOneWidget);
+    await press(tester, LogicalKeyboardKey.escape);
+    expect(find.text("1 of 1"), findsNothing);
+  });
+
+  testWidgets("blocks fold by arrow and chord, and the map scrolls", (
+    tester,
+  ) async {
+    final source = [
+      for (var i = 0; i < 40; i++) "block$i {\n  inside$i\n}",
+    ].join("\n");
+    final controller = CodeController(text: source);
+    addTearDown(controller.dispose);
+    final key = GlobalKey<CodeEditorState>();
+    final lines = <int>[];
+    await _pump(
+      tester,
+      CodeEditor(
+        key: key,
+        controller: controller,
+        strings: _strings,
+        breakpoints: const {1},
+        currentLine: 1,
+        onToggleBreakpoint: lines.add,
+      ),
+    );
+    CodeGutter gutter() => tester.widget(find.byType(CodeGutter));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(CodeGutter)) + const Offset(10, 12),
+    );
+    expect(lines, [1]);
+    await tester.tap(find.byKey(const ValueKey(("fold", 1))));
+    await tester.pump();
+    expect(gutter().lines.take(3), [0, 2, 3]);
+
+    // Going into what is folded opens it.
+    key.currentState!.goTo(controller.text.indexOf("inside0"));
+    await tester.pump();
+    expect(gutter().lines.take(3), [0, 1, 2]);
+    await press(
+      tester,
+      LogicalKeyboardKey.bracketLeft,
+      control: true,
+      alt: true,
+    );
+    expect(gutter().lines.take(2), [0, 2]);
+    await press(
+      tester,
+      LogicalKeyboardKey.bracketRight,
+      control: true,
+      alt: true,
+    );
+    await press(tester, LogicalKeyboardKey.keyK, control: true);
+    await press(tester, LogicalKeyboardKey.digit0, control: true);
+    expect(gutter().lines, hasLength(80));
+    // A line added above a fold takes the fold with it.
+    controller.value = TextEditingValue(
+      text: "new\n${controller.text}",
+      selection: const TextSelection.collapsed(offset: 4),
+    );
+    await tester.pump();
+    expect(gutter().lines.take(3), [0, 1, 3]);
+    await press(tester, LogicalKeyboardKey.keyK, control: true);
+    await press(tester, LogicalKeyboardKey.keyJ, control: true);
+    expect(gutter().lines, hasLength(121));
+
+    final map = find.byType(Minimap);
+    final scroll = tester.widget<Minimap>(map).scroll;
+    await tester.tapAt(tester.getCenter(map));
+    await tester.pump();
+    final at = scroll.offset;
+    await tester.drag(map, const Offset(0, -100));
+    await tester.pump();
+    expect(scroll.offset, isNot(at));
+  });
+
+  testWidgets("a name is told under the pointer and gone to", (tester) async {
+    final controller = CodeController(
+      text: "count = 1",
+      language: CodeLanguage.maki,
+    );
+    addTearDown(controller.dispose);
+    final asked = <int>[];
+    final key = GlobalKey<CodeEditorState>();
+    await _pump(
+      tester,
+      CodeEditor(
+        key: key,
+        controller: controller,
+        strings: _strings,
+        assist: CodeAssist(
+          hover: (offset) => offset < 5 ? "Int count" : null,
+          goToDefinition: asked.add,
+          findReferences: asked.add,
+          rename: asked.add,
+        ),
+      ),
+    );
+    final start =
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(8, 8);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(start);
+    await tester.pump();
+    expect(find.text("Int count"), findsOneWidget);
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(find.text("Int count"), findsNothing);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.tapAt(start);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump(const Duration(seconds: 1));
+    await press(tester, LogicalKeyboardKey.f12);
+    await press(tester, LogicalKeyboardKey.f12, shift: true);
+    await press(tester, LogicalKeyboardKey.f2);
+    expect(asked, hasLength(4));
+    key.currentState!.toggleLineComment();
+    expect(controller.text, "// count = 1");
+    // Another document and another controller start afresh.
+    final other = CodeController(text: "x");
+    addTearDown(other.dispose);
+    await _pump(
+      tester,
+      CodeEditor(key: key, controller: other, strings: _strings),
+    );
+    await _pump(
+      tester,
+      CodeEditor(
+        key: key,
+        controller: other,
+        strings: _strings,
+        documentKey: "b",
+      ),
+    );
+    expect(
+      tester.widget<CodeGutter>(find.byType(CodeGutter)).lines,
+      [0],
+    );
+  });
+}

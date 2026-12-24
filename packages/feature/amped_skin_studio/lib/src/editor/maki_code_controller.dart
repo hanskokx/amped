@@ -96,68 +96,15 @@ class MakiCodeController extends CodeController {
     notifyListeners();
   }
 
-  List<TextRange> _found = const [];
-  int _current = -1;
-
-  List<TextRange> _folded = const [];
-
-  /// Takes the stretches of folded blocks out of sight.
-  void showFolded(List<TextRange> folded) {
-    if (folded.length == _folded.length &&
-        Iterable<int>.generate(folded.length).every(
-          (i) => folded[i] == _folded[i],
-        )) {
-      return;
-    }
-    _folded = folded;
-  }
-
-  /// Marks the matches of a search, [current] being the one stood on.
-  void showFound(List<TextRange> found, int current) {
-    if (found.isEmpty && _found.isEmpty) return;
-    _found = found;
-    _current = current;
-    notifyListeners();
-  }
-
   /// The offset of a line and column (both from 1) in the text, or null when
   /// the text has no such place.
-  int? offsetOf(int line, int column) {
-    var at = 0;
-    for (var i = 1; i < line; i++) {
-      at = text.indexOf("\n", at);
-      if (at < 0) return null;
-      at++;
-    }
-    final offset = at + column - 1;
-    return offset > text.length ? null : offset;
-  }
-
-  // Too small to take room, a line or a letter.
-  static const TextStyle _hidden = TextStyle(
-    fontSize: 0.001,
-    height: 0.001,
-    color: Color(0x00000000),
-    backgroundColor: Color(0x00000000),
-  );
+  int? offsetOf(int line, int column) => offsetAt(line, column);
 
   @override
   List<(int, int, TextStyle)> marks(BuildContext context, String source) {
     final scheme = Theme.of(context).colorScheme;
     final colors = MakiSyntaxColors.studio;
-    final marks = <(int, int, TextStyle)>[
-      for (final fold in _folded)
-        if (fold.end <= source.length) (fold.start, fold.end, _hidden),
-    ];
-    for (final (i, found) in _found.indexed) {
-      if (found.end > source.length) continue;
-      final alpha = i == _current ? 0.5 : 0.2;
-      marks.add((
-        found.start,
-        found.end,
-        TextStyle(backgroundColor: scheme.tertiary.withValues(alpha: alpha)),
-      ));
-    }
+    final marks = super.marks(context, source);
     if (highlight && !xml && selection.isValid && selection.isCollapsed) {
       final pair = matchingBrackets(
         source,

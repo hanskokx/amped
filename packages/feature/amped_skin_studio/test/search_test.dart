@@ -4,6 +4,7 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "code_field.dart";
 import "support.dart";
 
 const String _a = """
@@ -66,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.tap(find.byType(TextField).first);
+    await tester.tap(codeField.first);
     await tester.pump();
     await keys(LogicalKeyboardKey.keyH);
     await tester.enterText(find.byKey(const ValueKey("searchFiles")), "count");
@@ -80,12 +81,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.textOf("notes.txt"), "sum the sum");
 
-    final editor = find.byWidgetPredicate(
-      (w) => w is TextField && w.maxLines == null,
-    );
+    final editor = codeField;
     await tester.tap(editor);
     await tester.pump();
-    final field = tester.widget<TextField>(editor).controller!;
+    final field = tester.widget<EditableText>(editor).controller;
     field.selection = TextSelection.collapsed(
       offset: field.text.indexOf("sum = 1"),
     );

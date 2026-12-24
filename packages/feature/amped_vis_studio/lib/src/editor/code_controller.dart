@@ -30,6 +30,7 @@ class PresetCodeController extends CodeController {
   List<(int, int, TextStyle)> marks(BuildContext context, String source) {
     final mark = _markOffset(source);
     return [
+      ...super.marks(context, source),
       if (mark >= 0 && mark < source.length)
         (
           mark,

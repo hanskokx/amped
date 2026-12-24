@@ -240,8 +240,9 @@ from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
 
 **Code editor**:
-What both studios edit code with (`amped_code_editor`): the colors of each
-language, the keys of Visual Studio Code, several carets and block selection.
+What both studios edit code with (`CodeEditor` in `amped_code_editor`): line
+numbers, folding, find and replace, completion, the colors of each language,
+the keys of Visual Studio Code, several carets and block selection.
 
 **Command palette** (skin studio):
 The floating field, opened with Ctrl or Cmd+P or Ctrl or Cmd+Shift+P, that

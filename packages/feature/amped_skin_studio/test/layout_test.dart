@@ -5,7 +5,6 @@ import "package:amped_skin_studio/src/panels/quick_open.dart";
 import "package:amped_skin_studio/src/screens/studio_command.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
-
 import "package:material_ui/material_ui.dart";
 
 import "support.dart";

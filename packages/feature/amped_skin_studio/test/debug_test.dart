@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -129,7 +130,9 @@ void main() {
     await tester.tap(toolButton("Debugger"));
     await tester.pump();
     expect(find.text("Preview the skin to debug its scripts."), findsOneWidget);
-    await tester.tap(find.textContaining("1\n2\n3"), warnIfMissed: false);
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(CodeGutter)) + const Offset(20, 14),
+    );
     await tester.pump();
     expect(c.debug.breakpoints, isNotEmpty);
     await tester.tap(find.byTooltip("Remove"));

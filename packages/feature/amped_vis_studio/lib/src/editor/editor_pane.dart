@@ -527,14 +527,16 @@ class _AmpedLogoLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A tool button has 18 pixels for its picture; the logo and its arrow
+    // reach past them into the button's padding.
     return SizedBox.square(
-      dimension: 22,
+      dimension: 18,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: 0,
-            top: 2,
+            left: -2,
+            top: 0,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: Image.asset(
@@ -547,8 +549,8 @@ class _AmpedLogoLink extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: -2,
-            bottom: -1,
+            right: -4,
+            bottom: -3,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: AmpedColors.background,

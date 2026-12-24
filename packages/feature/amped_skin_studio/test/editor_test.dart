@@ -7,6 +7,7 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "code_field.dart";
 import "support.dart";
 
 TextEditingValue at(String text, int caret) => TextEditingValue(
@@ -78,22 +79,22 @@ void main() {
     final c = SkinStudioController(project)..open("notes.txt");
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
-    await tester.tap(find.byType(TextField).first);
+    await tester.tap(codeField.first);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
-    await tester.enterText(find.widgetWithText(TextField, "Find"), "one");
+    await tester.enterText(barField("Find"), "one");
     await tester.pump();
     expect(find.textContaining("of 2"), findsOneWidget);
-    await tester.tap(find.byTooltip("Next match"));
-    await tester.tap(find.byTooltip("Previous match"));
-    await tester.tap(find.byTooltip("Match case"));
+    await tester.tap(barButton("Next match"));
+    await tester.tap(barButton("Previous match"));
+    await tester.tap(barButton("Match case"));
     await tester.pump();
     expect(find.text("1 of 1"), findsOneWidget);
-    await tester.tap(find.byTooltip("Match case"));
+    await tester.tap(barButton("Match case"));
     await tester.enterText(
-      find.widgetWithText(TextField, "Replace with"),
+      barField("Replace with"),
       "1",
     );
     // The first press selects a match, the next replaces it.
@@ -105,7 +106,7 @@ void main() {
     await tester.pump();
     expect(c.textOf("notes.txt"), "1 two 1");
     expect(find.text("No matches"), findsOneWidget);
-    await tester.tap(find.byTooltip("Close"));
+    await tester.tap(barButton("Close"));
     await tester.pump();
     expect(find.text("Replace all"), findsNothing);
   });
@@ -119,9 +120,9 @@ void main() {
       ..open("scripts/main.m");
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
-    final field = find.byType(TextField).first;
+    final field = codeField.first;
     await tester.tap(field);
-    final text = tester.widget<TextField>(field).controller!;
+    final text = tester.widget<EditableText>(field).controller;
     text.selection = TextSelection.collapsed(
       offset: script.indexOf("count = 1") + 1,
     );
@@ -165,7 +166,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     await tester.tap(find.text("notes.txt"));
     await tester.pump();
-    await tester.tap(find.byType(TextField).first);
+    await tester.tap(codeField.first);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

@@ -1,9 +1,11 @@
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/panels/quick_open.dart";
+import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "code_field.dart";
 import "support.dart";
 
 const _script = """
@@ -67,10 +69,10 @@ Future<void> _command(WidgetTester tester, String name) async {
 }
 
 // The editor's field, the only one while no picker or find bar is open.
-Finder get _editor => find.byType(TextField);
+Finder get _editor => codeField;
 
 TextEditingController _text(WidgetTester tester) =>
-    tester.widget<TextField>(_editor).controller!;
+    tester.widget<EditableText>(_editor).controller;
 
 Future<void> _caretAt(WidgetTester tester, String needle, int plus) async {
   await tester.tap(_editor);
@@ -169,7 +171,7 @@ void main() {
     await _command(tester, "Outline");
     expect(find.text("System.onScriptLoaded"), findsOneWidget);
     await _command(tester, "Find");
-    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.byType(AmpedTextField), findsNWidgets(2));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     await _caretAt(tester, "Global Button", 0);
