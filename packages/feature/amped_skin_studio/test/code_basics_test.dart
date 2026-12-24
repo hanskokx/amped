@@ -163,7 +163,8 @@ void main() {
     await tester.pump();
     await command(LogicalKeyboardKey.keyD);
     expect(field.selection.isCollapsed, isFalse);
+    // Every place the word is said gets a caret.
     await command(LogicalKeyboardKey.keyL, shift: true);
-    expect(find.text("e"), findsWidgets);
+    expect(find.byKey(const ValueKey("extraCarets")), findsOneWidget);
   });
 }

@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -57,6 +58,13 @@ class _CodeBoxState extends State<CodeBox>
   late final TextSelectionGestureDetectorBuilder _gestures =
       TextSelectionGestureDetectorBuilder(delegate: this);
 
+  late CodeCarets _carets = _caretsOf(widget.session);
+
+  CodeCarets _caretsOf(StudioSession session) => CodeCarets(
+    session.document.code,
+    comments: () => CodeLanguage.preset.comments,
+  );
+
   /// Whether Escape was just pressed, so that Tab moves on.
   bool _leaving = false;
 
@@ -82,6 +90,8 @@ class _CodeBoxState extends State<CodeBox>
       if (oldWidget.session.editor == this) oldWidget.session.editor = null;
       widget.session.editor = this;
       _code.addListener(_changed);
+      _carets.dispose();
+      _carets = _caretsOf(widget.session);
     }
   }
 
@@ -90,6 +100,7 @@ class _CodeBoxState extends State<CodeBox>
     if (kIsWeb) unawaited(BrowserContextMenu.enableContextMenu());
     if (widget.session.editor == this) widget.session.editor = null;
     _code.removeListener(_changed);
+    _carets.dispose();
     _focus.dispose();
     _vertical.dispose();
     _horizontal.dispose();
@@ -112,6 +123,10 @@ class _CodeBoxState extends State<CodeBox>
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
+    if (_carets.handleKey(event)) {
+      _leaving = false;
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.escape) {
       _leaving = true;
       return KeyEventResult.ignored;
@@ -234,6 +249,7 @@ class _CodeBoxState extends State<CodeBox>
                   width: widget.wrap ? room : null,
                 );
                 final editor = _EditorBody(
+                  carets: _carets,
                   layout: _layout!,
                   errorLine: _code.errorLine,
                   gestures: _gestures,
@@ -311,6 +327,7 @@ class _CodeBoxState extends State<CodeBox>
 /// pane.
 class _EditorBody extends StatelessWidget {
   const _EditorBody({
+    required this.carets,
     required this.layout,
     required this.errorLine,
     required this.gestures,
@@ -324,6 +341,7 @@ class _EditorBody extends StatelessWidget {
     required this.room,
   });
 
+  final CodeCarets carets;
   final _Layout layout;
   final int? errorLine;
   final TextSelectionGestureDetectorBuilder gestures;
@@ -340,59 +358,64 @@ class _EditorBody extends StatelessWidget {
   Widget build(BuildContext context) {
     // At least the pane, so that a click anywhere in it is the editor's.
     final height = max(room, _padTop + layout.height + _padBottom);
-    return gestures.buildGestureDetector(
-      behavior: HitTestBehavior.translucent,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: height),
-        child: Stack(
-          children: [
-            // The line with the error, across the whole box.
-            if (errorLine case final line?)
-              if (line >= 1 && line <= layout.rows.length)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: _padTop + layout.top(line - 1),
-                  height: layout.rows[line - 1] * lineHeight,
-                  child: const ColoredBox(color: AmpedColors.errorLine),
+    return CodeCaretLayer(
+      carets: carets,
+      focusNode: focusNode,
+      child: gestures.buildGestureDetector(
+        behavior: HitTestBehavior.translucent,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height),
+          child: Stack(
+            children: [
+              // The line with the error, across the whole box.
+              if (errorLine case final line?)
+                if (line >= 1 && line <= layout.rows.length)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: _padTop + layout.top(line - 1),
+                    height: layout.rows[line - 1] * lineHeight,
+                    child: const ColoredBox(color: AmpedColors.errorLine),
+                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  _padSide,
+                  _padTop,
+                  _padSide,
+                  _padBottom,
                 ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                _padSide,
-                _padTop,
-                _padSide,
-                _padBottom,
-              ),
-              child: EditableText(
-                key: editableTextKey,
-                rendererIgnoresPointer: true,
-                contextMenuBuilder: contextMenuBuilder,
-                controller: controller,
-                focusNode: focusNode,
-                undoController: undoController,
-                style: style.copyWith(color: AmpedColors.text),
-                strutStyle: StrutStyle(
-                  fontFamily: style.fontFamily,
-                  package: "amped_vis_studio",
-                  fontSize: style.fontSize,
-                  height: lineHeight / style.fontSize!,
-                  forceStrutHeight: true,
+                child: EditableText(
+                  key: editableTextKey,
+                  rendererIgnoresPointer: true,
+                  inputFormatters: [carets.formatter()],
+                  contextMenuBuilder: contextMenuBuilder,
+                  controller: controller,
+                  focusNode: focusNode,
+                  undoController: undoController,
+                  style: style.copyWith(color: AmpedColors.text),
+                  strutStyle: StrutStyle(
+                    fontFamily: style.fontFamily,
+                    package: "amped_vis_studio",
+                    fontSize: style.fontSize,
+                    height: lineHeight / style.fontSize!,
+                    forceStrutHeight: true,
+                  ),
+                  cursorColor: const Color(0xFFFFFFFF),
+                  backgroundCursorColor: AmpedColors.muted,
+                  selectionColor: AmpedColors.selection,
+                  cursorWidth: 1.5,
+                  maxLines: null,
+                  keyboardType: TextInputType.multiline,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  smartDashesType: SmartDashesType.disabled,
+                  smartQuotesType: SmartQuotesType.disabled,
+                  mouseCursor: SystemMouseCursors.text,
+                  scrollPhysics: const NeverScrollableScrollPhysics(),
                 ),
-                cursorColor: const Color(0xFFFFFFFF),
-                backgroundCursorColor: AmpedColors.muted,
-                selectionColor: AmpedColors.selection,
-                cursorWidth: 1.5,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                autocorrect: false,
-                enableSuggestions: false,
-                smartDashesType: SmartDashesType.disabled,
-                smartQuotesType: SmartQuotesType.disabled,
-                mouseCursor: SystemMouseCursors.text,
-                scrollPhysics: const NeverScrollableScrollPhysics(),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

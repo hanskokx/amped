@@ -602,6 +602,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     setState(() => _status = null);
   }
 
+  // Shows the tab [by] places along from the one in front, going round.
+  void _cycleTabs(int by) {
+    final tabs = _c.openPaths;
+    final at = tabs.indexOf(_c.activePath ?? "");
+    if (at >= 0) _c.activate(tabs[(at + by) % tabs.length]);
+  }
+
   void _compile(SkinStudioLocalizations l10n) {
     final outcome = _c.compileActive();
     final (message, severity) = switch (outcome) {
@@ -661,6 +668,32 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                       meta: meta,
                       shift: true,
                     ): _searchFiles,
+                  for (final meta in const [false, true])
+                    SingleActivator(
+                      LogicalKeyboardKey.keyF,
+                      control: !meta,
+                      meta: meta,
+                      shift: true,
+                    ): _searchFiles,
+                  for (final meta in const [false, true])
+                    SingleActivator(
+                      LogicalKeyboardKey.keyW,
+                      control: !meta,
+                      meta: meta,
+                    ): () {
+                      if (_c.activePath case final path?) _c.close(path);
+                    },
+                  const SingleActivator(
+                    LogicalKeyboardKey.tab,
+                    control: true,
+                  ): () =>
+                      _cycleTabs(1),
+                  const SingleActivator(
+                    LogicalKeyboardKey.tab,
+                    control: true,
+                    shift: true,
+                  ): () =>
+                      _cycleTabs(-1),
                   for (final meta in const [false, true])
                     SingleActivator(
                       LogicalKeyboardKey.keyT,

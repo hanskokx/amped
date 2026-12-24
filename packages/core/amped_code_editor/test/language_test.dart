@@ -1,0 +1,47 @@
+import "package:amped_code_editor/amped_code_editor.dart";
+import "package:flutter/widgets.dart";
+import "package:flutter_test/flutter_test.dart";
+
+void main() {
+  test("each language colors its own parts", () {
+    Set<String> kinds(CodeLanguage language, String source) => {
+      for (final span in language.highlight(source)) span.kind,
+    };
+    expect(
+      kinds(CodeLanguage.maki, 'int a = 1; // "x"'),
+      containsAll(["property", "number", "comment"]),
+    );
+    expect(
+      kinds(CodeLanguage.xml, '<!-- c --><a b="c"/>'),
+      containsAll(["comment", "keyword", "string", "property"]),
+    );
+    expect(kinds(CodeLanguage.preset, "// hello"), {"comment"});
+    expect(kinds(CodeLanguage.plain, "int a"), isEmpty);
+  });
+
+  test("comments follow the language", () {
+    const value = TextEditingValue(
+      text: "  <a/>",
+      selection: TextSelection.collapsed(offset: 2),
+    );
+    final commented = toggleComment(value, CodeLanguage.xml.comments);
+    expect(commented.text, "  <!-- <a/> -->");
+    expect(
+      toggleComment(commented, CodeLanguage.xml.comments).text,
+      value.text,
+    );
+    expect(toggleComment(value, CodeLanguage.plain.comments).text, value.text);
+    final block = toggleBlockComment(
+      const TextEditingValue(
+        text: "a b c",
+        selection: TextSelection(baseOffset: 2, extentOffset: 3),
+      ),
+      CodeLanguage.maki.comments,
+    );
+    expect(block.text, "a /* b */ c");
+    expect(
+      toggleBlockComment(block, CodeLanguage.maki.comments).text,
+      "a b c",
+    );
+  });
+}

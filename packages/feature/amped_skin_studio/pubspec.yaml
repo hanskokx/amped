@@ -16,6 +16,8 @@ environment:
 dependencies:
   amped_classic_skin:
     path: ../../core/amped_classic_skin
+  amped_code_editor:
+    path: ../../core/amped_code_editor
   amped_cursor:
     path: ../../core/amped_cursor
   amped_maki:

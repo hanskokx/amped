@@ -293,12 +293,27 @@ formats (`formatMaki`). Hover shows what a name is, and signature help shows
 under the editor while the caret is in a call (Ctrl+Shift+Space asks for it).
 F12 goes to a definition and Shift+F12 lists every use beside the console. The
 outline (Ctrl or Cmd+Shift+O) lists what the open script declares, and Ctrl or
-Cmd+T goes to a declaration of any script. Ctrl or Cmd with G goes to a line,
-D picks the word and then its next occurrence, and Shift+L puts it in the find
-bar to change everywhere. Alt with an arrow moves lines and with Shift+Alt
-copies them; Ctrl or Cmd+Shift+K deletes them. Indented blocks fold from the
-arrows beside the line numbers or with Ctrl or Cmd+Alt and a bracket, and faint
-guides mark each step of indentation. The editor has one caret.
+Cmd+T goes to a declaration of any script. Ctrl+G goes to a line. Indented blocks fold from the arrows beside the line
+numbers or with Ctrl or Cmd+Alt and a bracket (Ctrl or Cmd+K then 0 folds them
+all, then J opens them), and faint guides mark each step of indentation.
+
+The keys are Visual Studio Code's, and both studios' editors have them from
+`amped_code_editor`. With Ctrl or Cmd: D picks the word and then each next
+occurrence, Shift+L all of them, L the line; C and X with nothing selected copy
+and cut the line; Enter opens a line below and Shift+Enter above; the brackets
+indent and outdent; `/` comments; Shift+K deletes the lines. Alt with an arrow
+moves lines, with Shift+Alt copies them, and with Ctrl or Cmd+Alt adds a caret
+above or below. Shift+Alt+I puts a caret on each selected line's end and
+Shift+Alt+A makes a block comment. An Alt (Option) click adds a caret, an Alt
+drag selects a block, typing and pasting go to every caret, and Escape goes
+back to one. A pasted block with a line for each caret gives each its own.
+
+The Maki editor also finds with Ctrl or Cmd+F (Cmd+G, F3 and Shift+F3 step
+through the matches, Ctrl+H and Cmd+Alt+F open the same bar to replace), goes
+between problems with F8 and Shift+F8, formats with Shift+Alt+F and compiles
+with Ctrl or Cmd+Shift+B or B. In the studio, Ctrl or Cmd+W closes a tab,
+Ctrl+Tab and Ctrl+Shift+Tab go between tabs, and Ctrl or Cmd+Shift+F searches
+every file.
 
 The Search tab (Ctrl or Cmd+Shift+H) finds text in every text file of the skin
 and replaces it in all of them, asking first. F2 renames the name at the caret

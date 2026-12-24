@@ -173,6 +173,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio's view menu keeps checks in a column of their own
   under headings, bars and the side rail are grouped, tool flyouts show their
   keys, the color wheel is smaller, and importing frames is in the toolbar.
+- [desktop] The Skin Studio's code editors take Visual Studio Code's keys,
+  several carets and block selection. Format is now Shift+Alt+F,
+  Ctrl or Cmd+Shift+F searches every file, and go to line is Ctrl+G.
 
 ## Unreleased
 
@@ -445,6 +448,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   stepped over and deleted as one piece. The rip window
   shows where each track will go, and you can change the names there for just
   that rip.
+- [desktop] [web] The Visualizer Studio's editor takes Visual Studio Code's
+  keys, several carets (Alt or Option click) and block selection (Alt or Option
+  drag).
 
 ### [ios]
 
