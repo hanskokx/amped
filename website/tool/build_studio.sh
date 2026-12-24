@@ -12,20 +12,102 @@ out="$website/web/studio_app"
 
 cd "$app"
 flutter pub get
-flutter build web --release --no-web-resources-cdn --no-wasm-dry-run \
+# Wasm first: browsers that can run it get main.dart.wasm and skwasm, which are
+# much smaller than dart2js and CanvasKit. Flutter's loader falls back to
+# main.dart.js and CanvasKit for the rest, so both builds are copied.
+flutter build web --release --wasm --no-web-resources-cdn \
   --base-href /studio_app/
 
 rm -rf "$out"
 mkdir -p "$out"
 cp -R build/web/assets build/web/canvaskit build/web/flutter.js \
-  build/web/main.dart.js build/web/version.json "$out/"
-# The studio is built for dart2js and CanvasKit alone.
-rm -rf "$out/canvaskit/"skwasm* "$out/canvaskit/"wimp* "$out/canvaskit/webparagraph"
+  build/web/main.dart.js build/web/main.dart.mjs build/web/main.dart.wasm \
+  build/web/version.json "$out/"
+# The studio doesn't use the Wimp renderer, so its files are left out.
+rm -rf "$out/canvaskit/"wimp*
 
 # Flutter's own script starts the app full screen; this starts it in the
-# page's host element instead.
+# page's host element instead, and takes away the loading animation once the
+# app is running.
 sed '/^_flutter.loader.load(/,$d' build/web/flutter_bootstrap.js >"$out/studio_boot.js"
+
+# The sizes of the engine and app files the loader downloads, so the loader's
+# bar can show how much of them has arrived: the engine files, and the assets
+# (fonts, presets, images), leaving out those it never fetches as it starts
+# (the licenses, shaders, the reference text). Each is the size on disk, which is also the size
+# the browser reads them at, whatever the transfer encoding.
+sizes="$(cd "$out" && { printf '%s\n' main.dart.wasm canvaskit/skwasm.wasm \
+  canvaskit/skwasm_heavy.wasm main.dart.js canvaskit/canvaskit.wasm; \
+  find assets -type f ! -name NOTICES ! -name '*.frag' ! -name '*.md' \
+    ! -name AssetManifest.bin | sort; } | while read -r f; do
+  printf '"%s":%s,' "$f" "$(wc -c <"$f" | tr -d ' ')"
+done)"
+printf 'const studioSizes = {%s};\n' "${sizes%,}" >>"$out/studio_boot.js"
+
 cat >>"$out/studio_boot.js" <<'JS'
+
+// Flutter's loader doesn't report progress, so this counts the bytes of the
+// engine and app files as they arrive. It watches the same downloads the
+// loader makes: those files are fetched through `fetch`, and the bar shows how
+// much of them is in.
+(() => {
+  // The engine the loader picks, worked out the way its bootstrap does.
+  const blink =
+    typeof ImageDecoder !== "undefined" &&
+    (navigator.vendor === "Google Inc." || navigator.userAgent.includes("Edg/"));
+  const breakIterators =
+    typeof Intl.v8BreakIterator !== "undefined" && typeof Intl.Segmenter !== "undefined";
+  const heavy = !blink || !breakIterators;
+  const files = _flutter.supportsDart2Wasm
+    ? ["main.dart.wasm", heavy ? "canvaskit/skwasm_heavy.wasm" : "canvaskit/skwasm.wasm"]
+    : ["canvaskit/canvaskit.wasm"];
+  // The assets are counted with the engine, since the studio isn't ready until
+  // they have loaded too.
+  const assets = Object.keys(studioSizes).filter((file) => file.startsWith("assets/"));
+  const counted = [...files, ...assets];
+  const total = counted.reduce((sum, file) => sum + studioSizes[file], 0);
+  const received = {};
+
+  const show = () => {
+    const done = Object.values(received).reduce((sum, n) => sum + n, 0);
+    const fill = document.querySelector("#studio-loader .studio-loader-fill");
+    fill?.style.setProperty("width", Math.min(100, (done / total) * 100) + "%");
+  };
+
+  const fetchFile = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = new URL(typeof input === "string" ? input : input.url, location.href);
+    const name = url.pathname.startsWith("/studio_app/")
+      ? url.pathname.slice("/studio_app/".length)
+      : null;
+    const response = fetchFile(input, init);
+    if (!counted.includes(name)) return response;
+    return response.then((res) => {
+      if (!res.body) return res;
+      const reader = res.body.getReader();
+      const stream = new ReadableStream({
+        async pull(controller) {
+          const { done, value } = await reader.read();
+          if (done) {
+            controller.close();
+            return;
+          }
+          received[name] = (received[name] ?? 0) + value.byteLength;
+          show();
+          controller.enqueue(value);
+        },
+        cancel(reason) {
+          return reader.cancel(reason);
+        },
+      });
+      return new Response(stream, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers,
+      });
+    });
+  };
+})();
 
 _flutter.loader.load({
   config: {
@@ -39,6 +121,7 @@ _flutter.loader.load({
       canvasKitBaseUrl: "/studio_app/canvaskit/",
     });
     await app.runApp();
+    document.getElementById("studio-loader")?.remove();
   },
 });
 JS

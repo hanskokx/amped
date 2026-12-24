@@ -42,6 +42,29 @@ handlers:
     expiration: 5m
     secure: always
 
+  # The wasm build's entry points. The browser streams them only when their
+  # MIME types are exact, so they are named here rather than left to the guess.
+  - url: /studio_app/main\.dart\.mjs
+    static_files: build/jaspr/studio_app/main.dart.mjs
+    upload: build/jaspr/studio_app/main\.dart\.mjs
+    mime_type: text/javascript
+    expiration: 5m
+    secure: always
+
+  - url: /studio_app/main\.dart\.wasm
+    static_files: build/jaspr/studio_app/main.dart.wasm
+    upload: build/jaspr/studio_app/main\.dart\.wasm
+    mime_type: application/wasm
+    expiration: 5m
+    secure: always
+
+  - url: /studio_app/(.*\.wasm)
+    static_files: build/jaspr/studio_app/\1
+    upload: build/jaspr/studio_app/(.*\.wasm)
+    mime_type: application/wasm
+    expiration: 1h
+    secure: always
+
   - url: /(.*)
     static_files: build/jaspr/\1
     upload: build/jaspr/(.*)
