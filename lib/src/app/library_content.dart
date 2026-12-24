@@ -186,6 +186,23 @@ class LibraryContent extends StatelessWidget {
     );
   }
 
+  /// The menu of the tracks at [paths], picked in [panel] when it can hide
+  /// its artwork.
+  void _showTrackMenu(
+    AmpedShell shell,
+    List<String> paths, {
+    PanelArtwork? panel,
+  }) {
+    final discTracks = shell.audioCd?.selectionOf(paths);
+    shell.showMenu([
+      ...LibraryMenu.context(shell.libraryMenus, paths, panel: panel),
+      if (discTracks != null) ...[
+        const NativeMenuItem.separator(),
+        ...DiscMenus.tracks(shell, discTracks),
+      ],
+    ], null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final skin = shell.skins.current.classicData;
@@ -295,16 +312,10 @@ class LibraryContent extends StatelessWidget {
                     null,
                   );
                 },
-                onContextMenu: (paths) {
-                  final discTracks = shell.audioCd?.selectionOf(paths);
-                  shell.showMenu([
-                    ...LibraryMenu.context(shell.libraryMenus, paths),
-                    if (discTracks != null) ...[
-                      const NativeMenuItem.separator(),
-                      ...DiscMenus.tracks(shell, discTracks),
-                    ],
-                  ], null);
-                },
+                onContextMenu: (paths) => _showTrackMenu(shell, paths),
+                onPanelMenu: (paths, artwork) =>
+                    _showTrackMenu(shell, paths, panel: artwork),
+                onPanelArtwork: shell.libraryMenus.setPanelArtwork,
                 podcasts: PodcastDiscovery(
                   search: RemoteSourcesApi(shell.sources).searchPodcasts,
                   details: (podcast) => RemoteSourcesApi(

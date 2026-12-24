@@ -26,6 +26,12 @@ abstract final class PanelKeys {
   static const String bookSeries = "books.series";
   static const String books = "books.books";
 
+  /// The track tables of music, audiobooks and podcasts. They have no look to
+  /// choose: their pictures follow the artwork switch of their kind.
+  static const String musicTracks = "music.tracks";
+  static const String bookParts = "books.parts";
+  static const String podcastEpisodes = "podcasts.episodes";
+
   /// Every panel with a choice, in the order the preferences list them.
   static const List<String> all = [
     movies,

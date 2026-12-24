@@ -5,6 +5,7 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
+import "../widgets/select_area.dart";
 import "library_view_columns.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart";
@@ -23,6 +24,7 @@ class SkinList extends StatefulWidget {
     this.controller,
     this.showScrollbar = true,
     this.itemHeight,
+    this.picks,
   });
 
   static const double rowHeight = 22;
@@ -41,6 +43,10 @@ class SkinList extends StatefulWidget {
 
   /// Whether the scrollbar is drawn beside the rows.
   final bool showScrollbar;
+
+  /// What each row stands for, for a box drawn over them; null for rows
+  /// that are not picked that way.
+  final List<BoxPick?>? picks;
 
   @override
   State<SkinList> createState() => SkinListState();
@@ -111,7 +117,20 @@ class SkinListState extends State<SkinList> {
         ),
       ),
     );
-    return _BesideScrollbar(owner: widget, controller: _controller, rows: rows);
+    return _BesideScrollbar(
+      owner: widget,
+      controller: _controller,
+      rows: switch (widget.picks) {
+        final picks? => SelectArea(
+          controller: _controller,
+          geometry: const RowGeometry(SkinList.rowHeight),
+          picks: picks,
+          color: widget.colors.current,
+          child: rows,
+        ),
+        null => rows,
+      },
+    );
   }
 }
 

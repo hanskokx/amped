@@ -477,6 +477,14 @@ notes. When a flag is removed, its entry moves to Unreleased.
   parameters and goes to where a name is declared (F12).
 - [desktop] [web] The Visualizer Studio's language reference is a list of
   topics you can search, in place of one long page.
+- [desktop] In the Media Library, Hide artwork from a panel's menu hides the
+  artwork in that panel, including the grids of the covers layout, and
+  right-clicking a panel's empty space brings it back.
+- [desktop] In the Media Library, drag a box with the mouse to select tracks,
+  covers, artists or albums (with Ctrl or Cmd to add to them), and click empty
+  space in a list to clear its selection.
+- [desktop] In the Media Library, the album panel stays when an artist has only
+  one album.
 
 ### [ios]
 

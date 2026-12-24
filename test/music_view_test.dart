@@ -478,8 +478,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text("Dawn"), findsNothing);
       expect(find.text("Moonset"), findsOneWidget);
-      // One album left: no column of albums to pick it from.
-      expect(find.byType(CoverGrid), findsOneWidget);
+      // One album left: its column stays, with the one album.
+      expect(find.byType(CoverGrid), findsNWidgets(2));
+      expect(inGrid(1, "Second"), findsOneWidget);
+      expect(inGrid(1, "First"), findsNothing);
     });
 
     testWidgets("changing the layout keeps the one track selected picked in "

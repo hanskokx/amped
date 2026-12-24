@@ -6,6 +6,8 @@ import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 
 import "../generated/library_browser_localizations.dart";
+import "../widgets/empty_space_menu.dart";
+import "../widgets/select_area.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
 import "library_view_compact.dart";
@@ -24,6 +26,8 @@ class PanelSpec {
     required this.sort,
     required this.onSort,
     this.grid,
+    this.space,
+    this.keys = const [],
   });
 
   /// A grid of covers shown in place of the rows (null: the rows).
@@ -38,7 +42,29 @@ class PanelSpec {
     sort: sort,
     onSort: onSort,
     grid: grid,
+    space: space,
+    keys: keys,
   );
+
+  /// The `PanelKeys` key of the panel and the menu of its empty space; null
+  /// for a panel without artwork.
+  final ({String key, VoidCallback? onMenu})? space;
+
+  /// This panel with [space] for its empty space.
+  PanelSpec withSpace(({String key, VoidCallback? onMenu}) space) => PanelSpec(
+    id: id,
+    heading: heading,
+    counts: counts,
+    rows: rows,
+    sort: sort,
+    onSort: onSort,
+    grid: grid,
+    space: space,
+    keys: keys,
+  );
+
+  /// The name each of [rows] picks, in order; null for the row for all.
+  final List<String?> keys;
 
   /// Names the panel, to keep how it is sorted.
   final String id;
@@ -427,6 +453,7 @@ List<PanelSpec> musicPanels(
   return [
     PanelSpec(
       id: "artists",
+      keys: [null, ...artistNames],
       heading: shows ? l10n.mlColumnShow : l10n.mlColumnArtist,
       counts: [
         shows ? l10n.mlColumnSeasons : l10n.mlColumnAlbums,
@@ -472,6 +499,7 @@ List<PanelSpec> musicPanels(
     ),
     PanelSpec(
       id: "albums",
+      keys: [null, ...albumNames],
       heading: shows ? l10n.mlColumnSeason : l10n.mlColumnAlbum,
       counts: [
         l10n.mlColumnYear,
@@ -576,6 +604,7 @@ List<PanelSpec> moviePanels(
   return [
     PanelSpec(
       id: "categories",
+      keys: [null, ...listedCategories],
       heading: l10n.mlColumnCategory,
       counts: [l10n.mlColumnMovies],
       sort: categorySort,
@@ -598,6 +627,7 @@ List<PanelSpec> moviePanels(
     ),
     PanelSpec(
       id: "lists",
+      keys: [null, ...listedLists],
       heading: l10n.mlColumnPlaylist,
       counts: [l10n.mlColumnMovies],
       sort: listSort,
@@ -764,6 +794,7 @@ List<PanelSpec> bookPanelSpecs(
   return [
     PanelSpec(
       id: "authors",
+      keys: [null, ...authorNames],
       heading: l10n.mlColumnAuthor,
       counts: [l10n.mlColumnBooks, l10n.mlColumnParts],
       sort: authorSort,
@@ -802,6 +833,7 @@ List<PanelSpec> bookPanelSpecs(
     ),
     PanelSpec(
       id: "series",
+      keys: [null, ...seriesNames],
       heading: l10n.mlColumnSeries,
       counts: [l10n.mlColumnBooks],
       sort: seriesSort,
@@ -832,6 +864,7 @@ List<PanelSpec> bookPanelSpecs(
     ),
     PanelSpec(
       id: "books",
+      keys: [null, ...bookNames],
       heading: l10n.mlColumnBook,
       counts: [l10n.mlColumnYear, l10n.mlColumnParts],
       sort: bookSort,
@@ -889,6 +922,17 @@ class SplitRow {
 /// How wide each count column of a split panel is.
 const double countWidth = 52;
 
+/// What the rows of each split panel pick.
+const Map<String, PickKind> _kinds = {
+  "artists": PickKind.artists,
+  "albums": PickKind.albums,
+  "authors": PickKind.artists,
+  "series": PickKind.series,
+  "books": PickKind.albums,
+  "categories": PickKind.categories,
+  "lists": PickKind.lists,
+};
+
 /// What a panel of the split layout shows: its list, or its grid of covers
 /// (which has the focus and the keys of its own).
 class SplitPanelBody extends StatelessWidget {
@@ -914,22 +958,33 @@ class SplitPanelBody extends StatelessWidget {
   final double? rowHeight;
 
   @override
-  Widget build(BuildContext context) =>
-      panel.grid ??
-      PaneFocus(
-        key: keyOf(panel.id),
-        id: panel.id,
-        focus: focus,
-        onFocus: onFocus,
-        colors: colors,
-        child: SplitPane(
-          skin: skin,
+  Widget build(BuildContext context) {
+    final body =
+        panel.grid ??
+        PaneFocus(
+          key: keyOf(panel.id),
+          id: panel.id,
+          focus: focus,
+          onFocus: onFocus,
           colors: colors,
-          panel: panel,
-          controller: scrollOf(panel.id),
-          rowHeight: rowHeight,
-        ),
-      );
+          child: SplitPane(
+            skin: skin,
+            colors: colors,
+            panel: panel,
+            controller: scrollOf(panel.id),
+            rowHeight: rowHeight,
+          ),
+        );
+    return switch (panel.space) {
+      final space? => PanelSpace(
+        panel: space.key,
+        onMenu: space.onMenu,
+        touch: Touch.of(context),
+        child: body,
+      ),
+      null => body,
+    };
+  }
 }
 
 /// A panel of the split layout: a heading row (a click on a heading sorts by
@@ -1007,6 +1062,13 @@ class SplitPane extends StatelessWidget {
             controller: controller,
             itemCount: panel.rows.length,
             itemHeight: rowHeight,
+            picks: [
+              for (final key in panel.keys)
+                if ((key, _kinds[panel.id]) case (final name?, final kind?))
+                  (kind: kind, name: name)
+                else
+                  null,
+            ],
             itemBuilder: (context, i) {
               final row = panel.rows[i];
               final color = row.selected ? colors.current : colors.normal;

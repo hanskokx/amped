@@ -244,10 +244,24 @@ shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
 
+In the Media Library, `SelectArea` (inside `SkinList` and `CoverGrid`) draws
+the mouse's selection box and clears a panel's picks on a click on its empty
+space; `Picks` applies both, found through `BoxPickerScope`. A track row is
+itself dragged (to a playlist), so among tracks the box starts from empty
+space.
+
 The Media Library's item menu (`LibraryMenu.context`) offers Show or Hide
-artwork for the kind of content the view shows — music, audiobooks or
-podcasts — through `LibraryMenuActions.artworkShown` and `toggleArtwork`, the
-same switches the Media Library preferences hold. It offers Refresh to a track
+artwork. Raised in a panel with covers of its own (`LibraryView.onPanelMenu`
+names it), the entry is about that panel alone, through
+`LibraryMenuActions.setPanelArtwork`: hiding adds the panel to
+`LibraryViewSettings.hiddenArtwork` and keeps its look in `panelLooks`, so
+showing brings the same look back, or covers before the rows where it had
+none. A grid of the covers layout turns into the list of names while hidden.
+Raised in a track table of music, audiobooks or podcasts, the entry flips the
+artwork switch of that kind, which the Media Library preferences also hold,
+and the panels that followed the switch keep their look. The empty space of
+each panel and table offers the same entry (`LibraryView.onPanelArtwork`), so
+hidden artwork can be brought back where it was. The item menu offers Refresh to a track
 of a server that is neither a podcast nor an audiobook (music, a movie, a
 show), which reloads that source, as podcasts and books already had.
 ## Discs

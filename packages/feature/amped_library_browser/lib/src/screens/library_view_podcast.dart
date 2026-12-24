@@ -13,6 +13,8 @@ import "../generated/library_browser_localizations.dart";
 import "../widgets/description_text.dart";
 
 import "../widgets/empty_note.dart";
+import "../widgets/empty_space_menu.dart";
+import "../widgets/select_area.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
@@ -80,6 +82,12 @@ class PodcastBrowser extends StatelessWidget {
     this.listCovers = false,
     this.listGrid,
     this.listTileWidth = 160,
+    this.listKey = PanelKeys.podcasts,
+    this.listHidden = false,
+    this.onListSpaceMenu,
+    this.episodesKey = PanelKeys.podcastEpisodes,
+    this.onEpisodesSpaceMenu,
+    this.touch = false,
   });
 
   final ClassicSkinData? skin;
@@ -131,6 +139,21 @@ class PodcastBrowser extends StatelessWidget {
   /// How wide the covers of [listGrid] are, for the room the pane gives
   /// them.
   final double listTileWidth;
+
+  /// The `PanelKeys` key of the list of podcasts or books, or of the grid in
+  /// its place, and whether its artwork was hidden.
+  final String listKey;
+  final bool listHidden;
+
+  /// Opens the menu of the list's empty space; null where it has none.
+  final VoidCallback? onListSpaceMenu;
+
+  /// The same for the episodes or parts.
+  final String episodesKey;
+  final VoidCallback? onEpisodesSpaceMenu;
+
+  /// Whether a long press opens those menus, as a right-click does.
+  final bool touch;
   final List<String> podcasts;
 
   /// How many episodes each podcast has, and how many of them are not
@@ -230,7 +253,7 @@ class PodcastBrowser extends StatelessWidget {
         pictures.putIfAbsent(track.album, () => _podcastCover(track.album));
     String? panePictureOf(String title) =>
         pictures.putIfAbsent(title, () => _podcastCover(title));
-    final Widget episodes = PaneFocus(
+    final Widget episodeList = PaneFocus(
       id: "tracks",
       focus: focus,
       onFocus: onFocus,
@@ -249,6 +272,12 @@ class PodcastBrowser extends StatelessWidget {
               child: tracksTable,
             )
           : tracksTable,
+    );
+    final Widget episodes = PanelSpace(
+      panel: episodesKey,
+      onMenu: onEpisodesSpaceMenu,
+      touch: touch,
+      child: episodeList,
     );
     // What the details show: the episode selected, else the podcast picked
     // (or the only one).
@@ -288,6 +317,7 @@ class PodcastBrowser extends StatelessWidget {
           0,
           picked.contains(title),
           () => onPodcast(title),
+          pick: (kind: PickKind.albums, name: title),
           onSecondaryTap: () {
             if (!picked.contains(title)) onPodcast(title);
             onGroupMenu(title);
@@ -297,7 +327,7 @@ class PodcastBrowser extends StatelessWidget {
               : count(counts[title]!),
           // The picture of the podcast or book, as the music panes have
           // one, when the list shows covers.
-          leading: rowArtwork || listCovers
+          leading: !listHidden && (rowArtwork || listCovers)
               ? PaneCover(
                   key: ValueKey(
                     "pane-cover:${audiobooks ? "book" : "podcast"}:$title",
@@ -323,7 +353,12 @@ class PodcastBrowser extends StatelessWidget {
             skin: skin,
             colors: colors,
             panels: const [],
-            cover: cover,
+            cover: PanelSpace(
+              panel: listKey,
+              onMenu: onListSpaceMenu,
+              touch: touch,
+              child: cover,
+            ),
             focus: focus,
             onFocus: onFocus,
             scrollOf: scrollOf,
@@ -365,23 +400,29 @@ class PodcastBrowser extends StatelessWidget {
                         160,
                         2 * listTileWidth + 12 + SkinScrollbar.width,
                       ),
-                child:
-                    listGrid ??
-                    PaneFocus(
-                      key: keyOf("list"),
-                      id: "list",
-                      focus: focus,
-                      onFocus: onFocus,
-                      colors: colors,
-                      child: SkinList(
-                        skin: skin,
+                child: PanelSpace(
+                  panel: listKey,
+                  onMenu: onListSpaceMenu,
+                  touch: touch,
+                  child:
+                      listGrid ??
+                      PaneFocus(
+                        key: keyOf("list"),
+                        id: "list",
+                        focus: focus,
+                        onFocus: onFocus,
                         colors: colors,
-                        controller: scrollOf("list"),
-                        itemCount: rows.length,
-                        itemBuilder: (context, i) =>
-                            BrowserItem(row: rows[i], colors: colors),
+                        child: SkinList(
+                          skin: skin,
+                          colors: colors,
+                          controller: scrollOf("list"),
+                          itemCount: rows.length,
+                          picks: [for (final row in rows) row.pick],
+                          itemBuilder: (context, i) =>
+                              BrowserItem(row: rows[i], colors: colors),
+                        ),
                       ),
-                    ),
+                ),
               ),
               PaneDivider(color: colors.normal, onDrag: (_) {}),
               Expanded(child: episodes),

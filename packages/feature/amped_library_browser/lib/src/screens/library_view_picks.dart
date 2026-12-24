@@ -2,9 +2,11 @@ import "dart:math";
 
 import "package:flutter/services.dart";
 
+import "../widgets/select_area.dart";
+
 /// What the user has picked in the Media Library: the artists, albums and
 /// the rest of the panels, and the tracks selected.
-class Picks {
+class Picks implements BoxPicker {
   Picks({required this.changed, required this.remember});
 
   /// Runs a change to the picks and draws again.
@@ -160,4 +162,61 @@ class Picks {
     if (!ranged) trackAnchor = path;
     cursor = path;
   });
+
+  /// What a box adds to: the picks it began with, when it is additive.
+  Set<String> _boxBase = {};
+
+  Set<String> _picked(PickKind kind) => switch (kind) {
+    PickKind.artists => artists,
+    PickKind.albums => albums,
+    PickKind.series => series,
+    PickKind.categories => categories,
+    PickKind.lists => lists,
+    PickKind.tracks => selected,
+  };
+
+  /// Picks [names] of [kind], dropping what hangs under it as a click does.
+  void _set(PickKind kind, Set<String> names) => changed(() {
+    switch (kind) {
+      case PickKind.artists:
+        artists = names;
+        albums = {};
+        series = {};
+      case PickKind.albums:
+        albums = names;
+      case PickKind.series:
+        series = names;
+        albums = {};
+      case PickKind.categories:
+        categories = names;
+      case PickKind.lists:
+        lists = names;
+      case PickKind.tracks:
+        break;
+    }
+    selected = kind == PickKind.tracks ? names : {};
+  });
+
+  @override
+  void startBox(PickKind kind, {required bool additive}) =>
+      _boxBase = additive ? {..._picked(kind)} : {};
+
+  @override
+  void boxed(PickKind kind, Set<String> names) {
+    final picked = {..._boxBase, ...names};
+    final now = _picked(kind);
+    if (now.length != picked.length || !now.containsAll(picked)) {
+      _set(kind, picked);
+    }
+  }
+
+  @override
+  void endBox() => remember();
+
+  @override
+  void clearPicks(PickKind kind) {
+    if (_picked(kind).isEmpty) return;
+    _set(kind, {});
+    remember();
+  }
 }
