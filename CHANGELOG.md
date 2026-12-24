@@ -311,6 +311,18 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [macos] The log records the output device and system media commands, to help
   trace unexpected pauses or silence.
 
+### [mobile]
+
+- [mobile] A copy of Amped installed from outside Google Play or the App Store
+  has a Buy Me a Coffee button in the main menu. The About page no longer has
+  one, so a copy from a store shows none.
+- [mobile] The player's windows run to the bottom edge of the screen, under the
+  home indicator, instead of stopping above it.
+- [mobile] A copy installed from outside Google Play or the App Store says when
+  a new version is out, with an Updates page in Preferences. On Android it can
+  download the update and open the installer; on iPhone and iPad it links to
+  the download page.
+
 ### [web]
 
 - [web] Fixed an overflow warning on the Visualizer Studio's Open in Amped

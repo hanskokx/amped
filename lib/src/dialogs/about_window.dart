@@ -15,12 +15,16 @@ class AboutWindow extends StatelessWidget {
     required this.skin,
     required this.host,
     this.reportNote,
+    this.offersCoffee = true,
     super.key,
   });
 
   /// The active skin, when it is a modern one.
   final WasabiSkinData? skin;
   final WasabiHost host;
+
+  /// Whether the Buy Me a Coffee button shows.
+  final bool offersCoffee;
 
   /// What shows under the bug report button before it is pressed.
   @visibleForTesting
@@ -30,7 +34,10 @@ class AboutWindow extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final skin = this.skin;
-    final page = AboutPage(reportNote: reportNote);
+    final page = AboutPage(
+      reportNote: reportNote,
+      offersCoffee: offersCoffee,
+    );
     if (skin == null || !WasabiAboutPanel.isIn(skin)) return page;
     return DefaultTabController(
       // Another skin starts on the first tab again.
@@ -62,10 +69,14 @@ class AboutWindow extends StatelessWidget {
 
 /// What Amped is, its version, and where to report a bug.
 class AboutPage extends StatefulWidget {
-  const AboutPage({this.reportNote, super.key});
+  const AboutPage({this.reportNote, this.offersCoffee = true, super.key});
 
   /// What shows under the bug report button before it is pressed.
   final String? reportNote;
+
+  /// Whether the Buy Me a Coffee button shows. A phone leaves it to the main
+  /// menu.
+  final bool offersCoffee;
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -137,14 +148,16 @@ class _AboutPageState extends State<AboutPage> {
                   style: TextStyle(decoration: TextDecoration.underline),
                 ),
               ),
-              const SizedBox(height: 8),
-              BuyMeACoffeeButton(
-                height: 40,
-                onPressed: () => launchUrl(
-                  buyMeACoffeeUrl,
-                  mode: LaunchMode.externalApplication,
+              if (widget.offersCoffee) ...[
+                const SizedBox(height: 8),
+                BuyMeACoffeeButton(
+                  height: 40,
+                  onPressed: () => launchUrl(
+                    buyMeACoffeeUrl,
+                    mode: LaunchMode.externalApplication,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _reportBug,

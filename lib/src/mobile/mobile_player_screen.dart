@@ -142,8 +142,10 @@ class MobilePlayerScreen extends StatelessWidget {
             children: [
               const Positioned.fill(child: IconGradient()),
               Positioned.fill(
+                // The windows run to the bottom edge, under the home
+                // indicator; the stack keeps their places above it.
                 child: SafeArea(
-                  maintainBottomViewPadding: true,
+                  bottom: false,
                   child: ListenableBuilder(
                     listenable: Listenable.merge([
                       shell,

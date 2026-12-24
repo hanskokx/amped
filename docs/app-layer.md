@@ -140,3 +140,19 @@ app's dialogs. A feature adds a dialog by making a key
 (`const AmpedDialog("sync")`) and registering a spec for it, and never by
 editing a shared enum. A skinned dialog is a function that builds a
 `SkinnedDialog` with its own title and contents.
+
+## Store copies
+
+The app asks once, at start, whether it is a store copy (see the glossary). On
+a phone the runner answers `fromStore` on the `amped/device` channel: Android
+by who installed the app, iOS by whether it carries a provisioning profile,
+which the App Store removes (`MobileShell.loadInstallSource`). On a computer
+`isStoreCopy` looks for the Mac App Store's receipt or asks Windows where the
+MSIX package came from. `offersCoffee`, starting the updater and listing its
+Preferences page follow from it. Nothing about it is sent anywhere.
+
+On a phone that updates itself, `MobileShell.startUpdates` shows the update
+screen as a page. Android's installer is opened through `installApk` on
+`amped/device`. The permission that takes is in `android/app/src/sideload`,
+which `build.gradle.kts` adds to the release APK and leaves out of the app
+bundle for Google Play, where it is restricted.

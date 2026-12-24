@@ -210,6 +210,7 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
           // The sections show the player's and the library's settings, and
           // rebuild when either changes.
           listenable: Listenable.merge([
+            shell,
             shell.player,
             shell.libraryPreferencesChanged,
           ]),

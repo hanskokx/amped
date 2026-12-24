@@ -43,7 +43,10 @@ void main() {
   NativeMenuItem item(List<NativeMenuItem> items, String label) =>
       items.singleWhere((item) => item.label == label);
 
+  var offersCoffee = false;
+
   setUp(() {
+    offersCoffee = false;
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     windows = MobileWindowState(
       player: player,
@@ -76,6 +79,8 @@ void main() {
       showFileInfo: () async => shown.add("file info"),
       showItemInfo: (locations) async => shown.add("item info $locations"),
       replayGuide: () => shown.add("guide"),
+      offersCoffee: () => offersCoffee,
+      showCoffee: () => shown.add("coffee"),
     );
   });
 
@@ -98,6 +103,23 @@ void main() {
     item(main, text.aboutAmpedTitle).onSelected!();
 
     expect(shown, ["skins", "preferences", "about"]);
+  });
+
+  test("the main menu offers Buy Me a Coffee below About", () {
+    offersCoffee = true;
+
+    final main = menus.items(ClassicMenu.main);
+
+    expect(main.last.label, text.buyMeACoffee);
+    expect(main[main.length - 2].label, text.aboutAmpedTitle);
+    main.last.onSelected!();
+    expect(shown, ["coffee"]);
+  });
+
+  test("a copy from the store is not asked for a coffee", () {
+    final labels = menus.items(ClassicMenu.main).map((i) => i.label);
+
+    expect(labels, isNot(contains(text.buyMeACoffee)));
   });
 
   test("with no track picked the track menu cannot play, remove or crop", () {

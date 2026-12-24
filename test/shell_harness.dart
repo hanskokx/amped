@@ -28,6 +28,8 @@ class ShellHarness {
   static Future<ShellHarness> start({
     FakeVideoEngine? video,
     String? skin,
+    bool storeCopy = false,
+    bool updatesOff = false,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("shell_harness");
@@ -41,6 +43,7 @@ class ShellHarness {
     injector.registerSingleton<KeyValueStore>(store);
     // Which skin the shell starts with, otherwise the built-in default.
     if (skin != null) await store.setString(SkinManager.activeSkinKey, skin);
+    if (updatesOff) await store.setString("amped.update_mode", "off");
     final host = FakeWindowHost();
     final player = PlayerState(
       store: store,
@@ -56,6 +59,7 @@ class ShellHarness {
       // A silent cast controller: building the menus must not open the
       // mDNS socket the real one looks for devices with.
       cast: SilentCast(),
+      storeCopy: storeCopy,
       // Station names that never ask the directory.
       stationNames: FakeStationNames(),
       platform: WindowPlatform(

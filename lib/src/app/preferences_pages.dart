@@ -92,8 +92,11 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onExport: shell.exportVisPreset,
         onRemove: shell.removeVisPreset,
       ),
-    )
-    ..add(updatePreferencesPageSpec(updates: shell.updates));
+    );
+  // A store's copy is updated by the store.
+  if (!shell.storeCopy) {
+    registry.add(updatePreferencesPageSpec(updates: shell.updates));
+  }
   // Only where discs can be read is there anything to rip.
   if (shell.audioCd != null) {
     registry.add(

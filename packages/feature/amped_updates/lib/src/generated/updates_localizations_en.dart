@@ -83,6 +83,14 @@ class UpdatesLocalizationsEn extends UpdatesLocalizations {
   }
 
   @override
+  String get updateReadyAndroid =>
+      'The update is downloaded. Open the installer to install it.';
+
+  @override
+  String get updateModeAutomaticHintAndroid =>
+      'Download each new version and open the installer.';
+
+  @override
   String updateReadyMac(String file) {
     return '$file is in your Downloads folder. Quit Amped, then drag the new version into Applications.';
   }

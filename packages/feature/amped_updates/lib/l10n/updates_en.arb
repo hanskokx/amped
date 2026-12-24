@@ -102,6 +102,14 @@
       }
     }
   },
+  "updateReadyAndroid": "The update is downloaded. Open the installer to install it.",
+  "@updateReadyAndroid": {
+    "description": "Shown on Android when the update is downloaded."
+  },
+  "updateModeAutomaticHintAndroid": "Download each new version and open the installer.",
+  "@updateModeAutomaticHintAndroid": {
+    "description": "Explains the automatic update choice on Android."
+  },
   "updateReadyMac": "{file} is in your Downloads folder. Quit Amped, then drag the new version into Applications.",
   "@updateReadyMac": {
     "description": "Shown on macOS when the update is downloaded.",

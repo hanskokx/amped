@@ -66,6 +66,18 @@ android {
         }
     }
 
+    // The APK people install themselves updates itself, which takes a
+    // permission Google Play restricts: its bundle goes without.
+    val forPlay =
+        gradle.startParameter.taskNames.any {
+            it.substringAfterLast(':').startsWith("bundle")
+        }
+    if (!forPlay) {
+        sourceSets.getByName("release") {
+            manifest.srcFile("src/sideload/AndroidManifest.xml")
+        }
+    }
+
     buildTypes {
         release {
             // Without the key, the debug one, so `flutter run --release` works.

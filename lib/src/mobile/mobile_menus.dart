@@ -32,6 +32,8 @@ class MobileMenus {
     required this._showFileInfo,
     required this._showItemInfo,
     required this._replayGuide,
+    required this._offersCoffee,
+    required this._showCoffee,
   });
 
   final PlayerState player;
@@ -60,6 +62,12 @@ class MobileMenus {
 
   /// Shows the first-run feature guide again.
   final VoidCallback _replayGuide;
+
+  /// Whether the main menu offers Buy Me a Coffee.
+  final bool Function() _offersCoffee;
+
+  /// Opens the Buy Me a Coffee page.
+  final VoidCallback _showCoffee;
 
   /// What [menu] holds on a phone.
   List<NativeMenuItem> items(ClassicMenu menu) {
@@ -167,6 +175,8 @@ class MobileMenus {
         onSelected: _replayGuide,
       ),
       NativeMenuItem(label: text.aboutAmpedTitle, onSelected: _showAbout),
+      if (_offersCoffee())
+        NativeMenuItem(label: text.buyMeACoffee, onSelected: _showCoffee),
     ];
   }
 

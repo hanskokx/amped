@@ -86,6 +86,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
         body: (shell, _) => AboutWindow(
           skin: shell.skin.wasabi,
           host: shell.wasabiHost,
+          offersCoffee: shell.offersCoffee,
         ),
       ),
     )

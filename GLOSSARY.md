@@ -64,6 +64,12 @@ into both.
 
 ### Errors
 
+**Store copy**:
+A copy of the app installed by Google Play, the App Store, the Mac App Store
+or the Microsoft Store. It has no Buy Me a Coffee button and no updater, as its
+store updates it. A phone that can't say where its copy came
+from counts it as a store copy.
+
 **Inserted disc**:
 A disc the system has mounted in a drive (`InsertedDisc`, `amped_disc`): where
 it is mounted, what the volume is called and, for an audio CD, its table of

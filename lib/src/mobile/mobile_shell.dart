@@ -22,10 +22,12 @@ import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_updates/amped_updates.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
+import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/directory_station_names.dart";
@@ -58,6 +60,7 @@ import "mobile_saved_playlists.dart";
 import "mobile_sheets.dart";
 import "mobile_skins_page.dart";
 import "mobile_sources_page.dart";
+import "mobile_update_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
 import "mobile_window_state.dart";
@@ -117,6 +120,58 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Shows the whole feature guide again, whatever was seen before.
   void replayGuide() => guideReplays.value++;
+
+  /// Whether the app offers Buy Me a Coffee: only a copy that is not from
+  /// Google Play or the App Store does. False until [loadInstallSource].
+  bool get offersCoffee => _offersCoffee;
+
+  bool _offersCoffee = false;
+
+  /// Asks the phone where this copy of the app is from.
+  Future<void> loadInstallSource() async {
+    _offersCoffee = !await bridge.fromStore();
+    notifyListeners();
+  }
+
+  /// New releases, on a copy no store looks after; null on one from a store,
+  /// and until [startUpdates].
+  UpdatesBloc? get updates => _updates;
+
+  UpdatesBloc? _updates;
+  StreamSubscription<UpdatesState>? _updatesChanged;
+  bool _updateShown = false;
+
+  /// Looks for a newer release, now and every hour, unless a store does.
+  /// Call after [loadInstallSource], which tells.
+  void startUpdates({UpdatesApi? api, UpdateChecker? checker}) {
+    if (!offersCoffee || _updates != null) return;
+    final updates = _updates = UpdatesBloc(
+      checker:
+          checker ??
+          UpdateChecker(
+            releaseUrl: UpdatesApi.website.resolve("release.json"),
+            interval: const Duration(hours: 1),
+          ),
+      api: api ?? UpdatesApi(install: (file) => bridge.installApk(file.path)),
+      store: injector<KeyValueStore>(),
+      announce: (_) => unawaited(_showUpdate()),
+    );
+    _updatesChanged = updates.stream.listen((_) => notifyListeners());
+    updates.add(const UpdatesStarted());
+  }
+
+  Future<void> _showUpdate() async {
+    final navigator = navigatorKey.currentState;
+    final updates = _updates;
+    if (navigator == null || updates == null || _updateShown) return;
+    _updateShown = true;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => MobileUpdatePage(updates: updates),
+      ),
+    );
+    _updateShown = false;
+  }
 
   @override
   final PlayerState player;
@@ -521,6 +576,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(playbackSources.loadPlayingRating);
     postponedSignIn.dispose();
     music?.dispose();
+    unawaited(_updatesChanged?.cancel());
+    unawaited(_updates?.close());
     unawaited(_radio?.close());
     _albumArt?.dispose();
     libraryPreferencesChanged.dispose();
@@ -681,6 +738,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         pages: isMain
             ? {localizations.skins, localizations.preferences}
             : const {},
+        faces: isMain
+            ? {
+                localizations.buyMeACoffee: (pick) =>
+                    BuyMeACoffeeButton(height: 40, onPressed: pick),
+              }
+            : const {},
       ),
     );
   }
@@ -691,6 +754,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     Set<String> pages = const {},
     Map<NativeMenuItem, TouchMenuDetail> details = const {},
     Map<NativeMenuItem, Widget> previews = const {},
+    Map<String, TouchMenuFace> faces = const {},
     List<TouchMenuSection> sections = const [],
     Set<String>? folded,
     VoidCallback? onFold,
@@ -713,6 +777,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       pages: pages,
       details: details,
       previews: previews,
+      faces: faces,
       sections: sections,
       folded: folded,
       onFold: onFold,
@@ -741,6 +806,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     showFileInfo: showSelectedFileInfo,
     showItemInfo: showItemInfo,
     replayGuide: replayGuide,
+    offersCoffee: () => offersCoffee,
+    showCoffee: () => unawaited(
+      launchUrl(buyMeACoffeeUrl, mode: LaunchMode.externalApplication),
+    ),
   );
 
   /// What [menu] holds on a phone.

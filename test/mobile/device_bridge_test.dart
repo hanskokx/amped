@@ -40,6 +40,39 @@ void main() {
     expect(calls[2].arguments, {"stagedPath": staged.path});
   });
 
+  test("hands a downloaded APK to Android's installer", () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return true;
+    });
+
+    expect(await DeviceBridge(channel).installApk("/cache/a.apk"), isTrue);
+    expect(calls.single.method, "installApk");
+    expect(calls.single.arguments, {"path": "/cache/a.apk"});
+  });
+
+  group("whether the app is from a store", () {
+    test("is what the phone says", () async {
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method != "fromStore",
+      );
+
+      expect(await DeviceBridge(channel).fromStore(), isFalse);
+    });
+
+    test("is taken to be so when the phone does not say", () async {
+      expect(await DeviceBridge(channel).fromStore(), isTrue);
+
+      messenger.setMockMethodCallHandler(
+        channel,
+        (_) async => throw PlatformException(code: "no"),
+      );
+      expect(await DeviceBridge(channel).fromStore(), isTrue);
+    });
+  });
+
   group("the phone's own system", () {
     late List<MethodCall> calls;
     Object? Function(MethodCall call) reply = (_) => null;

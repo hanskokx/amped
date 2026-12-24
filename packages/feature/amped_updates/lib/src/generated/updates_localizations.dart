@@ -220,6 +220,18 @@ abstract class UpdatesLocalizations {
   /// **'{file} is in your Downloads folder. Open it to install the update.'**
   String updateReady(String file);
 
+  /// Shown on Android when the update is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The update is downloaded. Open the installer to install it.'**
+  String get updateReadyAndroid;
+
+  /// Explains the automatic update choice on Android.
+  ///
+  /// In en, this message translates to:
+  /// **'Download each new version and open the installer.'**
+  String get updateModeAutomaticHintAndroid;
+
   /// Shown on macOS when the update is downloaded.
   ///
   /// In en, this message translates to:

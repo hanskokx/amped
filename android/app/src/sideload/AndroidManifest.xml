@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Installing an update the app downloaded. Google Play restricts this,
+         so build.gradle.kts leaves this manifest out of its bundle. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+</manifest>

@@ -59,7 +59,8 @@ class UpdateInfo {
     ],
   );
 
-  /// The release in [json] for [platform] (`macos`, `windows` or `linux`).
+  /// The release in [json] for [platform] (`macos`, `windows`, `linux`,
+  /// `android` or `ios`).
   ///
   /// [json] is either one release (`version`, `buildNumber`, and notes as
   /// `notes`, `releaseNotes`, a `data` list of `{type, message}` or
@@ -186,10 +187,17 @@ class UpdateInfo {
     r"^(#{1,6}) (\[[a-z]+\](?: \[[a-z]+\])*)$",
   );
 
+  /// Whether what is tagged [tag] is for [platform] too.
+  static bool _covers(String tag, String platform) =>
+      tag == "all" ||
+      tag == platform ||
+      tag ==
+          (platform == "android" || platform == "ios" ? "mobile" : "desktop");
+
   /// The [notes] with the entries of other platforms taken out: an entry's
   /// leading tags (`[desktop]`, `[macos]`, …) say which platforms it is for.
-  /// `[all]` and `[desktop]` stay on every computer, a system's own tag stays
-  /// there, and an entry whose tags are all known but none of these goes,
+  /// `[all]` stays everywhere, `[desktop]` on computers, `[mobile]` on phones,
+  /// a system's own tag there, and an entry whose tags are all known but none of these goes,
   /// with its indented continuation lines. The tags are stripped from the
   /// entries that stay. A group heading (`### [all]`, …) stays when the
   /// platform it names is one the notes keep, and goes with its group when
@@ -208,11 +216,7 @@ class UpdateInfo {
         // A `[word]` the app does not know is not a platform tag: the entry
         // stays, tags and all, rather than risk dropping real content.
         final known = names.every(_knownTags.contains);
-        dropping =
-            known &&
-            !names.any(
-              (name) => name == "all" || name == "desktop" || name == platform,
-            );
+        dropping = known && !names.any((name) => _covers(name, platform));
         if (dropping) continue;
         // The tags go from the entries that stay; an entry with a tag the
         // app does not know stays as it is, tags and all.
@@ -229,11 +233,7 @@ class UpdateInfo {
             tag.group(1)!,
         ];
         final known = names.every(_knownTags.contains);
-        dropping =
-            known &&
-            !names.any(
-              (name) => name == "all" || name == "desktop" || name == platform,
-            );
+        dropping = known && !names.any((name) => _covers(name, platform));
         if (dropping) continue;
         kept.writeln(line);
         continue;

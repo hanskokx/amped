@@ -33,7 +33,7 @@ class UpdateChecker {
   /// Gets the text at a URL; a plain HTTP GET when null.
   final Future<String> Function(Uri url)? fetch;
 
-  /// `macos`, `windows` or `linux`; this machine's when null.
+  /// The platform, as [UpdateInfo.parse] takes it; this machine's when null.
   final String? platform;
 
   final StreamController<UpdateInfo> _updates = StreamController.broadcast();
@@ -98,6 +98,10 @@ class UpdateChecker {
       ? "macos"
       : Platform.isWindows
       ? "windows"
+      : Platform.isAndroid
+      ? "android"
+      : Platform.isIOS
+      ? "ios"
       : "linux";
 
   static Future<String> _get(Uri url) async {

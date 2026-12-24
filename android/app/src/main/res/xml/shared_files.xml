@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What other apps may be lent: only the copies made to share. -->
+<!-- What other apps may be lent: only the copies made to share, and a
+     downloaded update for the installer. -->
 <paths>
     <cache-path name="shared" path="amped_share/"/>
+    <cache-path name="updates" path="updates/"/>
 </paths>

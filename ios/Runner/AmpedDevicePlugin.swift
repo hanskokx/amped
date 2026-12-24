@@ -49,6 +49,11 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
         UIApplication.shared.open(url)
       }
       result(nil)
+    case "fromStore":
+      // A copy signed for one person's devices carries its provisioning
+      // profile, as a sideloaded one does. The App Store takes it out.
+      result(
+        Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") == nil)
     case "takeOpenedFiles":
       result(Self.openedFiles)
       Self.openedFiles = []

@@ -160,6 +160,11 @@ class UpdatesBloc extends Bloc<UpdatesEvent, UpdatesState> {
   Future<void> _openDownload() async {
     final file = state.file;
     if (file == null) return;
+    // Nothing else opens an APK, and its folder is the app's own.
+    if (state.target?.kind == InstallKind.androidApk) {
+      await api.install(file);
+      return;
+    }
     if (state.target?.kind != InstallKind.appImage &&
         await api.open(Uri.file(file.path))) {
       return;

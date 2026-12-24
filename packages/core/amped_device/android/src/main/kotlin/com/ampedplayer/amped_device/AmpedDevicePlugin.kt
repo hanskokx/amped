@@ -124,9 +124,30 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             }
             "shareFile" -> shareFile(File(call.argument<String>("path")!!), result)
             "openSettings" -> openSettings(result)
+            "fromStore" -> result.success(fromStore())
+            "installApk" -> installApk(File(call.argument<String>("path")!!), result)
             else -> result.notImplemented()
         }
     }
+
+    /// Whether Google Play installed this copy of the app. Restoring a phone
+    /// can start the install from elsewhere and still record Play as the
+    /// installer, so either name counts. Unknown counts as from Play.
+    private fun fromStore(): Boolean =
+        try {
+            val packages = context.packageManager
+            val name = context.packageName
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val source = packages.getInstallSourceInfo(name)
+                source.installingPackageName == PLAY_STORE ||
+                    source.initiatingPackageName == PLAY_STORE
+            } else {
+                @Suppress("DEPRECATION")
+                packages.getInstallerPackageName(name) == PLAY_STORE
+            }
+        } catch (error: Exception) {
+            true
+        }
 
     /// Whether reading audio in shared storage is allowed, asking the first
     /// time. Without a window there is nothing to ask through, so the answer
@@ -292,6 +313,29 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         result.success(null)
     }
 
+    /// Opens Android's installer for a downloaded update, which asks the user
+    /// to allow installs from Amped the first time and checks that the APK is
+    /// signed as this app is.
+    private fun installApk(file: File, result: MethodChannel.Result) {
+        val current = activity
+        if (current == null) {
+            result.success(false)
+            return
+        }
+        try {
+            val uri =
+                FileProvider.getUriForFile(current, "${current.packageName}.files", file)
+            current.startActivity(
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+            )
+            result.success(true)
+        } catch (error: Exception) {
+            result.error("install_failed", error.message, file.path)
+        }
+    }
+
     private fun openSettings(result: MethodChannel.Result) {
         val current = activity
         if (current == null) {
@@ -405,6 +449,9 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     }
 
     companion object {
+        /// The package that installs what comes from Google Play.
+        private const val PLAY_STORE = "com.android.vending"
+
         /// The channel the app's Dart side and both runners share.
         const val CHANNEL = "amped/device"
 
