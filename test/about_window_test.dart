@@ -93,6 +93,13 @@ void main() {
     expect(find.byType(BuyMeACoffeeButton), findsOneWidget);
   });
 
+  testWidgets("the About page can leave the coffee button out", (
+    tester,
+  ) async {
+    await pump(tester, const AboutPage(offersCoffee: false));
+    expect(find.byType(BuyMeACoffeeButton), findsNothing);
+  });
+
   testWidgets("without a modern skin there are no tabs", (tester) async {
     await pump(tester, AboutWindow(skin: null, host: FakeHost()));
     expect(find.byType(TabBar), findsNothing);

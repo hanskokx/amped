@@ -78,6 +78,7 @@ import "skinned_windows.dart";
 import "song_title_notices.dart";
 import "startup_guard.dart";
 import "startup_recovery.dart";
+import "store_copy.dart";
 import "tag_actions.dart";
 import "tray_popup.dart";
 import "video_window.dart";
@@ -114,6 +115,7 @@ class AmpedShell extends ChangeNotifier
     this._stationNames,
     this._albumArtLockAspect = true,
     this._platform = const WindowPlatform(),
+    this.storeCopy = false,
     double? mainScale,
   }) {
     windowState = WindowState(
@@ -131,6 +133,13 @@ class AmpedShell extends ChangeNotifier
       workAreas: _platform.workAreas,
     );
   }
+
+  /// Whether this copy is from the Mac App Store or the Microsoft Store,
+  /// which updates it and has been paid: no updater and no Buy Me a Coffee.
+  final bool storeCopy;
+
+  @override
+  bool get offersCoffee => !storeCopy;
 
   /// How the native windows and screens are reached.
   final WindowPlatform _platform;
@@ -171,6 +180,7 @@ class AmpedShell extends ChangeNotifier
     WindowPlatform platform = const WindowPlatform(),
     VideoCastController? cast,
     StationNames? stationNames,
+    bool? storeCopy,
   }) async {
     final KeyValueStore store = injector<KeyValueStore>();
     final saved = await WindowState.loadSaved(store);
@@ -192,6 +202,7 @@ class AmpedShell extends ChangeNotifier
       albumArtLockAspect: store.getBool(_albumArtLockAspectKey) ?? true,
       mainScale: saved.mainScale,
       platform: platform,
+      storeCopy: storeCopy ?? isStoreCopy(),
     );
     shell.skinInstaller.remakePreviewsLater();
     await shell.sources.restore();
@@ -1001,7 +1012,7 @@ class AmpedShell extends ChangeNotifier
       radioFavoriteMenuItems(radio, localizations.localeName, entries);
 
   void _init() {
-    updates.add(const UpdatesStarted());
+    if (!storeCopy) updates.add(const UpdatesStarted());
     sources.onNewEpisodes = (source, episodes) =>
         unawaited(_announceEpisodes(source, episodes));
     skins.followShades(isShaded);

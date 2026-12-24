@@ -3,9 +3,7 @@ import "dart:ffi" show Abi;
 import "dart:io";
 
 import "package:amped_updates/amped_updates.dart";
-import "package:amped_updates/src/install_target.dart";
 import "package:amped_updates/src/update_downloader.dart";
-import "package:amped_updates/src/update_info.dart";
 import "package:crypto/crypto.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -208,7 +206,7 @@ void main() {
       );
       expect(await detect(Abi.linuxX64, "/opt/amped/amped"), isNull);
       expect(await detect(Abi.linuxX64, "/home/me/amped"), isNull);
-      expect(await detect(Abi.androidArm64, "/x"), isNull);
+      expect(await detect(Abi.iosArm64, "/x"), isNull);
     });
 
     test("each install picks the file made for it", () {

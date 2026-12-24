@@ -29,6 +29,9 @@ abstract interface class TrayShell implements DockMenus {
 
 /// What the menu bar asks of the app.
 abstract interface class MenuBarShell implements AppSkinMenus, LibraryMenus {
+  /// Whether the app offers Buy Me a Coffee.
+  bool get offersCoffee;
+
   DockManager<SkinWindow> get dock;
   NowPlaying get nowPlaying;
 

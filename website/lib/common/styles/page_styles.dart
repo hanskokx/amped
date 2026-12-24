@@ -42,6 +42,8 @@ List<StyleRule> get pageStyles => [
     backgroundColor: Color.currentColor,
     raw: {"mask": _externalArrow},
   ),
+  // A button that is a picture goes without it.
+  css("a.picture-link[target='_blank']::after").styles(display: Display.none),
   // Visitors who ask for less motion get none, wherever a page moves.
   css.media(const MediaQuery.raw("(prefers-reduced-motion: reduce)"), [
     css("html").styles(raw: {"scroll-behavior": "auto"}),

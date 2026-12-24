@@ -14,8 +14,12 @@ class UpdateScreen extends StatelessWidget {
   const UpdateScreen({
     required this.onClose,
     required this.onOpenLink,
+    this.offersCoffee = true,
     super.key,
   });
+
+  /// Whether there is a Buy Me a Coffee button.
+  final bool offersCoffee;
 
   /// The window has done its work.
   final VoidCallback onClose;
@@ -75,11 +79,13 @@ class UpdateScreen extends StatelessWidget {
               ],
               Row(
                 children: [
-                  BuyMeACoffeeButton(
-                    height: 40,
-                    onPressed: () => onOpenLink(buyMeACoffeeUrl),
-                  ),
-                  const SizedBox(width: 8),
+                  if (offersCoffee) ...[
+                    BuyMeACoffeeButton(
+                      height: 40,
+                      onPressed: () => onOpenLink(buyMeACoffeeUrl),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: OverflowBar(
                       alignment: MainAxisAlignment.end,
@@ -128,6 +134,7 @@ class UpdateScreen extends StatelessWidget {
     return switch (updates.target?.kind) {
       InstallKind.macDiskImage => l10n.updateReadyMac(name),
       InstallKind.appImage => l10n.updateReadyAppImage(name),
+      InstallKind.androidApk => l10n.updateReadyAndroid,
       _ => l10n.updateReady(name),
     };
   }

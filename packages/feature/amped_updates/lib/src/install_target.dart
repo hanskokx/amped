@@ -4,7 +4,15 @@ import "dart:io";
 import "update_info.dart";
 
 /// How the running app was installed, which says what updates it.
-enum InstallKind { macDiskImage, windowsSetup, deb, rpm, appImage, flatpak }
+enum InstallKind {
+  macDiskImage,
+  windowsSetup,
+  deb,
+  rpm,
+  appImage,
+  flatpak,
+  androidApk,
+}
 
 /// The running app's way of being installed and its processor: which of a
 /// release's files updates it.
@@ -18,7 +26,8 @@ class InstallTarget {
 
   /// How the running app was installed; null when none of a release's files
   /// would update it (built from source, unpacked by hand, another packager's
-  /// build, a phone).
+  /// build, an iPhone). Whether a store looks after the app is for the caller
+  /// to know, before asking.
   static Future<InstallTarget?> detect({
     Abi? abi,
     String? executable,
@@ -27,6 +36,13 @@ class InstallTarget {
     Future<bool> Function(String command, List<String> arguments)? succeeds,
   }) async {
     final machine = abi ?? Abi.current();
+    // The release's one APK runs on every processor.
+    if (machine == Abi.androidArm64 ||
+        machine == Abi.androidArm ||
+        machine == Abi.androidX64 ||
+        machine == Abi.androidIA32) {
+      return const InstallTarget(InstallKind.androidApk, arm: true);
+    }
     final arm =
         machine == Abi.macosArm64 ||
         machine == Abi.windowsArm64 ||
@@ -100,6 +116,7 @@ class InstallTarget {
       InstallKind.rpm => "^amped-$version-\\d+\\.$x86\\.rpm\$",
       InstallKind.appImage => "^Amped-$version-$x86\\.AppImage\$",
       InstallKind.flatpak => "^Amped-$version-$x86\\.flatpak\$",
+      InstallKind.androidApk => "^Amped-$version-android-universal\\.apk\$",
     });
     for (final asset in release.assets) {
       if (name.hasMatch(asset.name)) return asset;

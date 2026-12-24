@@ -26,6 +26,24 @@ class DeviceBridge {
   Future<List<String>> takeOpenedFiles() async =>
       await channel.invokeListMethod<String>("takeOpenedFiles") ?? const [];
 
+  /// Whether this copy of the app is from Google Play or the App Store. A
+  /// phone that does not say is taken to have one that is, so nothing meant
+  /// for other copies reaches someone who got theirs from a store.
+  Future<bool> fromStore() async {
+    try {
+      return await channel.invokeMethod<bool>("fromStore") ?? true;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException {
+      return true;
+    }
+  }
+
+  /// Android: opens the system's installer for the APK at [path]. Whether it
+  /// opened. Android itself asks the user to allow this the first time.
+  Future<bool> installApk(String path) async =>
+      await channel.invokeMethod<bool>("installApk", {"path": path}) ?? false;
+
   /// Shows the system's share sheet for the file at [path].
   Future<void> shareFile(String path) =>
       channel.invokeMethod<void>("shareFile", {"path": path});

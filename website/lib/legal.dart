@@ -14,7 +14,7 @@ typedef _Section = (String, List<String>);
 class LegalPage extends StatelessComponent {
   const LegalPage._(this.title, this._updated, this._sections);
 
-  static const privacy = LegalPage._("Privacy Policy", "December 1, 2026", _privacy);
+  static const privacy = LegalPage._("Privacy Policy", "December 24, 2026", _privacy);
   static const terms = LegalPage._("Terms and Conditions", "November 30, 2026", _terms);
 
   static const _privacy = <_Section>[
@@ -40,10 +40,12 @@ class LegalPage extends StatelessComponent {
     (
       "When Amped goes online",
       [
-        "On computers, Amped checks this website for a new version when it "
-            "starts and every hour while it runs, unless you turn that off in "
-            "Preferences. The check sends nothing about you or your library. "
-            "If you have Amped download a new version, or let it update "
+        "Amped checks this website for a new version when it starts and "
+            "every hour while it runs, unless you turn that off in "
+            "Preferences. Copies from Google Play, the App Store, the Mac App "
+            "Store and the Microsoft Store don't check: the store updates "
+            "them. The check sends nothing about you or your library. If you "
+            "have Amped download a new version, or let it update "
             "automatically, it downloads it from GitHub.",
         "Otherwise, Amped connects to other services to do what you ask of it. "
             "These include the servers, shares, streams, podcasts and accounts "

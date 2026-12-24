@@ -551,6 +551,26 @@ void main() {
       expect(order(tester).last, _eq);
     });
 
+    testWidgets("the windows show down past the home indicator", (
+      tester,
+    ) async {
+      const indicator = 34.0;
+      tester.view.padding = const FakeViewPadding(bottom: indicator);
+      tester.view.viewPadding = const FakeViewPadding(bottom: indicator);
+      shell.setOpen(_library, true);
+      await pump(tester);
+      final stack = find.byKey(const ValueKey("window-stack"));
+      expect(tester.getRect(stack).bottom, phone.height);
+
+      // The last one can still be scrolled clear of the indicator.
+      await tester.drag(stack, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(
+        rect(tester, _library).bottom,
+        moreOrLessEquals(phone.height - indicator, epsilon: 1),
+      );
+    });
+
     testWidgets("a phone scrolls to windows below the screen", (tester) async {
       shell.setOpen(_library, true);
       await pump(tester);

@@ -140,3 +140,12 @@ app's dialogs. A feature adds a dialog by making a key
 (`const AmpedDialog("sync")`) and registering a spec for it, and never by
 editing a shared enum. A skinned dialog is a function that builds a
 `SkinnedDialog` with its own title and contents.
+
+## Store copies
+
+A copy from an app store has no Buy Me a Coffee button and no updater.
+[stores.md](stores.md) has how that is told and what adding a store takes.
+
+On a phone that updates itself, `MobileShell.startUpdates` shows the update
+screen as a page. Android's installer is opened through `installApk` on
+`amped/device`.

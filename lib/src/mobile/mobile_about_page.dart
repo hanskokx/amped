@@ -17,7 +17,11 @@ class MobileAboutPage extends StatelessWidget {
       // It scrolls, as a phone on its side is too short for all of it.
       body: const SafeArea(
         child: Center(
-          child: SingleChildScrollView(child: ContentWidth(child: AboutPage())),
+          child: SingleChildScrollView(
+            child: ContentWidth(
+              child: AboutPage(offersCoffee: false),
+            ),
+          ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_updates/amped_updates.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../features/preferences/preferences_registry.dart";
@@ -37,7 +38,8 @@ class MobilePreferencePage {
 
 /// The pages of the phone's Preferences, in the order of its tree: the Audio
 /// and the Media Library's groups, and a link to the sources page. No Video,
-/// Notifications, System Tray or Updates — a phone has none of those.
+/// Notifications or System Tray — a phone has none of those. Updates only on
+/// a copy no store looks after.
 List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
   // The library settings the pages show and change: the saved ones, or the
   // phone's own start when none were saved — what the library view starts
@@ -118,7 +120,54 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
         platform: PreferencePlatform.mobile,
       ),
     ),
+    if (shell.updates case final updates?) _updatesPage(updates),
   ];
+}
+
+/// The Updates page, on a copy of the app that updates itself.
+MobilePreferencePage _updatesPage(UpdatesBloc updates) {
+  UpdatesLocalizations l10n(AppLocalizations localizations) =>
+      lookupUpdatesLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      );
+  return MobilePreferencePage(
+    spec: updatePreferencesPageSpec(updates: updates),
+    hint: (localizations) => l10n(localizations).updatePreferencesHint,
+    groups: (localizations) {
+      final text = l10n(localizations);
+      final installs = updates.state.target != null;
+      final mode = updates.state.mode;
+      return [
+        PreferenceGroup(
+          id: "updateChecks",
+          title: text.updateChecksSection,
+          icon: Icons.system_update_alt,
+          items: [
+            PreferenceChoice<UpdateMode>(
+              id: "updateMode",
+              label: text.updatePreferences,
+              icon: Icons.system_update_alt,
+              // Where the app can't install, automatic only notifies.
+              value: !installs && mode == UpdateMode.automatic
+                  ? UpdateMode.notify
+                  : mode,
+              values: [
+                if (installs) UpdateMode.automatic,
+                UpdateMode.notify,
+                UpdateMode.off,
+              ],
+              labelOf: (mode) => switch (mode) {
+                UpdateMode.automatic => text.updateModeAutomatic,
+                UpdateMode.notify => text.updateModeNotify,
+                UpdateMode.off => text.updateModeOff,
+              },
+              onChanged: (mode) => updates.add(UpdatesModeChanged(mode)),
+            ),
+          ],
+        ),
+      ];
+    },
+  );
 }
 
 /// The registry of the phone's Preferences, for the wide screen's sidebar

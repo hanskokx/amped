@@ -45,6 +45,9 @@ List<NativeMenuItem> touchMenuItems(List<NativeMenuItem> items) {
   return shown;
 }
 
+/// An entry drawn as a picture of its own, which calls [pick] when pressed.
+typedef TouchMenuFace = Widget Function(VoidCallback pick);
+
 /// Shows a classic popup menu as a bottom sheet. A submenu replaces the
 /// sheet with its own. Completes when the menu is gone. A long menu fills the
 /// screen and its list only scrolls, so a handle at the top closes it.
@@ -68,6 +71,9 @@ List<NativeMenuItem> touchMenuItems(List<NativeMenuItem> items) {
 /// A [header] stands in the place of the [title], for a menu of something
 /// with a picture, as an album.
 ///
+/// An entry whose label is in [faces] is drawn as that, centered, in place of
+/// its text.
+///
 /// An entry with a widget in [previews] ends in it, as a picture of what it
 /// picks.
 Future<void> showTouchMenu(
@@ -77,6 +83,7 @@ Future<void> showTouchMenu(
   Set<String> pages = const {},
   Map<NativeMenuItem, TouchMenuDetail> details = const {},
   Map<NativeMenuItem, Widget> previews = const {},
+  Map<String, TouchMenuFace> faces = const {},
   List<TouchMenuSection> sections = const [],
   Set<String>? folded,
   VoidCallback? onFold,
@@ -152,6 +159,15 @@ Future<void> showTouchMenu(
                           const SizedBox.shrink()
                         else if (item.separator)
                           const Divider(height: 8)
+                        else if (faces[item.label] case final face?)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Center(
+                              child: face(
+                                () => Navigator.of(context).pop(item),
+                              ),
+                            ),
+                          )
                         else
                           ListTile(
                             dense: true,

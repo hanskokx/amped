@@ -6,7 +6,9 @@ Play takes 500 characters per language. Notes written by hand go in
 distribution/whatsnew/<version>/whatsnew-<language> and are used as they are.
 Without them, English notes are made from CHANGELOG.md: the first sentence of
 as many entries as fit, of those whose platform tags include Android, those for
-phones first. Sentences about Apple's phones and tablets are left out.
+phones first. Sentences about Apple's phones and tablets are left out, and
+those about copies from elsewhere than Google Play or about paying the author,
+which Play restricts.
 
 With --track, the notes cover everything since the release Google Play has on
 that track: the sections of every version after it, up to this one, so a version
@@ -37,6 +39,7 @@ MORE = "• And more."
 TAGS = re.compile(r"^(?:\[[a-z]+\] )+")
 PHONE_TAGS = {"android", "mobile"}
 APPLE = re.compile(r"iPhone|iPad|\bIPA\b")
+NOT_FOR_PLAY = re.compile(r"outside Google Play|Buy Me a Coffee", re.IGNORECASE)
 PHONES_LEAD = re.compile(r"^On phones and tablets, ")
 
 
@@ -185,7 +188,7 @@ def generated(versions):
     for _, text in kept:
         entry = plain(text)
         sentence = re.split(r"(?<=[.!?]) (?=[A-Z])", entry)[0]
-        if APPLE.search(sentence):
+        if APPLE.search(sentence) or NOT_FOR_PLAY.search(sentence):
             continue
         sentence = PHONES_LEAD.sub("", sentence)
         lines.append("• " + sentence[0].upper() + sentence[1:])

@@ -18,6 +18,7 @@ class UpdatesApi {
     Future<InstallTarget?> Function()? detect,
     Future<Directory> Function()? downloads,
     Future<bool> Function(Uri url)? launch,
+    this._install,
   }) : _downloader = downloader ?? UpdateDownloader(source: releaseFiles),
        _detect = detect ?? InstallTarget.detect,
        _downloads = downloads ?? _downloadsFolder,
@@ -34,6 +35,25 @@ class UpdatesApi {
   final Future<InstallTarget?> Function() _detect;
   final Future<Directory> Function() _downloads;
   final Future<bool> Function(Uri url) _launch;
+
+  /// Hands a package to the system's installer: Android's, which the app
+  /// reaches through its runner.
+  final Future<bool> Function(File file)? _install;
+
+  /// Opens the system's installer for [file]. Whether it opened.
+  Future<bool> install(File file) async {
+    final result = await guard(() async => await _install?.call(file) ?? false);
+    if (result.isFailure) {
+      Arcane.log(
+        "Could not open the installer",
+        level: Level.warning,
+        module: "UpdatesApi",
+        metadata: {"location": file.path, "error": result.error.message},
+      );
+      return false;
+    }
+    return result.value;
+  }
 
   /// How Amped was installed; null when it can't update this install.
   Future<InstallTarget?> detectTarget() => _detect();
@@ -83,6 +103,10 @@ class UpdatesApi {
   }
 
   static Future<Directory> _downloadsFolder() async {
+    // Android lends the installer a file from the app's own cache.
+    if (Platform.isAndroid) {
+      return Directory("${(await getTemporaryDirectory()).path}/updates");
+    }
     final folder = await getDownloadsDirectory();
     final home = Platform.environment["HOME"];
     // Linux gives the home folder, or nothing, when no Downloads folder is

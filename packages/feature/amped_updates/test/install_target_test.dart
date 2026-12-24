@@ -86,7 +86,7 @@ void main() {
     expect(await detect(Abi.windowsX64, r"C:\Amped\amped.exe"), isNull);
     expect(await detect(Abi.linuxX64, "/opt/amped/amped"), isNull);
     expect(await detect(Abi.linuxX64, "/usr/lib/amped/amped"), isNull);
-    expect(await detect(Abi.androidArm64, "/system/bin/app_process"), isNull);
+    expect(await detect(Abi.iosArm64, "/Amped"), isNull);
     // Started from some other app's AppImage.
     expect(
       await detect(
@@ -143,6 +143,7 @@ void main() {
         "amped-0.1.5-1.x86_64.rpm",
         "Amped-0.1.5-x86_64.AppImage",
         "Amped-0.1.5-x86_64.flatpak",
+        "Amped-0.1.5-android-universal.apk",
       ],
     );
     expect(
@@ -156,6 +157,7 @@ void main() {
         "amped-0.1.5-1.aarch64.rpm",
         "Amped-0.1.5-aarch64.AppImage",
         "Amped-0.1.5-aarch64.flatpak",
+        "Amped-0.1.5-android-universal.apk",
       ],
     );
   });

@@ -14,10 +14,14 @@ class UpdatesFlow extends StatelessWidget {
     required this.bloc,
     required this.onClose,
     required this.onOpenLink,
+    this.offersCoffee = true,
     super.key,
   });
 
   final UpdatesBloc bloc;
+
+  /// Whether the screen has a Buy Me a Coffee button.
+  final bool offersCoffee;
 
   /// The window has done its work.
   final VoidCallback onClose;
@@ -32,7 +36,11 @@ class UpdatesFlow extends StatelessWidget {
     child: Builder(
       builder: (context) => BlocProvider.value(
         value: bloc,
-        child: UpdateScreen(onClose: onClose, onOpenLink: onOpenLink),
+        child: UpdateScreen(
+          onClose: onClose,
+          onOpenLink: onOpenLink,
+          offersCoffee: offersCoffee,
+        ),
       ),
     ),
   );

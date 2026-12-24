@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../bloc/updates_bloc.dart";
 import "../generated/updates_localizations.dart";
+import "../install_target.dart";
 
 /// The Updates page of the Preferences dialog.
 const PreferencesPage updatesPreferences = PreferencesPage("updates");
@@ -73,7 +74,10 @@ class UpdatePreferencesPage extends StatelessWidget {
                                 title: Text(localizations.updateModeAutomatic),
                                 subtitle: Text(
                                   installs
-                                      ? localizations.updateModeAutomaticHint
+                                      ? _automaticHint(
+                                          localizations,
+                                          state.target,
+                                        )
                                       : localizations
                                             .updateModeAutomaticUnavailable,
                                 ),
@@ -134,6 +138,14 @@ class UpdatePreferencesPage extends StatelessWidget {
     );
   }
 }
+
+/// What updating automatically does with [target].
+String _automaticHint(
+  UpdatesLocalizations localizations,
+  InstallTarget? target,
+) => target?.kind == InstallKind.androidApk
+    ? localizations.updateModeAutomaticHintAndroid
+    : localizations.updateModeAutomaticHint;
 
 /// Room between a card's edge and its options.
 const _optionPadding = EdgeInsets.symmetric(horizontal: 24);

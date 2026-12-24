@@ -147,7 +147,9 @@ class ShellMenuBar {
             "quit": shell.localizations.quit,
             "ampedTagline": shell.localizations.ampedTagline,
             "aboutReportBug": shell.localizations.aboutReportBug,
-            "buyMeACoffee": shell.localizations.buyMeACoffee,
+            // Without a label the About panel has no button.
+            if (shell.offersCoffee)
+              "buyMeACoffee": shell.localizations.buyMeACoffee,
             "macAboutMenu": shell.localizations.macAboutMenu,
             "macHideMenu": shell.localizations.macHideMenu,
             "macQuitMenu": shell.localizations.macQuitMenu,

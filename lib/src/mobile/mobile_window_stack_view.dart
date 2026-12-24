@@ -403,7 +403,8 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
             ? _origin.dx + rect.right * scale
             : rect.bottom * scale);
         final position = _scroll.position;
-        final view = position.viewportDimension;
+        // Upright, a shown window is brought clear of the home indicator.
+        final view = across ? position.viewportDimension : _viewport!.height;
         var offset = position.pixels;
         if (to > offset + view) offset = to - view;
         if (from < offset) offset = from;
@@ -427,7 +428,11 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final viewport = constraints.biggest;
+        final screen = constraints.biggest;
+        // Windows are placed above the home indicator, and show under it as
+        // they scroll by.
+        final indicator = MediaQuery.viewPaddingOf(context).bottom;
+        final viewport = Size(screen.width, screen.height - indicator);
         // Turning the screen drops what the finger held.
         if (_viewport != null && _viewport != viewport) {
           final held = _gesture;
@@ -512,11 +517,14 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
         final canvas = layout.singleColumn
             ? Size(
                 viewport.width,
-                max(viewport.height, content.height + slack + keyboard),
+                max(
+                  screen.height,
+                  content.height + slack + keyboard + indicator,
+                ),
               )
             : Size(
                 max(viewport.width, origin.dx + content.width + slack),
-                viewport.height,
+                screen.height,
               );
 
         final held = gesture?.window;

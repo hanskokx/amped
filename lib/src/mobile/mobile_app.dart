@@ -78,6 +78,7 @@ Future<void> runAmpedMobile() async {
   );
   shell.attachSources();
   shell.bridge.listen();
+  await shell.loadInstallSource();
   await shell.vis.load();
   await shell.loadWindows();
   shell.visualizer.attach();
@@ -89,6 +90,7 @@ Future<void> runAmpedMobile() async {
     ),
   );
   // After the first frame: reading the playlist's tags can take a while.
+  shell.startUpdates();
   final Future<void> restored = shell.restore();
   unawaited(restored);
   // Files opened with Amped, whether that started it or it was running. They
