@@ -219,7 +219,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
   and View podcast information is gone.
 - [all] Refresh from anywhere in the Media Library: a server source, the empty
   space of its views and its tracks all offer it on a right click or long press.
-  A server source's menu also has Edit and Remove.
+  A server source's menu also has Edit and Remove. For podcasts, an
+  Audiobookshelf server is asked to check the feeds for new episodes, which show
+  once it has downloaded them.
 - [all] A media source that can't be reached says it is unavailable and has a
   Retry button. Amped keeps trying and shows it once it is back.
 - [all] File Info shows audiobooks, movies and TV episodes with their own

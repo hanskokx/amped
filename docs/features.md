@@ -385,6 +385,16 @@ podcasts picked. A saved playlist, a statistics list and a source the app's
 `canRefresh` rejects (the desktop's local library) have no menu. A new kind of
 view that has something to read again extends `refreshScope`.
 
+**Checking for new episodes.** In a podcast view, Refresh from the empty space
+(and pulling down, on a phone) goes to the shell's `onCheckEpisodes`, and Check
+for new episodes in an episode's menu to the same
+`LibrarySourceManager.checkForNewEpisodes`. A server that is
+`ChecksForNewEpisodes` (Audiobookshelf) is asked to check its podcasts' feeds
+and download the latest episodes, then the source is read anew. The empty space
+of an episode list checks the podcasts picked, and that of the list of podcasts
+checks all of them. A refused check, as for a user who is not an admin, is
+passed over; an episode still downloading on the server shows at a later read.
+
 **A source that can't be read.** `LibrarySourceManager` keeps an outage for
 each thing it reads of a source: its tracks, a server's audiobooks and its
 videos. A failure is retried after `retryAfter` (15 seconds), then every

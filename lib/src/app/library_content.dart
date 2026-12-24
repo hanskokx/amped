@@ -136,6 +136,12 @@ class LibraryContent extends StatelessWidget {
     await shell.sources.reload(server.id);
   }
 
+  Future<void> _checkEpisodes(String id, List<String> paths) async {
+    final server = shell.sources.remoteOf(id);
+    if (server == null) return;
+    await shell.sources.checkForNewEpisodes(server.id, paths: paths);
+  }
+
   /// Opens the form of the server the source [id] is of, where it is signed
   /// in again.
   void _editSource(String id) {
@@ -253,6 +259,7 @@ class LibraryContent extends StatelessWidget {
                 onShowChoices: (items) => shell.showMenu(items, null),
                 localizations: shell.localizations,
                 onRefresh: _refresh,
+                onCheckEpisodes: _checkEpisodes,
                 canRefresh: (id) => shell.sources.remoteOf(id) != null,
                 onFixSource: _editSource,
                 onRetrySource: shell.sources.retry,

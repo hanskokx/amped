@@ -133,6 +133,14 @@ abstract interface class UnsubscribesFromPodcasts {
   });
 }
 
+/// A [RemoteLibrarySource] whose server can be asked to look at its podcasts'
+/// feeds for new episodes.
+abstract interface class ChecksForNewEpisodes {
+  /// Checks the feeds of the podcasts [podcastIds], or of all of them. What is
+  /// found is listed once the server has downloaded it.
+  Future<void> checkForNewEpisodes({Set<String>? podcastIds});
+}
+
 /// A [RemoteLibrarySource] whose server can subscribe to a podcast feed.
 abstract interface class SubscribesToPodcasts {
   /// Subscribes the server to the podcast [title] from the feed at

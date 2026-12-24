@@ -656,6 +656,51 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     );
   }
 
+  /// Asks the server of the source [id] to check its podcasts' feeds, then
+  /// reads it anew. With [paths], only the podcasts they are episodes of are
+  /// checked. A source whose server can't be asked is only read anew.
+  Future<void> checkForNewEpisodes(
+    String id, {
+    Iterable<String> paths = const [],
+  }) async {
+    final items = {
+      for (final path in paths)
+        if (!isBook(path))
+          if (SourceLocation.parse(path) case final location?
+              when location.sourceId == id)
+            location.itemId.split("|").first,
+    };
+    // Books and other sources' episodes have no feed to check here.
+    if (paths.isEmpty || items.isNotEmpty) {
+      await _checkFeeds(id, items.isEmpty ? null : items);
+    }
+    if (!_disposed) await reload(id);
+  }
+
+  /// A check that fails is only logged: the source is read anew either way,
+  /// which says what is wrong with a server that can't be reached.
+  Future<void> _checkFeeds(String id, Set<String>? items) async {
+    final remote = _find(id);
+    if (remote == null) return;
+    try {
+      final login = await _login(id);
+      if (login == null || _disposed) return;
+      final connection = remoteFactory(remote.config, login.password);
+      try {
+        if (connection case final ChecksForNewEpisodes server) {
+          await server.checkForNewEpisodes(podcastIds: items);
+        }
+      } finally {
+        connection.close();
+      }
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not check for new episodes",
+        metadata: {"source": id, "error": "$error"},
+      );
+    }
+  }
+
   /// The downloads of [podcast]'s episodes, also of those its server no
   /// longer lists.
   Iterable<DownloadRecord> _recordsOf(ServerPodcast podcast) => [

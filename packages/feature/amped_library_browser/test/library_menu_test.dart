@@ -310,6 +310,58 @@ void main() {
     },
   );
 
+  test("a server's podcast is checked for new episodes", () async {
+    final checked = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) {
+      if (request.uri.path.endsWith("/checknew")) {
+        checked.add(request.uri.path);
+      }
+      request.response
+        ..write(
+          jsonEncode(switch (request.uri.path) {
+            "/api/libraries" => {
+              "libraries": [
+                {"id": "p", "mediaType": "podcast"},
+              ],
+            },
+            "/api/libraries/p/items" => {
+              "results": [
+                {"id": "show"},
+              ],
+            },
+            _ => <String, Object>{},
+          }),
+        )
+        ..close();
+    });
+    final real = LibrarySourceManager(
+      store: MemoryKeyValueStore(),
+      local: library,
+      credentials: _Credentials(),
+    );
+    addTearDown(real.dispose);
+    final actions = _Actions(real, library, shell.ratings, playlists);
+    final config = await real.addAudiobookshelf(
+      name: "Shelf",
+      server: "http://127.0.0.1:${server.port}",
+      token: "t",
+    );
+    final items = LibraryMenu.context(actions, [
+      SourceLocation.build(config.id, "show|ep1"),
+    ]);
+    items
+        .firstWhere(
+          (item) => item.label == shell.localizations.mlMenuRefreshPodcast,
+        )
+        .onSelected!();
+    for (var i = 0; i < 100 && checked.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(checked, ["/api/podcasts/show/checknew"]);
+  });
+
   test("a server's podcast is unsubscribed, with no info window", () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

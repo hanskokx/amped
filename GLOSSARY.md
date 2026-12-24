@@ -161,7 +161,8 @@ them, else with its MP4 tags.
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:
 the source shown, or the sources of the episodes a combined source lists. A
-view with none shows no menu.
+view with none shows no menu. In a podcast view a server is first asked to check
+its podcasts' feeds for new episodes.
 
 **Podcast subscriber**:
 A Source whose server can subscribe to a podcast on the user's behalf —

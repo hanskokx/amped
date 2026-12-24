@@ -106,6 +106,7 @@ class LibraryView extends StatefulWidget {
     this.sourcesOnTop = false,
     this.onShowChoices,
     this.onRefresh,
+    this.onCheckEpisodes,
     this.canRefresh,
     this.onFixSource,
     this.onRetrySource,
@@ -142,6 +143,12 @@ class LibraryView extends StatefulWidget {
   /// Reads the source with this id anew: offered in the menu of the empty
   /// space, and by touch when the list is pulled down.
   final Future<void> Function(String sourceId)? onRefresh;
+
+  /// Refreshes the source in a podcast view, in place of [onRefresh]: its
+  /// server is asked for new episodes first. [paths] are the episodes of the
+  /// podcasts to check, or empty for all of them.
+  final Future<void> Function(String sourceId, List<String> paths)?
+  onCheckEpisodes;
 
   /// Whether the source with this id can be read anew by [onRefresh]; null
   /// for every source. A view of sources that can't has no Refresh in the
@@ -921,6 +928,7 @@ class LibraryViewState extends State<LibraryView> {
         source,
         source?.library,
         source?.playlistId != null,
+        wholeList: key == PanelKeys.podcasts,
       );
       show([
         NativeMenuItem(
@@ -998,14 +1006,16 @@ class LibraryViewState extends State<LibraryView> {
   List<NativeMenuItem> _emptySpaceItems(
     LibrarySource? source,
     MediaLibrary? browsed,
-    bool playlist,
-  ) {
+    bool playlist, {
+    bool wholeList = false,
+  }) {
     final refresh = widget.onRefresh;
     if (refresh == null || playlist || browsed == null) return const [];
     final scope = refreshScope(
       source: source,
       tracks: browsed.tracks,
-      pickedPodcasts: _picks.albums,
+      // The list of podcasts is about all of them, whichever is picked.
+      pickedPodcasts: wholeList ? const {} : _picks.albums,
       canRefresh: widget.canRefresh,
     );
     if (scope.isEmpty) return const [];
@@ -1014,11 +1024,32 @@ class LibraryViewState extends State<LibraryView> {
         label: _featureStrings.mlMenuRefresh,
         onSelected: () {
           for (final id in scope) {
-            unawaited(refresh(id));
+            unawaited(_reread(source, id, wholeList: wholeList));
           }
         },
       ),
     ];
+  }
+
+  /// Reads the source [id] of the view of [source] anew, checking for new
+  /// episodes first where it lists podcasts.
+  Future<void> _reread(
+    LibrarySource? source,
+    String id, {
+    bool wholeList = false,
+  }) {
+    final check = widget.onCheckEpisodes;
+    if (check == null ||
+        source == null ||
+        !source.podcast ||
+        source.audiobooks) {
+      return widget.onRefresh?.call(id) ?? Future.value();
+    }
+    return check(id, [
+      if (!wholeList)
+        for (final track in source.library?.tracks ?? const <TrackTags>[])
+          if (_picks.albums.contains(track.album)) track.path,
+    ]);
   }
 
   /// How artist, album and title names are listed (see
@@ -1222,9 +1253,9 @@ class LibraryViewState extends State<LibraryView> {
                                                 refresh != null &&
                                                 note.metrics.axis ==
                                                     Axis.vertical,
-                                            onRefresh: () =>
-                                                refresh?.call(_sourceId) ??
-                                                Future.value(),
+                                            onRefresh: () => refresh == null
+                                                ? Future.value()
+                                                : _reread(source, _sourceId),
                                             child: listed,
                                           ),
                                   ),
