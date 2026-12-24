@@ -5,7 +5,6 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
-import "code_field.dart";
 import "support.dart";
 
 const _xml = '<include file="player-normal.xml"/>\n';
