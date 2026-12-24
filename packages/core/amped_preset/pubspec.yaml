@@ -12,6 +12,8 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  amped_lsp:
+    path: ../amped_lsp
   amped_vis_api:
     path: ../../core/amped_vis_api
 
@@ -21,6 +23,9 @@ flutter:
   assets:
     - assets/visualizers/
     - doc/preset-language.md
+
+executables:
+  presetls:
 
 dev_dependencies:
   arcane_analysis: ^1.0.5

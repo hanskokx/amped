@@ -12,6 +12,7 @@ export "src/preset_error.dart";
 export "src/preset_error_help.dart";
 export "src/preset_format.dart";
 export "src/preset_highlight.dart";
+export "src/preset_language_service.dart";
 export "src/preset_source.dart" show presetCommentStart;
 export "src/preset_vis.dart";
 export "src/vis_size.dart";

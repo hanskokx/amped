@@ -1,7 +1,7 @@
 import "dart:async";
 import "dart:convert";
 
-import "package:amped_maki/src/lsp/json_rpc.dart";
+import "package:amped_lsp/amped_lsp.dart";
 import "package:test/test.dart";
 
 void main() {

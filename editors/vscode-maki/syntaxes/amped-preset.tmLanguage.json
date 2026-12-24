@@ -1,0 +1,124 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Amped visualizer preset",
+  "scopeName": "source.amped-preset",
+  "patterns": [
+    {
+      "include": "#information"
+    },
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#version"
+    },
+    {
+      "include": "#header"
+    },
+    {
+      "include": "#property"
+    },
+    {
+      "include": "#controls"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#colors"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "information": {
+      "match": "^\\s*(name|author|description|title)(:)(.*)$",
+      "captures": {
+        "1": {
+          "name": "support.type.property-name.amped-preset"
+        },
+        "2": {
+          "name": "punctuation.separator.amped-preset"
+        },
+        "3": {
+          "name": "string.unquoted.amped-preset"
+        }
+      }
+    },
+    "comments": {
+      "name": "comment.line.double-slash.amped-preset",
+      "match": "//.*$"
+    },
+    "version": {
+      "name": "keyword.control.version.amped-preset",
+      "match": "^amped-preset\\s+\\d+"
+    },
+    "header": {
+      "name": "entity.name.section.amped-preset",
+      "match": "^\\s*\\[[^\\]]*\\]"
+    },
+    "property": {
+      "match": "^\\s*(grid|points|draw|blend|trail|keep)(:)",
+      "captures": {
+        "1": {
+          "name": "support.type.property-name.amped-preset"
+        },
+        "2": {
+          "name": "punctuation.separator.amped-preset"
+        }
+      }
+    },
+    "controls": {
+      "match": "^\\s*(slider|toggle|choice|color)\\s+([a-z_][a-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.declaration.amped-preset"
+        },
+        "2": {
+          "name": "variable.parameter.amped-preset"
+        }
+      }
+    },
+    "strings": {
+      "name": "string.quoted.double.amped-preset",
+      "match": "\"[^\"]*\"?"
+    },
+    "colors": {
+      "name": "constant.other.color.amped-preset",
+      "match": "#[0-9A-Fa-f]{6}\\b"
+    },
+    "numbers": {
+      "name": "constant.numeric.amped-preset",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b|\\.\\d+\\b"
+    },
+    "keywords": {
+      "name": "keyword.control.amped-preset",
+      "match": "\\b(?:and|or|not|on|off|repeat|as|end)\\b"
+    },
+    "functions": {
+      "name": "support.function.amped-preset",
+      "match": "\\b(?:smoothstep|select|atan2|clamp|floor|fract|round|specl|specr|wavel|waver|acos|asin|atan|ceil|rand|sign|spec|sqrt|step|wave|abs|cos|exp|hsv|log|max|min|mix|pow|rgb|sin|tan|if)\\b(?=\\s*\\()"
+    },
+    "builtins": {
+      "name": "support.variable.amped-preset",
+      "match": "\\b(?:title_align|title_alpha|title_color|background|title_size|treble_rel|bass_rel|position|mid_rel|title_x|title_y|visible|length|treble|alpha|color|count|frame|pixel|bass|beat|fade|move|size|time|xmax|ymax|ang|dim|mid|rad|tau|dt|pi|sx|sy|i|n|x|y)\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.amped-preset",
+      "match": "\\+=|-=|\\*=|/=|<=|>=|==|!=|\\.\\.|[-+*/%^<>=|]"
+    }
+  }
+}

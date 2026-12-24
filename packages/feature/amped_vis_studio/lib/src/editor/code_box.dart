@@ -1,4 +1,5 @@
 import "package:amped_code_editor/amped_code_editor.dart";
+import "package:amped_preset/amped_preset.dart";
 import "package:flutter/widgets.dart";
 
 import "../model/session.dart";
@@ -92,6 +93,40 @@ class _CodeBoxState extends State<CodeBox> implements EditorHandle {
     PresetCodeController.offsetOf(_code.text, line, column),
   );
 
+  PresetLanguageService get _service => PresetLanguageService(_code.text);
+
+  CodeCompletions? _completions(int offset, {required bool asked}) {
+    final found = _service.completionsAt(offset);
+    // Offered as the person types a name; by hand anywhere.
+    if (found.items.isEmpty || (!asked && found.start == offset)) return null;
+    return (
+      start: found.start,
+      items: [
+        for (final c in found.items)
+          CodeCompletion(
+            c.label,
+            detail: c.detail,
+            insertText: c.insertText,
+          ),
+      ],
+    );
+  }
+
+  CodeSignature? _signature(int offset) {
+    final call = _service.callAt(offset);
+    if (call == null) return null;
+    return CodeSignature(
+      label: call.label,
+      parameters: call.parameters,
+      active: call.active,
+    );
+  }
+
+  void _goToDefinition(int offset) {
+    final found = _service.definitionAt(offset);
+    if (found != null) _editor.currentState?.goTo(found.offset);
+  }
+
   @override
   Widget build(BuildContext context) {
     _shownError = _code.errorLine;
@@ -106,6 +141,12 @@ class _CodeBoxState extends State<CodeBox> implements EditorHandle {
       problemPlaces: [?_code.errorPlace],
       onTab: PresetCodeController.tab,
       onNewLine: PresetCodeController.newLine,
+      assist: CodeAssist(
+        completions: _completions,
+        signature: _signature,
+        hover: (offset) => _service.hoverAt(offset)?.text,
+        goToDefinition: _goToDefinition,
+      ),
     );
   }
 }
