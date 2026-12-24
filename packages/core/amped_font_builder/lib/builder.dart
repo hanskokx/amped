@@ -9,8 +9,11 @@ export "src/fetch.dart";
 export "src/manifest.dart";
 
 /// The builder; [cache] is where downloads are kept (a test's own folder).
-Builder fallbackFonts(BuilderOptions options, {Directory? cache}) =>
-    _FallbackFonts(cache ?? _defaultCache);
+Builder fallbackFonts(
+  BuilderOptions options, {
+  Directory? cache,
+  String? Function(String url) mirror = jsDelivrMirror,
+}) => _FallbackFonts(cache ?? _defaultCache, mirror);
 
 /// Where downloads are kept between builds, so a clean checkout downloads once
 /// and a font is never downloaded twice for the same pin.
@@ -20,9 +23,13 @@ Directory get _defaultCache => Directory(".dart_tool/amped_fallback_fonts");
 /// `lib/fonts.json`: each file as the manifest pins it, checked against its
 /// SHA-256. The files are not committed.
 class _FallbackFonts implements Builder {
-  const _FallbackFonts(this._cache);
+  const _FallbackFonts(this._cache, this._mirror);
 
   final Directory _cache;
+
+  /// The second address of a file, tried when the pinned one does not answer:
+  /// GitHub refuses downloads for a while when too many come from one place.
+  final String? Function(String url) _mirror;
 
   @override
   Map<String, List<String>> get buildExtensions => {
@@ -51,7 +58,7 @@ class _FallbackFonts implements Builder {
     }
     final List<int> bytes;
     try {
-      bytes = await download(file.url);
+      bytes = await _download(file.url);
     } on Object catch (error) {
       throw StateError(
         "Could not download ${file.file} from ${file.url}: $error\n"
@@ -70,6 +77,16 @@ class _FallbackFonts implements Builder {
     _cache.createSync(recursive: true);
     cached.writeAsBytesSync(bytes);
     return bytes;
+  }
+
+  Future<List<int>> _download(String url) async {
+    try {
+      return await download(url);
+    } on Object {
+      final mirrored = _mirror(url);
+      if (mirrored == null) rethrow;
+      return download(mirrored);
+    }
   }
 }
 

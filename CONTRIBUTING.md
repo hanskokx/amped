@@ -87,7 +87,8 @@ done
   not committed. Run `dart run build_runner build --workspace` after a checkout and after
   changing an event, a state or another `@MappableClass`. The same step fetches the
   fallback fonts (about 5 MB, once) that `packages/core/amped_fallback_fonts/lib/fonts.json`
-  pins, so it needs a connection the first time. `dart run tool/dev/update_emoji_font.dart`
+  pins, so it needs a connection the first time. A font GitHub refuses is taken from
+  jsDelivr's copy of the same commit and checked against the same pin. `dart run tool/dev/update_emoji_font.dart`
   moves the emoji pin to the latest upstream; a monthly workflow does that too.
 - The native sources Amped has not changed are fetched the same way and not
   committed: the build hooks pull miniaudio.h (`packages/core/pcm_decoder`) and
