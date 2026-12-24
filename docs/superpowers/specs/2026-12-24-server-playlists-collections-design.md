@@ -14,15 +14,11 @@ collections in Amped, plays them, and edits them there, without rebuilding them.
   made on the server,
   as far as that server and the signed-in user allow.
 - Smart and read-only playlists, and smart collections, cannot be edited.
-- Playlists and collections can be copied between servers, and between a
-  server and Amped's saved playlists, in either direction.
 
 ## Not in scope
 
 - Video playlists stay as they are: a list filter in the Movies view.
-- Creating an empty or new list on a server, other than by copying one.
-- Keeping a copy in step with its original.
-- Copying the server video playlists of the Movies view.
+- Creating a new playlist or collection on the server.
 - Editing a smart list's rules.
 - Offline copies or caching of server lists.
 - Rating server playlists.
@@ -53,7 +49,7 @@ also shows its server's name. A collection shows its kind: music, movies, TV,
 or mixed (a Jellyfin collection can hold several; it lists all of them).
 
 Picking a list shows its items in the server's order. They can be played, enqueued
-and copied (see Copying). Smart and read-only lists can be copied too.
+and copied into an ordinary Amped playlist ("Save a copy").
 
 A movie collection lists movies. A TV collection lists the episodes of its
 shows (or its seasons or episodes). A music collection lists the tracks of its
@@ -110,51 +106,6 @@ Subsonic/Navidrome has playlists only:
 An edit the server type does not have is not offered. One the user may not be
 allowed to make is offered, and reports "not allowed" if refused. Lists that a
 Jellyfin plugin generates look ordinary, so the plugin may overwrite an edit.
-
-## Copying
-
-"Copy to..." is on the menu of every server list and saved playlist. It offers
-Amped and every server that can hold the result.
-
-| From | To Amped | To Plex or Jellyfin | To Subsonic/Navidrome |
-| --- | --- | --- | --- |
-| Playlist (server or saved) | saved playlist | playlist | playlist |
-| Music collection | saved playlist | collection | playlist |
-| Movie or TV collection | saved playlist | collection | not offered |
-
-Amped has no collections of its own, so a collection copied to Amped becomes a
-saved playlist of its items. A collection made on another server holds the same
-kind of members (artists, albums, tracks, movies, shows).
-
-A copy to Amped, or within one server, refers to the same items. A copy to
-another server has to find each item in that server's library:
-
-- Tracks: title and artist, ignoring case and punctuation; then prefer the same
-  album, then the closest length. A length off by more than a few seconds is
-  not a match.
-- Movies: title and year. Episodes: show, season and episode number.
-- Artists by name, albums by artist and title, shows by title and year.
-
-An item with no match is dropped and the copy goes ahead with the rest, without
-asking first. Afterwards Amped shows a list of what was dropped. Radio stations,
-streams, files the server lacks and items the target list cannot hold (a video
-in a music playlist) are dropped and listed the same way. If nothing matches,
-no list is created and Amped says so.
-
-A Plex collection belongs to one library, so with several the user picks it. A
-name already taken gets a number. The target's library has to be loaded before
-matching. If creating stops part way, Amped says what was and was not copied.
-
-Creating, as each server takes it:
-
-| Server | Playlist | Collection |
-| --- | --- | --- |
-| Plex | `POST /playlists?type=&title=&smart=0&uri=` | `POST /library/collections?type=&title=&smart=0&sectionId=&uri=` |
-| Jellyfin | `POST /Playlists` | `POST /Collections?name=&ids=` |
-| Subsonic | `createPlaylist?name=&songId=` | none |
-
-The matching is plain logic over `TrackTags` with no server calls, so it lives
-in `amped_library` and is tested on its own.
 
 ## How it fits the code
 
