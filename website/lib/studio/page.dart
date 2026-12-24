@@ -8,13 +8,15 @@ import "package:jaspr/jaspr.dart";
 /// the page as it is served. The studio itself is a Flutter app, shared with
 /// Amped's own window of it (`packages/feature/amped_vis_studio`), which
 /// `tool/build_studio.sh` builds into `web/studio_app/`; its script puts it
-/// in the host element below, and takes the loader away once it is running.
+/// in the host element below, and takes the loader above it away once the studio
+/// shows.
 class StudioPage extends StatelessComponent {
   const StudioPage({super.key});
 
   /// The class the page's root wears while the studio fills the window.
   static const String expanded = "studio-expanded";
 
+  static const String _stage = "studio-stage";
   static const String _host = "studio-host";
   static const String _loader = "studio-loader";
   static const String _keyframes = "studio-loader-eq";
@@ -51,117 +53,121 @@ class StudioPage extends StatelessComponent {
               const [Component.text("Visualizer Studio")],
             ),
           ]),
-          div(
-            id: _host,
-            [
-              // Shown from the first paint, before any script has loaded. The
-              // studio's script removes it once the studio is running.
-              div(
-                id: _loader,
-                attributes: const {"role": "status"},
-                styles: Styles(
-                  display: Display.flex,
-                  position: const Position.absolute(
-                    top: Unit.zero,
-                    left: Unit.zero,
-                    right: Unit.zero,
-                    bottom: Unit.zero,
-                  ),
-                  border: Border.all(color: AppColors.line, width: 1.px),
-                  radius: BorderRadius.circular(12.px),
-                  flexDirection: FlexDirection.column,
-                  justifyContent: JustifyContent.center,
-                  alignItems: AlignItems.center,
-                  gap: Gap.all(20.px),
-                  backgroundColor: AppColors.card,
+          div(id: _stage, [
+            // Shown from the first paint, before any script has loaded, over
+            // the host: Flutter empties the host as it starts. The studio's
+            // script removes it once the studio shows.
+            div(
+              id: _loader,
+              attributes: const {"role": "status"},
+              styles: Styles(
+                display: Display.flex,
+                position: const Position.absolute(
+                  top: Unit.zero,
+                  left: Unit.zero,
+                  right: Unit.zero,
+                  bottom: Unit.zero,
                 ),
-                [
-                  div(
-                    classes: "studio-loader-bars",
-                    attributes: const {"aria-hidden": "true"},
-                    styles: Styles(
-                      display: Display.flex,
-                      height: 64.px,
-                      alignItems: AlignItems.end,
-                      gap: Gap.all(8.px),
-                    ),
-                    [
-                      for (final _ in _delays)
-                        span(
-                          styles: Styles(
-                            width: 12.px,
-                            height: 100.percent,
-                            radius: BorderRadius.circular(3.px),
-                            backgroundImage: LinearGradientStyle(
-                              angle: 180.deg,
-                              stops: [AppColors.hot, AppColors.accent],
-                            ),
-                            // The gradient is drawn once across the track's 64px, so
-                            // it stays in place while the bar rises and falls.
-                            raw: {
-                              "background-size": "12px 64px",
-                              "background-position": "bottom",
-                              "background-repeat": "no-repeat",
-                            },
-                          ),
-                          const [],
-                        ),
-                    ],
+                zIndex: const ZIndex(1),
+                border: Border.all(color: AppColors.line, width: 1.px),
+                radius: BorderRadius.circular(12.px),
+                flexDirection: FlexDirection.column,
+                justifyContent: JustifyContent.center,
+                alignItems: AlignItems.center,
+                gap: Gap.all(20.px),
+                backgroundColor: AppColors.card,
+              ),
+              [
+                div(
+                  classes: "studio-loader-bars",
+                  attributes: const {"aria-hidden": "true"},
+                  styles: Styles(
+                    display: Display.flex,
+                    height: 64.px,
+                    alignItems: AlignItems.end,
+                    gap: Gap.all(8.px),
                   ),
-                  p(
-                    styles: Styles(
-                      margin: Margin.zero,
-                      color: AppColors.muted,
-                      fontSize: 16.px,
-                    ),
-                    const [Component.text("Loading the studio")],
-                  ),
-                  div(
-                    styles: Styles(
-                      width: 200.px,
-                      height: 4.px,
-                      radius: BorderRadius.circular(2.px),
-                      overflow: Overflow.hidden,
-                      backgroundColor: AppColors.line,
-                    ),
-                    [
-                      // Its width is set by the studio's script as the files arrive.
-                      div(
-                        classes: "studio-loader-fill",
+                  [
+                    for (final _ in _delays)
+                      span(
                         styles: Styles(
-                          width: Unit.zero,
+                          width: 12.px,
                           height: 100.percent,
-                          radius: BorderRadius.circular(2.px),
-                          backgroundColor: AppColors.accent,
-                          raw: {"transition": "width 0.2s linear"},
+                          radius: BorderRadius.circular(3.px),
+                          backgroundImage: LinearGradientStyle(
+                            angle: 180.deg,
+                            stops: [AppColors.hot, AppColors.accent],
+                          ),
+                          // The gradient is drawn once across the track's 64px, so
+                          // it stays in place while the bar rises and falls.
+                          raw: {
+                            "background-size": "12px 64px",
+                            "background-position": "bottom",
+                            "background-repeat": "no-repeat",
+                          },
                         ),
                         const [],
                       ),
-                    ],
+                  ],
+                ),
+                p(
+                  styles: Styles(
+                    margin: Margin.zero,
+                    color: AppColors.muted,
+                    fontSize: 16.px,
                   ),
-                ],
-              ),
-              Component.element(
-                tag: "noscript",
-                children: [
-                  // With no script, nothing will ever remove the loader.
-                  const Component.element(
-                    tag: "style",
-                    children: [Component.text("#$_loader{display:none}")],
+                  const [Component.text("Loading the studio")],
+                ),
+                div(
+                  styles: Styles(
+                    width: 200.px,
+                    height: 4.px,
+                    radius: BorderRadius.circular(2.px),
+                    overflow: Overflow.hidden,
+                    backgroundColor: AppColors.line,
                   ),
-                  p(
-                    styles: Styles(
-                      padding: Padding.symmetric(vertical: 10.px, horizontal: 14.px),
-                      margin: Margin.symmetric(vertical: 8.px),
-                      border: Border.all(color: AppColors.hot, width: 1.px),
-                      radius: BorderRadius.circular(10.px),
+                  [
+                    // Its width is set by the studio's script as the files arrive.
+                    div(
+                      classes: "studio-loader-fill",
+                      styles: Styles(
+                        width: Unit.zero,
+                        height: 100.percent,
+                        radius: BorderRadius.circular(2.px),
+                        backgroundColor: AppColors.accent,
+                        raw: {"transition": "width 0.2s linear"},
+                      ),
+                      const [],
                     ),
-                    const [Component.text("The studio needs JavaScript.")],
-                  ),
-                ],
-              ),
-            ],
-          ),
+                  ],
+                ),
+              ],
+            ),
+            div(
+              id: _host,
+              [
+                Component.element(
+                  tag: "noscript",
+                  children: [
+                    // With no script, nothing will ever remove the loader.
+                    const Component.element(
+                      tag: "style",
+                      children: [Component.text("#$_loader{display:none}")],
+                    ),
+                    p(
+                      styles: Styles(
+                        padding: Padding.symmetric(vertical: 10.px, horizontal: 14.px),
+                        margin: Margin.symmetric(vertical: 8.px),
+                        border: Border.all(color: AppColors.hot, width: 1.px),
+                        radius: BorderRadius.circular(10.px),
+                      ),
+                      const [Component.text("The studio needs JavaScript.")],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ]),
         ],
       ),
     ]);
@@ -175,6 +181,8 @@ class StudioPage extends StatelessComponent {
       margin: const Margin.symmetric(horizontal: Unit.auto),
       raw: {"color-scheme": "dark"},
     ),
+    // The loader covers this, which is as big as the host it holds.
+    css("#$_stage").styles(position: const Position.relative()),
     // The studio's view is as tall as the studio is. Until it is there, the
     // page holds the room it will take.
     css("#$_host").styles(

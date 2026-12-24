@@ -19,16 +19,23 @@ flutter build web --release --wasm --no-web-resources-cdn \
   --base-href /studio_app/
 
 rm -rf "$out"
-mkdir -p "$out"
+mkdir -p "$out/files"
 cp -R build/web/assets build/web/canvaskit build/web/flutter.js \
   build/web/main.dart.js build/web/main.dart.mjs build/web/main.dart.wasm \
-  build/web/version.json "$out/"
+  build/web/version.json "$out/files/"
 # The studio doesn't use the Wimp renderer, so its files are left out.
-rm -rf "$out/canvaskit/"wimp*
+rm -rf "$out/files/canvaskit/"wimp*
+
+# The files go in a folder named after their contents, so a new build has new
+# addresses and browsers can keep them for hours (see app.yaml). Only
+# studio_boot.js, which names the folder, keeps its address.
+version="$(cd "$out/files" && find . -type f -print0 | LC_ALL=C sort -z |
+  xargs -0 cat | shasum | cut -c1-12)"
+mv "$out/files" "$out/$version"
 
 # Flutter's own script starts the app full screen; this starts it in the
 # page's host element instead, and takes away the loading animation once the
-# app is running.
+# studio shows.
 sed '/^_flutter.loader.load(/,$d' build/web/flutter_bootstrap.js >"$out/studio_boot.js"
 
 # The sizes of the engine and app files the loader downloads, so the loader's
@@ -36,13 +43,14 @@ sed '/^_flutter.loader.load(/,$d' build/web/flutter_bootstrap.js >"$out/studio_b
 # (fonts, presets, images), leaving out those it never fetches as it starts
 # (the licenses, shaders, the reference text). Each is the size on disk, which is also the size
 # the browser reads them at, whatever the transfer encoding.
-sizes="$(cd "$out" && { printf '%s\n' main.dart.wasm canvaskit/skwasm.wasm \
+sizes="$(cd "$out/$version" && { printf '%s\n' main.dart.wasm canvaskit/skwasm.wasm \
   canvaskit/skwasm_heavy.wasm main.dart.js canvaskit/canvaskit.wasm; \
   find assets -type f ! -name NOTICES ! -name '*.frag' ! -name '*.md' \
     ! -name AssetManifest.bin | sort; } | while read -r f; do
   printf '"%s":%s,' "$f" "$(wc -c <"$f" | tr -d ' ')"
 done)"
 printf 'const studioSizes = {%s};\n' "${sizes%,}" >>"$out/studio_boot.js"
+printf 'const studioBase = "/studio_app/%s/";\n' "$version" >>"$out/studio_boot.js"
 
 cat >>"$out/studio_boot.js" <<'JS'
 
@@ -77,8 +85,8 @@ cat >>"$out/studio_boot.js" <<'JS'
   const fetchFile = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
-    const name = url.pathname.startsWith("/studio_app/")
-      ? url.pathname.slice("/studio_app/".length)
+    const name = url.pathname.startsWith(studioBase)
+      ? url.pathname.slice(studioBase.length)
       : null;
     const response = fetchFile(input, init);
     if (!counted.includes(name)) return response;
@@ -111,17 +119,24 @@ cat >>"$out/studio_boot.js" <<'JS'
 
 _flutter.loader.load({
   config: {
-    entrypointBaseUrl: "/studio_app/",
-    canvasKitBaseUrl: "/studio_app/canvaskit/",
+    entrypointBaseUrl: studioBase,
+    canvasKitBaseUrl: studioBase + "canvaskit/",
   },
   onEntrypointLoaded: async (engineInitializer) => {
     const app = await engineInitializer.initializeEngine({
       hostElement: document.getElementById("studio-host"),
-      assetBase: "/studio_app/",
-      canvasKitBaseUrl: "/studio_app/canvaskit/",
+      assetBase: studioBase,
+      canvasKitBaseUrl: studioBase + "canvaskit/",
     });
+    // The studio gives the host its height once it has loaded its files and
+    // laid itself out, so the loader stays until then.
+    const host = document.getElementById("studio-host");
+    new MutationObserver((_, observer) => {
+      if (!host.style.height) return;
+      observer.disconnect();
+      document.getElementById("studio-loader")?.remove();
+    }).observe(host, { attributes: true, attributeFilter: ["style"] });
     await app.runApp();
-    document.getElementById("studio-loader")?.remove();
   },
 });
 JS
