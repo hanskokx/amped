@@ -28,8 +28,9 @@ handlers:
     secure: always
 
   # The studio's script, its worker and the Flutter app must match its page, so
-  # they are kept no longer than it is. The app's own files are named by
-  # version where it matters, and are large, so they are kept a day.
+  # they are kept no longer than it is: their names don't change between
+  # releases. The engine and the assets change only with a Flutter upgrade or
+  # a new studio build, and are kept an hour.
   - url: /(studio_worker\.dart\.js|studio\.css)
     static_files: build/jaspr/\1
     upload: build/jaspr/(studio_worker\.dart\.js|studio\.css)
