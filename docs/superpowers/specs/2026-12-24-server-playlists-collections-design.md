@@ -1,18 +1,19 @@
-# Server music playlists and collections (Plex and Jellyfin)
+# Server music playlists and collections (Plex, Jellyfin, Subsonic)
 
 ## Intent
 
-Someone who has arranged their media on a Plex or Jellyfin server sees those playlists and
+Someone who has arranged their media on a Plex, Jellyfin or
+Subsonic/Navidrome server sees those playlists and
 collections in Amped, plays them, and edits them there, without rebuilding them.
 
 ## Goals
 
-- Plex and Jellyfin music playlists appear in the Playlists section, desktop and phone.
+- Plex, Jellyfin and Subsonic/Navidrome music playlists appear in the Playlists section, desktop and phone.
 - Plex and Jellyfin collections (music, movie, TV) appear in a new Collections section.
 - Playlists and collections that are not smart can be edited, and the edit is
   made on the server,
   as far as that server and the signed-in user allow.
-- Smart playlists and smart collections are read-only.
+- Smart and read-only playlists, and smart collections, cannot be edited.
 
 ## Not in scope
 
@@ -21,7 +22,7 @@ collections in Amped, plays them, and edits them there, without rebuilding them.
 - Editing a smart list's rules.
 - Offline copies or caching of server lists.
 - Rating server playlists.
-- Subsonic/Navidrome.
+- Collections for Subsonic/Navidrome, which has none.
 
 Anti-goal: an edit that looks done in Amped but never reached the server.
 
@@ -82,7 +83,7 @@ For lists that are not smart, using the controls saved playlists already have
   as signed out. A Plex Home or shared user, or a Jellyfin user without the right, may not be
   allowed.
 
-### Where Jellyfin differs
+### Where the servers differ
 
 | | Plex | Jellyfin |
 | --- | --- | --- |
@@ -92,6 +93,16 @@ For lists that are not smart, using the controls saved playlists already have
 | Collection add, remove | if allowed | needs collection management |
 | Playlist edits | own playlists | owner, or shared with edit rights |
 
+Subsonic/Navidrome has playlists only:
+
+- Rename, delete, add and remove work. Reorder works by sending the whole list
+  back in its new order, so read it again just before, or a change made
+  elsewhere is lost.
+- Navidrome marks a playlist `readonly` when it is smart, belongs to someone
+  else or has its tracks managed by the server. Those are read-only here.
+- A server that sends no `readonly` gets editing offered, and reports "not
+  allowed" if it refuses (error 50).
+
 An edit the server type does not have is not offered. One the user may not be
 allowed to make is offered, and reports "not allowed" if refused. Lists that a
 Jellyfin plugin generates look ordinary, so the plugin may overwrite an edit.
@@ -100,8 +111,9 @@ Jellyfin plugin generates look ordinary, so the plugin may overwrite an edit.
 
 - `amped_media_source`: a capability interface beside `HasVideoPlaylists` for a
   source with server lists: name the lists, read one, and edit one.
-- `amped_plex` and `amped_jellyfin`: each client and remote implement it. It
-  says which edits that server type has.
+- `amped_plex`, `amped_jellyfin` and `amped_subsonic`: each client and remote
+  implement it, and say which edits a list has. Collections are a separate
+  capability, which `amped_subsonic` does not have.
 - `amped_library`: `LibrarySourceManager` holds the lists per source.
 - `amped_library_browser`: the sidebar sections and the list body. A server
   list is not a `SavedPlaylist` and has no integer id, so what the views key on
@@ -166,11 +178,28 @@ Music playlists have `MediaType` `Audio`. Entry ids are each entry's
 later, to confirm). The client turns 401 and 403 into `RemoteAuthException`, so
 list edits have to handle that before it reaches the sign-in flow.
 
+## Subsonic API
+
+| Action | Request |
+| --- | --- |
+| List playlists | `getPlaylists` |
+| Playlist entries | `getPlaylist?id=` |
+| Rename | `updatePlaylist?playlistId=&name=` |
+| Add | `updatePlaylist?playlistId=&songIdToAdd=` |
+| Remove | `updatePlaylist?playlistId=&songIndexToRemove=` |
+| Reorder | `createPlaylist?playlistId=&songId=` (every song, in order) |
+| Delete | `deletePlaylist?id=` |
+
+Remove is by position, so read the list again just before. The client's request
+helper takes one value per parameter and will need repeated ones. A long list
+may be too long for a URL, and Navidrome caps the songs in one request: confirm
+how to reorder a large playlist.
+
 ## Testing and upkeep
 
 Client requests are tested against a fake server, as `plex_video_test.dart`
 does, including rejected edits and smart lists. Bloc and widget behavior is
-tested per package. Also: localized strings, a changelog entry, both
+tested per package. Also: localized strings, a changelog entry, the three
 packages' READMEs, GLOSSARY.md ("collection",
 "server playlist"), and the
 coverage floor.
