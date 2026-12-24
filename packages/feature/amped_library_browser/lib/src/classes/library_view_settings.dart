@@ -56,6 +56,7 @@ class LibraryViewSettings {
     this.detailsExtra = 0,
     this.hiddenColumns = const {},
     this.panelLooks = const {},
+    this.hiddenArtwork = const {},
   });
 
   final String sourceId;
@@ -165,8 +166,15 @@ class LibraryViewSettings {
   /// and for the audiobook panels when [bookArtwork] is on).
   final Map<String, PanelLook> panelLooks;
 
-  /// How the panel [key] shows what it lists.
-  PanelLook lookOf(String key) => panelLooks[key] ?? _fallbackLook(key);
+  /// The panels, by [PanelKeys], whose artwork was hidden from their menus.
+  /// Each keeps its look in [panelLooks], to come back to.
+  final Set<String> hiddenArtwork;
+
+  /// How the panel [key] shows what it lists: a plain list while its artwork
+  /// is hidden.
+  PanelLook lookOf(String key) => hiddenArtwork.contains(key)
+      ? PanelLook.list
+      : panelLooks[key] ?? _fallbackLook(key);
 
   /// The look a panel falls back to when nothing was chosen for it: covers
   /// in the list when the source's artwork toggle is on, a plain list
@@ -187,8 +195,47 @@ class LibraryViewSettings {
   }
 
   /// These settings with the panel [key] shown as [look].
-  LibraryViewSettings withPanelLook(String key, PanelLook look) =>
-      copyWith(panelLooks: {...panelLooks, key: look});
+  LibraryViewSettings withPanelLook(String key, PanelLook look) => copyWith(
+    panelLooks: {...panelLooks, key: look},
+    hiddenArtwork: {...hiddenArtwork}..remove(key),
+  );
+
+  /// These settings with the artwork of [key] shown or hidden.
+  ///
+  /// A track table's key sets the artwork switch of its kind, and the panels
+  /// that followed the switch keep the look they had. A panel shown again
+  /// gets the look it had, or covers before its rows where it had none.
+  LibraryViewSettings withArtworkShown(String key, bool shown) {
+    final following = switch (key) {
+      PanelKeys.musicTracks => const [
+        PanelKeys.musicArtists,
+        PanelKeys.musicAlbums,
+      ],
+      PanelKeys.bookParts => const [
+        PanelKeys.bookAuthors,
+        PanelKeys.bookSeries,
+        PanelKeys.books,
+      ],
+      PanelKeys.podcastEpisodes => const [PanelKeys.podcasts],
+      _ => null,
+    };
+    if (following != null) {
+      return copyWith(
+        panelLooks: {
+          for (final panel in following) panel: _fallbackLook(panel),
+          ...panelLooks,
+        },
+        albumArtwork: key == PanelKeys.musicTracks ? shown : null,
+        bookArtwork: key == PanelKeys.bookParts ? shown : null,
+        podcastArtwork: key == PanelKeys.podcastEpisodes ? shown : null,
+      );
+    }
+    if (!shown) return copyWith(hiddenArtwork: {...hiddenArtwork, key});
+    final restored = copyWith(hiddenArtwork: {...hiddenArtwork}..remove(key));
+    return restored.lookOf(key) == PanelLook.list
+        ? restored.withPanelLook(key, PanelLook.listCovers)
+        : restored;
+  }
 
   /// These settings with another [sourceId], or other ways of sorting and
   /// filtering; [musicSortColumn] null leaves it and [clearMusicSort] clears it, the
@@ -216,6 +263,7 @@ class LibraryViewSettings {
     bool? ignoreArticles,
     bool? articlesAtEnd,
     Map<String, PanelLook>? panelLooks,
+    Set<String>? hiddenArtwork,
   }) => LibraryViewSettings(
     sourceId: sourceId ?? this.sourceId,
     artists: artists,
@@ -264,6 +312,7 @@ class LibraryViewSettings {
     detailsExtra: detailsExtra,
     hiddenColumns: hiddenColumns,
     panelLooks: panelLooks ?? this.panelLooks,
+    hiddenArtwork: hiddenArtwork ?? this.hiddenArtwork,
   );
 
   static const _key = "amped.library_view";
@@ -398,6 +447,10 @@ class LibraryViewSettings {
               in (json["hiddenColumns"] as List<dynamic>? ?? const []))
             if (column(name) case final c? when c != LibraryColumn.title) c,
         },
+        hiddenArtwork: {
+          if (json["hiddenArtwork"] case final List<dynamic> panels)
+            ...panels.whereType<String>(),
+        },
         panelLooks: {
           for (final entry
               in (json["panelLooks"] as Map<String, dynamic>? ?? const {})
@@ -478,6 +531,7 @@ class LibraryViewSettings {
         for (final entry in panelLooks.entries) entry.key: entry.value.name,
       },
       "hiddenColumns": [for (final column in hiddenColumns) column.name],
+      "hiddenArtwork": hiddenArtwork.toList(),
     }),
   );
 }

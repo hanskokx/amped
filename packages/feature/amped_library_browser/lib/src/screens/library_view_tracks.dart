@@ -10,6 +10,7 @@ import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
 import "../widgets/offline_badge.dart";
+import "../widgets/select_area.dart";
 import "../widgets/track_drag_out.dart";
 
 import "library_view_browser.dart";
@@ -763,6 +764,7 @@ class TrackList extends StatelessWidget {
     controller: controller,
     showScrollbar: showScrollbar,
     itemCount: tracks.length,
+    picks: [for (final t in tracks) (kind: PickKind.tracks, name: t.path)],
     itemBuilder: (context, i) {
       final track = tracks[i];
       return TrackItem(

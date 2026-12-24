@@ -54,6 +54,19 @@ extension on LibraryViewState {
     required bool shows,
   }) {
     final l10n = _featureStrings;
+    // The panel these covers are in; the covers-only layout is no panel.
+    final panel = movies
+        ? (_viewSettings.movieLayout == MusicLayout.coversOnly
+              ? null
+              : PanelKeys.movies)
+        : books
+        ? PanelKeys.books
+        : podcasts
+        ? PanelKeys.podcasts
+        : null;
+    final PanelArtwork? artwork = panel == null
+        ? null
+        : (panel: panel, shown: true);
     if (movies) {
       return [
         for (final track in all)
@@ -65,10 +78,15 @@ extension on LibraryViewState {
             subtitle: "${track.year ?? ""}",
             badge: (track.progress ?? 0) >= 1 ? "✓" : null,
             coverPath: track.path,
+            pick: (kind: PickKind.tracks, name: track.path),
             picked: _picks.selected.contains(track.path),
             onTap: () => _picks.selectTrack(track.path, paths),
             onPlay: () => widget.onPlay([track.path]),
-            onMenu: () => _trackMenu(track.path, paths),
+            onMenu: () => _trackMenu(
+              track.path,
+              paths,
+              (picked) => _openMenu(picked, artwork),
+            ),
           ),
       ];
     }
@@ -149,12 +167,16 @@ extension on LibraryViewState {
             title: title.isEmpty ? title : _nameDisplay(title),
             subtitle: subtitle,
             coverPath: first.path,
+            pick: (
+              kind: shows ? PickKind.artists : PickKind.albums,
+              name: shows || books || podcasts ? title : first.album ?? "",
+            ),
             picked: picked,
             onTap: tap,
             onPlay: () => widget.onPlay(groupPaths),
             onMenu: () {
               if (!picked) tap();
-              widget.onContextMenu(groupPaths);
+              _openMenu(groupPaths, artwork);
             },
           );
         }(),
@@ -216,12 +238,19 @@ extension on LibraryViewState {
             badge: watched ? "✓" : null,
             coverPath: first.path,
             imageUrl: shows ? first.showImageUrl : first.artistImageUrl,
+            pick: (kind: PickKind.artists, name: name),
             picked: picked,
             onTap: tap,
             onPlay: () => widget.onPlay([for (final t in group) t.path]),
             onMenu: () {
               if (!picked) tap();
-              widget.onContextMenu([for (final t in group) t.path]);
+              _openMenu(
+                [for (final t in group) t.path],
+                (
+                  panel: shows ? PanelKeys.shows : PanelKeys.musicArtists,
+                  shown: true,
+                ),
+              );
             },
           );
         }(),
@@ -273,12 +302,19 @@ extension on LibraryViewState {
             badge: watched ? "✓" : null,
             coverPath: first.path,
             imageUrl: shows ? first.seasonImageUrl : null,
+            pick: (kind: PickKind.albums, name: title),
             picked: picked,
             onTap: tap,
             onPlay: () => widget.onPlay([for (final t in group) t.path]),
             onMenu: () {
               if (!picked) tap();
-              widget.onContextMenu([for (final t in group) t.path]);
+              _openMenu(
+                [for (final t in group) t.path],
+                (
+                  panel: shows ? PanelKeys.seasons : PanelKeys.musicAlbums,
+                  shown: true,
+                ),
+              );
             },
           );
         }(),
@@ -297,10 +333,20 @@ extension on LibraryViewState {
         badge: (track.progress ?? 0) >= 1 ? "✓" : null,
         coverPath: track.path,
         imageUrl: track.imageUrl,
+        pick: (kind: PickKind.tracks, name: track.path),
         picked: _picks.selected.contains(track.path),
         onTap: () => _picks.selectTrack(track.path, paths),
         onPlay: () => widget.onPlay([track.path]),
-        onMenu: () => _trackMenu(track.path, paths),
+        onMenu: () => _trackMenu(
+          track.path,
+          paths,
+          (picked) => _openMenu(
+            picked,
+            _viewSettings.movieLayout == MusicLayout.coversOnly
+                ? null
+                : (panel: PanelKeys.episodes, shown: true),
+          ),
+        ),
       ),
   ];
 

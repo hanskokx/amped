@@ -5,6 +5,7 @@ import "package:flutter/foundation.dart" show mapEquals;
 import "package:flutter/widgets.dart";
 
 import "../generated/library_browser_localizations.dart";
+import "../widgets/select_area.dart";
 import "library_view_chrome.dart";
 import "library_view_controls.dart";
 import "library_view_touch.dart";
@@ -200,6 +201,7 @@ class BrowserList extends StatelessWidget {
           0,
           artists.contains(name),
           () => onArtist(name, names),
+          pick: (kind: PickKind.artists, name: name),
           // Picks the artist (when it is not picked) and opens the menu.
           onSecondaryTap: () {
             if (!artists.contains(name)) onArtist(name, names);
@@ -218,6 +220,7 @@ class BrowserList extends StatelessWidget {
               1,
               albums.contains(title),
               () => onAlbum(name, title, listed),
+              pick: (kind: PickKind.albums, name: title),
               onSecondaryTap: () {
                 if (!albums.contains(title)) onAlbum(name, title, listed);
                 onAlbumMenu(name, title);
@@ -235,6 +238,7 @@ class BrowserList extends StatelessWidget {
             1,
             albums.contains(title),
             () => onAlbum(null, title, listed),
+            pick: (kind: PickKind.albums, name: title),
             onSecondaryTap: () {
               if (!albums.contains(title)) onAlbum(null, title, listed);
               onAlbumMenu(null, title);
@@ -247,6 +251,7 @@ class BrowserList extends StatelessWidget {
       colors: colors,
       controller: controller,
       itemCount: rows.length,
+      picks: [for (final row in rows) row.pick],
       itemBuilder: (context, i) => BrowserItem(row: rows[i], colors: colors),
     );
   }
@@ -269,7 +274,11 @@ class BrowserRow {
     this.inset,
     this.leading,
     this.work,
+    this.pick,
   });
+
+  /// What the row stands for, for a box drawn over it.
+  final BoxPick? pick;
 
   /// What is being done for the source the row is of, shown as a bar along its
   /// foot and its label at the end.

@@ -99,6 +99,10 @@ class _Actions implements LibraryMenuActions {
 
   @override
   void toggleArtwork(LibraryArtworkKind kind) => toggled.add(kind);
+  final panelsSet = <(String, bool)>[];
+  @override
+  void setPanelArtwork(String panel, bool shown) =>
+      panelsSet.add((panel, shown));
 
   @override
   Future<void> addToSavedPlaylist(int? id, List<String> paths) async =>
@@ -388,6 +392,17 @@ void main() {
       LibraryArtworkKind.music,
       LibraryArtworkKind.music,
     ]);
+  });
+
+  test("a menu raised in a panel hides that panel's artwork alone", () {
+    final l10n = lookupLibraryBrowserLocalizations(const Locale("en"));
+    LibraryMenu.context(
+      shell,
+      ["/a.mp3"],
+      panel: (panel: PanelKeys.musicAlbums, shown: true),
+    ).firstWhere((item) => item.label == l10n.mlMenuHideArtwork).onSelected!();
+    expect(shell.panelsSet, [(PanelKeys.musicAlbums, false)]);
+    expect(shell.toggled, isEmpty);
   });
 
   test("a podcast episode toggles the podcasts' artwork", () async {

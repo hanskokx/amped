@@ -5,6 +5,7 @@ import "package:material_ui/material_ui.dart" show Icons;
 import "../classes/library_view_settings.dart";
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
+import "../widgets/select_area.dart";
 
 import "library_view_columns.dart";
 import "library_view_compact.dart";
@@ -233,6 +234,14 @@ class PodcastRows {
                 subtitle: subtitleOf(group),
                 coverPath: first.path,
                 imageUrl: pictureOf(group),
+                pick: (
+                  kind: switch (kind) {
+                    "author" => PickKind.artists,
+                    "series" => PickKind.series,
+                    _ => PickKind.albums,
+                  },
+                  name: name,
+                ),
                 picked: picked,
                 onTap: tap,
                 onPlay: () => view.onPlay(groupPaths),
@@ -297,6 +306,18 @@ class PodcastRows {
         ];
       }
     }
+    bookPanels = bookPanels == null
+        ? null
+        : [
+            for (final panel in bookPanels)
+              switch (host.panelKey(panel.id)) {
+                final key? => panel.withSpace((
+                  key: key,
+                  onMenu: host.spaceMenu(key),
+                )),
+                null => panel,
+              },
+          ];
     // The panels the arrow keys move between, and
     // what each lists.
     host.panels.names = bookPanels != null
@@ -416,6 +437,16 @@ class PodcastBody extends StatelessWidget {
           books ? "books" : "podcasts",
           CoverGrid.defaultTileWidth,
         );
+        final listKey = books ? PanelKeys.books : PanelKeys.podcasts;
+        final episodesKey = books
+            ? PanelKeys.bookParts
+            : PanelKeys.podcastEpisodes;
+        final listHidden = view.settings.hiddenArtwork.contains(listKey);
+        final coversLayout =
+            (books
+                ? host.viewSettings.bookLayout
+                : host.viewSettings.podcastLayout) ==
+            MusicLayout.covers;
         return Column(
           children: [
             SearchRow(
@@ -548,11 +579,8 @@ class PodcastBody extends StatelessWidget {
                 coverProvider: view.coverProvider,
                 child: PodcastBrowser(
                   panels: bookPanels,
-                  cover:
-                      (books
-                              ? host.viewSettings.bookLayout
-                              : host.viewSettings.podcastLayout) ==
-                          MusicLayout.covers
+                  // Hidden, the covers give way to the list of names.
+                  cover: coversLayout && !listHidden
                       ? host.coverGrid(
                           host.coverItems(
                             [
@@ -583,11 +611,20 @@ class PodcastBody extends StatelessWidget {
                         pick: row.onTap,
                       ),
                   ],
-                  onGroupMenu: (podcast) => view.onContextMenu([
+                  onGroupMenu: (podcast) => host.artworkMenu(listKey, [
                     for (final t in everything)
                       if (inBooks(t) && (podcast == null || t.album == podcast))
                         t.path,
                   ]),
+                  listKey: listKey,
+                  listHidden: listHidden,
+                  onListSpaceMenu: host.spaceMenu(
+                    listKey,
+                    grid: coversLayout,
+                  ),
+                  episodesKey: episodesKey,
+                  onEpisodesSpaceMenu: host.spaceMenu(episodesKey),
+                  touch: view.touch,
                   splitFraction: host.viewSettings.splitFraction,
                   onSplitMoved: host.viewSettings.moveSplit,
                   splitWeights: host.viewSettings.splitShares["books"],

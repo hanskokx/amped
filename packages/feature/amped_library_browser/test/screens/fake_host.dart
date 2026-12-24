@@ -117,7 +117,12 @@ class FakeHost implements LayoutHost {
   @override
   AppLocalizations get localizations => view.localizations;
   @override
-  void Function(List<String> paths) get onContextMenu => menus.add;
+  void artworkMenu(String key, List<String> paths, {bool grid = false}) =>
+      menus.add(paths);
+  @override
+  String? panelKey(String panel) => null;
+  @override
+  VoidCallback? spaceMenu(String key, {bool grid = false}) => null;
 
   @override
   void showTracks() => asked.add("showTracks");

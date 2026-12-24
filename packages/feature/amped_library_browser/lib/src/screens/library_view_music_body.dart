@@ -9,6 +9,7 @@ import "../classes/library_view_settings.dart";
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/empty_note.dart";
+import "../widgets/empty_space_menu.dart";
 import "library_view.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
@@ -400,6 +401,7 @@ class DrillPane extends StatelessWidget {
         colors: colors,
         controller: host.panels.scrollOf(id),
         itemCount: rows.length,
+        picks: [for (final row in rows) row.pick],
         itemBuilder: (context, i) => BrowserItem(
           row: rows[i],
           colors: colors,
@@ -798,6 +800,14 @@ class MusicTrackTable extends StatelessWidget {
     final isMovies = rows.isMovies;
     final tracks = rows.tracks;
     final paths = rows.paths;
+    // The panel whose pictures the table draws; none for plain videos.
+    final spaceKey = rows.plain
+        ? null
+        : isMovies
+        ? PanelKeys.movies
+        : video
+        ? PanelKeys.episodes
+        : PanelKeys.musicTracks;
     final table = library.isEmpty
         // The progress is in the status row.
         ? EmptyNote(
@@ -815,7 +825,14 @@ class MusicTrackTable extends StatelessWidget {
             selected: host.picks.selected,
             onSelect: (path) => host.picks.selectTrack(path, paths),
             onPlay: (path) => view.onPlay([path]),
-            onContextMenu: (path) => host.trackMenu(path, paths),
+            // Music's tracks toggle the artwork of their kind, as anywhere.
+            onContextMenu: (path) => host.trackMenu(
+              path,
+              paths,
+              spaceKey == null || spaceKey == PanelKeys.musicTracks
+                  ? null
+                  : (picked) => host.artworkMenu(spaceKey, picked),
+            ),
             sortColumn: host.viewSettings.musicSortColumn,
             sortAscending: host.viewSettings.musicSortAscending,
             onSort: host.viewSettings.sortMusicBy,
@@ -852,12 +869,13 @@ class MusicTrackTable extends StatelessWidget {
             onResetColumn: host.viewSettings.resetColumn,
           );
     // A picture before each row, where the settings ask for one.
+    final Widget pictured;
     if ((isMovies || video) &&
         view.settings.lookOf(
               isMovies ? PanelKeys.movies : PanelKeys.episodes,
             ) ==
             PanelLook.listCovers) {
-      return RowCovers(
+      pictured = RowCovers(
         cover: (track) => RowCover(
           key: ValueKey("row-cover:${track.path}"),
           colors: colors,
@@ -875,21 +893,31 @@ class MusicTrackTable extends StatelessWidget {
         ),
         child: table,
       );
+    } else {
+      pictured =
+          view.settings.albumArtwork && loader != null && !video && !isMovies
+          ? RowCovers(
+              cover: (track) => RowCover(
+                key: ValueKey("row-cover:${track.path}"),
+                colors: colors,
+                icon: Icons.album,
+                load: () async {
+                  final bytes = await loader(track.path);
+                  return bytes == null ? null : MemoryImage(bytes);
+                },
+              ),
+              child: table,
+            )
+          : table;
     }
-    return view.settings.albumArtwork && loader != null && !video && !isMovies
-        ? RowCovers(
-            cover: (track) => RowCover(
-              key: ValueKey("row-cover:${track.path}"),
-              colors: colors,
-              icon: Icons.album,
-              load: () async {
-                final bytes = await loader(track.path);
-                return bytes == null ? null : MemoryImage(bytes);
-              },
-            ),
-            child: table,
-          )
-        : table;
+    return spaceKey == null
+        ? pictured
+        : PanelSpace(
+            panel: spaceKey,
+            onMenu: host.spaceMenu(spaceKey),
+            touch: view.touch,
+            child: pictured,
+          );
   }
 }
 
@@ -1043,7 +1071,13 @@ class MusicPanes extends StatelessWidget {
           // The drill-down's panels: the artists, the albums
           // of those picked (when there is more than one to
           // pick from) and the tracks.
-          final drillArtists = layout == MusicLayout.drill
+          // The covers layout lists names too, in a panel whose artwork is
+          // hidden.
+          final hidden = view.settings.hiddenArtwork;
+          final listsNames =
+              layout == MusicLayout.drill ||
+              layout == MusicLayout.covers && !isMovies && hidden.isNotEmpty;
+          final drillArtists = listsNames
               ? library.artistsMatching(
                   host.query.text,
                   parseCollaborators: parseCollaborators,
@@ -1052,7 +1086,7 @@ class MusicPanes extends StatelessWidget {
                       parseCollaborators && view.settings.hideGuestArtists,
                 )
               : const <String>[];
-          final drillAlbums = layout == MusicLayout.drill
+          final drillAlbums = listsNames
               ? [
                   if (host.picks.artists.isEmpty)
                     ...library.albums(
@@ -1071,7 +1105,10 @@ class MusicPanes extends StatelessWidget {
                         ),
                 ]
               : const <String>[];
-          final drillHasAlbums = drillAlbums.toSet().length > 1;
+          // By touch, one album is no page worth stopping at; with a mouse its
+          // panel stays, so that the others do not jump.
+          final drillHasAlbums =
+              drillAlbums.toSet().length > (view.touch ? 1 : 0);
           final bottom = tracksGrid ? gridId : "tracks";
           host.panels.names = switch (layout) {
             MusicLayout.tracks || MusicLayout.coversOnly => [bottom],
@@ -1104,14 +1141,24 @@ class MusicPanes extends StatelessWidget {
                       "covers",
                     ]
                   : video
-                  ? const [
-                      "showCovers",
-                      "seasonCovers",
-                      "episodeCovers",
+                  ? [
+                      hidden.contains(PanelKeys.shows)
+                          ? "artists"
+                          : "showCovers",
+                      hidden.contains(PanelKeys.seasons)
+                          ? "albums"
+                          : "seasonCovers",
+                      hidden.contains(PanelKeys.episodes)
+                          ? "tracks"
+                          : "episodeCovers",
                     ]
-                  : const [
-                      "artistCovers",
-                      "albumCovers",
+                  : [
+                      hidden.contains(PanelKeys.musicArtists)
+                          ? "artists"
+                          : "artistCovers",
+                      hidden.contains(PanelKeys.musicAlbums)
+                          ? "albums"
+                          : "albumCovers",
                       "tracks",
                     ],
           };
@@ -1308,7 +1355,7 @@ class MusicPanes extends StatelessWidget {
     final kind = video ? "shows" : "music";
     final size = host.coverSize(kind, 92);
     bool covers(String key) => view.settings.lookOf(key) == PanelLook.covers;
-    return [
+    final gridded = [
       for (final panel in panels)
         if (panel.id == "artists" &&
             covers(video ? PanelKeys.shows : PanelKeys.musicArtists))
@@ -1334,6 +1381,16 @@ class MusicPanes extends StatelessWidget {
           }
         else
           panel,
+    ];
+    return [
+      for (final panel in gridded)
+        switch (host.panelKey(panel.id)) {
+          final key? => panel.withSpace((
+            key: key,
+            onMenu: host.spaceMenu(key),
+          )),
+          null => panel,
+        },
     ];
   }
 

@@ -38,3 +38,33 @@ class EmptySpaceMenu extends StatelessWidget {
     );
   }
 }
+
+/// The empty space of the Media Library panel [panel], whose menu [onMenu]
+/// opens; null leaves [child] as it is.
+class PanelSpace extends StatelessWidget {
+  PanelSpace({
+    required this.panel,
+    required this.onMenu,
+    required this.child,
+    this.touch = false,
+  }) : super(key: ValueKey("panel-space:$panel"));
+
+  final String panel;
+  final VoidCallback? onMenu;
+
+  /// Whether a long press opens the menu, as a right-click does.
+  final bool touch;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onMenu == null) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onSecondaryTap: onMenu,
+      onLongPress: touch ? onMenu : null,
+      child: child,
+    );
+  }
+}

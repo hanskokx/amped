@@ -4,6 +4,8 @@ import "dart:typed_data";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:flutter/widgets.dart";
 
+import "select_area.dart";
+
 /// One tile of the [CoverGrid]: an album, podcast, book, show or movie.
 @immutable
 class CoverItem {
@@ -16,6 +18,7 @@ class CoverItem {
     required this.onTap,
     required this.onPlay,
     required this.onMenu,
+    this.pick,
     this.imageUrl,
     this.badge,
   });
@@ -41,6 +44,9 @@ class CoverItem {
 
   /// Called on a right-click.
   final VoidCallback onMenu;
+
+  /// What the tile stands for, for a box drawn over it.
+  final BoxPick? pick;
 }
 
 /// A scrolling grid of covers with a title and a line under each, in the
@@ -121,33 +127,44 @@ class _CoverGridState extends State<CoverGrid> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: ScrollConfiguration(
-            behavior: ScrollConfiguration.of(
-              context,
-            ).copyWith(scrollbars: false, overscroll: false),
-            child: GridView.builder(
-              controller: widget.controller,
-              // Even a few covers can be pulled down, to read the source anew.
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(4),
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: widget.tileWidth,
-                mainAxisExtent: widget.tileWidth + 36,
-                crossAxisSpacing: 4,
-                mainAxisSpacing: 4,
+          child: SelectArea(
+            controller: widget.controller,
+            geometry: TileGeometry(
+              maxWidth: widget.tileWidth,
+              height: widget.tileWidth + 36,
+              spacing: 4,
+              padding: 4,
+            ),
+            picks: [for (final item in widget.items) item.pick],
+            color: colors.current,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(scrollbars: false, overscroll: false),
+              child: GridView.builder(
+                controller: widget.controller,
+                // Even a few covers can be pulled down, to read the source anew.
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(4),
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: widget.tileWidth,
+                  mainAxisExtent: widget.tileWidth + 36,
+                  crossAxisSpacing: 4,
+                  mainAxisSpacing: 4,
+                ),
+                itemCount: widget.items.length,
+                itemBuilder: (context, index) {
+                  final item = widget.items[index];
+                  return _Tile(
+                    key: ValueKey(item.key),
+                    item: item,
+                    colors: colors,
+                    picture: _picture(item),
+                    size: widget.tileWidth - 8,
+                    longPressMenu: widget.longPressMenu,
+                  );
+                },
               ),
-              itemCount: widget.items.length,
-              itemBuilder: (context, index) {
-                final item = widget.items[index];
-                return _Tile(
-                  key: ValueKey(item.key),
-                  item: item,
-                  colors: colors,
-                  picture: _picture(item),
-                  size: widget.tileWidth - 8,
-                  longPressMenu: widget.longPressMenu,
-                );
-              },
             ),
           ),
         ),

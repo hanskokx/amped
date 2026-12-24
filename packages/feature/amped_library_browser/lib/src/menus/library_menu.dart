@@ -9,6 +9,10 @@ import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
 
+/// The Media Library panel a menu was raised in, by its `PanelKeys` key, and
+/// whether it shows artwork now.
+typedef PanelArtwork = ({String panel, bool shown});
+
 /// The kind of content an artwork menu entry toggles: the covers Preferences
 /// toggles for it, and no others — movies and shows have no artwork setting.
 enum LibraryArtworkKind {
@@ -58,6 +62,10 @@ abstract interface class LibraryMenuActions {
   /// Shows or hides the artwork of [kind] of content in the Media Library,
   /// as Preferences toggles it.
   void toggleArtwork(LibraryArtworkKind kind);
+
+  /// Shows or hides the artwork of the Media Library panel [panel], one of
+  /// `PanelKeys`.
+  void setPanelArtwork(String panel, bool shown);
 
   /// Adds [paths] to the saved playlist [id], or to a new one when null.
   Future<void> addToSavedPlaylist(int? id, List<String> paths);
@@ -184,8 +192,9 @@ abstract final class LibraryMenu {
   /// singular for one track and plural for several.
   static List<NativeMenuItem> context(
     LibraryMenuActions shell,
-    List<String> paths,
-  ) {
+    List<String> paths, {
+    PanelArtwork? panel,
+  }) {
     final localizations = shell.localizations;
     final l10n = _featureStrings(localizations);
     final count = paths.length;
@@ -300,7 +309,14 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuRate(count),
         children: ratingItems(shell.ratings, localizations, paths),
       ),
-      if (artwork case final kind?) ...[
+      // A menu raised in a panel is about that panel alone.
+      if (panel != null) ...[
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: panel.shown ? l10n.mlMenuHideArtwork : l10n.mlMenuShowArtwork,
+          onSelected: () => shell.setPanelArtwork(panel.panel, !panel.shown),
+        ),
+      ] else if (artwork case final kind?) ...[
         const NativeMenuItem.separator(),
         NativeMenuItem(
           label: shell.artworkShown(kind)

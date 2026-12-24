@@ -63,19 +63,16 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   };
 
   @override
-  void toggleArtwork(LibraryArtworkKind kind) =>
+  void toggleArtwork(LibraryArtworkKind kind) => setPanelArtwork(switch (kind) {
+    LibraryArtworkKind.music => PanelKeys.musicTracks,
+    LibraryArtworkKind.books => PanelKeys.bookParts,
+    LibraryArtworkKind.podcasts => PanelKeys.podcastEpisodes,
+  }, !artworkShown(kind));
+
+  @override
+  void setPanelArtwork(String panel, bool shown) =>
       _shell.changeLibraryViewSettings(
-        (settings) => switch (kind) {
-          LibraryArtworkKind.music => settings.copyWith(
-            albumArtwork: !settings.albumArtwork,
-          ),
-          LibraryArtworkKind.books => settings.copyWith(
-            bookArtwork: !settings.bookArtwork,
-          ),
-          LibraryArtworkKind.podcasts => settings.copyWith(
-            podcastArtwork: !settings.podcastArtwork,
-          ),
-        },
+        (settings) => settings.withArtworkShown(panel, shown),
       );
 
   @override

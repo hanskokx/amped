@@ -16,9 +16,6 @@ class StateHost implements LayoutHost {
   AppLocalizations get localizations => _state.widget.localizations;
   @override
   bool get sourcesOnTop => _state.widget.sourcesOnTop;
-  @override
-  void Function(List<String> paths) get onContextMenu =>
-      _state.widget.onContextMenu;
 
   @override
   void update(VoidCallback change) => _state._update(change);
@@ -60,6 +57,14 @@ class StateHost implements LayoutHost {
   @override
   void panelMenu(String panel, String name, List<TrackTags> all) =>
       _state._panelMenu(panel, name, all);
+  @override
+  String? panelKey(String panel) => _state._panelKey(panel);
+  @override
+  void artworkMenu(String key, List<String> paths, {bool grid = false}) =>
+      _state._openMenu(paths, _state._artworkOf(key, grid: grid));
+  @override
+  VoidCallback? spaceMenu(String key, {bool grid = false}) =>
+      _state._spaceMenu(key, grid: grid);
   @override
   void setBookLayout(MusicLayout layout) => _state._setBookLayout(layout);
   @override
@@ -169,7 +174,8 @@ class StateHost implements LayoutHost {
     required double size,
   }) {
     final tiles = _state._albumTiles(all, shows: shows);
-    if (tiles.length <= 1) return null;
+    // As for the drill-down's list of albums.
+    if (tiles.length <= (_state.widget.touch ? 1 : 0)) return null;
     return coverGrid(tiles, colors, id: id, tileWidth: size);
   }
 
