@@ -1823,7 +1823,7 @@
   "@skinStudioWelcomeClassicBody": {
     "description": "Explains a classic skin."
   },
-  "skinStudioWelcomeModernBody": "Your own windows, shapes and behavior, described in XML and Maki scripts.",
+  "skinStudioWelcomeModernBody": "Your own windows, shapes and behavior in XML and Maki scripts, starting from Amped Modern.",
   "@skinStudioWelcomeModernBody": {
     "description": "Explains a modern skin."
   },

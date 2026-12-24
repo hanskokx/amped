@@ -194,6 +194,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio's search across files takes regular expressions.
 - [desktop] Rename a script's name or a skin's id everywhere it is written,
   from the right-click menu, Ctrl or Cmd+. or F2.
+- [desktop] A new modern skin in the Skin Studio starts as a copy of Amped
+  Modern, to build on.
 
 ## Unreleased
 

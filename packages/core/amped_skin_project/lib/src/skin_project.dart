@@ -84,6 +84,27 @@ class SkinProject {
     return project;
   }
 
+  /// A new modern skin [name] that starts as a copy of the skin in the archive
+  /// [bytes], with everything it has to build on.
+  factory SkinProject.startingFrom(Uint8List bytes, String name) {
+    final opened = openArchive(bytes);
+    if (opened is! SkinOpened || opened.project.kind != SkinKind.modern) {
+      throw ArgumentError.value(bytes, "bytes", "Not a modern skin");
+    }
+    final files = opened.project.files;
+    final escaped = const HtmlEscape(HtmlEscapeMode.element).convert(name);
+    files.writeText(
+      "skin.xml",
+      files
+          .readText("skin.xml")!
+          .replaceFirstMapped(
+            RegExp(r"(<skininfo\b[\s\S]*?<name>)[^<]*(</name>)"),
+            (m) => "${m[1]}$escaped${m[2]}",
+          ),
+    );
+    return SkinProject(kind: SkinKind.modern, name: name, files: files);
+  }
+
   /// A copy of the project whose `skin.xml` loads the compiled script [maki],
   /// for running it; the project itself where an XML file already names it.
   SkinProject loading(String maki) {
