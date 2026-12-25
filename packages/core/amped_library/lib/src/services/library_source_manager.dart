@@ -2439,6 +2439,16 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     return found;
   }
 
+  /// The library of the source whose track or audiobook is at [location],
+  /// loading it when it isn't known yet. Null for anything else.
+  Future<MediaLibrary?> libraryFor(String location) async {
+    final remote = _remoteOf(location);
+    if (remote == null) return null;
+    await _know(remote, [location]);
+    if (remote.library.tagsOf(location) != null) return remote.library;
+    return remote.books.tagsOf(location) != null ? remote.books : null;
+  }
+
   /// Loads the source of [location], when its server keeps ratings and
   /// the item isn't known yet, so that its rating can be shown. For an
   /// item that plays from a playlist before its source was looked at.

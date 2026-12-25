@@ -64,6 +64,7 @@ import "modern_layouts.dart";
 import "modern_scripts.dart";
 import "modern_video.dart";
 import "now_playing.dart";
+import "playlist_generate_items.dart";
 import "playlist_persistence.dart";
 import "preferences_pages.dart";
 import "quit_sequence.dart";
@@ -1042,6 +1043,21 @@ class AmpedShell extends ChangeNotifier
   @override
   List<NativeMenuItem> radioFavoriteItems(Iterable<PlaylistEntry> entries) =>
       radioFavoriteMenuItems(radio, localizations.localeName, entries);
+
+  @override
+  List<NativeMenuItem> generateItems(List<PlaylistEntry> entries) =>
+      playlistGenerateMenuItems(
+        PlaylistGeneration.forSources(
+          sources,
+          local: library,
+          playsOf: playStats.playsOf,
+        ),
+        localizations,
+        player.playlist,
+        entries,
+        open: files.openPaths,
+        save: (paths) => libraryActions.addToSavedPlaylist(null, paths),
+      );
 
   void _init() {
     if (!storeCopy) updates.add(const UpdatesStarted());

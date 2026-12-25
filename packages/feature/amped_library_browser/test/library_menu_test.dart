@@ -262,6 +262,32 @@ void main() {
     expect(shell.calls, isNot(contains("reveal")));
   });
 
+  test("a server's track offers a generated playlist", () {
+    final labels = LibraryMenu.context(shell, [
+      SourceLocation.build("navidrome-1", "s1"),
+    ]).map((i) => i.label);
+    expect(labels, contains(shell.localizations.mlMenuGenerate));
+  });
+
+  test("a saved playlist offers one generated from its tracks", () async {
+    await playlists.create("Seeds", const [SavedPlaylistItem("/a.mp3")]);
+    await playlists.create("Stream", const [
+      SavedPlaylistItem("http://radio.test/live"),
+    ]);
+    int id(String name) =>
+        playlists.playlists.firstWhere((p) => p.name == name).id;
+    List<String> labels(String name) => [
+      for (final item in LibraryMenu.savedPlaylistContext(shell, id(name)))
+        item.label,
+    ];
+
+    expect(labels("Seeds"), contains(shell.localizations.mlMenuGenerate));
+    expect(
+      labels("Stream"),
+      isNot(contains(shell.localizations.mlMenuGenerate)),
+    );
+  });
+
   test("a server's music track offers Refresh", () async {
     final config = await sources.addNavidrome(
       name: "Home",

@@ -166,6 +166,10 @@ class _Menus implements AppLibraryMenus {
   @override
   final _Notifications notifications = _Notifications();
   @override
+  List<NativeMenuItem> generateItems(List<PlaylistEntry> entries) => [
+    NativeMenuItem(label: "Generate from ${entries.length}"),
+  ];
+  @override
   final _Navigator navigator = _Navigator();
   @override
   final _Quit quitSequence = _Quit();
@@ -318,6 +322,7 @@ void main() {
       if (item.label == shell.localizations.removeItems) continue;
       item.onSelected?.call();
     }
+    expect(items.map((i) => i.label), contains("Generate from 1"));
     expect(shell.requests.calls, ["metadata", "info"]);
     expect(shell.files.calls, ["explore"]);
   });

@@ -1,11 +1,10 @@
-import "dart:async";
-
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
 import "../common/amped_dialog.dart";
 import "amped_shell.dart";
 import "fullscreen_video_controls.dart";
+import "idle_controls.dart";
 import "video_cast_button.dart";
 import "video_view.dart";
 
@@ -25,36 +24,27 @@ class FullscreenVideo extends StatefulWidget {
 }
 
 class _FullscreenVideoState extends State<FullscreenVideo> {
-  Timer? _hide;
-  bool _shown = true;
-  bool _overControls = false;
+  late final IdleControls _controls = IdleControls(
+    idleTime: FullscreenVideo.idleTime,
+    held: () => _picker != VideoPicker.none,
+  );
   VideoPicker _picker = VideoPicker.none;
 
   @override
   void initState() {
     super.initState();
-    _wake();
+    _controls.wake();
   }
 
   @override
   void dispose() {
-    _hide?.cancel();
+    _controls.dispose();
     super.dispose();
-  }
-
-  /// Shows the controls and starts the wait to hide them.
-  void _wake() {
-    _hide?.cancel();
-    _hide = Timer(FullscreenVideo.idleTime, () {
-      if (_overControls || _picker != VideoPicker.none || !mounted) return;
-      setState(() => _shown = false);
-    });
-    if (!_shown) setState(() => _shown = true);
   }
 
   void _pick(VideoPicker picker) {
     setState(() => _picker = picker);
-    _wake();
+    _controls.wake();
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
@@ -81,7 +71,7 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
     } else {
       return KeyEventResult.ignored;
     }
-    _wake();
+    _controls.wake();
     return KeyEventResult.handled;
   }
 
@@ -90,9 +80,13 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
     return Focus(
       autofocus: true,
       onKeyEvent: _key,
-      child: MouseRegion(
-        cursor: _shown ? MouseCursor.defer : SystemMouseCursors.none,
-        onHover: (_) => _wake(),
+      child: ValueListenableBuilder(
+        valueListenable: _controls,
+        builder: (context, shown, child) => MouseRegion(
+          cursor: shown ? MouseCursor.defer : SystemMouseCursors.none,
+          onHover: (_) => _controls.wake(),
+          child: child,
+        ),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -110,9 +104,8 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
               right: 0,
               top: 0,
               child: IgnorePointer(
-                child: AnimatedOpacity(
-                  opacity: _shown ? 1 : 0,
-                  duration: const Duration(milliseconds: 250),
+                child: IdleFade(
+                  controls: _controls,
                   child: VideoTitleOverlay(shell: widget.shell, fontSize: 22),
                 ),
               ),
@@ -120,57 +113,31 @@ class _FullscreenVideoState extends State<FullscreenVideo> {
             Positioned(
               right: 16,
               top: 12,
-              child: IgnorePointer(
-                ignoring: !_shown,
-                child: AnimatedOpacity(
-                  opacity: _shown ? 1 : 0,
-                  duration: const Duration(milliseconds: 250),
-                  child: VideoCastButton(
-                    shell: widget.shell,
-                    onActivity: _wake,
-                  ),
+              child: IdleFade(
+                controls: _controls,
+                child: VideoCastButton(
+                  shell: widget.shell,
+                  onActivity: _controls.wake,
                 ),
               ),
             ),
             Center(
-              child: IgnorePointer(
-                ignoring: !_shown,
-                child: AnimatedOpacity(
-                  opacity: _shown ? 1 : 0,
-                  duration: const Duration(milliseconds: 250),
-                  child: MouseRegion(
-                    onEnter: (_) => _overControls = true,
-                    onExit: (_) {
-                      _overControls = false;
-                      _wake();
-                    },
-                    child: VideoPlayButton(shell: widget.shell, size: 120),
-                  ),
-                ),
+              child: IdleFade(
+                controls: _controls,
+                child: VideoPlayButton(shell: widget.shell, size: 120),
               ),
             ),
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: IgnorePointer(
-                ignoring: !_shown,
-                child: AnimatedOpacity(
-                  opacity: _shown ? 1 : 0,
-                  duration: const Duration(milliseconds: 250),
-                  child: MouseRegion(
-                    onEnter: (_) => _overControls = true,
-                    onExit: (_) {
-                      _overControls = false;
-                      _wake();
-                    },
-                    child: VideoControls(
-                      shell: widget.shell,
-                      picker: _picker,
-                      onPickerChanged: _pick,
-                      onActivity: _wake,
-                    ),
-                  ),
+              child: IdleFade(
+                controls: _controls,
+                child: VideoControls(
+                  shell: widget.shell,
+                  picker: _picker,
+                  onPickerChanged: _pick,
+                  onActivity: _controls.wake,
                 ),
               ),
             ),

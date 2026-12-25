@@ -229,13 +229,36 @@ Map<ShortcutActivator, VoidCallback> _globalKeys(AmpedShell shell) {
   };
 }
 
-/// `IDR_ACCELERATOR_MAIN`: transport, seeking, volume and opening files,
-/// shared by every window; plus media keys.
+/// `IDR_ACCELERATOR_MAIN`: the transport keys, opening files and the
+/// visualization, shared by every window.
 Map<ShortcutActivator, VoidCallback> _playbackKeys(AmpedShell shell) {
-  final player = shell.player;
   void openFiles() => unawaited(shell.files.openFiles());
   void openFolder() => unawaited(shell.files.openFolder());
   void openUrl() => unawaited(shell.files.openUrl());
+  return {
+    ...transportKeys(shell),
+    _key(LogicalKeyboardKey.keyX, shift: true): openFiles,
+    _key(LogicalKeyboardKey.keyX, control: true): openUrl,
+    _key(LogicalKeyboardKey.keyL): openFiles,
+    _key(LogicalKeyboardKey.keyL, shift: true): openFolder,
+    _key(LogicalKeyboardKey.keyL, control: true): openUrl,
+    _key(LogicalKeyboardKey.keyK, control: true, shift: true):
+        shell.toggleVisPlugin,
+    _key(LogicalKeyboardKey.keyK, control: true): shell.selectVisPlugin,
+    _key(LogicalKeyboardKey.keyK, alt: true): shell.selectVisPlugin,
+    // EDIT_ID3: the current file's File Info.
+    _key(LogicalKeyboardKey.digit3, alt: true):
+        shell.requests.showCurrentFileInfo,
+    _key(LogicalKeyboardKey.insert): openFolder,
+    _key(LogicalKeyboardKey.numpad0): openFiles,
+    _key(LogicalKeyboardKey.numpad0, control: true): openUrl,
+  };
+}
+
+/// The keys that control playback: transport, seeking and volume, plus media
+/// keys. The full-screen visualizer takes these too.
+Map<ShortcutActivator, VoidCallback> transportKeys(AmpedShell shell) {
+  final player = shell.player;
   void back() => player.seekBy(const Duration(seconds: -5));
   void forward() => player.seekBy(const Duration(seconds: 5));
   void louder() => player.volumeBy(4);
@@ -245,8 +268,6 @@ Map<ShortcutActivator, VoidCallback> _playbackKeys(AmpedShell shell) {
     _key(LogicalKeyboardKey.keyZ, control: true): player.firstTrack,
     _key(LogicalKeyboardKey.keyZ, shift: true): back,
     _key(LogicalKeyboardKey.keyX): player.togglePlay,
-    _key(LogicalKeyboardKey.keyX, shift: true): openFiles,
-    _key(LogicalKeyboardKey.keyX, control: true): openUrl,
     _key(LogicalKeyboardKey.keyC): player.pause,
     // Not in the original, but expected today: Space pauses and resumes,
     // or starts playback when stopped.
@@ -261,17 +282,6 @@ Map<ShortcutActivator, VoidCallback> _playbackKeys(AmpedShell shell) {
     _key(LogicalKeyboardKey.keyB, shift: true): forward,
     _key(LogicalKeyboardKey.keyR): player.toggleRepeat,
     _key(LogicalKeyboardKey.keyS): player.toggleShuffle,
-    _key(LogicalKeyboardKey.keyL): openFiles,
-    _key(LogicalKeyboardKey.keyL, shift: true): openFolder,
-    _key(LogicalKeyboardKey.keyL, control: true): openUrl,
-    _key(LogicalKeyboardKey.keyK, control: true, shift: true):
-        shell.toggleVisPlugin,
-    _key(LogicalKeyboardKey.keyK, control: true): shell.selectVisPlugin,
-    _key(LogicalKeyboardKey.keyK, alt: true): shell.selectVisPlugin,
-    // EDIT_ID3: the current file's File Info.
-    _key(LogicalKeyboardKey.digit3, alt: true):
-        shell.requests.showCurrentFileInfo,
-    _key(LogicalKeyboardKey.insert): openFolder,
     _key(LogicalKeyboardKey.arrowLeft): back,
     _key(LogicalKeyboardKey.arrowRight): forward,
     _key(LogicalKeyboardKey.arrowUp): louder,
@@ -285,8 +295,6 @@ Map<ShortcutActivator, VoidCallback> _playbackKeys(AmpedShell shell) {
     _key(LogicalKeyboardKey.numpad2): quieter,
     _key(LogicalKeyboardKey.numpad1): () => player.jumpTracks(-10),
     _key(LogicalKeyboardKey.numpad3): () => player.jumpTracks(10),
-    _key(LogicalKeyboardKey.numpad0): openFiles,
-    _key(LogicalKeyboardKey.numpad0, control: true): openUrl,
     // Media keys that arrive as key presses (common on Windows and Linux;
     // macOS routes them through the Now Playing session instead).
     _key(LogicalKeyboardKey.mediaPlayPause): () {

@@ -773,6 +773,9 @@ abstract final class AmpedMenus {
             ? () => unawaited(shell.player.playIndex(selected.reduce(min)))
             : null,
       ),
+      ...shell.generateItems([
+        for (final index in selected.toList()..sort()) playlist.entries[index],
+      ]),
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.removeItems,

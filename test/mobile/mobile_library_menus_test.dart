@@ -34,7 +34,6 @@ void main() {
     actions = MobileLibraryActions(
       h.shell,
       tagsOf: (path) => tags[path],
-      tracksNear: (_) => tags.values,
       unsubscribe: (subscription) => h.shell.sources.remove(subscription.id),
       unsubscribeServer: (podcast) async {},
     );

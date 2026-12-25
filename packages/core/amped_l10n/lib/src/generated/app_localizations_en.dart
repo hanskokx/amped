@@ -67,6 +67,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoForward10 => 'Forward 10 seconds';
 
   @override
+  String get videoBack15 => 'Back 15 seconds';
+
+  @override
+  String get videoForward15 => 'Forward 15 seconds';
+
+  @override
+  String get visPreviousVisualization => 'Previous visualization';
+
+  @override
+  String get visNextVisualization => 'Next visualization';
+
+  @override
+  String get visRandomVisualization => 'Random visualizations';
+
+  @override
+  String get visStatusPlaying => 'Playing';
+
+  @override
+  String get visStatusPaused => 'Paused';
+
+  @override
+  String get visStatusStopped => 'Stopped';
+
+  @override
   String get videoAudio => 'Audio track';
 
   @override

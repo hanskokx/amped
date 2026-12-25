@@ -102,6 +102,9 @@ void main() {
               onSelected: () => kept.add(entry.location),
             ),
       ],
+      generateItems: (entries) => [
+        NativeMenuItem(label: "Generate from ${entries.length}"),
+      ],
       showMessage: messages.add,
       showSkins: () => shown.add("skins"),
       showPreferences: () => shown.add("preferences"),
@@ -145,6 +148,13 @@ void main() {
 
     expect(bookmarking.bookmarks.all.single.location, "/b.mp3");
     expect(item(menus.trackMenu(), "Bookmarks").children, hasLength(1));
+  });
+
+  test("the playlist's menu generates from the selection", () async {
+    await player.playlist.add(["/a.mp3", "/b.mp3"]);
+    player.playlist.select({0, 1});
+
+    expect(menus.trackMenu().map((i) => i.label), contains("Generate from 2"));
   });
 
   test("the main menu ticks the windows that are open and toggles them", () {

@@ -29,6 +29,7 @@ class MobileMenus {
     required this._editBookmarks,
     required this._ratingItems,
     required this._radioItems,
+    required this._generateItems,
     required this._showMessage,
     required this._showSkins,
     required this._showPreferences,
@@ -52,6 +53,10 @@ class MobileMenus {
 
   /// The "Rate" choices for the items at some locations.
   final List<NativeMenuItem> Function(List<String> locations) _ratingItems;
+
+  /// The "Generate playlist" entry for some playlist entries.
+  final List<NativeMenuItem> Function(List<PlaylistEntry> entries)
+  _generateItems;
 
   /// What keeps the radio streams among some playlist entries as favorites,
   /// or lets them go.
@@ -200,6 +205,9 @@ class MobileMenus {
             ? () => unawaited(player.playIndex(selected.reduce(min)))
             : null,
       ),
+      ..._generateItems([
+        for (final index in selected.toList()..sort()) playlist.entries[index],
+      ]),
       NativeMenuItem(
         label: localizations.removeItems,
         onSelected: any ? playlist.removeSelected : null,

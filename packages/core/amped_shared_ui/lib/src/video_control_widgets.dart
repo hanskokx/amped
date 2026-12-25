@@ -20,6 +20,7 @@ class VideoButton extends StatelessWidget {
     this.size = 28,
     this.badge,
     this.enabled = true,
+    this.mirrored = false,
     super.key,
   });
 
@@ -29,6 +30,9 @@ class VideoButton extends StatelessWidget {
   final double size;
 
   final bool enabled;
+
+  /// Whether the icon is flipped left to right (the [badge] is not).
+  final bool mirrored;
 
   /// A short text over the icon.
   final String? badge;
@@ -51,7 +55,10 @@ class VideoButton extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Icon(icon, color: _ink, size: size),
+                  Transform.flip(
+                    flipX: mirrored,
+                    child: Icon(icon, color: _ink, size: size),
+                  ),
                   if (badge != null)
                     Text(
                       badge!,
