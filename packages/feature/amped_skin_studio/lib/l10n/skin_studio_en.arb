@@ -438,6 +438,54 @@
   "@skinStudioRulerLeft": {
     "description": "What a screen reader calls the ruler left of a picture."
   },
+  "skinStudioSnapToGuides": "Snap to guides",
+  "@skinStudioSnapToGuides": {
+    "description": "Toggle that makes drawing snap to the guides without holding a key."
+  },
+  "skinStudioCanvasSize": "Canvas size",
+  "@skinStudioCanvasSize": {
+    "description": "Changes the width and height of a picture."
+  },
+  "skinStudioCanvasWidth": "Width",
+  "@skinStudioCanvasWidth": {
+    "description": "The width of a picture, in pixels."
+  },
+  "skinStudioCanvasHeight": "Height",
+  "@skinStudioCanvasHeight": {
+    "description": "The height of a picture, in pixels."
+  },
+  "skinStudioAnchorTop": "Top",
+  "@skinStudioAnchorTop": {
+    "description": "A row of the grid that says where a picture stays as its canvas is resized."
+  },
+  "skinStudioAnchorMiddle": "Middle",
+  "@skinStudioAnchorMiddle": {
+    "description": "A row of the grid that says where a picture stays as its canvas is resized."
+  },
+  "skinStudioAnchorBottom": "Bottom",
+  "@skinStudioAnchorBottom": {
+    "description": "A row of the grid that says where a picture stays as its canvas is resized."
+  },
+  "skinStudioAnchorLeft": "left",
+  "@skinStudioAnchorLeft": {
+    "description": "A column of the grid that says where a picture stays as its canvas is resized."
+  },
+  "skinStudioAnchorCenter": "center",
+  "@skinStudioAnchorCenter": {
+    "description": "A column of the grid that says where a picture stays as its canvas is resized."
+  },
+  "skinStudioAnchorRight": "right",
+  "@skinStudioAnchorRight": {
+    "description": "A column of the grid that says where a picture stays as its canvas is resized."
+  },
+  "skinStudioAnchor": "Pin {row} {column}",
+  "@skinStudioAnchor": {
+    "description": "Keeps the picture at one of nine places as its canvas is resized.",
+    "placeholders": {
+      "row": {"type": "String"},
+      "column": {"type": "String"}
+    }
+  },
   "skinStudioTransparent": "Transparent",
   "@skinStudioTransparent": {
     "description": "Swatch that picks no color."

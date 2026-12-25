@@ -612,7 +612,7 @@ class SkinStudioController extends ChangeNotifier {
   /// Makes a file at [path] and opens it: a script or XML starts with what
   /// makes it one, anything else empty. Null when [path] is not a name a file
   /// can have or is taken.
-  String? createFile(String path) {
+  String? createFile(String path, {(int, int) size = (64, 64)}) {
     final clean = SkinFiles.normalize(path.trim());
     if (clean == null || project.files.exists(clean)) return null;
     final lower = clean.toLowerCase();
@@ -621,7 +621,19 @@ class SkinStudioController extends ChangeNotifier {
         : lower.endsWith(".xml")
         ? newXml
         : "";
-    addFile(clean, utf8.encode(start));
+    final png = lower.endsWith(".png");
+    if (png || lower.endsWith(".bmp")) {
+      // A blank picture, to be drawn on: clear, or black without transparency.
+      final blank = BitmapDocument.filled(
+        size.$1,
+        size.$2,
+        png ? 0 : 0xFF000000,
+        isPng: png,
+      );
+      addFile(clean, blank.encode());
+    } else {
+      addFile(clean, utf8.encode(start));
+    }
     return clean;
   }
 

@@ -204,9 +204,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   from the right-click menu, Ctrl or Cmd+. or F2.
 - [desktop] A new modern skin in the Skin Studio starts as a copy of Amped
   Modern, to build on.
-- [desktop] The Skin Studio's drawing editor has rulers and guides, which Ctrl
-  or Cmd snaps drawing to, and a part map that names where each piece of a skin
-  goes. Both are kept per file in the studio project.
+- [desktop] The Skin Studio's drawing editor has rulers and guides to snap
+  drawing to, and a part map that names where each piece of a skin goes. Both
+  are kept per file in the studio project.
+- [desktop] In the Skin Studio a picture's canvas can be resized with the
+  picture pinned in place, a new picture asks for its size, and Shift and a
+  click draws a straight line from the last point.
 
 ## Unreleased
 

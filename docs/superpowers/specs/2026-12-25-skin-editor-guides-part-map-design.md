@@ -36,7 +36,7 @@ and can line up what they draw.
 ## Decisions
 
 - Guides lie on pixel edges (0 to the picture's width or height).
-- Snapping is off unless the key is held.
+- Snapping is off unless the key is held or View, Snap to guides is on.
 - The part map replaces "Sprite outlines" in the View menu. It starts on, as
   the outlines do.
 - View also has Rulers (Cmd or Ctrl+R), Guides (Cmd or Ctrl+;) and Clear
@@ -47,3 +47,10 @@ and can line up what they draw.
 - The playlist has no background bitmap: its places are marked on the frame
   pieces of `pledit` they are drawn over.
 - A changed guide or map switch makes the file unsaved, as a changed layer does.
+
+## Added while building
+
+- Canvas size: width and height with a nine-point anchor, for any picture but a
+  cursor; a new `.bmp` or `.png` asks for its size. XML rectangles are not
+  rewritten.
+- Shift and a click draws a straight line from the brush's last place.

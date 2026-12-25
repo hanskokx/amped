@@ -15,6 +15,7 @@ import "adjustments.dart";
 import "bar_end.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
+import "canvas_size_dialog.dart";
 import "canvas_view.dart";
 import "color_wells.dart";
 import "drawing_surface.dart";
@@ -142,6 +143,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   bool _grid = false;
   // The guide being dragged out or along, and where to.
   ({bool level, double at})? _guide;
+  // Where the brush was last, for a Shift click to draw a line from.
+  (int, int)? _lineEnd;
   // Where the drag that draws began, to snap both its ends.
   Offset _began = Offset.zero;
   // The part under the pointer, to name it.
@@ -267,10 +270,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   bool get _guidesShown => widget.layout.isOpen("guides");
 
-  // Whether Ctrl or Cmd asks for what is drawn to snap to the guides.
+  // Whether what is drawn snaps to the guides: switched on, or asked for with
+  // Ctrl or Cmd.
   bool get _snapping =>
       _guidesShown &&
-      (HardwareKeyboard.instance.isControlPressed ||
+      (widget.layout.isOn("snap") ||
+          HardwareKeyboard.instance.isControlPressed ||
           HardwareKeyboard.instance.isMetaPressed);
 
   // How close to a guide snaps, in the picture's pixels.
@@ -443,13 +448,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
     setState(() {
       switch (_tool) {
         case PaintTool.pencil || PaintTool.eraser:
+          final from = _joinFrom(x, y);
           _doc.beginStep();
-          _dab(x, y, x, y);
+          _dab(from.$1, from.$2, x, y);
           _last = (x, y);
         case PaintTool.line:
+          final from = _joinFrom(x, y);
           _doc.beginStep();
-          _dab(x, y, x, y);
-          _from = (x, y);
+          _dab(from.$1, from.$2, x, y);
+          _from = from;
         case PaintTool.rectangle:
           _from = (x, y);
           _doc.addArt(_shape((x, y), x, y));
@@ -549,8 +556,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
   }
 
+  // Where a press at the pixel draws from: with Shift, the brush's last place.
+  (int, int) _joinFrom(int x, int y) =>
+      (HardwareKeyboard.instance.isShiftPressed ? _lineEnd : null) ?? (x, y);
+
   // Draws with the brush from one pixel to the other.
   void _dab(int x1, int y1, int x2, int y2) {
+    _lineEnd = (x2, y2);
     final color = _tool == PaintTool.eraser ? _erased : _color;
     // The same stroke again, across the middle, for each mirror.
     for (final across in [false, if (_paint.mirrorX) true]) {
@@ -913,6 +925,53 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (chosen == #replace) await _replaceColor();
   }
 
+  // Changes the size of the picture, or takes a change to it back, and moves
+  // the guides along with it.
+  void _reshape(VoidCallback change) {
+    final (width, height, origin) = (_doc.width, _doc.height, _doc.origin);
+    setState(change);
+    if (width == _doc.width && height == _doc.height && origin == _doc.origin) {
+      return;
+    }
+    _selection = null;
+    _sprite = null;
+    _lineEnd = null;
+    _march();
+    final dx = _doc.origin.$1 - origin.$1, dy = _doc.origin.$2 - origin.$2;
+    _mark(
+      columns: [
+        for (final at in widget.marks.columns)
+          if (at + dx >= 0 && at + dx <= _doc.width) at + dx,
+      ],
+      rows: [
+        for (final at in widget.marks.rows)
+          if (at + dy >= 0 && at + dy <= _doc.height) at + dy,
+      ],
+    );
+  }
+
+  Future<void> _resizeCanvas() async {
+    final document = _doc;
+    final asked = await askCanvasSize(
+      context,
+      width: document.width,
+      height: document.height,
+    );
+    if (asked == null || !mounted || document != _doc) return;
+    _keepTransform();
+    final revision = document.revision;
+    _reshape(
+      () => document.resizeCanvas(
+        asked.width,
+        asked.height,
+        dx: (asked.width - document.width) * asked.column ~/ 2,
+        dy: (asked.height - document.height) * asked.row ~/ 2,
+        fill: _paint.background,
+      ),
+    );
+    if (document.revision != revision) widget.onChanged();
+  }
+
   // Asks for words, and puts them on a layer of their own with their top left
   // corner at the pixel, in the foreground color.
   Future<void> _placeText(int x, int y) async {
@@ -1173,6 +1232,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
           label: l10n.skinStudioGuides,
           check: check(_guidesShown),
         ),
+        StudioMenuEntry(
+          value: #snap,
+          iconData: Icons.join_inner,
+          label: l10n.skinStudioSnapToGuides,
+          check: check(widget.layout.isOn("snap")),
+        ),
         if (widget.marks.columns.isNotEmpty || widget.marks.rows.isNotEmpty)
           StudioMenuEntry(
             value: #clear,
@@ -1197,6 +1262,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (chosen == #map) _mark(map: !widget.marks.map);
     if (chosen == #rulers) _toggle("rulers");
     if (chosen == #guides) _toggle("guides");
+    if (chosen == #snap) {
+      widget.layout.setOn("snap", on: !widget.layout.isOn("snap"));
+    }
     if (chosen == #clear) _mark(columns: const [], rows: const []);
     if (chosen is EditorPanel) chosen.onToggle();
   }
@@ -1454,6 +1522,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
     // A selection belongs to the picture it was made on.
     if (old.document != widget.document) {
+      _lineEnd = null;
       _selection = null;
       _lasso.clear();
       _march();
@@ -1534,14 +1603,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
     // Undoing a transform under way drops it.
     if (_transform != null) return _dropTransform();
     if (!_doc.canUndo) return;
-    setState(_doc.undo);
+    _reshape(_doc.undo);
     widget.onChanged();
   }
 
   void _redo() {
     _keepTransform();
     if (!_doc.canRedo) return;
-    setState(_doc.redo);
+    _reshape(_doc.redo);
     widget.onChanged();
   }
 
@@ -1907,6 +1976,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       onPressed: () => widget.onShowSource!(_sprite!),
                     ),
                   _Divider(axis),
+                  // A cursor's frames are all of one size.
+                  if (widget.onHotspot == null)
+                    IconButton(
+                      tooltip: l10n.skinStudioCanvasSize,
+                      icon: const Icon(Icons.aspect_ratio, size: 18),
+                      onPressed: () => unawaited(_resizeCanvas()),
+                    ),
                   Builder(
                     builder: (context) => IconButton(
                       tooltip: l10n.skinStudioAdjustments,

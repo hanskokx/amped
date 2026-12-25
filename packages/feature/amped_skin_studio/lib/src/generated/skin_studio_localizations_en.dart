@@ -331,6 +331,41 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioRulerLeft => 'Left ruler';
 
   @override
+  String get skinStudioSnapToGuides => 'Snap to guides';
+
+  @override
+  String get skinStudioCanvasSize => 'Canvas size';
+
+  @override
+  String get skinStudioCanvasWidth => 'Width';
+
+  @override
+  String get skinStudioCanvasHeight => 'Height';
+
+  @override
+  String get skinStudioAnchorTop => 'Top';
+
+  @override
+  String get skinStudioAnchorMiddle => 'Middle';
+
+  @override
+  String get skinStudioAnchorBottom => 'Bottom';
+
+  @override
+  String get skinStudioAnchorLeft => 'left';
+
+  @override
+  String get skinStudioAnchorCenter => 'center';
+
+  @override
+  String get skinStudioAnchorRight => 'right';
+
+  @override
+  String skinStudioAnchor(String row, String column) {
+    return 'Pin $row $column';
+  }
+
+  @override
   String get skinStudioTransparent => 'Transparent';
 
   @override

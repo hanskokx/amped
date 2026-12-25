@@ -236,8 +236,16 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Rulers and guides.** Rulers in picture pixels run along the top and left
   (Ctrl or Cmd+R). Dragging from one makes a guide on a pixel edge; the move
   tool moves it, and dropping it off the picture removes it (Ctrl or Cmd+;
-  hides them, View clears them). With Ctrl or Cmd held, drawing, shapes,
-  gradients, selecting and moving snap to guides (`guides.dart`).
+  hides them, View clears them). With Ctrl or Cmd held, or "Snap to guides"
+  on in the View menu, drawing, shapes, gradients, selecting and moving snap to
+  guides (`guides.dart`).
+- **Canvas size.** A picture's width and height are changed with the picture
+  pinned to one of nine places; guides move with it, and it is one step to
+  undo. What a `.bmp` gains on its bottom layer is the background color. The
+  rectangles a modern skin's XML cuts are not rewritten. Cursors have no canvas
+  size. A new `.bmp` or `.png` asks for its size and starts blank.
+- **Straight lines.** Shift and a click with the pencil, eraser or line draws
+  from where the brush was last.
 - **Kept per file.** A picture's guides and whether its part map is shown
   (`SkinMarks`) are in the project file and in no export. Changing them makes
   the file unsaved.
