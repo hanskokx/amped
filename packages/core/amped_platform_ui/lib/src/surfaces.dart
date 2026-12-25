@@ -3,6 +3,7 @@ import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
 
+import "containers.dart";
 import "icons.dart";
 import "platform_look.dart";
 
@@ -13,26 +14,8 @@ class PlatformPanel extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => switch (PlatformLookScope.of(context)) {
-    PlatformLook.amped => Card(margin: EdgeInsets.zero, child: child),
-    PlatformLook.material => Card.filled(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: child,
-    ),
-    PlatformLook.drawnGlass => GlassContainer.card(
-      padding: EdgeInsets.zero,
-      useOwnLayer: true,
-      child: Material(type: MaterialType.transparency, child: child),
-    ),
-    PlatformLook.fluent => fluent.Card(
-      padding: EdgeInsets.zero,
-      child: child,
-    ),
-    PlatformLook.yaru => YaruBorderContainer(
-      child: Material(type: MaterialType.transparency, child: child),
-    ),
-  };
+  Widget build(BuildContext context) =>
+      PlatformCard(margin: EdgeInsets.zero, child: child);
 }
 
 /// One page in a [PlatformSidebar].
@@ -93,10 +76,10 @@ class _SidebarRow extends StatelessWidget {
     final leading = icon == null
         ? null
         : Icon(platformIconFor(icon, look), size: 18);
-    final title = Text(entry.label);
+    final title = Text(entry.label, maxLines: 1, softWrap: false);
     return switch (look) {
       PlatformLook.fluent => Padding(
-        padding: EdgeInsets.only(left: entry.depth * 16.0),
+        padding: EdgeInsets.only(left: entry.depth * 8.0),
         child: fluent.ListTile.selectable(
           selected: entry.selected,
           onSelectionChange: (_) => entry.onTap(),
@@ -105,7 +88,7 @@ class _SidebarRow extends StatelessWidget {
         ),
       ),
       PlatformLook.yaru => Padding(
-        padding: EdgeInsets.only(left: entry.depth * 16.0),
+        padding: EdgeInsets.only(left: entry.depth * 8.0),
         child: YaruMasterTile(
           selected: entry.selected,
           onTap: entry.onTap,

@@ -120,7 +120,7 @@ class _Choices extends StatelessWidget {
                   color: theme.colorScheme.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
+                child: PlatformGlyph(
                   Icons.smartphone,
                   color: theme.colorScheme.primary,
                 ),

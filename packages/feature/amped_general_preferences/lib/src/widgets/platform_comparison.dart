@@ -52,14 +52,11 @@ class _PlatformComparisonState extends State<PlatformComparison> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
         children: [
-          SegmentedButton<_Fake>(
-            segments: [
-              for (final platform in _Fake.values)
-                ButtonSegment(value: platform, label: Text(platform.label)),
-            ],
-            selected: {platform},
-            onSelectionChanged: (picked) =>
-                platformLookOverride.value = picked.single.look,
+          PlatformSegmented(
+            labels: [for (final platform in _Fake.values) platform.label],
+            selected: platform.index,
+            onSelected: (index) =>
+                platformLookOverride.value = _Fake.values[index].look,
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +109,7 @@ class _PlatformComparisonState extends State<PlatformComparison> {
                               spacing: 12,
                               children: [
                                 for (final icon in PlatformIcon.values)
-                                  Icon(icon.of(look), size: 20),
+                                  PlatformGlyph(icon.of(look), size: 20),
                               ],
                             ),
                           ),

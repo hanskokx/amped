@@ -154,7 +154,7 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
                               padding: const EdgeInsets.all(12),
                               child: Align(
                                 alignment: AlignmentDirectional.centerEnd,
-                                child: FilledButton(
+                                child: PlatformFilledButton(
                                   onPressed: controller.changed
                                       ? () => unawaited(
                                           commitModernChanges(host, controller),
@@ -501,11 +501,11 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Card(
+                      child: PlatformCard(
                         margin: EdgeInsets.zero,
                         child: Column(
                           children: [
-                            TabBar(
+                            PlatformTabBar(
                               controller: _tabs,
                               tabs: [
                                 Tab(text: localizations.skins),
@@ -563,7 +563,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                             ),
                             const Spacer(),
                           ],
-                          FilledButton(
+                          PlatformFilledButton(
                             onPressed: () {
                               unawaited(_apply(selected));
                               _close();
@@ -571,12 +571,12 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                             child: Text(localizations.ok),
                           ),
                           const SizedBox(width: 8),
-                          OutlinedButton(
+                          PlatformOutlinedButton(
                             onPressed: _close,
                             child: Text(localizations.cancel),
                           ),
                           const SizedBox(width: 8),
-                          OutlinedButton(
+                          PlatformOutlinedButton(
                             onPressed:
                                 selected.name == active.name &&
                                     !(controller?.changed ?? false)
@@ -663,7 +663,7 @@ class _SkinListTabState extends State<SkinListTab> {
                           title: Text(info.name),
                           subtitle: Text(info.format.label(l10n)),
                           leading: info.name == active.name
-                              ? const Icon(Icons.check, size: 18)
+                              ? const PlatformGlyph(Icons.check, size: 18)
                               : const SizedBox(width: 18),
                           onTap: () => widget.onPick(info),
                           // Removing asks for confirmation in place.
@@ -673,19 +673,19 @@ class _SkinListTabState extends State<SkinListTab> {
                               ? Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    TextButton(
+                                    PlatformTextButton(
                                       onPressed: () =>
                                           setState(() => _confirming = null),
                                       child: Text(localizations.cancel),
                                     ),
-                                    FilledButton(
+                                    PlatformFilledButton(
                                       onPressed: () => unawaited(_remove(info)),
                                       child: Text(localizations.removeAction),
                                     ),
                                   ],
                                 )
-                              : IconButton(
-                                  icon: const Icon(
+                              : PlatformIconButton(
+                                  icon: const PlatformGlyph(
                                     Icons.delete_outline,
                                     size: 18,
                                   ),
@@ -745,7 +745,7 @@ class SkinDropTarget extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.add, size: 18),
+              const PlatformGlyph(Icons.add, size: 18),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(label, style: theme.textTheme.bodySmall),
@@ -898,7 +898,7 @@ class _SkinCommentsState extends State<SkinComments> {
                         style: theme.textTheme.labelMedium,
                       ),
                     ),
-                    Icon(
+                    PlatformGlyph(
                       _expanded ? Icons.expand_less : Icons.expand_more,
                       size: 18,
                     ),
@@ -958,7 +958,7 @@ class ModernSettingsTab extends StatelessWidget {
           return fit ? SizedBox(height: 120, child: message) : message;
         }
         if (!controller.loaded) {
-          const waiting = Center(child: CircularProgressIndicator());
+          const waiting = Center(child: PlatformProgressRing());
           return fit ? const SizedBox(height: 120, child: waiting) : waiting;
         }
         // The panels the skin brings of its own (Resin's "Color and
@@ -980,7 +980,7 @@ class ModernSettingsTab extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TabBar(
+                    PlatformTabBar(
                       tabs: [
                         Tab(text: l10n.modernSettingsOptions),
                         Tab(text: l10n.modernSettingsColorThemes),
@@ -1058,7 +1058,7 @@ class _FittedSettings extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TabBar(
+              PlatformTabBar(
                 tabs: [
                   Tab(text: l10n.modernSettingsOptions),
                   Tab(text: l10n.modernSettingsColorThemes),
@@ -1253,7 +1253,7 @@ class SkinOptionTile extends StatelessWidget {
     );
     final children = option.children;
     if (children != null) {
-      return ExpansionTile(
+      return PlatformExpansionTile(
         initiallyExpanded: true,
         dense: true,
         title: Text(label),
@@ -1418,15 +1418,18 @@ class _ColorThemeTileState extends State<ColorThemeTile> {
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
+                    PlatformIconButton(
                       tooltip: l10n.colorThemeClone,
-                      icon: const Icon(Icons.copy_outlined, size: 18),
+                      icon: const PlatformGlyph(Icons.copy_outlined, size: 18),
                       onPressed: widget.onClone,
                     ),
                     if (widget.custom)
-                      IconButton(
+                      PlatformIconButton(
                         tooltip: localizations.delete,
-                        icon: const Icon(Icons.delete_outline, size: 18),
+                        icon: const PlatformGlyph(
+                          Icons.delete_outline,
+                          size: 18,
+                        ),
                         onPressed: widget.onDelete,
                       ),
                   ],
@@ -1621,7 +1624,7 @@ class ThemeChannelSlider extends StatelessWidget {
                   overlayRadius: 14,
                 ),
               ),
-              child: Slider(
+              child: PlatformSlider(
                 min: -4096,
                 max: 4096,
                 value: value.clamp(-4096, 4096).toDouble(),

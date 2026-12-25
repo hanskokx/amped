@@ -367,7 +367,7 @@
       }
     }
   },
-  "libraryMediaSourcesPageHint": "The folders and servers Amped plays your media from.",
+  "libraryMediaSourcesPageHint": "The folders and servers Amped plays your media from. They appear in your Media Library.",
   "@libraryMediaSourcesPageHint": {
     "description": "Line under the Media Sources page title."
   },
@@ -821,5 +821,25 @@
   "shareProblemOther": "That did not work.",
   "@shareProblemOther": {
     "description": "Preferences > Remote sources > Samba or WebDAV setup: error whose cause is in the line below."
+  },
+  "libraryOnThisDevice": "On this device",
+  "@libraryOnThisDevice": {
+    "description": "Heading over the kinds of source on this device."
+  },
+  "libraryMediaServers": "Media servers",
+  "@libraryMediaServers": {
+    "description": "Heading over the media server kinds of source."
+  },
+  "libraryNetworkFolders": "Network folders",
+  "@libraryNetworkFolders": {
+    "description": "Heading over the network folder kinds of source."
+  },
+  "libraryOnlineSources": "Online",
+  "@libraryOnlineSources": {
+    "description": "Heading over the online kinds of source."
+  },
+  "libraryLocalFolderRowHint": "Music, videos, audiobooks or podcasts",
+  "@libraryLocalFolderRowHint": {
+    "description": "Line under Local Folder in the list of kinds to add."
   }
 }

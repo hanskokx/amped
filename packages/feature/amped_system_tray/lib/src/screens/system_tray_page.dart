@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -203,7 +204,7 @@ class _Notice extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         child: Row(
           children: [
-            Icon(icon, color: color),
+            PlatformGlyph(icon, color: color),
             const SizedBox(width: 10),
             Expanded(child: Text(text)),
           ],

@@ -3,6 +3,7 @@ import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "forms.dart";
 import "icons.dart";
 import "platform_look.dart";
 
@@ -89,6 +90,20 @@ class PlatformTextField extends StatelessWidget {
         return decoration == null ? decoration : own;
       case PlatformLook.material:
         return own.copyWith(filled: true, border: const UnderlineInputBorder());
+      case PlatformLook.drawnGlass when PlatformGroupedFields.of(context):
+        // The box around it frames it; only focus draws an outline.
+        final focused = OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: context.amped.accent, width: 2),
+        );
+        return own.copyWith(
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          focusedBorder: focused,
+          contentPadding: const EdgeInsets.all(10),
+        );
       case PlatformLook.drawnGlass:
         final rounded = OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),

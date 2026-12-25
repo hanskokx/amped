@@ -309,7 +309,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                               top: 0,
                               left: 0,
                               right: 0,
-                              child: LinearProgressIndicator(minHeight: 2),
+                              child: PlatformProgressBar(minHeight: 2),
                             ),
                           Positioned(
                             left: _gridPadding,
@@ -345,7 +345,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                                 ),
                                               ),
                                             ),
-                                            TextButton(
+                                            PlatformTextButton(
                                               onPressed: () => _model.add(
                                                 SkinBrowserLoaded(
                                                   reset: _model
@@ -418,7 +418,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                               child: PlatformTextField(
                                 controller: _search,
                                 decoration: InputDecoration(
-                                  prefixIcon: const Icon(Icons.search),
+                                  prefixIcon: const PlatformGlyph(Icons.search),
                                   hintText: l10n.skinBrowserSearchHint,
                                   isDense: true,
                                   border: const OutlineInputBorder(),
@@ -446,7 +446,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: _gridPadding,
                       ),
-                      child: Card(
+                      child: PlatformCard(
                         margin: EdgeInsets.zero,
                         clipBehavior: Clip.antiAlias,
                         child:
@@ -500,7 +500,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                               ),
                             ),
                           ),
-                          TextButton(
+                          PlatformTextButton(
                             onPressed: () => _model.add(
                               SkinBrowserLoaded(
                                 reset: _model.state.skins.isEmpty,
@@ -519,7 +519,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                         if (_model.state.loading)
                           const SizedBox.square(
                             dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: PlatformProgressRing(strokeWidth: 2),
                           ),
                       ],
                     ),
@@ -563,7 +563,7 @@ class _FloatingSearchBar extends StatelessWidget {
           child: SearchBar(
             controller: search,
             hintText: localizations.skinBrowserSearchHint,
-            leading: const Icon(Icons.search),
+            leading: const PlatformGlyph(Icons.search),
             textInputAction: TextInputAction.search,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
@@ -572,9 +572,9 @@ class _FloatingSearchBar extends StatelessWidget {
                 listenable: search,
                 builder: (context, _) => search.text.isEmpty
                     ? const SizedBox.shrink()
-                    : IconButton(
+                    : PlatformIconButton(
                         tooltip: localizations.skinBrowserClear,
-                        icon: const Icon(Icons.close),
+                        icon: const PlatformGlyph(Icons.close),
                         onPressed: () {
                           search.clear();
                           onSubmitted("");
@@ -596,7 +596,7 @@ class _FloatingSearchBar extends StatelessWidget {
             heroTag: null,
             tooltip: localizations.skinBrowserSort,
             onPressed: open,
-            child: const Icon(Icons.sort),
+            child: const PlatformGlyph(Icons.sort),
           ),
         ),
       ],
@@ -662,7 +662,7 @@ class _CreditState extends State<_Credit> {
           );
     return Row(
       children: [
-        Icon(Icons.info_outline, size: 16, color: style?.color),
+        PlatformGlyph(Icons.info_outline, size: 16, color: style?.color),
         const SizedBox(width: 8),
         Expanded(child: message),
       ],
@@ -700,10 +700,11 @@ class _SkinImage extends StatelessWidget {
             fit: BoxFit.contain,
             filterQuality: FilterQuality.none,
             errorBuilder: (context, _, _) =>
-                const Icon(Icons.broken_image_outlined),
+                const PlatformGlyph(Icons.broken_image_outlined),
           );
         }
-        if (snapshot.hasError) return const Icon(Icons.broken_image_outlined);
+        if (snapshot.hasError)
+          return const PlatformGlyph(Icons.broken_image_outlined);
         return const _Loading();
       },
     );
@@ -717,7 +718,7 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) => const Center(
     child: SizedBox.square(
       dimension: 18,
-      child: CircularProgressIndicator(strokeWidth: 2),
+      child: PlatformProgressRing(strokeWidth: 2),
     ),
   );
 }
@@ -749,11 +750,11 @@ class _DownloadButton extends StatelessWidget {
       builder: (context, _) {
         if (model.state.installing.contains(skin.id)) {
           if (labeled) {
-            return FilledButton.tonalIcon(
+            return PlatformFilledButton.tonalIcon(
               onPressed: null,
               icon: const SizedBox.square(
                 dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: PlatformProgressRing(strokeWidth: 2),
               ),
               label: Text(localizations.skinBrowserDownloading),
             );
@@ -762,18 +763,18 @@ class _DownloadButton extends StatelessWidget {
             padding: EdgeInsets.all(10),
             child: SizedBox.square(
               dimension: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: PlatformProgressRing(strokeWidth: 2),
             ),
           );
         }
         final failure = model.state.failed[skin.id];
         final installed = model.state.installed.contains(skin.id);
         if (labeled) {
-          return FilledButton.icon(
+          return PlatformFilledButton.icon(
             onPressed: installed
                 ? null
                 : () => model.add(SkinBrowserDownloaded(skin)),
-            icon: Icon(
+            icon: PlatformGlyph(
               failure != null
                   ? Icons.refresh
                   : installed
@@ -803,7 +804,7 @@ class _DownloadButton extends StatelessWidget {
               : installed
               ? localizations.skinBrowserInstalled
               : localizations.skinBrowserInstall,
-          icon: Icon(
+          icon: PlatformGlyph(
             failure != null
                 ? Icons.refresh
                 : installed
@@ -850,7 +851,7 @@ class _SkinTileState extends State<_SkinTile> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: Card(
+      child: PlatformCard(
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
@@ -1023,9 +1024,9 @@ class _SkinPreviewState extends State<_SkinPreview> {
                       ),
                       child: Row(
                         children: [
-                          IconButton(
+                          PlatformIconButton(
                             tooltip: localizations.skinBrowserPrevious,
-                            icon: const Icon(Icons.chevron_left),
+                            icon: const PlatformGlyph(Icons.chevron_left),
                             onPressed: _canStep(-1)
                                 ? () => unawaited(_step(-1))
                                 : null,
@@ -1084,9 +1085,9 @@ class _SkinPreviewState extends State<_SkinPreview> {
                               ],
                             ),
                           ),
-                          IconButton(
+                          PlatformIconButton(
                             tooltip: localizations.skinBrowserNext,
-                            icon: const Icon(Icons.chevron_right),
+                            icon: const PlatformGlyph(Icons.chevron_right),
                             onPressed: _canStep(1)
                                 ? () => unawaited(_step(1))
                                 : null,

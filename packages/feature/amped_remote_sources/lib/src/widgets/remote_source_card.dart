@@ -3,6 +3,7 @@ import "dart:typed_data";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -95,8 +96,8 @@ class RemoteSourceCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 20),
+                PlatformIconButton(
+                  icon: const PlatformGlyph(Icons.edit_outlined, size: 20),
                   tooltip: localizations.libraryEditSource,
                   onPressed: onEdit,
                 ),

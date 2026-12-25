@@ -227,7 +227,7 @@ class _VisPageState extends State<VisPage> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Card(
+                      child: PlatformCard(
                         margin: EdgeInsets.zero,
                         clipBehavior: Clip.antiAlias,
                         child: Row(
@@ -295,19 +295,19 @@ class _VisPageState extends State<VisPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        OutlinedButton.icon(
+                        PlatformOutlinedButton.icon(
                           onPressed: () => unawaited(_import()),
-                          icon: const Icon(
+                          icon: const PlatformGlyph(
                             Icons.file_download_outlined,
                             size: 18,
                           ),
                           label: Text(l10n.importVisPreset),
                         ),
-                        FilledButton.icon(
+                        PlatformFilledButton.icon(
                           onPressed: pending
                               ? () => unawaited(_apply(selected))
                               : null,
-                          icon: const Icon(Icons.check, size: 18),
+                          icon: const PlatformGlyph(Icons.check, size: 18),
                           label: Text(l10n.applyAction),
                         ),
                       ],
@@ -497,21 +497,21 @@ class _PresetTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (active)
-            Icon(
+            PlatformGlyph(
               Icons.check,
               size: 18,
               semanticLabel: l10n.visActive,
             ),
-          IconButton(
+          PlatformIconButton(
             onPressed: () => onEdit(plugin),
-            icon: const Icon(Icons.edit_outlined, size: 18),
+            icon: const PlatformGlyph(Icons.edit_outlined, size: 18),
             tooltip: l10n.editVisPreset,
             visualDensity: VisualDensity.compact,
           ),
           if (PresetStore.isUserPreset(plugin))
-            IconButton(
+            PlatformIconButton(
               onPressed: () => onRemove(plugin),
-              icon: const Icon(Icons.delete_outline, size: 18),
+              icon: const PlatformGlyph(Icons.delete_outline, size: 18),
               tooltip: localizations.removeVisPreset,
               visualDensity: VisualDensity.compact,
             ),
@@ -584,20 +584,23 @@ class _PresetDetails extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   if (!own)
-                    OutlinedButton.icon(
+                    PlatformOutlinedButton.icon(
                       onPressed: () => unawaited(onCopy(context, plugin)),
-                      icon: const Icon(Icons.copy, size: 18),
+                      icon: const PlatformGlyph(Icons.copy, size: 18),
                       label: Text(l10n.copyVisPreset),
                     ),
-                  OutlinedButton.icon(
+                  PlatformOutlinedButton.icon(
                     onPressed: () => onExport(plugin),
-                    icon: const Icon(Icons.file_upload_outlined, size: 18),
+                    icon: const PlatformGlyph(
+                      Icons.file_upload_outlined,
+                      size: 18,
+                    ),
                     label: Text(localizations.exportVisPreset),
                   ),
                   if (own)
-                    OutlinedButton.icon(
+                    PlatformOutlinedButton.icon(
                       onPressed: () => onRemove(plugin),
-                      icon: const Icon(Icons.delete_outline, size: 18),
+                      icon: const PlatformGlyph(Icons.delete_outline, size: 18),
                       label: Text(localizations.removeVisPreset),
                     ),
                 ],
@@ -619,12 +622,15 @@ class _PresetDetails extends StatelessWidget {
                       const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
+                        child: PlatformTextButton.icon(
                           onPressed: () {
                             // With nothing to load, settings are at defaults.
                             onReset(plugin);
                           },
-                          icon: const Icon(Icons.restart_alt, size: 18),
+                          icon: const PlatformGlyph(
+                            Icons.restart_alt,
+                            size: 18,
+                          ),
                           label: Text(localizations.visResetSettings),
                         ),
                       ),
@@ -688,7 +694,7 @@ class _ListHeading extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(
+              PlatformGlyph(
                 expanded ? Icons.expand_less : Icons.expand_more,
                 size: 18,
                 color: theme.colorScheme.onSurfaceVariant,

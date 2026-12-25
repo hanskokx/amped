@@ -59,6 +59,10 @@ class _Api implements RemoteSourcesApi {
 Finder _input(Finder field) =>
     find.descendant(of: field, matching: find.byType(TextField));
 
+/// The filled button that [button] draws.
+Finder _button(Finder button) =>
+    find.descendant(of: button, matching: find.byType(FilledButton));
+
 void main() {
   final l = lookupRemoteSourcesLocalizations(const Locale("en"));
   final shared = lookupAppLocalizations(const Locale("en"));
@@ -329,7 +333,10 @@ void main() {
       tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
       isNull,
     );
-    expect(tester.widget<FilledButton>(field("next")).onPressed, isNull);
+    expect(
+      tester.widget<FilledButton>(_button(field("next"))).onPressed,
+      isNull,
+    );
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);

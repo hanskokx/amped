@@ -211,7 +211,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                           top: false,
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                            child: FilledButton.icon(
+                            child: PlatformFilledButton.icon(
                               style: FilledButton.styleFrom(
                                 backgroundColor: Theme.of(context)
                                     .colorScheme
@@ -221,7 +221,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                                 ).colorScheme.onError,
                               ),
                               onPressed: picked.isEmpty ? null : _deletePicked,
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const PlatformGlyph(Icons.delete_outline),
                               label: Text(l10n.downloadsDeleteSelected),
                             ),
                           ),
@@ -354,7 +354,7 @@ class _StorageSummary extends StatelessWidget {
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
+              child: PlatformProgressBar(
                 minHeight: 8,
                 // At least a sliver, or a few megabytes of a terabyte show nothing.
                 value: used + free == 0
@@ -392,9 +392,9 @@ class _SelectionBar extends StatelessWidget {
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          IconButton(
+          PlatformIconButton(
             tooltip: localizations.cancel,
-            icon: const Icon(Icons.close),
+            icon: const PlatformGlyph(Icons.close),
             onPressed: onCancel,
           ),
           Text(
@@ -402,12 +402,12 @@ class _SelectionBar extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(width: 8),
-          TextButton(
+          PlatformTextButton(
             onPressed: onSelectAll,
             child: Text(l10n.downloadsSelectAll),
           ),
           if (onSelectListened != null)
-            TextButton(
+            PlatformTextButton(
               onPressed: onSelectListened,
               child: Text(l10n.downloadsSelectListened),
             ),
@@ -430,7 +430,7 @@ class _Group extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
+  Widget build(BuildContext context) => PlatformExpansionTile(
     initiallyExpanded: true,
     shape: const Border(),
     collapsedShape: const Border(),
@@ -503,7 +503,7 @@ class _DownloadTile extends StatelessWidget {
               record.status == DownloadStatus.paused)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: LinearProgressIndicator(value: record.progress),
+              child: PlatformProgressBar(value: record.progress),
             )
           else if (heard != null && record.isDone)
             Padding(
@@ -513,7 +513,7 @@ class _DownloadTile extends StatelessWidget {
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
+                      child: PlatformProgressBar(
                         minHeight: 4,
                         value: heard.clamp(0, 1),
                         color: done ? Colors.green : null,
@@ -524,7 +524,7 @@ class _DownloadTile extends StatelessWidget {
                   if (done)
                     Tooltip(
                       message: l10n.downloadsListened,
-                      child: const Icon(
+                      child: const PlatformGlyph(
                         Icons.check_circle,
                         size: 16,
                         color: Colors.green,
@@ -548,28 +548,28 @@ class _DownloadTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (record.status == DownloadStatus.failed)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsRetry,
-                    icon: const Icon(Icons.refresh),
+                    icon: const PlatformGlyph(Icons.refresh),
                     onPressed: () => downloads.retry(record.location),
                   ),
                 if (record.status == DownloadStatus.paused)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsResume,
-                    icon: const Icon(Icons.play_arrow),
+                    icon: const PlatformGlyph(Icons.play_arrow),
                     onPressed: () => downloads.resume(record.location),
                   )
                 else if (record.status == DownloadStatus.downloading ||
                     record.status == DownloadStatus.queued)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsPause,
-                    icon: const Icon(Icons.pause),
+                    icon: const PlatformGlyph(Icons.pause),
                     onPressed: () => downloads.pause(record.location),
                   ),
                 if (working)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsCancel,
-                    icon: const Icon(Icons.close),
+                    icon: const PlatformGlyph(Icons.close),
                     onPressed: () => downloads.remove([record.location]),
                   ),
               ],
@@ -583,7 +583,10 @@ class _DownloadTile extends StatelessWidget {
         color: theme.colorScheme.error,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
+        child: PlatformGlyph(
+          Icons.delete_outline,
+          color: theme.colorScheme.onError,
+        ),
       ),
       onDismissed: (_) => downloads.remove([record.location]),
       child: tile,
@@ -598,7 +601,7 @@ class _StatusIcon extends StatelessWidget {
   final DownloadRecord record;
 
   @override
-  Widget build(BuildContext context) => Icon(
+  Widget build(BuildContext context) => PlatformGlyph(
     record.status == DownloadStatus.failed
         ? Icons.error_outline
         : record.isDone

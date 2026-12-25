@@ -19,6 +19,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
@@ -749,7 +750,7 @@ void main() {
         editing: sources.remotes.first,
       ),
     );
-    expectNarrow(find.byType(TextField));
+    expectNarrow(find.byType(PlatformFormBox));
     // A long dialog keeps to a readable width, however long its content.
     unawaited(
       showDialog<void>(

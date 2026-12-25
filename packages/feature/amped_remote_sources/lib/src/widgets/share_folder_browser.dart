@@ -52,9 +52,9 @@ class ShareFolderBrowser extends StatelessWidget {
         sourceGap,
         Row(
           children: [
-            IconButton(
+            PlatformIconButton(
               key: const ValueKey("share-folder-up"),
-              icon: const Icon(Icons.arrow_upward),
+              icon: const PlatformGlyph(Icons.arrow_upward),
               tooltip: l10n.shareFolderUp,
               onPressed: busy || path.isEmpty
                   ? null
@@ -62,19 +62,22 @@ class ShareFolderBrowser extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Expanded(
-              child: PlatformTextField(
-                key: const ValueKey("share-path"),
-                controller: controller,
-                enabled: !busy,
-                autocorrect: false,
-                enableSuggestions: false,
-                textInputAction: TextInputAction.next,
-                decoration: sourceDecoration(
-                  l10n.shareFolderPath,
-                  hint: hint,
-                  icon: Icons.folder_open,
-                ),
-                onSubmitted: (_) => onSubmit(),
+              child: PlatformFormBox(
+                rows: [
+                  PlatformFormRow(
+                    l10n.shareFolderPath,
+                    PlatformTextField(
+                      key: const ValueKey("share-path"),
+                      controller: controller,
+                      enabled: !busy,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textInputAction: TextInputAction.next,
+                      decoration: sourceDecoration(hint: hint),
+                      onSubmitted: (_) => onSubmit(),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -90,9 +93,9 @@ class ShareFolderBrowser extends StatelessWidget {
                 children: [
                   for (final folder in folders)
                     ListTile(
-                      leading: const Icon(Icons.folder_outlined),
+                      leading: const PlatformGlyph(Icons.folder_outlined),
                       title: Text(folder),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const PlatformGlyph(Icons.chevron_right),
                       enabled: !busy,
                       onTap: () => onOpen([...path, folder]),
                     ),

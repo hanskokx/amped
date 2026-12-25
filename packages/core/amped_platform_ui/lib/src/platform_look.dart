@@ -1,8 +1,9 @@
-import "package:amped_theme/amped_theme.dart";
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:flutter/foundation.dart";
+import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
-import "package:yaru/theme.dart";
+
+import "theme.dart";
 
 /// Which design library draws the controls, and with which font and icons.
 enum PlatformLook {
@@ -73,64 +74,58 @@ class PlatformLookScope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final accent = context.amped.accent;
+    final outer = context.dependOnInheritedWidgetOfExactType<_Look>();
+    // A scope inside another starts from the app's theme, not the outer look.
+    final app = outer?.app ?? Theme.of(context);
+    if (look == PlatformLook.amped) {
+      return _Look(
+        look: look,
+        app: app,
+        child: outer == null ? child : Theme(data: app, child: child),
+      );
+    }
+    final theme = platformTheme(look, app);
     final family = look.fontFamily;
-    final text = TextStyle(
-      fontFamily: family,
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-    );
-    final themed = switch (look) {
-      PlatformLook.amped => child,
-      PlatformLook.material || PlatformLook.drawnGlass => Theme(
-        data: theme.copyWith(
-          textTheme: theme.textTheme.apply(fontFamily: family),
-          filledButtonTheme: FilledButtonThemeData(
-            style: ButtonStyle(textStyle: WidgetStatePropertyAll(text)),
-          ),
-          segmentedButtonTheme: SegmentedButtonThemeData(
-            style: ButtonStyle(textStyle: WidgetStatePropertyAll(text)),
-          ),
-        ),
+    Widget themed = Theme(
+      data: theme,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(fontFamily: family),
         child: child,
       ),
+    );
+    if (look == PlatformLook.drawnGlass) {
+      // Without this the glass follows the system's light or dark, not the
+      // app's.
+      themed = GlassTheme(
+        data: GlassThemeData(brightness: app.brightness),
+        child: themed,
+      );
+    }
+    if (look == PlatformLook.fluent) {
       // Fluent's widgets read their own strings, which the app doesn't load.
-      PlatformLook.fluent => Localizations.override(
+      themed = Localizations.override(
         context: context,
         delegates: const [fluent.FluentLocalizations.delegate],
         child: fluent.FluentTheme(
           data: fluent.FluentThemeData(
-            brightness: brightness,
-            accentColor: accent.toAccentColor(),
+            brightness: app.brightness,
+            accentColor: app.colorScheme.primary.toAccentColor(),
             fontFamily: family,
           ),
-          child: child,
+          child: themed,
         ),
-      ),
-      PlatformLook.yaru => Theme(
-        data: brightness == Brightness.dark
-            ? createYaruDarkTheme(primaryColor: accent, fontFamily: family)
-            : createYaruLightTheme(primaryColor: accent, fontFamily: family),
-        child: child,
-      ),
-    };
-    return _Look(
-      look: look,
-      child: DefaultTextStyle.merge(
-        style: TextStyle(fontFamily: family),
-        child: themed,
-      ),
-    );
+      );
+    }
+    return _Look(look: look, app: app, child: themed);
   }
 }
 
 class _Look extends InheritedWidget {
-  const _Look({required this.look, required super.child});
+  const _Look({required this.look, required this.app, required super.child});
 
   final PlatformLook look;
+  final ThemeData app;
 
   @override
-  bool updateShouldNotify(_Look old) => look != old.look;
+  bool updateShouldNotify(_Look old) => look != old.look || app != old.app;
 }

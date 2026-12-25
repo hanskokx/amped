@@ -583,7 +583,7 @@ abstract class RemoteSourcesLocalizations {
   /// Line under the Media Sources page title.
   ///
   /// In en, this message translates to:
-  /// **'The folders and servers Amped plays your media from.'**
+  /// **'The folders and servers Amped plays your media from. They appear in your Media Library.'**
   String get libraryMediaSourcesPageHint;
 
   /// Heading of the group of sources that are on this device, such as folders.
@@ -1117,6 +1117,36 @@ abstract class RemoteSourcesLocalizations {
   /// In en, this message translates to:
   /// **'That did not work.'**
   String get shareProblemOther;
+
+  /// Heading over the kinds of source on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get libraryOnThisDevice;
+
+  /// Heading over the media server kinds of source.
+  ///
+  /// In en, this message translates to:
+  /// **'Media servers'**
+  String get libraryMediaServers;
+
+  /// Heading over the network folder kinds of source.
+  ///
+  /// In en, this message translates to:
+  /// **'Network folders'**
+  String get libraryNetworkFolders;
+
+  /// Heading over the online kinds of source.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get libraryOnlineSources;
+
+  /// Line under Local Folder in the list of kinds to add.
+  ///
+  /// In en, this message translates to:
+  /// **'Music, videos, audiobooks or podcasts'**
+  String get libraryLocalFolderRowHint;
 }
 
 class _RemoteSourcesLocalizationsDelegate

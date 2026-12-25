@@ -20,7 +20,7 @@ class PreferencesSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
     return SizedBox(
-      width: 200,
+      width: 220,
       child: ListenableBuilder(
         listenable: navigation,
         builder: (context, _) => PlatformSidebar(

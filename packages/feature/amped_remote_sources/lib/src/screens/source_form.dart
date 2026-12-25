@@ -67,7 +67,6 @@ class SourceForm extends StatefulWidget {
 class _SourceFormState extends State<SourceForm> {
   /// The window's width on a desktop, a readable column on a phone or tablet
   /// (which has no back arrow of its own here).
-  double get _width => widget.showBack ? double.infinity : maxContentWidth;
 
   late final TextEditingController _name = TextEditingController(
     text: widget.editing?.name ?? "",
@@ -329,7 +328,7 @@ class _SourceFormState extends State<SourceForm> {
           child: Column(
             children: [
               ContentWidth(
-                maxWidth: _width,
+                maxWidth: sourceFormWidth,
                 child: PreferencesSubpageHeader(
                   title: editing == null
                       ? l10n.libraryAddSourceTitle(
@@ -346,12 +345,12 @@ class _SourceFormState extends State<SourceForm> {
                   onBack: _busy ? null : widget.onBack ?? widget.onDone,
                 ),
               ),
-              Expanded(
+              Flexible(
                 child: FadedEdges(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     child: ContentWidth(
-                      maxWidth: _width,
+                      maxWidth: sourceFormWidth,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -417,19 +416,25 @@ class _SourceFormState extends State<SourceForm> {
                   ),
                 ),
               ),
-              const Divider(height: 1),
-              ContentWidth(
-                maxWidth: _width,
-                child: _SourceFooter(
-                  editing: editing,
-                  busy: _busy,
-                  type: widget.type,
-                  browserSignIn: _browserSignIn,
-                  listenable: Listenable.merge([_server, _user, _password]),
-                  complete: () => _complete,
-                  onDone: widget.onDone,
-                  onRemove: _remove,
-                  onSave: () => unawaited(_save()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ContentWidth(
+                  maxWidth: sourceFormWidth,
+                  child: _SourceFooter(
+                    editing: editing,
+                    busy: _busy,
+                    type: widget.type,
+                    browserSignIn: _browserSignIn,
+                    listenable: Listenable.merge([
+                      _server,
+                      _user,
+                      _password,
+                    ]),
+                    complete: () => _complete,
+                    onDone: widget.onDone,
+                    onRemove: _remove,
+                    onSave: () => unawaited(_save()),
+                  ),
                 ),
               ),
             ],
@@ -501,22 +506,22 @@ void showSourceError(BuildContext context, SourceFailure error) {
     );
 }
 
-/// The look of the text fields of a source's form.
-InputDecoration sourceDecoration(
-  String label, {
+/// The look of the text fields of a source's form. A row names each one.
+InputDecoration sourceDecoration({
   String? hint,
   String? helper,
   Widget? suffix,
-  IconData? icon,
 }) => InputDecoration(
-  labelText: label,
-  prefixIcon: icon == null ? null : Icon(icon),
   hintText: hint,
   helperText: helper,
+  helperMaxLines: 3,
   suffixIcon: suffix,
   border: const OutlineInputBorder(),
   isDense: true,
 );
+
+/// How wide a source's form gets.
+const sourceFormWidth = 560.0;
 
 /// The space between the fields of a source's form.
 const sourceGap = SizedBox(height: 12);
@@ -551,8 +556,8 @@ class _DownloadedEpisodes extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.delete_outline),
+              PlatformOutlinedButton.icon(
+                icon: const PlatformGlyph(Icons.delete_outline),
                 label: Text(l10n.sourceDeleteDownloads),
                 onPressed: () async {
                   final confirmed = await showPlatformDialog<bool>(
@@ -604,7 +609,7 @@ class SourceNote extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
+        PlatformGlyph(
           icon,
           size: 16,
           color: color ?? theme.colorScheme.onSurfaceVariant,
@@ -628,10 +633,13 @@ class _SoundCloudIntro extends StatelessWidget {
       children: [
         // The steps are long, so they open on demand.
         SourcePanel(
-          child: ExpansionTile(
+          child: PlatformExpansionTile(
             shape: const Border(),
             collapsedShape: const Border(),
-            leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
+            leading: PlatformGlyph(
+              Icons.info_outline,
+              color: theme.colorScheme.primary,
+            ),
             title: Text(
               l10n.librarySoundCloudProOnly,
               style: theme.textTheme.titleSmall,
@@ -684,7 +692,7 @@ class _PlexSignIn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Center(
-          child: OutlinedButton(
+          child: PlatformOutlinedButton(
             style: OutlinedButton.styleFrom(
               foregroundColor: _plexYellow,
               backgroundColor: const Color(0xFF1F2326),
@@ -733,31 +741,34 @@ class _PlexSignIn extends StatelessWidget {
               ),
         sourceGap,
         if (users.length > 1) ...[
-          PlatformDropdownFormField<PlexUser>(
-            initialValue: user,
-            decoration: sourceDecoration(
-              l10n.librarySourcePlexUser,
-              icon: Icons.account_circle_outlined,
-            ),
-            items: [
-              for (final each in users)
-                DropdownMenuItem(value: each, child: Text(each.name)),
+          PlatformFormBox(
+            rows: [
+              PlatformFormRow(
+                l10n.librarySourcePlexUser,
+                PlatformDropdownFormField<PlexUser>(
+                  initialValue: user,
+                  isExpanded: true,
+                  decoration: sourceDecoration(),
+                  items: [
+                    for (final each in users)
+                      DropdownMenuItem(value: each, child: Text(each.name)),
+                  ],
+                  onChanged: busy ? null : onUser,
+                ),
+              ),
+              if (user?.protected ?? false)
+                PlatformFormRow(
+                  l10n.librarySourcePlexPin,
+                  PlatformTextField(
+                    controller: pin,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: sourceDecoration(),
+                  ),
+                ),
             ],
-            onChanged: busy ? null : onUser,
           ),
           sourceGap,
-          if (user?.protected ?? false) ...[
-            PlatformTextField(
-              controller: pin,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              decoration: sourceDecoration(
-                l10n.librarySourcePlexPin,
-                icon: Icons.pin_outlined,
-              ),
-            ),
-            sourceGap,
-          ],
         ],
       ],
     );
@@ -787,28 +798,33 @@ class _PodcastSearch extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PlatformTextField(
-          controller: term,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          decoration: sourceDecoration(
-            l10n.librarySourcePodcastSearch,
-            icon: Icons.podcasts,
-            hint: l10n.libraryPodcastSearchHint,
-            suffix: searching
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SourceSpinner(),
-                  )
-                : IconButton(
-                    icon: const Icon(Icons.search),
-                    tooltip: l10n.librarySourcePodcastSearch,
-                    onPressed: onSearch,
-                  ),
-          ),
-          onSubmitted: (_) {
-            if (!searching) onSearch();
-          },
+        PlatformFormBox(
+          rows: [
+            PlatformFormRow(
+              l10n.librarySourcePodcastSearch,
+              PlatformTextField(
+                controller: term,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: sourceDecoration(
+                  hint: l10n.libraryPodcastSearchHint,
+                  suffix: searching
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SourceSpinner(),
+                        )
+                      : PlatformIconButton(
+                          icon: const PlatformGlyph(Icons.search),
+                          tooltip: l10n.librarySourcePodcastSearch,
+                          onPressed: onSearch,
+                        ),
+                ),
+                onSubmitted: (_) {
+                  if (!searching) onSearch();
+                },
+              ),
+            ),
+          ],
         ),
         if (results != null) ...[
           const SizedBox(height: 8),
@@ -832,7 +848,7 @@ class _PodcastSearch extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      trailing: const Icon(Icons.add_circle_outline),
+                      trailing: const PlatformGlyph(Icons.add_circle_outline),
                       onTap: () => onPick(result),
                     );
                   },
@@ -895,7 +911,7 @@ class _SourceFields extends StatelessWidget {
         if (soundCloud) ...[
           PlatformSwitchListTile(
             contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.open_in_browser),
+            secondary: const PlatformGlyph(Icons.open_in_browser),
             value: browserSignIn,
             title: Text(l10n.librarySoundCloudBrowserSignIn),
             onChanged: busy ? null : onBrowserSignIn,
@@ -914,8 +930,8 @@ class _SourceFields extends StatelessWidget {
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.copy, size: 18),
+                    PlatformIconButton(
+                      icon: const PlatformGlyph(Icons.copy, size: 18),
                       tooltip: l10n.sourceCopy,
                       onPressed: () {
                         unawaited(
@@ -936,105 +952,102 @@ class _SourceFields extends StatelessWidget {
             ),
           sourceGap,
         ],
-        if (!browserSignIn) ...[
-          PlatformTextField(
-            controller: server,
-            // Plex starts with its sign-in button, a new podcast with the
-            // search.
-            autofocus: !plex && !(podcast && !editing),
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.none,
-            keyboardType: TextInputType.url,
-            decoration: sourceDecoration(
-              icon: soundCloud
-                  ? Icons.link
-                  : podcast
-                  ? Icons.rss_feed
-                  : Icons.dns_outlined,
-              soundCloud
-                  ? l10n.librarySoundCloudProfile
-                  : podcast
-                  ? l10n.librarySourceFeedUrl
-                  : l10n.librarySourceServer,
-              hint: soundCloud
-                  ? "https://soundcloud.com/artist"
-                  : podcast
-                  ? "https://example.com/feed.xml"
-                  : plex
-                  ? "http://192.168.1.10:32400"
-                  : jellyfin
-                  ? "http://192.168.1.10:8096"
-                  : "https://music.example.com",
-            ),
-            textInputAction: TextInputAction.next,
-          ),
-          sourceGap,
-        ],
-        if (!tokenOnly) ...[
-          PlatformTextField(
-            controller: user,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.none,
-            decoration: sourceDecoration(
-              soundCloud
-                  ? l10n.librarySoundCloudClientId
-                  : l10n.librarySourceUser,
-              icon: soundCloud ? Icons.badge_outlined : Icons.person_outline,
-            ),
-            textInputAction: TextInputAction.next,
-          ),
-          sourceGap,
-        ],
-        if (!podcast) ...[
-          PlatformTextField(
-            controller: password,
-            obscureText: !showPassword,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: sourceDecoration(
-              soundCloud
-                  ? l10n.librarySoundCloudClientSecret
-                  : audiobookshelf
-                  ? l10n.librarySourceApiToken
-                  : plex
-                  ? l10n.librarySourceToken
-                  : localizations.remoteLoginPassword,
-              helper: !editing
-                  ? null
-                  : soundCloud
-                  ? l10n.librarySoundCloudSecretKeep
-                  : l10n.librarySourcePasswordKeep,
-              icon: soundCloud || audiobookshelf || plex
-                  ? Icons.key_outlined
-                  : Icons.lock_outline,
-              // Tab goes from the password to the next field, not to this.
-              suffix: ExcludeFocus(
-                child: IconButton(
-                  icon: Icon(
-                    showPassword ? Icons.visibility_off : Icons.visibility,
+        PlatformFormBox(
+          rows: [
+            if (!browserSignIn)
+              PlatformFormRow(
+                soundCloud
+                    ? l10n.librarySoundCloudProfile
+                    : podcast
+                    ? l10n.librarySourceFeedUrl
+                    : l10n.librarySourceServer,
+                PlatformTextField(
+                  controller: server,
+                  // Plex starts with its sign-in button, a new podcast with
+                  // the search.
+                  autofocus: !plex && !(podcast && !editing),
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  keyboardType: TextInputType.url,
+                  decoration: sourceDecoration(
+                    hint: soundCloud
+                        ? "https://soundcloud.com/artist"
+                        : podcast
+                        ? "https://example.com/feed.xml"
+                        : plex
+                        ? "http://192.168.1.10:32400"
+                        : jellyfin
+                        ? "http://192.168.1.10:8096"
+                        : "https://music.example.com",
                   ),
-                  tooltip: showPassword
-                      ? l10n.sourcePasswordHide
-                      : l10n.sourcePasswordShow,
-                  onPressed: onShowPassword,
+                  textInputAction: TextInputAction.next,
                 ),
               ),
+            if (!tokenOnly)
+              PlatformFormRow(
+                soundCloud
+                    ? l10n.librarySoundCloudClientId
+                    : l10n.librarySourceUser,
+                PlatformTextField(
+                  controller: user,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  decoration: sourceDecoration(),
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+            if (!podcast)
+              PlatformFormRow(
+                soundCloud
+                    ? l10n.librarySoundCloudClientSecret
+                    : audiobookshelf
+                    ? l10n.librarySourceApiToken
+                    : plex
+                    ? l10n.librarySourceToken
+                    : localizations.remoteLoginPassword,
+                PlatformTextField(
+                  controller: password,
+                  obscureText: !showPassword,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: sourceDecoration(
+                    helper: !editing
+                        ? null
+                        : soundCloud
+                        ? l10n.librarySoundCloudSecretKeep
+                        : l10n.librarySourcePasswordKeep,
+                    // Tab goes from the password to the next field, not to
+                    // this.
+                    suffix: ExcludeFocus(
+                      child: PlatformIconButton(
+                        icon: PlatformGlyph(
+                          showPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
+                        tooltip: showPassword
+                            ? l10n.sourcePasswordHide
+                            : l10n.sourcePasswordShow,
+                        onPressed: onShowPassword,
+                      ),
+                    ),
+                  ),
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+            PlatformFormRow(
+              l10n.librarySourceNameOptional,
+              PlatformTextField(
+                controller: name,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
+                decoration: sourceDecoration(),
+                onSubmitted: (_) => onSubmit(),
+              ),
             ),
-            textInputAction: TextInputAction.next,
-          ),
-          sourceGap,
-        ],
-        PlatformTextField(
-          controller: name,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          decoration: sourceDecoration(
-            l10n.librarySourceNameOptional,
-            icon: Icons.label_outline,
-          ),
-          onSubmitted: (_) => onSubmit(),
+          ],
         ),
       ],
     );
@@ -1137,11 +1150,12 @@ class _RefreshPanel extends StatelessWidget {
   final ValueChanged<SourceSettings> onChanged;
 
   @override
-  Widget build(BuildContext context) => SourcePanel(
-    child: ExpansionTile(
+  Widget build(BuildContext context) => PlatformCard(
+    margin: EdgeInsets.zero,
+    child: PlatformExpansionTile(
       shape: const Border(),
       collapsedShape: const Border(),
-      leading: const Icon(Icons.sync),
+      leading: const PlatformGlyph(Icons.sync),
       title: Text(
         RemoteSourcesLocalizations.of(context).sourceRefreshSettingsTitle,
         style: Theme.of(context).textTheme.titleMedium,
@@ -1184,7 +1198,8 @@ class _SettingsPanel extends StatelessWidget {
   final Widget? footer;
 
   @override
-  Widget build(BuildContext context) => SourcePanel(
+  Widget build(BuildContext context) => PlatformCard(
+    margin: EdgeInsets.zero,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(
@@ -1192,7 +1207,7 @@ class _SettingsPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon),
+              PlatformGlyph(icon),
               const SizedBox(width: 16),
               Text(title, style: Theme.of(context).textTheme.titleMedium),
             ],
@@ -1289,14 +1304,14 @@ class _SourceFooter extends StatelessWidget {
     final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               if (editing case final editing?)
-                TextButton(
+                PlatformTextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: theme.colorScheme.error,
                   ),
@@ -1311,7 +1326,7 @@ class _SourceFooter extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TextButton(
+                      PlatformTextButton(
                         onPressed: busy ? null : onDone,
                         child: Text(localizations.cancel),
                       ),
@@ -1319,7 +1334,7 @@ class _SourceFooter extends StatelessWidget {
                       Flexible(
                         child: ListenableBuilder(
                           listenable: listenable,
-                          builder: (context, _) => FilledButton.icon(
+                          builder: (context, _) => PlatformFilledButton.icon(
                             onPressed: busy || !complete() ? null : onSave,
                             icon: busy ? const SourceSpinner() : null,
                             label: Text(
@@ -1355,7 +1370,7 @@ class SourceSpinner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const SizedBox.square(
     dimension: 16,
-    child: CircularProgressIndicator(strokeWidth: 2),
+    child: PlatformProgressRing(strokeWidth: 2),
   );
 }
 
@@ -1652,7 +1667,7 @@ class _SettingDropdown<T> extends StatelessWidget {
     child: InputDecorator(
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: icon == null ? null : Icon(icon),
+        prefixIcon: icon == null ? null : PlatformGlyph(icon),
         border: const OutlineInputBorder(),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1731,7 +1746,7 @@ class _SettingsGroup extends StatelessWidget {
           padding: const EdgeInsets.only(top: 12),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: theme.colorScheme.primary),
+              PlatformGlyph(icon, size: 18, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
               Text(
                 title,

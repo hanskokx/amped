@@ -3,9 +3,11 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_soundcloud/amped_soundcloud.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -68,6 +70,38 @@ void main() {
     expect(find.textContaining("Wrong password"), findsOneWidget);
   });
 
+  testWidgets("a filled field keeps its name in sight", (tester) async {
+    await showForm(tester, RemoteSourceType.navidrome);
+    await type(tester, 0, "music.example.com");
+    await type(tester, 1, "ann");
+    for (final name in [l10n.librarySourceServer, l10n.librarySourceUser]) {
+      expect(find.text(name), findsOneWidget);
+    }
+  });
+
+  testWidgets("Plex's sign-in keeps its colors on every platform", (
+    tester,
+  ) async {
+    addTearDown(() => platformLookOverride.value = null);
+    await showForm(tester, RemoteSourceType.plex);
+    final button = tester.widget<PlatformOutlinedButton>(
+      find.ancestor(
+        of: find.text(l10n.librarySourcePlexSignIn),
+        matching: find.byType(PlatformOutlinedButton),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: const [AmpedPalette.light]),
+        home: PlatformLookScope(
+          look: PlatformLook.drawnGlass,
+          child: Scaffold(body: button),
+        ),
+      ),
+    );
+    expect(find.byType(OutlinedButton), findsOneWidget);
+  });
+
   testWidgets("Escape and Cancel leave the form", (tester) async {
     await showForm(tester, RemoteSourceType.navidrome);
     await tester.tap(find.text(l.cancel));
@@ -124,7 +158,10 @@ void main() {
     await tester.tap(find.text("Kid").last);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, l10n.librarySourcePlexPin),
+      find.descendant(
+        of: find.byKey(ValueKey(l10n.librarySourcePlexPin)),
+        matching: find.byType(TextField),
+      ),
       "1234",
     );
     await tester.pump();

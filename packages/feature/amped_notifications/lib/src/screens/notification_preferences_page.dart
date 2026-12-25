@@ -119,7 +119,7 @@ class NotificationPreferencesPage extends StatelessWidget {
                                   section: true,
                                 ),
                                 const SizedBox(height: 8),
-                                Card(
+                                PlatformCard(
                                   margin: EdgeInsets.zero,
                                   child: Padding(
                                     padding: const EdgeInsets.all(16),
@@ -321,7 +321,7 @@ class _PositionPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: selected
-          ? Icon(Icons.check, size: 16, color: scheme.onPrimary)
+          ? PlatformGlyph(Icons.check, size: 16, color: scheme.onPrimary)
           : null,
     );
   }
@@ -441,7 +441,7 @@ class _SkinSeconds extends StatelessWidget {
       children: [
         SizedBox(width: 120, child: Text(label)),
         Expanded(
-          child: Slider(
+          child: PlatformSlider(
             value: seconds,
             max: 10,
             divisions: 40,

@@ -1,12 +1,17 @@
 /// Prototype. Ask for a control; get the one that fits the platform.
 library;
 
+export "src/buttons.dart";
+export "src/containers.dart";
 export "src/controls.dart";
 export "src/dialogs.dart";
 export "src/dropdowns.dart";
 export "src/fields.dart";
+export "src/forms.dart";
+export "src/glyph.dart";
 export "src/icons.dart";
 export "src/menus.dart";
 export "src/platform_look.dart";
 export "src/surfaces.dart";
+export "src/theme.dart";
 export "src/toggles.dart";

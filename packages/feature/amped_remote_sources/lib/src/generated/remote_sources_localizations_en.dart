@@ -301,7 +301,7 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
 
   @override
   String get libraryMediaSourcesPageHint =>
-      'The folders and servers Amped plays your media from.';
+      'The folders and servers Amped plays your media from. They appear in your Media Library.';
 
   @override
   String get libraryLocalSources => 'Local sources';
@@ -647,4 +647,20 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
 
   @override
   String get shareProblemOther => 'That did not work.';
+
+  @override
+  String get libraryOnThisDevice => 'On this device';
+
+  @override
+  String get libraryMediaServers => 'Media servers';
+
+  @override
+  String get libraryNetworkFolders => 'Network folders';
+
+  @override
+  String get libraryOnlineSources => 'Online';
+
+  @override
+  String get libraryLocalFolderRowHint =>
+      'Music, videos, audiobooks or podcasts';
 }

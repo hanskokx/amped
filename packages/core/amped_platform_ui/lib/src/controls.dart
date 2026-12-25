@@ -38,43 +38,78 @@ class PlatformSwitch extends StatelessWidget {
   }
 }
 
+/// A [Slider] in the platform's look.
 class PlatformSlider extends StatelessWidget {
   const PlatformSlider({
     required this.value,
     required this.onChanged,
+    this.min = 0,
+    this.max = 1,
+    this.divisions,
+    this.label,
+    this.onChangeEnd,
     super.key,
   });
 
-  /// From 0 to 1.
   final double value;
-  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChanged;
+  final double min;
+  final double max;
+  final int? divisions;
+  final String? label;
+  final ValueChanged<double>? onChangeEnd;
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.amped.accent;
+    final changed = onChanged;
     return switch (PlatformLookScope.of(context)) {
       PlatformLook.amped ||
       PlatformLook.material ||
-      PlatformLook.yaru => Slider(value: value, onChanged: onChanged),
-      PlatformLook.drawnGlass => GlassSlider(
+      PlatformLook.yaru => Slider(
         value: value,
-        onChanged: onChanged,
-        activeColor: accent,
-        inactiveColor: context.amped.track,
-        thumbRadius: 10,
-        trackHeight: 4,
-        useOwnLayer: true,
+        min: min,
+        max: max,
+        divisions: divisions,
+        label: label,
+        onChanged: changed,
+        onChangeEnd: onChangeEnd,
+      ),
+      PlatformLook.drawnGlass => Opacity(
+        opacity: changed == null ? 0.45 : 1,
+        child: IgnorePointer(
+          ignoring: changed == null,
+          child: GlassSlider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: changed ?? (_) {},
+            onChangeEnd: onChangeEnd,
+            activeColor: context.amped.accent,
+            inactiveColor: context.amped.track,
+            thumbRadius: 10,
+            // The white thumb needs an edge on a white surface.
+            thumbShadow: const [
+              BoxShadow(color: Color(0x4D000000), blurRadius: 4),
+            ],
+            trackHeight: 4,
+            useOwnLayer: true,
+          ),
+        ),
       ),
       PlatformLook.fluent => fluent.Slider(
         value: value,
-        max: 1,
-        onChanged: onChanged,
+        min: min,
+        max: max,
+        divisions: divisions,
+        label: label,
+        onChanged: changed,
+        onChangeEnd: onChangeEnd,
       ),
     };
   }
 }
 
-/// The main button of a choice, such as OK.
 class PlatformButton extends StatelessWidget {
   const PlatformButton({
     required this.label,
@@ -148,21 +183,26 @@ class PlatformSegmented extends StatelessWidget {
         selected: {selected},
         onSelectionChanged: (picked) => onSelected(picked.single),
       ),
-      PlatformLook.drawnGlass => GlassSegmentedControl(
-        segments: [for (final label in labels) GlassSegment(label: label)],
-        selectedIndex: selected,
-        onSegmentSelected: onSelected,
-        indicatorColor: accent.withValues(alpha: 0.35),
-        selectedTextStyle: TextStyle(
-          color: context.amped.text,
-          fontFamily: PlatformLook.drawnGlass.fontFamily,
-          fontWeight: FontWeight.w600,
+      PlatformLook.drawnGlass => SizedBox(
+        // The glass control fills the width it is given, and a row gives it
+        // no limit.
+        width: 88.0 * labels.length,
+        child: GlassSegmentedControl(
+          segments: [for (final label in labels) GlassSegment(label: label)],
+          selectedIndex: selected,
+          onSegmentSelected: onSelected,
+          indicatorColor: accent.withValues(alpha: 0.35),
+          selectedTextStyle: TextStyle(
+            color: context.amped.text,
+            fontFamily: PlatformLook.drawnGlass.fontFamily,
+            fontWeight: FontWeight.w600,
+          ),
+          unselectedTextStyle: TextStyle(
+            color: context.amped.text,
+            fontFamily: PlatformLook.drawnGlass.fontFamily,
+          ),
+          useOwnLayer: true,
         ),
-        unselectedTextStyle: TextStyle(
-          color: context.amped.text,
-          fontFamily: PlatformLook.drawnGlass.fontFamily,
-        ),
-        useOwnLayer: true,
       ),
       PlatformLook.fluent => Row(
         mainAxisSize: MainAxisSize.min,

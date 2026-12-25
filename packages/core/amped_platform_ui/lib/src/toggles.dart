@@ -68,10 +68,12 @@ class PlatformRadio<T> extends StatelessWidget {
         value: value,
         enabled: enabled,
       ),
-      PlatformLook.yaru => YaruRadio<T>(
-        value: value,
-        groupValue: group?.groupValue,
-        onChanged: onChanged,
+      // Yaru refuses a null value, which "any" choices have, so each value
+      // goes in a record.
+      PlatformLook.yaru => YaruRadio<(T?,)>(
+        value: (value,),
+        groupValue: group == null ? null : (group.groupValue,),
+        onChanged: onChanged == null ? null : (_) => onChanged(value),
       ),
     };
   }
@@ -118,9 +120,23 @@ class PlatformCheckboxListTile extends StatelessWidget {
       );
     }
     final changed = onChanged;
+    // Apple's settings turn things on with a switch at the end of the row.
+    final apple = look == PlatformLook.drawnGlass && value != null;
     return _Row(
-      control: PlatformCheckbox(value: value, onChanged: changed),
-      controlFirst: controlAffinity == ListTileControlAffinity.leading,
+      control: apple
+          ? IgnorePointer(
+              ignoring: changed == null,
+              child: Opacity(
+                opacity: changed == null ? 0.4 : 1,
+                child: PlatformSwitch(
+                  value: value!,
+                  onChanged: changed ?? (_) {},
+                ),
+              ),
+            )
+          : PlatformCheckbox(value: value, onChanged: changed),
+      controlFirst:
+          !apple && controlAffinity == ListTileControlAffinity.leading,
       onTap: changed == null ? null : () => changed(!(value ?? false)),
       title: title,
       subtitle: subtitle,

@@ -71,7 +71,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                                 contentPadding: _optionPadding,
                                 value: UpdateMode.automatic,
                                 enabled: installs,
-                                secondary: const Icon(Icons.autorenew),
+                                secondary: const PlatformGlyph(Icons.autorenew),
                                 title: Text(localizations.updateModeAutomatic),
                                 subtitle: Text(
                                   installs
@@ -86,7 +86,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                               PlatformRadioListTile<UpdateMode>(
                                 contentPadding: _optionPadding,
                                 value: UpdateMode.notify,
-                                secondary: const Icon(
+                                secondary: const PlatformGlyph(
                                   Icons.notifications_active_outlined,
                                 ),
                                 title: Text(localizations.updateModeNotify),
@@ -97,7 +97,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                               PlatformRadioListTile<UpdateMode>(
                                 contentPadding: _optionPadding,
                                 value: UpdateMode.off,
-                                secondary: const Icon(Icons.block),
+                                secondary: const PlatformGlyph(Icons.block),
                                 title: Text(localizations.updateModeOff),
                                 subtitle: Text(localizations.updateModeOffHint),
                               ),
@@ -116,11 +116,14 @@ class UpdatePreferencesPage extends StatelessWidget {
                               const SizedBox(height: 8),
                               Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: OutlinedButton.icon(
+                                child: PlatformOutlinedButton.icon(
                                   onPressed: () => updates.add(
                                     const UpdatesWebsiteRequested(),
                                   ),
-                                  icon: const Icon(Icons.open_in_new, size: 18),
+                                  icon: const PlatformGlyph(
+                                    Icons.open_in_new,
+                                    size: 18,
+                                  ),
                                   label: Text(localizations.updateWebsite),
                                 ),
                               ),

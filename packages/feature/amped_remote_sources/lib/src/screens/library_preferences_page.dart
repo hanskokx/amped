@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
@@ -419,7 +420,7 @@ class _SourcePicker extends StatelessWidget {
                   key: const ValueKey("local-folder"),
                   icon: Icons.folder,
                   title: l10n.libraryLocalFolder,
-                  description: l10n.libraryLocalFolderHint,
+                  description: l10n.libraryLocalFolderRowHint,
                   onTap: onFolderAdd,
                 ),
             ],
@@ -534,10 +535,13 @@ class _SourcesList extends StatelessWidget {
             key: ValueKey(path),
             onTap: () => onFolder(path),
             child: ListTile(
-              leading: Icon(folderKindIcon(folders.kindOf(path)), size: 32),
+              leading: PlatformGlyph(
+                folderKindIcon(folders.kindOf(path)),
+                size: 32,
+              ),
               title: Text(_folderName(path)),
               subtitle: Text(path),
-              trailing: const Icon(Icons.edit_outlined, size: 20),
+              trailing: const PlatformGlyph(Icons.edit_outlined, size: 20),
             ),
           ),
     ];
@@ -572,39 +576,32 @@ class _SourcesList extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (empty)
-            PreferencesGroup(
-              icon: Icons.dns_outlined,
-              title: localizations.librarySourcesSection,
-              hint: handheld ? localizations.mobileRemoteSourcesHint : null,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l10n.libraryChooseSourceType,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    _SourcePicker(
-                      onPicked: onPicked,
-                      handheld: handheld,
-                      localChoices: localChoices,
-                      folders: folders,
-                      onFolderAdd: onFolderAdd,
-                    ),
-                  ],
+          if (empty) ...[
+            // A phone has no page header to say what these are.
+            if (handheld) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  localizations.mobileRemoteSourcesHint,
+                  style: theme.textTheme.bodySmall,
                 ),
               ),
-            )
-          else ...[
+              const SizedBox(height: 12),
+            ],
+            _SourcePicker(
+              onPicked: onPicked,
+              handheld: handheld,
+              localChoices: localChoices,
+              folders: folders,
+              onFolderAdd: onFolderAdd,
+            ),
+          ] else ...[
             if (!floating) ...[
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.icon(
+                child: PlatformFilledButton.icon(
                   onPressed: onAdd,
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const PlatformGlyph(Icons.add, size: 18),
                   label: Text(l10n.libraryAddSource),
                 ),
               ),
@@ -634,7 +631,7 @@ class _SourcesList extends StatelessWidget {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: onAdd,
-        icon: const Icon(Icons.add),
+        icon: const PlatformGlyph(Icons.add),
         label: Text(l10n.libraryAddSource),
       ),
       body: list,
@@ -733,7 +730,7 @@ class _LocalFolderView extends StatelessWidget {
           maxWidth: showBack ? double.infinity : maxContentWidth,
           child: PreferencesSubpageHeader(
             title: _folderName(path),
-            leading: Icon(folderKindIcon(kind), size: 32),
+            leading: PlatformGlyph(folderKindIcon(kind), size: 32),
             showBack: showBack,
             onBack: onBack,
           ),
@@ -757,10 +754,13 @@ class _LocalFolderView extends StatelessWidget {
                     key: const ValueKey("folder-kind"),
                     onTap: onKind,
                     child: ListTile(
-                      leading: Icon(folderKindIcon(kind)),
+                      leading: PlatformGlyph(folderKindIcon(kind)),
                       title: Text(l10n.libraryFolderKind),
                       subtitle: Text(folderKindName(l10n, kind)),
-                      trailing: const Icon(Icons.edit_outlined, size: 20),
+                      trailing: const PlatformGlyph(
+                        Icons.edit_outlined,
+                        size: 20,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

@@ -53,9 +53,11 @@ Future<FolderKind?> pickFolderKind(
             for (final kind in kinds)
               ListTile(
                 key: ValueKey("folder-kind-${kind.name}"),
-                leading: Icon(folderKindIcon(kind)),
+                leading: PlatformGlyph(folderKindIcon(kind)),
                 title: Text(folderKindName(l10n, kind)),
-                trailing: kind == selected ? const Icon(Icons.check) : null,
+                trailing: kind == selected
+                    ? const PlatformGlyph(Icons.check)
+                    : null,
                 selected: kind == selected,
                 onTap: () => Navigator.of(context).pop(kind),
               ),

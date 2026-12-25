@@ -86,7 +86,7 @@ class _SettingRow extends StatelessWidget {
                   child: Text(setting.minLabel ?? "", style: small),
                 ),
                 Expanded(
-                  child: Slider(
+                  child: PlatformSlider(
                     min: setting.min.toDouble(),
                     max: setting.max.toDouble(),
                     value: setting
@@ -114,7 +114,6 @@ class _SettingRow extends StatelessWidget {
         ),
         VisToggleSetting() => PlatformCheckboxListTile(
           dense: true,
-          contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
           title: Text(setting.label),
           value: setting.value(),
@@ -155,7 +154,7 @@ class _SettingRow extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(left: 8),
-              child: TextButton(
+              child: PlatformTextButton(
                 onPressed: () {
                   setting.onDefault();
                   onChanged();
@@ -244,7 +243,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 children: [
                   SizedBox(width: 48, child: Text(name)),
                   Expanded(
-                    child: Slider(
+                    child: PlatformSlider(
                       max: 255,
                       value: _rgb[i].toDouble(),
                       onChanged: (v) => setState(() => _rgb[i] = v.round()),

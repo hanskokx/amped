@@ -3,6 +3,7 @@ import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 
+import "buttons.dart";
 import "platform_look.dart";
 
 /// [builder], keeping the look of [context]: a dialog is a route of its own,
@@ -170,35 +171,19 @@ class PlatformDialogButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = PlatformLookScope.of(context);
     final colors = Theme.of(context).colorScheme;
-    if (look == PlatformLook.fluent) {
-      if (!primary) {
-        return fluent.Button(onPressed: onPressed, child: child);
-      }
-      return fluent.FilledButton(
-        onPressed: onPressed,
-        style: destructive
-            ? fluent.ButtonStyle(
-                backgroundColor: WidgetStatePropertyAll(colors.error),
-              )
-            : null,
-        child: child,
-      );
-    }
-    final style = ButtonStyle(
-      shape: look == PlatformLook.drawnGlass
-          ? const WidgetStatePropertyAll(StadiumBorder())
-          : null,
-      backgroundColor: destructive
-          ? WidgetStatePropertyAll(colors.error)
-          : null,
-      foregroundColor: destructive
-          ? WidgetStatePropertyAll(colors.onError)
-          : null,
-    );
+    final style = destructive
+        ? ButtonStyle(
+            backgroundColor: WidgetStatePropertyAll(colors.error),
+            foregroundColor: WidgetStatePropertyAll(colors.onError),
+          )
+        : null;
     return primary
-        ? FilledButton(onPressed: onPressed, style: style, child: child)
-        : TextButton(onPressed: onPressed, style: style, child: child);
+        ? PlatformFilledButton(
+            onPressed: onPressed,
+            style: style,
+            child: child,
+          )
+        : PlatformTextButton(onPressed: onPressed, style: style, child: child);
   }
 }

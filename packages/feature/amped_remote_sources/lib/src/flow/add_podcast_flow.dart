@@ -140,19 +140,19 @@ class _AddPodcastView extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.librarySourcePodcastSearch,
               hintText: l10n.libraryPodcastSearchHint,
-              prefixIcon: const Icon(Icons.podcasts),
+              prefixIcon: const PlatformGlyph(Icons.podcasts),
               border: const OutlineInputBorder(),
               suffixIcon: state.searching
                   ? const Padding(
                       padding: EdgeInsets.all(12),
                       child: SizedBox.square(
                         dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: PlatformProgressRing(strokeWidth: 2),
                       ),
                     )
-                  : IconButton(
+                  : PlatformIconButton(
                       key: const ValueKey("add-podcast-search"),
-                      icon: const Icon(Icons.search),
+                      icon: const PlatformGlyph(Icons.search),
                       tooltip: l10n.librarySourcePodcastSearch,
                       onPressed: onSearch,
                     ),
@@ -210,7 +210,7 @@ class _AddPodcastView extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
+            child: PlatformTextButton(
               key: const ValueKey("add-podcast-close"),
               onPressed: onClose,
               child: Text(text.close),
@@ -246,14 +246,14 @@ class _ResultTile extends StatelessWidget {
       trailing: busy
           ? const SizedBox.square(
               dimension: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: PlatformProgressRing(strokeWidth: 2),
             )
           : subscribed
           ? Chip(
-              avatar: const Icon(Icons.check, size: 16),
+              avatar: const PlatformGlyph(Icons.check, size: 16),
               label: Text(l10n.addPodcastSubscribed),
             )
-          : FilledButton.tonal(
+          : PlatformFilledButton.tonal(
               onPressed: () => onSubscribe(result),
               child: Text(l10n.addPodcastSubscribe),
             ),

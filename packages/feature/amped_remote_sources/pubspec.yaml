@@ -38,6 +38,8 @@ dependencies:
     path: ../../core/amped_soundcloud
   amped_subsonic:
     path: ../../core/amped_subsonic
+  amped_theme:
+    path: ../../core/amped_theme
   dart_mappable: ^4.8.0
   flutter:
     sdk: flutter

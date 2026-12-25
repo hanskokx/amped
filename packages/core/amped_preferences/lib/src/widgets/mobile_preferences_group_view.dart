@@ -99,7 +99,7 @@ class _MobilePreferencesGroupViewState
                                   section: true,
                                   spaceAbove: false,
                                   // What a tap does: fold it, or unfold it.
-                                  trailing: Icon(
+                                  trailing: PlatformGlyph(
                                     _open
                                         ? Icons.unfold_less
                                         : Icons.unfold_more,
@@ -121,7 +121,7 @@ class _MobilePreferencesGroupViewState
             curve: Curves.easeOut,
             alignment: Alignment.topCenter,
             child: _open || !_foldable
-                ? Card(
+                ? PlatformCard(
                     margin: EdgeInsets.zero,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,7 +190,9 @@ class _MobilePreferencesGroupViewState
                               subtitle: item.subtitle == null
                                   ? null
                                   : Text(item.subtitle!),
-                              trailing: const Icon(Icons.chevron_right),
+                              trailing: const PlatformGlyph(
+                                Icons.chevron_right,
+                              ),
                               onTap: item.onPressed,
                             ),
                           },

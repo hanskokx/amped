@@ -40,7 +40,7 @@ class PrefsHeading extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
+              PlatformGlyph(
                 icon,
                 size: section ? 20 : 24,
                 color: section ? theme.hintColor : theme.colorScheme.primary,
@@ -153,7 +153,7 @@ class PrefsToggle extends StatelessWidget {
       child: PlatformSwitchListTile(
         value: value,
         onChanged: onChanged,
-        secondary: Icon(
+        secondary: PlatformGlyph(
           icon,
           color: value && onChanged != null
               ? colors.primary
@@ -195,7 +195,7 @@ class PrefsRadio<T> extends StatelessWidget {
         value: value,
         enabled: enabled,
         selected: selected,
-        secondary: Icon(
+        secondary: PlatformGlyph(
           icon,
           color: selected && enabled ? colors.primary : colors.onSurfaceVariant,
         ),
