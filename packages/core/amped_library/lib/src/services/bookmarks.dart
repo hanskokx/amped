@@ -37,6 +37,7 @@ class Bookmarks extends ArcaneService {
   List<Bookmark> _bookmarks = const [];
   List<BookmarkFolder> _folders = const [];
   bool _loaded = false;
+  bool _asked = false;
   bool _disposed = false;
 
   /// For what the store didn't take, which has no id from it.
@@ -44,8 +45,9 @@ class Bookmarks extends ArcaneService {
 
   Future<void> _last = Future.value();
 
-  /// Whether what the store holds has been read.
-  bool get loaded => _loaded;
+  /// Whether [load] is done, or what the store holds was read before it: with
+  /// no store, or one that fails, there is nothing more to wait for.
+  bool get loaded => _loaded || _asked;
 
   /// Every bookmark, oldest first.
   List<Bookmark> get all => _bookmarks;
@@ -92,7 +94,11 @@ class Bookmarks extends ArcaneService {
   }
 
   /// Reads what the store holds, once it is there.
-  Future<void> load() => _inTurn(() async {});
+  Future<void> load() => _inTurn(() async {
+    if (loaded) return;
+    _asked = true;
+    _changed();
+  });
 
   /// Keeps those of [bookmarks] that aren't kept yet: an item once per
   /// location, a position once per second of it.

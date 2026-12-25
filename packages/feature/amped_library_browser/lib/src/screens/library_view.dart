@@ -392,6 +392,11 @@ class LibraryViewState extends State<LibraryView> {
   /// in it, to go back to when it appears.
   ({String id, Set<String> artists, Set<String> albums})? _awaited;
 
+  /// By touch: whether the source shown was landed on only because there was
+  /// no library to land on, such as the radio; the first library that appears
+  /// takes its place, unless the user picks a source before.
+  bool _standIn = false;
+
   /// Keeps what is shown when the sources move from beside it to above it.
   final GlobalKey _contentKey = GlobalKey();
 
@@ -498,6 +503,10 @@ class LibraryViewState extends State<LibraryView> {
       _sourceId = id;
       _picks.artists = {};
       _picks.albums = {};
+      // Not during the build: remembering notifies listeners.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _remember();
+      });
     }
     LibraryView.sourceRequest.addListener(_takeSourceRequest);
     _query.addListener(_changed);
@@ -836,6 +845,7 @@ class LibraryViewState extends State<LibraryView> {
 
   void _pickSource(String id) {
     _awaited = null;
+    _standIn = false;
     if (_namingPlaylist || _renamingPlaylist != null) {
       setState(() {
         _namingPlaylist = false;
@@ -862,13 +872,24 @@ class LibraryViewState extends State<LibraryView> {
     _source?.onOpen?.call();
   }
 
+  /// Whether [source] is a library of its own, to land on: not a row of
+  /// bookmarks, a playlist, a statistics list or a page such as the radio's,
+  /// nor "All", which is there to be picked.
+  static bool _isLibrary(LibrarySource source) =>
+      source.bookmarks == null &&
+      source.playlistId == null &&
+      source.playList == null &&
+      source.page == null &&
+      !source.id.startsWith("all:");
+
   /// Makes the source shown one that there is: a deleted playlist falls back
   /// to the local library, or, by touch, where there may be none (a phone),
-  /// to the first source.
+  /// to the first library, else the first source that is no row of bookmarks.
   void _resolveSource() {
     if (_awaited case final awaited?) {
       if (_sections.any((s) => s.sources.any((x) => x.id == awaited.id))) {
         _awaited = null;
+        _standIn = false;
         _sourceId = awaited.id;
         _picks.artists = awaited.artists;
         _picks.albums = awaited.albums;
@@ -878,7 +899,17 @@ class LibraryViewState extends State<LibraryView> {
         _awaited = null;
       }
     }
-    if (_source != null) return;
+    final all = [for (final section in _sections) ...section.sources];
+    final library = all.where(_isLibrary).firstOrNull;
+    final shown = _source != null;
+    if (shown && !(_standIn && library != null)) return;
+    if (_picks.selecting) {
+      _picks.selecting = false;
+      // The buttons read it above what is being built now.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
     if (!widget.touch) {
       if (_mayAppear(_sourceId)) {
         _awaited ??= (id: _sourceId, artists: const {}, albums: const {});
@@ -886,19 +917,16 @@ class LibraryViewState extends State<LibraryView> {
       _sourceId = localSourceId;
       return;
     }
-    final all = [for (final section in _sections) ...section.sources];
     final fallback =
         all.any((source) => source.id == localSourceId) || all.isEmpty
         ? localSourceId
-        // "All" is there to be picked, not to be where a view lands.
-        : all
-              .firstWhere(
-                (s) => !s.id.startsWith("all:"),
-                orElse: () => all.first,
-              )
+        : (library ??
+                  all.where((s) => s.bookmarks == null).firstOrNull ??
+                  all.first)
               .id;
+    _standIn = library == null;
     if (fallback == _sourceId) return;
-    if (_mayAppear(_sourceId)) {
+    if (!shown && _mayAppear(_sourceId)) {
       _awaited ??= (
         id: _sourceId,
         artists: _picks.artists,

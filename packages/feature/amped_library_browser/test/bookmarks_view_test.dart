@@ -4,6 +4,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_library_browser/src/screens/library_view_music_body.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -70,6 +71,19 @@ void main() {
         ],
       );
   final local = librarySections(library);
+
+  LibrarySourceSection server() => LibrarySourceSection(
+    id: "remote",
+    kind: LibrarySourceKind.remote,
+    sources: [
+      LibrarySource(
+        id: "server",
+        label: "Server",
+        library: library,
+        onOpen: () => calls.add("open server"),
+      ),
+    ],
+  );
 
   Future<void> pump(
     WidgetTester tester, {
@@ -234,9 +248,16 @@ void main() {
         );
         await openRow(tester, BookmarkKind.music);
         expect(find.text("One"), findsOneWidget);
+        if (touch) {
+          await tester.tap(find.byKey(const ValueKey("library-select")));
+          await settle(tester);
+          expect(find.text(l10n.mlTouchDone), findsOneWidget);
+        }
         await bookmarks.remove([idOf("One")]);
         await settle(tester);
         expect(tester.takeException(), isNull);
+        expect(find.byType(MusicBody), findsOneWidget);
+        expect(find.text(l10n.mlTouchDone), findsNothing);
         expect(find.text("Bookmarks"), findsNothing);
         expect(find.text("One"), findsNothing);
         expect(find.text(l10n.mlBookmarkCount(0)), findsNothing);
@@ -271,6 +292,75 @@ void main() {
       },
     );
   }
+
+  for (final (what, store) in [
+    ("nothing is kept", MemoryTagCache.new),
+    ("there is no database", () => null),
+  ]) {
+    for (final touch in [false, true]) {
+      testWidgets("a row that was left open is given up when $what "
+          "(${touch ? "touch" : "desktop"})", (tester) async {
+        final kept = store();
+        bookmarks = Bookmarks(() => kept);
+        addTearDown(bookmarks.dispose);
+        await pump(
+          tester,
+          touch: touch,
+          settings: const LibraryViewSettings(sourceId: "bookmarks:music"),
+        );
+        await bookmarks.load();
+        await settle(tester);
+        expect(find.byType(MusicBody), findsOneWidget);
+        // One made later does not take the view to the row.
+        await bookmarks.add([mark("One")]);
+        await settle(tester);
+        expect(find.text("Bookmarks"), findsOneWidget);
+        expect(find.text("One"), findsNothing);
+      });
+    }
+  }
+
+  testWidgets("by touch a real source is landed on before a Bookmarks row, "
+      "and opened", (tester) async {
+    await open();
+    await bookmarks.add([mark("One")]);
+    await pump(tester, touch: true, sections: [server()]);
+    await settle(tester);
+    expect(calls, ["open server"]);
+    expect(find.text("One"), findsNothing);
+  });
+
+  testWidgets("by touch a source that comes later is landed on, unless one "
+      "was picked", (tester) async {
+    await open();
+    await bookmarks.add([mark("One")]);
+    final radio = LibrarySourceSection(
+      id: "radio",
+      kind: LibrarySourceKind.radio,
+      sources: [
+        LibrarySource(
+          id: "radio:browse",
+          label: "Browse",
+          page: (_) => const Text("The directory"),
+        ),
+      ],
+    );
+    await pump(tester, touch: true, sections: [radio]);
+    expect(find.text("The directory"), findsOneWidget);
+    await pump(tester, touch: true, sections: [server(), radio]);
+    await settle(tester);
+    expect(calls, ["open server"]);
+    expect(find.text("The directory"), findsNothing);
+
+    calls.clear();
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, touch: true, sections: [radio]);
+    await openRow(tester, BookmarkKind.music);
+    await pump(tester, touch: true, sections: [server(), radio]);
+    await settle(tester);
+    expect(calls, isEmpty);
+    expect(find.text("One"), findsOneWidget);
+  });
 
   testWidgets("lists title, artist, position, added and note, newest last", (
     tester,
@@ -450,6 +540,7 @@ void main() {
       settings: const LibraryViewSettings(collapsed: {"radio"}),
     );
     expect(find.text("Station"), findsOneWidget);
+    expect(left?.sourceId, "bookmarks:radio");
     // Its section is unfolded.
     expect(find.text("radio source"), findsOneWidget);
     expect(LibraryView.sourceRequest.value, isNull);

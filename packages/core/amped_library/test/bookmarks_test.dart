@@ -357,4 +357,15 @@ void main() {
       expect(bookmarks.forLocation(typed), hasLength(1), reason: typed);
     }
   });
+
+  test("is loaded once load is done, even with no store", () async {
+    final bookmarks = Bookmarks(() => null);
+    addTearDown(bookmarks.dispose);
+    expect(bookmarks.loaded, isFalse);
+    var told = 0;
+    bookmarks.addListener(() => told++);
+    await bookmarks.load();
+    expect(bookmarks.loaded, isTrue);
+    expect(told, 1);
+  });
 }
