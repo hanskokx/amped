@@ -30,7 +30,7 @@ class VideoCastLocalizationsEn extends VideoCastLocalizations {
   }
 
   @override
-  String get videoCastUnsupported => 'This kind of video can\'t be cast';
+  String get videoCastUnsupported => 'This kind of file can\'t be cast';
 
   @override
   String get videoCastFailed => 'Couldn\'t cast to the device';

@@ -130,10 +130,10 @@ abstract class VideoCastLocalizations {
   /// **'Casting to {device}'**
   String videoCastingTo(String device);
 
-  /// Cast list message for a video in a format the devices can't play (Matroska, for one).
+  /// Cast list message for a file in a format the devices can't play (Matroska, for one).
   ///
   /// In en, this message translates to:
-  /// **'This kind of video can\'t be cast'**
+  /// **'This kind of file can\'t be cast'**
   String get videoCastUnsupported;
 
   /// Cast list message when the video could not be played on the chosen device.
