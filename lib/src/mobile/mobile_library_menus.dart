@@ -16,7 +16,6 @@ class MobileLibraryActions {
   const MobileLibraryActions(
     this.shell, {
     required this.tagsOf,
-    required this.tracksNear,
     required this.unsubscribe,
     required this.unsubscribeServer,
   });
@@ -25,10 +24,6 @@ class MobileLibraryActions {
 
   /// The tags of a track of one of the library's sources, if one has it.
   final TrackTags? Function(String location) tagsOf;
-
-  /// The tracks of the library that has the track at [location], where a
-  /// generated playlist finds its tracks.
-  final Iterable<TrackTags> Function(String location) tracksNear;
 
   /// Takes the podcast subscription away once the user has confirmed it.
   final Future<void> Function(RemoteSourceConfig subscription) unsubscribe;
@@ -83,25 +78,15 @@ class MobileLibraryActions {
     }
   }
 
-  NativeMenuItem _generateItem(List<String> paths) => LibraryMenu.generateItem(
-    shell.localizations,
-    generate: (criterion) {
-      final library = tracksNear(paths.first).toList();
-      return ServerPlaylistBackend(
-        shell.sources.similarTo,
-        LocalPlaylistBackend(library, playsOf: shell.playStats.playsOf),
-      ).generate(
-        seeds: [
-          for (final track in library)
-            if (paths.contains(track.path)) track,
-        ],
-        criterion: criterion,
+  List<NativeMenuItem> _generateItems(List<String> paths) =>
+      LibraryMenu.generateItems(
+        shell.localizations,
+        shell.generation,
+        paths,
+        open: (generated, {required play}) =>
+            play ? shell.playTracks(generated) : shell.addToPlaylist(generated),
+        save: newPlaylist,
       );
-    },
-    open: (generated, {required play}) =>
-        play ? shell.playTracks(generated) : shell.addToPlaylist(generated),
-    save: newPlaylist,
-  );
 
   /// The labels of the download entries the menus built last, which name a
   /// size and so can't be listed ahead.
@@ -178,7 +163,7 @@ class MobileLibraryActions {
         label: text.mlMenuEnqueue(count),
         onSelected: () => unawaited(shell.addToPlaylist(paths)),
       ),
-      if (paths.isNotEmpty && !podcasts) _generateItem(paths),
+      ..._generateItems(paths),
       NativeMenuItem(
         label: text.mlMenuAddToPlaylist,
         children: [
@@ -300,6 +285,7 @@ class MobileLibraryActions {
         enabled: paths.isNotEmpty,
         onSelected: () => unawaited(shell.addToPlaylist(paths)),
       ),
+      ..._generateItems(paths),
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: text.mlMenuRenamePlaylist,

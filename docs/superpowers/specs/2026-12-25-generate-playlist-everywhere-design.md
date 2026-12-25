@@ -26,7 +26,8 @@ Not for radio stations or podcasts.
   library, using its own tags.
 - Enqueue from the current playlist adds only the new tracks.
 - Play and New playlist keep the selection first, then the matches, 50 tracks
-  at most.
+  at most. A selection of more than 25 still gets up to 25 matches, so a long
+  saved playlist does not just generate a cut-off copy of itself.
 
 ## Approaches
 

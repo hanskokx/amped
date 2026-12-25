@@ -131,6 +131,45 @@ abstract final class LibraryMenu {
     ],
   );
 
+  /// The "Generate playlist" entry for the items at [paths], as
+  /// [generation] finds them; nothing when none of them can seed one.
+  static List<NativeMenuItem> generateItems(
+    AppLocalizations localizations,
+    PlaylistGeneration generation,
+    List<String> paths, {
+    required Future<void> Function(List<String> paths, {required bool play})
+    open,
+    required Future<void> Function(List<String> paths) save,
+    TrackTags? Function(String location)? tagsOf,
+  }) {
+    final seeds = generation.seedsOf(paths);
+    if (seeds.isEmpty) return const [];
+    return [
+      generateItem(
+        localizations,
+        generate: (criterion) =>
+            generation.generate(seeds, criterion, tagsOf: tagsOf),
+        open: open,
+        save: save,
+      ),
+    ];
+  }
+
+  static List<NativeMenuItem> _generateItems(
+    LibraryMenuActions shell,
+    List<String> paths,
+  ) => generateItems(
+    shell.localizations,
+    PlaylistGeneration.forSources(
+      shell.sources,
+      local: shell.library,
+      playsOf: shell.playsOf,
+    ),
+    paths,
+    open: shell.openPaths,
+    save: (generated) => shell.addToSavedPlaylist(null, generated),
+  );
+
   /// The menu of a remote source in the list of sources (a right click or a
   /// long press): load it again, edit it, remove it. The same for every kind
   /// of server. Empty when [id] is no remote source.
@@ -200,8 +239,7 @@ abstract final class LibraryMenu {
     final count = paths.length;
     final books = paths.isNotEmpty && paths.every(shell.sources.isBook);
     // Tracks of a server are no files here: there is nothing to remove from
-    // the library, tag or reveal, and the playlists are generated from the
-    // local library.
+    // the library, tag or reveal.
     final fromServer = paths.any(SourceLocation.isSource);
     // The artwork these tracks' menu toggles: the kind of content they are.
     // Movies and shows have no artwork setting of their own, so a selection
@@ -215,6 +253,7 @@ abstract final class LibraryMenu {
         LibraryArtworkKind.music,
       _ => null,
     };
+    final generate = _generateItems(shell, paths);
     return [
       NativeMenuItem(
         label: localizations.mlMenuPlay(count),
@@ -225,28 +264,8 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuEnqueue(count),
         onSelected: () => unawaited(shell.openPaths(paths, play: false)),
       ),
-      if (!fromServer) const NativeMenuItem.separator(),
-      if (!fromServer)
-        generateItem(
-          localizations,
-          generate: (criterion) =>
-              ServerPlaylistBackend(
-                shell.sources.similarTo,
-                LocalPlaylistBackend(
-                  shell.library.tracks,
-                  playsOf: shell.playsOf,
-                ),
-              ).generate(
-                seeds: [
-                  for (final track in shell.library.tracks)
-                    if (paths.contains(track.path)) track,
-                ],
-                criterion: criterion,
-              ),
-          open: (generated, {required play}) =>
-              shell.openPaths(generated, play: play),
-          save: (generated) => shell.addToSavedPlaylist(null, generated),
-        ),
+      if (generate.isNotEmpty) const NativeMenuItem.separator(),
+      ...generate,
       NativeMenuItem(
         label: localizations.mlMenuAddToPlaylist,
         children: [
@@ -442,6 +461,12 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuEnqueue(2),
         onSelected: () => unawaited(shell.openSavedPlaylist(id, play: false)),
       ),
+      ..._generateItems(shell, [
+        for (final item
+            in shell.savedPlaylists.byId(id)?.items ??
+                const <SavedPlaylistItem>[])
+          item.location,
+      ]),
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: localizations.mlMenuRenamePlaylist,
