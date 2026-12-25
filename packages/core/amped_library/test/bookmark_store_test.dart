@@ -14,6 +14,8 @@ final _full = Bookmark(
   position: const Duration(minutes: 30, milliseconds: 9),
   note: "The good part",
   origin: "subsonic|music.example.com",
+  remoteKey: "book@1800",
+  dirty: true,
 );
 
 final _bare = Bookmark(
@@ -35,6 +37,8 @@ List<Object?> _fields(Bookmark b) => [
   b.note,
   b.folderId,
   b.origin,
+  b.remoteKey,
+  b.dirty,
 ];
 
 /// What every [BookmarkStore] does.
@@ -69,6 +73,8 @@ void _storeTests(Future<TagCache> Function() open) {
         position: const Duration(seconds: 1),
         folderId: () => folder,
         origin: () => null,
+        remoteKey: () => null,
+        dirty: false,
       ),
     );
     final shelf = await store.bookmarks();
@@ -84,6 +90,8 @@ void _storeTests(Future<TagCache> Function() open) {
       "",
       folder,
       null,
+      null,
+      false,
     ]);
     expect(shelf.bookmarks.first.id, other);
     expect(shelf.bookmarks.first.title, "Station");
@@ -119,7 +127,50 @@ void _storeTests(Future<TagCache> Function() open) {
     expect(shelf.folders.map((f) => f.id), [kept]);
     expect(shelf.bookmarks.map((b) => b.folderId), [null, kept]);
   });
+
+  test("keeps each removal until it is cleared", () async {
+    expect(await store.removals(), isEmpty);
+    const a = BookmarkRemoval("s1", "song@1");
+    const b = BookmarkRemoval("s2", "song@1");
+    await store.addRemoval(a);
+    await store.addRemoval(b);
+    await store.addRemoval(a);
+    expect(await store.removals(), [a, b]);
+    await store.clearRemoval(a);
+    expect(await store.removals(), [b]);
+  });
 }
+
+/// The bookmarks' tables of the version that did not sync, with a bookmark.
+void _writeOldDatabase(String path) => sqlite3.open(path)
+  ..execute("""
+      CREATE TABLE bookmarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        location TEXT NOT NULL,
+        title TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        added_at INTEGER NOT NULL,
+        artist TEXT,
+        duration_ms INTEGER,
+        position_ms INTEGER,
+        note TEXT NOT NULL,
+        folder_id INTEGER,
+        origin TEXT
+      )""")
+  ..execute("""
+      CREATE TABLE bookmark_folders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL
+      )""")
+  ..execute(_oldInsert, ["Old"])
+  ..close();
+
+/// How that version adds a bookmark.
+const _oldInsert =
+    "INSERT INTO bookmarks (location, title, kind, added_at, artist, "
+    "duration_ms, position_ms, note, folder_id, origin) "
+    "VALUES ('/m/a.mp3', ?, 'music', 0, 'A', 9, 5, 'N', NULL, NULL)";
 
 void main() {
   group("SqliteTagCache", () {
@@ -162,6 +213,7 @@ void main() {
         final shelf = await cache.bookmarks();
         expect(shelf.bookmarks, isEmpty);
         expect(shelf.folders, isEmpty);
+        expect(await cache.removals(), isEmpty);
         await cache.close();
         final db = sqlite3.open(path);
         addTearDown(db.close);
@@ -173,6 +225,45 @@ void main() {
         );
       },
     );
+
+    test("an old database gains the columns and keeps its bookmarks", () async {
+      _writeOldDatabase(path);
+      // Reading comes first, before anything is written.
+      var cache = await SqliteTagCache.open(path);
+      final old = (await cache.bookmarks()).bookmarks.single;
+      expect(old.title, "Old");
+      expect(old.note, "N");
+      expect(old.remoteKey, isNull);
+      expect(old.dirty, isFalse);
+      expect(await cache.removals(), isEmpty);
+      await cache.updateBookmark(
+        old.copyWith(remoteKey: () => "a@5", dirty: true),
+      );
+      await cache.close();
+
+      // The old version still adds to it.
+      sqlite3.open(path)
+        ..execute(_oldInsert, ["Newer"])
+        ..close();
+      cache = await SqliteTagCache.open(path);
+      addTearDown(cache.close);
+      final both = (await cache.bookmarks()).bookmarks;
+      expect(both.map((b) => (b.title, b.remoteKey, b.dirty)), [
+        ("Old", "a@5", true),
+        ("Newer", null, false),
+      ]);
+    });
+
+    test("an old database can be written to before it is read", () async {
+      _writeOldDatabase(path);
+      final cache = await SqliteTagCache.open(path);
+      addTearDown(cache.close);
+      await cache.addBookmark(_full);
+      expect(
+        (await cache.bookmarks()).bookmarks.map((b) => b.remoteKey),
+        [null, "book@1800"],
+      );
+    });
 
     test("rows of a kind it does not know are left out", () async {
       var cache = await SqliteTagCache.open(path);

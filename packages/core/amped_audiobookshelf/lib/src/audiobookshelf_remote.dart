@@ -64,6 +64,12 @@ class AudiobookshelfRemote
   bool get onePerItem => false;
 
   @override
+  bool get keepsTitles => true;
+
+  @override
+  bool get keepsNotes => false;
+
+  @override
   Future<bool> bookmarksItem(String itemId) => _client.bookmarksItem(itemId);
 
   @override

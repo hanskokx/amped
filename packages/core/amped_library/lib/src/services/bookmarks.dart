@@ -294,11 +294,11 @@ class Bookmarks extends ArcaneService {
         _takes(other.folderId, bookmark.kind);
     return !titled && !noted && !filed
         ? bookmark
-        : bookmark.copyWith(
+        : _retold(
+            bookmark,
             title: titled ? other.title : null,
             note: noted ? other.note : null,
-            folderId: filed ? () => other.folderId : null,
-          );
+          ).copyWith(folderId: filed ? () => other.folderId : null);
   }
 
   /// Whether the title of [bookmark] is more than what it gets by itself: its
@@ -370,8 +370,16 @@ class Bookmarks extends ArcaneService {
   Future<void> edit(int id, {String? title, String? note}) => _inTurn(() async {
     final bookmark = byId(id);
     if (bookmark == null) return;
-    await _replace([bookmark.copyWith(title: title, note: note)]);
+    await _replace([_retold(bookmark, title: title, note: note)]);
   });
+
+  /// [bookmark] with another title or note, which its server, if that has it,
+  /// is still to be told of.
+  static Bookmark _retold(Bookmark bookmark, {String? title, String? note}) {
+    final told = bookmark.copyWith(title: title, note: note);
+    final changed = told.title != bookmark.title || told.note != bookmark.note;
+    return changed && bookmark.isLinked ? told.copyWith(dirty: true) : told;
+  }
 
   /// Moves bookmarks into the folder [folderId], or with null out of any.
   /// Those of another kind than the folder stay where they are.
@@ -391,8 +399,29 @@ class Bookmarks extends ArcaneService {
   Future<void> remove(Iterable<int> ids) {
     final asked = ids.toSet();
     return _inTurn(() async {
-      await _drop(asked.map(_idNow).toSet());
+      final gone = asked.map(_idNow).toSet();
+      final sent = [
+        for (final bookmark in _bookmarks)
+          if (gone.contains(bookmark.id)) ?_removalOf(bookmark),
+      ];
+      // Before the bookmarks themselves: a removal that is lost lets the
+      // server give the bookmark back.
+      for (final removal in sent) {
+        await _write(
+          "note the removed bookmark",
+          (store) => store.addRemoval(removal),
+        );
+      }
+      await _drop(gone);
     });
+  }
+
+  /// What removes [bookmark] on its server too; null when that doesn't have it.
+  static BookmarkRemoval? _removalOf(Bookmark bookmark) {
+    final id = SourceLocation.parse(bookmark.location)?.sourceId;
+    return id == null || !bookmark.isLinked
+        ? null
+        : BookmarkRemoval(id, bookmark.remoteKey!);
   }
 
   Future<void> _drop(Set<int> gone) async {

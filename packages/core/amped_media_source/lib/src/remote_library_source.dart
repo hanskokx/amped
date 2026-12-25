@@ -144,6 +144,11 @@ abstract interface class StoresBookmarks {
   /// Whether an item has at most one bookmark, so that a new one replaces it.
   bool get onePerItem;
 
+  /// Whether a bookmark has a title of its own there, and a note. What the
+  /// server doesn't keep says nothing about what the user wrote here.
+  bool get keepsTitles;
+  bool get keepsNotes;
+
   /// Whether the server keeps bookmarks of the item [itemId]. Throws when it
   /// can't say.
   Future<bool> bookmarksItem(String itemId);

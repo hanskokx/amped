@@ -42,6 +42,13 @@ class SubsonicRemote
   @override
   bool get onePerItem => true;
 
+  /// A bookmark comes with the title of its song.
+  @override
+  bool get keepsTitles => false;
+
+  @override
+  bool get keepsNotes => true;
+
   @override
   Future<bool> bookmarksItem(String itemId) async => true;
 
