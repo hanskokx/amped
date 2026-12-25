@@ -45,12 +45,14 @@ class AudiobookshelfClient {
       );
       return await decodeJson(text);
     } on FormatException {
-      throw const PodcastException.problem(
-        SourceProblem.notAServer,
-        subject: "Audiobookshelf",
-      );
+      throw _notUnderstood;
     }
   }
+
+  static const _notUnderstood = PodcastException.problem(
+    SourceProblem.notAServer,
+    subject: "Audiobookshelf",
+  );
 
   /// Throws when the server can't be reached or the token is refused.
   Future<void> ping() => _get("/api/libraries");
@@ -101,14 +103,15 @@ class AudiobookshelfClient {
   /// What is known of a library item: whether it is a book, the audio files
   /// of a book with their lengths, and the episodes of a podcast by audio
   /// file. Remembered, since the item (with all its files or episodes) is
-  /// large.
-  Future<_ItemInfo> _info(String itemId) async {
+  /// large; [fresh] asks the server again, for when its files may have changed.
+  Future<_ItemInfo> _info(String itemId, {bool fresh = false}) async {
     final key = "$server $itemId";
     final known = _infos[key];
-    if (known != null) return known;
-    final item = await _get("/api/items/$itemId") as Map<String, dynamic>;
+    if (known != null && !fresh) return known;
+    final item = await _get("/api/items/$itemId");
+    if (item is! Map<String, dynamic>) throw _notUnderstood;
     final media = item["media"] as Map<String, dynamic>? ?? const {};
-    final files = _audioFiles(media);
+    final files = _audioFiles(itemId, media);
     return _infos[key] = _ItemInfo(
       book: item["mediaType"] == "book" || media["episodes"] == null,
       files: files,
@@ -125,8 +128,10 @@ class AudiobookshelfClient {
 
   static final Map<String, _ItemInfo> _infos = {};
 
-  /// The audio files of a book's [media], in order.
-  static List<({String ino, Duration duration})> _audioFiles(
+  /// The audio files of the [media] of the book [itemId], in order, without
+  /// those the server leaves out of the book: they take no time in it.
+  static List<_BookFile> _audioFiles(
+    String itemId,
     Map<String, dynamic> media,
   ) {
     final files =
@@ -140,9 +145,10 @@ class AudiobookshelfClient {
           );
     return [
       for (final file in files)
-        if (file["ino"] case final String ino)
+        if (file["ino"] case final String ino when file["exclude"] != true)
           (
             ino: ino,
+            id: fileId(itemId, file),
             duration: Duration(
               milliseconds: (((file["duration"] as num?) ?? 0) * 1000).round(),
             ),
@@ -260,6 +266,179 @@ class AudiobookshelfClient {
       },
       headers: headers,
     );
+  }
+
+  /// The user's id and bookmarks as the server has them. They are read from
+  /// `/api/me`, as `/api/me/bookmarks` is missing from released servers.
+  /// Throws when any of them is not understood: a bookmark that went missing
+  /// here would look removed.
+  Future<({String userId, List<_RawBookmark> bookmarks})>
+  _rawBookmarks() async {
+    final me = await _get("/api/me");
+    if (me is! Map<String, dynamic>) throw _notUnderstood;
+    final Object? userId = me["id"];
+    final Object? list = me["bookmarks"];
+    if (userId is! String || userId.isEmpty || list is! List) {
+      throw _notUnderstood;
+    }
+    final bookmarks = [
+      for (final bookmark in list)
+        if (bookmark case {
+          "libraryItemId": final String itemId,
+          "time": final Object time,
+        } when itemId.isNotEmpty && (time is num || time is String))
+          (
+            itemId: itemId,
+            time: time,
+            title: switch (bookmark["title"]) {
+              final String title => title,
+              _ => "",
+            },
+          )
+        else
+          throw _notUnderstood,
+    ];
+    return (userId: userId, bookmarks: bookmarks);
+  }
+
+  /// The key of the bookmark at [time], as the server words it, in the item
+  /// [itemId].
+  static String _bookmarkKey(String itemId, Object time) => "$itemId@$time";
+
+  /// The time in the [key] of a bookmark in the item [itemId], or null when it
+  /// has none.
+  static num? _timeInKey(String key, String itemId) =>
+      key.startsWith("$itemId@")
+      ? num.tryParse(key.substring(itemId.length + 1))
+      : null;
+
+  // What a bookmark's time means is not verified against a server. These two
+  // functions take it to be seconds from the start of the whole book, with
+  // fractions allowed, because Audiobookshelf's own apps send the position in
+  // the book.
+
+  /// Where in the whole book the server's [time] is, or null when it is no
+  /// time.
+  static Duration? _bookPositionOf(Object time) =>
+      time is num ? Duration(milliseconds: (time * 1000).round()) : null;
+
+  /// [bookPosition] as the server's time.
+  static num _bookmarkTimeOf(Duration bookPosition) {
+    final milliseconds = bookPosition.inMilliseconds;
+    return milliseconds % 1000 == 0
+        ? milliseconds ~/ 1000
+        : milliseconds / 1000;
+  }
+
+  /// The user's id, and their bookmarks in books, each in the audio file its time falls in.
+  /// The keys of the others are `unplaced`: those past the end of their book,
+  /// as when its files changed, and those of an item that is no book or could
+  /// not be read. Throws when the bookmarks themselves can't be read.
+  Future<({String userId, List<ServerBookmark> placed, Set<String> unplaced})>
+  bookmarks() async {
+    final (:userId, bookmarks: raw) = await _rawBookmarks();
+    final books = <String, _ItemInfo?>{};
+    for (final itemId in {for (final bookmark in raw) bookmark.itemId}) {
+      try {
+        final info = await _info(itemId, fresh: true);
+        books[itemId] = info.book ? info : null;
+      } on SourceException {
+        books[itemId] = null;
+      }
+    }
+    final placed = <ServerBookmark>[];
+    final unplaced = <String>{};
+    for (final (:itemId, :time, :title) in raw) {
+      final key = _bookmarkKey(itemId, time);
+      final position = _bookPositionOf(time);
+      final at = position == null ? null : books[itemId]?.fileAt(position);
+      if (at == null) {
+        unplaced.add(key);
+      } else {
+        placed.add(
+          ServerBookmark(
+            key: key,
+            itemId: at.id,
+            position: at.within,
+            title: title,
+          ),
+        );
+      }
+    }
+    return (userId: userId, placed: placed, unplaced: unplaced);
+  }
+
+  /// Whether [id] (`<item id>|<audio file ino>`) is a file of a book: the
+  /// server has no bookmarks in podcast episodes. [fresh] asks the server
+  /// again.
+  Future<bool> bookmarksItem(String id, {bool fresh = false}) async {
+    final info = await _info(id.split("|").first, fresh: fresh);
+    return info.book && info.offsetOf(inoOf(id)) != null;
+  }
+
+  /// Bookmarks [position] of the audio file [id] of a book under [title], or
+  /// renames the bookmark that is there. Returns its key. Throws when the book
+  /// has no such place, or the server does not answer with the bookmark.
+  ///
+  /// The server tells bookmarks apart by their exact time, which a [position]
+  /// may have lost a fraction of, so one that has a [key] is sent at the time
+  /// in that.
+  Future<String> putBookmark(
+    String id,
+    Duration position,
+    String title, {
+    String? key,
+  }) async {
+    final itemId = id.split("|").first;
+    final time =
+        (key == null ? null : _timeInKey(key, itemId)) ??
+        await _timeOf(id, position);
+    final answer = await sendJson(
+      "POST",
+      _uri("/api/me/item/$itemId/bookmark"),
+      {"time": time, "title": title},
+      headers: {"Authorization": "Bearer $_token"},
+    );
+    try {
+      if (await decodeJson(answer) case {"time": final num time}) {
+        return _bookmarkKey(itemId, time);
+      }
+    } on FormatException {
+      // Not the bookmark either.
+    }
+    throw _notUnderstood;
+  }
+
+  /// The server's time of [position] in the audio file [id] of a book. Throws
+  /// when the book has no such place.
+  Future<num> _timeOf(String id, Duration position) async {
+    final itemId = id.split("|").first;
+    final info = await _info(itemId, fresh: true);
+    final offset = info.book ? info.offsetOf(inoOf(id)) : null;
+    final at = offset == null ? null : info.fileAt(offset + position);
+    if (offset == null || at == null || inoOf(at.id) != inoOf(id)) {
+      throw const PodcastException.problem(
+        SourceProblem.notFound,
+        subject: "Audiobookshelf",
+      );
+    }
+    return _bookmarkTimeOf(offset + position);
+  }
+
+  /// Removes the bookmark [key], by the time the server has for it. Does
+  /// nothing when the server has no such bookmark.
+  Future<void> deleteBookmark(String key) async {
+    final (userId: _, :bookmarks) = await _rawBookmarks();
+    for (final (:itemId, :time, title: _) in bookmarks) {
+      if (_bookmarkKey(itemId, time) != key) continue;
+      await sendJson(
+        "DELETE",
+        _uri("/api/me/item/$itemId/bookmark/$time"),
+        const {},
+        headers: {"Authorization": "Bearer $_token"},
+      );
+      return;
+    }
   }
 
   /// Where the cover of the library item [itemId] is.
@@ -643,6 +822,14 @@ class AudiobookshelfClient {
   }
 }
 
+/// An audio file of a book; its `id` is what [AudiobookshelfClient.fileId]
+/// makes, which names its track.
+typedef _BookFile = ({String ino, String id, Duration duration});
+
+/// A bookmark as the server has it; its `time` is a number, unless another
+/// app stored something else.
+typedef _RawBookmark = ({String itemId, Object time, String title});
+
 /// What an Audiobookshelf library item is: a book (with its audio files and
 /// their lengths) or a podcast (with its episodes by audio file).
 class _ItemInfo {
@@ -655,7 +842,7 @@ class _ItemInfo {
   final bool book;
 
   /// The audio files of a book, in order.
-  final List<({String ino, Duration duration})> files;
+  final List<_BookFile> files;
 
   /// The id of each episode of a podcast, by its audio file's `ino`.
   final Map<String, String> episodes;
@@ -670,6 +857,18 @@ class _ItemInfo {
     for (final file in files) {
       if (file.ino == ino) return offset;
       offset += file.duration;
+    }
+    return null;
+  }
+
+  /// The file that [bookPosition] of the whole book falls in, and where in it;
+  /// null when that is outside the book.
+  ({String id, Duration within})? fileAt(Duration bookPosition) {
+    if (bookPosition.isNegative) return null;
+    var within = bookPosition;
+    for (final file in files) {
+      if (within < file.duration) return (id: file.id, within: within);
+      within -= file.duration;
     }
     return null;
   }

@@ -1227,6 +1227,7 @@ class AmpedShell extends ChangeNotifier
     audioCd?.dispose();
     unawaited(_radio?.close());
     bookmarkActions.dispose();
+    injector<BookmarkSync>().dispose();
     sources.dispose();
     library.dispose();
     videoLibrary.dispose();

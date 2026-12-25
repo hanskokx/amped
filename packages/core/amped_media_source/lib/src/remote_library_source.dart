@@ -1,5 +1,7 @@
 import "dart:async";
 
+import "package:meta/meta.dart";
+
 import "track_tags.dart";
 
 /// Where a source is and who it signs in as: what a [RemoteLibrarySource] is
@@ -106,6 +108,96 @@ abstract interface class ResumesPlayback {
   /// Where the user stopped the item [id], or null when it was not started,
   /// is finished or the server doesn't say.
   Future<Duration?> resumePosition(String id);
+}
+
+/// A bookmark of a position that a server keeps.
+@immutable
+class ServerBookmark {
+  const ServerBookmark({
+    required this.key,
+    required this.itemId,
+    required this.position,
+    this.title = "",
+    this.note = "",
+  });
+
+  /// What names the bookmark on its server. It holds the position as the
+  /// server words it, so a bookmark that moved has another key.
+  final String key;
+
+  /// The item it is in, as in the item's [TrackTags.path].
+  final String itemId;
+
+  /// Where in the item it is.
+  final Duration position;
+
+  /// Its own title, or the item's where bookmarks have none; may be empty.
+  final String title;
+
+  /// The user's note, or "" where the server keeps none.
+  final String note;
+}
+
+/// Names [user] of [server], without the login that the address may hold.
+String ownerOfBookmarks(String server, String user) {
+  final uri = Uri.tryParse(server);
+  final address = uri == null || uri.userInfo.isEmpty
+      ? server
+      : uri.replace(userInfo: "").toString();
+  return "$address $user";
+}
+
+/// A [RemoteLibrarySource] whose server keeps the user's bookmarks of
+/// positions.
+abstract interface class StoresBookmarks {
+  /// Whether an item has at most one bookmark, so that a new one replaces it.
+  bool get onePerItem;
+
+  /// Whether a bookmark has a title of its own there, and a note. What the
+  /// server doesn't keep says nothing about what the user wrote here.
+  bool get keepsTitles;
+  bool get keepsNotes;
+
+  /// Whose bookmarks the last [bookmarks] gave: a server and a user of it, as
+  /// [ownerOfBookmarks] words them. What was synced with one says nothing of
+  /// those of another.
+  String get bookmarksOwner;
+
+  /// Whether the server has the item [itemId] and lets the user have it, asked
+  /// anew. Throws when it can't say. A bookmark that is gone was only removed
+  /// there if its item is not gone too.
+  Future<bool> hasItem(String itemId);
+
+  /// Whether the server keeps bookmarks of the item [itemId]. Throws when it
+  /// can't say.
+  Future<bool> bookmarksItem(String itemId);
+
+  /// Every bookmark of the user whose place in an item is known; the others
+  /// are in [unplacedKeys]. Throws when the server can't be read or its answer
+  /// is not understood, so an empty list means that it has none.
+  Future<List<ServerBookmark>> bookmarks();
+
+  /// The keys of the bookmarks that the last [bookmarks] left out: the server
+  /// has them, but not where in an item they are. They are not gone, so
+  /// nothing may be removed for want of them.
+  Set<String> get unplacedKeys;
+
+  /// Keeps a bookmark at [position] of the item [itemId] and returns its key.
+  /// One that is there already takes the [title] and [note], as far as the
+  /// server keeps them. With [key] it is the bookmark of that key that takes
+  /// them, wherever in its second it is. Throws when it can't.
+  Future<String> putBookmark(
+    String itemId,
+    Duration position, {
+    required String title,
+    required String note,
+    String? key,
+  });
+
+  /// Removes the bookmark [key]. Does nothing when the server no longer has
+  /// it, or has the item's bookmark at another position by now. Throws when it
+  /// can't.
+  Future<void> deleteBookmark(String key);
 }
 
 /// A [RemoteLibrarySource] whose server also has audiobooks.

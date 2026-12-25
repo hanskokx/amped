@@ -484,6 +484,17 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// the source's name. Set by whoever can announce them, once it exists.
   void Function(String source, List<TrackTags> episodes)? onNewEpisodes;
 
+  /// Told the id of a source whose items were read from its server, for the
+  /// first time or again. Whoever keeps something else in step with the server
+  /// sets it.
+  void Function(String sourceId)? onSourceLoaded;
+
+  /// Told the id of a source that was edited to be of another server or user,
+  /// before the change is saved. What was kept of the old one's state does not
+  /// hold for it. A sign-in that is a token alone doesn't say whose it is, so
+  /// a new one tells nothing here.
+  FutureOr<void> Function(String sourceId)? onSourceChanged;
+
   /// Where how far the user got in an episode is kept, when there is such a
   /// place (asked each time: it may open after the manager is made).
   final ProgressStore? Function()? progressStore;
@@ -1409,7 +1420,13 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         videosRunning ||
         (changed.type.isShare && (remote.videosLoaded || remote.booksLoaded));
     final reread = reconnect || changed.kind != remote.config.kind;
+    final otherUser =
+        changed.server != remote.config.server ||
+        changed.user != remote.config.user;
     remote.config = changed;
+    // Called at once, so that nothing that goes on for the old one is taken
+    // for the new one's.
+    final told = otherUser ? onSourceChanged?.call(id) : null;
     if (_refreshStarted && (settingsChanged || reread)) {
       // The next look is one interval from now.
       _scheduleRefresh(
@@ -1436,6 +1453,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.books.abandon();
     }
     notifyListeners();
+    await told;
     await _save();
     if (!reread) return;
     Future<void> readAgain() async {
@@ -1733,6 +1751,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       if (stale()) return;
       remote.loaded = true;
       remote.outage.end();
+      _tellLoaded(id);
       await _listPlaylists(remote, connection, isStale: stale);
     } on Object catch (error) {
       // Not when a refresh read it meanwhile.
@@ -1744,6 +1763,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       connection.close();
       if (!_disposed) notifyListeners();
     }
+  }
+
+  void _tellLoaded(String id) {
+    if (!_disposed) onSourceLoaded?.call(id);
   }
 
   /// Reads the names of the server's music playlists, which drops the tracks
@@ -2193,6 +2216,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       if (stale()) return;
       remote.booksLoaded = true;
       remote.booksOutage.end();
+      _tellLoaded(id);
     } on Object catch (error) {
       Arcane.log(
         "Could not load the books",
@@ -2250,6 +2274,28 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       return await connection.streamUrl(parsed.itemId);
     } finally {
       await _keepRefreshed(parsed.sourceId, connection);
+      connection.close();
+    }
+  }
+
+  /// What [use] makes of a connection to the source [sourceId], closed after
+  /// it. Null, with [use] not called, when there is no such source or no saved
+  /// login for it; nobody is asked for one. Throws what [use] does.
+  Future<T?> withRemote<T>(
+    String sourceId,
+    Future<T> Function(RemoteLibrarySource remote) use,
+  ) async {
+    final login = _disposed || _find(sourceId) == null
+        ? null
+        : await _login(sourceId);
+    // It may have been removed or edited meanwhile.
+    final remote = _find(sourceId);
+    if (login == null || remote == null) return null;
+    final connection = remoteFactory(remote.config, login.password);
+    try {
+      return await use(connection);
+    } finally {
+      await _keepRefreshed(sourceId, connection);
       connection.close();
     }
   }
@@ -3083,6 +3129,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         }
         remote.loaded = true;
         remote.outage.end();
+        _tellLoaded(id);
         final listed = remote.playlists;
         await _listPlaylists(remote, connection, isStale: stale);
         await _markRefreshed(id);

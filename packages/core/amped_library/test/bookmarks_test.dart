@@ -954,4 +954,101 @@ void main() {
       expect(third.all.single.location, "amped-source://mine/42");
     });
   });
+
+  group("what a server has too", () {
+    final song = SourceLocation.build("s1", "song");
+    Future<Bookmark> linked({String key = "song@5"}) async {
+      final id = await store.addBookmark(
+        _mark(song, position: const Duration(seconds: 5)).copyWith(
+          remoteKey: () => key,
+          remoteOwner: () => "u",
+        ),
+      );
+      bookmarks = await reopened();
+      return bookmarks.byId(id)!;
+    }
+
+    test("an edit is to be sent, but not when nothing changed", () async {
+      final id = (await linked()).id;
+      await bookmarks.edit(id, title: "T", note: "");
+      expect(bookmarks.byId(id)!.dirty, isFalse);
+      await bookmarks.edit(id, note: "N");
+      expect(bookmarks.byId(id)!.dirty, isTrue);
+      expect(store.marks[id]!.dirty, isTrue);
+    });
+
+    test("an edit of one that is not there is noted too", () async {
+      final id = (await linked(key: Bookmark.heldKey)).id;
+      await bookmarks.edit(id, note: "N");
+      expect(bookmarks.byId(id)!.dirty, isTrue);
+    });
+
+    test("an edit of what no server keeps marks nothing", () async {
+      await bookmarks.add([
+        _mark(song),
+        _mark("/m/a.mp3", position: const Duration(seconds: 5)),
+      ]);
+      for (final one in bookmarks.all) {
+        await bookmarks.edit(one.id, note: "N");
+      }
+      expect(bookmarks.all.map((b) => b.dirty), [false, false]);
+    });
+
+    test("forgetting what was synced keeps that it was edited", () async {
+      final id = (await linked()).id;
+      await bookmarks.edit(id, note: "N");
+      await bookmarks.forgetSync("s1");
+      final left = bookmarks.byId(id)!;
+      expect((left.remoteKey, left.remoteOwner), (null, null));
+      expect(left.dirty, isTrue);
+    });
+
+    test("removing it is recorded, and only it", () async {
+      final id = (await linked()).id;
+      await bookmarks.add([_mark(song), _mark("a")]);
+      await bookmarks.remove([for (final one in bookmarks.all) one.id]);
+      expect(bookmarks.all, isEmpty);
+      expect(store.marks, isNot(contains(id)));
+      expect(await store.removals(), const [
+        BookmarkRemoval("s1", "song@5", owner: "u"),
+      ]);
+    });
+
+    test("a move to a folder is not sent", () async {
+      final id = (await linked()).id;
+      final folder = await bookmarks.createFolder(BookmarkKind.music, "F");
+      await bookmarks.move([id], folder);
+      expect(bookmarks.byId(id)!.folderId, folder);
+      expect(bookmarks.byId(id)!.dirty, isFalse);
+    });
+
+    test("a note it takes from a rebound one is to be sent", () async {
+      final id = (await linked()).id;
+      await store.addBookmark(
+        _mark(
+          SourceLocation.build("elsewhere", "song"),
+          position: const Duration(seconds: 5),
+          note: "Imported",
+        ).copyWith(
+          origin: () => const BookmarkSourceRef(
+            type: "navidrome",
+            server: "https://music.example.com",
+          ).origin,
+        ),
+      );
+      bookmarks = await reopened();
+      await bookmarks.rebind([
+        RemoteSourceConfig(
+          id: "s1",
+          type: RemoteSourceType.navidrome,
+          name: "S",
+          server: "https://music.example.com",
+          user: "u",
+        ),
+      ]);
+      final left = bookmarks.all.single;
+      expect((left.id, left.note, left.dirty), (id, "Imported", true));
+      expect(await store.removals(), isEmpty);
+    });
+  });
 }

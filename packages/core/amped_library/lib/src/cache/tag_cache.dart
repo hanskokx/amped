@@ -282,6 +282,20 @@ class MemoryTagCache
     }
   }
 
+  /// The bookmarks to remove on servers.
+  final Set<BookmarkRemoval> unsentRemovals = {};
+
+  @override
+  Future<List<BookmarkRemoval>> removals() async => unsentRemovals.toList();
+
+  @override
+  Future<void> addRemoval(BookmarkRemoval removal) async =>
+      unsentRemovals.add(removal);
+
+  @override
+  Future<void> clearRemoval(BookmarkRemoval removal) async =>
+      unsentRemovals.remove(removal);
+
   /// The ratings, by location.
   final Map<String, int> stars = {};
 
@@ -647,6 +661,20 @@ class SqliteTagCache
   }
 
   @override
+  Future<List<BookmarkRemoval>> removals() async =>
+      await _send(const _RemovalList()) as List<BookmarkRemoval>;
+
+  @override
+  Future<void> addRemoval(BookmarkRemoval removal) async {
+    await _send(_RemovalAdd(removal));
+  }
+
+  @override
+  Future<void> clearRemoval(BookmarkRemoval removal) async {
+    await _send(_RemovalClear(removal));
+  }
+
+  @override
   Future<List<SavedPlaylist>> savedPlaylists() async =>
       await _send(const _PlaylistList()) as List<SavedPlaylist>;
 
@@ -853,6 +881,22 @@ class _FolderRemove extends _Request {
   const _FolderRemove(this.id);
 
   final int id;
+}
+
+class _RemovalList extends _Request {
+  const _RemovalList();
+}
+
+class _RemovalAdd extends _Request {
+  const _RemovalAdd(this.removal);
+
+  final BookmarkRemoval removal;
+}
+
+class _RemovalClear extends _Request {
+  const _RemovalClear(this.removal);
+
+  final BookmarkRemoval removal;
 }
 
 class _Close extends _Request {
@@ -1095,7 +1139,7 @@ void _serve((SendPort, String, int) args) {
           _ensureBookmarkTables(db);
           db.execute(
             "INSERT INTO bookmarks ($_bookmarkColumns) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             _bookmarkValues(bookmark),
           );
           replies.send((requestId, db.lastInsertRowId));
@@ -1103,7 +1147,7 @@ void _serve((SendPort, String, int) args) {
           _ensureBookmarkTables(db);
           db.execute(
             "UPDATE bookmarks SET ($_bookmarkColumns) = "
-            "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
+            "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
             [..._bookmarkValues(bookmark), bookmark.id],
           );
           replies.send((requestId, null));
@@ -1129,6 +1173,24 @@ void _serve((SendPort, String, int) args) {
         case _FolderRemove(:final id):
           _ensureBookmarkTables(db);
           _removeFolder(db, id);
+          replies.send((requestId, null));
+        case _RemovalList():
+          replies.send((requestId, _selectRemovals(db)));
+        case _RemovalAdd(:final removal):
+          _ensureBookmarkTables(db);
+          db.execute(
+            "INSERT OR IGNORE INTO bookmark_removals "
+            "(source_id, remote_key, remote_owner) VALUES (?, ?, ?)",
+            [removal.sourceId, removal.key, removal.owner],
+          );
+          replies.send((requestId, null));
+        case _RemovalClear(:final removal):
+          _ensureBookmarkTables(db);
+          db.execute(
+            "DELETE FROM bookmark_removals "
+            "WHERE source_id = ? AND remote_key = ? AND remote_owner = ?",
+            [removal.sourceId, removal.key, removal.owner],
+          );
           replies.send((requestId, null));
         case _Close():
           db.close();
@@ -1426,6 +1488,7 @@ void _ensurePlaylistTables(Database db) {
 /// changes). Made when first written to, so a database without bookmarks takes
 /// no room for them.
 void _ensureBookmarkTables(Database db) {
+  _dropRemovalsOfNobody(db);
   db
     ..execute("""
         CREATE TABLE IF NOT EXISTS bookmarks (
@@ -1439,20 +1502,51 @@ void _ensureBookmarkTables(Database db) {
           position_ms INTEGER,
           note TEXT NOT NULL,
           folder_id INTEGER,
-          origin TEXT
+          origin TEXT,
+          remote_key TEXT,
+          dirty INTEGER NOT NULL DEFAULT 0,
+          remote_owner TEXT
         )""")
     ..execute("""
         CREATE TABLE IF NOT EXISTS bookmark_folders (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           name TEXT NOT NULL,
           kind TEXT NOT NULL
+        )""")
+    ..execute("""
+        CREATE TABLE IF NOT EXISTS bookmark_removals (
+          source_id TEXT NOT NULL,
+          remote_key TEXT NOT NULL,
+          remote_owner TEXT NOT NULL,
+          PRIMARY KEY (source_id, remote_key, remote_owner)
         )""");
+  _addSyncColumns(db);
+}
+
+/// Gives a `bookmarks` table of a version that did not sync the columns it
+/// lacks. That version may still add rows, so each is nullable or has a
+/// default.
+void _addSyncColumns(Database db) {
+  final columns = {
+    for (final row in db.select("PRAGMA table_info(bookmarks)")) row["name"],
+  };
+  if (!columns.contains("remote_key")) {
+    db.execute("ALTER TABLE bookmarks ADD COLUMN remote_key TEXT");
+  }
+  if (!columns.contains("dirty")) {
+    db.execute(
+      "ALTER TABLE bookmarks ADD COLUMN dirty INTEGER NOT NULL DEFAULT 0",
+    );
+  }
+  if (!columns.contains("remote_owner")) {
+    db.execute("ALTER TABLE bookmarks ADD COLUMN remote_owner TEXT");
+  }
 }
 
 /// The columns of `bookmarks` after `id`, as [_bookmarkValues] fills them.
 const _bookmarkColumns =
     "location, title, kind, added_at, artist, duration_ms, position_ms, note, "
-    "folder_id, origin";
+    "folder_id, origin, remote_key, dirty, remote_owner";
 
 List<Object?> _bookmarkValues(Bookmark bookmark) => [
   bookmark.location,
@@ -1465,13 +1559,47 @@ List<Object?> _bookmarkValues(Bookmark bookmark) => [
   bookmark.note,
   bookmark.folderId,
   bookmark.origin,
+  bookmark.remoteKey,
+  bookmark.dirty ? 1 : 0,
+  bookmark.remoteOwner,
 ];
 
+bool _hasTable(Database db, String name) => db.select(
+  "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+  [name],
+).isNotEmpty;
+
+/// Drops the removals of a version that did not note whose they are: they
+/// can't be sent to anyone.
+void _dropRemovalsOfNobody(Database db) {
+  final columns = {
+    for (final row in db.select("PRAGMA table_info(bookmark_removals)"))
+      row["name"],
+  };
+  if (columns.isNotEmpty && !columns.contains("remote_owner")) {
+    db.execute("DROP TABLE bookmark_removals");
+  }
+}
+
+List<BookmarkRemoval> _selectRemovals(Database db) {
+  _dropRemovalsOfNobody(db);
+  if (!_hasTable(db, "bookmark_removals")) return const [];
+  return [
+    for (final row in db.select(
+      "SELECT source_id, remote_key, remote_owner FROM bookmark_removals "
+      "ORDER BY rowid",
+    ))
+      BookmarkRemoval(
+        row["source_id"] as String,
+        row["remote_key"] as String,
+        owner: row["remote_owner"] as String,
+      ),
+  ];
+}
+
 BookmarkShelf _selectBookmarks(Database db) {
-  final made = db.select(
-    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bookmarks'",
-  );
-  if (made.isEmpty) return const BookmarkShelf([], []);
+  if (!_hasTable(db, "bookmarks")) return const BookmarkShelf([], []);
+  _addSyncColumns(db);
   Duration? duration(Object? ms) =>
       ms == null ? null : Duration(milliseconds: ms as int);
   // A row of a kind this version does not know (a newer one wrote it) is left
@@ -1495,6 +1623,9 @@ BookmarkShelf _selectBookmarks(Database db) {
             note: row["note"] as String,
             folderId: row["folder_id"] as int?,
             origin: row["origin"] as String?,
+            remoteKey: row["remote_key"] as String?,
+            remoteOwner: row["remote_owner"] as String?,
+            dirty: row["dirty"] == 1,
           ),
     ],
     [

@@ -9,6 +9,7 @@ class AudiobookshelfRemote
         ResumesPlayback,
         ReportsProgress,
         HasBooks,
+        StoresBookmarks,
         SubscribesToPodcasts,
         UnsubscribesFromPodcasts,
         ChecksForNewEpisodes {
@@ -58,6 +59,51 @@ class AudiobookshelfRemote
     Duration duration, {
     required bool finished,
   }) => _client.reportProgress(id, position, duration, finished: finished);
+
+  @override
+  bool get onePerItem => false;
+
+  @override
+  bool get keepsTitles => true;
+
+  @override
+  bool get keepsNotes => false;
+
+  @override
+  Future<bool> bookmarksItem(String itemId) => _client.bookmarksItem(itemId);
+
+  @override
+  Set<String> get unplacedKeys => _unplacedKeys;
+  Set<String> _unplacedKeys = const {};
+
+  @override
+  Future<List<ServerBookmark>> bookmarks() async {
+    final (:userId, :placed, :unplaced) = await _client.bookmarks();
+    _unplacedKeys = unplaced;
+    _bookmarksOwner = ownerOfBookmarks(_client.server, userId);
+    return placed;
+  }
+
+  @override
+  String get bookmarksOwner => _bookmarksOwner;
+  String _bookmarksOwner = "";
+
+  @override
+  Future<bool> hasItem(String itemId) =>
+      _client.bookmarksItem(itemId, fresh: true);
+
+  /// The [note] is not sent: the server keeps none.
+  @override
+  Future<String> putBookmark(
+    String itemId,
+    Duration position, {
+    required String title,
+    required String note,
+    String? key,
+  }) => _client.putBookmark(itemId, position, title, key: key);
+
+  @override
+  Future<void> deleteBookmark(String key) => _client.deleteBookmark(key);
 
   @override
   Future<void> subscribePodcast(String title, String feedUrl) =>

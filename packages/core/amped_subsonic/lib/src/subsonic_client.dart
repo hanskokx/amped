@@ -156,6 +156,87 @@ class SubsonicClient {
   Future<void> setRating(String id, int stars) =>
       _get("setRating", {"id": id, "rating": "$stars"});
 
+  /// Whether the server has the song [id] for this user. Throws when it says
+  /// anything but the song, which may also be how it says no.
+  Future<bool> hasSong(String id) async {
+    final song = (await _get("getSong", {"id": id}))["song"];
+    if (song is! Map<String, dynamic>) throw _notUnderstood;
+    return song["id"] == id;
+  }
+
+  /// The user's bookmarks, one per song at most. Throws when the answer, or
+  /// any bookmark in it, is not understood: a bookmark that went missing here
+  /// would look removed.
+  ///
+  /// Not verified against a server; taken from the API's documentation and
+  /// Navidrome's source: positions are in milliseconds, a position of 0 is
+  /// left out, and a user without bookmarks gets a `bookmarks` object without
+  /// a `bookmark` list.
+  Future<List<ServerBookmark>> bookmarks() async {
+    final body = await _get("getBookmarks");
+    final holder = body["bookmarks"];
+    if (holder is! Map<String, dynamic>) throw _notUnderstood;
+    if (!holder.containsKey("bookmark")) return const [];
+    final list = holder["bookmark"];
+    if (list is! List) throw _notUnderstood;
+    return [for (final bookmark in list) _bookmark(bookmark)];
+  }
+
+  static const _notUnderstood = SubsonicException.problem(
+    SourceProblem.notAServer,
+    subject: "Subsonic",
+  );
+
+  static ServerBookmark _bookmark(Object? bookmark) {
+    if (bookmark is! Map<String, dynamic>) throw _notUnderstood;
+    final entry = bookmark["entry"];
+    final id = entry is Map ? entry["id"] : null;
+    final position = bookmark.containsKey("position")
+        ? bookmark["position"]
+        : 0;
+    if (id is! String || id.isEmpty || position is! int || position < 0) {
+      throw _notUnderstood;
+    }
+    final title = (entry as Map)["title"];
+    final comment = bookmark["comment"];
+    return ServerBookmark(
+      key: _bookmarkKey(id, position),
+      itemId: id,
+      position: Duration(milliseconds: position),
+      title: title is String ? title : "",
+      note: comment is String ? comment : "",
+    );
+  }
+
+  static String _bookmarkKey(String id, int milliseconds) =>
+      "$id@$milliseconds";
+
+  /// Bookmarks [position] of the song [id] with the [comment], in place of the
+  /// bookmark it has. Returns the bookmark's key.
+  Future<String> putBookmark(
+    String id,
+    Duration position,
+    String comment,
+  ) async {
+    final milliseconds = position.inMilliseconds;
+    await _get("createBookmark", {
+      "id": id,
+      "position": "$milliseconds",
+      "comment": comment,
+    });
+    return _bookmarkKey(id, milliseconds);
+  }
+
+  /// Removes the bookmark [key]. The server removes by song, whatever the
+  /// position, so it is asked first whether the bookmark is still that one.
+  Future<void> deleteBookmark(String key) async {
+    for (final bookmark in await bookmarks()) {
+      if (bookmark.key == key) {
+        await _get("deleteBookmark", {"id": bookmark.itemId});
+      }
+    }
+  }
+
   /// Where [id]'s audio is streamed from, as it came (no transcoding).
   String streamUrl(String id) => _uri("stream", {
     "id": id,

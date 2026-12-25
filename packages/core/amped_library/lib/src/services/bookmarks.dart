@@ -6,6 +6,7 @@ import "package:amped_media_source/amped_media_source.dart";
 
 import "../classes/bookmark.dart";
 import "../classes/bookmark_file.dart";
+import "../classes/bookmark_reconcile.dart";
 import "../files/media_files.dart";
 import "library_source_manager.dart";
 
@@ -69,11 +70,18 @@ class Bookmarks extends ArcaneService {
   /// for a system that moves the app's files.
   final Future<String Function(String location)> Function()? _relocation;
 
+  /// Told of the sources of which bookmarks of positions were added, changed
+  /// or removed here, but not of what [applySync] does.
+  void Function(Set<String> sourceIds)? onPositionsChanged;
+
   List<Bookmark> _bookmarks = const [];
   List<BookmarkFolder> _folders = const [];
   bool _loaded = false;
   bool _asked = false;
   bool _disposed = false;
+
+  /// The ids of the bookmarks of which the store didn't take the last change.
+  final Set<int> _unstored = {};
 
   /// For what the store didn't take, which has no id from it.
   int _memoryId = 0;
@@ -87,6 +95,9 @@ class Bookmarks extends ArcaneService {
   /// Whether [load] is done, or what the store holds was read before it: with
   /// no store, or one that fails, there is nothing more to wait for.
   bool get loaded => _loaded || _asked;
+
+  /// Whether what the store holds was read.
+  bool get isStored => _loaded;
 
   /// Every bookmark, oldest first.
   List<Bookmark> get all => _bookmarks;
@@ -144,6 +155,7 @@ class Bookmarks extends ArcaneService {
   /// location, a position once per second of it.
   Future<void> add(Iterable<Bookmark> bookmarks) {
     final asked = bookmarks.toList();
+    final added = <Bookmark>[];
     return _inTurn(() async {
       for (var bookmark in asked) {
         bookmark = _inFolderNow(bookmark);
@@ -152,18 +164,159 @@ class Bookmarks extends ArcaneService {
           bookmark = bookmark.copyWith(folderId: () => null);
         }
         await _addNew(bookmark);
+        added.add(bookmark);
         _changed();
       }
+      _tell(added);
     });
   }
 
-  Future<void> _addNew(Bookmark bookmark) async {
+  /// Keeps [bookmark], also when the store doesn't take it, unless it
+  /// [mustBeStored]. Says whether the store did.
+  Future<bool> _addNew(Bookmark bookmark, {bool mustBeStored = false}) async {
     var id = --_memoryId;
-    await _write("save the bookmark", (store) async {
+    final stored = await _write("save the bookmark", (store) async {
       id = await store.addBookmark(_forStore(bookmark));
     });
-    _keep(bookmark.withId(id));
+    if (stored || !mustBeStored) _keep(bookmark.withId(id));
+    return stored;
   }
+
+  /// Tells of the sources of [changed]. One that waits for its source, or
+  /// stays on this device, is nothing to a server.
+  void _tell(Iterable<Bookmark> changed) {
+    final ids = {
+      for (final bookmark in changed)
+        if (bookmark.position != null &&
+            bookmark.origin == null &&
+            !bookmark.isHeld)
+          ?SourceLocation.parse(bookmark.location)?.sourceId,
+    };
+    if (ids.isNotEmpty && !_disposed) onPositionsChanged?.call(ids);
+  }
+
+  /// Reads what the store holds, unless that is done, and says whether it is.
+  Future<bool> readStore() async {
+    await _inTurn(() async {});
+    return _loaded;
+  }
+
+  /// Does what [decide] says is to be done here to sync the source [sourceId],
+  /// given every bookmark and what is still to be removed on servers, and
+  /// gives it back: the rest is the server's. [owner] is whose bookmarks they
+  /// are there. [complete] fills in a bookmark that only the server had.
+  ///
+  /// The plan it gives lacks the bookmarks to send of an item of which
+  /// something could not be stored here, as sending one can cost the server
+  /// what it had.
+  ///
+  /// Gives null, with nothing done, when the store was not read or the source
+  /// [isStale]. Throws when the store can't say what was removed.
+  Future<SyncPlan?> applySync(
+    SyncPlan Function(List<Bookmark> local, List<BookmarkRemoval> removals)
+    decide, {
+    required String sourceId,
+    required String owner,
+    required Bookmark Function(Bookmark bookmark) complete,
+    required bool Function() isStale,
+  }) async {
+    SyncPlan? applied;
+    await _inTurn(() async {
+      final store = _storeOf();
+      if (!_loaded || store == null) return;
+      final removals = await store.removals();
+      await _storeRest();
+      if (isStale()) return;
+      final plan = decide(_bookmarks, removals);
+      final held = plan.unlink.toSet();
+      await _replace([
+        for (final bookmark in _bookmarks)
+          if (held.contains(bookmark.id))
+            bookmark.copyWith(
+              remoteKey: () => Bookmark.heldKey,
+              remoteOwner: () => owner,
+            ),
+        ...plan.updateLocal,
+      ]);
+      if (plan.removeLocal.isNotEmpty) await _drop(plan.removeLocal.toSet());
+      final unsaved = <String>{};
+      for (final bookmark in plan.addLocal) {
+        // One that isn't stored is still the server's alone.
+        if (!await _addNew(complete(bookmark), mustBeStored: true)) {
+          unsaved.add(bookmark.location);
+        }
+      }
+      if (plan.addLocal.isNotEmpty) _changed();
+      for (final key in plan.settled) {
+        await _clearRemoval(BookmarkRemoval(sourceId, key, owner: owner));
+      }
+      applied = plan.withoutPushesOf({
+        ...unsaved,
+        for (final bookmark in _bookmarks)
+          if (!_isStored(bookmark)) bookmark.location,
+      });
+    });
+    return applied;
+  }
+
+  /// Links [sent] to what the server made of it, [there]. Gives false when it
+  /// was removed meanwhile, which is then still to be done on the server. A
+  /// change made meanwhile is still to be sent.
+  Future<bool> pushed(
+    Bookmark sent,
+    BookmarkRemoval there, {
+    required bool Function() isStale,
+  }) async {
+    var kept = true;
+    await _inTurn(() async {
+      if (isStale()) return;
+      final bookmark = byId(sent.id);
+      if (bookmark == null) {
+        kept = false;
+        await _addRemoval(there);
+        return;
+      }
+      await _replace([
+        bookmark.copyWith(
+          remoteKey: () => there.key,
+          remoteOwner: () => there.owner,
+          dirty: bookmark.title != sent.title || bookmark.note != sent.note,
+        ),
+      ]);
+    });
+    return kept;
+  }
+
+  /// Forgets [removal], which was done on the server.
+  Future<void> removalSent(BookmarkRemoval removal) =>
+      _inTurn(() => _clearRemoval(removal));
+
+  /// Forgets what was synced of the source [sourceId], and what is still to be
+  /// removed on its server. No bookmark is removed, and an edit is still to be
+  /// sent.
+  Future<void> forgetSync(String sourceId) => _inTurn(() async {
+    await _replace([
+      for (final bookmark in _bookmarks)
+        if (bookmark.remoteKey != null &&
+            SourceLocation.parse(bookmark.location)?.sourceId == sourceId)
+          bookmark.copyWith(remoteKey: () => null, remoteOwner: () => null),
+    ]);
+    await _write("forget the removed bookmarks", (store) async {
+      for (final removal in await store.removals()) {
+        if (removal.sourceId == sourceId) await store.clearRemoval(removal);
+      }
+    });
+  });
+
+  Future<void> _addRemoval(BookmarkRemoval removal) => _write(
+    "note the removed bookmark",
+    (store) => store.addRemoval(removal),
+  );
+
+  Future<void> _clearRemoval(BookmarkRemoval removal) => _write(
+    "forget the removed bookmark",
+    (store) => store.clearRemoval(removal),
+  );
 
   /// The bookmarks to write to a file: all of them, or those of one [kind] or
   /// of the folder [folderId], with what tells another device which of
@@ -206,7 +359,7 @@ class Bookmarks extends ArcaneService {
     BookmarkFile file,
     List<RemoteSourceConfig> sources,
   ) async {
-    var added = 0;
+    final added = <Bookmark>[];
     await _inTurn(() async {
       // Else what waits for a source that is here now is taken for another.
       await _rebind(sources);
@@ -233,11 +386,12 @@ class Bookmarks extends ArcaneService {
             ? null
             : await _folderNamed(folder.name, folder.kind);
         await _addNew(bookmark.copyWith(folderId: () => folderId));
-        added++;
+        added.add(bookmark);
       }
-      if (added > 0) _changed();
+      if (added.isNotEmpty) _changed();
+      _tell(added);
     });
-    return added;
+    return added.length;
   }
 
   /// Moves the bookmarks that wait for a source to the one of [sources] on
@@ -276,6 +430,7 @@ class Bookmarks extends ArcaneService {
     }
     await _replace(changed.values.toList());
     if (gone.isNotEmpty) await _drop(gone);
+    _tell(changed.values);
   }
 
   /// What there is one bookmark of. Unlike [_keysOf] it tells apart addresses
@@ -294,11 +449,11 @@ class Bookmarks extends ArcaneService {
         _takes(other.folderId, bookmark.kind);
     return !titled && !noted && !filed
         ? bookmark
-        : bookmark.copyWith(
+        : _retold(
+            bookmark,
             title: titled ? other.title : null,
             note: noted ? other.note : null,
-            folderId: filed ? () => other.folderId : null,
-          );
+          ).copyWith(folderId: filed ? () => other.folderId : null);
   }
 
   /// Whether the title of [bookmark] is more than what it gets by itself: its
@@ -370,8 +525,21 @@ class Bookmarks extends ArcaneService {
   Future<void> edit(int id, {String? title, String? note}) => _inTurn(() async {
     final bookmark = byId(id);
     if (bookmark == null) return;
-    await _replace([bookmark.copyWith(title: title, note: note)]);
+    await _replace([_retold(bookmark, title: title, note: note)]);
+    _tell([bookmark]);
   });
+
+  /// [bookmark] with another title or note, which its server is still to be
+  /// told of, should it have or get the bookmark.
+  static Bookmark _retold(Bookmark bookmark, {String? title, String? note}) {
+    final told = bookmark.copyWith(title: title, note: note);
+    final changed = told.title != bookmark.title || told.note != bookmark.note;
+    return changed &&
+            bookmark.position != null &&
+            SourceLocation.isSource(bookmark.location)
+        ? told.copyWith(dirty: true)
+        : told;
+  }
 
   /// Moves bookmarks into the folder [folderId], or with null out of any.
   /// Those of another kind than the folder stay where they are.
@@ -391,8 +559,33 @@ class Bookmarks extends ArcaneService {
   Future<void> remove(Iterable<int> ids) {
     final asked = ids.toSet();
     return _inTurn(() async {
-      await _drop(asked.map(_idNow).toSet());
+      final gone = asked.map(_idNow).toSet();
+      final removed = [
+        for (final bookmark in _bookmarks)
+          if (gone.contains(bookmark.id)) bookmark,
+      ];
+      // Before the bookmarks themselves: a removal that is lost lets the
+      // server give the bookmark back.
+      for (final bookmark in removed) {
+        if (_removalOf(bookmark) case final removal?) {
+          await _addRemoval(removal);
+        }
+      }
+      await _drop(gone);
+      _tell(removed);
     });
+  }
+
+  /// What removes [bookmark] on its server too; null when that doesn't have it.
+  static BookmarkRemoval? _removalOf(Bookmark bookmark) {
+    final id = SourceLocation.parse(bookmark.location)?.sourceId;
+    return id == null || !bookmark.isLinked
+        ? null
+        : BookmarkRemoval(
+            id,
+            bookmark.remoteKey!,
+            owner: bookmark.remoteOwner ?? "",
+          );
   }
 
   Future<void> _drop(Set<int> gone) async {
@@ -594,6 +787,7 @@ class Bookmarks extends ArcaneService {
     );
   }
 
+  /// Puts [changed] in place of the bookmarks of their ids.
   Future<void> _replace(List<Bookmark> changed) async {
     if (changed.isEmpty) return;
     final byId = {for (final bookmark in changed) bookmark.id: bookmark};
@@ -602,10 +796,37 @@ class Bookmarks extends ArcaneService {
     ]);
     _changed();
     for (final bookmark in changed) {
-      await _write(
-        "change the bookmark",
-        (store) => store.updateBookmark(_forStore(bookmark)),
-      );
+      await _storeChange(bookmark);
+    }
+  }
+
+  Future<void> _storeChange(Bookmark bookmark) async {
+    final stored = await _write(
+      "change the bookmark",
+      (store) => store.updateBookmark(_forStore(bookmark)),
+    );
+    stored ? _unstored.remove(bookmark.id) : _unstored.add(bookmark.id);
+  }
+
+  bool _isStored(Bookmark bookmark) =>
+      bookmark.id > 0 && !_unstored.contains(bookmark.id);
+
+  /// Gives the store once more what it didn't take.
+  Future<void> _storeRest() async {
+    for (final bookmark in _bookmarks) {
+      if (_isStored(bookmark)) continue;
+      if (bookmark.id > 0) {
+        await _storeChange(bookmark);
+        continue;
+      }
+      await _write("save the bookmark", (store) async {
+        final id = await store.addBookmark(_forStore(bookmark));
+        _taken[bookmark.id] = id;
+        _bookmarks = List.unmodifiable([
+          for (final one in _bookmarks)
+            identical(one, bookmark) ? one.withId(id) : one,
+        ]);
+      });
     }
   }
 
@@ -623,14 +844,19 @@ class Bookmarks extends ArcaneService {
       folderId == null ||
       _folders.any((f) => f.id == folderId && f.kind == kind);
 
-  Future<void> _write(
+  /// Has the store [write], and says whether it did.
+  Future<bool> _write(
     String what,
     Future<void> Function(BookmarkStore store) write,
   ) async {
     try {
-      if (_storeOf() case final store?) await write(store);
+      final store = _storeOf();
+      if (store == null) return false;
+      await write(store);
+      return true;
     } on Object catch (error) {
       _log(what, error);
+      return false;
     }
   }
 

@@ -23,8 +23,9 @@ It depends on other Amped packages:
 - `AudiobookshelfClient` talks to an [Audiobookshelf](https://www.audiobookshelf.org)
   server.
 - `AudiobookshelfRemote` is the `RemoteLibrarySource` for the server's
-  podcasts (the "password" is the server's API token), built on the
-  podcast types of [amped_podcast](../amped_podcast).
+  podcasts and books (the "password" is the server's API token), built on the
+  podcast types of [amped_podcast](../amped_podcast). It also reads and writes
+  the user's bookmarks in books.
 
 Passwords and tokens are not stored here: the application keeps them in the
 system's secure store and hands them over when it opens the source.

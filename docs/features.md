@@ -250,7 +250,11 @@ reach its menus through its contracts. The bookmark menus ask for
 radio station menus take the app's bookmark entries as `NativeMenuItem`s.
 `BookmarkActions` also exports and imports bookmark files, through the dialogs
 each shell gives it, and binds imported bookmarks to their sources: both shells
-call its `load()` once their sources are restored.
+call its `load()` once their sources are restored. `BookmarkSync`, registered
+with the other services of both platforms, keeps position bookmarks the same on
+the servers whose source `StoresBookmarks`. It runs when a source loads or is
+refreshed (`LibrarySourceManager.onSourceLoaded`) and when one of its bookmarks
+changes; what it does is decided by `reconcile`, which has no side effects.
 
 In the Media Library, `SelectArea` (inside `SkinList` and `CoverGrid`) draws
 the mouse's selection box and clears a panel's picks on a click on its empty
