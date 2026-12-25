@@ -235,6 +235,13 @@ void main() {
     expect(h.shell.notifications.state, isNotNull);
   });
 
+  test("sources that load have their bookmarks synced", () {
+    final sources = h.shell.sources;
+    expect(sources.onSourceLoaded, isNotNull);
+    expect(sources.onSourceChanged, isNotNull);
+    expect(h.shell.bookmarks.onPositionsChanged, isNotNull);
+  });
+
   test("the app's windows are listed", () {
     expect(h.shell.windows, contains(SkinWindow.main));
     expect(h.shell.videoFullscreen, isFalse);

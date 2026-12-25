@@ -230,6 +230,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   the Bookmarks menu. The menu of a Bookmarks row or a folder exports it alone.
   No logins are in the file, and bookmarks of a server you have not added there
   play once you add it.
+- [all] Bookmarks of a position in an Audiobookshelf book or a song of a
+  Navidrome or other Subsonic server are kept in sync with that server, so they
+  are there on your other devices. Removing one removes it on both. A Subsonic
+  server keeps one bookmark per song: the newest. Notes in books and folders
+  stay on this device.
 
 ### [desktop]
 

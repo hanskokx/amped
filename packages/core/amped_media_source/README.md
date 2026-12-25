@@ -21,7 +21,7 @@ tracks a page at a time, and signs a stream URL for one of them.
 
 - `RemoteLibrarySource` and `SourceConnection`: the contract, and where a
   source is and who it signs in as. Mixins (`ResumesPlayback`,
-  `ReportsProgress`, `HasBooks`, `HasVideoPlaylists`,
+  `ReportsProgress`, `StoresBookmarks`, `HasBooks`, `HasVideoPlaylists`,
   `RefreshesCredentials`) say what else a source can do.
 - `TrackTags` and `SourceLocation`: what a track is, and how an address names
   a source's item.

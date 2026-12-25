@@ -50,6 +50,10 @@ abstract final class DesktopServices {
     );
 
     setUpDownloads(sources, store);
+    final Bookmarks bookmarks = Bookmarks(
+      player.tagCacheAs<BookmarkStore>,
+      sources: sources,
+    );
 
     injector
       ..registerSingleton<PlayerState>(player)
@@ -65,9 +69,8 @@ abstract final class DesktopServices {
       ..registerSingleton<Ratings>(
         Ratings(player.tagCacheAs<RatingStore>, servers: sources),
       )
-      ..registerSingleton<Bookmarks>(
-        Bookmarks(player.tagCacheAs<BookmarkStore>, sources: sources),
-      )
+      ..registerSingleton<Bookmarks>(bookmarks)
+      ..registerSingleton<BookmarkSync>(BookmarkSync(bookmarks, sources))
       ..registerSingleton<PlaylistPersistence>(
         PlaylistPersistence(
           player: player,

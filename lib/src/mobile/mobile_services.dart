@@ -41,16 +41,16 @@ abstract final class MobileServices {
     _replace<Ratings>(
       Ratings(player.tagCacheAs<RatingStore>, servers: manager),
     );
-    _replace<Bookmarks>(
-      Bookmarks(
-        player.tagCacheAs<BookmarkStore>,
-        sources: manager,
-        relocation: () async {
-          final support = (await getApplicationSupportDirectory()).path;
-          return (String location) => relocatedLocation(location, support);
-        },
-      ),
+    final Bookmarks bookmarks = Bookmarks(
+      player.tagCacheAs<BookmarkStore>,
+      sources: manager,
+      relocation: () async {
+        final support = (await getApplicationSupportDirectory()).path;
+        return (String location) => relocatedLocation(location, support);
+      },
     );
+    _replace<Bookmarks>(bookmarks);
+    _replace<BookmarkSync>(BookmarkSync(bookmarks, manager));
   }
 
   /// The services widgets read from the context, in `ArcaneApp`.

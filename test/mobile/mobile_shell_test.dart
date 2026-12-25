@@ -49,6 +49,15 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets("sources that load have their bookmarks synced", (tester) async {
+    await start(tester);
+    final sources = injector<LibrarySourceManager>();
+    expect(sources.onSourceLoaded, isNotNull);
+    expect(sources.onSourceChanged, isNotNull);
+    expect(h.shell.bookmarks.onPositionsChanged, isNotNull);
+    await settle(tester);
+  });
+
   testWidgets("a bookmark is made from the phone's music and played", (
     tester,
   ) async {
