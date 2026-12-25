@@ -53,7 +53,7 @@ for (final lost in [SessionState.disconnected, SessionState.idle]) {
     await start();
     sessions.single.updatePosition(const Duration(seconds: 20));
     await pumpEventQueue();
-    sessions.single.updateState(lost);
+    sessions.single.stateMachine.forceState(lost);
     await pumpEventQueue();
     expect(events.last, "ended 20 true");
   });
