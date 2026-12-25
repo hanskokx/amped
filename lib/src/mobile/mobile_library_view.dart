@@ -264,7 +264,6 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   late final MobileLibraryActions _actions = MobileLibraryActions(
     shell,
     tagsOf: _tagsOf,
-    tracksNear: _tracksNear,
     unsubscribe: (subscription) => _confirmRemove(
       removeConfirmation(shell.localizations, shell.sources, subscription),
       () => shell.sources.remove(subscription.id),
@@ -291,14 +290,6 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   void dispose() {
     _search.dispose();
     super.dispose();
-  }
-
-  Iterable<TrackTags> _tracksNear(String location) {
-    for (final source in mobileSources(shell)) {
-      final library = source.library;
-      if (library?.tagsOf(location) != null) return library!.tracks;
-    }
-    return const [];
   }
 
   TrackTags? _tagsOf(String location) {

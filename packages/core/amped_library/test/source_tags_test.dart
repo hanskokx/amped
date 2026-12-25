@@ -19,7 +19,10 @@ class _Remote implements RemoteLibrarySource {
   Future<void> load(
     void Function(List<TrackTags> tracks) add,
     bool Function() isCancelled,
-  ) async {}
+  ) async => add(songs);
+
+  /// The tracks the server answers with, their ids in place of locations.
+  List<TrackTags> songs = const [];
 
   @override
   Future<void> loadVideos(
@@ -117,5 +120,30 @@ void main() {
     expect(await manager.artwork(location), [1, 2, 3]);
     expect(requested.map((uri) => "$uri"), ["http://x/cover/song-1"]);
     expect(await manager.artwork(SourceLocation.build("gone", "x")), isNull);
+  });
+
+  test("the library of a source track is loaded to look it up", () async {
+    late String location;
+    final manager = LibrarySourceManager(
+      store: settings,
+      local: MediaLibrary(readTags: (files) async => const []),
+      credentials: _Store(),
+      remoteFactory: (config, password) =>
+          _Remote()
+            ..songs = [TrackTags(SourceLocation.build(config.id, "song-1"))],
+    );
+    addTearDown(manager.dispose);
+    final source = await manager.addNavidrome(
+      name: "Server",
+      server: "http://x",
+      user: "u",
+      password: "p",
+    );
+    location = SourceLocation.build(source.id, "song-1");
+
+    final library = await manager.libraryFor(location);
+
+    expect(library?.tagsOf(location), isNotNull);
+    expect(await manager.libraryFor("/a.mp3"), isNull);
   });
 }

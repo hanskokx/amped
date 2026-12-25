@@ -212,6 +212,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] Fixed modern skins such as Ebonite giving several windows one shared
   frame: broken outlines, windows resizing together and the playlist showing the
   Media Library's title.
+- [all] Generate playlist is now also in the menu of the playlist, where
+  enqueueing adds only tracks it doesn't have yet, and of saved playlists.
+- [all] Generate playlist is offered for tracks of media sources in the
+  desktop Media Library, so Plex's sonic similarity can be used there too.
 - [all] The music playlists of a Plex server are listed with your own in the
   Media Library's Playlists section. Play or enqueue them, or save a copy to
   change. They are there as soon as the app starts.
