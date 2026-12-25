@@ -852,6 +852,18 @@ class ShellWasabiHost implements WasabiHost {
       shell.player.playlist.move(from, to);
 
   @override
+  void movePlaylistSelection(int delta) {
+    final playlist = shell.player.playlist;
+    final before = playlist.selected;
+    playlist.moveSelection(delta);
+    final anchor = _selectionAnchor;
+    // A Shift-click after a drag extends from the row where it now is.
+    if (anchor != null && !setEquals(before, playlist.selected)) {
+      _selectionAnchor = anchor + delta;
+    }
+  }
+
+  @override
   void switchSkin(String name) {
     final wanted = name.toLowerCase();
     for (final info in shell.skins.skins) {

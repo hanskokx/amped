@@ -65,6 +65,10 @@ abstract interface class ClassicPlaylist implements Listenable {
   void selectAll();
   void selectNone();
   void invertSelection();
+
+  /// Moves the selected entries one place up ([delta] -1) or down (1), if
+  /// none of them is at that end.
+  void moveSelection(int delta);
   void removeSelected();
   void crop();
   void clear();

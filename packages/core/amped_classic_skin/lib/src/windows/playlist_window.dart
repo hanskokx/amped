@@ -123,6 +123,18 @@ class _PlMainLayoutState extends State<_PlMainLayout>
   int _lastClickIndex = -1;
   _SkinFont? _skinFont;
 
+  /// The row a drag of the selection has reached; null when none is under way.
+  int? _dragRow;
+
+  /// The picked row pressed among others, picked alone if it is let go without
+  /// being dragged.
+  int? _clickedRow;
+
+  /// The last pointer position of a drag, and the timer that scrolls the list
+  /// while it is above or below the rows.
+  Offset _dragAt = Offset.zero;
+  Timer? _dragScroll;
+
   /// The playing row last seen, so a track change can be told from a rebuild.
   int _lastCurrent = -1;
 
@@ -153,6 +165,7 @@ class _PlMainLayoutState extends State<_PlMainLayout>
 
   @override
   void dispose() {
+    _dragScroll?.cancel();
     if (identical(widget.host.playlistNavigator, this)) {
       widget.host.playlistNavigator = null;
     }
@@ -199,8 +212,10 @@ class _PlMainLayoutState extends State<_PlMainLayout>
 
   /// A click in the list (`do_lb`): selects the row, Cmd/Ctrl-click toggles
   /// it, Shift-click selects the range from the last clicked row, and a
-  /// double click plays it.
-  void _onListPress(Offset local) {
+  /// double click plays it. With [drags], dragging the pressed row moves the
+  /// selection.
+  void _onListPress(Offset local, {bool drags = false}) {
+    _endDrag();
     final row = ((local.dy - _rowsLocalTop) / _rowStride).floor();
     if (row < 0 || row >= _visibleRows) return;
     final index = _offset + row;
@@ -227,16 +242,73 @@ class _PlMainLayoutState extends State<_PlMainLayout>
       final from = min(_anchor, index);
       final to = max(_anchor, index);
       _playlist.select({for (var i = from; i <= to; i++) i});
-      return;
-    }
-    _anchor = index;
-    if (keyboard.isMetaPressed || keyboard.isControlPressed) {
-      final selection = Set.of(_playlist.selected);
-      if (!selection.remove(index)) selection.add(index);
-      _playlist.select(selection);
     } else {
-      _playlist.select({index});
+      _anchor = index;
+      if (keyboard.isMetaPressed || keyboard.isControlPressed) {
+        final selection = Set.of(_playlist.selected);
+        if (!selection.remove(index)) selection.add(index);
+        _playlist.select(selection);
+      } else if (drags && _playlist.selected.contains(index)) {
+        _clickedRow = index;
+      } else {
+        _playlist.select({index});
+      }
     }
+    if (drags && _playlist.selected.contains(index)) _dragRow = index;
+  }
+
+  /// Moves the selection with the pointer of a drag, scrolling while it is
+  /// above or below the rows.
+  void _onListDrag(Offset local) {
+    if (_dragRow == null) return;
+    _dragAt = local;
+    final row = ((local.dy - _rowsLocalTop) / _rowStride).floor();
+    if (row >= 0 && row < _visibleRows) {
+      _dragScroll?.cancel();
+      _dragScroll = null;
+    } else {
+      _dragScroll ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+        final up = _dragAt.dy < _rowsLocalTop;
+        _scrollBy(up ? -1 : 1);
+        _dragTo(_offset + (up ? 0 : _visibleRows - 1));
+      });
+    }
+    _dragTo(_offset + row.clamp(0, _visibleRows - 1));
+  }
+
+  /// Moves the selection so the dragged row is at [index], or as near as the
+  /// ends of the list allow.
+  void _dragTo(int index) {
+    final from = _dragRow;
+    final selected = _playlist.selected;
+    if (from == null || index == from || selected.isEmpty) return;
+    _clickedRow = null;
+    _lastClickTime = null;
+    final delta = (index - from).clamp(
+      -selected.reduce(min),
+      _playlist.length - 1 - selected.reduce(max),
+    );
+    if (delta == 0) return;
+    for (var i = 0; i < delta.abs(); i++) {
+      _playlist.moveSelection(delta.sign);
+    }
+    _dragRow = _cursor = from + delta;
+    _anchor = (_anchor + delta).clamp(0, _playlist.length - 1);
+    // The playing track moving is not a track change to scroll to.
+    _lastCurrent = _playlist.current;
+  }
+
+  void _endDrag() {
+    _dragScroll?.cancel();
+    _dragScroll = null;
+    _dragRow = null;
+    _clickedRow = null;
+  }
+
+  void _onListRelease() {
+    final clicked = _clickedRow;
+    _endDrag();
+    if (clicked != null) _playlist.select({clicked});
   }
 
   /// The row under [local] on a handheld, or -1 below the last one.
@@ -461,8 +533,13 @@ class _PlMainLayoutState extends State<_PlMainLayout>
                     },
                     child: SkinDragTarget(
                       cursor: normal,
-                      onStart: (p) =>
-                          _onListPress(p + const Offset(_listLeft, 0)),
+                      onStart: (p) => _onListPress(
+                        p + const Offset(_listLeft, 0),
+                        drags: true,
+                      ),
+                      onUpdate: (p) =>
+                          _onListDrag(p + const Offset(_listLeft, 0)),
+                      onEnd: (_) => _onListRelease(),
                       child: const SizedBox.expand(),
                     ),
                   ),

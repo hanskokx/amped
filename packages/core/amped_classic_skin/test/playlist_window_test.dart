@@ -72,6 +72,69 @@ void main() {
       expect(host.playlist.selected, {2, 4, 5, 8});
     });
 
+    List<String> titles() => [
+      for (final entry in host.playlist.entries) entry.title,
+    ];
+
+    Future<TestGesture> press(WidgetTester tester, Offset at) =>
+        tester.startGesture(at, kind: PointerDeviceKind.mouse);
+
+    testWidgets("dragging a row moves it", (tester) async {
+      await pump(tester, tracks: 5);
+      final gesture = await press(tester, rowAt(1));
+      await gesture.moveTo(rowAt(3));
+      await gesture.up();
+      await tester.pump();
+      expect(titles(), ["Song 0", "Song 2", "Song 3", "Song 1", "Song 4"]);
+      expect(host.playlist.selected, {3});
+    });
+
+    testWidgets("dragging a picked row moves the whole selection", (
+      tester,
+    ) async {
+      await pump(tester, tracks: 5);
+      host.playlist.select({0, 1});
+      final gesture = await press(tester, rowAt(1));
+      await gesture.moveTo(rowAt(3));
+      await gesture.up();
+      await tester.pump();
+      expect(titles(), ["Song 2", "Song 3", "Song 0", "Song 1", "Song 4"]);
+      expect(host.playlist.selected, {2, 3});
+    });
+
+    testWidgets("a drag past an end waits there for the pointer", (
+      tester,
+    ) async {
+      await pump(tester, tracks: 5);
+      host.playlist.select({1, 2});
+      final gesture = await press(tester, rowAt(2));
+      await gesture.moveTo(rowAt(0));
+      expect(host.playlist.selected, {0, 1});
+      await gesture.moveTo(rowAt(2));
+      expect(host.playlist.selected, {1, 2});
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets("clicking one of several picked rows picks it alone", (
+      tester,
+    ) async {
+      await pump(tester, tracks: 5);
+      host.playlist.select({0, 1, 2});
+      await click(tester, rowAt(1));
+      expect(host.playlist.selected, {1});
+    });
+
+    testWidgets("a drag held below the list scrolls it along", (tester) async {
+      await pump(tester);
+      final gesture = await press(tester, rowAt(1));
+      await gesture.moveTo(const Offset(100, 225));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pump();
+      expect(titles().indexOf("Song 1"), greaterThan(20));
+    });
+
     testWidgets("a double click plays the row", (tester) async {
       await pump(tester);
       await click(tester, rowAt(4));

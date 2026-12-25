@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:math" as math;
 
 import "package:flutter/foundation.dart" show listEquals;
@@ -109,6 +110,24 @@ class _WasabiPlaylistViewState extends State<WasabiPlaylistView> {
   int? _lastTapRow;
   DateTime _lastTap = DateTime(0);
 
+  /// The row a drag of the selection has reached; null when none is under way.
+  int? _dragRow;
+
+  /// The picked row pressed among others, picked alone if it is let go without
+  /// being dragged.
+  int? _clickedRow;
+
+  /// The last pointer position of a drag, and the timer that scrolls the list
+  /// while it is above or below the view.
+  Offset _dragAt = Offset.zero;
+  Timer? _dragScroll;
+
+  @override
+  void dispose() {
+    _dragScroll?.cancel();
+    super.dispose();
+  }
+
   static const double _padding = 2;
 
   /// The entries shown while the search box holds a query (indices in
@@ -193,7 +212,10 @@ class _WasabiPlaylistViewState extends State<WasabiPlaylistView> {
   /// The playlist index of row [row].
   int _entryAt(int row) => _rows?[row] ?? row;
 
-  void _tap(Offset local) {
+  /// Selects or plays the pressed row. With [drags], dragging it moves the
+  /// selection.
+  void _tap(Offset local, {required bool drags}) {
+    _endDrag();
     final host = widget.host;
     final row = _rowAt(local);
     if (row < 0 || row >= _rowCount) return;
@@ -210,14 +232,78 @@ class _WasabiPlaylistViewState extends State<WasabiPlaylistView> {
     final keys = HardwareKeyboard.instance;
     // A range would take in the entries the search hides.
     final searching = _rows != null;
-    host.selectPlaylistItem(
-      _entryAt(row),
-      extend: keys.isShiftPressed && !searching,
-      toggle:
-          keys.isMetaPressed ||
-          keys.isControlPressed ||
-          (keys.isShiftPressed && searching),
+    final extend = keys.isShiftPressed && !searching;
+    final toggle =
+        keys.isMetaPressed ||
+        keys.isControlPressed ||
+        (keys.isShiftPressed && searching);
+    final index = _entryAt(row);
+    // Rows the search hides would move unseen.
+    final canDrag = drags && !searching;
+    if (canDrag && !extend && !toggle && host.isPlaylistSelected(index)) {
+      _clickedRow = index;
+    } else {
+      host.selectPlaylistItem(index, extend: extend, toggle: toggle);
+    }
+    if (canDrag && host.isPlaylistSelected(index)) _dragRow = index;
+  }
+
+  /// Moves the selection with the pointer of a drag, scrolling while it is
+  /// above or below the view.
+  void _drag(Offset local, double viewHeight) {
+    if (_dragRow == null) return;
+    _dragAt = local;
+    if (local.dy >= 0 && local.dy < viewHeight) {
+      _dragScroll?.cancel();
+      _dragScroll = null;
+    } else {
+      _dragScroll ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+        final up = _dragAt.dy < 0;
+        _scrollBy(up ? -_rowHeight : _rowHeight, viewHeight);
+        _dragTo(_rowAt(Offset(0, up ? 0 : viewHeight - 1)));
+      });
+    }
+    _dragTo(_rowAt(Offset(0, local.dy.clamp(0, viewHeight - 1))));
+  }
+
+  /// Moves the selection so the dragged row is at [row], or as near as the
+  /// ends of the list allow.
+  void _dragTo(int row) {
+    final host = widget.host;
+    final from = _dragRow;
+    final length = host.playlistLength;
+    if (from == null || length == 0) return;
+    final to = row.clamp(0, length - 1);
+    if (to == from) return;
+    final selected = [
+      for (var i = 0; i < length; i++)
+        if (host.isPlaylistSelected(i)) i,
+    ];
+    if (selected.isEmpty) return;
+    _clickedRow = null;
+    _lastTapRow = null;
+    final delta = (to - from).clamp(
+      -selected.first,
+      length - 1 - selected.last,
     );
+    for (var i = 0; i < delta.abs(); i++) {
+      host.movePlaylistSelection(delta.sign);
+    }
+    _dragRow = from + delta;
+  }
+
+  void _endDrag() {
+    _dragScroll?.cancel();
+    _dragScroll = null;
+    _dragRow = null;
+    _clickedRow = null;
+  }
+
+  void _release() {
+    final clicked = _clickedRow;
+    _endDrag();
+    if (clicked == null) return;
+    widget.host.selectPlaylistItem(clicked, extend: false, toggle: false);
   }
 
   @override
@@ -307,17 +393,27 @@ class _WasabiPlaylistViewState extends State<WasabiPlaylistView> {
                             // The list and its scrollbar keep their presses: a
                             // drag on them does not move the window.
                             WasabiPointerClaim.claim?.call(event);
-                            _tap(event.localPosition);
+                            _tap(
+                              event.localPosition,
+                              drags: event.kind == PointerDeviceKind.mouse,
+                            );
                           } else if (event.buttons == kSecondaryButton) {
                             _rightPress(event);
                           }
                         },
+                        onPointerMove: (event) {
+                          if (event.buttons == kPrimaryButton) {
+                            _drag(event.localPosition, viewHeight);
+                          }
+                        },
                         onPointerUp: (event) {
+                          _release();
                           if (event.pointer != _menuPointer) return;
                           _menuPointer = null;
                           host.showPlaylistMenu();
                         },
                         onPointerCancel: (event) {
+                          _endDrag();
                           if (event.pointer == _menuPointer)
                             _menuPointer = null;
                         },

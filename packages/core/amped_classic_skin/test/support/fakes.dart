@@ -66,6 +66,20 @@ class FakePlaylist extends ChangeNotifier implements ClassicPlaylist {
   }
 
   @override
+  void moveSelection(int delta) {
+    calls.add("move $delta");
+    final rows = selected.toList()..sort();
+    if (rows.isEmpty) return;
+    if (rows.first + delta < 0 || rows.last + delta >= length) return;
+    final order = delta < 0 ? rows : rows.reversed;
+    for (final i in order) {
+      entries.insert(i + delta, entries.removeAt(i));
+    }
+    selected = {for (final i in rows) i + delta};
+    notifyListeners();
+  }
+
+  @override
   void invertSelection() => calls.add("invert");
   @override
   void removeSelected() => calls.add("removeSelected");

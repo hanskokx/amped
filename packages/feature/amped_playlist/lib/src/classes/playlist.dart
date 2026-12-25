@@ -1149,6 +1149,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
 
   /// Moves the selected entries one place up ([delta] -1) or down (1)
   /// (Alt+Up/Down, `ID_PE_MOVEUP`/`DOWN`), keeping them selected.
+  @override
   void moveSelection(int delta) {
     if (_selected.isEmpty) return;
     final sorted = _selected.toList()..sort();
