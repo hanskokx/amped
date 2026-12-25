@@ -46,6 +46,7 @@ class Bookmark {
   Bookmark copyWith({
     String? location,
     String? title,
+    BookmarkKind? kind,
     String? note,
     Duration? position,
     int? Function()? folderId,
@@ -54,7 +55,7 @@ class Bookmark {
     id: id,
     location: location ?? this.location,
     title: title ?? this.title,
-    kind: kind,
+    kind: kind ?? this.kind,
     added: added,
     artist: artist,
     duration: duration,

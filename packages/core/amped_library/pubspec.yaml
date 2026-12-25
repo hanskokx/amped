@@ -1,8 +1,7 @@
 name: amped_library
 description: >-
   The user's library: local and remote sources, the tag cache they share,
-  ratings, play counts, bookmarks and saved
-  playlists.
+  ratings, play counts, bookmarks and saved playlists.
 version: 0.1.0
 publish_to: "none"
 

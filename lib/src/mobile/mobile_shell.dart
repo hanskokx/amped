@@ -840,10 +840,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     picking: picking,
     saving: saving,
     bookmarkActions: bookmarkActions,
-    editBookmarks: () => showBookmarks(
-      bookmarks,
-      () => windowState.setOpen(SkinWindow.library, true),
-    ),
+    editBookmarks: () => showBookmarks(bookmarks, showLibrary),
     ratingItems: ratingItems,
     radioItems: (entries) =>
         radioFavoriteMenuItems(radio, localizations.localeName, entries),

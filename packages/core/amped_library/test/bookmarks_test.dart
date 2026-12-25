@@ -1,4 +1,5 @@
 import "package:amped_library/amped_library.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 
 Bookmark _mark(
@@ -28,6 +29,23 @@ class _BrokenStore extends Fake implements BookmarkStore {
   }
 }
 
+/// Takes bookmarks but no folder.
+class _NoFolders extends Fake implements BookmarkStore {
+  _NoFolders(this._store);
+
+  final BookmarkStore _store;
+
+  @override
+  Future<BookmarkShelf> bookmarks() => _store.bookmarks();
+
+  @override
+  Future<int> addBookmark(Bookmark bookmark) => _store.addBookmark(bookmark);
+
+  @override
+  Future<int> addBookmarkFolder(String name, BookmarkKind kind) =>
+      Future.error(const TagCacheException("disk full"));
+}
+
 /// Fails the first read.
 class _FlakyCache extends MemoryTagCache {
   bool _failed = false;
@@ -40,16 +58,33 @@ class _FlakyCache extends MemoryTagCache {
   }
 }
 
-class _Sources extends Fake implements LibrarySourceManager {
+/// Sources that say what they have read, and tell when that changed.
+class _Sources extends ChangeNotifier implements LibrarySourceManager {
   _Sources({
     this.books = const {},
     this.podcasts = const {},
     this.videos = const {},
+    this.songs = const {},
   });
 
-  final Set<String> books;
+  Set<String> books;
   final Set<String> podcasts;
-  final Set<String> videos;
+  Set<String> videos;
+  final Set<String> songs;
+
+  void read({Set<String>? books, Set<String>? videos}) {
+    this.books = books ?? this.books;
+    this.videos = videos ?? this.videos;
+    notifyListeners();
+  }
+
+  @override
+  TrackTags? itemOf(String location) =>
+      songs.contains(location) ? TrackTags(location) : null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError("${invocation.memberName}");
 
   @override
   bool isBook(String location) => books.contains(location);
@@ -225,7 +260,7 @@ void main() {
     open = store;
     await late.add([_mark("a")]);
     expect(late.all.map((b) => b.location), ["a", "b"]);
-    expect(store.marks, hasLength(1));
+    expect(store.marks.values.map((b) => b.location), ["a", "b"]);
   });
 
   test("a store that throws is logged and the service keeps working", () async {
@@ -251,15 +286,131 @@ void main() {
   });
 
   test("a folder the store did not take is not written as one", () async {
-    BookmarkStore? open;
-    final service = Bookmarks(() => open);
+    final service = Bookmarks(() => _NoFolders(store));
     addTearDown(service.dispose);
     await service.createFolder(BookmarkKind.music, "F");
     final folder = service.foldersOf(BookmarkKind.music).single;
-    open = store;
     await service.add([_mark("a", folderId: folder.id)]);
     expect(service.all.single.folderId, folder.id);
     expect(store.marks.values.single.folderId, isNull);
+  });
+
+  group("what was made before the store opened", () {
+    late Bookmarks early;
+    BookmarkStore? open;
+    setUp(() {
+      open = null;
+      early = Bookmarks(() => open);
+      addTearDown(early.dispose);
+    });
+
+    test("is written once it does, under the store's ids", () async {
+      await store.addBookmark(_mark("stored"));
+      final folder = await early.createFolder(BookmarkKind.music, "F");
+      await early.add([_mark("a", folderId: folder), _mark("stored")]);
+      open = store;
+      await early.load();
+
+      final again = await reopened();
+      expect(again.all.map((b) => b.location), ["stored", "a"]);
+      final kept = again.foldersOf(BookmarkKind.music).single;
+      expect(kept.name, "F");
+      expect(again.all.last.folderId, kept.id);
+      expect(early.all.map((b) => b.id), again.all.map((b) => b.id));
+      expect(early.all.last.folderId, kept.id);
+      expect(early.foldersOf(BookmarkKind.music).single.id, kept.id);
+    });
+
+    test("is still found by the ids it had", () async {
+      final folder = await early.createFolder(BookmarkKind.music, "F");
+      await early.add([_mark("a"), _mark("b")]);
+      final [a, b] = [for (final bookmark in early.all) bookmark.id];
+      open = store;
+      await early.move([a], folder);
+      await early.edit(a, title: "A");
+      await early.renameFolder(folder, "G");
+      await early.remove([b]);
+
+      final again = await reopened();
+      expect(again.all.single.title, "A");
+      expect(again.folderById(again.all.single.folderId!)!.name, "G");
+      expect(early.byId(a)!.title, "A");
+
+      await early.removeFolder(folder);
+      expect((await reopened()).all.single.folderId, isNull);
+    });
+  });
+
+  group("locations are relocated as the store is read", () {
+    test("and one added since under the new one is the same", () async {
+      await store.addBookmark(_mark("/old/a.mp3"));
+      BookmarkStore? open;
+      final moved = Bookmarks(
+        () => open,
+        relocation: () async =>
+            (String location) => location.replaceFirst("/old/", "/new/"),
+      );
+      addTearDown(moved.dispose);
+      await moved.add([_mark("/new/a.mp3")]);
+      open = store;
+      await moved.load();
+      expect(moved.all.single.location, "/new/a.mp3");
+      expect(moved.forLocation("/new/a.mp3"), hasLength(1));
+    });
+
+    test("or kept as they are when that fails", () async {
+      await store.addBookmark(_mark("/old/a.mp3"));
+      final moved = Bookmarks(
+        () => store,
+        relocation: () => Future.error(StateError("no folder")),
+      );
+      addTearDown(moved.dispose);
+      await moved.load();
+      expect(moved.all.single.location, "/old/a.mp3");
+    });
+  });
+
+  group("a kind guessed before its source was read", () {
+    const item = "amped-source://s/item";
+    late _Sources sources;
+    late Bookmarks service;
+    setUp(() {
+      sources = _Sources(podcasts: {item});
+      service = Bookmarks(() => store, sources: sources);
+      addTearDown(sources.dispose);
+      addTearDown(service.dispose);
+    });
+
+    test("is corrected once it is, out of a folder of that kind", () async {
+      await service.load();
+      final folder = await service.createFolder(BookmarkKind.podcast, "F");
+      await service.add([
+        _mark(item, kind: BookmarkKind.podcast, folderId: folder),
+      ]);
+      sources.read(books: {item});
+      // Behind the correction, which is made in turn.
+      await service.move(const [], null);
+
+      expect(service.all.single.kind, BookmarkKind.audiobook);
+      final kept = (await reopened()).all.single;
+      expect((kept.kind, kept.folderId), (BookmarkKind.audiobook, null));
+    });
+
+    test("is corrected on loading when it was read by then", () async {
+      await store.addBookmark(_mark(item));
+      sources.read(videos: {item});
+      await service.load();
+      expect(service.all.single.kind, BookmarkKind.video);
+      expect(store.marks.values.single.kind, BookmarkKind.video);
+    });
+
+    test("stays while the source has nothing to say of it", () async {
+      await store.addBookmark(_mark(item, kind: BookmarkKind.audiobook));
+      await service.load();
+      sources.read();
+      await service.move(const [], null);
+      expect(service.all.single.kind, BookmarkKind.audiobook);
+    });
   });
 
   test("a folder is listed once after a read that failed", () async {
@@ -294,9 +445,13 @@ void main() {
         BookmarkKind.video,
       );
       expect(bookmarkKindOf(_Sources(), server), BookmarkKind.music);
-      // Not by the extension of its item id.
+    });
+
+    test("an item its source hasn't read goes by its extension", () {
+      const film = "amped-source://s/a.mp4";
+      expect(bookmarkKindOf(_Sources(), film), BookmarkKind.video);
       expect(
-        bookmarkKindOf(_Sources(), "amped-source://s/a.mp4"),
+        bookmarkKindOf(_Sources(songs: {film}), film),
         BookmarkKind.music,
       );
     });

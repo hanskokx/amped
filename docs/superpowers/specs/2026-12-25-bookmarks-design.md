@@ -87,7 +87,8 @@ disabled entries.
 | Radio | stations and streams |
 
 - A bookmark is listed by what it is, not by where it comes from: a server
-  song is under Library, a server book under Audiobooks. Remote, Discs,
+  song is under Library, a server book under Audiobooks. An item whose source
+  was not read yet is guessed at, and moves once it is read. Remote, Discs,
   Playlists and Statistics have no row of their own.
 - A file of no other kind is listed as music or video by its type. A web
   address that is no video is listed under Radio.
@@ -175,6 +176,3 @@ it.
 
 The layout of the list on each platform, how the player is handed the start
 position, and the size limit of the main menu's list.
-
-Not handled: an iOS app update moves the app's folder, and bookmarks of imported
-files are not moved with it.

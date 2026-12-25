@@ -140,6 +140,24 @@ void main() {
     );
   });
 
+  test("a share is bookmarked as what it holds before it is read", () async {
+    Future<BookmarkKind> kindIn(FolderKind kind, String item) async =>
+        bookmarkKindOf(
+          manager,
+          SourceLocation.build((await add(kind: kind)).id, item),
+        );
+    expect(
+      await kindIn(FolderKind.audiobooks, "Book/1.mp3"),
+      BookmarkKind.audiobook,
+    );
+    expect(
+      await kindIn(FolderKind.podcasts, "Show/1.mp3"),
+      BookmarkKind.podcast,
+    );
+    expect(await kindIn(FolderKind.mixed, "clip.mkv"), BookmarkKind.video);
+    expect(await kindIn(FolderKind.mixed, "a.mp3"), BookmarkKind.music);
+  });
+
   test("a source saved without a kind is mixed", () {
     final config = RemoteSourceConfig.fromJson(const {
       "id": "1",

@@ -286,6 +286,40 @@ void main() {
     expect(patches.single["currentTime"], 110);
   });
 
+  test("a book bookmarked before the books were read moves to them", () async {
+    final manager = LibrarySourceManager(
+      store: settings,
+      local: MediaLibrary(readTags: (files) async => const []),
+      credentials: _MemoryStore(),
+    );
+    addTearDown(manager.dispose);
+    final config = await manager.addAudiobookshelf(
+      name: "Shelf",
+      server: address(),
+      token: "abs-token",
+    );
+    final store = MemoryTagCache();
+    final bookmarks = Bookmarks(() => store, sources: manager);
+    addTearDown(bookmarks.dispose);
+    await bookmarks.load();
+    final part = SourceLocation.build(config.id, "book1|f1.m4b");
+    await bookmarks.add([
+      Bookmark(
+        location: part,
+        title: "Intro",
+        kind: bookmarkKindOf(manager, part),
+        added: DateTime(2026),
+      ),
+    ]);
+
+    await manager.openBooks(config.id);
+    expect(manager.isBook(part), isTrue);
+    // Behind the correction, which is made in turn.
+    await bookmarks.move(const [], null);
+    expect(bookmarks.all.single.kind, BookmarkKind.audiobook);
+    expect(store.marks.values.single.kind, BookmarkKind.audiobook);
+  });
+
   test("AAC in a source is told by the extension its id ends with", () {
     expect(
       SourceLocation.playsInVideoEngine(SourceLocation.build("s", "b|1.m4b")),

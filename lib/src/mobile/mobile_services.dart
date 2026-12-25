@@ -2,10 +2,12 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
+import "package:path_provider/path_provider.dart";
 
 import "../app/download_setup.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
+import "mobile_files.dart";
 
 /// Builds the services the phone app shares and registers them with the
 /// injector, as `DesktopServices` does for the desktop, so the shell asks for
@@ -39,7 +41,16 @@ abstract final class MobileServices {
     _replace<Ratings>(
       Ratings(player.tagCacheAs<RatingStore>, servers: manager),
     );
-    _replace<Bookmarks>(Bookmarks(player.tagCacheAs<BookmarkStore>));
+    _replace<Bookmarks>(
+      Bookmarks(
+        player.tagCacheAs<BookmarkStore>,
+        sources: manager,
+        relocation: () async {
+          final support = (await getApplicationSupportDirectory()).path;
+          return (String location) => relocatedLocation(location, support);
+        },
+      ),
+    );
   }
 
   /// The services widgets read from the context, in `ArcaneApp`.

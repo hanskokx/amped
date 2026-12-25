@@ -66,7 +66,7 @@ abstract final class DesktopServices {
         Ratings(player.tagCacheAs<RatingStore>, servers: sources),
       )
       ..registerSingleton<Bookmarks>(
-        Bookmarks(player.tagCacheAs<BookmarkStore>),
+        Bookmarks(player.tagCacheAs<BookmarkStore>, sources: sources),
       )
       ..registerSingleton<PlaylistPersistence>(
         PlaylistPersistence(
