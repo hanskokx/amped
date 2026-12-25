@@ -22,6 +22,8 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
         onSecondary: Colors.white,
         surface: palette.background,
         onSurface: palette.text,
+        // What the lines under titles are written in.
+        onSurfaceVariant: palette.muted,
       );
   final family = look.fontFamily;
   if (look == PlatformLook.yaru) {

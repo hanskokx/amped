@@ -290,6 +290,26 @@ void main() {
     expect(find.text(l10n.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
   });
 
+  testWidgets("the sheet closes once a source on this device is added", (
+    tester,
+  ) async {
+    await addTwo();
+    Widget view(List<Widget> local) => RemoteSourcesView(
+      sources: manager,
+      pickInSheet: true,
+      localSources: local,
+    );
+    await show(tester, view(const []));
+    await tester.tap(find.text(l10n.libraryAddSource));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("source-kind-sheet")), findsOneWidget);
+
+    await show(tester, view(const [ListTile(title: Text("A new folder"))]));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("source-kind-sheet")), findsNothing);
+    expect(find.text("A new folder"), findsOneWidget);
+  });
+
   testWidgets("it can start on the sheet", (tester) async {
     await show(
       tester,

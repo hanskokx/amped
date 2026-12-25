@@ -1,4 +1,5 @@
 import "package:amped/src/app/amped_shell.dart";
+import "package:amped/src/app/preferences_pages.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -25,16 +26,14 @@ void main() {
       );
 
       // The store updates its own copies: the updater never starts, so the
-      // saved choice is never read, and Preferences has no page for it.
+      // saved choice is never read, and Preferences has no settings for it.
       expect(
         h.shell.updates.state.mode == UpdateMode.off,
         !store,
       );
       expect(
-        h.shell.preferencePages.pages.map((spec) => spec.page),
-        store
-            ? isNot(contains(updatesPreferences))
-            : contains(updatesPreferences),
+        generalUpdateGroups(h.shell, h.shell.localizations).map((g) => g.id),
+        store ? isEmpty : ["updateChecks"],
       );
       expect(h.shell.offersCoffee, !store);
       await h.shell.menuBar.sync();

@@ -16,6 +16,7 @@ import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show
         DownloadsPage,
+        SourcesStep,
         handheldFolderKinds,
         mediaSourcesPreferences,
         pickFolderKind;
@@ -364,8 +365,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     libraryPreferencesChanged.value++;
   }
 
-  /// The page for adding a source that is open, if one is.
-  Route<void>? addRoute;
+  /// The Media Sources' own page while it is up, and what it shows: unfolding
+  /// or rotating to a wide screen trades it for the Preferences' page, unless
+  /// something is being set up in it.
+  Route<void>? sourcesRoute;
+  SourcesStep sourcesStep = SourcesStep.list;
 
   /// Whether the kinds of source are showing in a bottom sheet over the wide
   /// Preferences page, for a fold to carry them to the page of their own.

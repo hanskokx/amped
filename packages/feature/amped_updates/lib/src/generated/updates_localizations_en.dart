@@ -34,10 +34,6 @@ class UpdatesLocalizationsEn extends UpdatesLocalizations {
       'Download each new version to your Downloads folder and open it.';
 
   @override
-  String get updateModeAutomaticUnavailable =>
-      'Amped can\'t update this copy of itself.';
-
-  @override
   String get updateModeNotify => 'Only notify me';
 
   @override
@@ -99,8 +95,4 @@ class UpdatesLocalizationsEn extends UpdatesLocalizations {
   String updateReadyAppImage(String file) {
     return '$file is in your Downloads folder. Quit Amped, then run it in place of your old AppImage.';
   }
-
-  @override
-  String get updatePreferencesHint =>
-      'When Amped looks for a new version, and what it does when it finds one.';
 }

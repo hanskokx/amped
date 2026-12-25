@@ -20,7 +20,8 @@ The app asks once, at start.
 On a phone the answer comes over the `amped/device` channel
 (`MobileShell.loadInstallSource`), and no answer counts as a store copy. From
 it follow `offersCoffee`, `MobileShell.startUpdates` or `AmpedShell`'s start of
-the updater, and whether Preferences lists the Updates page.
+the updater, and whether Preferences' General page
+shows the update settings.
 
 A simulator build has no provisioning profile, so it counts as a store copy. To
 see the other side, add a file named `embedded.mobileprovision` to a copy of the
@@ -47,7 +48,7 @@ Detection is in place. Still to do:
 - A build signed and sandboxed for the store; the Release workflow makes only
   the disk image. Check what the sandbox takes away before submitting.
 - Try a TestFlight build: no Buy Me a Coffee button in the menu or the About
-  panel, no Updates page, no update check.
+  panel, no update settings, no update check.
 - Read Apple's current review rules on self-updating and outside payments. The
   updater's code ships in the app, switched off.
 

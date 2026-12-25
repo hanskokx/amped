@@ -45,14 +45,46 @@ void main() {
     final appearance = AppearanceService(MemoryKeyValueStore())
       ..setTint(AmpedTint.skin);
     expect(appearance.color, AmpedColors.accent);
-    appearance.setSkinAccent(const Color(0xFF222222));
+    appearance.setSkinColors(accent: const Color(0xFF222222));
     expect(appearance.color, AmpedColors.accent);
-    appearance.setSkinAccent(const Color(0xFF00AA44));
+    appearance.setSkinColors(accent: const Color(0xFF00AA44));
     expect(appearance.color, const Color(0xFF00AA44));
     expect(
       Arcane.theme.dark.colorScheme.primary,
       AmpedPalette.tinted(Brightness.dark, const Color(0xFF00AA44)).accentSoft,
     );
+  });
+
+  test("Match skin writes in the skin's text color", () {
+    const blue = Color(0xFF00A0E8);
+    final appearance = AppearanceService(MemoryKeyValueStore())
+      ..setSkinColors(accent: const Color(0xFF00AA44), text: blue);
+    expect(appearance.textColor, isNull);
+    appearance.setTint(AmpedTint.skin);
+    expect(appearance.textColor, blue);
+    for (final brightness in Brightness.values) {
+      final palette = AmpedPalette.tinted(
+        brightness,
+        appearance.color,
+        text: appearance.textColor,
+      );
+      for (final color in [palette.text, palette.muted]) {
+        expect(
+          AmpedPalette.contrastOf(color, palette.background),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          HSLColor.fromColor(color).hue,
+          closeTo(HSLColor.fromColor(blue).hue, 15),
+        );
+      }
+    }
+    final gray = AmpedPalette.tinted(
+      Brightness.dark,
+      AmpedColors.accent,
+      text: const Color(0xFFCCCCCC),
+    );
+    expect(gray, same(AmpedPalette.site));
   });
 
   testWidgets("a saved mode outlasts ArcaneApp following the system", (

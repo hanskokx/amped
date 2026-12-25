@@ -34,10 +34,6 @@
   "@updateModeAutomaticHint": {
     "description": "Explains the automatic update choice."
   },
-  "updateModeAutomaticUnavailable": "Amped can't update this copy of itself.",
-  "@updateModeAutomaticUnavailable": {
-    "description": "Shown instead when Amped can't tell how it was installed."
-  },
   "updateModeNotify": "Only notify me",
   "@updateModeNotify": {
     "description": "Choice for what to do about new releases."
@@ -129,9 +125,5 @@
         "example": "Amped-1.2.0-x86_64.AppImage"
       }
     }
-  },
-  "updatePreferencesHint": "When Amped looks for a new version, and what it does when it finds one.",
-  "@updatePreferencesHint": {
-    "description": "Line under the Updates page title."
   }
 }

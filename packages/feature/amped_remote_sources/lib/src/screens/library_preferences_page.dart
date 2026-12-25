@@ -101,6 +101,10 @@ class LocalFolders {
   final void Function(String path, FolderKind kind) onSetKind;
 }
 
+/// What [RemoteSourcesView] is showing: its list, the kinds of source to
+/// pick from, or a source or folder being set up.
+enum SourcesStep { list, picking, form }
+
 /// The list of [sources], and the views that add and edit them.
 class RemoteSourcesView extends StatefulWidget {
   const RemoteSourcesView({
@@ -111,6 +115,7 @@ class RemoteSourcesView extends StatefulWidget {
     this.localChoices = const [],
     this.folders,
     this.startPicking = false,
+    this.onStep,
     this.pickInSheet = false,
     this.onSheet,
     this.startEditing,
@@ -127,6 +132,9 @@ class RemoteSourcesView extends StatefulWidget {
 
   /// Whether it opens on the kinds of source to pick from.
   final bool startPicking;
+
+  /// Told what it shows each time it builds.
+  final ValueChanged<SourcesStep>? onStep;
 
   /// The source it opens editing, or null.
   final RemoteSourceConfig? startEditing;
@@ -172,6 +180,24 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     }
   }
 
+  /// The sheet of kinds while it is up.
+  ModalRoute<Object?>? _sheet;
+
+  void _closeSheet() {
+    final sheet = _sheet;
+    _sheet = null;
+    if (sheet != null && sheet.isActive) sheet.navigator?.removeRoute(sheet);
+  }
+
+  @override
+  void didUpdateWidget(RemoteSourcesView old) {
+    super.didUpdateWidget(old);
+    // A source added from the sheet, such as a folder, has done its job.
+    if (widget.localSources.length > old.localSources.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _closeSheet());
+    }
+  }
+
   /// Shows the kinds of source in a bottom sheet; picking one closes it and
   /// opens that kind's form in the page.
   Future<void> _showSheet() async {
@@ -183,40 +209,45 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
         // The sheet is a route of its own, so the page's override does not
         // reach into it: it brings its own, the way the picker inside does.
         builder: (sheet) => SingleChildScrollView(
+          key: const ValueKey("source-kind-sheet"),
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Localizations.override(
             context: sheet,
             delegates: const [RemoteSourcesLocalizations.delegate],
             child: Builder(
-              builder: (sheet) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      RemoteSourcesLocalizations.of(
-                        sheet,
-                      ).libraryChooseSourceType,
-                      style: Theme.of(sheet).textTheme.titleLarge,
+              builder: (sheet) {
+                _sheet = ModalRoute.of(sheet);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        RemoteSourcesLocalizations.of(
+                          sheet,
+                        ).libraryChooseSourceType,
+                        style: Theme.of(sheet).textTheme.titleLarge,
+                      ),
                     ),
-                  ),
-                  _SourcePicker(
-                    handheld: widget.handheld,
-                    localChoices: widget.localChoices,
-                    folders: widget.folders,
-                    onFolderAdd: () => unawaited(_addFolder()),
-                    onPicked: (type) {
-                      Navigator.of(sheet).pop();
-                      if (mounted) _pick(type);
-                    },
-                  ),
-                ],
-              ),
+                    _SourcePicker(
+                      handheld: widget.handheld,
+                      localChoices: widget.localChoices,
+                      folders: widget.folders,
+                      onFolderAdd: () => unawaited(_addFolder()),
+                      onPicked: (type) {
+                        Navigator.of(sheet).pop();
+                        if (mounted) _pick(type);
+                      },
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
       );
     } finally {
+      _sheet = null;
       widget.onSheet?.call(false);
     }
   }
@@ -262,6 +293,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   Future<void> _addFolder() async {
     final kind = await pickFolderKind(context);
     if (kind == null || !mounted) return;
+    _closeSheet();
     setState(() => _picking = false);
     widget.folders!.onAdd(kind);
   }
@@ -285,6 +317,13 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
       child: Builder(
         builder: (context) {
           final Widget inner;
+          widget.onStep?.call(
+            _folder != null || _adding != null || _editing != null
+                ? SourcesStep.form
+                : _picking
+                ? SourcesStep.picking
+                : SourcesStep.list,
+          );
           if (_folder case final folder? when widget.folders != null) {
             inner = _LocalFolderView(
               path: folder,

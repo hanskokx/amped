@@ -379,6 +379,105 @@ void main() {
     expect(find.text(generalText.themeLabel), findsOneWidget);
   });
 
+  testWidgets("a download switch shows its new state as soon as it is tapped", (
+    tester,
+  ) async {
+    final settings = DownloadSettings(MemoryKeyValueStore());
+    shell.sources.downloadSettings = settings;
+    await pump(tester, 500);
+    final tile = find.widgetWithText(
+      SwitchListTile,
+      "Download on Wi-Fi only",
+      skipOffstage: false,
+    );
+    await tester.scrollUntilVisible(
+      tile,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+
+    expect(settings.wifiOnly, isTrue);
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+  });
+
+  testWidgets("on iOS the narrow list's menus aren't Material's", (
+    tester,
+  ) async {
+    shell.sources.downloadSettings = DownloadSettings(MemoryKeyValueStore());
+    await pump(tester, 500);
+    final limit = find.byKey(
+      const ValueKey(("select", "downloadLimit")),
+      skipOffstage: false,
+    );
+    await tester.scrollUntilVisible(
+      limit,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(
+      find.descendant(of: limit, matching: find.byType(DropdownButton<int>)),
+      findsNothing,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  group("rotating to a wide screen on the Media Sources' own page", () {
+    Future<void> open(WidgetTester tester, {required bool preferences}) async {
+      tester.view.physicalSize = const Size(500, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: shell.navigatorKey,
+          scaffoldMessengerKey: shell.messengerKey,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(),
+        ),
+      );
+      if (preferences) shell.showPreferences();
+      await tester.pumpAndSettle();
+      shell.navigator.open(AppDestination.mediaSources);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> widen(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      await tester.pumpAndSettle();
+    }
+
+    final sheet = find.byKey(const ValueKey("source-kind-sheet"));
+
+    for (final preferences in [true, false]) {
+      testWidgets(
+        "picking a kind becomes the sheet over the Preferences"
+        "${preferences ? "" : ", opened for it"}",
+        (tester) async {
+          await open(tester, preferences: preferences);
+          await widen(tester);
+
+          expect(find.byType(MobileSourcesPage), findsNothing);
+          expect(find.byType(MobilePreferencesPage), findsOneWidget);
+          expect(sheet, findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets("a form being filled in is left alone", (tester) async {
+      await open(tester, preferences: true);
+      await tester.tap(find.text("Jellyfin"));
+      await tester.pumpAndSettle();
+      await widen(tester);
+
+      expect(find.byType(MobileSourcesPage), findsOneWidget);
+      expect(sheet, findsNothing);
+    });
+  });
+
   testWidgets("wide, the Media Sources page holds the sources themselves, "
       "not a link to them", (tester) async {
     await pump(tester, 1000);

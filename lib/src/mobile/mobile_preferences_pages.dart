@@ -38,10 +38,21 @@ class MobilePreferencePage {
   final String Function(AppLocalizations localizations)? summary;
 }
 
+/// The update settings, on a copy of the app that updates itself.
+List<PreferenceGroup> _updateGroups(
+  MobileShell shell,
+  AppLocalizations localizations,
+) => switch (shell.updates) {
+  final updates? => updatePreferences(
+    updates: updates,
+    localizations: localizations,
+  ),
+  null => const [],
+};
+
 /// The pages of the phone's Preferences, in the order of its tree: the Audio
 /// and the Media Library's groups, and a link to the sources page. No Video,
-/// Notifications or System Tray — a phone has none of those. Updates only on
-/// a copy no store looks after.
+/// Notifications or System Tray — a phone has none of those.
 List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
   // The library settings the pages show and change: the saved ones, or the
   // phone's own start when none were saved — what the library view starts
@@ -51,17 +62,24 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
   final appearance = injector<AppearanceService>();
   return [
     MobilePreferencePage(
-      spec: generalPageSpec(appearance: appearance),
+      spec: generalPageSpec(
+        appearance: appearance,
+        more: (localizations) => _updateGroups(shell, localizations),
+        moreChanges: shell.updates?.stream,
+      ),
       hint: (localizations) => lookupGeneralPreferencesLocalizations(
         Locale(localizations.localeName.split("_").first),
       ).generalPreferencesHint,
       summary: (localizations) => lookupGeneralPreferencesLocalizations(
         Locale(localizations.localeName.split("_").first),
       ).appearanceGroup,
-      groups: (localizations) => generalPreferences(
-        appearance: appearance,
-        localizations: localizations,
-      ),
+      groups: (localizations) => [
+        ...generalPreferences(
+          appearance: appearance,
+          localizations: localizations,
+        ),
+        ..._updateGroups(shell, localizations),
+      ],
     ),
     MobilePreferencePage(
       spec: audioPageSpec(settings: shell.player),
@@ -145,54 +163,7 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
         platform: PreferencePlatform.mobile,
       ),
     ),
-    if (shell.updates case final updates?) _updatesPage(updates),
   ];
-}
-
-/// The Updates page, on a copy of the app that updates itself.
-MobilePreferencePage _updatesPage(UpdatesBloc updates) {
-  UpdatesLocalizations l10n(AppLocalizations localizations) =>
-      lookupUpdatesLocalizations(
-        Locale(localizations.localeName.split("_").first),
-      );
-  return MobilePreferencePage(
-    spec: updatePreferencesPageSpec(updates: updates),
-    hint: (localizations) => l10n(localizations).updatePreferencesHint,
-    groups: (localizations) {
-      final text = l10n(localizations);
-      final installs = updates.state.target != null;
-      final mode = updates.state.mode;
-      return [
-        PreferenceGroup(
-          id: "updateChecks",
-          title: text.updateChecksSection,
-          icon: Icons.system_update_alt,
-          items: [
-            PreferenceChoice<UpdateMode>(
-              id: "updateMode",
-              label: text.updatePreferences,
-              icon: Icons.system_update_alt,
-              // Where the app can't install, automatic only notifies.
-              value: !installs && mode == UpdateMode.automatic
-                  ? UpdateMode.notify
-                  : mode,
-              values: [
-                if (installs) UpdateMode.automatic,
-                UpdateMode.notify,
-                UpdateMode.off,
-              ],
-              labelOf: (mode) => switch (mode) {
-                UpdateMode.automatic => text.updateModeAutomatic,
-                UpdateMode.notify => text.updateModeNotify,
-                UpdateMode.off => text.updateModeOff,
-              },
-              onChanged: (mode) => updates.add(UpdatesModeChanged(mode)),
-            ),
-          ],
-        ),
-      ];
-    },
-  );
 }
 
 /// The registry of the phone's Preferences, for the wide screen's sidebar

@@ -1,6 +1,7 @@
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/mobile_preferences_pages.dart";
 import "package:amped/src/mobile/mobile_update_page.dart";
+import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -46,14 +47,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final pages = mobilePreferencePages(shell).map((p) => p.spec.page);
+      final general = mobilePreferencePages(
+        shell,
+      ).firstWhere((p) => p.spec.page == generalPage);
+      final groups = general.groups(shell.localizations).map((g) => g.id);
       if (store) {
         expect(shell.updates, isNull);
         expect(checks, 0);
-        expect(pages, isNot(contains(updatesPreferences)));
+        expect(groups, isNot(contains("updateChecks")));
         expect(find.byType(MobileUpdatePage), findsNothing);
       } else {
-        expect(pages, contains(updatesPreferences));
+        expect(groups, contains("updateChecks"));
         expect(find.byType(MobileUpdatePage), findsOneWidget);
         expect(find.text("Amped 0.7.0 is available."), findsOneWidget);
         // An iPhone can't install it, so it links out.

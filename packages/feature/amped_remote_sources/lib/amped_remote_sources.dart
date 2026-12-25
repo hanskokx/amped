@@ -12,6 +12,7 @@ export "src/screens/library_preferences_page.dart"
     show
         LocalFolders,
         RemoteSourcesView,
+        SourcesStep,
         libraryPreferencesPageSpec,
         mediaSourcesPreferences;
 export "src/screens/source_form.dart" show removeConfirmation;

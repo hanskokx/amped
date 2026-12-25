@@ -15,13 +15,21 @@ Color? skinTintAccent({
     ? null
     : modernAccent ?? artworkAccent ?? colors.selectedBg;
 
-/// Keeps [appearance] told of the current skin's accent, and of the saved
+/// The color the app's text takes under "Match skin": what the skin's lists are
+/// written in. The base skin has none of its own.
+Color? skinTintText({
+  required String skinName,
+  required PlEditConfig colors,
+}) => skinName == baseSkinName ? null : colors.normal;
+
+/// Keeps [appearance] told of the current skin's colors, and of the saved
 /// theme mode once the app is up.
 class SkinTintSync extends StatefulWidget {
   const SkinTintSync({
     required this.appearance,
     required this.listenables,
     required this.accent,
+    required this.text,
     required this.child,
     super.key,
   });
@@ -33,6 +41,9 @@ class SkinTintSync extends StatefulWidget {
   final List<Listenable?> Function() listenables;
 
   final Color? Function() accent;
+
+  /// The color the skin's lists are written in.
+  final Color? Function() text;
   final Widget child;
 
   @override
@@ -70,7 +81,10 @@ class _SkinTintSyncState extends State<SkinTintSync> {
     _sync();
   }
 
-  void _sync() => widget.appearance.setSkinAccent(widget.accent());
+  void _sync() => widget.appearance.setSkinColors(
+    accent: widget.accent(),
+    text: widget.text(),
+  );
 
   @override
   Widget build(BuildContext context) => widget.child;

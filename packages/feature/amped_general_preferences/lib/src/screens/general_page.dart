@@ -67,20 +67,27 @@ GeneralPreferencesLocalizations _lookup(AppLocalizations localizations) =>
       Locale(localizations.localeName.split("_").first),
     );
 
-/// The General page as the Preferences dialog lists it.
-PreferencesPageSpec generalPageSpec({required AppearanceService appearance}) =>
-    PreferencesPageSpec(
-      page: generalPage,
-      title: (localizations) => _lookup(localizations).generalPreferencesTitle,
-      icon: Icons.tune,
-      builder: (context, {required active}) =>
-          _GeneralPage(appearance: appearance),
-    );
+/// The General page as the Preferences dialog lists it. [more] are the
+/// groups the app puts after the page's own, rebuilt on [moreChanges].
+PreferencesPageSpec generalPageSpec({
+  required AppearanceService appearance,
+  List<PreferenceGroup> Function(AppLocalizations localizations)? more,
+  Stream<Object?>? moreChanges,
+}) => PreferencesPageSpec(
+  page: generalPage,
+  title: (localizations) => _lookup(localizations).generalPreferencesTitle,
+  icon: Icons.tune,
+  builder: (context, {required active}) => StreamBuilder<Object?>(
+    stream: moreChanges,
+    builder: (context, _) => _GeneralPage(appearance: appearance, more: more),
+  ),
+);
 
 class _GeneralPage extends StatelessWidget {
-  const _GeneralPage({required this.appearance});
+  const _GeneralPage({required this.appearance, this.more});
 
   final AppearanceService appearance;
+  final List<PreferenceGroup> Function(AppLocalizations localizations)? more;
 
   @override
   Widget build(BuildContext context) {
@@ -92,10 +99,13 @@ class _GeneralPage extends StatelessWidget {
         icon: Icons.tune,
         title: l10n.generalPreferencesTitle,
         hint: l10n.generalPreferencesHint,
-        groups: generalPreferences(
-          appearance: appearance,
-          localizations: localizations,
-        ),
+        groups: [
+          ...generalPreferences(
+            appearance: appearance,
+            localizations: localizations,
+          ),
+          ...?more?.call(localizations),
+        ],
       ),
     );
   }

@@ -138,6 +138,13 @@ Future<void> runAmped([List<String> arguments = const []]) async {
               ? shell.skins.current.classicData.artworkAccent
               : null,
         ),
+        text: () => skinTintText(
+          skinName: shell.skins.active.name,
+          colors: LibraryContent.colorsFor(
+            shell,
+            shell.skins.current.classicData,
+          ),
+        ),
         child: AmpedApp(shell: shell, locale: locale),
       ),
     ),

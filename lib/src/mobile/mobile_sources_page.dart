@@ -1,11 +1,13 @@
 import "dart:async";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:material_ui/material_ui.dart";
 
 import "device_music.dart";
 import "mobile_library_view.dart" show folderName;
+import "mobile_preferences_page.dart";
 import "mobile_shell.dart";
 
 /// The Media Library's sources: music on the phone and the remote sources
@@ -35,20 +37,46 @@ class MobileSourcesPage extends StatefulWidget {
 class _MobileSourcesPageState extends State<MobileSourcesPage> {
   Route<void>? _route;
 
+  /// Whether the screen was wide at the last build, to tell a rotation.
+  bool? _wasWide;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // However it was reached, a page for adding is the one the Preferences
-    // trade for the sheet when the device is unfolded.
-    if (widget.adding && _route == null) {
+    final shell = widget.shell;
+    if (_route == null) {
       _route = ModalRoute.of(context) as Route<void>?;
-      widget.shell.addRoute = _route;
+      shell.sourcesRoute = _route;
     }
+    final wide =
+        MediaQuery.sizeOf(context).width >= MobilePreferencesPage.wideWidth;
+    if (_wasWide == false && wide) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _widen());
+    }
+    _wasWide = wide;
+  }
+
+  /// With no Preferences under this page to take over, opens them in its
+  /// place.
+  void _widen() {
+    if (!mounted) return;
+    final shell = widget.shell;
+    final route = _route;
+    if (route == null ||
+        !route.isActive ||
+        shell.sourcesStep == SourcesStep.form ||
+        shell.navigator.isOpen(AppDestination.preferences)) {
+      return;
+    }
+    final picking = shell.sourcesStep == SourcesStep.picking;
+    final navigator = Navigator.of(context);
+    picking ? shell.showAddSource(context) : shell.showMediaSources(context);
+    navigator.removeRoute(route);
   }
 
   @override
   void dispose() {
-    if (widget.shell.addRoute == _route) widget.shell.addRoute = null;
+    if (widget.shell.sourcesRoute == _route) widget.shell.sourcesRoute = null;
     super.dispose();
   }
 
@@ -60,6 +88,7 @@ class _MobileSourcesPageState extends State<MobileSourcesPage> {
         shell: widget.shell,
         adding: widget.adding,
         editing: widget.editing,
+        onStep: (step) => widget.shell.sourcesStep = step,
       ),
     ),
   );
@@ -74,6 +103,7 @@ class MobileSourcesView extends StatelessWidget {
     this.editing,
     this.handheld = true,
     this.openPicker = false,
+    this.onStep,
     super.key,
   });
 
@@ -82,6 +112,9 @@ class MobileSourcesView extends StatelessWidget {
   /// Whether it opens on the kinds of source to pick from, in the sheet that
   /// a page with room has for them. A page of its own has [adding] instead.
   final bool openPicker;
+
+  /// Told what it shows, as [RemoteSourcesView.onStep] is.
+  final ValueChanged<SourcesStep>? onStep;
 
   /// Whether it is only for adding a server: it opens on the kinds there
   /// are, and closes when done.
@@ -107,6 +140,7 @@ class MobileSourcesView extends StatelessWidget {
           handheld: handheld,
           floatingAdd: true,
           startPicking: adding || openPicker,
+          onStep: onStep,
           // With room, the kinds are picked in a sheet over the page; a
           // phone's page is the whole screen, and has them in it.
           pickInSheet: !handheld,

@@ -136,12 +136,6 @@ abstract class UpdatesLocalizations {
   /// **'Download each new version to your Downloads folder and open it.'**
   String get updateModeAutomaticHint;
 
-  /// Shown instead when Amped can't tell how it was installed.
-  ///
-  /// In en, this message translates to:
-  /// **'Amped can\'t update this copy of itself.'**
-  String get updateModeAutomaticUnavailable;
-
   /// Choice for what to do about new releases.
   ///
   /// In en, this message translates to:
@@ -243,12 +237,6 @@ abstract class UpdatesLocalizations {
   /// In en, this message translates to:
   /// **'{file} is in your Downloads folder. Quit Amped, then run it in place of your old AppImage.'**
   String updateReadyAppImage(String file);
-
-  /// Line under the Updates page title.
-  ///
-  /// In en, this message translates to:
-  /// **'When Amped looks for a new version, and what it does when it finds one.'**
-  String get updatePreferencesHint;
 }
 
 class _UpdatesLocalizationsDelegate

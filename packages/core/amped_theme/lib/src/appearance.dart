@@ -47,12 +47,17 @@ class AppearanceService extends ArcaneService {
   ThemeMode _mode;
   AmpedTint _tint;
   Color? _skinAccent;
+  Color? _skinText;
 
   ThemeMode get mode => _mode;
   AmpedTint get tint => _tint;
 
   /// The color the themes are made in.
   Color get color => _tint.color ?? _skinColor;
+
+  /// The color the themes write text in: the skin's under [AmpedTint.skin],
+  /// else null for the style's own.
+  Color? get textColor => _tint == AmpedTint.skin ? _skinText : null;
 
   /// The skin's accent, or violet for one with none to give: a black, white
   /// or gray accent has no hue to tint with.
@@ -74,19 +79,21 @@ class AppearanceService extends ArcaneService {
 
   void setTint(AmpedTint tint) {
     if (tint == _tint) return;
-    final before = color;
+    final before = (color, textColor);
     _tint = tint;
     _store.setString(tintKey, tint.name).ignore();
-    if (color != before) _applyThemes();
+    if ((color, textColor) != before) _applyThemes();
     notifyListeners();
   }
 
-  /// What the current skin's accent is, or null when it has none.
-  void setSkinAccent(Color? accent) {
-    if (accent == _skinAccent) return;
-    final before = color;
+  /// What the current skin's accent and text color are, each null when it has
+  /// none.
+  void setSkinColors({Color? accent, Color? text}) {
+    if (accent == _skinAccent && text == _skinText) return;
+    final before = (color, textColor);
     _skinAccent = accent;
-    if (color == before) return;
+    _skinText = text;
+    if ((color, textColor) == before) return;
     _applyThemes();
     notifyListeners();
   }
@@ -98,8 +105,18 @@ class AppearanceService extends ArcaneService {
   void _applyThemes() {
     Arcane.theme
       ..setLightTheme(
-        ampedThemeData(brightness: Brightness.light, tint: color),
+        ampedThemeData(
+          brightness: Brightness.light,
+          tint: color,
+          text: textColor,
+        ),
       )
-      ..setDarkTheme(ampedThemeData(brightness: Brightness.dark, tint: color));
+      ..setDarkTheme(
+        ampedThemeData(
+          brightness: Brightness.dark,
+          tint: color,
+          text: textColor,
+        ),
+      );
   }
 }
