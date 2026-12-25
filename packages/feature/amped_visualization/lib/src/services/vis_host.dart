@@ -25,6 +25,9 @@ typedef VisInput = ({
   bool paused,
 });
 
+/// What playback just did, which the picture says for a moment.
+enum VisStatus { playing, paused, stopped }
+
 /// Runs the selected visualization preset's module (`vis_start`/`vis_stop`
 /// and the plug-in thread in VIS.cpp): each frame it hands the module what
 /// is playing and turns the picture it draws into an [image].
@@ -32,7 +35,34 @@ class VisHost extends ArcaneService implements VisContext {
   VisHost(this.source, {required this._store, PresetStore? presets})
     : presets = presets ?? PresetStore() {
     _song = source.song;
+    _was = _playState;
     source.addListener(_playerChanged);
+  }
+
+  /// How long [status] stays, as long as a song's title does.
+  static const Duration statusTime = Duration(
+    seconds: VisTitledModule.titleHold ~/ 1,
+  );
+
+  /// What playback did a moment ago while the visualization ran, or null.
+  final ValueNotifier<VisStatus?> status = ValueNotifier(null);
+
+  Timer? _statusTimer;
+  late VisStatus _was;
+
+  VisStatus get _playState => source.playing
+      ? VisStatus.playing
+      : (source.paused ? VisStatus.paused : VisStatus.stopped);
+
+  /// Sets [status] when playback starts, pauses or stops.
+  void _followPlayback() {
+    final now = _playState;
+    if (now == _was) return;
+    _was = now;
+    if (!isRunning) return;
+    status.value = now;
+    _statusTimer?.cancel();
+    _statusTimer = Timer(statusTime, () => status.value = null);
   }
 
   /// What the visualization draws from.
@@ -386,6 +416,7 @@ class VisHost extends ArcaneService implements VisContext {
   /// With Random on, a running visualization takes another module for each
   /// new track.
   void _playerChanged() {
+    _followPlayback();
     final song = source.song;
     if (identical(song, _song)) return;
     _song = song;
@@ -614,6 +645,8 @@ class VisHost extends ArcaneService implements VisContext {
   void stop() {
     if (!_started) return;
     _started = false;
+    _statusTimer?.cancel();
+    status.value = null;
     // Not left fullscreen for whatever shows it next.
     _fullscreen = false;
     HardwareKeyboard.instance.removeHandler(_onKey);
@@ -769,6 +802,7 @@ class VisHost extends ArcaneService implements VisContext {
     source.removeListener(_playerChanged);
     stop();
     picture.dispose();
+    status.dispose();
     super.dispose();
   }
 }

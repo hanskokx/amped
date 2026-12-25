@@ -11,7 +11,6 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioFlow;
-import "package:amped_visualization/amped_visualization.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../common/amped_dialog.dart";
@@ -28,6 +27,7 @@ import "../dialogs/unsubscribe_page.dart";
 import "dialog_registry.dart";
 import "dialog_windows.dart";
 import "fullscreen_video.dart";
+import "fullscreen_vis.dart";
 import "preferences_screen.dart";
 
 /// Registers every dialog the app opens: its window's title and contents.
@@ -96,7 +96,7 @@ void registerAmpedDialogs(DialogRegistry registry) {
         size: const Size(640, 480),
         title: (text) => text.ampedVisualizationWindow,
         themed: false,
-        body: (shell, _) => VisFlow(host: shell.vis, fullscreen: true),
+        body: (shell, _) => FullscreenVisualizer(shell: shell),
       ),
     )
     ..register(

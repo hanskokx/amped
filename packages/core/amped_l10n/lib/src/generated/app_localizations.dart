@@ -205,6 +205,54 @@ abstract class AppLocalizations {
   /// **'Forward 10 seconds'**
   String get videoForward10;
 
+  /// Full-screen visualizer control that jumps 15 seconds back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 15 seconds'**
+  String get videoBack15;
+
+  /// Full-screen visualizer control that jumps 15 seconds forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 15 seconds'**
+  String get videoForward15;
+
+  /// Full-screen visualizer control that shows the visualization before this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous visualization'**
+  String get visPreviousVisualization;
+
+  /// Full-screen visualizer control that shows the visualization after this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Next visualization'**
+  String get visNextVisualization;
+
+  /// Full-screen visualizer control that turns changing visualizations at random on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Random visualizations'**
+  String get visRandomVisualization;
+
+  /// Shown over the visualization for a moment when playback starts or resumes.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get visStatusPlaying;
+
+  /// Shown over the visualization for a moment when playback pauses.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get visStatusPaused;
+
+  /// Shown over the visualization for a moment when playback stops.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get visStatusStopped;
+
   /// Fullscreen video control that picks the audio track.
   ///
   /// In en, this message translates to:
