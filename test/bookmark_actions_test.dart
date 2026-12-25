@@ -13,6 +13,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "shell_fakes.dart";
+import "until.dart";
 
 /// Writes down where it is told to start.
 class _Player extends PlayerState {
@@ -447,8 +448,7 @@ void main() {
       pick(file([song]));
 
       entry("Import bookmarks...").onSelected!();
-      await pumpEventQueue();
-      await actions.bookmarks.load();
+      await until(bookmarks, () => bookmarks.all.isNotEmpty);
 
       expect(bookmarks.all.single.location, song);
     });
