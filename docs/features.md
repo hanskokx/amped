@@ -211,6 +211,15 @@ page's contents are at most `maxPreferencesWidth` (800) wide and sit in the
 middle of the space beside the sidebar, which `PreferencesLayout` enforces for
 every page; the phone's list has its own narrower cap, `maxContentWidth`.
 
+**Platform looks.** `PlatformLookPreview` wraps Preferences on both shells and
+the About window, and sheets and messages ask `platformSheetLook`. Each picks a
+`PlatformLook` from the platform: drawn glass on Apple systems, Material on
+Android, Fluent on Windows and Yaru on Linux, each with its own font and icons
+and the app's colors. A control with no `PlatformLookScope` above it is drawn
+in Amped's own look, as in the studios and skinned windows. A debug build takes
+another look from the `AMPED_LOOK` environment variable (`drawnGlass`,
+`material`, `fluent`, `yaru`).
+
 **Settings.** The keys are unchanged where a setting already existed.
 `amped.auto_resume` (default on) is whether podcasts and audiobooks continue
 where they were left without asking; `amped.video_auto_resume` (default on)

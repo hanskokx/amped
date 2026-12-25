@@ -1,6 +1,6 @@
 name: amped_platform_ui
 description: >-
-  Prototype: asks for a control, gets the one that fits the platform.
+  Asks for a control, gets the one that fits the platform.
 version: 0.1.0
 publish_to: "none"
 

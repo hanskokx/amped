@@ -302,7 +302,7 @@ final class PreferenceSlider extends PreferenceItem {
   final ValueChanged<int>? onChanged;
 }
 
-/// A group's content that the model has no item for. Prototype only.
+/// A group's content that the model has no item for.
 final class PreferenceCustom extends PreferenceItem {
   const PreferenceCustom({
     required super.id,

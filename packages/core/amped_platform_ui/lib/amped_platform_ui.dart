@@ -1,4 +1,4 @@
-/// Prototype. Ask for a control; get the one that fits the platform.
+/// Ask for a control; get the one that fits the platform.
 library;
 
 export "src/buttons.dart";

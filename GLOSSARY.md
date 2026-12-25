@@ -264,6 +264,10 @@ until it is removed on the server too.
 
 ### Skins
 
+**Platform look** (`PlatformLook`):
+The design library and font the controls are drawn with, chosen by the
+platform. `amped_platform_ui` draws them; the colors stay the theme's.
+
 **Radio explorer**:
 The window, in the `amped_radio` feature, that browses and searches an
 internet radio directory and plays a station or keeps it as a favorite. It asks
