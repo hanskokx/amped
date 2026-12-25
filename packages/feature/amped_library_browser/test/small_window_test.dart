@@ -14,6 +14,7 @@ void main() {
     required Size window,
     MusicLayout layout = MusicLayout.split,
     bool artwork = false,
+    List<List<String>>? menus,
   }) async {
     final library = MediaLibrary();
     await library.fill(
@@ -63,12 +64,12 @@ void main() {
             onPlay: (_) {},
             onEnqueue: (_) {},
             onAddMedia: () {},
-            onContextMenu: (_) {},
+            onContextMenu: menus?.add ?? (_) {},
           ),
         ),
       ),
     );
-    await tester.tap(find.text("Music").first);
+    await pickSource(tester, "Music");
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
   }
@@ -93,6 +94,16 @@ void main() {
       },
     );
   }
+
+  testWidgets("a row's button opens what a long press does", (tester) async {
+    final menus = <List<String>>[];
+    await pump(tester, window: const Size(430, 700), menus: menus);
+    await tester.tap(find.byKey(const ValueKey("more:t0")));
+    await tester.pump();
+    expect(menus, [
+      ["t0"],
+    ]);
+  });
 
   testWidgets("in a short window the status and the buttons share a line", (
     tester,
@@ -137,4 +148,22 @@ void main() {
       });
     }
   }
+}
+
+/// Picks the source named [name]: where a phone's button names the one picked,
+/// from the list it opens.
+Future<void> pickSource(WidgetTester tester, String name) async {
+  final picker = find.byKey(const ValueKey("source-picker"));
+  if (picker.evaluate().isEmpty) {
+    await tester.tap(find.text(name).first);
+    return;
+  }
+  await tester.tap(picker);
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.tap(
+    find.descendant(of: find.byType(MenuItemButton), matching: find.text(name)),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }

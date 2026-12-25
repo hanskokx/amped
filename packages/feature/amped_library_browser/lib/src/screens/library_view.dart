@@ -121,6 +121,7 @@ class LibraryView extends StatefulWidget {
     this.touch = false,
     this.sourcesOnTop = false,
     this.onShowChoices,
+    this.onShowHeadedChoices,
     this.onRefresh,
     this.onCheckEpisodes,
     this.canRefresh,
@@ -155,6 +156,11 @@ class LibraryView extends StatefulWidget {
 
   /// By touch: shows choices to pick from, such as what to sort by.
   final void Function(List<NativeMenuItem> choices)? onShowChoices;
+
+  /// By touch: shows the menu of something with a picture, under a [header]
+  /// that says what it is of. Without it, [onShowChoices] shows the menu bare.
+  final void Function(Widget header, List<NativeMenuItem> choices)?
+  onShowHeadedChoices;
 
   /// Reads the source with this id anew: offered in the menu of the empty
   /// space, and by touch when the list is pulled down.
@@ -395,6 +401,7 @@ class LibraryViewState extends State<LibraryView> {
   /// The source picked in the tree, and the sections folded away.
   String _sourceId = localSourceId;
   final Set<String> _collapsed = {};
+  List<String> _tabOrder = const [];
 
   /// The source tree's width, dragged with the divider.
   double _treeWidth = _defaultTreeWidth;
@@ -518,6 +525,7 @@ class LibraryViewState extends State<LibraryView> {
     _viewSettings.coverCollapsed = saved.coverCollapsed;
     _viewSettings.detailsExtra = saved.detailsExtra;
     _collapsed.addAll(saved.collapsed);
+    _tabOrder = saved.tabOrder;
     if (_requestedSource() case final id? when id != _sourceId) {
       _sourceId = id;
       _picks.artists = {};
@@ -615,6 +623,7 @@ class LibraryViewState extends State<LibraryView> {
       musicSortAscending: _viewSettings.musicSortAscending,
       columnWidths: {..._viewSettings.columnWidths},
       collapsed: {..._collapsed},
+      tabOrder: _tabOrder,
       coverCollapsed: _viewSettings.coverCollapsed,
       detailsExtra: _viewSettings.detailsExtra,
       hiddenColumns: {..._viewSettings.hiddenColumns},
@@ -998,8 +1007,6 @@ class LibraryViewState extends State<LibraryView> {
     return () => menu(source);
   }
 
-  /// What an empty [source] says. Only the desktop's local library is filled
-  /// with its Add media button.
   String _emptyText(LibrarySource? source) {
     if (source?.emptyMessage case final message?) return message;
     if (widget.touch || source?.id != localSourceId) {
@@ -1397,6 +1404,7 @@ class LibraryViewState extends State<LibraryView> {
                                 playlist == null && source?.playList == null
                                 ? browsed
                                 : null,
+                            addInSourceLine: widget.sourcesOnTop,
                             child: content,
                           );
                           // Refresh, from the empty space of what is listed.
@@ -1510,9 +1518,15 @@ class LibraryViewState extends State<LibraryView> {
                                 colors: colors,
                                 localizations: widget.localizations,
                                 sections: _sections,
+                                order: _tabOrder,
+                                onOrder: (order) => setState(() {
+                                  _tabOrder = order;
+                                  _remember();
+                                }),
                                 selectedId: _sourceId,
                                 onSource: _pickSource,
                                 sourceMenu: _sourceMenu,
+                                podcasts: widget.podcasts,
                                 onEmptySection: (id) =>
                                     setState(() => _emptySection = id),
                                 listed: listing == null
@@ -1571,6 +1585,7 @@ class LibraryViewState extends State<LibraryView> {
                   allSelected: _allSelected,
                   selecting: _picks.selecting,
                   onSelecting: _picks.toggleSelecting,
+                  onSelectFrom: _picks.selectFrom,
                   onSelectAll: _toggleSelectAll,
                   child: view,
                 ),

@@ -177,10 +177,8 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   Future<void> _showSheet() async {
     widget.onSheet?.call(true);
     try {
-      await showModalBottomSheet<void>(
+      await showPlatformSheet<void>(
         context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
         showDragHandle: true,
         // The sheet is a route of its own, so the page's override does not
         // reach into it: it brings its own, the way the picker inside does.

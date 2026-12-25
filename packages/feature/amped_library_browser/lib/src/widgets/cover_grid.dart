@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:math";
 import "dart:typed_data";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
@@ -94,6 +95,9 @@ class CoverGrid extends StatefulWidget {
 }
 
 class _CoverGridState extends State<CoverGrid> {
+  /// The room under a cover, for its title and line.
+  static const _captions = 36.0;
+
   /// The pictures read, by track, shared by all grids so that going back to
   /// a view does not read them again.
   static final Map<String, Future<ImageProvider?>> _pictures = {};
@@ -127,45 +131,54 @@ class _CoverGridState extends State<CoverGrid> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: SelectArea(
-            controller: widget.controller,
-            geometry: TileGeometry(
-              maxWidth: widget.tileWidth,
-              height: widget.tileWidth + 36,
-              spacing: 4,
-              padding: 4,
-            ),
-            picks: [for (final item in widget.items) item.pick],
-            color: colors.current,
-            child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(
-                context,
-              ).copyWith(scrollbars: false, overscroll: false),
-              child: GridView.builder(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // As the grid's delegate shares the width out: tiles come out
+              // narrower than [CoverGrid.tileWidth], and no taller for it.
+              final usable = max(0.0, box.maxWidth - 8);
+              final across = max(1, (usable / (widget.tileWidth + 4)).ceil());
+              final tile = max(0.0, usable - 4 * (across - 1)) / across;
+              return SelectArea(
                 controller: widget.controller,
-                // Even a few covers can be pulled down, to read the source anew.
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(4),
-                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: widget.tileWidth,
-                  mainAxisExtent: widget.tileWidth + 36,
-                  crossAxisSpacing: 4,
-                  mainAxisSpacing: 4,
+                geometry: TileGeometry(
+                  maxWidth: widget.tileWidth,
+                  // A cover is as tall as it is wide, over two lines of text.
+                  height: (width) => width + _captions,
+                  spacing: 4,
+                  padding: 4,
                 ),
-                itemCount: widget.items.length,
-                itemBuilder: (context, index) {
-                  final item = widget.items[index];
-                  return _Tile(
-                    key: ValueKey(item.key),
-                    item: item,
-                    colors: colors,
-                    picture: _picture(item),
-                    size: widget.tileWidth - 8,
-                    longPressMenu: widget.longPressMenu,
-                  );
-                },
-              ),
-            ),
+                picks: [for (final item in widget.items) item.pick],
+                color: colors.current,
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(
+                    context,
+                  ).copyWith(scrollbars: false, overscroll: false),
+                  child: GridView.builder(
+                    controller: widget.controller,
+                    // Even a few covers can be pulled down, to read the source anew.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(4),
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: widget.tileWidth,
+                      mainAxisExtent: tile + _captions,
+                      crossAxisSpacing: 4,
+                      mainAxisSpacing: 4,
+                    ),
+                    itemCount: widget.items.length,
+                    itemBuilder: (context, index) {
+                      final item = widget.items[index];
+                      return _Tile(
+                        key: ValueKey(item.key),
+                        item: item,
+                        colors: colors,
+                        picture: _picture(item),
+                        longPressMenu: widget.longPressMenu,
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
           ),
         ),
         SizedBox(
@@ -182,7 +195,6 @@ class _Tile extends StatelessWidget {
     required this.item,
     required this.colors,
     required this.picture,
-    required this.size,
     required this.longPressMenu,
     super.key,
   });
@@ -190,7 +202,6 @@ class _Tile extends StatelessWidget {
   final CoverItem item;
   final PlEditConfig colors;
   final Future<ImageProvider?> picture;
-  final double size;
   final bool longPressMenu;
 
   @override
@@ -226,8 +237,8 @@ class _Tile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox.square(
-                  dimension: size,
+                AspectRatio(
+                  aspectRatio: 1,
                   child: FutureBuilder<ImageProvider?>(
                     future: picture,
                     builder: (context, snapshot) {

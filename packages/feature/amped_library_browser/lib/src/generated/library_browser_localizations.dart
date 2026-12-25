@@ -673,14 +673,8 @@ abstract class LibraryBrowserLocalizations {
   /// Heading in the Media Library's pane, under a rainy cloud, when a remote source could not be reached; the reason follows.
   ///
   /// In en, this message translates to:
-  /// **'{name} is unavailable'**
+  /// **'Can\'t reach {name}'**
   String mlSourceOffline(String name);
-
-  /// Under why a remote source is unavailable in the Media Library: it is tried again by itself every half minute.
-  ///
-  /// In en, this message translates to:
-  /// **'Amped keeps trying to reconnect.'**
-  String get mlSourceKeepsTrying;
 
   /// Message in the Media Library's track pane while a remote source is being contacted and has no tracks to list yet.
   ///
@@ -829,7 +823,7 @@ abstract class LibraryBrowserLocalizations {
   /// Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it.
   ///
   /// In en, this message translates to:
-  /// **'Add tracks'**
+  /// **'Add'**
   String get mlPlaylistAddShort;
 
   /// Phone and tablet app: button under the tracks of a saved playlist that removes the selected tracks from it.
@@ -1545,6 +1539,24 @@ abstract class LibraryBrowserLocalizations {
   /// In en, this message translates to:
   /// **'Subscribe'**
   String get mlPodcastSubscribe;
+
+  /// The button on a Media Library row, by touch, that opens what can be done with it.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get mlRowMore;
+
+  /// Under the heading asking to sign in to a source again.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in expired or was refused.'**
+  String get mlSourceSignInLapsed;
+
+  /// On the button of a phone's Media Library that lists the sources, when none of them is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source'**
+  String get mlPickSource;
 }
 
 class _LibraryBrowserLocalizationsDelegate

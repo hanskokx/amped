@@ -45,6 +45,14 @@ class RadioLocalizationsEn extends RadioLocalizations {
       'No favorites yet. Press the heart on a station to keep it here.';
 
   @override
+  String get radioNoFavoritesHold =>
+      'No favorites yet. Touch and hold a station and choose \"Keep as a favorite\".';
+
+  @override
+  String get radioNoFavoritesRightClick =>
+      'No favorites yet. Right-click a station and choose \"Keep as a favorite\".';
+
+  @override
   String radioQuality(String codec, int bitrate) {
     return '$codec $bitrate kbps';
   }

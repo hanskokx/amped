@@ -157,6 +157,18 @@ abstract class RadioLocalizations {
   /// **'No favorites yet. Press the heart on a station to keep it here.'**
   String get radioNoFavorites;
 
+  /// Shown by touch in the Media Library when the user has kept no radio station. The quoted words are the menu entry radioAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet. Touch and hold a station and choose \"Keep as a favorite\".'**
+  String get radioNoFavoritesHold;
+
+  /// Shown in the desktop Media Library when the user has kept no radio station. The quoted words are the menu entry radioAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet. Right-click a station and choose \"Keep as a favorite\".'**
+  String get radioNoFavoritesRightClick;
+
   /// A station's format and bitrate, such as MP3 128 kbps.
   ///
   /// In en, this message translates to:

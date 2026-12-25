@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
@@ -94,27 +95,27 @@ Future<void> showTouchMenu(
   Widget? header,
 }) async {
   final closed = folded ?? <String>{};
-  final chosen = await showModalBottomSheet<NativeMenuItem>(
+  // On glass the skin's text color could not be read: the look has its own.
+  final tint = platformSheetLook == PlatformLook.drawnGlass ? null : colors;
+  final chosen = await showPlatformSheet<NativeMenuItem>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: colors?.background,
+    backgroundColor: tint?.background,
     builder: (context) => ListTileTheme.merge(
-      textColor: colors?.text,
-      iconColor: colors?.text,
+      textColor: tint?.text,
+      iconColor: tint?.text,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _DragHandle(color: colors?.text),
+          _DragHandle(color: tint?.text),
           // What the menu is of, where a line of text doesn't say it.
           if (header != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: header,
             )
           else if (title != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -122,13 +123,15 @@ Future<void> showTouchMenu(
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: colors?.text,
+                    color: tint?.text,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontSize: 18,
                   ),
                 ),
               ),
             ),
+          if (header != null || title != null)
+            const Divider(height: 1, indent: 16, endIndent: 16),
           Flexible(
             child: ListenableBuilder(
               listenable: changes ?? const AlwaysStoppedAnimation<double>(0),
@@ -172,7 +175,12 @@ Future<void> showTouchMenu(
                           ListTile(
                             dense: true,
                             leading: icons[item.label] != null
-                                ? Icon(icons[item.label])
+                                ? Icon(
+                                    platformIconFor(
+                                      icons[item.label]!,
+                                      PlatformLookScope.of(context),
+                                    ),
+                                  )
                                 : item.checked
                                 ? const Icon(Icons.check)
                                 // Some of what is picked has it.

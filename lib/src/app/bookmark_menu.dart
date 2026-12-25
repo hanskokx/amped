@@ -74,19 +74,13 @@ String _label(Bookmark bookmark) => switch (bookmark.position) {
   final position => "${bookmark.title} (${formatDuration(position)})",
 };
 
-/// What a radio station's menu offers for bookmarks.
+/// What a radio station's menu offers for bookmarks: those it has. A station
+/// is kept as a favorite, so the menu makes no bookmark of one.
 List<NativeMenuItem> stationBookmarkItems(
   AppLocalizations localizations,
   BookmarkActions actions,
   RadioStation station,
-) => [
-  NativeMenuItem(
-    label: LibraryMenu.bookmarkLabel(localizations, 1),
-    onSelected: () =>
-        unawaited(actions.addStation(station.streamUrl, station.name)),
-  ),
-  ...itemBookmarkItems(localizations, actions, [station.streamUrl]),
-];
+) => itemBookmarkItems(localizations, actions, [station.streamUrl]);
 
 /// The "Bookmarks" submenu of the item at [locations], when it is one item
 /// with bookmarks.

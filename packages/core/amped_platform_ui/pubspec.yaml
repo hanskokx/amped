@@ -24,6 +24,8 @@ dependencies:
 
 dev_dependencies:
   arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter
 
 flutter:
   fonts:

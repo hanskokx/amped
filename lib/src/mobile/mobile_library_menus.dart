@@ -4,6 +4,7 @@ import "dart:ui" show Locale;
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart" show IconData, Icons;
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -101,7 +102,14 @@ class MobileLibraryActions {
     final feature = lookupLibraryBrowserLocalizations(
       Locale(text.localeName.split("_").first),
     );
+    final radio = lookupRadioLocalizations(
+      Locale(text.localeName.split("_").first),
+    );
     return {
+      radio.radioPlay: Icons.play_arrow,
+      radio.radioAddToPlaylist: Icons.playlist_add,
+      radio.radioAddFavorite: Icons.favorite_border,
+      radio.radioRemoveFavorite: Icons.favorite,
       for (final count in [1, 2]) ...{
         text.mlMenuPlay(count): Icons.play_arrow,
         text.mlMenuEnqueue(count): Icons.playlist_play,
@@ -141,6 +149,7 @@ class MobileLibraryActions {
       text.mlMenuRenamePlaylist: Icons.edit_outlined,
       text.mlMenuDuplicatePlaylist: Icons.copy,
       text.mlMenuDeletePlaylist: Icons.delete_outline,
+      text.mlMenuRefreshSource: Icons.refresh,
       text.libraryEditSource: Icons.edit_outlined,
       text.libraryRemoveSource: Icons.delete_outline,
       feature.mlMenuRenameBookmark: Icons.edit_outlined,
@@ -202,20 +211,22 @@ class MobileLibraryActions {
       ...downloads,
       if (podcasts) ...[
         const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: books
-              ? text.mlMenuMarkBookPlayed(count)
-              : text.mlMenuMarkPlayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: true)),
-        ),
-        NativeMenuItem(
-          label: books
-              ? text.mlMenuMarkBookUnplayed(count)
-              : text.mlMenuMarkUnplayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: false)),
-        ),
+        if (LibraryMenu.offersPlayed(shell.sources, paths))
+          NativeMenuItem(
+            label: books
+                ? text.mlMenuMarkBookPlayed(count)
+                : text.mlMenuMarkPlayed(count),
+            onSelected: () =>
+                unawaited(shell.sources.markPlayed(paths, played: true)),
+          ),
+        if (LibraryMenu.offersUnplayed(shell.sources, paths))
+          NativeMenuItem(
+            label: books
+                ? text.mlMenuMarkBookUnplayed(count)
+                : text.mlMenuMarkUnplayed(count),
+            onSelected: () =>
+                unawaited(shell.sources.markPlayed(paths, played: false)),
+          ),
         NativeMenuItem(
           label: books ? text.mlMenuRefreshBooks : text.mlMenuRefreshPodcast,
           onSelected: () {

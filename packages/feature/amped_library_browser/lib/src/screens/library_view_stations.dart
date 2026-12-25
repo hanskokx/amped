@@ -7,6 +7,7 @@ import "package:window_dock/window_dock.dart";
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/empty_note.dart";
+import "../widgets/menu_heading.dart";
 import "library_view.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
@@ -46,9 +47,17 @@ class Station {
 /// [onTap], a heading over those below.
 @immutable
 class StationChoice {
-  const StationChoice(this.label, {this.selected = false, this.onTap});
+  const StationChoice(
+    this.label, {
+    this.icon,
+    this.selected = false,
+    this.onTap,
+  });
 
   final String label;
+
+  /// Marks an entry that is not one of a group below a heading.
+  final IconData? icon;
   final bool selected;
   final VoidCallback? onTap;
 }
@@ -179,7 +188,7 @@ class _StationPageState extends State<StationPage> {
   void _menu(LayoutHost host, Station station) {
     _pick(station);
     final extra = widget.menuItems?.call(station) ?? const <NativeMenuItem>[];
-    host.view.onShowChoices?.call([
+    final items = [
       NativeMenuItem(
         label: widget.playLabel,
         onSelected: () => widget.onPlay(station),
@@ -194,7 +203,24 @@ class _StationPageState extends State<StationPage> {
       ),
       if (extra.isNotEmpty) const NativeMenuItem.separator(),
       ...extra,
-    ]);
+    ];
+    if (host.view.onShowHeadedChoices case final show?) {
+      // Its logo, genre, and the format and bitrate it plays at.
+      final url = station.image;
+      show(
+        MenuHeading(
+          title: station.name,
+          fallback: Icons.radio,
+          picture: url == null
+              ? null
+              : Future.value(host.view.coverProvider(url)),
+          lines: [station.genre, station.quality],
+        ),
+        items,
+      );
+    } else {
+      host.view.onShowChoices?.call(items);
+    }
   }
 
   KeyEventResult _onKey(KeyEvent event) {
@@ -309,15 +335,21 @@ class _StationPageState extends State<StationPage> {
                   arrow: _sort == _Column.quality ? _ascending : null,
                   onTap: () => _sortBy(_Column.quality),
                 ),
-                favorite: Semantics(
-                  button: true,
-                  label: l10n.mlStationFavorite,
-                  child: Tap(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _sortBy(_Column.favorite),
-                    child: Icon(Icons.favorite, size: 11, color: colors.normal),
-                  ),
-                ),
+                favorite: view.touch
+                    ? null
+                    : Semantics(
+                        button: true,
+                        label: l10n.mlStationFavorite,
+                        child: Tap(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _sortBy(_Column.favorite),
+                          child: Icon(
+                            Icons.favorite,
+                            size: 11,
+                            color: colors.normal,
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),
@@ -387,7 +419,7 @@ class _StationPageState extends State<StationPage> {
                 children: [
                   if (widget.choices.isNotEmpty) ...[
                     SizedBox(
-                      width: box.maxWidth < 420 ? 110 : 160,
+                      width: box.maxWidth < 420 ? 140 : 160,
                       child: _Choices(
                         choices: widget.choices,
                         colors: colors,
@@ -425,7 +457,7 @@ class _Cells extends StatelessWidget {
     required this.name,
     required this.genre,
     required this.quality,
-    required this.favorite,
+    this.favorite,
     this.gestures,
   });
 
@@ -433,7 +465,9 @@ class _Cells extends StatelessWidget {
   final Widget name;
   final Widget genre;
   final Widget quality;
-  final Widget favorite;
+
+  /// The heart's column; none by touch, where a row's "⋯" is its one button.
+  final Widget? favorite;
 
   /// Wraps the text columns alone: a double-click there must not make a press
   /// on [favorite] wait to see whether another follows.
@@ -460,7 +494,8 @@ class _Cells extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: gestures?.call(columns) ?? columns),
-          SizedBox(width: touch ? compactTarget : 26, child: favorite),
+          if (favorite case final favorite?)
+            SizedBox(width: 26, child: favorite),
         ],
       );
     },
@@ -560,25 +595,44 @@ class _StationRow extends StatelessWidget {
                       ),
               ),
               const SizedBox(width: 6),
-              Expanded(child: _Cell(station.name, style: style)),
+              Expanded(
+                child: _Cell(station.name, style: style, fade: touch),
+              ),
+              if (touch && station.favorite)
+                Icon(
+                  Icons.favorite,
+                  size: 12,
+                  color: color,
+                  semanticLabel: LibraryBrowserLocalizations.of(
+                    context,
+                  ).mlStationFavorite,
+                ),
+              if (touch)
+                RowMenuButton(
+                  key: ValueKey("station-more:${station.id}"),
+                  color: color,
+                  onTap: onMenu,
+                ),
             ],
           ),
           genre: _Cell(station.genre, style: style),
           quality: _Cell(station.quality, style: style),
-          favorite: Semantics(
-            button: true,
-            label: favoriteLabel,
-            child: Tap(
-              key: ValueKey("station-favorite:${station.id}"),
-              behavior: HitTestBehavior.opaque,
-              onTap: onFavorite,
-              child: Icon(
-                station.favorite ? Icons.favorite : Icons.favorite_border,
-                size: 14,
-                color: color,
-              ),
-            ),
-          ),
+          favorite: touch
+              ? null
+              : Semantics(
+                  button: true,
+                  label: favoriteLabel,
+                  child: Tap(
+                    key: ValueKey("station-favorite:${station.id}"),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onFavorite,
+                    child: Icon(
+                      station.favorite ? Icons.favorite : Icons.favorite_border,
+                      size: 14,
+                      color: color,
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -586,7 +640,10 @@ class _StationRow extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell(this.text, {required this.style});
+  const _Cell(this.text, {required this.style, this.fade = false});
+
+  /// Fades a text too long for the cell, for one beside a row's "⋯".
+  final bool fade;
 
   final String text;
   final TextStyle style;
@@ -596,7 +653,7 @@ class _Cell extends StatelessWidget {
     text,
     maxLines: 1,
     softWrap: false,
-    overflow: TextOverflow.ellipsis,
+    overflow: fade ? TextOverflow.fade : TextOverflow.ellipsis,
     style: style,
   );
 }
@@ -622,34 +679,76 @@ class _Choices extends StatelessWidget {
     itemCount: choices.length,
     itemBuilder: (context, index) {
       final choice = choices[index];
-      final heading = choice.onTap == null;
+      if (choice.onTap == null) {
+        return _ChoiceHeading(choice.label, colors: colors);
+      }
+      final color = choice.selected ? colors.current : colors.normal;
       return Tap(
         behavior: HitTestBehavior.opaque,
-        onTap: choice.onTap ?? () {},
+        onTap: choice.onTap!,
         child: ColoredBox(
           color: choice.selected ? colors.selectedBg : const Color(0x00000000),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                choice.label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: heading
-                      ? colors.normal.withAlpha(180)
-                      : choice.selected
-                      ? colors.current
-                      : colors.normal,
-                  fontSize: 12,
+            padding: const EdgeInsets.symmetric(horizontal: _choicePadding),
+            child: Row(
+              children: [
+                if (choice.icon case final icon?) ...[
+                  Icon(icon, size: 16, color: color),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    choice.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: color, fontSize: 12),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
       );
     },
+  );
+}
+
+const double _choicePadding = 10;
+
+/// The name over a group of choices: a line above it and small type at the
+/// foot of its row, so it doesn't read as one more thing to tap.
+class _ChoiceHeading extends StatelessWidget {
+  const _ChoiceHeading(this.label, {required this.colors});
+
+  final String label;
+  final PlEditConfig colors;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_choicePadding, 0, 4, 4),
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: colors.normal.withAlpha(180),
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.8,
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }

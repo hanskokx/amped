@@ -307,11 +307,19 @@ void main() {
     );
   });
 
-  testWidgets("a long press rates a track, and its row shows it", (
+  testWidgets("a track's menu rates it, and its row shows it", (
     tester,
   ) async {
     await pumpLibrary(tester);
-    await tester.longPress(find.text("Plain"));
+    // The "⋯" level with the track's title.
+    final at = tester.getCenter(find.text("Plain")).dy;
+    final more = find.byIcon(Icons.more_horiz);
+    await tester.tap(
+      (tester.getCenter(more.first).dy - at).abs() <
+              (tester.getCenter(more.last).dy - at).abs()
+          ? more.first
+          : more.last,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text(text.mlMenuRate(1)));
     await tester.pumpAndSettle();

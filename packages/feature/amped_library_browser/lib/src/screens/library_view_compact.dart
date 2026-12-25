@@ -4,26 +4,26 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show
+        Divider,
         IconButton,
         Icons,
         ListTile,
-        MaterialType,
-        Theme,
         Material,
         MaterialLocalizations,
+        MaterialType,
         Switch,
-        TimeOfDay,
-        showModalBottomSheet;
+        Theme,
+        TimeOfDay;
 import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
 import "../widgets/description_text.dart";
 import "../widgets/offline_badge.dart";
-
 import "library_view.dart";
 import "library_view_chrome.dart";
 import "library_view_controls.dart";
@@ -93,16 +93,16 @@ class ViewSpec {
     // theme only the library, not what opens above it.
     final root = Navigator.of(context, rootNavigator: true).context;
     final appTheme = Theme.of(root);
-    return showModalBottomSheet<void>(
+    return showPlatformSheet<void>(
       context: root,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (sheet) {
         void close() => Navigator.of(sheet).pop();
         // Looks as the app's other sheets do: the rounded sheet, the handle
         // that closes it, a bold title, and rows as a menu's.
         final content = Theme(
-          data: appTheme,
+          data: platformSheetLook == PlatformLook.drawnGlass
+              ? Theme.of(sheet)
+              : appTheme,
           child: Material(
             type: MaterialType.transparency,
             child: SafeArea(
@@ -129,16 +129,8 @@ class ViewSpec {
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                      child: Text(
-                        l10n.mlTouchView,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                    _SheetTitle(l10n.mlTouchView),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
                     if (layouts case final layouts?) ...[
                       _SheetHeading(l10n.mlTouchViewLayout),
                       LayoutButtons.forSheet(layouts, close),
@@ -194,6 +186,7 @@ class ViewSpec {
           short: touch.short,
           selecting: touch.selecting,
           onSelecting: touch.onSelecting,
+          onSelectFrom: touch.onSelectFrom,
           onSelectAll: touch.onSelectAll,
           compact: touch.compact,
           selectedCount: touch.selectedCount,
@@ -253,13 +246,7 @@ class SortRowsState extends State<SortRows> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(
-            widget.text,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          ),
-        ),
+        _SheetHeading(widget.text),
         for (final choice in widget.choices)
           SheetRow(
             key: ValueKey("view-sort:${choice.label}"),
@@ -408,16 +395,28 @@ class SheetLayoutsState extends State<SheetLayouts> {
                 Expanded(
                   child: SizedBox(
                     height: compactTarget,
-                    child: SizeSlider(
-                      colors: colors,
-                      label: l10n.mlCoverSize,
-                      value: _size ?? b.coverSize ?? CoverGrid.defaultTileWidth,
-                      min: CoverGrid.minTileWidth,
-                      max: CoverGrid.maxTileWidth,
-                      onChanged: (size) {
-                        setState(() => _size = size);
-                        b.onCoverSize!(size);
-                      },
+                    // The platform's slider, as the rest of the sheet is.
+                    child: MergeSemantics(
+                      child: Semantics(
+                        label: l10n.mlCoverSize,
+                        child: PlatformSlider(
+                          value:
+                              (_size ??
+                                      b.coverSize ??
+                                      CoverGrid.defaultTileWidth)
+                                  .clamp(
+                                    CoverGrid.minTileWidth,
+                                    CoverGrid.maxTileWidth,
+                                  ),
+                          min: CoverGrid.minTileWidth,
+                          max: CoverGrid.maxTileWidth,
+                          onChanged: (size) {
+                            final rounded = size.roundToDouble();
+                            setState(() => _size = rounded);
+                            b.onCoverSize!(rounded);
+                          },
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -720,11 +719,16 @@ class CompactTrackRow extends StatelessWidget {
       filled: progress != null,
     );
     final dim = color.withAlpha(selected ? 210 : 170);
+    final touch = Touch.maybeOf(context);
     return Tap(
       behavior: HitTestBehavior.opaque,
       onTap: onSelect,
       onDoubleTap: onPlay,
       onSecondaryTap: onContextMenu,
+      // The first long press starts selecting; the menu is behind "⋯".
+      onLongPress: selecting || touch == null
+          ? null
+          : () => touch.onSelectFrom(track.path),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: selected ? colors.selectedBg : colors.normalBg,
@@ -747,7 +751,7 @@ class CompactTrackRow extends StatelessWidget {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: EdgeInsets.only(left: 8, right: selecting ? 8 : 0),
               child: Row(
                 children: [
                   if (selecting) ...[
@@ -792,7 +796,8 @@ class CompactTrackRow extends StatelessWidget {
                                     : NameDisplayScope.of(context, track.title),
                                 maxLines: 1,
                                 softWrap: false,
-                                overflow: TextOverflow.ellipsis,
+                                // Faded, not cut with dots, beside the row's "⋯".
+                                overflow: TextOverflow.fade,
                                 style: TextStyle(
                                   color: color,
                                   fontSize: 14,
@@ -830,7 +835,7 @@ class CompactTrackRow extends StatelessWidget {
                                   subtitle.text,
                                   maxLines: 1,
                                   softWrap: false,
-                                  overflow: TextOverflow.ellipsis,
+                                  overflow: TextOverflow.fade,
                                   style: TextStyle(
                                     color: dim,
                                     fontSize: 12,
@@ -856,6 +861,12 @@ class CompactTrackRow extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (!selecting)
+                    RowMenuButton(
+                      key: ValueKey("more:${track.path}"),
+                      color: color,
+                      onTap: onContextMenu,
+                    ),
                 ],
               ),
             ),
@@ -984,10 +995,8 @@ class DetailsBar extends StatelessWidget {
       selectedBg: scheme.primary,
       fontName: "",
     );
-    return showModalBottomSheet<void>(
+    return showPlatformSheet<void>(
       context: root,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (sheet) {
         // As tall as what it shows, up to most of the screen.
         final height = MediaQuery.sizeOf(sheet).height * 0.8;
@@ -1020,7 +1029,9 @@ class DetailsBar extends StatelessWidget {
                 height: height - 32,
               );
         final content = Theme(
-          data: appTheme,
+          data: platformSheetLook == PlatformLook.drawnGlass
+              ? Theme.of(sheet)
+              : appTheme,
           child: Material(
             type: MaterialType.transparency,
             textStyle: appTheme.textTheme.bodyMedium?.copyWith(
@@ -1067,6 +1078,7 @@ class DetailsBar extends StatelessWidget {
           short: touch.short,
           selecting: touch.selecting,
           onSelecting: touch.onSelecting,
+          onSelectFrom: touch.onSelectFrom,
           onSelectAll: touch.onSelectAll,
           compact: touch.compact,
           selectedCount: touch.selectedCount,
@@ -1484,7 +1496,36 @@ class _DetailsPagesState extends State<_DetailsPages> {
   }
 }
 
-/// A heading in the View sheet.
+/// The View sheet's name, with the icon of the button that opens it. The icon
+/// and the name stand in the same columns as the ticks and names of the rows.
+class _SheetTitle extends StatelessWidget {
+  const _SheetTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    child: Row(
+      children: [
+        Icon(platformIconFor(Icons.tune, PlatformLookScope.of(context))),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The name of a group of rows in the View sheet: small and muted, so it reads
+/// as under the sheet's own name.
 class _SheetHeading extends StatelessWidget {
   const _SheetHeading(this.text);
 
@@ -1492,10 +1533,17 @@ class _SheetHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
     ),
   );
 }

@@ -58,6 +58,8 @@ void main() {
   late List<String> played;
   late List<String> added;
   late List<NativeMenuItem> menu;
+  late bool headed;
+  late Widget heading;
   LibraryViewSettings? saved;
 
   setUp(() {
@@ -66,6 +68,7 @@ void main() {
     played = [];
     added = [];
     menu = [];
+    headed = false;
     saved = null;
   });
 
@@ -109,6 +112,12 @@ void main() {
           colors: const PlEditConfig(),
           localizations: lookupAppLocalizations(const Locale("en")),
           onShowChoices: (items) => menu = items,
+          onShowHeadedChoices: headed
+              ? (header, items) {
+                  heading = header;
+                  menu = items;
+                }
+              : null,
           onPlay: (_) {},
           onEnqueue: (_) {},
           onAddMedia: () {},
@@ -141,6 +150,18 @@ void main() {
     await doubleClick(tester, find.text("Zed"));
     expect(played, ["Alpha", "Zed"]);
     expect(find.text("MP3 128 kbps"), findsOneWidget);
+  });
+
+  testWidgets("a station's menu can be headed by the station", (tester) async {
+    headed = true;
+    await open(tester);
+    await tester.tap(find.text("Zed"), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(menu, isNotNull);
+
+    await tester.pumpWidget(MaterialApp(home: Material(child: heading)));
+    expect(find.text("Zed"), findsOneWidget);
+    expect(find.textContaining("kbps"), findsOneWidget);
   });
 
   testWidgets("a right click offers to play, add and keep", (tester) async {

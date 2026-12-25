@@ -11,6 +11,9 @@ import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
 class _Remote extends RemoteLibrarySource {
+  /// What the server has, once loaded.
+  static List<TrackTags> tracks = const [];
+
   @override
   Future<void> check() async {}
 
@@ -18,7 +21,7 @@ class _Remote extends RemoteLibrarySource {
   Future<void> load(
     void Function(List<TrackTags> tracks) add,
     bool Function() isCancelled,
-  ) async {}
+  ) async => add(tracks);
 
   @override
   String streamUrl(String id) => "http://x/$id";
@@ -206,6 +209,28 @@ void main() {
       );
     });
 
+    test("offers only the played marks that would change something", () async {
+      String at(String item) => SourceLocation.build(config.id, item);
+      _Remote.tracks = [
+        TrackTags(at("new")),
+        TrackTags(at("begun"), progress: 0.4),
+        TrackTags(at("heard"), progress: 1),
+      ];
+      addTearDown(() => _Remote.tracks = const []);
+      await sources.open(config.id);
+      expect(sources.tagsOf(at("begun")), isNotNull);
+
+      (bool, bool) offers(String item) => (
+        LibraryMenu.offersPlayed(sources, [at(item)]),
+        LibraryMenu.offersUnplayed(sources, [at(item)]),
+      );
+      // As (mark as played, mark as unplayed).
+      expect(offers("new"), (true, false));
+      expect(offers("begun"), (true, true));
+      expect(offers("heard"), (false, true));
+      expect(offers("unknown"), (true, true));
+    });
+
     test("offers Refresh, Edit and Remove and runs them", () async {
       final items = LibraryMenu.sourceContext(shell, config.id);
       final labels = [
@@ -362,6 +387,9 @@ void main() {
       final unsubscribe = items.firstWhere(
         (item) => item.label == shell.localizations.mlMenuUnsubscribe,
       );
+      // Last, after a line of its own.
+      expect(items.last, unsubscribe);
+      expect(items[items.length - 2], const NativeMenuItem.separator());
       unsubscribe.onSelected!();
       expect(shell.calls, ["removeSource ${config.id}"]);
     },

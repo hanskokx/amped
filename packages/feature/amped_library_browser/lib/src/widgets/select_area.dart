@@ -78,7 +78,9 @@ class TileGeometry extends SelectGeometry {
   });
 
   final double maxWidth;
-  final double height;
+
+  /// How tall a tile is, given how wide it came out.
+  final double Function(double width) height;
   final double spacing;
   final double padding;
 
@@ -87,13 +89,14 @@ class TileGeometry extends SelectGeometry {
     final usable = max(0, width - 2 * padding);
     final across = max(1, (usable / (maxWidth + spacing)).ceil());
     final tile = max(0, usable - spacing * (across - 1)) / across;
+    final tall = height(tile.toDouble());
     for (var i = 0; i < count; i++) {
       final at = Offset(
         padding + (i % across) * (tile + spacing),
-        padding + (i ~/ across) * (height + spacing),
+        padding + (i ~/ across) * (tall + spacing),
       );
       if (at.dy >= box.bottom) return;
-      if (box.overlaps(at & Size(tile, height))) yield i;
+      if (box.overlaps(at & Size(tile.toDouble(), tall))) yield i;
     }
   }
 }

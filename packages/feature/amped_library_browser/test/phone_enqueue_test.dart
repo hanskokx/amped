@@ -71,11 +71,24 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text("Music").first);
+    await pickSource(tester, "Music");
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     return enqueued;
   }
+
+  testWidgets("a long press on a track starts selecting several", (
+    tester,
+  ) async {
+    final enqueued = await pump(tester);
+    await tester.longPress(find.text("A1"));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text("A2"));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey("library-enqueue")));
+    await tester.pump();
+    expect(enqueued.single, ["a1", "a2"]);
+  });
 
   testWidgets("enqueue after picking an album adds all its tracks", (
     tester,
@@ -253,8 +266,15 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey("playlist-remove")));
     await tester.tap(find.byKey(const ValueKey("playlist-remove")));
     expect(removed.single, [1]);
-  });
 
+    // A long press starts selecting, and the bar has the way out.
+    await tester.longPress(find.text("First"));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey("playlist-add")), findsNothing);
+    await tester.tap(find.byKey(const ValueKey("library-select")));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey("playlist-add")), findsOneWidget);
+  });
   testWidgets("Save queue is dimmed while the player's playlist is empty", (
     tester,
   ) async {
@@ -410,4 +430,22 @@ void main() {
     expect(find.text(l10n.mlTouchSelectedCount(4)), findsNothing);
     expect(enqueued, isEmpty);
   });
+}
+
+/// Picks the source named [name]: where a phone's button names the one picked,
+/// from the list it opens.
+Future<void> pickSource(WidgetTester tester, String name) async {
+  final picker = find.byKey(const ValueKey("source-picker"));
+  if (picker.evaluate().isEmpty) {
+    await tester.tap(find.text(name).first);
+    return;
+  }
+  await tester.tap(picker);
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.tap(
+    find.descendant(of: find.byType(MenuItemButton), matching: find.text(name)),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }

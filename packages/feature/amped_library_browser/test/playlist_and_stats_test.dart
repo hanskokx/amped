@@ -135,7 +135,12 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.delete);
       await tester.pump();
       // The buttons below the list.
-      for (final label in [l.play, l10n.mlEnqueue, "Add tracks", "Remove"]) {
+      for (final label in [
+        l.play,
+        l10n.mlEnqueue,
+        l10n.mlPlaylistAddShort,
+        "Remove",
+      ]) {
         final button = find.text(label);
         if (button.evaluate().isNotEmpty) {
           await tester.tap(button.last, warnIfMissed: false);

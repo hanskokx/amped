@@ -74,26 +74,31 @@ class PlatformSlider extends StatelessWidget {
         onChanged: changed,
         onChangeEnd: onChangeEnd,
       ),
-      PlatformLook.drawnGlass => Opacity(
-        opacity: changed == null ? 0.45 : 1,
-        child: IgnorePointer(
-          ignoring: changed == null,
-          child: GlassSlider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: changed ?? (_) {},
-            onChangeEnd: onChangeEnd,
-            activeColor: context.amped.accent,
-            inactiveColor: context.amped.track,
-            thumbRadius: 10,
-            // The white thumb needs an edge on a white surface.
-            thumbShadow: const [
-              BoxShadow(color: Color(0x4D000000), blurRadius: 4),
-            ],
-            trackHeight: 4,
-            useOwnLayer: true,
+      // The glass slider places its thumb for its own height: in a taller box
+      // the track would drop below it.
+      PlatformLook.drawnGlass => Center(
+        heightFactor: 1,
+        child: Opacity(
+          opacity: changed == null ? 0.45 : 1,
+          child: IgnorePointer(
+            ignoring: changed == null,
+            child: GlassSlider(
+              value: value,
+              min: min,
+              max: max,
+              divisions: divisions,
+              onChanged: changed ?? (_) {},
+              onChangeEnd: onChangeEnd,
+              activeColor: context.amped.accent,
+              inactiveColor: context.amped.track,
+              thumbRadius: 10,
+              // The white thumb needs an edge on a white surface.
+              thumbShadow: const [
+                BoxShadow(color: Color(0x4D000000), blurRadius: 4),
+              ],
+              trackHeight: 4,
+              useOwnLayer: true,
+            ),
           ),
         ),
       ),

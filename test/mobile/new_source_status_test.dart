@@ -159,6 +159,9 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey("source-picker")));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(
       find.byKey(ValueKey("source:${sources.remotes.single.id}")),
     );
@@ -230,7 +233,6 @@ void main() {
     await tester.pumpAndSettle();
     final name = sources.remotes.single.name;
     expect(find.text(libraryText.mlSourceOffline(name)), findsOneWidget);
-    expect(find.text(libraryText.mlSourceKeepsTrying), findsOneWidget);
 
     _Server.failWith = null;
     await tester.tap(find.text(libraryText.skinBrowserRetry));
