@@ -1,4 +1,5 @@
 import AVFoundation
+import AVKit
 import Flutter
 import MediaPlayer
 import UIKit
@@ -7,12 +8,15 @@ import UniformTypeIdentifiers
 /// What the app asks of iOS itself, over the `amped/device` channel: the Music
 /// library, the tracks of a folder picked in Files, and sharing and opening
 /// files.
-final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
+final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
+  AVRoutePickerViewDelegate
+{
   private let channel: FlutterMethodChannel
   private var folderResult: FlutterResult?
   private var folderDestination = ""
   private var folderExtensions: Set<String> = []
   private var libraryObserver: NSObjectProtocol?
+  private var routePicker: AVRoutePickerView?
 
   /// Copies of the files other apps asked Amped to open, until Dart takes
   /// them. They can come before the engine does.
@@ -48,6 +52,9 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       if let url = URL(string: UIApplication.openSettingsURLString) {
         UIApplication.shared.open(url)
       }
+      result(nil)
+    case "showRoutePicker":
+      showRoutePicker()
       result(nil)
     case "fromStore":
       // A copy signed for one person's devices carries its provisioning
@@ -168,6 +175,33 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     } else {
       result(nil)
     }
+  }
+
+  // MARK: - AirPlay
+
+  /// Opens the system's list of outputs. Only its own button can, so one is
+  /// put in the middle of the window, unseen, and pressed.
+  private func showRoutePicker() {
+    routePicker?.removeFromSuperview()
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first { $0.isKeyWindow }
+    guard let window else { return }
+    let picker = AVRoutePickerView(
+      frame: CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 1, height: 1))
+    picker.delegate = self
+    picker.tintColor = .clear
+    picker.activeTintColor = .clear
+    window.addSubview(picker)
+    routePicker = picker
+    let button = picker.subviews.compactMap { $0 as? UIButton }.first
+    button?.sendActions(for: .touchUpInside)
+  }
+
+  func routePickerViewDidEndPresentingRoutes(_ routePickerView: AVRoutePickerView) {
+    routePickerView.removeFromSuperview()
+    if routePicker === routePickerView { routePicker = nil }
   }
 
   // MARK: - Files

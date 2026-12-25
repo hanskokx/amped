@@ -11,6 +11,19 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  test("asks the phone for its AirPlay list", () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+
+    await DeviceBridge(channel).showRoutePicker();
+
+    expect(calls.single.method, "showRoutePicker");
+    expect(calls.single.arguments, isNull);
+  });
+
   test("asks the phone to stay awake for a cast", () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

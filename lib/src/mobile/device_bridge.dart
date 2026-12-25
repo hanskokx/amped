@@ -48,6 +48,11 @@ class DeviceBridge {
   Future<void> setCastAwake(bool awake) =>
       channel.invokeMethod<void>("castAwake", {"awake": awake});
 
+  /// iOS: shows the system's list of the outputs to play on, AirPlay among
+  /// them.
+  Future<void> showRoutePicker() =>
+      channel.invokeMethod<void>("showRoutePicker");
+
   /// Shows the system's share sheet for the file at [path].
   Future<void> shareFile(String path) =>
       channel.invokeMethod<void>("shareFile", {"path": path});
