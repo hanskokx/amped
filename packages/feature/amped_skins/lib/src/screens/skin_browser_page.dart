@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:math" as math;
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
@@ -183,7 +184,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
 
   Future<void> _openPreview(int index) async {
     final preview = _PreviewPosition(index);
-    await showDialog<void>(
+    await showPlatformDialog<void>(
       context: context,
       builder: (context) => _SkinPreview(
         model: _model,
@@ -414,7 +415,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                         Row(
                           children: [
                             Expanded(
-                              child: TextField(
+                              child: PlatformTextField(
                                 controller: _search,
                                 decoration: InputDecoration(
                                   prefixIcon: const Icon(Icons.search),
@@ -427,32 +428,13 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                     unawaited(_runSearch(text)),
                               ),
                             ),
-                            PopupMenuButton<SkinSort>(
+                            PlatformMenuButton<SkinSort>(
                               tooltip: l10n.skinBrowserSort,
-                              icon: const Icon(Icons.sort),
-                              initialValue: _model.state.sort,
+                              icon: Icons.sort,
+                              values: SkinSort.values,
+                              label: (sort) => _sortLabel(l10n, sort),
+                              selected: _model.state.sort,
                               onSelected: (sort) => unawaited(_runSort(sort)),
-                              itemBuilder: (context) => [
-                                for (final sort in SkinSort.values)
-                                  PopupMenuItem<SkinSort>(
-                                    value: sort,
-                                    child: Row(
-                                      children: [
-                                        SizedBox(
-                                          width: 24,
-                                          child: sort == _model.state.sort
-                                              ? const Icon(
-                                                  Icons.check,
-                                                  size: 18,
-                                                )
-                                              : null,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(_sortLabel(l10n, sort)),
-                                      ],
-                                    ),
-                                  ),
-                              ],
                             ),
                           ],
                         ),
@@ -603,25 +585,17 @@ class _FloatingSearchBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        MenuAnchor(
-          alignmentOffset: const Offset(0, -8),
-          menuChildren: [
-            for (final option in SkinSort.values)
-              MenuItemButton(
-                // A check marks the current order; the others keep the
-                // space so the words line up.
-                leadingIcon: option == sort
-                    ? const Icon(Icons.check)
-                    : const SizedBox.square(dimension: 24),
-                onPressed: () => onSort(option),
-                child: Text(sortLabel(option)),
-              ),
-          ],
-          builder: (context, controller, _) => FloatingActionButton(
+        PlatformMenuButton<SkinSort>(
+          tooltip: localizations.skinBrowserSort,
+          icon: Icons.sort,
+          values: SkinSort.values,
+          label: sortLabel,
+          selected: sort,
+          onSelected: onSort,
+          trigger: (context, open) => FloatingActionButton(
             heroTag: null,
             tooltip: localizations.skinBrowserSort,
-            onPressed: () =>
-                controller.isOpen ? controller.close() : controller.open(),
+            onPressed: open,
             child: const Icon(Icons.sort),
           ),
         ),
@@ -1030,7 +1004,7 @@ class _SkinPreviewState extends State<_SkinPreview> {
               return Focus(
                 autofocus: true,
                 onKeyEvent: _onKey,
-                child: Dialog(
+                child: PlatformDialog(
                   insetPadding: const EdgeInsets.all(16),
                   child: GestureDetector(
                     // The space around a small picture swipes too.

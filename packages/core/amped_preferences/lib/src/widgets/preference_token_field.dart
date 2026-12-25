@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
@@ -217,7 +218,7 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
                       return enabled;
                     },
                     onAcceptWithDetails: _drop,
-                    builder: (context, _, _) => TextField(
+                    builder: (context, _, _) => PlatformTextField(
                       controller: _controller,
                       focusNode: _focus,
                       enabled: enabled,

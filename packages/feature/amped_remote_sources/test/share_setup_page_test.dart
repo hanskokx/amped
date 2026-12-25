@@ -55,6 +55,10 @@ class _Api implements RemoteSourcesApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// The text field that [field] draws.
+Finder _input(Finder field) =>
+    find.descendant(of: field, matching: find.byType(TextField));
+
 void main() {
   final l = lookupRemoteSourcesLocalizations(const Locale("en"));
   final shared = lookupAppLocalizations(const Locale("en"));
@@ -183,7 +187,7 @@ void main() {
     await next(tester);
     await tap(tester, find.text(l.libraryBack));
     String text(String key) =>
-        tester.widget<TextField>(field(key)).controller!.text;
+        tester.widget<TextField>(_input(field(key))).controller!.text;
     expect(text("address"), "nas/Music");
     expect(text("port"), "8443");
     await fill(tester, "address", "other");
@@ -381,7 +385,7 @@ void main() {
   });
 
   String text(WidgetTester tester, String key) =>
-      tester.widget<TextField>(field(key)).controller!.text;
+      tester.widget<TextField>(_input(field(key))).controller!.text;
 
   Future<void> toSignIn(WidgetTester tester, RemoteSourceType type) async {
     await show(tester, type);
@@ -511,7 +515,10 @@ void main() {
     await tap(tester, find.byTooltip(l.sourcePasswordShow));
     await next(tester);
     await tap(tester, find.text(l.libraryBack));
-    expect(tester.widget<TextField>(field("password")).obscureText, isTrue);
+    expect(
+      tester.widget<TextField>(_input(field("password"))).obscureText,
+      isTrue,
+    );
   });
 
   testWidgets("Enter moves on until the last field", (tester) async {

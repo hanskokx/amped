@@ -16,6 +16,8 @@ dependencies:
     path: ../../core/amped_l10n
   amped_media_source:
     path: ../../core/amped_media_source
+  amped_platform_ui:
+    path: ../amped_platform_ui
   amped_tags:
     path: ../../core/amped_tags
   amped_theme:

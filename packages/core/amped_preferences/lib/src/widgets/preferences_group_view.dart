@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -56,6 +57,7 @@ class _ItemRow extends StatelessWidget {
     final PreferenceSlider item => PreferenceStopSlider(item),
     final PreferenceText item => PreferenceTextField(item, key: Key(item.id)),
     final PreferenceSwatches item => PreferenceSwatchRow(item),
+    final PreferenceCustom item => Builder(builder: item.builder),
     final PreferenceAction item => ListTile(
       enabled: item.onPressed != null,
       leading: item.icon == null ? null : Icon(item.icon),
@@ -75,7 +77,7 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = CheckboxListTile(
+    final row = PlatformCheckboxListTile(
       dense: true,
       value: toggle.value,
       onChanged: toggle.onChanged == null
@@ -470,7 +472,7 @@ class _ChoiceColumn extends StatelessWidget {
                   // room around it.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: RadioListTile<Object?>(
+                    child: PlatformRadioListTile<Object?>(
                       value: value,
                       enabled: choice.canPick,
                       selected: value == choice.value,

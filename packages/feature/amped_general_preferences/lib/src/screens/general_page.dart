@@ -4,6 +4,7 @@ import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/general_preferences_localizations.dart";
+import "../widgets/platform_comparison.dart";
 
 /// The General page of the Preferences dialog.
 const PreferencesPage generalPage = PreferencesPage("general");
@@ -57,6 +58,18 @@ List<PreferenceGroup> generalPreferences({
           ],
           onChanged: (name) =>
               appearance.setTint(AmpedTint.values.byName(name)),
+        ),
+      ],
+    ),
+    PreferenceGroup(
+      id: "platformPrototype",
+      title: "Platform prototype",
+      icon: Icons.devices_outlined,
+      items: [
+        PreferenceCustom(
+          id: "platformComparison",
+          label: "Platform prototype",
+          builder: (_) => PlatformComparison(appearance: appearance),
         ),
       ],
     ),

@@ -6,10 +6,14 @@ list(APPEND FLUTTER_PLUGIN_LIST
   custom_cursor
   file_selector_linux
   flutter_secure_storage_linux
+  gtk
   media_kit_libs_linux
+  screen_retriever_linux
   url_launcher_linux
   volume_controller
   media_kit_video
+  window_manager
+  yaru_window_linux
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

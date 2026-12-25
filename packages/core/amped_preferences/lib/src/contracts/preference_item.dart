@@ -1,6 +1,6 @@
 import "package:flutter/foundation.dart" show VoidCallback, immutable;
 import "package:material_ui/material_ui.dart"
-    show Color, IconData, ValueChanged;
+    show Color, IconData, ValueChanged, WidgetBuilder;
 
 /// One setting a preference shows: a switch, a choice among values (radios or segments), or an
 /// action to take. An item carries what it shows — an id, a label, an
@@ -256,6 +256,17 @@ final class PreferenceSlider extends PreferenceItem {
 
   /// Picks the stop at an index; null when it cannot be changed here.
   final ValueChanged<int>? onChanged;
+}
+
+/// A group's content that the model has no item for. Prototype only.
+final class PreferenceCustom extends PreferenceItem {
+  const PreferenceCustom({
+    required super.id,
+    required super.label,
+    required this.builder,
+  });
+
+  final WidgetBuilder builder;
 }
 
 /// One color a [PreferenceSwatches] offers. A null [color] is one that is not

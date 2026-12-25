@@ -1,0 +1,170 @@
+import "package:amped_theme/amped_theme.dart";
+import "package:fluent_ui/fluent_ui.dart" as fluent;
+import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
+
+import "icons.dart";
+import "platform_look.dart";
+
+/// A text field in the platform's look. It takes what [TextField] takes, of
+/// what the app uses.
+class PlatformTextField extends StatelessWidget {
+  const PlatformTextField({
+    this.controller,
+    this.focusNode,
+    this.decoration,
+    this.keyboardType,
+    this.textInputAction,
+    this.inputFormatters,
+    this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
+    this.onChanged,
+    this.onSubmitted,
+    this.autofocus = false,
+    this.obscureText = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.readOnly = false,
+    this.enabled,
+    this.maxLines = 1,
+    this.minLines,
+    super.key,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final InputDecoration? decoration;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final List<TextInputFormatter>? inputFormatters;
+  final Iterable<String>? autofillHints;
+  final TextCapitalization textCapitalization;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final bool autofocus;
+  final bool obscureText;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final bool readOnly;
+  final bool? enabled;
+  final int? maxLines;
+  final int? minLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = PlatformLookScope.of(context);
+    if (look == PlatformLook.fluent) return _FluentField(this);
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      decoration: _decoration(context, look),
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      inputFormatters: inputFormatters,
+      autofillHints: autofillHints,
+      textCapitalization: textCapitalization,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      autofocus: autofocus,
+      obscureText: obscureText,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      readOnly: readOnly,
+      enabled: enabled,
+      maxLines: maxLines,
+      minLines: minLines,
+    );
+  }
+
+  InputDecoration? _decoration(BuildContext context, PlatformLook look) {
+    final base = decoration ?? const InputDecoration();
+    final prefix = base.prefixIcon;
+    final own = prefix is Icon && prefix.icon != null
+        ? base.copyWith(
+            prefixIcon: Icon(platformIconFor(prefix.icon!, look)),
+          )
+        : base;
+    switch (look) {
+      case PlatformLook.amped || PlatformLook.yaru || PlatformLook.fluent:
+        return decoration == null ? decoration : own;
+      case PlatformLook.material:
+        return own.copyWith(filled: true, border: const UnderlineInputBorder());
+      case PlatformLook.drawnGlass:
+        final rounded = OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        );
+        return own.copyWith(
+          filled: true,
+          fillColor: context.amped.text.withValues(alpha: 0.08),
+          border: rounded,
+          enabledBorder: rounded,
+          focusedBorder: rounded.copyWith(
+            borderSide: BorderSide(color: context.amped.accent, width: 2),
+          ),
+        );
+    }
+  }
+}
+
+class _FluentField extends StatelessWidget {
+  const _FluentField(this.field);
+
+  final PlatformTextField field;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = field.decoration?.labelText;
+    final note = field.decoration?.errorText ?? field.decoration?.helperText;
+    final prefix = field.decoration?.prefixIcon;
+    Widget box = fluent.TextBox(
+      controller: field.controller,
+      focusNode: field.focusNode,
+      placeholder: field.decoration?.hintText,
+      prefix: prefix is Icon && prefix.icon != null
+          ? Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Icon(
+                platformIconFor(prefix.icon!, PlatformLook.fluent),
+                size: 14,
+              ),
+            )
+          : prefix,
+      suffix: field.decoration?.suffixIcon,
+      keyboardType: field.keyboardType,
+      textInputAction: field.textInputAction,
+      inputFormatters: field.inputFormatters,
+      autofillHints: field.autofillHints,
+      textCapitalization: field.textCapitalization,
+      onChanged: field.onChanged,
+      onSubmitted: field.onSubmitted,
+      autofocus: field.autofocus,
+      obscureText: field.obscureText,
+      autocorrect: field.autocorrect,
+      enableSuggestions: field.enableSuggestions,
+      readOnly: field.readOnly,
+      enabled: field.enabled ?? field.decoration?.enabled ?? true,
+      maxLines: field.maxLines,
+      minLines: field.minLines,
+    );
+    if (note != null) {
+      box = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          box,
+          Text(
+            note,
+            style: TextStyle(
+              fontSize: 12,
+              color: field.decoration?.errorText != null
+                  ? Theme.of(context).colorScheme.error
+                  : Theme.of(context).hintColor,
+            ),
+          ),
+        ],
+      );
+    }
+    return label == null ? box : fluent.InfoLabel(label: label, child: box);
+  }
+}

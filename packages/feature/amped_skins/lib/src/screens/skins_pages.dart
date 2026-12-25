@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:ui" as ui;
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -1205,7 +1206,7 @@ class ModernWindowsTab extends StatelessWidget {
               ),
               if (active)
                 for (final (window, container) in windows)
-                  SwitchListTile(
+                  PlatformSwitchListTile(
                     dense: true,
                     title: Text(
                       container.name.trim().isEmpty
@@ -1269,7 +1270,7 @@ class SkinOptionTile extends StatelessWidget {
         ],
       );
     }
-    return CheckboxListTile(
+    return PlatformCheckboxListTile(
       dense: true,
       controlAffinity: ListTileControlAffinity.leading,
       value: option.checked,
@@ -1296,7 +1297,7 @@ class _ColorThemesTabState extends State<ColorThemesTab> {
 
   Future<void> _clone(WasabiGammaSet source) async {
     final l10n = SkinsLocalizations.of(context);
-    final name = await showDialog<String>(
+    final name = await showPlatformDialog<String>(
       context: context,
       builder: (context) => ThemeNameDialog(
         title: l10n.colorThemeClone,
@@ -1468,20 +1469,21 @@ class _ThemeNameDialogState extends State<ThemeNameDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    return AlertDialog(
+    return PlatformDialog(
       title: Text(widget.title),
-      content: TextField(
+      content: PlatformTextField(
         controller: _controller,
         autofocus: true,
         decoration: InputDecoration(labelText: widget.label),
         onSubmitted: (value) => Navigator.of(context).pop(value),
       ),
       actions: [
-        TextButton(
+        PlatformDialogButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(localizations.cancel),
         ),
-        FilledButton(
+        PlatformDialogButton(
+          primary: true,
           onPressed: () => Navigator.of(context).pop(_controller.text),
           child: Text(localizations.ok),
         ),
@@ -1550,7 +1552,7 @@ class _ThemeEditorState extends State<ThemeEditor> {
               Text(l10n.colorThemeGray),
               const SizedBox(width: 12),
               Expanded(
-                child: DropdownButton<int>(
+                child: PlatformDropdownButton<int>(
                   value: _group.gray.clamp(0, 2),
                   isDense: true,
                   isExpanded: true,

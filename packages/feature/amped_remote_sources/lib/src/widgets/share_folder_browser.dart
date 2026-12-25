@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
@@ -61,7 +62,7 @@ class ShareFolderBrowser extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Expanded(
-              child: TextField(
+              child: PlatformTextField(
                 key: const ValueKey("share-path"),
                 controller: controller,
                 enabled: !busy,

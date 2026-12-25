@@ -1,5 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -366,7 +367,7 @@ class SkinNotifierOptions extends StatelessWidget {
           child: Column(
             children: [
               for (final entry in labels.entries)
-                RadioListTile<SkinNotifierMode>(
+                PlatformRadioListTile<SkinNotifierMode>(
                   dense: true,
                   value: entry.key,
                   title: Text(entry.value),
@@ -374,7 +375,7 @@ class SkinNotifierOptions extends StatelessWidget {
             ],
           ),
         ),
-        CheckboxListTile(
+        PlatformCheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: notifications.skinNotifierOption(_fullscreen) == "1",
@@ -386,7 +387,7 @@ class SkinNotifierOptions extends StatelessWidget {
             ),
           ),
         ),
-        CheckboxListTile(
+        PlatformCheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: notifications.skinNotifierOption(_artwork) == "1",

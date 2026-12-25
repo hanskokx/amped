@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -131,7 +132,7 @@ class _AddPodcastView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          PlatformTextField(
             key: const ValueKey("add-podcast-term"),
             controller: term,
             autofocus: true,

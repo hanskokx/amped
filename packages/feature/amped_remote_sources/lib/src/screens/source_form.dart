@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_plex/amped_plex.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
@@ -456,23 +457,20 @@ Future<bool> confirmSourceRemoval(
   RemoteSourceConfig source,
 ) async {
   final localizations = AppLocalizations.of(context);
-  final scheme = Theme.of(context).colorScheme;
   final text = removeConfirmation(localizations, sources, source);
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showPlatformDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => PlatformDialog(
       content: Text(text),
       actions: [
-        TextButton(
+        PlatformDialogButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(localizations.cancel),
         ),
-        FilledButton(
+        PlatformDialogButton(
+          primary: true,
           key: const Key("source-remove-confirm"),
-          style: FilledButton.styleFrom(
-            backgroundColor: scheme.error,
-            foregroundColor: scheme.onError,
-          ),
+          destructive: true,
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(localizations.libraryRemoveSource),
         ),
@@ -557,9 +555,9 @@ class _DownloadedEpisodes extends StatelessWidget {
                 icon: const Icon(Icons.delete_outline),
                 label: Text(l10n.sourceDeleteDownloads),
                 onPressed: () async {
-                  final confirmed = await showDialog<bool>(
+                  final confirmed = await showPlatformDialog<bool>(
                     context: context,
-                    builder: (context) => AlertDialog(
+                    builder: (context) => PlatformDialog(
                       content: Text(
                         l10n.sourceDeleteDownloadsConfirm(
                           used.count,
@@ -567,11 +565,12 @@ class _DownloadedEpisodes extends StatelessWidget {
                         ),
                       ),
                       actions: [
-                        TextButton(
+                        PlatformDialogButton(
                           onPressed: () => Navigator.of(context).pop(false),
                           child: Text(localizations.cancel),
                         ),
-                        FilledButton(
+                        PlatformDialogButton(
+                          primary: true,
                           onPressed: () => Navigator.of(context).pop(true),
                           child: Text(l10n.sourceDeleteDownloads),
                         ),
@@ -734,7 +733,7 @@ class _PlexSignIn extends StatelessWidget {
               ),
         sourceGap,
         if (users.length > 1) ...[
-          DropdownButtonFormField<PlexUser>(
+          PlatformDropdownFormField<PlexUser>(
             initialValue: user,
             decoration: sourceDecoration(
               l10n.librarySourcePlexUser,
@@ -748,7 +747,7 @@ class _PlexSignIn extends StatelessWidget {
           ),
           sourceGap,
           if (user?.protected ?? false) ...[
-            TextField(
+            PlatformTextField(
               controller: pin,
               obscureText: true,
               keyboardType: TextInputType.number,
@@ -788,7 +787,7 @@ class _PodcastSearch extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        PlatformTextField(
           controller: term,
           autofocus: true,
           textInputAction: TextInputAction.search,
@@ -894,7 +893,7 @@ class _SourceFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (soundCloud) ...[
-          SwitchListTile(
+          PlatformSwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.open_in_browser),
             value: browserSignIn,
@@ -938,7 +937,7 @@ class _SourceFields extends StatelessWidget {
           sourceGap,
         ],
         if (!browserSignIn) ...[
-          TextField(
+          PlatformTextField(
             controller: server,
             // Plex starts with its sign-in button, a new podcast with the
             // search.
@@ -973,7 +972,7 @@ class _SourceFields extends StatelessWidget {
           sourceGap,
         ],
         if (!tokenOnly) ...[
-          TextField(
+          PlatformTextField(
             controller: user,
             autocorrect: false,
             enableSuggestions: false,
@@ -989,7 +988,7 @@ class _SourceFields extends StatelessWidget {
           sourceGap,
         ],
         if (!podcast) ...[
-          TextField(
+          PlatformTextField(
             controller: password,
             obscureText: !showPassword,
             autocorrect: false,
@@ -1027,7 +1026,7 @@ class _SourceFields extends StatelessWidget {
           ),
           sourceGap,
         ],
-        TextField(
+        PlatformTextField(
           controller: name,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.done,
@@ -1421,7 +1420,7 @@ class SourceSettingsSection extends StatelessWidget {
             Icons.power_settings_new,
             l10n.sourceRefreshGroupStartup,
             [
-              SwitchListTile(
+              PlatformSwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: settings.refreshAtStartup,
                 title: Text(l10n.sourceRefreshAtStartup),
@@ -1448,7 +1447,7 @@ class SourceSettingsSection extends StatelessWidget {
               Icons.cloud_sync_outlined,
               l10n.sourceRefreshGroupBackground,
               [
-                SwitchListTile(
+                PlatformSwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: settings.refreshInBackground,
                   title: Text(l10n.sourceRefreshInBackground),
@@ -1464,7 +1463,7 @@ class SourceSettingsSection extends StatelessWidget {
             Icons.timer_outlined,
             l10n.sourceRefreshGroupInApp,
             [
-              SwitchListTile(
+              PlatformSwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: settings.refreshWhileRunning,
                 title: Text(l10n.sourceRefreshWhileRunning),
@@ -1487,7 +1486,7 @@ class SourceSettingsSection extends StatelessWidget {
       );
     }
     if (part == SourceSettingsPart.notifications) {
-      return SwitchListTile(
+      return PlatformSwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: settings.notifyNewEpisodes,
         title: Text(l10n.sourceNotifyNewEpisodes),
@@ -1500,7 +1499,7 @@ class SourceSettingsSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile(
+          PlatformSwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: settings.autoDownload,
             title: Text(l10n.sourceAutoDownload),
@@ -1531,7 +1530,7 @@ class SourceSettingsSection extends StatelessWidget {
               ],
             ),
           if (rss)
-            SwitchListTile(
+            PlatformSwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: settings.deleteListened,
               title: Text(l10n.sourceDeleteListened),
@@ -1659,7 +1658,7 @@ class _SettingDropdown<T> extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
+        child: PlatformDropdownButton<T>(
           value: value,
           isExpanded: true,
           isDense: true,

@@ -52,6 +52,7 @@ workspace:
   - packages/core/amped_subsonic
   - packages/feature/amped_system_tray
   - packages/core/amped_tags
+  - packages/core/amped_platform_ui
   - packages/core/amped_theme
   - packages/core/amped_tray
   - packages/feature/amped_updates
@@ -100,6 +101,8 @@ dependencies:
     path: packages/core/amped_media_source
   amped_notifications:
     path: packages/feature/amped_notifications
+  amped_platform_ui:
+    path: packages/core/amped_platform_ui
   amped_playback_preferences:
     path: packages/feature/amped_playback_preferences
   amped_playlist:

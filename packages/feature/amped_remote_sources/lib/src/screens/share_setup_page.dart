@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
@@ -524,7 +525,7 @@ class _ServerStep extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         sourceGap,
-        TextField(
+        PlatformTextField(
           key: const ValueKey("share-address"),
           controller: address,
           autofocus: true,
@@ -542,14 +543,14 @@ class _ServerStep extends StatelessWidget {
           onSubmitted: (_) => onSubmit(),
         ),
         if (!samba) ...[
-          SwitchListTile(
+          PlatformSwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: Icon(form.https ? Icons.lock_outline : Icons.lock_open),
             title: Text(l10n.shareHttps),
             value: form.https,
             onChanged: state.busy ? null : onHttps,
           ),
-          TextField(
+          PlatformTextField(
             key: const ValueKey("share-port"),
             controller: port,
             enabled: !state.busy,
@@ -626,7 +627,7 @@ class _SignInStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
+        PlatformSwitchListTile(
           contentPadding: EdgeInsets.zero,
           secondary: const Icon(Icons.no_accounts_outlined),
           title: Text(l10n.shareGuest),
@@ -637,7 +638,7 @@ class _SignInStep extends StatelessWidget {
         ),
         if (!form.guest) ...[
           sourceGap,
-          TextField(
+          PlatformTextField(
             key: const ValueKey("share-user"),
             controller: user,
             autofocus: true,
@@ -652,7 +653,7 @@ class _SignInStep extends StatelessWidget {
             onChanged: (text) => onChanged((form) => form.copyWith(user: text)),
           ),
           sourceGap,
-          TextField(
+          PlatformTextField(
             key: const ValueKey("share-password"),
             controller: password,
             enabled: !busy,
@@ -691,7 +692,7 @@ class _SignInStep extends StatelessWidget {
           ],
           if (samba) ...[
             sourceGap,
-            TextField(
+            PlatformTextField(
               key: const ValueKey("share-domain"),
               controller: domain,
               enabled: !busy,
@@ -718,7 +719,7 @@ class _SignInStep extends StatelessWidget {
         ],
         if (samba) ...[
           sourceGap,
-          DropdownButtonFormField<bool>(
+          PlatformDropdownFormField<bool>(
             initialValue: form.smb1Only,
             isExpanded: true,
             decoration: sourceDecoration(
@@ -831,7 +832,7 @@ class _FinishStep extends StatelessWidget {
               : l10n.shareTarget(server, form.path.join("/")),
         ),
         sourceGap,
-        TextField(
+        PlatformTextField(
           key: const ValueKey("share-name"),
           controller: name,
           enabled: !state.busy,

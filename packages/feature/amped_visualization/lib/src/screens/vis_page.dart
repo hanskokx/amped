@@ -3,6 +3,7 @@ import "dart:convert";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -356,20 +357,24 @@ class _VisPageState extends State<VisPage> {
     final remove = await Navigator.of(context).push(
       DialogRoute<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          content: Text(
-            localizations.removeVisPresetQuestion(preset.description),
+        builder: platformDialogBuilder(
+          context,
+          (context) => PlatformDialog(
+            content: Text(
+              localizations.removeVisPresetQuestion(preset.description),
+            ),
+            actions: [
+              PlatformDialogButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(localizations.cancel),
+              ),
+              PlatformDialogButton(
+                primary: true,
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(localizations.removeAction),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(localizations.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(localizations.removeAction),
-            ),
-          ],
         ),
       ),
     );

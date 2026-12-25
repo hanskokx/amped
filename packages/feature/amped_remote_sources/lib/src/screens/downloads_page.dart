@@ -3,6 +3,7 @@ import "dart:typed_data";
 
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -487,7 +488,7 @@ class _DownloadTile extends StatelessWidget {
       onTap: selecting ? onTap : null,
       onLongPress: onLongPress,
       leading: selecting
-          ? Checkbox(value: selected, onChanged: (_) => onTap())
+          ? PlatformCheckbox(value: selected, onChanged: (_) => onTap())
           : _Cover(record: record, artwork: artwork),
       title: Text(record.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(

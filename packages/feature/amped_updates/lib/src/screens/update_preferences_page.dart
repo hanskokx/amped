@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -66,7 +67,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                           },
                           child: Column(
                             children: [
-                              RadioListTile<UpdateMode>(
+                              PlatformRadioListTile<UpdateMode>(
                                 contentPadding: _optionPadding,
                                 value: UpdateMode.automatic,
                                 enabled: installs,
@@ -82,7 +83,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                                             .updateModeAutomaticUnavailable,
                                 ),
                               ),
-                              RadioListTile<UpdateMode>(
+                              PlatformRadioListTile<UpdateMode>(
                                 contentPadding: _optionPadding,
                                 value: UpdateMode.notify,
                                 secondary: const Icon(
@@ -93,7 +94,7 @@ class UpdatePreferencesPage extends StatelessWidget {
                                   localizations.updateModeNotifyHint,
                                 ),
                               ),
-                              RadioListTile<UpdateMode>(
+                              PlatformRadioListTile<UpdateMode>(
                                 contentPadding: _optionPadding,
                                 value: UpdateMode.off,
                                 secondary: const Icon(Icons.block),
