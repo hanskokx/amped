@@ -1,7 +1,7 @@
 import "dart:async";
 import "dart:math";
 
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -146,7 +146,7 @@ class _ColorPickerState extends State<ColorPicker> {
           children: [
             Text(
               l10n.skinStudioColorPart(label, value),
-              style: AmpedText.rem(0.8, color: AmpedColors.muted),
+              style: AmpedText.rem(0.8, color: context.amped.muted),
             ),
             Row(
               spacing: 6,
@@ -241,7 +241,10 @@ class _ColorPickerState extends State<ColorPicker> {
         Row(
           spacing: 4,
           children: [
-            const Text("#", style: AmpedText.button),
+            Text(
+              "#",
+              style: AmpedText.button.copyWith(color: context.amped.text),
+            ),
             Expanded(
               child: AmpedTextField(
                 controller: _hex,
@@ -393,7 +396,7 @@ class _Swatches extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
       children: [
-        Text(title, style: AmpedText.rem(0.8, color: AmpedColors.muted)),
+        Text(title, style: AmpedText.rem(0.8, color: context.amped.muted)),
         Wrap(
           spacing: 2,
           runSpacing: 2,

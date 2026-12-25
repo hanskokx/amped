@@ -15,6 +15,7 @@ import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/bookmark_menu.dart";
+import "../dialogs/dialog_theme.dart";
 import "../dialogs/unsubscribe_page.dart";
 import "device_music.dart";
 import "mobile_library_frame.dart";
@@ -596,7 +597,14 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       final colors = _colors;
       final skin = shell.skin;
       final Widget content = Theme(
-        data: _theme(Theme.of(context), colors),
+        // Over a dark theme of the skin's, whatever the app's is.
+        data: _theme(
+          dialogTheme(
+            background: colors.normalBg,
+            accent: colors.selectedBg,
+          ),
+          colors,
+        ),
         child: Material(
           color: colors.normalBg,
           textStyle: TextStyle(

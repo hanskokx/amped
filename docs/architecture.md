@@ -44,13 +44,15 @@ not yet follow the rules.
    across features, and it is never copied.
 6. A dev dependency, used by a package's tests, does not count in the layer
    rules.
-7. The studios have one design, in `amped_studio_ui`. A studio is built
-   inside a `StudioTheme`, which styles Material widgets and dockable toolbars
-   and panels, and it uses the shared widgets (`StudioButton`, `ToolButton`,
-   `StudioDocumentTab`, `StudioTabs`, `StudioSlider` and the rest) before
-   writing its own. A color, type style or shape comes from `amped_theme` or
-   the shared theme, never a literal in the studio. What a studio is missing is
-   added to the shared package.
+7. The app has one design: the theme in `amped_theme` and the widgets in
+   `amped_shared_ui` (`design.dart`, which imports nothing a web build can't).
+   Preferences, dialogs and the studios use the shared widgets (`StudioButton`,
+   `ToolButton`, `StudioDocumentTab`, `StudioTabs`, `StudioSlider` and the
+   rest) before writing their own. A color comes from the theme
+   (`context.amped`, or the color scheme), never a literal or `AmpedColors`,
+   so that it follows light, dark and the tint; a custom painter is handed the
+   palette. A studio is built inside a `StudioTheme`, which styles dockable
+   toolbars and panels. What is missing is added to the shared package.
 
 Where a package sits is decided by what it is. A skin format
 (`amped_classic_skin`, `amped_wasabi`) or a source adapter (`amped_plex`) is
@@ -112,9 +114,9 @@ the installers use, and the About window's icon.
 
 | Package group | Layer |
 | --- | --- |
-| `amped_core`, `amped_storage`, `amped_studio_ui`, `amped_code_editor`, `amped_device`, `amped_disc`, `amped_lame`, `amped_logging`, `amped_l10n`, `amped_theme`, `amped_shared_ui`, `amped_preferences`, `amped_media_source`, `amped_library`, `amped_tags`, `amped_tray`, `amped_skin`, `amped_skin_project`, `amped_cursor`, `amped_vis`, `amped_vis_api`, `amped_preset`, `amped_maki`, `amped_lsp`, `amped_downloads`, `amped_fallback_fonts`, `amped_font_builder`, `amped_native_fetch`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
+| `amped_core`, `amped_storage`, `amped_code_editor`, `amped_device`, `amped_disc`, `amped_lame`, `amped_logging`, `amped_l10n`, `amped_theme`, `amped_shared_ui`, `amped_preferences`, `amped_media_source`, `amped_library`, `amped_tags`, `amped_tray`, `amped_skin`, `amped_skin_project`, `amped_cursor`, `amped_vis`, `amped_vis_api`, `amped_preset`, `amped_maki`, `amped_lsp`, `amped_downloads`, `amped_fallback_fonts`, `amped_font_builder`, `amped_native_fetch`, `dart_cast`, `file_drop`, `pcm_decoder`, `skin_preview`, `window_dock` | core |
 | the source adapters `amped_plex`, `amped_jellyfin`, `amped_subsonic`, `amped_soundcloud`, `amped_podcast`, `amped_audiobookshelf`; the skin formats `amped_classic_skin`, `amped_bamp_skin`, `amped_audacious_skin`, `amped_wasabi` | core |
-| `amped_file_info`, `amped_audio_cd`, `amped_updates`, `amped_notifications`, `amped_visualization`, `amped_vis_studio`, `amped_skins`, `amped_radio`, `amped_remote_sources`, `amped_library_browser`, `amped_playlist`, `amped_system_tray`, `amped_video_cast`, `amped_playback_preferences` | feature |
+| `amped_file_info`, `amped_audio_cd`, `amped_updates`, `amped_notifications`, `amped_visualization`, `amped_vis_studio`, `amped_skins`, `amped_radio`, `amped_remote_sources`, `amped_library_browser`, `amped_playlist`, `amped_system_tray`, `amped_video_cast`, `amped_playback_preferences`, `amped_general_preferences` | feature |
 | the `amped` application in `lib/` | app |
 
 What each feature owns:
@@ -133,6 +135,7 @@ What each feature owns:
 | `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |
 | `amped_system_tray` | the tray's mode, mini player and `TrayController` (`SystemTrayBloc`) |
 | `amped_video_cast` | the Chromecast session and its button; a service |
+| `amped_general_preferences` | the General page of Preferences (`generalPreferences`): the theme and the tint, saved by `AppearanceService` (`amped_theme`) |
 | `amped_playback_preferences` | the Audio and Video pages of Preferences (`audioPreferences`, `videoPreferences`) and the settings they read |
 
 The Media Library window (`LibraryView`) is split by concern. What is picked

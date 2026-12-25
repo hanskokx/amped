@@ -14,6 +14,8 @@ environment:
 dependencies:
   amped_l10n:
     path: ../../core/amped_l10n
+  amped_shared_ui:
+    path: ../amped_shared_ui
   flutter:
     sdk: flutter
   material_ui: ^1.0.0

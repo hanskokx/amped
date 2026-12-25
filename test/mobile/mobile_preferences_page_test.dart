@@ -11,6 +11,7 @@ import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_downloads/amped_downloads.dart";
+import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -60,6 +61,7 @@ void main() {
     const Locale("en"),
   );
   final libraryText = lookupLibraryBrowserLocalizations(const Locale("en"));
+  final generalText = lookupGeneralPreferencesLocalizations(const Locale("en"));
   late MobileShell shell;
   late AppLocalizations text;
 
@@ -114,17 +116,18 @@ void main() {
     await tester.pump();
   }
 
-  test("the phone's pages are Audio, Media Sources, Downloads and Media "
-      "Library, with no video, notifications, tray or updates", () {
+  test("the phone's pages are General, Audio, Media Sources, Downloads and "
+      "Media Library, with no video, notifications, tray or updates", () {
     final pages = [for (final spec in shell.preferencePages.pages) spec.page];
 
     expect(pages, [
+      generalPage,
       audioPage,
       mediaSourcesPreferences,
       downloadsPreferences,
       mediaLibraryPage,
     ]);
-    expect(shell.preferences.page, audioPage);
+    expect(shell.preferences.page, generalPage);
   });
 
   test("the phone's Audio groups are the desktop's, from the same builder", () {
@@ -164,10 +167,10 @@ void main() {
 
     expect(find.byType(PreferencesSidebar), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
-    // Audio's section is first, and its header is the one pinned.
-    expect(header(playbackText.audio), findsOneWidget);
-    expect(find.text(text.crossfade), findsOneWidget);
-    expect(find.text(text.audioPreferencesHint), findsOneWidget);
+    // General's section is first, and its header is the one pinned.
+    expect(header(generalText.generalPreferencesTitle), findsOneWidget);
+    expect(find.text(generalText.themeLabel), findsOneWidget);
+    expect(find.text(generalText.generalPreferencesHint), findsOneWidget);
   });
 
   testWidgets("the header stays while its section scrolls, and the next "
@@ -180,7 +183,7 @@ void main() {
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 6000));
     await tester.pumpAndSettle();
-    expect(pinned(tester), playbackText.audio);
+    expect(pinned(tester), generalText.generalPreferencesTitle);
   });
 
   Finder entry(String title) => find.widgetWithText(
@@ -192,11 +195,11 @@ void main() {
       "sections' names are plain", (tester) async {
     await pump(tester, 400);
 
-    // Audio's, over the list. Media Sources' is further down, in the flow.
+    // General's, over the list. Audio's is further down, in the flow.
     expect(button, findsOneWidget);
-    expect(header(playbackText.audio), findsOneWidget);
-    expect(header(text.libraryMediaSources), findsNothing);
-    expect(find.text(text.libraryMediaSources), findsOneWidget);
+    expect(header(generalText.generalPreferencesTitle), findsOneWidget);
+    expect(header(playbackText.audio), findsNothing);
+    expect(find.text(playbackText.audio), findsOneWidget);
     expect(find.byIcon(Icons.unfold_more), findsOneWidget);
 
     await tester.tap(button);
@@ -215,7 +218,7 @@ void main() {
 
     // Scroll until Media Sources' name is just under the header.
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
+    final ahead = tester.getTopLeft(find.text(playbackText.audio));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -224,10 +227,12 @@ void main() {
     await tester.pump();
     // Both names are in the header while the change is made, and the old
     // one has gone up and out as far as the new one has come up.
+    expect(header(generalText.generalPreferencesTitle), findsOneWidget);
     expect(header(playbackText.audio), findsOneWidget);
-    expect(header(text.libraryMediaSources), findsOneWidget);
-    final old = tester.getTopLeft(header(playbackText.audio)).dy;
-    final arriving = tester.getTopLeft(header(text.libraryMediaSources)).dy;
+    final old = tester
+        .getTopLeft(header(generalText.generalPreferencesTitle))
+        .dy;
+    final arriving = tester.getTopLeft(header(playbackText.audio)).dy;
     expect(old, lessThan(arriving));
     expect(arriving - old, closeTo(56, 1));
     // The name in the list steps aside: there is one, not two.
@@ -238,7 +243,7 @@ void main() {
           find
               .descendant(
                 of: find.byWidget(widget),
-                matching: find.text(text.libraryMediaSources),
+                matching: find.text(playbackText.audio),
               )
               .evaluate()
               .isNotEmpty,
@@ -252,8 +257,8 @@ void main() {
     await pump(tester, 400);
 
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
-    final rest = tester.getTopLeft(header(playbackText.audio));
+    final ahead = tester.getTopLeft(find.text(playbackText.audio));
+    final rest = tester.getTopLeft(header(generalText.generalPreferencesTitle));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -261,8 +266,11 @@ void main() {
     position.jumpTo(ahead.dy - top - 60 - 20);
     await tester.pump();
     await tester.pump();
-    expect(header(text.libraryMediaSources), findsOneWidget);
-    expect(tester.getTopLeft(header(playbackText.audio)), rest);
+    expect(header(playbackText.audio), findsOneWidget);
+    expect(
+      tester.getTopLeft(header(generalText.generalPreferencesTitle)),
+      rest,
+    );
   });
 
   testWidgets("the header takes the next name up exactly where the list had "
@@ -270,7 +278,7 @@ void main() {
     await pump(tester, 400);
 
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
+    final ahead = tester.getTopLeft(find.text(playbackText.audio));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -279,7 +287,7 @@ void main() {
       position.jumpTo(ahead.dy - top - distance);
       await tester.pump();
       await tester.pump();
-      final both = find.text(text.libraryMediaSources);
+      final both = find.text(playbackText.audio);
       expect(both, findsNWidgets(2));
       final inList = tester.getTopLeft(both.first);
       final inHeader = tester.getTopLeft(both.last);
@@ -296,7 +304,7 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     // Not the section the header is for: it is already the title.
-    expect(entry(playbackText.audio), findsNothing);
+    expect(entry(generalText.generalPreferencesTitle), findsNothing);
     expect(entry(libraryText.mediaLibraryPreferences), findsOneWidget);
     expect(entry(text.libraryMediaSources), findsOneWidget);
     for (final title in [
@@ -367,8 +375,8 @@ void main() {
     expect(find.byType(PreferencesSidebar), findsOneWidget);
     expect(find.byType(CustomScrollView), findsNothing);
     expect(find.byType(PreferencesScreen), findsOneWidget);
-    // It opens on Audio, the first page.
-    expect(find.text(text.crossfade), findsOneWidget);
+    // It opens on General, the first page.
+    expect(find.text(generalText.themeLabel), findsOneWidget);
   });
 
   testWidgets("wide, the Media Sources page holds the sources themselves, "

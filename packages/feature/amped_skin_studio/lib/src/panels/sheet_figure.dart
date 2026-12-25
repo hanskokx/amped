@@ -58,7 +58,7 @@ class _SheetFigureState extends State<SheetFigure> {
     final bytes = _starter["${widget.sheet}.bmp"];
     if (sheet == null || bytes == null) return const SizedBox.shrink();
     final sprites = classicSpritesOf(widget.sheet);
-    final muted = AmpedText.rem(0.75, color: AmpedColors.muted);
+    final muted = AmpedText.rem(0.75, color: context.amped.muted);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -85,6 +85,7 @@ class _SheetFigureState extends State<SheetFigure> {
                         _pickAt(sprites, details.localPosition / scale),
                     child: CustomPaint(
                       foregroundPainter: _OutlinePainter(
+                        palette: context.amped,
                         sprites: sprites,
                         scale: scale,
                         picked: _picked,
@@ -111,7 +112,7 @@ class _SheetFigureState extends State<SheetFigure> {
               onTap: () => _pick(sprite.id),
               child: ColoredBox(
                 color: _picked == sprite.id
-                    ? AmpedColors.controlOn
+                    ? context.amped.controlOn
                     : Colors.transparent,
                 child: Row(
                   children: [
@@ -139,10 +140,13 @@ class _SheetFigureState extends State<SheetFigure> {
 
 class _OutlinePainter extends CustomPainter {
   const _OutlinePainter({
+    required this.palette,
     required this.sprites,
     required this.scale,
     required this.picked,
   });
+
+  final AmpedPalette palette;
 
   final List<ClassicSprite> sprites;
   final double scale;
@@ -158,7 +162,7 @@ class _OutlinePainter extends CustomPainter {
     );
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..color = AmpedColors.accentSoft.withValues(alpha: 0.6);
+      ..color = palette.accentSoft.withValues(alpha: 0.6);
     for (final sprite in sprites) {
       if (sprite.id != picked) canvas.drawRect(of(sprite), line);
     }
@@ -184,7 +188,7 @@ class _OutlinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OutlinePainter old) =>
-      old.picked != picked || old.scale != scale;
+      old.palette != palette || old.picked != picked || old.scale != scale;
 }
 
 /// The text of a guide cut at its `{sheet:name}` lines: each part is Markdown

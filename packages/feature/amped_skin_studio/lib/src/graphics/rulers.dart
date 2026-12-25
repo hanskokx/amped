@@ -56,6 +56,7 @@ class Ruler extends StatelessWidget {
                 ? const Size(double.infinity, rulerSize)
                 : const Size(rulerSize, double.infinity),
             painter: _RulerPainter(
+              palette: context.amped,
               axis: axis,
               zoom: zoom,
               origin: origin,
@@ -70,11 +71,14 @@ class Ruler extends StatelessWidget {
 
 class _RulerPainter extends CustomPainter {
   _RulerPainter({
+    required this.palette,
     required this.axis,
     required this.zoom,
     required this.origin,
     required this.scroll,
   }) : super(repaint: scroll);
+
+  final AmpedPalette palette;
 
   final Axis axis;
   final int zoom;
@@ -92,10 +96,10 @@ class _RulerPainter extends CustomPainter {
       orElse: () => 1000,
     );
     final minor = zoom >= 4 ? 1 : max(1, step ~/ 5);
-    final line = Paint()..color = AmpedColors.muted;
+    final line = Paint()..color = palette.muted;
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = AmpedColors.overlayLine,
+      Paint()..color = palette.overlayLine,
     );
     for (
       var p = (-start / zoom / minor).floor() * minor;
@@ -114,7 +118,7 @@ class _RulerPainter extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
           text: "$p",
-          style: AmpedText.rem(0.6, color: AmpedColors.muted),
+          style: AmpedText.rem(0.6, color: palette.muted),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -134,6 +138,7 @@ class _RulerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RulerPainter old) =>
+      old.palette != palette ||
       old.axis != axis ||
       old.zoom != zoom ||
       old.origin != origin ||

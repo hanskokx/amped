@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -46,7 +46,10 @@ class _LineBarState extends State<LineBar> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Row(
         children: [
-          Text(widget.label, style: AmpedText.button),
+          Text(
+            widget.label,
+            style: AmpedText.button.copyWith(color: context.amped.text),
+          ),
           const SizedBox(width: 8),
           SizedBox(
             width: 120,

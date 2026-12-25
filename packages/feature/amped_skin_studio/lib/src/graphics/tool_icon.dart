@@ -24,7 +24,7 @@ class ToolIcon extends StatelessWidget {
     PaintTool.select ||
     PaintTool.selectEllipse => CustomPaint(
       size: Size.square(size),
-      painter: _ToolPainter(tool, shadow: shadow),
+      painter: _ToolPainter(palette: context.amped, tool, shadow: shadow),
     ),
     _ => Transform.flip(
       // The arrows point up and to the left.
@@ -44,7 +44,7 @@ class ToolIcon extends StatelessWidget {
           _ => Icons.crop_square,
         },
         size: size,
-        color: AmpedColors.text,
+        color: context.amped.text,
         shadows: shadow ? const [Shadow(blurRadius: 3)] : null,
       ),
     ),
@@ -52,7 +52,9 @@ class ToolIcon extends StatelessWidget {
 }
 
 class _ToolPainter extends CustomPainter {
-  const _ToolPainter(this.tool, {required this.shadow});
+  const _ToolPainter(this.tool, {required this.palette, required this.shadow});
+
+  final AmpedPalette palette;
 
   final PaintTool tool;
   final bool shadow;
@@ -74,7 +76,7 @@ class _ToolPainter extends CustomPainter {
       ..strokeWidth = 2
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round
-      ..color = AmpedColors.text;
+      ..color = palette.text;
     switch (tool) {
       case PaintTool.eraser:
         // A slanted block, its rubbing end filled, over the line it clears.
@@ -95,7 +97,7 @@ class _ToolPainter extends CustomPainter {
             Offset(8, 20),
           ], true);
         canvas
-          ..drawPath(end, Paint()..color = AmpedColors.text)
+          ..drawPath(end, Paint()..color = palette.text)
           ..drawPath(block, line)
           ..drawLine(const Offset(12, 20), const Offset(21, 20), line);
       case PaintTool.lasso:
@@ -124,5 +126,5 @@ class _ToolPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ToolPainter old) =>
-      old.tool != tool || old.shadow != shadow;
+      old.palette != palette || old.tool != tool || old.shadow != shadow;
 }

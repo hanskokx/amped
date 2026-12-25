@@ -1,2 +1,2 @@
-export "package:amped_studio_ui/amped_studio_ui.dart"
+export "package:amped_shared_ui/design.dart"
     show AmpedTextField, StudioCheckbox, StudioSlider;

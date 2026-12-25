@@ -1,0 +1,37 @@
+import "package:amped_general_preferences/amped_general_preferences.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_storage/amped_storage.dart";
+import "package:amped_theme/amped_theme.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+
+void main() {
+  testWidgets("picking a theme and a tint saves them", (tester) async {
+    final appearance = AppearanceService(MemoryKeyValueStore());
+    final spec = generalPageSpec(appearance: appearance);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => spec.builder(context, active: true),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text("Light"));
+    await tester.pump();
+    expect(appearance.mode, ThemeMode.light);
+
+    await tester.tap(find.byKey(const ValueKey(("swatch", "teal"))));
+    await tester.pump();
+    expect(appearance.tint, AmpedTint.teal);
+    expect(find.text("Teal"), findsOneWidget);
+
+    await tester.tap(find.byTooltip("Match skin"));
+    await tester.pump();
+    expect(appearance.tint, AmpedTint.skin);
+  });
+}

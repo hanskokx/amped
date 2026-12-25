@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -48,7 +48,7 @@ class StudioDock extends StatelessWidget {
             onDrag: (delta) => onResize(-delta),
             onNudge: (by) => onResize(-20.0 * by),
             builder: (context, lit) => ColoredBox(
-              color: lit ? AmpedColors.accentSoft : AmpedColors.line,
+              color: lit ? context.amped.accentSoft : context.amped.line,
             ),
           ),
           SizedBox(width: width, child: body),

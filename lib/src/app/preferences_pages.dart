@@ -1,10 +1,13 @@
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_core/amped_core.dart";
+import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_visualization/amped_visualization.dart";
 
@@ -22,6 +25,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       ? shell.openSkinStudio
       : null;
   final registry = PreferencesRegistry()
+    ..add(generalPageSpec(appearance: injector<AppearanceService>()))
     ..add(audioPageSpec(settings: shell.player))
     ..add(videoPageSpec(settings: shell.player))
     ..add(

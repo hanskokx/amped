@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -61,8 +61,8 @@ class PaintSwatch extends StatelessWidget {
               border: Border.all(
                 width: selected || state.focused ? 2 : 1,
                 color: selected || state.focused
-                    ? AmpedColors.accentSoft
-                    : AmpedColors.line,
+                    ? context.amped.accentSoft
+                    : context.amped.line,
               ),
             ),
             child: color >>> 24 == 0

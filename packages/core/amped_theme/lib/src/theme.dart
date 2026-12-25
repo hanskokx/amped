@@ -16,7 +16,8 @@ ThemeData ampedTheme({
     side: BorderSide(color: palette.controlLine),
   );
   final base = ThemeData(
-    brightness: Brightness.dark,
+    brightness: scheme.brightness,
+    extensions: [palette],
     colorScheme: scheme,
     scaffoldBackgroundColor: palette.background,
     fontFamily: AmpedText.family,
@@ -104,7 +105,7 @@ ThemeData ampedTheme({
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: palette.accent,
-      inactiveTrackColor: const Color(0x2EFFFFFF),
+      inactiveTrackColor: palette.track,
       thumbColor: palette.accentSoft,
     ),
     tooltipTheme: TooltipThemeData(

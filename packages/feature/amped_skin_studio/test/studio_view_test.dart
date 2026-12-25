@@ -1,7 +1,7 @@
+import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/screens/split_drop.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";

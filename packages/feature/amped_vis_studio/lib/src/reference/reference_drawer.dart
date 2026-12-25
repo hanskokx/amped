@@ -47,12 +47,12 @@ class _ReferenceDrawerState extends State<ReferenceDrawer> {
           child: Container(
             width: box.maxWidth < 680 ? box.maxWidth : 680,
             height: double.infinity,
-            decoration: const BoxDecoration(
-              color: AmpedColors.panel,
+            decoration: BoxDecoration(
+              color: context.amped.panel,
               border: Border(
-                left: BorderSide(color: AmpedColors.overlayLine),
+                left: BorderSide(color: context.amped.overlayLine),
               ),
-              boxShadow: [
+              boxShadow: const [
                 BoxShadow(
                   color: Color(0x8C000000),
                   blurRadius: 60,

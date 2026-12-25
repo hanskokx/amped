@@ -12,6 +12,9 @@ environment:
   flutter: ^3.50.3
 
 dependencies:
+  amped_storage:
+    path: ../amped_storage
+  arcane_framework: ^3.0.0-dev.1
   flutter:
     sdk: flutter
   material_ui: ^1.0.0

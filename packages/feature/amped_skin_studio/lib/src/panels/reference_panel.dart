@@ -2,8 +2,8 @@ import "dart:async";
 
 import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
@@ -70,7 +70,7 @@ class _ReferencePanelState extends State<ReferencePanel> {
       title: l10n.skinStudioReference,
       searchLabel: l10n.skinStudioSearchReference,
       noMatches: l10n.skinStudioNoReferenceMatches,
-      highlight: _colored,
+      highlight: (code) => _colored(code, context.amped),
       // Only the guides link, and to each other.
       onLink: (_) {},
       actions: [
@@ -168,7 +168,7 @@ class _ReferencePanelState extends State<ReferencePanel> {
 
 /// [code] in the editor's colors, XML or Maki by how it starts. A name that
 /// is called, as in a member's signature, is set apart too.
-List<InlineSpan> _colored(String code) {
+List<InlineSpan> _colored(String code, AmpedPalette palette) {
   final language = code.trimLeft().startsWith("<")
       ? CodeLanguage.xml
       : CodeLanguage.maki;
@@ -184,7 +184,7 @@ List<InlineSpan> _colored(String code) {
           ..add(
             TextSpan(
               text: call[0],
-              style: TextStyle(color: AmpedColors.syntax["control"]),
+              style: TextStyle(color: palette.syntax["control"]),
             ),
           );
         from = call.end;
@@ -198,7 +198,7 @@ List<InlineSpan> _colored(String code) {
     spans.add(
       TextSpan(
         text: code.substring(span.start, span.end),
-        style: TextStyle(color: AmpedColors.syntax[span.kind]),
+        style: TextStyle(color: palette.syntax[span.kind]),
       ),
     );
     at = span.end;

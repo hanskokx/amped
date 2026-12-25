@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+  "generalPreferencesTitle": "General",
+  "generalPreferencesHint": "How Amped's windows look. Skinned windows follow their skin.",
+  "appearanceGroup": "Appearance",
+  "themeLabel": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "tintLabel": "Tint",
+  "tintViolet": "Amped violet",
+  "tintBlue": "Blue",
+  "tintTeal": "Teal",
+  "tintGreen": "Green",
+  "tintAmber": "Amber",
+  "tintOrange": "Orange",
+  "tintRed": "Red",
+  "tintPink": "Pink",
+  "tintGraphite": "Graphite",
+  "tintSkin": "Match skin"
+}

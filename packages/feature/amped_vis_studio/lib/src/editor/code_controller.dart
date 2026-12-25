@@ -35,10 +35,10 @@ class PresetCodeController extends CodeController {
         (
           mark,
           mark + 1,
-          const TextStyle(
-            backgroundColor: AmpedColors.errorMark,
+          TextStyle(
+            backgroundColor: context.amped.errorMark,
             decoration: TextDecoration.underline,
-            decorationColor: AmpedColors.bad,
+            decorationColor: context.amped.bad,
             decorationThickness: 2,
           ),
         ),

@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
@@ -87,8 +87,8 @@ class CodeGutter extends StatelessWidget {
     return SizedBox(
       width: width < 54 ? 54 : width,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(right: BorderSide(color: AmpedColors.line)),
+        decoration: BoxDecoration(
+          border: Border(right: BorderSide(color: context.amped.line)),
         ),
         child: ClipRect(
           child: ListenableBuilder(
@@ -108,7 +108,12 @@ class CodeGutter extends StatelessWidget {
                     Positioned.fill(
                       child: ExcludeSemantics(
                         child: CustomPaint(
-                          painter: _Numbers(this, offset, _arrows),
+                          painter: _Numbers(
+                            palette: context.amped,
+                            this,
+                            offset,
+                            _arrows,
+                          ),
                         ),
                       ),
                     ),
@@ -132,10 +137,10 @@ class CodeGutter extends StatelessWidget {
                                 alignment: Alignment.topCenter,
                                 child: RotatedBox(
                                   quarterTurns: folded.contains(line) ? 3 : 0,
-                                  child: const StudioIconView(
+                                  child: StudioIconView(
                                     StudioIcon.chevronDown,
                                     size: 12,
-                                    color: AmpedColors.lineNumber,
+                                    color: context.amped.lineNumber,
                                   ),
                                 ),
                               ),
@@ -154,7 +159,9 @@ class CodeGutter extends StatelessWidget {
 }
 
 class _Numbers extends CustomPainter {
-  _Numbers(this.gutter, this.offset, this.arrows);
+  _Numbers(this.gutter, this.offset, this.arrows, {required this.palette});
+
+  final AmpedPalette palette;
 
   final CodeGutter gutter;
   final double offset;
@@ -176,23 +183,21 @@ class _Numbers extends CustomPainter {
         canvas.drawRect(
           Rect.fromLTWH(0, y, size.width, height),
           Paint()
-            ..color = bad
-                ? AmpedColors.bad
-                : AmpedColors.hot.withValues(alpha: 0.35),
+            ..color = bad ? palette.bad : palette.hot.withValues(alpha: 0.35),
         );
       }
       if (gutter.breakpoints.contains(i + 1)) {
         canvas.drawCircle(
           Offset(8, y + gutter.style.fontSize! * 0.75),
           4,
-          Paint()..color = AmpedColors.bad,
+          Paint()..color = palette.bad,
         );
       }
       painter
         ..text = TextSpan(
           text: "${i + 1}",
           style: gutter.style.copyWith(
-            color: bad ? AmpedColors.onBad : AmpedColors.lineNumber,
+            color: bad ? palette.onBad : palette.lineNumber,
           ),
         )
         ..layout();

@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart" show StudioDocumentTab;
+import "package:amped_shared_ui/design.dart" show StudioDocumentTab;
 import "package:flutter/widgets.dart";
 
 import "../model/session.dart";
@@ -15,8 +15,8 @@ class StudioTabBar extends StatelessWidget {
     final controller = StudioScope.of(context);
     return Container(
       height: 36,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AmpedColors.line)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.amped.line)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,

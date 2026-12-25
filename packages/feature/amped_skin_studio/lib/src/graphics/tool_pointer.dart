@@ -109,7 +109,7 @@ class BrushOutline extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: shape,
-        border: Border.all(color: AmpedColors.accentSoft),
+        border: Border.all(color: context.amped.accentSoft),
       ),
       child: hardness < 1
           ? FractionallySizedBox(
@@ -119,7 +119,7 @@ class BrushOutline extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: shape,
                   border: Border.all(
-                    color: AmpedColors.accentSoft.withValues(alpha: 0.5),
+                    color: context.amped.accentSoft.withValues(alpha: 0.5),
                   ),
                 ),
               ),

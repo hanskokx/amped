@@ -1,11 +1,13 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show mediaSourcesPreferences;
 import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../app/preferences_screen.dart";
@@ -213,6 +215,7 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
             shell,
             shell.player,
             shell.libraryPreferencesChanged,
+            injector<AppearanceService>(),
           ]),
           builder: (context, _) => LayoutBuilder(
             key: _list,

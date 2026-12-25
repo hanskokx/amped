@@ -1,6 +1,6 @@
 import "dart:math";
 
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:flutter/widgets.dart";
 
 import "../editor/editor_pane.dart";
@@ -309,14 +309,17 @@ class _Splitter extends StatelessWidget {
           controller.setEditorShare(controller.editorShare + dx / width),
       onNudge: (direction) =>
           controller.setEditorShare(controller.editorShare + direction * 0.03),
-      builder: (context, lit) =>
-          CustomPaint(painter: _SplitterPainter(lit: lit)),
+      builder: (context, lit) => CustomPaint(
+        painter: _SplitterPainter(palette: context.amped, lit: lit),
+      ),
     );
   }
 }
 
 class _SplitterPainter extends CustomPainter {
-  const _SplitterPainter({required this.lit});
+  const _SplitterPainter({required this.palette, required this.lit});
+
+  final AmpedPalette palette;
 
   final bool lit;
 
@@ -328,10 +331,10 @@ class _SplitterPainter extends CustomPainter {
           Offset.zero & size,
           const Radius.circular(5),
         ),
-        Paint()..color = AmpedColors.accent.withValues(alpha: 0.45),
+        Paint()..color = palette.accent.withValues(alpha: 0.45),
       );
     }
-    final dot = Paint()..color = lit ? AmpedColors.text : AmpedColors.muted;
+    final dot = Paint()..color = lit ? palette.text : palette.muted;
     final center = size.center(Offset.zero);
     for (var column = 0; column < 2; column++) {
       for (var row = 0; row < 4; row++) {
@@ -345,7 +348,8 @@ class _SplitterPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SplitterPainter old) => old.lit != lit;
+  bool shouldRepaint(_SplitterPainter old) =>
+      old.palette != palette || old.lit != lit;
 }
 
 /// The drawer is part of the expanded layout.

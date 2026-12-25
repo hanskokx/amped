@@ -1,0 +1,33 @@
+name: amped_general_preferences
+description: >-
+  The General page of the Preferences dialog: the app's theme and its tint.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+  flutter: ^3.50.3
+
+dependencies:
+  amped_l10n:
+    path: ../../core/amped_l10n
+  amped_preferences:
+    path: ../../core/amped_preferences
+  amped_theme:
+    path: ../../core/amped_theme
+  flutter:
+    sdk: flutter
+  intl: any
+  material_ui: ^1.0.0
+
+dev_dependencies:
+  amped_storage:
+    path: ../../core/amped_storage
+  arcane_analysis: ^1.0.5
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true

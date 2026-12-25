@@ -1,6 +1,7 @@
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
 import "package:path_provider/path_provider.dart";
 
@@ -21,6 +22,7 @@ abstract final class MobileServices {
     @visibleForTesting LibrarySourceManager? sources,
   }) {
     _replace<PlayerState>(player);
+    _replace<AppearanceService>(AppearanceService(injector<KeyValueStore>()));
     final MediaLibrary library = MediaLibrary();
     _replace<MediaLibrary>(library);
     _replace<SavedPlaylists>(SavedPlaylists());

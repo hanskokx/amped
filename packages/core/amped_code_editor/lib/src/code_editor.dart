@@ -1,7 +1,7 @@
 import "dart:async";
 import "dart:math";
 
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
@@ -845,7 +845,11 @@ class CodeEditorState extends State<CodeEditor>
   @override
   Widget build(BuildContext context) {
     final metrics = codeMetrics();
-    final style = AmpedText.code(size: metrics.size, lineHeight: metrics.line);
+    final style = AmpedText.code(
+      size: metrics.size,
+      lineHeight: metrics.line,
+      color: context.amped.text,
+    );
     final measure = TextPainter(
       text: TextSpan(text: "M" * 20, style: style),
       textDirection: TextDirection.ltr,
@@ -864,7 +868,7 @@ class CodeEditorState extends State<CodeEditor>
         child: Semantics(
           label: strings.editor,
           child: ColoredBox(
-            color: AmpedColors.code,
+            color: context.amped.code,
             child: Column(
               children: [
                 if (_finding)
@@ -966,7 +970,7 @@ class _Code extends StatelessWidget {
     );
     final vertical = RawScrollbar(
       controller: editor._vertical,
-      thumbColor: const Color(0x40FFFFFF),
+      thumbColor: context.amped.track,
       thickness: 8,
       radius: const Radius.circular(4),
       child: SizedBox(
@@ -1002,7 +1006,7 @@ class _Code extends StatelessWidget {
               : RawScrollbar(
                   controller: editor._horizontal,
                   scrollbarOrientation: ScrollbarOrientation.bottom,
-                  thumbColor: const Color(0x40FFFFFF),
+                  thumbColor: context.amped.track,
                   thickness: 8,
                   radius: const Radius.circular(4),
                   child: SingleChildScrollView(
@@ -1065,7 +1069,8 @@ class _Text extends StatelessWidget {
       child: CodeCaretLayer(
         carets: editor._carets,
         focusNode: focus,
-        color: AmpedColors.text,
+        color: context.amped.text,
+        selectionColor: context.amped.selection,
         child: editor._gestures.buildGestureDetector(
           behavior: HitTestBehavior.translucent,
           child: MouseRegion(
@@ -1081,17 +1086,18 @@ class _Text extends StatelessWidget {
                     _Band(
                       layout,
                       editor._lineOf(selection.baseOffset),
-                      AmpedColors.text.withValues(alpha: 0.05),
+                      context.amped.text.withValues(alpha: 0.05),
                       key: const ValueKey("caretLine"),
                     ),
                   if (widget.errorLine case final line?)
                     if (line >= 1 && line <= layout.count)
-                      _Band(layout, line - 1, AmpedColors.errorLine),
+                      _Band(layout, line - 1, context.amped.errorLine),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
                         key: const ValueKey("indentGuides"),
                         painter: _IndentGuides(
+                          palette: context.amped,
                           indentLevels(controller.text),
                           layout,
                           charWidth * 2,
@@ -1106,7 +1112,7 @@ class _Text extends StatelessWidget {
                       top: 0,
                       bottom: 0,
                       width: 1,
-                      child: const ColoredBox(color: AmpedColors.line),
+                      child: ColoredBox(color: context.amped.line),
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -1134,7 +1140,7 @@ class _Text extends StatelessWidget {
                               assist: widget.assist,
                             ),
                           ),
-                      style: style.copyWith(color: AmpedColors.text),
+                      style: style.copyWith(color: context.amped.text),
                       // Every line is held to one height, except while some
                       // are folded: then the floor under them is next to
                       // nothing, for those to take no room.
@@ -1148,9 +1154,9 @@ class _Text extends StatelessWidget {
                               height: 0.001,
                               leading: 0,
                             ),
-                      cursorColor: AmpedColors.text,
-                      backgroundCursorColor: AmpedColors.muted,
-                      selectionColor: AmpedColors.selection,
+                      cursorColor: context.amped.text,
+                      backgroundCursorColor: context.amped.muted,
+                      selectionColor: context.amped.selection,
                       cursorWidth: 1.5,
                       maxLines: null,
                       keyboardType: TextInputType.multiline,
@@ -1216,7 +1222,14 @@ class _Gestures extends TextSelectionGestureDetectorBuilder {
 
 /// A faint line down each step of indentation.
 class _IndentGuides extends CustomPainter {
-  const _IndentGuides(this.levels, this.layout, this.step);
+  const _IndentGuides(
+    this.levels,
+    this.layout,
+    this.step, {
+    required this.palette,
+  });
+
+  final AmpedPalette palette;
 
   /// How deep each line is.
   final List<int> levels;
@@ -1225,7 +1238,7 @@ class _IndentGuides extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = AmpedColors.text.withValues(alpha: 0.1);
+    final paint = Paint()..color = palette.text.withValues(alpha: 0.1);
     for (var row = 0; row < min(levels.length, layout.count); row++) {
       for (var i = 0; i < levels[row]; i++) {
         canvas.drawRect(
@@ -1243,6 +1256,7 @@ class _IndentGuides extends CustomPainter {
 
   @override
   bool shouldRepaint(_IndentGuides old) =>
+      old.palette != palette ||
       !listEquals(old.levels, levels) ||
       !listEquals(old.layout.heights, layout.heights) ||
       old.step != step;

@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -30,7 +30,7 @@ Future<void> showDiff(
           final scheme = Theme.of(context).colorScheme;
           return ColoredBox(
             color: switch (kind) {
-              DiffKind.added => AmpedColors.good.withValues(alpha: 0.2),
+              DiffKind.added => context.amped.good.withValues(alpha: 0.2),
               DiffKind.removed => scheme.error.withValues(alpha: 0.2),
               DiffKind.same => const Color(0x00000000),
             },

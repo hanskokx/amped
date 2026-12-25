@@ -14,7 +14,7 @@ it uses are defined in [../GLOSSARY.md](../GLOSSARY.md).
 | `amped_cursor` | core | Reading and writing `.cur` and `.ani`. Pure Dart. |
 | `amped_maki` | core | The compiler, the language tables, the language service and `makils`. The `amped_maki_core` library is web-safe. |
 | `amped_wasabi` | core | Loads and draws modern skins; its VM has the debugger. |
-| `amped_studio_ui` | core | The widgets shared with the visualizer studio: buttons, menus, fields, panels, icons, split pane, tabs, dialog box, Markdown view and `StudioTheme`, which the skin studio is built inside. It holds no text. |
+| `amped_shared_ui` | core | The app's design widgets: buttons, menus, fields, panels, icons, split pane, tabs, dialog box, Markdown view and `StudioTheme`, which the skin studio is built inside. They hold no text. |
 
 The classic sprite and layout tables (`classicSprites`,
 `ClassicWindow.elements`) are written from the window code of
@@ -162,7 +162,7 @@ The window has, from the edges in:
   apply to the shown file and the kind of skin are offered.
 
 Each tab is one file or panel. The split pane, tab strip and buttons are in
-`amped_studio_ui`.
+`amped_shared_ui`.
 
 - **Tabs.** Any number of files stay open at once. Tabs are dragged to reorder
   them, closed with a middle click or a close button, and show a dot for
@@ -445,7 +445,7 @@ own compile made (nothing extra is written into the skin) and attaches a
 
 ## Reference guide
 
-Both studios show their reference in `StudioGuide` (`amped_studio_ui`): topics
+Both studios show their reference in `StudioGuide` (`amped_shared_ui`): topics
 under one or more tabs, a search over what they say, and the article of the
 topic picked, with all its text selectable. A link in an article opens the
 topic with that id or heading, on whichever tab it is. The visualizer studio's

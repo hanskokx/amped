@@ -1,6 +1,6 @@
 import "dart:async";
 
-import "package:amped_studio_ui/amped_studio_ui.dart" show StudioCheck;
+import "package:amped_shared_ui/design.dart" show StudioCheck;
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 
@@ -9,7 +9,7 @@ import "../preview/renderer.dart";
 import "controller.dart";
 import "document.dart";
 
-export "package:amped_studio_ui/amped_studio_ui.dart" show StudioCheck;
+export "package:amped_shared_ui/design.dart" show StudioCheck;
 
 /// What a studio is, where it runs: the website's, which keeps a draft in
 /// the browser, or a window of the app, which edits the app's presets.

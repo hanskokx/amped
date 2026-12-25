@@ -100,7 +100,9 @@ class Minimap extends StatelessWidget {
             width: width,
             height: height,
             child: ClipRect(
-              child: CustomPaint(painter: _MinimapPainter(this, starts)),
+              child: CustomPaint(
+                painter: _MinimapPainter(palette: context.amped, this, starts),
+              ),
             ),
           ),
         );
@@ -110,7 +112,10 @@ class Minimap extends StatelessWidget {
 }
 
 class _MinimapPainter extends CustomPainter {
-  _MinimapPainter(this.map, this.starts) : super(repaint: map.scroll);
+  _MinimapPainter(this.map, this.starts, {required this.palette})
+    : super(repaint: map.scroll);
+
+  final AmpedPalette palette;
 
   final Minimap map;
 
@@ -171,20 +176,20 @@ class _MinimapPainter extends CustomPainter {
     canvas
       ..drawRect(
         frame,
-        Paint()..color = AmpedColors.accentSoft.withValues(alpha: 0.18),
+        Paint()..color = palette.accentSoft.withValues(alpha: 0.18),
       )
       ..drawRect(
         frame.deflate(0.5),
         Paint()
           ..style = PaintingStyle.stroke
-          ..color = AmpedColors.accentSoft,
+          ..color = palette.accentSoft,
       );
   }
 
   Color? _markOf(int line) => map.errors.contains(line)
-      ? AmpedColors.bad
+      ? palette.bad
       : map.warnings.contains(line)
-      ? AmpedColors.hot
+      ? palette.hot
       : null;
 
   // A line's words as blocks, a pixel a character, in their colors. A wrapped
@@ -245,7 +250,7 @@ class _MinimapPainter extends CustomPainter {
       final span = low < map.spans.length && map.spans[low].start <= start + i
           ? map.spans[low]
           : null;
-      final color = AmpedColors.syntax[span?.kind] ?? AmpedColors.text;
+      final color = palette.syntax[span?.kind] ?? palette.text;
       if (color != running) {
         flush();
         running = color;

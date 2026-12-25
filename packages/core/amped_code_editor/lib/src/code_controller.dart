@@ -94,7 +94,7 @@ class CodeController extends TextEditingController {
           found.start,
           found.end,
           TextStyle(
-            backgroundColor: AmpedColors.hot.withValues(
+            backgroundColor: context.amped.hot.withValues(
               alpha: i == _current ? 0.5 : 0.2,
             ),
           ),
@@ -125,7 +125,7 @@ class CodeController extends TextEditingController {
 
     for (final span in spans) {
       plain(span.start);
-      final color = AmpedColors.syntax[span.kind];
+      final color = context.amped.syntax[span.kind];
       colored.add(
         TextSpan(
           text: source.substring(span.start, span.end),

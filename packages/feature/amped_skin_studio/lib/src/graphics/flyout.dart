@@ -163,10 +163,10 @@ class _FlyoutState extends State<_Flyout> {
       return KeyEventResult.handled;
     },
     child: Material(
-      color: AmpedColors.dialog,
+      color: context.amped.dialog,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(9),
-        side: const BorderSide(color: AmpedColors.overlayLine),
+        side: BorderSide(color: context.amped.overlayLine),
       ),
       child: Padding(
         padding: const EdgeInsets.all(4),
@@ -189,9 +189,9 @@ class _FlyoutState extends State<_Flyout> {
                     ),
                     decoration: BoxDecoration(
                       color: _over == i
-                          ? AmpedColors.controlHover
+                          ? context.amped.controlHover
                           : item.selected
-                          ? AmpedColors.controlOn
+                          ? context.amped.controlOn
                           : null,
                       borderRadius: BorderRadius.circular(6),
                     ),
@@ -201,7 +201,12 @@ class _FlyoutState extends State<_Flyout> {
                             spacing: 8,
                             children: [
                               item.icon,
-                              Text(item.label, style: AmpedText.button),
+                              Text(
+                                item.label,
+                                style: AmpedText.button.copyWith(
+                                  color: context.amped.text,
+                                ),
+                              ),
                               if (item.shortcut case final key?) ...[
                                 const SizedBox(width: 16),
                                 const Spacer(),
@@ -209,7 +214,7 @@ class _FlyoutState extends State<_Flyout> {
                                   key,
                                   style: AmpedText.rem(
                                     0.75,
-                                    color: AmpedColors.muted,
+                                    color: context.amped.muted,
                                   ),
                                 ),
                               ],

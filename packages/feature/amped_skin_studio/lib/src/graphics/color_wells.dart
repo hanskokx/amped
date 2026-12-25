@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -95,8 +95,8 @@ class _Corner extends StatelessWidget {
         icon,
         size: 14,
         color: state.hovered || state.focused
-            ? AmpedColors.accentSoft
-            : AmpedColors.text,
+            ? context.amped.accentSoft
+            : context.amped.text,
       ),
     ),
   );

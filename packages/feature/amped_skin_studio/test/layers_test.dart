@@ -1,8 +1,8 @@
 import "dart:typed_data";
 
+import "package:amped_shared_ui/design.dart" show StudioSlider;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart" show StudioSlider;
 import "package:flutter_test/flutter_test.dart";
 
 import "support.dart";

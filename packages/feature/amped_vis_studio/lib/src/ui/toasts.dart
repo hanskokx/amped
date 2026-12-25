@@ -110,10 +110,10 @@ class _CardState extends State<_Card> with TickerProviderStateMixin {
   }
 
   Color get _color => switch (widget.toast.kind) {
-    ToastKind.success => AmpedColors.good,
-    ToastKind.info => AmpedColors.accentSoft,
-    ToastKind.warning => AmpedColors.hot,
-    ToastKind.error => AmpedColors.bad,
+    ToastKind.success => context.amped.good,
+    ToastKind.info => context.amped.accentSoft,
+    ToastKind.warning => context.amped.hot,
+    ToastKind.error => context.amped.bad,
   };
 
   @override
@@ -155,8 +155,8 @@ class _CardState extends State<_Card> with TickerProviderStateMixin {
             margin: const EdgeInsets.only(bottom: 0),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: AmpedColors.dialog,
-              border: Border.all(color: AmpedColors.overlayLine),
+              color: context.amped.dialog,
+              border: Border.all(color: context.amped.overlayLine),
               borderRadius: BorderRadius.circular(14),
               boxShadow: const [
                 BoxShadow(
@@ -177,7 +177,11 @@ class _CardState extends State<_Card> with TickerProviderStateMixin {
                     children: [
                       Text(
                         toast.title,
-                        style: AmpedText.rem(0.95, weight: FontWeight.w700),
+                        style: AmpedText.rem(
+                          0.95,
+                          weight: FontWeight.w700,
+                          color: context.amped.text,
+                        ),
                       ),
                       if (toast.message.isNotEmpty) ...[
                         const SizedBox(height: 2),
@@ -185,7 +189,7 @@ class _CardState extends State<_Card> with TickerProviderStateMixin {
                           toast.message,
                           style: AmpedText.rem(
                             0.88,
-                            color: AmpedColors.muted,
+                            color: context.amped.muted,
                             height: 1.4,
                           ),
                         ),
@@ -235,7 +239,7 @@ class _CloseRingState extends State<_CloseRing> {
             width: 26,
             height: 26,
             decoration: BoxDecoration(
-              color: lit ? AmpedColors.controlHover : null,
+              color: lit ? context.amped.controlHover : null,
               shape: BoxShape.circle,
             ),
             child: Stack(
@@ -246,14 +250,17 @@ class _CloseRingState extends State<_CloseRing> {
                     animation: widget.life,
                     builder: (context, _) => CustomPaint(
                       size: const Size.square(26),
-                      painter: _RingPainter(widget.life.value),
+                      painter: _RingPainter(
+                        palette: context.amped,
+                        widget.life.value,
+                      ),
                     ),
                   ),
                 if (lit)
-                  const StudioIconView(
+                  StudioIconView(
                     StudioIcon.close,
                     size: 14,
-                    color: AmpedColors.text,
+                    color: context.amped.text,
                   ),
               ],
             ),
@@ -265,7 +272,9 @@ class _CloseRingState extends State<_CloseRing> {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.spent);
+  const _RingPainter(this.spent, {required this.palette});
+
+  final AmpedPalette palette;
 
   final double spent;
 
@@ -283,7 +292,7 @@ class _RingPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = const Color(0x24FFFFFF),
+        ..color = palette.track,
     );
     canvas.drawArc(
       rect,
@@ -294,10 +303,11 @@ class _RingPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round
-        ..color = AmpedColors.muted,
+        ..color = palette.muted,
     );
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.spent != spent;
+  bool shouldRepaint(_RingPainter old) =>
+      old.palette != palette || old.spent != spent;
 }

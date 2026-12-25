@@ -1,13 +1,11 @@
 import "dart:math";
 
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
 import "assist.dart";
 import "strings.dart";
-
-const Color _surface = AmpedColors.background;
 
 /// What is said about a name pointed at: what it is as code, what it is for,
 /// and where it is from.
@@ -22,7 +20,7 @@ class HoverCard extends StatelessWidget {
     final spans = <TextSpan>[];
     var at = 0;
     for (final span in hover.language.highlight(code)) {
-      final color = AmpedColors.syntax[span.kind];
+      final color = context.amped.syntax[span.kind];
       spans
         ..add(TextSpan(text: code.substring(at, span.start)))
         ..add(
@@ -39,8 +37,8 @@ class HoverCard extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 420),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: _surface,
-          border: Border.all(color: AmpedColors.line),
+          color: context.amped.background,
+          border: Border.all(color: context.amped.line),
           borderRadius: BorderRadius.circular(4),
         ),
         child: Column(
@@ -53,7 +51,7 @@ class HoverCard extends StatelessWidget {
                 TextSpan(children: spans),
                 style: AmpedText.button.copyWith(
                   fontFamily: "monospace",
-                  color: AmpedColors.text,
+                  color: context.amped.text,
                 ),
                 maxLines: 8,
                 overflow: TextOverflow.ellipsis,
@@ -61,14 +59,14 @@ class HoverCard extends StatelessWidget {
             if (hover.docs.isNotEmpty)
               Text(
                 hover.docs,
-                style: AmpedText.button,
+                style: AmpedText.button.copyWith(color: context.amped.text),
                 maxLines: 14,
                 overflow: TextOverflow.ellipsis,
               ),
             if (hover.footnote.isNotEmpty)
               Text(
                 hover.footnote,
-                style: AmpedText.button.copyWith(color: AmpedColors.muted),
+                style: AmpedText.button.copyWith(color: context.amped.muted),
               ),
           ],
         ),
@@ -110,9 +108,9 @@ class SignatureHint extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: const BoxDecoration(
-          color: _surface,
-          border: Border(top: BorderSide(color: AmpedColors.line)),
+        decoration: BoxDecoration(
+          color: context.amped.background,
+          border: Border(top: BorderSide(color: context.amped.line)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,9 +124,9 @@ class SignatureHint extends StatelessWidget {
                     TextSpan(text: written.substring(0, start)),
                     TextSpan(
                       text: parameters[signature.active],
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AmpedColors.hot,
+                        color: context.amped.hot,
                       ),
                     ),
                     TextSpan(
@@ -139,9 +137,13 @@ class SignatureHint extends StatelessWidget {
                   ],
                 ],
               ),
-              style: AmpedText.button,
+              style: AmpedText.button.copyWith(color: context.amped.text),
             ),
-            if (description != null) Text(description, style: AmpedText.button),
+            if (description != null)
+              Text(
+                description,
+                style: AmpedText.button.copyWith(color: context.amped.text),
+              ),
           ],
         ),
       ),
@@ -171,9 +173,9 @@ class Suggestions extends StatelessWidget {
       constraints: BoxConstraints(
         maxHeight: min(160, completions.length * 24.0 + 1),
       ),
-      decoration: const BoxDecoration(
-        color: _surface,
-        border: Border(top: BorderSide(color: AmpedColors.line)),
+      decoration: BoxDecoration(
+        color: context.amped.background,
+        border: Border(top: BorderSide(color: context.amped.line)),
       ),
       child: ListView.builder(
         itemCount: completions.length,
@@ -182,21 +184,26 @@ class Suggestions extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: () => onPick(completions[i]),
           child: Container(
-            color: i == selected ? AmpedColors.selection : null,
+            color: i == selected ? context.amped.selection : null,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.centerLeft,
             child: Row(
               children: [
                 Text(
                   completions[i].label,
-                  style: AmpedText.button.copyWith(fontWeight: FontWeight.w600),
+                  style: AmpedText.button.copyWith(
+                    color: context.amped.text,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     completions[i].detail,
                     overflow: TextOverflow.ellipsis,
-                    style: AmpedText.button.copyWith(color: AmpedColors.muted),
+                    style: AmpedText.button.copyWith(
+                      color: context.amped.muted,
+                    ),
                   ),
                 ),
               ],

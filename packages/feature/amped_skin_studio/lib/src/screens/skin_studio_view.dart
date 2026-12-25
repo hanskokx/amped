@@ -1,8 +1,8 @@
 import "dart:async";
 
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:flutter/services.dart";
@@ -831,7 +831,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                       _c.activePath ?? "",
                     );
                     return Material(
-                      color: AmpedColors.background,
+                      color: context.amped.background,
                       child: Stack(
                         children: [
                           Column(

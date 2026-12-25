@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -73,7 +73,7 @@ class StudioFileHeader extends StatelessWidget {
               status ?? "",
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AmpedText.rem(0.8, color: AmpedColors.muted),
+              style: AmpedText.rem(0.8, color: context.amped.muted),
             ),
           ),
         ],

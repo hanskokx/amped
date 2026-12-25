@@ -1,11 +1,15 @@
+import "package:amped_shared_ui/design.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../contracts/preference_group.dart";
 import "../contracts/preference_item.dart";
 import "item_dividers.dart";
 import "preferences_group_view.dart"
-    show PreferenceSegments, PreferenceStopSlider, PreferenceTextField;
-import "preferences_widgets.dart";
+    show
+        PreferenceSegments,
+        PreferenceStopSlider,
+        PreferenceSwatchRow,
+        PreferenceTextField;
 
 /// One [PreferenceGroup] as the phone shows it: the section heading over a
 /// card of the group's items — switches, radios or actions — in Material's
@@ -174,6 +178,8 @@ class _MobilePreferencesGroupViewState
                               item,
                               key: Key(item.id),
                             ),
+                            final PreferenceSwatches item =>
+                              PreferenceSwatchRow(item),
                             final PreferenceAction item => ListTile(
                               enabled: item.onPressed != null,
                               title: Text(item.label),

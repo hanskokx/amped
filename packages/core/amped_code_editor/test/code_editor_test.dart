@@ -1,7 +1,7 @@
 import "dart:math" as math;
 
 import "package:amped_code_editor/amped_code_editor.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";

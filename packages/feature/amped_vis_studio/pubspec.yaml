@@ -17,8 +17,8 @@ dependencies:
     path: ../../core/amped_code_editor
   amped_preset:
     path: ../../core/amped_preset
-  amped_studio_ui:
-    path: ../../core/amped_studio_ui
+  amped_shared_ui:
+    path: ../../core/amped_shared_ui
   amped_theme:
     path: ../../core/amped_theme
   flutter:

@@ -4,12 +4,12 @@ import "dart:io";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_downloads/amped_downloads.dart";
+import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
-import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
@@ -292,7 +292,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Where the Preferences page is in its page tree, for a wide screen's
   /// sidebar layout; the narrow one's flat list knows no page but all of
   /// them. It starts on Audio, the first of the phone's pages.
-  final PreferencesNavigation preferences = PreferencesNavigation(audioPage);
+  final PreferencesNavigation preferences = PreferencesNavigation(generalPage);
 
   /// The pages of the Preferences, each from the feature that owns it.
   late final PreferencesRegistry preferencePages =

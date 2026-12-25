@@ -1,2 +1,1 @@
-export "package:amped_studio_ui/amped_studio_ui.dart"
-    show StudioIcon, StudioIconView;
+export "package:amped_shared_ui/design.dart" show StudioIcon, StudioIconView;

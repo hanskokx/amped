@@ -1,5 +1,5 @@
+import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -82,12 +82,19 @@ class StudioTopBar extends StatelessWidget {
                   icon: const Icon(Icons.home_outlined),
                   onPressed: onStartPage,
                 ),
-                Text(name, style: AmpedText.rem(1, weight: FontWeight.w700)),
+                Text(
+                  name,
+                  style: AmpedText.rem(
+                    1,
+                    weight: FontWeight.w700,
+                    color: context.amped.text,
+                  ),
+                ),
                 Text(
                   kind == SkinKind.classic
                       ? l10n.skinStudioKindClassic
                       : l10n.skinStudioKindModern,
-                  style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                  style: AmpedText.rem(0.8, color: context.amped.muted),
                 ),
                 const SizedBox(width: 4),
                 Builder(

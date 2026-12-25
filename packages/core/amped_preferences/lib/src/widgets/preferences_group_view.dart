@@ -1,10 +1,10 @@
+import "package:amped_shared_ui/design.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../contracts/preference_group.dart";
 import "../contracts/preference_item.dart";
 import "item_dividers.dart";
 import "preference_token_field.dart";
-import "preferences_widgets.dart";
 
 /// One [PreferenceGroup] as the desktop shows it, in the style of the System
 /// Tray page: the section heading and its hint over one card, and the items
@@ -55,6 +55,7 @@ class _ItemRow extends StatelessWidget {
     final PreferenceSegmented<Object?> item => _SegmentedRow(item),
     final PreferenceSlider item => PreferenceStopSlider(item),
     final PreferenceText item => PreferenceTextField(item, key: Key(item.id)),
+    final PreferenceSwatches item => PreferenceSwatchRow(item),
     final PreferenceAction item => ListTile(
       enabled: item.onPressed != null,
       leading: item.icon == null ? null : Icon(item.icon),
@@ -488,6 +489,131 @@ class _ChoiceColumn extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A [PreferenceSwatches]: the label and the picked color's name over a row of
+/// round swatches, the picked one ringed and ticked.
+class PreferenceSwatchRow extends StatelessWidget {
+  const PreferenceSwatchRow(this.item, {super.key});
+
+  final PreferenceSwatches item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final picked = item.swatches
+        .where((swatch) => swatch.id == item.value)
+        .firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(item.label, style: theme.textTheme.titleSmall),
+              ),
+              if (picked != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    picked.label,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (item.subtitle != null)
+            Text(item.subtitle!, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final swatch in item.swatches)
+                _Swatch(
+                  swatch,
+                  picked: swatch.id == item.value,
+                  onTap: item.onChanged == null
+                      ? null
+                      : () => item.onChanged!(swatch.id),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch(this.swatch, {required this.picked, required this.onTap});
+
+  final PreferenceSwatch swatch;
+  final bool picked;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = swatch.color;
+    final mark = color == null
+        ? scheme.onSurface
+        : ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    return Tooltip(
+      message: swatch.label,
+      child: Semantics(
+        button: true,
+        selected: picked,
+        label: swatch.label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: InkResponse(
+          key: ValueKey(("swatch", swatch.id)),
+          onTap: onTap,
+          radius: 22,
+          // A full touch target around a smaller disc.
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Center(
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: picked ? scheme.onSurface : scheme.outlineVariant,
+                    width: picked ? 2 : 1,
+                  ),
+                ),
+                padding: const EdgeInsets.all(3),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                  ),
+                  child: picked || color == null
+                      ? Icon(
+                          picked ? Icons.check : Icons.brush_outlined,
+                          size: 15,
+                          color: mark,
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import "package:amped_shared_ui/design.dart" show StudioTabs;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
@@ -7,7 +8,6 @@ import "package:amped_skin_studio/src/graphics/drawing_surface.dart";
 import "package:amped_skin_studio/src/graphics/layer_panel.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/picture_preview.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart" show StudioTabs;
 import "package:archive/archive.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";

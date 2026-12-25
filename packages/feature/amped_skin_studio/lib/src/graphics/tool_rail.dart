@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -68,7 +68,7 @@ class ToolRail<T> extends StatelessWidget {
               width: axis == Axis.vertical ? 22 : 1,
               height: axis == Axis.vertical ? 1 : 22,
               margin: const EdgeInsets.all(2),
-              color: AmpedColors.overlayLine,
+              color: context.amped.overlayLine,
             ),
           Builder(
             builder: (context) => ToolButton(
@@ -77,7 +77,7 @@ class ToolRail<T> extends StatelessWidget {
               atEnd: atEnd,
               iconWidget:
                   tool.picture ??
-                  Icon(tool.icon, size: 18, color: AmpedColors.text),
+                  Icon(tool.icon, size: 18, color: context.amped.text),
               shortcut: tool.shortcut,
               onPressed: () => onSelected(tool.value),
               onHold: tool.onHold == null

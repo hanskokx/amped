@@ -241,6 +241,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   are there on your other devices. Removing one removes it on both. A Subsonic
   server keeps one bookmark per song: the newest. Notes in books and folders
   stay on this device.
+- [all] Preferences has a General page: pick a light or dark theme or follow
+  the system, and tint it with a color or with the current skin's accent.
+  Preferences, dialogs and the studios share one design and follow both;
+  skinned windows still draw from the skin.
 
 ### [desktop]
 

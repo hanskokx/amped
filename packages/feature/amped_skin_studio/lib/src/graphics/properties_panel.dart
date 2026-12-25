@@ -308,7 +308,7 @@ class _ValueFieldState extends State<_ValueField> {
     controller: _controller,
     focusNode: _focus,
     enabled: widget.enabled,
-    style: AmpedText.rem(0.8),
+    style: AmpedText.rem(0.8, color: context.amped.text),
     inputFormatters: [widget.formatter],
     onSubmitted: (_) => _submit(),
     decoration: InputDecoration(
@@ -322,7 +322,7 @@ class _ValueFieldState extends State<_ValueField> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: widget.swatch,
-                  border: Border.all(color: AmpedColors.muted),
+                  border: Border.all(color: context.amped.muted),
                 ),
                 child: const SizedBox.square(dimension: 12),
               ),

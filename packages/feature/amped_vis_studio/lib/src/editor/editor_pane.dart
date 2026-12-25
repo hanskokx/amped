@@ -59,9 +59,9 @@ class _OutlineState extends State<_Outline> {
       onFocusChange: (on) => setState(() => _within = on),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AmpedColors.code,
+          color: context.amped.code,
           border: Border.all(
-            color: _within ? AmpedColors.accent : AmpedColors.line,
+            color: _within ? context.amped.accent : context.amped.line,
           ),
           borderRadius: BorderRadius.circular(12),
         ),
@@ -158,10 +158,10 @@ class _FileBarState extends State<_FileBar> {
     final document = session.document;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: const BoxDecoration(
-        color: AmpedColors.cardOverPageSolid,
-        border: Border(bottom: BorderSide(color: AmpedColors.line)),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(11)),
+      decoration: BoxDecoration(
+        color: context.amped.cardOverPageSolid,
+        border: Border(bottom: BorderSide(color: context.amped.line)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
       ),
       child: ListenableBuilder(
         listenable: Listenable.merge([document, controller]),
@@ -207,7 +207,7 @@ class _FileBarState extends State<_FileBar> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: state.hovered || state.focused
-                                          ? AmpedColors.controlHover
+                                          ? context.amped.controlHover
                                           : null,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
@@ -220,7 +220,7 @@ class _FileBarState extends State<_FileBar> {
                                         decorationStyle:
                                             TextDecorationStyle.dashed,
                                         decorationColor:
-                                            AmpedColors.accentSoftest,
+                                            context.amped.accentSoftest,
                                       ),
                                     ),
                                   ),
@@ -230,7 +230,7 @@ class _FileBarState extends State<_FileBar> {
                           ".${document.extension}",
                           style: AmpedText.rem(
                             0.95,
-                            color: AmpedColors.muted,
+                            color: context.amped.muted,
                           ),
                         ),
                       ],
@@ -257,7 +257,7 @@ class _FileBarState extends State<_FileBar> {
                     const SizedBox(width: 12),
                     Text(
                       "• not saved",
-                      style: AmpedText.rem(0.85, color: AmpedColors.hot),
+                      style: AmpedText.rem(0.85, color: context.amped.hot),
                     ),
                   ],
                 ],
@@ -304,17 +304,17 @@ class _NameField extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: AmpedColors.control,
-        border: Border.all(color: AmpedColors.accent),
+        color: context.amped.control,
+        border: Border.all(color: context.amped.accent),
         borderRadius: BorderRadius.circular(6),
       ),
       child: EditableText(
         controller: controller,
         focusNode: focusNode,
-        style: AmpedText.rem(0.95),
-        cursorColor: AmpedColors.text,
-        backgroundCursorColor: AmpedColors.muted,
-        selectionColor: AmpedColors.selection,
+        style: AmpedText.rem(0.95, color: context.amped.text),
+        cursorColor: context.amped.text,
+        backgroundCursorColor: context.amped.muted,
+        selectionColor: context.amped.selection,
         maxLines: 1,
         inputFormatters: [LengthLimitingTextInputFormatter(60)],
         autocorrect: false,
@@ -355,9 +355,9 @@ class _ActionsBarState extends State<_ActionsBar> {
     final open = _portal.isShowing;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: const BoxDecoration(
-        color: AmpedColors.cardOverPageSolid,
-        border: Border(bottom: BorderSide(color: AmpedColors.line)),
+      decoration: BoxDecoration(
+        color: context.amped.cardOverPageSolid,
+        border: Border(bottom: BorderSide(color: context.amped.line)),
       ),
       child: ListenableBuilder(
         listenable: Listenable.merge([document, session.history, controller]),
@@ -479,10 +479,10 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: const BoxDecoration(
-        color: AmpedColors.cardOverPageSolid,
-        border: Border(top: BorderSide(color: AmpedColors.line)),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(11)),
+      decoration: BoxDecoration(
+        color: context.amped.cardOverPageSolid,
+        border: Border(top: BorderSide(color: context.amped.line)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(11)),
       ),
       child: Row(
         children: [
@@ -494,9 +494,9 @@ class _Footer extends StatelessWidget {
                 style: AmpedText.rem(
                   0.85,
                   color: switch (session.statusKind) {
-                    StatusKind.normal => AmpedColors.muted,
-                    StatusKind.warning => AmpedColors.hot,
-                    StatusKind.failed => AmpedColors.bad,
+                    StatusKind.normal => context.amped.muted,
+                    StatusKind.warning => context.amped.hot,
+                    StatusKind.failed => context.amped.bad,
                   },
                   weight: session.statusKind == StatusKind.failed
                       ? FontWeight.w700
@@ -512,7 +512,7 @@ class _Footer extends StatelessWidget {
               value: controller.wrapLines,
               onChanged: (on) => controller.setWrapLines(on),
               label: "Word wrap",
-              style: AmpedText.rem(0.85, color: AmpedColors.muted),
+              style: AmpedText.rem(0.85, color: context.amped.muted),
             ),
           ),
         ],
@@ -553,13 +553,13 @@ class _AmpedLogoLink extends StatelessWidget {
             bottom: -3,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AmpedColors.background,
+                color: context.amped.background,
                 borderRadius: BorderRadius.circular(5),
               ),
-              child: const StudioIconView(
+              child: StudioIconView(
                 StudioIcon.shortcutArrow,
                 size: 11,
-                color: AmpedColors.text,
+                color: context.amped.text,
                 strokeWidth: 2.6,
               ),
             ),
