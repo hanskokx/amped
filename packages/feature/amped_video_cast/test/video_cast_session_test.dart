@@ -1,8 +1,9 @@
+import "dart:async";
+
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_video_cast/src/generated/video_cast_localizations.dart";
-import "package:amped_video_cast/src/services/video_cast.dart";
 import "package:amped_video_cast/src/widgets/cast_button.dart";
 import "package:dart_cast/dart_cast.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -10,15 +11,26 @@ import "package:material_ui/material_ui.dart";
 
 import "fake_cast.dart";
 
+/// Holds the next connection back until completed.
+Completer<void>? connectGate;
+
 class _Session extends CastSession {
   _Session(super.device, {this.failLoad = false});
 
   bool failLoad;
   final List<String> calls = [];
   CastMedia? media;
+  Completer<void>? loadGate;
+
+  @override
+  Future<void> connect() async {
+    await connectGate?.future;
+    await super.connect();
+  }
 
   @override
   Future<void> loadMedia(CastMedia media) async {
+    await loadGate?.future;
     if (failLoad) throw StateError("refused");
     this.media = media;
     calls.add("load");
@@ -53,25 +65,33 @@ void main() {
   late VideoCastController cast;
   var failLoad = false;
 
+  VideoCastController build({bool pauseWhenLost = false}) =>
+      VideoCastController(
+        service: CastService(
+          discoveryProviders: [
+            FakeDiscovery([
+              device("1", "Living room"),
+              device("2", "Kitchen"),
+            ]),
+          ],
+          sessionFactory: (device) {
+            final session = _Session(device, failLoad: failLoad);
+            sessions.add(session);
+            return session;
+          },
+        ),
+        pauseWhenLost: pauseWhenLost,
+        onStarted: () => events.add("started"),
+        onEnded: (at, paused) => events.add("ended ${at.inSeconds} $paused"),
+        onFinished: () => events.add("finished"),
+      );
+
   setUp(() {
     sessions = [];
     events = [];
     failLoad = false;
-    cast = VideoCastController(
-      service: CastService(
-        discoveryProviders: [
-          FakeDiscovery([device("1", "Living room"), device("2", "Kitchen")]),
-        ],
-        sessionFactory: (device) {
-          final session = _Session(device, failLoad: failLoad);
-          sessions.add(session);
-          return session;
-        },
-      ),
-      onStarted: () => events.add("started"),
-      onEnded: (at, paused) => events.add("ended ${at.inSeconds} $paused"),
-      onFinished: () => events.add("finished"),
-    );
+    connectGate = null;
+    cast = build();
   });
 
   tearDown(() async {
@@ -237,6 +257,169 @@ void main() {
     await pumpEventQueue();
     expect(cast.active, isFalse);
     expect(events.last, startsWith("ended"));
+  });
+
+  for (final lost in [SessionState.disconnected, SessionState.idle]) {
+    test("a cast lost as ${lost.name} comes back paused where asked", () async {
+      cast = build(pauseWhenLost: true);
+      await start();
+      sessions.single.updatePosition(const Duration(seconds: 20));
+      await pumpEventQueue();
+      sessions.single.stateMachine.forceState(lost);
+      await pumpEventQueue();
+      expect(events.last, "ended 20 true");
+    });
+  }
+
+  test("a stop asked for keeps playing", () async {
+    cast = build(pauseWhenLost: true);
+    await start();
+    await cast.stop();
+    expect(events.last, "ended 10 false");
+  });
+
+  test("a dropped cast comes back paused", () async {
+    cast = build(pauseWhenLost: true);
+    await start();
+    await cast.drop();
+    expect(events.last, "ended 10 true");
+  });
+
+  test("without pauseWhenLost a disconnect keeps playing", () async {
+    await start();
+    sessions.single.stateMachine.forceState(SessionState.disconnected);
+    await pumpEventQueue();
+    expect(events.last, "ended 10 false");
+  });
+
+  test("a following track that fails comes back paused", () async {
+    cast = build(pauseWhenLost: true);
+    await start();
+    sessions.single.failLoad = true;
+    await cast.cast(
+      cast.targets.first,
+      "https://example.com/b.mp4",
+      title: "B",
+      from: const Duration(seconds: 3),
+      volume: 1,
+      paused: false,
+    );
+    expect(events.last, "ended 3 true");
+  });
+
+  Future<void> castNow(String location) => cast.cast(
+    cast.targets.first,
+    location,
+    title: "T",
+    from: Duration.zero,
+    volume: 1,
+    paused: false,
+  );
+
+  Future<void> found() async {
+    cast.discover();
+    await pumpEventQueue();
+  }
+
+  test("stopping while connecting leaves the device alone", () async {
+    await found();
+    connectGate = Completer();
+    final casting = castNow("https://example.com/a.mp4");
+    await pumpEventQueue();
+
+    await cast.stop();
+    connectGate!.complete();
+    await casting;
+
+    expect(cast.active, isFalse);
+    expect(cast.connecting, isFalse);
+    expect(sessions.single.media, isNull);
+    expect(events, isEmpty);
+  });
+
+  test("pausing while connecting starts the device paused", () async {
+    await found();
+    connectGate = Completer();
+    final casting = castNow("https://example.com/a.mp4");
+    await pumpEventQueue();
+
+    cast.setPaused(true);
+    connectGate!.complete();
+    await casting;
+
+    expect(cast.paused, isTrue);
+    expect(sessions.single.calls, contains("pause"));
+  });
+
+  test("a stopped following track that then fails changes nothing", () async {
+    await start();
+    final session = sessions.single..loadGate = Completer();
+    final following = castNow("https://example.com/b.mp4");
+    await pumpEventQueue();
+
+    await cast.stop();
+    session.failLoad = true;
+    session.loadGate!.complete();
+    await following;
+
+    expect(events, ["started", "ended 0 false"]);
+    expect(cast.failure, isNull);
+  });
+
+  test("skipping while connecting casts only the new track", () async {
+    await found();
+    connectGate = Completer();
+    final first = castNow("https://example.com/a.mp4");
+    await pumpEventQueue();
+
+    cast.hold();
+    final gate = connectGate!;
+    connectGate = null;
+    final second = castNow("https://example.com/b.mp4");
+    await second;
+    gate.complete();
+    await first;
+
+    expect(sessions.first.media, isNull);
+    expect(sessions.last.media!.url, "https://example.com/b.mp4");
+    expect(cast.active, isTrue);
+    expect(events, ["started"]);
+  });
+
+  test("a track skipped to while connecting that fails comes back", () async {
+    cast = build(pauseWhenLost: true);
+    await found();
+    connectGate = Completer();
+    final first = castNow("https://example.com/a.mp4");
+    await pumpEventQueue();
+
+    cast.hold();
+    final gate = connectGate!;
+    connectGate = null;
+    failLoad = true;
+    await castNow("https://example.com/b.mp4");
+    gate.complete();
+    await first;
+
+    expect(events, ["ended 0 true"]);
+  });
+
+  test("a following track the device cannot play ends the cast", () async {
+    cast = build(pauseWhenLost: true);
+    await start();
+
+    cast.hold();
+    await castNow("/music/a.ape");
+    await pumpEventQueue();
+
+    expect(cast.active, isFalse);
+    expect(cast.failure, CastFailure.unsupported);
+    expect(events.last, "ended 0 true");
+  });
+
+  test("an audiobook file goes to a device as sound", () async {
+    expect(VideoCastController.mediaType("/books/a.m4b"), CastMediaType.mp4);
+    expect(await VideoCastController.audioType("/books/a.m4b"), "audio/mp4");
   });
 
   test("a device that refuses the media is a failure", () async {

@@ -11,6 +11,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -29,6 +30,8 @@ class MobileHarness {
   static Future<MobileHarness> start({
     DeviceBridge? bridge,
     DeviceMusic? music,
+    bool? airPlay,
+    VideoCastController? cast,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("mobile_harness");
@@ -53,6 +56,8 @@ class MobileHarness {
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
       bridge: bridge,
       music: music,
+      airPlay: airPlay,
+      cast: cast,
       // Station names that never ask the directory.
       stationNames: FakeStationNames(),
     );

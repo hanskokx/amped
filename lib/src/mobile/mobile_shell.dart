@@ -23,6 +23,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
+import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
@@ -32,6 +33,7 @@ import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/bookmark_actions.dart";
 import "../app/bookmark_menu.dart";
+import "../app/cast_playback.dart";
 import "../app/directory_station_names.dart";
 import "../app/playlist_generate_items.dart";
 import "../app/playlist_persistence.dart";
@@ -44,6 +46,7 @@ import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "../player/player_vis_source.dart";
 import "background_refresh.dart";
+import "cast_keep_awake.dart";
 import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
@@ -68,6 +71,7 @@ import "mobile_update_page.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
 import "mobile_window_state.dart";
+import "nsd_lookup.dart";
 import "postponed_sign_in.dart";
 import "source_choice_dialog.dart";
 
@@ -84,7 +88,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     PhoneNotificationsApi? notices,
     this._presetStore,
     this._stationNames,
-  }) : bridge = bridge ?? DeviceBridge(),
+    bool? airPlay,
+    VideoCastController? cast,
+  }) : airPlay = airPlay ?? Platform.isIOS,
+       bridge = bridge ?? DeviceBridge(),
        _musicOverride = music,
        _notices =
            notices ??
@@ -103,6 +110,85 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.addListener(notifyListeners);
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
+    if (!this.airPlay) _startCasting(cast);
+  }
+
+  /// Whether the phone plays elsewhere through AirPlay, which the system does
+  /// by itself. A phone without it casts, and [chromecast] is set.
+  final bool airPlay;
+
+  /// The cast to a Chromecast or FCast device; null with [airPlay].
+  VideoCastController? chromecast;
+  CastPlayback? _casting;
+  CastKeepAwake? _castAwake;
+
+  /// Whether the list of cast devices is showing, which says what failed.
+  bool _castSheetOpen = false;
+  CastFailure? _castFailureSaid;
+
+  void _startCasting(VideoCastController? given) {
+    final cast = chromecast =
+        given ??
+        VideoCastController(
+          lookup: nsdLookup(),
+          // Nobody wants a phone in a pocket to start playing.
+          pauseWhenLost: true,
+          onStarted: player.castStarted,
+          onEnded: player.castEnded,
+          onFinished: player.castFinished,
+        );
+    final casting = _casting = CastPlayback(
+      player: player,
+      chromecast: cast,
+      readCover: readCover,
+    );
+    player.cast = cast;
+    player.castFollow = () {
+      final target = cast.current;
+      if (target != null) unawaited(casting.castTo(target));
+    };
+    _castAwake = CastKeepAwake(cast, bridge);
+    cast.addListener(_sayCastFailure);
+  }
+
+  void _sayCastFailure() {
+    final failure = chromecast?.failure;
+    if (failure == _castFailureSaid) return;
+    _castFailureSaid = failure;
+    if (failure == null || _castSheetOpen) return;
+    showMessage(
+      castFailureText(
+        Locale(localizations.localeName.split("_").first),
+        failure,
+      ),
+    );
+  }
+
+  /// Whether a cast is on, or what is playing could start one.
+  bool get _offersCast {
+    final cast = chromecast;
+    if (cast == null) return false;
+    if (cast.active || cast.connecting) return true;
+    return (player.playing || player.paused) &&
+        VideoCastController.canCast(
+          player.playlist.currentEntry?.location ?? "",
+        );
+  }
+
+  /// Shows the devices to cast to, and the way back while casting.
+  Future<void> showCast() async {
+    final context = _context;
+    final cast = chromecast;
+    final casting = _casting;
+    if (context == null || cast == null || casting == null) return;
+    _castSheetOpen = true;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => CastSheet(cast: cast, onCast: casting.castTo),
+    );
+    _castSheetOpen = false;
   }
 
   /// Where the visualizer's presets are, when not the app's own folder.
@@ -655,6 +741,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
     player.removeListener(playbackSources.loadPlayingRating);
+    _castAwake?.dispose();
+    chromecast?.removeListener(_sayCastFailure);
+    if (chromecast != null) player.cast = null;
+    chromecast?.dispose();
     postponedSignIn.dispose();
     bookmarkActions.dispose();
     music?.dispose();
@@ -876,6 +966,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player: player,
     localizations: localizations,
     windowState: windowState,
+    airPlay: airPlay,
+    offersCast: () => _offersCast,
+    showCast: () => unawaited(showCast()),
+    showAirPlay: () => unawaited(bridge.showRoutePicker()),
     picking: picking,
     saving: saving,
     bookmarkActions: bookmarkActions,

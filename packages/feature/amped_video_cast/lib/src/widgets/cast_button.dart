@@ -107,9 +107,11 @@ class CastDeviceList extends StatelessWidget {
     required this.onSelected,
     required this.onStop,
     required this.onSearch,
+    this.width = 260,
     super.key,
   });
 
+  final double width;
   final List<CastTarget> targets;
   final bool searching;
 
@@ -124,7 +126,7 @@ class CastDeviceList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = VideoCastLocalizations.of(context);
     return Container(
-      width: 260,
+      width: width,
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xE6101010),

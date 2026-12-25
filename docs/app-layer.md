@@ -63,6 +63,21 @@ Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileFilePicker`, `MobileSavedPlaylists`, `MobileDeviceMusic` and
 `MobilePlaybackSources`.
 
+### Playing elsewhere from a phone
+
+The main menu sends what is playing to another device. On iOS it offers
+AirPlay, which opens the system's list (`DeviceBridge.showRoutePicker`); the
+system routes the sound, and the player knows nothing of it.
+
+On Android it offers Cast while a cast is on or what is playing could start one.
+`MobileShell` owns what the desktop shell uses, `VideoCastController` and
+`CastPlayback`, and shows `CastSheet`. Devices are found with the system's
+service discovery (`nsdLookup`), and `CastKeepAwake` holds a wake lock and a
+Wi-Fi lock during a cast (newer Android honors the latter only with the screen
+on). A cast leaves calls, other apps' sound and
+unplugged headphones alone (`MobileAudioFocus`), and one that ends without
+being asked to leaves the phone paused.
+
 ## Contracts between the shell and the rest of the app
 
 No class takes `AmpedShell` or `MobileShell` as a parameter type for something

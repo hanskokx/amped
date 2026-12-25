@@ -12,6 +12,8 @@ class _Player extends ChangeNotifier implements PlayerState {
   bool playing = false;
   @override
   bool paused = false;
+  @override
+  bool casting = false;
 
   @override
   void pause() {
@@ -83,6 +85,42 @@ void main() {
 
   void interrupt(bool begin, AudioInterruptionType type) =>
       focus.interrupted(AudioInterruptionEvent(begin, type));
+
+  test("a call, another sound or unplugging leaves a cast playing", () {
+    player.casting = true;
+    interrupt(true, AudioInterruptionType.pause);
+    interrupt(false, AudioInterruptionType.pause);
+    interrupt(true, AudioInterruptionType.unknown);
+    focus.unplugged();
+    expect(player.playing, isTrue);
+  });
+
+  test("a call that ends during a cast is forgotten", () {
+    interrupt(true, AudioInterruptionType.pause);
+    player.casting = true;
+    interrupt(false, AudioInterruptionType.pause);
+    player.casting = false;
+
+    interrupt(false, AudioInterruptionType.pause);
+
+    expect(player.paused, isTrue);
+  });
+
+  test("a refused audio session does not pause a cast", () async {
+    final session = _Session()..grants = false;
+    player
+      ..playing = false
+      ..casting = true;
+    final focus = MobileAudioFocus(player, session);
+    addTearDown(focus.dispose);
+    await focus.start();
+
+    player.togglePlay();
+    await pumpEventQueue();
+
+    expect(session.activated, 1);
+    expect(player.playing, isTrue);
+  });
 
   test("a call pauses the music, which goes on after it", () {
     interrupt(true, AudioInterruptionType.pause);

@@ -246,6 +246,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Preferences, dialogs and the studios share one design and follow both;
   skinned windows still draw from the skin.
 
+### [android]
+
+- [android] Cast what is playing to a Chromecast or FCast device, with Cast in
+  the main menu.
+
 ### [desktop]
 
 - [desktop] Move the mouse over the full-screen visualizer for playback
@@ -266,6 +271,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   and anything bookmarked has a Bookmarks submenu when right clicked.
 - [desktop] Drag tracks in the playlist editor to reorder them. Dragging one of
   several selected tracks moves them all.
+
+### [ios]
+
+- [ios] Pick an AirPlay speaker with AirPlay in the main menu.
 
 ### [mobile]
 

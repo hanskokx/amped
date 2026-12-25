@@ -1642,6 +1642,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileShowFeatureGuide => 'Show feature guide';
 
   @override
+  String get mobileCast => 'Cast';
+
+  @override
+  String get mobileAirPlay => 'AirPlay';
+
+  @override
   String get mobileMenuGuideDismiss => 'Got it';
 
   @override

@@ -23,6 +23,10 @@ class MobileMenus {
     required this.player,
     required this.localizations,
     required this.windowState,
+    required this._airPlay,
+    required this._offersCast,
+    required this._showCast,
+    required this._showAirPlay,
     required this.picking,
     required this.saving,
     required this.bookmarkActions,
@@ -47,6 +51,19 @@ class MobileMenus {
   final MobileFilePicker picking;
   final MobileSavedPlaylists saving;
   final BookmarkActions bookmarkActions;
+
+  /// Whether the phone plays elsewhere through AirPlay, as an iPhone does,
+  /// rather than by casting.
+  final bool _airPlay;
+
+  /// Whether the main menu offers Cast: a cast is on, or could start.
+  final bool Function() _offersCast;
+
+  /// Shows the cast devices.
+  final VoidCallback _showCast;
+
+  /// Shows the system's list of AirPlay outputs.
+  final VoidCallback _showAirPlay;
 
   /// Shows the bookmarks in the Media Library, to edit them.
   final VoidCallback _editBookmarks;
@@ -180,6 +197,10 @@ class MobileMenus {
         onSelected: () => windowState.toggle(SkinWindow.library),
       ),
       bookmarksMenuItem(text, bookmarkActions, onEdit: _editBookmarks),
+      if (_airPlay)
+        NativeMenuItem(label: text.mobileAirPlay, onSelected: _showAirPlay)
+      else if (_offersCast())
+        NativeMenuItem(label: text.mobileCast, onSelected: _showCast),
       const NativeMenuItem.separator(),
       NativeMenuItem(label: text.skins, onSelected: _showSkins),
       NativeMenuItem(label: text.preferences, onSelected: _showPreferences),
@@ -281,6 +302,8 @@ class MobileMenus {
     localizations.bookmarkImport: Icons.file_download_outlined,
     localizations.bookmarkExport: Icons.file_upload_outlined,
     localizations.bookmarkItems: Icons.bookmark_add_outlined,
+    localizations.mobileCast: Icons.cast,
+    localizations.mobileAirPlay: Icons.airplay,
     localizations.skins: Icons.palette,
     localizations.preferences: Icons.settings,
     localizations.aboutAmpedTitle: Icons.info_outline,
