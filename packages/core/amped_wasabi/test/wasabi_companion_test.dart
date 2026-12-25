@@ -121,6 +121,56 @@ System.onScriptLoaded() { clear = newDynamicContainer("cont.clear"); }
     expect(taps, 1);
   });
 
+  testWidgets("each window gets a hidden frame of its own", (tester) async {
+    final dir = Directory.systemTemp.createTempSync("wasabi_companion4");
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // What Ebonite's standardframe script does in every window it frames:
+    // ask for a frame that starts hidden, then size it to that window.
+    final source = File("${dir.path}/frame.m")
+      ..writeAsStringSync(r'''
+Global Container clear;
+Global Layout own, frame;
+System.onScriptLoaded() {
+  clear = newDynamicContainer("cont.clear");
+  own = getScriptGroup().getParentLayout();
+  frame = clear.getLayout("clear");
+  frame.resize(0, 0, own.getWidth(), own.getHeight());
+}
+''');
+    File("${dir.path}/frame.maki").writeAsBytesSync(compileMaki(source.path));
+    File("${dir.path}/skin.xml").writeAsStringSync('''
+<?xml version="1.0"?>
+<WasabiXML version="1.2">
+<groupdef id="frame"><script id="s" file="frame.maki"/></groupdef>
+<container id="main">
+  <layout id="normal" w="40" h="30"><group id="frame" x="0" y="0"/></layout>
+</container>
+<container id="Pledit">
+  <layout id="normal" w="60" h="50"><group id="frame" x="0" y="0"/></layout>
+</container>
+<container id="cont.clear" dynamic="1" default_visible="0">
+  <layout id="clear" w="20" h="10"/>
+</container>
+</WasabiXML>''');
+    final skin = (await tester.runAsync(
+      () => WasabiSkinData.load(Directory(dir.path)),
+    ))!;
+    final runtime = WasabiScriptRuntime(
+      skin: skin,
+      host: FakeHost(),
+      log: (_) {},
+    )..start();
+    addTearDown(runtime.dispose);
+
+    final main = skin.container("main")!.layout("normal")!;
+    final playlist = skin.container("Pledit")!.layout("normal")!;
+    final mainFrame = runtime.companionsOf(main).single.$2;
+    final playlistFrame = runtime.companionsOf(playlist).single.$2;
+    expect(playlistFrame, isNot(same(mainFrame)));
+    expect(mainFrame.size, const Size(40, 30));
+    expect(playlistFrame.size, const Size(60, 50));
+  });
+
   testWidgets("a window hidden under its frame leaves the frame showing", (
     tester,
   ) async {
