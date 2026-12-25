@@ -174,6 +174,28 @@ void main() {
       },
     );
 
+    test("rows of a kind it does not know are left out", () async {
+      var cache = await SqliteTagCache.open(path);
+      await cache.addBookmarkFolder("F", BookmarkKind.music);
+      await cache.addBookmark(_bare);
+      await cache.close();
+      sqlite3.open(path)
+        ..execute(
+          "INSERT INTO bookmarks (location, title, kind, added_at, note) "
+          "VALUES ('x', 'X', 'hologram', 0, '')",
+        )
+        ..execute(
+          "INSERT INTO bookmark_folders (name, kind) VALUES ('H', 'hologram')",
+        )
+        ..close();
+
+      cache = await SqliteTagCache.open(path);
+      addTearDown(cache.close);
+      final shelf = await cache.bookmarks();
+      expect(shelf.bookmarks.single.title, "Station");
+      expect(shelf.folders.single.name, "F");
+    });
+
     test("a change of the tag schema keeps bookmarks", () async {
       var cache = await SqliteTagCache.open(path);
       await cache.addBookmarkFolder("F", BookmarkKind.music);

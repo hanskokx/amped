@@ -1,6 +1,6 @@
 /// What Amped keeps of the user's music: the local and remote libraries, the
-/// tag cache they share, ratings, play counts and saved playlists, and the
-/// files and shares they come from.
+/// tag cache they share, ratings, play counts, bookmarks and saved playlists,
+/// and the files and shares they come from.
 library;
 
 export "src/cache/tag_cache.dart";
@@ -27,6 +27,7 @@ export "src/remote/share_probe.dart";
 export "src/remote/share_source.dart";
 export "src/remote/smb_file_system.dart";
 export "src/remote/webdav_file_system.dart";
+export "src/services/bookmarks.dart";
 export "src/services/combined_library.dart";
 export "src/services/library_source_manager.dart";
 export "src/services/local_folder_views.dart";

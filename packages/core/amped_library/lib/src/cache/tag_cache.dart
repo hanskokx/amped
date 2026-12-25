@@ -1464,34 +1464,35 @@ BookmarkShelf _selectBookmarks(Database db) {
   if (made.isEmpty) return const BookmarkShelf([], []);
   Duration? duration(Object? ms) =>
       ms == null ? null : Duration(milliseconds: ms as int);
+  // A row of a kind this version does not know (a newer one wrote it) is left
+  // in the database and not listed.
+  final kinds = BookmarkKind.values.asNameMap();
   return BookmarkShelf(
     [
       for (final row in db.select(
         "SELECT id, $_bookmarkColumns FROM bookmarks ORDER BY added_at, id",
       ))
-        Bookmark(
-          id: row["id"] as int,
-          location: row["location"] as String,
-          title: row["title"] as String,
-          kind: BookmarkKind.values.byName(row["kind"] as String),
-          added: DateTime.fromMillisecondsSinceEpoch(row["added_at"] as int),
-          artist: row["artist"] as String?,
-          duration: duration(row["duration_ms"]),
-          position: duration(row["position_ms"]),
-          note: row["note"] as String,
-          folderId: row["folder_id"] as int?,
-          origin: row["origin"] as String?,
-        ),
+        if (kinds[row["kind"] as String] case final kind?)
+          Bookmark(
+            id: row["id"] as int,
+            location: row["location"] as String,
+            title: row["title"] as String,
+            kind: kind,
+            added: DateTime.fromMillisecondsSinceEpoch(row["added_at"] as int),
+            artist: row["artist"] as String?,
+            duration: duration(row["duration_ms"]),
+            position: duration(row["position_ms"]),
+            note: row["note"] as String,
+            folderId: row["folder_id"] as int?,
+            origin: row["origin"] as String?,
+          ),
     ],
     [
       for (final row in db.select(
         "SELECT id, name, kind FROM bookmark_folders ORDER BY id",
       ))
-        BookmarkFolder(
-          row["id"] as int,
-          row["name"] as String,
-          BookmarkKind.values.byName(row["kind"] as String),
-        ),
+        if (kinds[row["kind"] as String] case final kind?)
+          BookmarkFolder(row["id"] as int, row["name"] as String, kind),
     ],
   );
 }

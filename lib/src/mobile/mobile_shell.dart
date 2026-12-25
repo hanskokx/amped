@@ -201,6 +201,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// rest beside the tags.
   final Ratings ratings = injector<Ratings>();
 
+  /// What the user keeps to get back to.
+  final Bookmarks bookmarks = injector<Bookmarks>();
+
   /// The playlists kept by name, in the tag cache's database.
   final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
 
@@ -540,6 +543,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await persistence.restorePlaylist();
     // The tag cache, which keeps them, is open now.
     unawaited(ratings.load());
+    unawaited(bookmarks.load());
     if (player.playlist.tagCache case final cache?) {
       await savedPlaylists.open(cache);
     }

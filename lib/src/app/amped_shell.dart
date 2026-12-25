@@ -506,6 +506,9 @@ class AmpedShell extends ChangeNotifier
   @override
   final Ratings ratings = injector<Ratings>();
 
+  /// What the user keeps to get back to.
+  final Bookmarks bookmarks = injector<Bookmarks>();
+
   /// The remote sources (Navidrome...) in the Media Library's tree.
   @override
   final LibrarySourceManager sources = injector<LibrarySourceManager>();
@@ -1648,6 +1651,7 @@ class AmpedShell extends ChangeNotifier
     await persistence.restorePlaylist();
     unawaited(playStats.load());
     unawaited(ratings.load());
+    unawaited(bookmarks.load());
     unawaited(persistence.restoreLibrary());
     _instance?.onRequest = _onLaunchRequest;
     final launch = _launch;

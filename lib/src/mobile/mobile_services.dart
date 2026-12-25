@@ -39,6 +39,7 @@ abstract final class MobileServices {
     _replace<Ratings>(
       Ratings(player.tagCacheAs<RatingStore>, servers: manager),
     );
+    _replace<Bookmarks>(Bookmarks(player.tagCacheAs<BookmarkStore>));
   }
 
   /// The services widgets read from the context, in `ArcaneApp`.
@@ -49,6 +50,7 @@ abstract final class MobileServices {
     injector<LibrarySourceManager>(),
     injector<PlayStats>(),
     injector<Ratings>(),
+    injector<Bookmarks>(),
   ];
 
   static void _replace<T extends Object>(T service) {
