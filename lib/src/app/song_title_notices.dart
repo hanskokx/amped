@@ -36,6 +36,20 @@ class SongTitleNotices {
   /// The buffering text put in [title], if any.
   String? _bufferingNotice;
 
+  /// How long [show] shows its text.
+  static const _shownFor = Duration(seconds: 4);
+
+  Timer? _shownTimer;
+
+  /// Shows [text] for a few seconds, in place of any other notice.
+  void show(String text) {
+    _shownTimer?.cancel();
+    title.value = text;
+    _shownTimer = Timer(_shownFor, () {
+      if (title.value == text) title.value = null;
+    });
+  }
+
   /// The playlist changed: shows "Sorting playlist..." (with tag-reading
   /// progress) once a sort has run for a moment, until it ends.
   void playlistChanged() {
@@ -131,5 +145,8 @@ class SongTitleNotices {
   }
 
   /// Stops waiting to show the sorting notice.
-  void dispose() => _sortingTimer?.cancel();
+  void dispose() {
+    _shownTimer?.cancel();
+    _sortingTimer?.cancel();
+  }
 }

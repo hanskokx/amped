@@ -227,6 +227,9 @@ class _Host implements MenuHost {
       required value,
       allowEmpty = false,
     }) async => null,
+    pickFile: () async => null,
+    saveFile: (_, _) async {},
+    showMessage: (_) {},
   );
   @override
   final TrayPopup trayPopup = _Popup();

@@ -5,6 +5,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 
 import "../classes/bookmark.dart";
+import "../classes/bookmark_file.dart";
 import "../files/media_files.dart";
 import "library_source_manager.dart";
 
@@ -40,6 +41,13 @@ BookmarkKind? _readKindOf(LibrarySourceManager sources, String location) {
       ? BookmarkKind.podcast
       : BookmarkKind.music;
 }
+
+/// What tells one bookmark from another: its address, or the item id with the
+/// origin of its source, and the second in it.
+typedef _Key = (String? origin, String address, int? second);
+
+/// Sources' origins, and their addresses with any secret, by their ids.
+typedef _Origins = Map<String, ({String origin, String address})>;
 
 /// The user's bookmarks and their folders. They are kept in the library's
 /// database; while there is none, or when it fails, in memory only.
@@ -143,14 +151,219 @@ class Bookmarks extends ArcaneService {
         if (!_takes(bookmark.folderId, bookmark.kind)) {
           bookmark = bookmark.copyWith(folderId: () => null);
         }
-        var id = --_memoryId;
-        await _write("save the bookmark", (store) async {
-          id = await store.addBookmark(_forStore(bookmark));
-        });
-        _keep(bookmark.withId(id));
+        await _addNew(bookmark);
         _changed();
       }
     });
+  }
+
+  Future<void> _addNew(Bookmark bookmark) async {
+    var id = --_memoryId;
+    await _write("save the bookmark", (store) async {
+      id = await store.addBookmark(_forStore(bookmark));
+    });
+    _keep(bookmark.withId(id));
+  }
+
+  /// The bookmarks to write to a file: all of them, or those of one [kind] or
+  /// of the folder [folderId], with what tells another device which of
+  /// [sources] they are of.
+  BookmarkFile export(
+    List<RemoteSourceConfig> sources, {
+    BookmarkKind? kind,
+    int? folderId,
+  }) {
+    final folder = folderId == null ? null : _idNow(folderId);
+    final picked = [
+      for (final bookmark in _bookmarks)
+        if ((kind == null || bookmark.kind == kind) &&
+            (folder == null || bookmark.folderId == folder))
+          bookmark,
+    ];
+    final used = {
+      for (final bookmark in picked)
+        ?SourceLocation.parse(bookmark.location)?.sourceId,
+    };
+    return BookmarkFile(
+      sources: {
+        for (final source in sources)
+          if (used.contains(source.id)) source.id: _refOf(source),
+      },
+      folders: [
+        for (final one in _folders)
+          if ((kind == null || one.kind == kind) &&
+              (folder == null || one.id == folder))
+            one,
+      ],
+      bookmarks: picked,
+    );
+  }
+
+  /// Keeps those bookmarks of [file] that aren't kept yet, each at the one of
+  /// [sources] on the server it is of; without one it waits for [rebind].
+  /// What is kept already stays as it is. Gives how many were added.
+  Future<int> importFile(
+    BookmarkFile file,
+    List<RemoteSourceConfig> sources,
+  ) async {
+    var added = 0;
+    await _inTurn(() async {
+      // Else what waits for a source that is here now is taken for another.
+      await _rebind(sources);
+      final origins = _originsOf(sources);
+      final folders = {for (final folder in file.folders) folder.id: folder};
+      final kept = {for (final bookmark in _bookmarks) ..._keysOf(bookmark)};
+      for (final read in await _relocated(file.bookmarks)) {
+        final id = SourceLocation.parse(read.location)?.sourceId;
+        final bookmark = _judged(
+          _bound(
+            read.copyWith(
+              location: keptLocation(read.location),
+              origin: () =>
+                  id == null ? null : file.sources[id]?.origin ?? read.origin,
+            ),
+            origins,
+          ),
+        );
+        final keys = _keysOf(bookmark);
+        if (keys.any(kept.contains)) continue;
+        kept.addAll(keys);
+        final folder = folders[bookmark.folderId];
+        final folderId = folder == null || folder.kind != bookmark.kind
+            ? null
+            : await _folderNamed(folder.name, folder.kind);
+        await _addNew(bookmark.copyWith(folderId: () => folderId));
+        added++;
+      }
+      if (added > 0) _changed();
+    });
+    return added;
+  }
+
+  /// Moves the bookmarks that wait for a source to the one of [sources] on
+  /// their server. One that is bookmarked there already is dropped, and what
+  /// that one lacks of its title, note and folder is taken from it.
+  Future<void> rebind(List<RemoteSourceConfig> sources) =>
+      _inTurn(() => _rebind(sources));
+
+  Future<void> _rebind(List<RemoteSourceConfig> sources) async {
+    final origins = _originsOf(sources);
+    final moved = <Bookmark>[];
+    final kept = <(String, int?), Bookmark>{};
+    for (final bookmark in _bookmarks) {
+      final bound = _bound(bookmark, origins);
+      final id = SourceLocation.parse(bookmark.location)?.sourceId;
+      // Where the id names a source, that is the one it is of.
+      if (bookmark.origin == null ||
+          bound.origin != null ||
+          (origins.containsKey(id) && origins[id]!.origin != bookmark.origin)) {
+        kept[_placeOf(bookmark)] = bookmark;
+      } else {
+        moved.add(_judged(bound));
+      }
+    }
+    if (moved.isEmpty) return;
+    final changed = <int, Bookmark>{};
+    final gone = <int>{};
+    for (final bookmark in moved) {
+      final place = _placeOf(bookmark);
+      final there = kept[place];
+      if (there != null) gone.add(bookmark.id);
+      final left = there == null ? bookmark : _completed(there, bookmark);
+      if (identical(left, there)) continue;
+      kept[place] = left;
+      changed[left.id] = left;
+    }
+    await _replace(changed.values.toList());
+    if (gone.isNotEmpty) await _drop(gone);
+  }
+
+  /// What there is one bookmark of. Unlike [_keysOf] it tells apart addresses
+  /// that differ only in a secret.
+  static (String, int?) _placeOf(Bookmark bookmark) =>
+      (bookmark.location, bookmark.position?.inSeconds);
+
+  /// [bookmark] with the title, note and folder of [other], of the same item,
+  /// where it has none of its own.
+  Bookmark _completed(Bookmark bookmark, Bookmark other) {
+    final titled = !_isTitled(bookmark) && _isTitled(other);
+    final noted = bookmark.note.isEmpty && other.note.isNotEmpty;
+    final filed =
+        bookmark.folderId == null &&
+        other.folderId != null &&
+        _takes(other.folderId, bookmark.kind);
+    return !titled && !noted && !filed
+        ? bookmark
+        : bookmark.copyWith(
+            title: titled ? other.title : null,
+            note: noted ? other.note : null,
+            folderId: filed ? () => other.folderId : null,
+          );
+  }
+
+  /// Whether the title of [bookmark] is more than what it gets by itself: its
+  /// address, or the title its source has read.
+  bool _isTitled(Bookmark bookmark) {
+    final Bookmark(:title, :location) = bookmark;
+    return title.trim().isNotEmpty &&
+        !SourceLocation.isSource(title) &&
+        title != _sources?.itemOf(location)?.title;
+  }
+
+  static BookmarkSourceRef _refOf(RemoteSourceConfig source) =>
+      BookmarkSourceRef(type: source.type.name, server: source.server);
+
+  /// The origins of [sources] by their ids, in their order, each with its
+  /// whole address.
+  static _Origins _originsOf(List<RemoteSourceConfig> sources) => {
+    for (final source in sources)
+      if (_refOf(source) case final ref)
+        source.id: (origin: ref.origin, address: ref.fullAddress),
+  };
+
+  /// [bookmark] at the source of its origin, waiting no more; as it is when
+  /// none of [origins] is that. Of two on one server it is the one it names,
+  /// else the first. Of two that only a secret in their addresses tells apart,
+  /// as two private feeds, neither is known to be the one.
+  static Bookmark _bound(Bookmark bookmark, _Origins origins) {
+    final origin = bookmark.origin;
+    final item = SourceLocation.parse(bookmark.location);
+    if (origin == null || item == null) return bookmark;
+    if (origins[item.sourceId]?.origin == origin) {
+      return bookmark.copyWith(origin: () => null);
+    }
+    final matching = [
+      for (final MapEntry(key: id, value: source) in origins.entries)
+        if (source.origin == origin) (id: id, address: source.address),
+    ];
+    if ({for (final source in matching) source.address}.length != 1) {
+      return bookmark;
+    }
+    return bookmark.copyWith(
+      location: SourceLocation.build(matching.first.id, item.itemId),
+      origin: () => null,
+    );
+  }
+
+  /// What a bookmark of a file is told from the others by. Its address has
+  /// lost its tokens there, and while it waits for a source, the id in it is
+  /// any device's.
+  static Set<_Key> _keysOf(Bookmark bookmark) {
+    final second = bookmark.position?.inSeconds;
+    final item = SourceLocation.parse(bookmark.location);
+    return {
+      (null, withoutSecrets(bookmark.location), second),
+      if (bookmark.origin case final origin? when item != null)
+        (origin, withoutSecrets(item.itemId), second),
+    };
+  }
+
+  /// The id of the folder of [kind] called [name], made if there is none.
+  Future<int> _folderNamed(String name, BookmarkKind kind) async {
+    for (final folder in _folders) {
+      if (folder.kind == kind && folder.name == name) return folder.id;
+    }
+    return _addFolder(name, kind);
   }
 
   /// Renames a bookmark or changes its note.
@@ -178,32 +391,37 @@ class Bookmarks extends ArcaneService {
   Future<void> remove(Iterable<int> ids) {
     final asked = ids.toSet();
     return _inTurn(() async {
-      final gone = asked.map(_idNow).toSet();
-      _bookmarks = List.unmodifiable(
-        _bookmarks.where((b) => !gone.contains(b.id)),
-      );
-      _changed();
-      await _write(
-        "remove the bookmarks",
-        (store) => store.removeBookmarks(gone.toList()),
-      );
+      await _drop(asked.map(_idNow).toSet());
     });
+  }
+
+  Future<void> _drop(Set<int> gone) async {
+    _bookmarks = List.unmodifiable(
+      _bookmarks.where((b) => !gone.contains(b.id)),
+    );
+    _changed();
+    await _write(
+      "remove the bookmarks",
+      (store) => store.removeBookmarks(gone.toList()),
+    );
   }
 
   /// Creates a folder of [kind] and gives its id.
   Future<int> createFolder(BookmarkKind kind, String name) async {
     var id = 0;
     await _inTurn(() async {
-      id = --_memoryId;
-      await _write("save the bookmark folder", (store) async {
-        id = await store.addBookmarkFolder(name, kind);
-      });
-      _folders = List.unmodifiable([
-        ..._folders,
-        BookmarkFolder(id, name, kind),
-      ]);
+      id = await _addFolder(name, kind);
       _changed();
     });
+    return id;
+  }
+
+  Future<int> _addFolder(String name, BookmarkKind kind) async {
+    var id = --_memoryId;
+    await _write("save the bookmark folder", (store) async {
+      id = await store.addBookmarkFolder(name, kind);
+    });
+    _folders = List.unmodifiable([..._folders, BookmarkFolder(id, name, kind)]);
     return id;
   }
 
@@ -344,14 +562,24 @@ class Bookmarks extends ArcaneService {
   };
 
   /// The bookmarks whose source has read them to be of another kind than they
-  /// are listed as, corrected: out of their folder, which is of the old kind.
+  /// are listed as, corrected.
   List<Bookmark> _misjudged() => [
-    if (_sources case final sources?)
-      for (final bookmark in _bookmarks)
-        if (_readKindOf(sources, bookmark.location) case final kind?
-            when kind != bookmark.kind)
-          bookmark.copyWith(kind: kind, folderId: () => null),
+    for (final bookmark in _bookmarks)
+      if (_judged(bookmark) case final judged when !identical(judged, bookmark))
+        judged,
   ];
+
+  /// [bookmark] as the kind its source has read it to be: when that is
+  /// another, out of its folder, which is of the old kind.
+  Bookmark _judged(Bookmark bookmark) {
+    final kind = switch (_sources) {
+      final sources? => _readKindOf(sources, bookmark.location),
+      null => null,
+    };
+    return kind == null || kind == bookmark.kind
+        ? bookmark
+        : bookmark.copyWith(kind: kind, folderId: () => null);
+  }
 
   void _correctKinds() {
     if (_misjudged().isEmpty) return;

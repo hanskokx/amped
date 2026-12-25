@@ -204,6 +204,9 @@ class _Menus implements AppLibraryMenus {
       required value,
       allowEmpty = false,
     }) async => null,
+    pickFile: () async => null,
+    saveFile: (_, _) async {},
+    showMessage: (_) {},
   );
   final List<(PresetsMode, bool)> presets = [];
   @override
@@ -390,7 +393,7 @@ void main() {
         for (var i = 0; i < 32; i++) "/$i.mp3",
       ]);
 
-      final listed = submenu().skip(4).map((i) => i.label).toList();
+      final listed = submenu().skip(6).map((i) => i.label).toList();
 
       expect(listed, [for (var i = 2; i < 32; i++) "$i"]);
     });
@@ -405,8 +408,10 @@ void main() {
       expect(_pick(submenu(), "Add current as bookmark").enabled, isTrue);
     });
 
-    test("Edit bookmarks is off with none", () {
+    test("Edit and Export are off with none, Import is not", () {
       expect(_pick(submenu(), "Edit bookmarks").enabled, isFalse);
+      expect(_pick(submenu(), "Export bookmarks...").enabled, isFalse);
+      expect(_pick(submenu(), "Import bookmarks...").enabled, isTrue);
     });
 
     test("Bookmark item(s) adds the selection, and is off with none", () async {

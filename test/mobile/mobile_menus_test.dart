@@ -84,6 +84,9 @@ void main() {
         required value,
         allowEmpty = false,
       }) async => null,
+      pickFile: () async => null,
+      saveFile: (_, _) async {},
+      showMessage: (_) {},
     );
     menus = MobileMenus(
       bookmarkActions: bookmarking,
@@ -135,6 +138,8 @@ void main() {
       "Add current as bookmark",
       "Bookmark this position",
       "Edit bookmarks",
+      "Import bookmarks...",
+      "Export bookmarks...",
     ]);
   });
 

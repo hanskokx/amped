@@ -81,6 +81,10 @@ class _Actions implements LibraryMenuActions {
       calls.add("rename folder $id");
 
   @override
+  Future<void> exportBookmarks({BookmarkKind? kind, int? folderId}) async =>
+      calls.add("export ${kind?.name} $folderId");
+
+  @override
   final LibrarySourceManager sources;
   @override
   final MediaLibrary library;
@@ -715,6 +719,31 @@ void main() {
       expect(LibraryMenu.bookmarkContext(shell, const []), isEmpty);
     });
 
+    test("a Bookmarks row exports its section", () {
+      LibraryMenu.bookmarkRowContext(
+        shell,
+        BookmarkKind.radio,
+      ).single.onSelected!();
+
+      expect(shell.calls, ["export radio null"]);
+    });
+
+    test("a folder is exported, but not an empty one", () async {
+      final id = await shell.bookmarks.createFolder(BookmarkKind.music, "Mix");
+      NativeMenuItem export() => named(
+        LibraryMenu.bookmarkFolderContext(shell, id),
+        "Export bookmarks...",
+      )!;
+      expect(export().enabled, isFalse);
+
+      await keep("/a.mp3");
+      await shell.bookmarks.move([idAt("/a.mp3")], id);
+      expect(export().enabled, isTrue);
+      export().onSelected!();
+
+      expect(shell.calls, ["export null $id"]);
+    });
+
     test("Play, Enqueue and Remove act on all of them", () async {
       await keep("/a.mp3");
       await keep("/b.mp3");
@@ -764,7 +793,7 @@ void main() {
       await shell.bookmarks.move([idAt("/a.mp3")], folder);
 
       final menu = LibraryMenu.bookmarkFolderContext(shell, folder);
-      expect(labels(menu), ["Rename...", "Delete"]);
+      expect(labels(menu), ["Rename...", "Export bookmarks...", "Delete"]);
       named(menu, "Rename...")!.onSelected!();
       expect(shell.calls, ["rename folder $folder"]);
       named(menu, "Delete")!.onSelected!();

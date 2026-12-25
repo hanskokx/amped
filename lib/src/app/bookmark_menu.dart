@@ -22,7 +22,8 @@ void showBookmarks(Bookmarks bookmarks, void Function() openLibrary) {
 }
 
 /// The main menu's "Bookmarks" submenu, on desktop and phone: adding what is
-/// playing, editing, and the newest bookmarks, to play one.
+/// playing, editing, importing and exporting, and the newest bookmarks, to play
+/// one.
 NativeMenuItem bookmarksMenuItem(
   AppLocalizations localizations,
   BookmarkActions actions, {
@@ -48,6 +49,15 @@ NativeMenuItem bookmarksMenuItem(
         shortcut: "Ctrl+Alt+I",
         enabled: all.isNotEmpty,
         onSelected: onEdit,
+      ),
+      NativeMenuItem(
+        label: localizations.bookmarkImport,
+        onSelected: () => unawaited(actions.importBookmarks()),
+      ),
+      NativeMenuItem(
+        label: localizations.bookmarkExport,
+        enabled: all.isNotEmpty,
+        onSelected: () => unawaited(actions.exportBookmarks()),
       ),
       if (all.isNotEmpty) const NativeMenuItem.separator(),
       for (final bookmark in all.skip(max(0, all.length - _listed)))

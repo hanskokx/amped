@@ -395,7 +395,7 @@ void main() {
         if (entry.trailing case Icon(icon: Icons.chevron_right))
           (entry.title! as Text).data,
     ];
-    expect(chevrons, [text.skins, text.preferences]);
+    expect(chevrons, [text.bookmarks, text.skins, text.preferences]);
   });
 
   testWidgets("windows are cut to the shape the skin gives them", (

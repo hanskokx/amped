@@ -400,9 +400,17 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   void _openSources(MobileSourcesPage page) =>
       unawaited(shell.pushPage((_) => page));
 
-  /// The menu of [source] (a long press): removing a folder; refreshing, editing
-  /// and removing the server a source is of.
+  /// The menu of [source] (a long press): exporting a row of
+  /// bookmarks; removing a folder; refreshing, editing and removing the server
+  /// a source is of.
   void _sourceMenu(LibrarySource source) {
+    if (source.bookmarks case final kind?) {
+      _menu(
+        LibraryMenu.bookmarkRowContext(shell.bookmarkActions, kind),
+        title: source.label,
+      );
+      return;
+    }
     final text = shell.localizations;
     final music = shell.music;
     if (music is FolderMusic && source.id.startsWith(folderSourcePrefix)) {

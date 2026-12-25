@@ -123,6 +123,7 @@ class MobileLibraryActions {
       for (final count in [1, 2])
         LibraryMenu.bookmarkLabel(text, count): Icons.bookmark_add_outlined,
       text.bookmarks: Icons.bookmarks_outlined,
+      text.bookmarkExport: Icons.file_upload_outlined,
       for (final label in _downloadLabels) label: Icons.download_outlined,
       text.mlMenuGenerate: Icons.auto_awesome,
       text.mlGenerateSimilar: Icons.hub_outlined,

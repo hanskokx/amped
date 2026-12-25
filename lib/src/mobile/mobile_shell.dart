@@ -47,6 +47,7 @@ import "background_refresh.dart";
 import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
+import "mobile_bookmark_files.dart";
 import "mobile_device_music.dart";
 import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
@@ -230,6 +231,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       required value,
       allowEmpty = false,
     }) => askName(title, value, allowEmpty: allowEmpty),
+    pickFile: pickBookmarkFile,
+    saveFile: (name, text) => shareTextFile(bridge, name, text),
+    showMessage: showMessage,
   );
 
   /// The playlists kept by name, in the tag cache's database.
@@ -616,7 +620,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await persistence.restorePlaylist();
     // The tag cache, which keeps them, is open now.
     unawaited(ratings.load());
-    unawaited(bookmarks.load());
+    unawaited(bookmarkActions.load());
     if (player.playlist.tagCache case final cache?) {
       await savedPlaylists.open(cache);
     }
@@ -652,6 +656,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(notifyListeners);
     player.removeListener(playbackSources.loadPlayingRating);
     postponedSignIn.dispose();
+    bookmarkActions.dispose();
     music?.dispose();
     unawaited(_updatesChanged?.cancel());
     unawaited(_updates?.close());

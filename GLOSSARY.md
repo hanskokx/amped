@@ -232,6 +232,20 @@ A named group of the bookmarks of one kind (music, videos, podcasts, audiobooks
 or radio). A bookmark is in one folder of its kind or in none; deleting a folder
 keeps its bookmarks. Folders do not nest.
 
+**Bookmark file**:
+The JSON file that bookmarks are exported to and imported from
+(`BookmarkFile`): all of them, one section's or one folder's, without a user
+name, password or token, but for a token in a URL's path, which cannot be
+recognized. Importing adds what is not there yet and changes nothing that is.
+
+**Bookmark origin**:
+The type and server address of the source a bookmark is of, without a login
+(`BookmarkSourceRef.origin`). A bookmark file carries it so that another device
+finds its own source for the item. An imported bookmark keeps it while there is
+no such source, and is rebound, moved to the source, once there is one. It
+also waits while only a secret in their addresses tells several such sources
+apart.
+
 ### Skins
 
 **Radio explorer**:

@@ -406,6 +406,11 @@ class LibraryContent extends StatelessWidget {
                   shell.showMenu(
                     disc != null
                         ? DiscMenus.disc(shell, disc)
+                        : source.bookmarks != null
+                        ? LibraryMenu.bookmarkRowContext(
+                            shell.libraryMenus,
+                            source.bookmarks!,
+                          )
                         : LibraryMenu.sourceContext(
                             shell.libraryMenus,
                             source.id,

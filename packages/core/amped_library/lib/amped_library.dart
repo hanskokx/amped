@@ -5,6 +5,7 @@ library;
 
 export "src/cache/tag_cache.dart";
 export "src/classes/bookmark.dart";
+export "src/classes/bookmark_file.dart";
 export "src/classes/folder_kind.dart";
 export "src/classes/library_sources.dart";
 export "src/classes/playlist_generation.dart";

@@ -418,6 +418,43 @@
   "@bookmarkEdit": {
     "description": "Bookmarks menu entry that shows the bookmarks in the Media Library."
   },
+  "bookmarkImport": "Import bookmarks...",
+  "@bookmarkImport": {
+    "description": "Bookmarks menu entry that adds the bookmarks of a file."
+  },
+  "bookmarkImportTitle": "Import bookmarks",
+  "@bookmarkImportTitle": {
+    "description": "Title of the dialog that picks a file of bookmarks to import."
+  },
+  "bookmarkExport": "Export bookmarks...",
+  "@bookmarkExport": {
+    "description": "Menu entry that writes bookmarks to a file: all of them, or those of the section or folder whose menu it is in."
+  },
+  "bookmarkExportTitle": "Export bookmarks",
+  "@bookmarkExportTitle": {
+    "description": "Title of the dialog that asks where to save a file of bookmarks."
+  },
+  "bookmarkFiles": "Bookmark files",
+  "@bookmarkFiles": {
+    "description": "The type of a file of bookmarks, in the open and save dialogs."
+  },
+  "bookmarksImported": "{count, plural, =0{No new bookmarks} =1{1 bookmark added} other{{count} bookmarks added}}",
+  "@bookmarksImported": {
+    "description": "Message after importing a file of bookmarks. {count} is how many it added; those that were there already are not counted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarkFileUnreadable": "This is not a bookmark file that Amped can read.",
+  "@bookmarkFileUnreadable": {
+    "description": "Message when the file picked to import bookmarks from is none, is damaged or was made by a newer version."
+  },
+  "bookmarkExportFailed": "The bookmarks could not be exported.",
+  "@bookmarkExportFailed": {
+    "description": "Message when a file of bookmarks could not be written."
+  },
   "rateItems": "Rate items",
   "@rateItems": {
     "description": "Playlist context-menu submenu for rating the selected items."
