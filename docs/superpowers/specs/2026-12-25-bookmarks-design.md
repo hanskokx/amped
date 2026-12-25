@@ -92,6 +92,14 @@ and for a live stream, which has no position to return to.
   disabled when nothing is bookmarked. The bookmarks themselves are listed
   there too, to play one.
 
+## Bookmarks of an item
+
+Anything with a bookmark has a **Bookmarks** submenu in its menu, on a right
+click or a long press: in the Media Library, the playlist and the phone's
+menus. It lists the item's own bookmarks, the whole item first and then each
+position in order, and picking one plays it. With several items selected there
+is no submenu.
+
 ## Folders and notes
 
 - A folder has a name and belongs to one section's Bookmarks row. A bookmark

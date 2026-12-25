@@ -150,6 +150,8 @@ Title and artist come from `tagsOf`, else the playlist entry, else the file name
 
 **Consumes:** Task 4.
 
+Anything with a bookmark also gets a **Bookmarks** submenu in its menu (library, playlist, phone item and track menus), for one item only: the whole-item bookmark first, then positions in order, labelled by position (`1:02:03`) or the title; picking one plays it. Add `List<Bookmark> Bookmarks.forLocation(String location)` (item first, then by position) and build the submenu in one place shared by the menus. Tests: `an item with bookmarks has the submenu`; `without any, or with several items selected, it has none`; `picking a position plays from there`.
+
 **Produces:** `Future<void> LibraryMenuActions.bookmarkPaths(List<String> paths);`
 New strings: `bookmarks` "Bookmarks", `bookmarkAddCurrent` "Add current as bookmark", `bookmarkPosition` "Bookmark this position", `bookmarkEdit` "Edit bookmarks".
 
