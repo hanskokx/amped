@@ -58,12 +58,11 @@ the controller are reused, not copied.
 
 ### Android: menu
 
-`MobileMenus.mainMenu` gains Cast. It opens a sheet of its own that follows the
-controller (`showItems` with `changes` and `latest`). Opening it searches once;
-Search again searches anew. `CastMenu.item` starts a search whenever it is
-built with no devices, which in a live sheet would search forever, so it needs
-a way not to. A failed cast shows in the sheet, and as a snack bar when the
-sheet is closed. With nothing castable playing, the entry is disabled.
+`MobileMenus.mainMenu` gains Cast. It opens `CastSheet`, built on the desktop's
+`CastDeviceList`, which follows the controller. Opening it searches once;
+Search again searches anew. A failed cast shows in the sheet, and as a snack
+bar when the sheet is closed. With nothing castable playing the entry is left
+out, as a phone menu lists only what it can do.
 
 ### Android: finding devices
 

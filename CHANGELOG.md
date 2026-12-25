@@ -236,6 +236,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   server keeps one bookmark per song: the newest. Notes in books and folders
   stay on this device.
 
+### [android]
+
+- [android] Cast what is playing to a Chromecast or FCast device, with Cast in
+  the main menu.
+
 ### [desktop]
 
 - [desktop] Move the mouse over the full-screen visualizer for playback
@@ -254,6 +259,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Each section of the Media Library with bookmarks has a Bookmarks row
   (Ctrl+Alt+I), where they can be renamed, given a note and filed in folders,
   and anything bookmarked has a Bookmarks submenu when right clicked.
+
+### [ios]
+
+- [ios] Pick an AirPlay speaker with AirPlay in the main menu.
 
 ### [mobile]
 

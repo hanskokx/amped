@@ -57,9 +57,12 @@ void main() {
       items.singleWhere((item) => item.label == label);
 
   var offersCoffee = false;
+  var offersCast = false;
+  late MobileMenus Function({bool airPlay}) build;
 
   setUp(() {
     offersCoffee = false;
+    offersCast = false;
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
     windows = MobileWindowState(
       player: player,
@@ -88,7 +91,11 @@ void main() {
       saveFile: (_, _) async {},
       showMessage: (_) {},
     );
-    menus = MobileMenus(
+    build = ({bool airPlay = false}) => MobileMenus(
+      airPlay: airPlay,
+      offersCast: () => offersCast,
+      showCast: () => shown.add("cast"),
+      showAirPlay: () => shown.add("airplay"),
       bookmarkActions: bookmarking,
       editBookmarks: () => edits++,
       player: player,
@@ -118,6 +125,33 @@ void main() {
       offersCoffee: () => offersCoffee,
       showCoffee: () => shown.add("coffee"),
     );
+    menus = build();
+  });
+
+  List<String> labels(MobileMenus menus) => [
+    for (final entry in menus.mainMenu()) entry.label,
+  ];
+
+  test("an iPhone's main menu offers AirPlay and no Cast", () {
+    offersCast = true;
+    final apple = build(airPlay: true);
+
+    expect(labels(apple), contains("AirPlay"));
+    expect(labels(apple), isNot(contains("Cast")));
+    item(apple.mainMenu(), "AirPlay").onSelected!();
+    expect(shown, ["airplay"]);
+    expect(apple.mainIcons, contains("AirPlay"));
+  });
+
+  test("Android offers Cast only while there is something to cast", () {
+    expect(labels(menus), isNot(contains("Cast")));
+    expect(labels(menus), isNot(contains("AirPlay")));
+
+    offersCast = true;
+
+    item(menus.mainMenu(), "Cast").onSelected!();
+    expect(shown, ["cast"]);
+    expect(menus.mainIcons, contains("Cast"));
   });
 
   test("the main menu has the Bookmarks submenu", () async {
