@@ -65,5 +65,9 @@
   "visShowSongTitle": "Show song title",
   "@visShowSongTitle": {
     "description": "Check box in a visualization's options, and item in the phone visualizer's menu, that shows the playing song's title over the picture."
+  },
+  "renameVisPreset": "Rename…",
+  "@renameVisPreset": {
+    "description": "Button that gives one of the user's own visualizer presets another name, and the title of the box asking for it."
   }
 }

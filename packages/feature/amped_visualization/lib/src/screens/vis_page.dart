@@ -178,6 +178,30 @@ class _VisPageState extends State<VisPage> {
         : plugin.id;
   });
 
+  /// Asks for another name for [preset], one of the user's, and saves it.
+  Future<void> _rename(BuildContext context, PresetVisPlugin preset) async {
+    final l10n = VisualizationLocalizations.of(context);
+    // A DialogRoute, not showDialog: see [_confirmRemoval].
+    final name = await Navigator.of(context).push(
+      DialogRoute<String>(
+        context: context,
+        builder: platformDialogBuilder(
+          context,
+          (context) => _NameDialog(
+            initial: preset.description,
+            title: l10n.renameVisPreset,
+          ),
+        ),
+      ),
+    );
+    if (name == null || !mounted) return;
+    final renamed = await widget.vis.nameOwn(preset, name);
+    if (mounted && renamed != null) {
+      _drafts.remove(preset.id);
+      setState(() => _picked = renamed.id);
+    }
+  }
+
   Future<void> _import() async {
     await widget.onImport();
     // What was added is the one shown now.
@@ -246,7 +270,6 @@ class _VisPageState extends State<VisPage> {
                                     _collapsed.add(own);
                                 }),
                                 onPick: _pick,
-                                onEdit: widget.onOpenStudio,
                                 onRemove: (plugin) =>
                                     unawaited(_confirmRemoval(context, plugin)),
                               ),
@@ -260,6 +283,10 @@ class _VisPageState extends State<VisPage> {
                                       draft: draft!,
                                       preview: _preview,
                                       active: widget.active,
+                                      onEdit: widget.onOpenStudio,
+                                      onRename: (plugin) => unawaited(
+                                        _rename(context, plugin),
+                                      ),
                                       onCopy: _copy,
                                       onExport: widget.onExport,
                                       onRemove: (plugin) => unawaited(
@@ -393,7 +420,6 @@ class _PresetList extends StatelessWidget {
     required this.tileKeys,
     required this.onToggle,
     required this.onPick,
-    required this.onEdit,
     required this.onRemove,
   });
 
@@ -408,7 +434,6 @@ class _PresetList extends StatelessWidget {
   final Map<String, GlobalKey> tileKeys;
   final ValueChanged<bool> onToggle;
   final ValueChanged<PresetVisPlugin> onPick;
-  final ValueChanged<PresetVisPlugin> onEdit;
   final ValueChanged<PresetVisPlugin> onRemove;
 
   @override
@@ -448,7 +473,6 @@ class _PresetList extends StatelessWidget {
                     active: identical(plugin, active),
                     indented: headed,
                     onPick: onPick,
-                    onEdit: onEdit,
                     onRemove: onRemove,
                   ),
             ],
@@ -466,7 +490,6 @@ class _PresetTile extends StatelessWidget {
     required this.active,
     required this.indented,
     required this.onPick,
-    required this.onEdit,
     required this.onRemove,
     super.key,
   });
@@ -476,7 +499,6 @@ class _PresetTile extends StatelessWidget {
   final bool active;
   final bool indented;
   final ValueChanged<PresetVisPlugin> onPick;
-  final ValueChanged<PresetVisPlugin> onEdit;
   final ValueChanged<PresetVisPlugin> onRemove;
 
   @override
@@ -502,12 +524,6 @@ class _PresetTile extends StatelessWidget {
               size: 18,
               semanticLabel: l10n.visActive,
             ),
-          PlatformIconButton(
-            onPressed: () => onEdit(plugin),
-            icon: const PlatformGlyph(Icons.edit_outlined, size: 18),
-            tooltip: l10n.editVisPreset,
-            visualDensity: VisualDensity.compact,
-          ),
           if (PresetStore.isUserPreset(plugin))
             PlatformIconButton(
               onPressed: () => onRemove(plugin),
@@ -529,6 +545,8 @@ class _PresetDetails extends StatelessWidget {
     required this.draft,
     required this.preview,
     required this.active,
+    required this.onEdit,
+    required this.onRename,
     required this.onCopy,
     required this.onExport,
     required this.onRemove,
@@ -540,6 +558,8 @@ class _PresetDetails extends StatelessWidget {
   final PresetVisPlugin draft;
   final VisPreviewHost preview;
   final bool active;
+  final ValueChanged<PresetVisPlugin> onEdit;
+  final ValueChanged<PresetVisPlugin> onRename;
   final Future<void> Function(BuildContext context, PresetVisPlugin plugin)
   onCopy;
   final ValueChanged<PresetVisPlugin> onExport;
@@ -583,6 +603,20 @@ class _PresetDetails extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  PlatformOutlinedButton.icon(
+                    onPressed: () => onEdit(plugin),
+                    icon: const PlatformGlyph(Icons.edit_outlined, size: 18),
+                    label: Text(l10n.editVisPreset),
+                  ),
+                  if (own)
+                    PlatformOutlinedButton.icon(
+                      onPressed: () => onRename(plugin),
+                      icon: const PlatformGlyph(
+                        Icons.drive_file_rename_outline,
+                        size: 18,
+                      ),
+                      label: Text(l10n.renameVisPreset),
+                    ),
                   if (!own)
                     PlatformOutlinedButton.icon(
                       onPressed: () => unawaited(onCopy(context, plugin)),
@@ -606,9 +640,14 @@ class _PresetDetails extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              PreferencesGroup(
-                icon: Icons.tune,
-                title: localizations.visSettingsFor(plugin.description),
+              PrefsHeading(
+                icon: Icons.settings_outlined,
+                text: localizations.visSettingsFor(plugin.description),
+                section: true,
+              ),
+              const SizedBox(height: 8),
+              PlatformCard(
+                margin: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -703,6 +742,59 @@ class _ListHeading extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Asks for a name, starting from [initial]; pops it, or nothing.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial, required this.title});
+
+  final String initial;
+  final String title;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.initial.length,
+    );
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return PlatformDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 260,
+        child: PlatformTextField(
+          controller: _name,
+          decoration: const InputDecoration(),
+          autofocus: true,
+          onSubmitted: (name) => Navigator.pop(context, name),
+        ),
+      ),
+      actions: [
+        PlatformDialogButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(localizations.cancel),
+        ),
+        PlatformDialogButton(
+          primary: true,
+          onPressed: () => Navigator.pop(context, _name.text),
+          child: Text(localizations.ok),
+        ),
+      ],
     );
   }
 }

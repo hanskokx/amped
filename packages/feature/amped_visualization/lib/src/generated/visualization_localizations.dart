@@ -177,6 +177,12 @@ abstract class VisualizationLocalizations {
   /// In en, this message translates to:
   /// **'Show song title'**
   String get visShowSongTitle;
+
+  /// Button that gives one of the user's own visualizer presets another name, and the title of the box asking for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename…'**
+  String get renameVisPreset;
 }
 
 class _VisualizationLocalizationsDelegate
