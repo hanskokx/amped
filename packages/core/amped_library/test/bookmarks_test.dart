@@ -344,14 +344,17 @@ void main() {
     expect(bookmarks.forLocation("/c.mp3"), isEmpty);
   });
 
-  test("an address is matched without its password", () async {
+  test("an address is matched without its login", () async {
     final bookmarks = Bookmarks(() => null);
     addTearDown(bookmarks.dispose);
-    await bookmarks.add([_mark("ftp://me@host/a.mp3")]);
+    await bookmarks.add([_mark("smb://nas/music/a.mp3")]);
 
-    expect(
-      bookmarks.forLocation("ftp://me:secret@host/a.mp3"),
-      hasLength(1),
-    );
+    for (final typed in [
+      "smb://me:secret@nas/music/a.mp3",
+      "smb://me@nas/music/a.mp3",
+      "smb://nas/music/a.mp3",
+    ]) {
+      expect(bookmarks.forLocation(typed), hasLength(1), reason: typed);
+    }
   });
 }

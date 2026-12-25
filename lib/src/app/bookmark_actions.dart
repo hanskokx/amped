@@ -50,13 +50,12 @@ class BookmarkActions {
   bool get canAddCurrent => _player.playlist.currentEntry != null;
 
   /// Whether what is playing, or paused, has a position to come back to: a
-  /// live stream has none.
+  /// live stream has no known length, so none.
   bool get canAddPosition {
     final entry = _player.playlist.currentEntry;
     return entry != null &&
         (_player.playing || _player.paused) &&
-        _player.durationSec > 0 &&
-        bookmarkKindOf(_sources, entry.location) != BookmarkKind.radio;
+        _player.durationSec > 0;
   }
 
   /// Bookmarks the position playback is at.

@@ -387,6 +387,8 @@ void main() {
       expect(_pick(submenu(), "Bookmark this position").enabled, isFalse);
       expect(_pick(submenu(), "Add current as bookmark").enabled, isFalse);
       await play("http://radio.test/live");
+      // A live stream has no length.
+      shell.player.playlist.currentEntry!.duration = null;
       expect(_pick(submenu(), "Bookmark this position").enabled, isFalse);
       expect(_pick(submenu(), "Add current as bookmark").enabled, isTrue);
     });

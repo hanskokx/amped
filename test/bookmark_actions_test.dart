@@ -108,13 +108,24 @@ void main() {
     expect(bookmarks.all.single.artist, isNull);
   });
 
-  test("a password in an address is not kept", () async {
-    await actions.addItems(["ftp://me:secret@host/music/a.mp3"]);
+  test("a login in an address is not kept", () async {
+    await actions.addItems(["http://me:secret@host/music/a.mp3"]);
 
     final kept = bookmarks.all.single;
-    expect(kept.location, "ftp://me@host/music/a.mp3");
+    expect(kept.location, "http://host/music/a.mp3");
     expect(kept.title, isNot(contains("secret")));
   });
+
+  test(
+    "a share's address is kept without its user, to sign in again",
+    () async {
+      await actions.addItems(["smb://me:secret@nas/music/a.mp3"]);
+
+      final kept = bookmarks.all.single;
+      expect(kept.location, "smb://nas/music/a.mp3");
+      expect(kept.title, "a");
+    },
+  );
 
   test("the current position is saved in whole seconds", () async {
     await playing(song, at: 61);
@@ -148,12 +159,21 @@ void main() {
   });
 
   test("no position for a live stream", () async {
-    await playing("http://radio.example/live", at: 5);
+    await playing("http://radio.example/live", length: null, at: 5);
 
     expect(actions.canAddPosition, isFalse);
     await actions.addPosition();
 
     expect(bookmarks.all, isEmpty);
+  });
+
+  test("a file over http has a position", () async {
+    await playing("http://host.example/talk.mp3", at: 5);
+
+    expect(actions.canAddPosition, isTrue);
+    await actions.addPosition();
+
+    expect(bookmarks.all.single.position, const Duration(seconds: 5));
   });
 
   /// Keeps a position in each of two songs and gives their ids.

@@ -71,12 +71,14 @@ class Bookmarks extends ArcaneService {
       ..sort((a, b) => order(a).compareTo(order(b)));
   }
 
-  /// [location] as a bookmark keeps it: without the password a typed address
-  /// may hold, which is asked for again when it is opened.
+  /// [location] as a bookmark keeps it: without the user name and password an
+  /// address may hold. A network share is then signed in to with the saved
+  /// login, or asks for one. A plain stream has neither, so a bookmark of one
+  /// behind HTTP basic authentication will not play again.
   static String keptLocation(String location) {
     final uri = location.contains("://") ? Uri.tryParse(location) : null;
-    if (uri == null || !uri.userInfo.contains(":")) return location;
-    return uri.replace(userInfo: uri.userInfo.split(":").first).toString();
+    if (uri == null || uri.userInfo.isEmpty) return location;
+    return uri.replace(userInfo: "").toString();
   }
 
   Bookmark? byId(int id) {
