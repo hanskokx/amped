@@ -28,6 +28,18 @@ class _BrokenStore extends Fake implements BookmarkStore {
   }
 }
 
+/// Fails the first read.
+class _FlakyCache extends MemoryTagCache {
+  bool _failed = false;
+
+  @override
+  Future<BookmarkShelf> bookmarks() {
+    if (_failed) return super.bookmarks();
+    _failed = true;
+    return Future.error(const TagCacheException("busy"));
+  }
+}
+
 class _Sources extends Fake implements LibrarySourceManager {
   _Sources({
     this.books = const {},
@@ -165,7 +177,7 @@ void main() {
   });
 
   test(
-    "folders take, give up and outlive nothing of their bookmarks",
+    "folders take and give up bookmarks, and leave them when removed",
     () async {
       await bookmarks.createFolder(BookmarkKind.music, "F");
       final folder = bookmarks.foldersOf(BookmarkKind.music).single;
@@ -236,6 +248,27 @@ void main() {
     await service.removeFolder(folder.id);
     expect(service.all.single.folderId, isNull);
     expect(broken.calls, greaterThan(0));
+  });
+
+  test("a folder the store did not take is not written as one", () async {
+    BookmarkStore? open;
+    final service = Bookmarks(() => open);
+    addTearDown(service.dispose);
+    await service.createFolder(BookmarkKind.music, "F");
+    final folder = service.foldersOf(BookmarkKind.music).single;
+    open = store;
+    await service.add([_mark("a", folderId: folder.id)]);
+    expect(service.all.single.folderId, folder.id);
+    expect(store.marks.values.single.folderId, isNull);
+  });
+
+  test("a folder is listed once after a read that failed", () async {
+    final flaky = _FlakyCache();
+    final service = Bookmarks(() => flaky);
+    addTearDown(service.dispose);
+    await service.createFolder(BookmarkKind.music, "F");
+    await service.load();
+    expect(service.foldersOf(BookmarkKind.music).map((f) => f.name), ["F"]);
   });
 
   group("bookmarkKindOf", () {

@@ -84,7 +84,7 @@ class Bookmarks extends ArcaneService {
         }
         var id = --_memoryId;
         await _write("save the bookmark", (store) async {
-          id = await store.addBookmark(bookmark);
+          id = await store.addBookmark(_forStore(bookmark));
         });
         _keep(bookmark.withId(id));
         _changed();
@@ -187,7 +187,12 @@ class Bookmarks extends ArcaneService {
       final bookmarks = _bookmarks;
       final folders = _folders;
       _bookmarks = List.unmodifiable(shelf.bookmarks);
-      _folders = List.unmodifiable([...shelf.folders, ...folders]);
+      // After a read that failed, the store may hold a folder made since.
+      final read = {for (final folder in shelf.folders) folder.id};
+      _folders = List.unmodifiable([
+        ...shelf.folders,
+        ...folders.where((f) => !read.contains(f.id)),
+      ]);
       for (final bookmark in bookmarks) {
         if (!_bookmarks.any((b) => _isSame(b, bookmark))) _keep(bookmark);
       }
@@ -216,15 +221,16 @@ class Bookmarks extends ArcaneService {
     for (final bookmark in changed) {
       await _write(
         "change the bookmark",
-        // A folder the store didn't take is not one it can name.
-        (store) => store.updateBookmark(
-          (bookmark.folderId ?? 0) < 0
-              ? bookmark.copyWith(folderId: () => null)
-              : bookmark,
-        ),
+        (store) => store.updateBookmark(_forStore(bookmark)),
       );
     }
   }
+
+  /// [bookmark] as the store is told of it: a folder it didn't take is not
+  /// one it can name.
+  Bookmark _forStore(Bookmark bookmark) => (bookmark.folderId ?? 0) < 0
+      ? bookmark.copyWith(folderId: () => null)
+      : bookmark;
 
   bool _isSame(Bookmark a, Bookmark b) =>
       a.location == b.location &&
