@@ -306,6 +306,10 @@ abstract class WasabiHost implements Listenable {
   /// Moves entry [from] to position [to] (`PlEdit.moveTo`).
   void movePlaylistItem(int from, int to);
 
+  /// Moves the selected entries one place up ([delta] -1) or down (1), if
+  /// none of them is at that end.
+  void movePlaylistSelection(int delta);
+
   /// Loads the skin named [name] (`System.switchSkin`).
   void switchSkin(String name);
 

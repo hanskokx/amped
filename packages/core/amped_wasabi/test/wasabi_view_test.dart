@@ -264,6 +264,21 @@ class FakeHost extends ChangeNotifier implements WasabiHost {
   void clearPlaylist() => playlist = [];
 
   @override
+  void movePlaylistSelection(int delta) {
+    final rows = selection.toList()..sort();
+    if (rows.isEmpty) return;
+    if (rows.first + delta < 0 || rows.last + delta >= playlist.length) return;
+    final order = delta < 0 ? rows : rows.reversed;
+    for (final i in order) {
+      playlist.insert(i + delta, playlist.removeAt(i));
+    }
+    selection
+      ..clear()
+      ..addAll([for (final i in rows) i + delta]);
+    notifyListeners();
+  }
+
+  @override
   void movePlaylistItem(int from, int to) =>
       playlist.insert(to, playlist.removeAt(from));
 
@@ -533,6 +548,19 @@ void main() {
     }
 
     final scrollbar = find.byKey(const ValueKey("wasabi.playlist.scrollbar"));
+
+    testWidgets("dragging a row moves it", (tester) async {
+      final (host, list) = await pumpPlaylist(tester, count: 3);
+      final gesture = await tester.startGesture(
+        list.topLeft + const Offset(20, 6),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(list.topLeft + const Offset(20, 6 + 14.0));
+      await gesture.up();
+      await tester.pump();
+      expect(host.playlist.map((e) => e.$1), ["Track 1", "Track 0", "Track 2"]);
+      expect(host.selection, {1});
+    });
 
     testWidgets("the search box narrows the playlist to its matches", (
       tester,

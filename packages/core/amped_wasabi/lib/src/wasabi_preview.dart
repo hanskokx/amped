@@ -254,6 +254,9 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   void movePlaylistItem(int from, int to) {}
 
   @override
+  void movePlaylistSelection(int delta) {}
+
+  @override
   void switchSkin(String name) {}
 
   @override

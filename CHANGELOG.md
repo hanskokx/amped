@@ -254,6 +254,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Each section of the Media Library with bookmarks has a Bookmarks row
   (Ctrl+Alt+I), where they can be renamed, given a note and filed in folders,
   and anything bookmarked has a Bookmarks submenu when right clicked.
+- [desktop] Drag tracks in the playlist editor to reorder them. Dragging one of
+  several selected tracks moves them all.
 
 ### [mobile]
 
