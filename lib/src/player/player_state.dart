@@ -477,6 +477,19 @@ class PlayerState extends ArcaneService
   /// Set by the app, which asks the user whether to continue there.
   Future<Duration?> Function(PlaylistEntry entry)? resumeOffer;
 
+  /// Where the next [playIndex] starts, when it plays the entry at that
+  /// location.
+  ({String location, Duration at})? _startNext;
+
+  /// What [_startNext] held for the entry being played, kept for the retry
+  /// from its downloaded copy.
+  ({String location, Duration at})? _startingAt;
+
+  /// Has the next [playIndex] of an entry at [location] start [at] that
+  /// position, without asking [resumeOffer]. Playing any entry clears it.
+  void startNextAt(String location, Duration at) =>
+      _startNext = (location: location, at: at);
+
   /// Asked when [entry], the track at the index, can't be opened. Returns
   /// whether it dealt with that (asked for the permission to read it and
   /// tried again, or told the user it is missing), so playback stops where
@@ -597,6 +610,8 @@ class PlayerState extends ArcaneService
   @override
   Future<void> playIndex(int index, {Duration? crossfade}) async {
     if (index < 0 || index >= playlist.length) return;
+    final startNext = _startNext;
+    _startNext = null;
     // Skipping away from a track: that is where it was left.
     if (playing || paused) _reportProgress();
     final request = ++_playRequest;
@@ -612,7 +627,10 @@ class PlayerState extends ArcaneService
     // A source track's tags are in the cache; the notification wants them.
     if (entry.isSource) await playlist.tagsRead(entry);
     if (request != _playRequest) return;
-    final resumeAt = _keepsPlace(entry) ? await resumeOffer?.call(entry) : null;
+    _startingAt = startNext?.location == entry.location ? startNext : null;
+    final resumeAt =
+        _startingAt?.at ??
+        (_keepsPlace(entry) ? await resumeOffer?.call(entry) : null);
     if (request != _playRequest) return;
     // AUTO loads the track's preset before it starts.
     if (eqAuto) {
@@ -886,6 +904,9 @@ class PlayerState extends ArcaneService
   /// Shows the playback as already [resumeAt] into the [length] long track.
   void _resumedAt(Duration resumeAt, Duration length) {
     _lastReported = resumeAt;
+    // While casting, the ticker follows the device's position, and the app
+    // sends the track there from where the player is.
+    if (casting) cast!.seek(resumeAt);
     elapsedSec = resumeAt.inSeconds;
     position = (resumeAt.inMilliseconds * 256 ~/ length.inMilliseconds).clamp(
       0,
@@ -927,6 +948,7 @@ class PlayerState extends ArcaneService
       if (_fellBackTo != entry.location &&
           downloads?.localPathOf(entry.location) != null) {
         _fellBackTo = entry.location;
+        _startNext = _startingAt;
         Arcane.log(
           "The stream failed; playing the downloaded copy instead",
           level: Level.info,

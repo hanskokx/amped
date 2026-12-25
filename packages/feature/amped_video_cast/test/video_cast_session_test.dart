@@ -142,6 +142,17 @@ void main() {
     expect(events.where((e) => e.startsWith("ended")), hasLength(1));
   });
 
+  test("while held, the last track no longer says where it is", () async {
+    await start();
+    cast.hold();
+    // Where the next track is to start.
+    cast.seek(const Duration(seconds: 30));
+    sessions.single.updatePosition(const Duration(seconds: 12));
+    await pumpEventQueue();
+    expect(cast.position, const Duration(seconds: 30));
+    expect(sessions.single.calls, isNot(contains("seek 30")));
+  });
+
   test("a silent stop tells nobody", () async {
     await start();
     await cast.stop(silent: true);

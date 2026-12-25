@@ -456,6 +456,8 @@ class VideoCastController extends VideoCast {
         _listening
           ..add(
             session.positionStream.listen((at) {
+              // Still the track the player has moved on from.
+              if (_holding) return;
               _position = at;
               notifyListeners();
             }),
@@ -579,7 +581,10 @@ class VideoCastController extends VideoCast {
   void seek(Duration position) {
     _position = position;
     final session = _session;
-    if (session != null) unawaited(_guard(() => session.seek(position)));
+    // Held, the position is where the next track is to start.
+    if (session != null && !_holding) {
+      unawaited(_guard(() => session.seek(position)));
+    }
     notifyListeners();
   }
 

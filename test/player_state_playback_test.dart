@@ -136,6 +136,96 @@ void main() {
     expect(engine.stops, greaterThan(before));
   });
 
+  group("a track started at a position", () {
+    const at = Duration(seconds: 30);
+    late int offers;
+
+    setUp(() {
+      offers = 0;
+      player
+        ..keepsPlace = ((_) => true)
+        ..resumeOffer = (_) async {
+          offers++;
+          return null;
+        };
+    });
+
+    tearDown(() => player.stop());
+
+    String location(int index) => player.playlist.entryAt(index).location;
+
+    test("starts at the position without asking to resume", () async {
+      player.startNextAt(location(0), at);
+      await player.playIndex(0);
+
+      expect(engine.seeks, [at]);
+      expect(player.elapsedSec, 30);
+      expect(offers, 0);
+    });
+
+    test("is used once", () async {
+      player.startNextAt(location(0), at);
+      await player.playIndex(0);
+      await player.playIndex(0);
+
+      expect(engine.seeks, [at]);
+      expect(offers, 1);
+    });
+
+    test("another track played first clears it", () async {
+      player.startNextAt(location(0), at);
+      await player.playIndex(1);
+      await player.playIndex(0);
+
+      expect(engine.seeks, isEmpty);
+      expect(offers, 2);
+    });
+
+    test("a position past the end plays from the start", () async {
+      player.startNextAt(location(0), const Duration(seconds: 100));
+      await player.playIndex(0);
+
+      expect(engine.seeks, isEmpty);
+      expect(player.playing, isTrue);
+      expect(player.elapsedSec, 0);
+    });
+
+    test("a video starts there", () async {
+      final video = _Video();
+      final state = PlayerState(
+        store: MemoryKeyValueStore(),
+        engine: engine,
+        video: video,
+      );
+      addTearDown(state.stop);
+      await state.playlist.add([
+        (File("${dir.path}/clip.mp4")..createSync()).path,
+      ]);
+
+      state.startNextAt(state.playlist.entryAt(0).location, at);
+      await state.playIndex(0);
+
+      expect(video.seeks, [at]);
+      expect(state.elapsedSec, 30);
+    });
+
+    test("the downloaded copy of a stream that fails starts there", () async {
+      final failing = _FailingEngine(1);
+      final state = PlayerState(store: MemoryKeyValueStore(), engine: failing);
+      addTearDown(state.stop);
+      await state.playlist.add([location(0)]);
+      state.downloads = _FakeDownloads(location(0), "${dir.path}/copy.mp3");
+
+      state.startNextAt(location(0), at);
+      await state.playIndex(0);
+      // The retry runs in the background.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(failing.seeks, [at]);
+      expect(state.elapsedSec, 30);
+    });
+  });
+
   group("a track of a network share source", () {
     const password = "not-a-real-password";
     late _Engine audio;
@@ -753,6 +843,13 @@ class _FailingEngine extends AudioEngine {
 
   int failures;
   final List<String> locations = [];
+  final List<Duration> seeks = [];
+
+  @override
+  void seek(Duration position) => seeks.add(position);
+
+  @override
+  Duration get position => seeks.lastOrNull ?? Duration.zero;
 
   @override
   Future<Duration?> play(
@@ -855,6 +952,7 @@ class _Video extends VideoEngine {
   final List<String> played = [];
   final List<String> extracted = [];
   final List<String> addedSubtitles = [];
+  final List<Duration> seeks = [];
 
   @override
   bool get active => false;
@@ -899,7 +997,7 @@ class _Video extends VideoEngine {
   void setPaused(bool paused) {}
 
   @override
-  void seek(Duration position) {}
+  void seek(Duration position) => seeks.add(position);
 
   @override
   Future<void> stop() async {}

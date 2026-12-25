@@ -73,8 +73,10 @@ class _Device extends VideoCast {
   @override
   bool get active => running;
 
+  Duration at = const Duration(seconds: 40);
+
   @override
-  Duration get position => const Duration(seconds: 40);
+  Duration get position => at;
 
   @override
   bool get paused => pausedTo ?? false;
@@ -85,10 +87,13 @@ class _Device extends VideoCast {
   bool held = false;
 
   @override
-  void hold() => held = true;
+  void hold() {
+    held = true;
+    at = Duration.zero;
+  }
 
   @override
-  void seek(Duration position) => sought = position;
+  void seek(Duration position) => sought = at = position;
 
   @override
   void setVolume(double volume) => this.volume = volume;
@@ -208,6 +213,23 @@ void main() {
       expect(video.paused, isTrue);
       expect(video.volume, 0);
       expect(followed, 1);
+    });
+
+    test("a cast starts there", () async {
+      player.castStarted();
+      var followed = 0;
+      player.castFollow = () => followed++;
+      const at = Duration(seconds: 30);
+
+      player.startNextAt(player.playlist.entryAt(0).location, at);
+      await player.playIndex(0);
+      // The app looks for the track's address before it sends it, and reads
+      // the position to start from only then.
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+
+      expect(followed, 1);
+      expect(device.sought, at);
+      expect(player.elapsedSec, 30);
     });
 
     test("stopping ends the cast without resuming", () {
