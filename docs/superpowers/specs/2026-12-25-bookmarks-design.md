@@ -31,9 +31,13 @@ Three pull requests, each usable on its own:
 
 ## A bookmark
 
-A location (file path, URL or `amped-source://` address, none of which holds a
-password), a title, an artist and duration when known, an optional position,
+A location (file path, URL or `amped-source://` address), a title, an artist and duration when known, an optional position,
 an optional note, an optional folder, and when it was added.
+
+A bookmark keeps no login in a URL: the user name and password are removed, so
+a share signs in with its saved login or asks, and a plain `http` stream behind
+basic authentication does not play again. A token in a query string is part of
+the address and stays.
 
 - Without a position it is an **item bookmark**: one per location.
 - With a position it is a **position bookmark**: any number per location, one
@@ -54,20 +58,24 @@ an optional note, an optional folder, and when it was added.
 | Where | Entry | Adds |
 |---|---|---|
 | Media Library track menu, all sources | Bookmark item(s) | item bookmarks |
-| Playlist menu, Ctrl+Alt+B | Bookmark item(s) | item bookmarks of the selection |
-| Main menu > Bookmarks, Ctrl+Alt+B | Add current as bookmark | item bookmark |
+| Desktop saved playlist track rows | Bookmark item(s) | item bookmarks |
+| Radio station rows and the Radio Explorer | Bookmark item | the station, under its name |
+| Playlist menu | Bookmark item(s) | item bookmarks of the selection |
+| Ctrl+Alt+B | | the playlist's selection, or with none the current track |
+| Main menu > Bookmarks | Add current as bookmark | item bookmark |
 | Main menu > Bookmarks | Bookmark this position | position bookmark |
-| Phone item menus and now-playing menu | the same two | |
+| Phone item and playlist track menus | Bookmark item(s) | item bookmarks |
+| Phone main menu | the two Main menu entries | |
 
-The library menu shows its entry for local files only today; it moves out of
-that condition. "Bookmark this position" is disabled when nothing is playing
-and for a live stream, which has no position to return to.
+"Bookmark this position" is disabled unless something is playing or paused and
+its length is known, so a live stream has none. The phone's menus leave out
+disabled entries.
 
 ## Finding and using
 
 - A **Bookmarks** row in the Media Library's sidebar under each of these
-  sections, listing title, artist, position and date added, newest last. It is
-  there whatever the skin, once that section has a bookmark, and hidden while it
+  sections, listing title, artist, position, date added and note, newest last
+  (a narrow list shows title and position, a phone two lines each). It is there whatever the skin, once that section has a bookmark, and hidden while it
   has none. Folders alone do not show it; they are kept.
 
 | Section | Its Bookmarks row lists |
@@ -81,22 +89,26 @@ and for a live stream, which has no position to return to.
 - A bookmark is listed by what it is, not by where it comes from: a server
   song is under Library, a server book under Audiobooks. Remote, Discs,
   Playlists and Statistics have no row of their own.
-- A URL or file of no other kind is listed as music or video by its type.
+- A file of no other kind is listed as music or video by its type. A web
+  address that is no video is listed under Radio.
 - Play (also double click) replaces the playlist, Enqueue appends.
 - Playing a position bookmark starts there and does not ask about resuming.
   With several selected, the first starts at its position.
 - Enqueue adds the item only; its position is not carried into the playlist.
-- Rename, Edit note and Remove on a bookmark.
+- On a phone a bookmark plays from its own location, without asking which
+  source to play from.
+- Play, Enqueue, Move to folder and Remove on bookmarks; Rename and Edit note on
+  one.
 - Main menu > Bookmarks also has Edit bookmarks (Ctrl+Alt+I), which opens the
   row of the section on show, or the first section that has one, and is
-  disabled when nothing is bookmarked. The bookmarks themselves are listed
+  disabled when nothing is bookmarked. The newest 30 bookmarks are listed
   there too, to play one.
 
 ## Bookmarks of an item
 
 Anything with a bookmark has a **Bookmarks** submenu in its menu, on a right
-click or a long press: in the Media Library, the playlist and the phone's
-menus. It lists the item's own bookmarks, the whole item first and then each
+click or a long press: in the Media Library (saved playlist tracks and radio
+stations included), the Radio Explorer, the playlist and the phone's menus. It lists the item's own bookmarks, the whole item first and then each
 position in order, and picking one plays it. With several items selected there
 is no submenu.
 
@@ -105,9 +117,11 @@ is no submenu.
 - A folder has a name and belongs to one section's Bookmarks row. A bookmark
   is in one folder of its section, or none.
 - New folder, rename and delete in the Bookmarks view; "Move to folder" on a
-  bookmark. Deleting a folder keeps its bookmarks, outside any folder.
+  bookmark. Deleting a folder keeps its bookmarks, outside any folder. Neither
+  that nor removing a bookmark asks for confirmation.
 - Adding a bookmark never asks for a folder or a note.
-- A note is free text, edited from the bookmark's menu, and shown in the list.
+- A note is one line of free text, edited from the bookmark's menu, and shown
+  in the list.
 
 ## Export and import
 
@@ -161,3 +175,6 @@ it.
 
 The layout of the list on each platform, how the player is handed the start
 position, and the size limit of the main menu's list.
+
+Not handled: an iOS app update moves the app's folder, and bookmarks of imported
+files are not moved with it.

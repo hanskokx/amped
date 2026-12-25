@@ -244,6 +244,11 @@ shows as arguments (`SkinsMenu`, `CastMenu`, `VisualizationMenu`,
 `PlaylistMenu`, `LibraryMenu`). The application's `AmpedMenus` only wires them
 together.
 
+A feature cannot import the app or another feature, so entries it does not own
+reach its menus through its contracts. The bookmark menus ask for
+`BookmarkMenuActions`, which the app's `BookmarkActions` implements, and the
+radio station menus take the app's bookmark entries as `NativeMenuItem`s.
+
 In the Media Library, `SelectArea` (inside `SkinList` and `CoverGrid`) draws
 the mouse's selection box and clears a panel's picks on a click on its empty
 space; `Picks` applies both, found through `BoxPickerScope`. A track row is

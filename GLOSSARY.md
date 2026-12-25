@@ -209,6 +209,21 @@ An open casting protocol by FUTO, an alternative to Chromecast: FlatBuffer
 messages over a TLS 1.3 channel, devices found by mDNS. `dart_cast` implements
 it; a cast device speaks either protocol.
 
+### Bookmarks
+
+**Bookmark**:
+Something the user keeps to get back to (`Bookmark`, `Bookmarks`). An _item
+bookmark_ is of the whole item, one per location; a _position bookmark_ is of a
+spot in it, one per second of it. It may carry a note, and it keeps no user name
+or password in its location. The Media Library lists a section's bookmarks in
+its Bookmarks row, and an item that has any lists them in its own menu.
+Radio favorites, ratings, saved playlists and resume are not bookmarks.
+
+**Bookmark folder**:
+A named group of the bookmarks of one kind (music, videos, podcasts, audiobooks
+or radio). A bookmark is in one folder of its kind or in none; deleting a folder
+keeps its bookmarks. Folders do not nest.
+
 ### Skins
 
 **Radio explorer**:

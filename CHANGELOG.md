@@ -205,6 +205,24 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] A new modern skin in the Skin Studio starts as a copy of Amped
   Modern, to build on.
 
+## Unreleased
+
+### [desktop]
+
+- [desktop] Bookmarks. Bookmark songs, videos, episodes, books and radio
+  stations from the Media Library, the playlist or the new Bookmarks menu
+  (Ctrl+Alt+B), or a position in what is playing with Bookmark this position.
+  Each section of the Media Library with bookmarks has a Bookmarks row
+  (Ctrl+Alt+I), where they can be renamed, given a note and filed in folders,
+  and anything bookmarked has a Bookmarks submenu when right clicked.
+
+### [mobile]
+
+- [mobile] Bookmarks. Bookmark songs, episodes, books, radio stations or the
+  position you are at, and find them in the Bookmarks row of each library
+  section, where they can be renamed, given a note and filed in folders. A long
+  press on anything bookmarked lists its bookmarks.
+
 ## 0.6.0
 
 ### [all]
