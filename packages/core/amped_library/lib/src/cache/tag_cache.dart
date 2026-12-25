@@ -1139,7 +1139,7 @@ void _serve((SendPort, String, int) args) {
           _ensureBookmarkTables(db);
           db.execute(
             "INSERT INTO bookmarks ($_bookmarkColumns) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             _bookmarkValues(bookmark),
           );
           replies.send((requestId, db.lastInsertRowId));
@@ -1147,7 +1147,7 @@ void _serve((SendPort, String, int) args) {
           _ensureBookmarkTables(db);
           db.execute(
             "UPDATE bookmarks SET ($_bookmarkColumns) = "
-            "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
+            "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
             [..._bookmarkValues(bookmark), bookmark.id],
           );
           replies.send((requestId, null));
@@ -1179,17 +1179,17 @@ void _serve((SendPort, String, int) args) {
         case _RemovalAdd(:final removal):
           _ensureBookmarkTables(db);
           db.execute(
-            "INSERT OR IGNORE INTO bookmark_removals (source_id, remote_key) "
-            "VALUES (?, ?)",
-            [removal.sourceId, removal.key],
+            "INSERT OR IGNORE INTO bookmark_removals "
+            "(source_id, remote_key, remote_owner) VALUES (?, ?, ?)",
+            [removal.sourceId, removal.key, removal.owner],
           );
           replies.send((requestId, null));
         case _RemovalClear(:final removal):
           _ensureBookmarkTables(db);
           db.execute(
             "DELETE FROM bookmark_removals "
-            "WHERE source_id = ? AND remote_key = ?",
-            [removal.sourceId, removal.key],
+            "WHERE source_id = ? AND remote_key = ? AND remote_owner = ?",
+            [removal.sourceId, removal.key, removal.owner],
           );
           replies.send((requestId, null));
         case _Close():
@@ -1488,6 +1488,7 @@ void _ensurePlaylistTables(Database db) {
 /// changes). Made when first written to, so a database without bookmarks takes
 /// no room for them.
 void _ensureBookmarkTables(Database db) {
+  _dropRemovalsOfNobody(db);
   db
     ..execute("""
         CREATE TABLE IF NOT EXISTS bookmarks (
@@ -1503,7 +1504,8 @@ void _ensureBookmarkTables(Database db) {
           folder_id INTEGER,
           origin TEXT,
           remote_key TEXT,
-          dirty INTEGER NOT NULL DEFAULT 0
+          dirty INTEGER NOT NULL DEFAULT 0,
+          remote_owner TEXT
         )""")
     ..execute("""
         CREATE TABLE IF NOT EXISTS bookmark_folders (
@@ -1515,7 +1517,8 @@ void _ensureBookmarkTables(Database db) {
         CREATE TABLE IF NOT EXISTS bookmark_removals (
           source_id TEXT NOT NULL,
           remote_key TEXT NOT NULL,
-          PRIMARY KEY (source_id, remote_key)
+          remote_owner TEXT NOT NULL,
+          PRIMARY KEY (source_id, remote_key, remote_owner)
         )""");
   _addSyncColumns(db);
 }
@@ -1535,12 +1538,15 @@ void _addSyncColumns(Database db) {
       "ALTER TABLE bookmarks ADD COLUMN dirty INTEGER NOT NULL DEFAULT 0",
     );
   }
+  if (!columns.contains("remote_owner")) {
+    db.execute("ALTER TABLE bookmarks ADD COLUMN remote_owner TEXT");
+  }
 }
 
 /// The columns of `bookmarks` after `id`, as [_bookmarkValues] fills them.
 const _bookmarkColumns =
     "location, title, kind, added_at, artist, duration_ms, position_ms, note, "
-    "folder_id, origin, remote_key, dirty";
+    "folder_id, origin, remote_key, dirty, remote_owner";
 
 List<Object?> _bookmarkValues(Bookmark bookmark) => [
   bookmark.location,
@@ -1555,6 +1561,7 @@ List<Object?> _bookmarkValues(Bookmark bookmark) => [
   bookmark.origin,
   bookmark.remoteKey,
   bookmark.dirty ? 1 : 0,
+  bookmark.remoteOwner,
 ];
 
 bool _hasTable(Database db, String name) => db.select(
@@ -1562,13 +1569,33 @@ bool _hasTable(Database db, String name) => db.select(
   [name],
 ).isNotEmpty;
 
-List<BookmarkRemoval> _selectRemovals(Database db) => [
-  if (_hasTable(db, "bookmark_removals"))
+/// Drops the removals of a version that did not note whose they are: they
+/// can't be sent to anyone.
+void _dropRemovalsOfNobody(Database db) {
+  final columns = {
+    for (final row in db.select("PRAGMA table_info(bookmark_removals)"))
+      row["name"],
+  };
+  if (columns.isNotEmpty && !columns.contains("remote_owner")) {
+    db.execute("DROP TABLE bookmark_removals");
+  }
+}
+
+List<BookmarkRemoval> _selectRemovals(Database db) {
+  _dropRemovalsOfNobody(db);
+  if (!_hasTable(db, "bookmark_removals")) return const [];
+  return [
     for (final row in db.select(
-      "SELECT source_id, remote_key FROM bookmark_removals ORDER BY rowid",
+      "SELECT source_id, remote_key, remote_owner FROM bookmark_removals "
+      "ORDER BY rowid",
     ))
-      BookmarkRemoval(row["source_id"] as String, row["remote_key"] as String),
-];
+      BookmarkRemoval(
+        row["source_id"] as String,
+        row["remote_key"] as String,
+        owner: row["remote_owner"] as String,
+      ),
+  ];
+}
 
 BookmarkShelf _selectBookmarks(Database db) {
   if (!_hasTable(db, "bookmarks")) return const BookmarkShelf([], []);
@@ -1597,6 +1624,7 @@ BookmarkShelf _selectBookmarks(Database db) {
             folderId: row["folder_id"] as int?,
             origin: row["origin"] as String?,
             remoteKey: row["remote_key"] as String?,
+            remoteOwner: row["remote_owner"] as String?,
             dirty: row["dirty"] == 1,
           ),
     ],

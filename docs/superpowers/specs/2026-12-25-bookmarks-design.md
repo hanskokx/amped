@@ -158,7 +158,10 @@ Only position bookmarks sync; neither server has item bookmarks.
 
 - Several positions on one Subsonic song: the newest goes to the server, the
   others stay on this device, also once the newest is removed. If the server had
-  one that this device had not seen, it is kept here too.
+  one that this device had not seen, it is kept here first, and nothing is sent
+  when it can't be.
+- Another position of a Subsonic song on the server is another bookmark, not the
+  one here moved: it is added, and the one here stays on this device.
 - What a server does not keep, or has left empty, never replaces a title or
   note here. So clearing a note on a server does not clear it here.
 - An Audiobookshelf time counts from the start of the book, and is converted to
@@ -170,12 +173,16 @@ Only position bookmarks sync; neither server has item bookmarks.
   removals not yet sent. Nothing is removed when a server can't be read.
 - Where both sides changed, this device wins. So a bookmark that was edited
   here and removed there is sent again.
+- A bookmark that both sides have but that was never synced takes the server's
+  title or note, unless it was edited here; an empty one takes it even then.
 - Two bookmarks in one second of an item on a server are one here. Removing it
   removes one of them there, and the other then appears.
-- Editing a source to another server or user forgets what was synced and the
-  removals not yet sent; no bookmark is removed, and those here are sent to the
-  new one. Audiobookshelf signs in with a token alone, so a new token counts as
-  another user.
+- What was synced is kept with the server and user it was synced with, and
+  counts for no other: no bookmark is removed because another server or user
+  lacks it, and those here are sent to that one. Editing a source to another
+  server or user also forgets what was synced and the removals not yet sent.
+  Audiobookshelf says itself whose a token is, so a new token of the same user
+  changes nothing.
 - Folders stay on this device.
 - A bookmark that another player made on the server appears here. Some players
   use Subsonic bookmarks to remember where a song was left.
@@ -188,13 +195,23 @@ bookmark.
 - An answer that is an error, or not understood, ends the run with nothing
   changed.
 - An empty list is a doubt too, as a server that lost its data also gives one.
-  It removes nothing, here or there, and sends no linked bookmark again. So
-  removing the _last_ bookmark on a server does not remove it here, and a
-  removal made here waits for a list that is not empty.
-- When a bookmark is sent to a server that gave an empty list, the linked ones
-  stay on this device from then on: the next list has only the new one, and
-  would say that the others are gone. They are linked again if the server has
-  them again.
+  It removes nothing, here or there, and the linked bookmarks stay on this
+  device from then on: they are not sent again, and no later list removes them.
+  So removing the _last_ bookmark on a server does not remove it here, and a
+  removal made here waits for a list that is not empty. They are linked again if
+  the server has them again.
+- The same goes for a list that has none of several linked bookmarks. So
+  removing all of them elsewhere, between two runs, does not remove them here.
+- A bookmark that is gone from the list is removed here only after the server
+  said that it still has the item. If the item is gone or has another id, or the
+  server can't say, the bookmark stays on this device. That a server says no for
+  an item the user may no longer open is not verified.
+- Two devices that bookmark one Subsonic song each keep both, but the server has
+  the last one sent. A device that replaces one learns of it when it reads the
+  list; one put there between that and the sending is lost on the server, and
+  is left only on the device that made it.
+- Bookmarks that a build from before the owner was kept had synced count as
+  never synced: one that was removed on the server meanwhile is sent again.
 - A bookmark the server has but can't place (past the end of its book, or in an
   item that can't be read) is neither removed nor sent again. Removing it here
   does remove it there.

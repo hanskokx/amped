@@ -20,6 +20,7 @@ class Bookmark {
     this.folderId,
     this.origin,
     this.remoteKey,
+    this.remoteOwner,
     this.dirty = false,
   });
 
@@ -53,7 +54,12 @@ class Bookmark {
   /// another one of the item, or lost this one with all the others.
   final String? remoteKey;
 
-  /// Whether its title or note was changed here since the server last had it.
+  /// The server and user that [remoteKey] is of (`StoresBookmarks`'
+  /// `bookmarksOwner`): to any other it was never sent.
+  final String? remoteOwner;
+
+  /// Whether its title or note was changed here since the server last had it,
+  /// or, if that never did, since it was made.
   final bool dirty;
 
   /// Whether its source's server has it too.
@@ -73,6 +79,7 @@ class Bookmark {
     int? Function()? folderId,
     String? Function()? origin,
     String? Function()? remoteKey,
+    String? Function()? remoteOwner,
     bool? dirty,
   }) => Bookmark(
     id: id,
@@ -87,6 +94,7 @@ class Bookmark {
     folderId: folderId == null ? this.folderId : folderId(),
     origin: origin == null ? this.origin : origin(),
     remoteKey: remoteKey == null ? this.remoteKey : remoteKey(),
+    remoteOwner: remoteOwner == null ? this.remoteOwner : remoteOwner(),
     dirty: dirty ?? this.dirty,
   );
 
@@ -104,6 +112,7 @@ class Bookmark {
     folderId: folderId,
     origin: origin,
     remoteKey: remoteKey,
+    remoteOwner: remoteOwner,
     dirty: dirty,
   );
 }
@@ -112,21 +121,26 @@ class Bookmark {
 /// of its source.
 @immutable
 class BookmarkRemoval {
-  const BookmarkRemoval(this.sourceId, this.key);
+  const BookmarkRemoval(this.sourceId, this.key, {this.owner = ""});
 
   final String sourceId;
 
   /// The [Bookmark.remoteKey] it had.
   final String key;
 
+  /// The [Bookmark.remoteOwner] it had, or "" when that is not known. It is
+  /// to be removed for no other.
+  final String owner;
+
   @override
   bool operator ==(Object other) =>
       other is BookmarkRemoval &&
       other.sourceId == sourceId &&
-      other.key == key;
+      other.key == key &&
+      other.owner == owner;
 
   @override
-  int get hashCode => Object.hash(sourceId, key);
+  int get hashCode => Object.hash(sourceId, key, owner);
 }
 
 /// A named group of the bookmarks of one [kind].

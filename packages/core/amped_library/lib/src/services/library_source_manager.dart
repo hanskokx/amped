@@ -491,7 +491,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   /// Told the id of a source that was edited to be of another server or user,
   /// before the change is saved. What was kept of the old one's state does not
-  /// hold for it.
+  /// hold for it. A sign-in that is a token alone doesn't say whose it is, so
+  /// a new one tells nothing here.
   FutureOr<void> Function(String sourceId)? onSourceChanged;
 
   /// Where how far the user got in an episode is kept, when there is such a
@@ -1419,13 +1420,9 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         videosRunning ||
         (changed.type.isShare && (remote.videosLoaded || remote.booksLoaded));
     final reread = reconnect || changed.kind != remote.config.kind;
-    // Audiobookshelf's sign-in is a token alone, so another one may be of
-    // another user.
     final otherUser =
         changed.server != remote.config.server ||
-        changed.user != remote.config.user ||
-        (changed.type == RemoteSourceType.audiobookshelf &&
-            newPassword != saved?.password);
+        changed.user != remote.config.user;
     remote.config = changed;
     // Called at once, so that nothing that goes on for the old one is taken
     // for the new one's.

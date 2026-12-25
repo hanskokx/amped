@@ -112,7 +112,8 @@ void main() {
     await http.close(force: true);
   });
 
-  void list(List<Object?> bookmarks) => me = {"bookmarks": bookmarks};
+  void list(List<Object?> bookmarks) =>
+      me = {"id": "u", "bookmarks": bookmarks};
 
   test("a time in the second file becomes that file and the position in "
       "it", () async {
@@ -186,6 +187,45 @@ void main() {
       );
     }
     expect(changes, isEmpty);
+  });
+
+  test("a bookmark is renamed at the exact time in its key", () async {
+    list([_mark("book1", 12.3456789)]);
+    final read = (await remote.bookmarks()).single;
+    final key = await remote.putBookmark(
+      read.itemId,
+      read.position,
+      title: "New",
+      note: "",
+      key: read.key,
+    );
+    expect(key, read.key);
+    expect(changes.single.$3, {"time": 12.3456789, "title": "New"});
+  });
+
+  test("a key without a time leaves the position to say it", () async {
+    await remote.putBookmark(
+      "book1|f1",
+      const Duration(seconds: 5),
+      title: "New",
+      note: "",
+      key: "book1@odd",
+    );
+    expect(changes.single.$3, {"time": 5, "title": "New"});
+  });
+
+  test("the owner is the server's user, whatever the token", () async {
+    await remote.bookmarks();
+    expect(remote.bookmarksOwner, "http://127.0.0.1:${http.port} u");
+  });
+
+  test("whether an item is there is asked each time", () async {
+    expect(await remote.hasItem("book1|f1"), isTrue);
+    items.remove("book1");
+    await expectLater(
+      remote.hasItem("book1|f1"),
+      throwsA(isA<SourceException>()),
+    );
   });
 
   test("a put that is not answered with the bookmark throws", () async {
@@ -284,18 +324,23 @@ void main() {
       "<html></html>",
       <Object?>[],
       <String, Object?>{},
-      {"bookmarks": null},
-      {"bookmarks": <String, Object?>{}},
+      {"bookmarks": <Object?>[]},
+      {"id": "", "bookmarks": <Object?>[]},
+      {"id": "u", "bookmarks": null},
+      {"id": "u", "bookmarks": <String, Object?>{}},
       {
+        "id": "u",
         "bookmarks": [_mark("book1", 10), "odd"],
       },
       {
+        "id": "u",
         "bookmarks": [
           _mark("book1", 10),
           {"time": 5},
         ],
       },
       {
+        "id": "u",
         "bookmarks": [_mark("book1", null)],
       },
     ]) {

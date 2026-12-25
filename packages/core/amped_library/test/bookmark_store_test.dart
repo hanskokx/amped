@@ -15,6 +15,7 @@ final _full = Bookmark(
   note: "The good part",
   origin: "subsonic|music.example.com",
   remoteKey: "book@1800",
+  remoteOwner: "http://one u",
   dirty: true,
 );
 
@@ -38,6 +39,7 @@ List<Object?> _fields(Bookmark b) => [
   b.folderId,
   b.origin,
   b.remoteKey,
+  b.remoteOwner,
   b.dirty,
 ];
 
@@ -74,6 +76,7 @@ void _storeTests(Future<TagCache> Function() open) {
         folderId: () => folder,
         origin: () => null,
         remoteKey: () => null,
+        remoteOwner: () => null,
         dirty: false,
       ),
     );
@@ -89,6 +92,7 @@ void _storeTests(Future<TagCache> Function() open) {
       const Duration(seconds: 1),
       "",
       folder,
+      null,
       null,
       null,
       false,
@@ -138,6 +142,11 @@ void _storeTests(Future<TagCache> Function() open) {
     expect(await store.removals(), [a, b]);
     await store.clearRemoval(a);
     expect(await store.removals(), [b]);
+    // The same key of another user is another bookmark.
+    const theirs = BookmarkRemoval("s2", "song@1", owner: "v");
+    await store.addRemoval(theirs);
+    await store.clearRemoval(b);
+    expect(await store.removals(), [theirs]);
   });
 }
 
@@ -252,6 +261,24 @@ void main() {
         ("Old", "a@5", true),
         ("Newer", null, false),
       ]);
+    });
+
+    test("removals that don't say whose they are are dropped", () async {
+      sqlite3.open(path)
+        ..execute("""
+            CREATE TABLE bookmark_removals (
+              source_id TEXT NOT NULL,
+              remote_key TEXT NOT NULL,
+              PRIMARY KEY (source_id, remote_key)
+            )""")
+        ..execute("INSERT INTO bookmark_removals VALUES ('s1', 'a@5')")
+        ..close();
+      final cache = await SqliteTagCache.open(path);
+      addTearDown(cache.close);
+      expect(await cache.removals(), isEmpty);
+      const removal = BookmarkRemoval("s1", "a@5", owner: "u");
+      await cache.addRemoval(removal);
+      expect(await cache.removals(), [removal]);
     });
 
     test("an old database can be written to before it is read", () async {

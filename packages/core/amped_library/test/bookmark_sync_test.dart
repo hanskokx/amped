@@ -97,6 +97,12 @@ class _Keeps extends _Plain implements StoresBookmarks {
   Set<String> get unplacedKeys => server.unplaced;
 
   @override
+  String get bookmarksOwner => "u";
+
+  @override
+  Future<bool> hasItem(String itemId) async => true;
+
+  @override
   Future<bool> bookmarksItem(String itemId) async =>
       !server.without.contains(itemId);
 
@@ -125,6 +131,7 @@ class _Keeps extends _Plain implements StoresBookmarks {
     Duration position, {
     required String title,
     required String note,
+    String? key,
   }) async {
     if (title.isEmpty || server.refused.contains(itemId)) {
       throw const FormatException("refused");
@@ -301,7 +308,9 @@ void main() {
     await sync.sync(id);
     expect(server.bookmarks, hasLength(2));
     expect(bookmarks.all.single.location, place("b"));
-    expect(store.unsentRemovals, {BookmarkRemoval(id, "a@5")});
+    expect(store.unsentRemovals, {
+      BookmarkRemoval(id, "a@5", owner: "u"),
+    });
     expect(server.opened, server.closed);
   });
 
@@ -407,22 +416,6 @@ void main() {
     expect(bookmarks.all.single.remoteKey, "a@5");
   });
 
-  test("a new token of Audiobookshelf may be of another user", () async {
-    id = (await sources.addAudiobookshelf(
-      name: "Books",
-      server: "http://books",
-      token: "one",
-    )).id;
-    await share(["a"]);
-    server.reachable = false;
-    await sources.edit(id, name: "Same");
-    await settle();
-    expect(bookmarks.all.single.isLinked, isTrue);
-    await sources.edit(id, password: "two");
-    await settle();
-    expect(bookmarks.all.single.remoteKey, isNull);
-  });
-
   test("a source edited during a run is left alone by it", () async {
     await share(["a", "b"]);
     // The old server's answer, which lacks one, comes after the edit.
@@ -494,7 +487,12 @@ void main() {
   });
 
   test("it waits for the store, so as not to add what is there", () async {
-    await store.addBookmark(mark("a", 5).copyWith(remoteKey: () => "a@5"));
+    await store.addBookmark(
+      mark(
+        "a",
+        5,
+      ).copyWith(remoteKey: () => "a@5", remoteOwner: () => "u"),
+    );
     server
       ..has("a", 5)
       ..has("b", 5);

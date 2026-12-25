@@ -156,6 +156,14 @@ class SubsonicClient {
   Future<void> setRating(String id, int stars) =>
       _get("setRating", {"id": id, "rating": "$stars"});
 
+  /// Whether the server has the song [id] for this user. Throws when it says
+  /// anything but the song, which may also be how it says no.
+  Future<bool> hasSong(String id) async {
+    final song = (await _get("getSong", {"id": id}))["song"];
+    if (song is! Map<String, dynamic>) throw _notUnderstood;
+    return song["id"] == id;
+  }
+
   /// The user's bookmarks, one per song at most. Throws when the answer, or
   /// any bookmark in it, is not understood: a bookmark that went missing here
   /// would look removed.

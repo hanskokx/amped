@@ -269,4 +269,12 @@ void main() {
       expect((await failureOf(response, path: "/x")).english, "Down for now");
     });
   });
+
+  test("the owner of bookmarks is named without a login", () {
+    expect(ownerOfBookmarks("https://x.org/m", "ann"), "https://x.org/m ann");
+    expect(
+      ownerOfBookmarks("https://ann:secret@x.org/m", "ann"),
+      "https://x.org/m ann",
+    );
+  });
 }

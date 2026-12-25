@@ -78,10 +78,19 @@ class AudiobookshelfRemote
 
   @override
   Future<List<ServerBookmark>> bookmarks() async {
-    final (:placed, :unplaced) = await _client.bookmarks();
+    final (:userId, :placed, :unplaced) = await _client.bookmarks();
     _unplacedKeys = unplaced;
+    _bookmarksOwner = ownerOfBookmarks(_client.server, userId);
     return placed;
   }
+
+  @override
+  String get bookmarksOwner => _bookmarksOwner;
+  String _bookmarksOwner = "";
+
+  @override
+  Future<bool> hasItem(String itemId) =>
+      _client.bookmarksItem(itemId, fresh: true);
 
   /// The [note] is not sent: the server keeps none.
   @override
@@ -90,7 +99,8 @@ class AudiobookshelfRemote
     Duration position, {
     required String title,
     required String note,
-  }) => _client.putBookmark(itemId, position, title);
+    String? key,
+  }) => _client.putBookmark(itemId, position, title, key: key);
 
   @override
   Future<void> deleteBookmark(String key) => _client.deleteBookmark(key);

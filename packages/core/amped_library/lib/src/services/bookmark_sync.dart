@@ -88,9 +88,13 @@ class BookmarkSync {
     required bool books,
   }) async {
     final remote = await server.bookmarks();
+    final owner = server.bookmarksOwner;
+    final itemsThere = await _itemsThere(server, sourceId, remote, isStale);
     final plan = await _bookmarks.applySync(
       (local, removals) => reconcile(
         sourceId: sourceId,
+        owner: owner,
+        itemsThere: itemsThere,
         local: local,
         remote: remote,
         removals: removals,
@@ -100,6 +104,7 @@ class BookmarkSync {
         unplacedKeys: server.unplacedKeys,
       ),
       sourceId: sourceId,
+      owner: owner,
       complete: (bookmark) => _completed(bookmark, books: books),
       isStale: isStale,
     );
@@ -108,7 +113,9 @@ class BookmarkSync {
       if (isStale()) return;
       try {
         await server.deleteBookmark(key);
-        await _bookmarks.removalSent(BookmarkRemoval(sourceId, key));
+        await _bookmarks.removalSent(
+          BookmarkRemoval(sourceId, key, owner: owner),
+        );
       } on Object catch (error) {
         _log("remove a bookmark on the server", sourceId, error);
       }
@@ -126,10 +133,11 @@ class BookmarkSync {
           bookmark.position!,
           title: _titleOf(bookmark, itemId),
           note: bookmark.note,
+          key: bookmark.isLinked ? bookmark.remoteKey : null,
         );
         final kept = await _bookmarks.pushed(
           bookmark,
-          BookmarkRemoval(sourceId, key),
+          BookmarkRemoval(sourceId, key, owner: owner),
           isStale: isStale,
         );
         if (!kept) _again.add(sourceId);
@@ -137,6 +145,33 @@ class BookmarkSync {
         _log("send a bookmark to the server", sourceId, error);
       }
     }
+  }
+
+  /// Those items that a bookmark is gone of on the [server], which it still
+  /// has. One it can't say that of is left out.
+  Future<Set<String>> _itemsThere(
+    StoresBookmarks server,
+    String sourceId,
+    List<ServerBookmark> remote,
+    bool Function() isStale,
+  ) async {
+    final there = <String>{};
+    final missing = missingItems(
+      sourceId: sourceId,
+      owner: server.bookmarksOwner,
+      local: _bookmarks.all,
+      remote: remote,
+      unplacedKeys: server.unplacedKeys,
+    );
+    for (final itemId in missing) {
+      if (isStale()) break;
+      try {
+        if (await server.hasItem(itemId)) there.add(itemId);
+      } on Object catch (error) {
+        _log("look for a bookmarked item on the server", sourceId, error);
+      }
+    }
+    return there;
   }
 
   /// [bookmark], of which only the server told, with what its source has read
@@ -154,6 +189,7 @@ class BookmarkSync {
       position: bookmark.position,
       note: bookmark.note,
       remoteKey: bookmark.remoteKey,
+      remoteOwner: bookmark.remoteOwner,
     );
   }
 
@@ -175,7 +211,8 @@ class BookmarkSync {
   }
 
   /// The source is another server's or user's now: what was synced says
-  /// nothing of that one.
+  /// nothing of that one. Should forgetting it fail, `reconcile` still goes by
+  /// whose it is.
   Future<void> _forget(String sourceId) {
     _changes.update(sourceId, (count) => count + 1, ifAbsent: () => 1);
     return _bookmarks.forgetSync(sourceId);

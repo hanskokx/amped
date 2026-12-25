@@ -3,6 +3,7 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter_test/flutter_test.dart";
 
 const _source = "s1";
+const _owner = "http://one u";
 
 Duration _at(int seconds) => Duration(seconds: seconds);
 
@@ -27,6 +28,7 @@ Bookmark _mark(
   position: second == null ? null : _at(second),
   note: note,
   remoteKey: key,
+  remoteOwner: key == null ? null : _owner,
   dirty: dirty,
   folderId: folderId,
 );
@@ -59,7 +61,10 @@ class _World {
     this.unplaced = const {},
   }) : local = {for (final bookmark in local) bookmark.id: bookmark},
        remote = {for (final bookmark in remote) bookmark.key: bookmark},
-       removals = {for (final key in removals) BookmarkRemoval(_source, key)};
+       removals = {
+         for (final key in removals)
+           BookmarkRemoval(_source, key, owner: _owner),
+       };
 
   final bool onePerItem;
   final Map<int, Bookmark> local;
@@ -68,8 +73,21 @@ class _World {
   final Set<String> unplaced;
   int _nextId = 1000;
 
+  /// The items the server no longer has.
+  final Set<String> purged = {};
+
+  Set<String> missing() => missingItems(
+    sourceId: _source,
+    owner: _owner,
+    local: local.values.toList(),
+    remote: remote.values.toList(),
+    unplacedKeys: unplaced,
+  );
+
   SyncPlan plan() => reconcile(
     sourceId: _source,
+    owner: _owner,
+    itemsThere: missing().difference(purged),
     local: local.values.toList(),
     remote: remote.values.toList(),
     removals: removals.toList(),
@@ -83,7 +101,10 @@ class _World {
   SyncPlan run() {
     final plan = this.plan();
     for (final id in plan.unlink) {
-      local[id] = local[id]!.copyWith(remoteKey: () => Bookmark.heldKey);
+      local[id] = local[id]!.copyWith(
+        remoteKey: () => Bookmark.heldKey,
+        remoteOwner: () => _owner,
+      );
     }
     for (final bookmark in plan.updateLocal) {
       local[bookmark.id] = bookmark;
@@ -94,7 +115,7 @@ class _World {
       local[id] = bookmark.withId(id);
     }
     for (final key in [...plan.deleteRemote, ...plan.settled]) {
-      removals.remove(BookmarkRemoval(_source, key));
+      removals.remove(BookmarkRemoval(_source, key, owner: _owner));
     }
     plan.deleteRemote.forEach(remote.remove);
     for (final bookmark in plan.push) {
@@ -110,6 +131,7 @@ class _World {
       remote[sent.key] = sent;
       local[bookmark.id] = bookmark.copyWith(
         remoteKey: () => sent.key,
+        remoteOwner: () => _owner,
         dirty: false,
       );
     }
@@ -206,7 +228,7 @@ void main() {
       test("linking takes the server's place in the second", () {
         // Sent at its own place, it would be another one there.
         final world = make(
-          [_mark(1, "a", 5, title: "New", note: "New")],
+          [_mark(1, "a", 5, title: "New", note: "New", dirty: true)],
           [
             const ServerBookmark(
               key: "a@5",
@@ -241,6 +263,48 @@ void main() {
         expect(plan.push.single.id, 1);
       });
 
+      test("one of an item that is gone stays on this device", () {
+        final world = make(
+          [_otherHere, _mark(1, "a", 5, key: "a@5")],
+          [_other],
+        )..purged.add("a");
+        expect(world.missing(), {"a"});
+        final plan = settle(world);
+        expect(plan.unlink, [1]);
+        expect(plan.removeLocal, isEmpty);
+      });
+
+      test("when all of several are gone they stay on this device", () {
+        final world = make(
+          [_mark(1, "a", 5, key: "a@5"), _mark(2, "b", 5, key: "b@5")],
+          [_other],
+        );
+        // There is nothing to ask the server.
+        expect(world.missing(), isEmpty);
+        final plan = settle(world);
+        expect(plan.unlink, [1, 2]);
+        expect(plan.removeLocal, isEmpty);
+      });
+
+      test("what another user synced is as good as never sent", () {
+        final world = make(
+          [
+            _otherHere,
+            _mark(1, "a", 5, key: "a@5").copyWith(remoteOwner: () => "v"),
+            _mark(2, "b", 5, key: "b@5").copyWith(remoteOwner: () => null),
+          ],
+          [_other, _there("c", 1)],
+        );
+        const removal = BookmarkRemoval(_source, "c@1", owner: "v");
+        world.removals.add(removal);
+        final plan = settle(world);
+        expect(plan.push.map((b) => b.id), [1, 2]);
+        expect(plan.removeLocal, isEmpty);
+        expect(plan.deleteRemote, isEmpty);
+        expect(plan.settled, isEmpty);
+        expect(world.removals, {removal});
+      });
+
       test("an empty answer removes nothing and sends nothing again", () {
         final world = make(
           [
@@ -250,7 +314,12 @@ void main() {
           const [],
           removals: ["c@1"],
         );
-        _expectNothing(world.plan());
+        final plan = settle(world);
+        expect(plan.unlink, [1, 2]);
+        expect(plan.removeLocal, isEmpty);
+        expect(plan.push, isEmpty);
+        expect(plan.settled, isEmpty);
+        expect(world.local[2]!.dirty, isTrue);
       });
 
       test("a server that lost all but what is sent now costs nothing", () {
@@ -322,13 +391,16 @@ void main() {
             _mark(3, "a", 5).copyWith(
               location: SourceLocation.build("s2", "a"),
               remoteKey: () => "a@5",
+              remoteOwner: () => _owner,
             ),
             // It waits for its source, which may be another of that id.
             _mark(4, "a", 6).copyWith(origin: () => "x"),
           ],
           [_other],
         );
-        world.removals.add(const BookmarkRemoval("s2", "other@1"));
+        world.removals.add(
+          const BookmarkRemoval("s2", "other@1", owner: _owner),
+        );
         final plan = world.plan();
         expect(plan.push, isEmpty);
         expect(plan.removeLocal, isEmpty);
@@ -408,33 +480,30 @@ void main() {
   });
 
   group("one per item:", () {
-    test("one that moved on the server is moved, keeping the rest", () {
-      final world = songs(
-        [_mark(1, "a", 5, key: "a@5", note: "N", folderId: 7)],
-        [_there("a", 9, title: "Song")],
-      );
+    test("another place on the server is another one, not a move", () {
+      final old = _mark(1, "a", 5, key: "a@5", note: "N", folderId: 7);
+      final world = songs([old], [_there("a", 9, title: "Song")]);
       settle(world);
-      final moved = world.local[1]!;
-      expect(moved.position, _at(9));
-      expect(moved.remoteKey, "a@9");
-      expect(
-        (moved.title, moved.note, moved.folderId),
-        ("Mine", "N", 7),
-      );
+      expect(world.local[1]!.position, _at(5));
+      expect(world.local[1]!.isHeld, isTrue);
+      expect((world.local[1]!.note, world.local[1]!.folderId), ("N", 7));
+      expect(world.local[1000]!.position, _at(9));
+      expect(world.local[1000]!.remoteKey, "a@9");
     });
 
-    test("one that moved there but was edited here is sent", () {
+    test("an edit here is sent over another place, which stays here", () {
       final world = songs(
         [_mark(1, "a", 5, key: "a@5", note: "N", dirty: true)],
         [_there("a", 9)],
       );
       final plan = settle(world);
-      expect(plan.addLocal, isEmpty);
+      expect(plan.addLocal.single.position, _at(9));
+      expect(plan.addLocal.single.isHeld, isTrue);
       expect(plan.push.single.position, _at(5));
       expect(world.remote.keys, ["a@5"]);
     });
 
-    test("one that moved to where another is links that one", () {
+    test("the place of one that stays here links that one", () {
       final world = songs(
         [
           _mark(1, "a", 9, key: Bookmark.heldKey),

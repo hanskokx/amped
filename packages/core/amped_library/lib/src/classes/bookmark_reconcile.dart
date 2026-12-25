@@ -39,6 +39,20 @@ class SyncPlan {
 
   /// The keys of the removals that have nothing left to remove.
   final List<String> settled;
+
+  /// This plan with nothing to [push] of the items at [locations].
+  SyncPlan withoutPushesOf(Set<String> locations) => SyncPlan(
+    push: [
+      for (final bookmark in push)
+        if (!locations.contains(bookmark.location)) bookmark,
+    ],
+    addLocal: addLocal,
+    updateLocal: updateLocal,
+    removeLocal: removeLocal,
+    unlink: unlink,
+    deleteRemote: deleteRemote,
+    settled: settled,
+  );
 }
 
 /// Decides what syncs the bookmarks of positions of the source [sourceId]:
@@ -48,14 +62,25 @@ class SyncPlan {
 /// With [onePerItem] the server has one bookmark per item at most: the newest
 /// here is the one sent, and the others stay on this device.
 ///
-/// Nothing is removed on a doubt. An empty [remote] is one, as a server that
-/// lost its data gives it too: it removes and sends again nothing that is
-/// linked. So is a key in [unplacedKeys], which the server has but not where.
+/// [owner] is whose bookmarks [remote] are. One that was synced with another
+/// owner is as good as never sent, and a removal for another is left alone.
+///
+/// Nothing is removed on a doubt; what is linked then stays on this device
+/// (held), so that no later answer removes it either:
+///
+/// * An empty [remote], as a server that lost its data gives it too.
+/// * None of several linked ones is there.
+/// * One is gone whose item is not in [itemsThere], those of [missingItems]
+///   that the server was asked about and still has.
+///
+/// A key in [unplacedKeys], which the server has but not where, is not gone.
 SyncPlan reconcile({
   required String sourceId,
+  required String owner,
   required List<Bookmark> local,
   required List<ServerBookmark> remote,
   required List<BookmarkRemoval> removals,
+  required Set<String> itemsThere,
   required bool onePerItem,
   required bool keepsTitles,
   required bool keepsNotes,
@@ -63,81 +88,132 @@ SyncPlan reconcile({
   DateTime? now,
 }) => _Reconciliation(
   sourceId: sourceId,
+  owner: owner,
   local: local,
   remote: remote,
   removals: removals,
+  itemsThere: itemsThere,
   keepsTitles: keepsTitles,
   keepsNotes: keepsNotes,
   unplacedKeys: unplacedKeys,
   now: now ?? DateTime.now(),
-).._run(onePerItem: onePerItem);
+).plan(onePerItem: onePerItem);
+
+/// The items of which a bookmark that was synced with [owner] is no longer in
+/// [remote]: [reconcile] is to be told which of them the server still has.
+/// Empty when it would remove nothing anyway.
+Set<String> missingItems({
+  required String sourceId,
+  required String owner,
+  required List<Bookmark> local,
+  required List<ServerBookmark> remote,
+  required Set<String> unplacedKeys,
+}) {
+  final known = {for (final bookmark in remote) bookmark.key, ...unplacedKeys};
+  final linked = _positionsOf(
+    sourceId,
+    owner,
+    local,
+  ).where((b) => b.isLinked).toList();
+  if (_isDoubtful(linked, remote, known)) return const {};
+  return {
+    for (final bookmark in linked)
+      if (!bookmark.dirty && !known.contains(bookmark.remoteKey))
+        SourceLocation.parse(bookmark.location)!.itemId,
+  };
+}
+
+/// Whether [remote] says so little of the [linked] ones that none of them is
+/// taken to be removed; [known] is every key the server has.
+bool _isDoubtful(
+  List<Bookmark> linked,
+  List<ServerBookmark> remote,
+  Set<String> known,
+) =>
+    remote.isEmpty ||
+    linked.length > 1 && !linked.any((b) => known.contains(b.remoteKey));
+
+/// Those of [local] that are positions in the source [sourceId], as [owner]
+/// knows them: what another one has of them does not count.
+List<Bookmark> _positionsOf(
+  String sourceId,
+  String owner,
+  List<Bookmark> local,
+) => [
+  for (final bookmark in local)
+    if (bookmark.position != null &&
+        bookmark.origin == null &&
+        SourceLocation.parse(bookmark.location)?.sourceId == sourceId)
+      bookmark.remoteOwner == owner
+          ? bookmark
+          : bookmark.copyWith(remoteKey: () => null, remoteOwner: () => null),
+];
 
 /// A second of an item.
 typedef _Place = (String itemId, int second);
 
-class _Reconciliation implements SyncPlan {
+class _Reconciliation {
   _Reconciliation({
     required this.sourceId,
+    required this.owner,
     required List<Bookmark> local,
     required this.remote,
     required List<BookmarkRemoval> removals,
+    required this.itemsThere,
     required this.keepsTitles,
     required this.keepsNotes,
     required this.unplacedKeys,
     required this.now,
-  }) : local = [
-         for (final bookmark in local)
-           if (bookmark.position != null &&
-               bookmark.origin == null &&
-               SourceLocation.parse(bookmark.location)?.sourceId == sourceId)
-             bookmark,
-       ],
+  }) : local = _positionsOf(sourceId, owner, local),
        removed = {
          for (final removal in removals)
-           if (removal.sourceId == sourceId) removal.key,
+           if (removal.sourceId == sourceId && removal.owner == owner)
+             removal.key,
        },
        remoteKeys = {for (final bookmark in remote) bookmark.key};
 
   final String sourceId;
+  final String owner;
   final List<Bookmark> local;
   final List<ServerBookmark> remote;
   final Set<String> removed;
   final Set<String> remoteKeys;
+  final Set<String> itemsThere;
   final bool keepsTitles;
   final bool keepsNotes;
   final Set<String> unplacedKeys;
   final DateTime now;
 
-  @override
+  /// Whether nothing is to be removed for want of it on the server.
+  late final bool doubtful = _isDoubtful(
+    [
+      for (final bookmark in local)
+        if (bookmark.isLinked) bookmark,
+    ],
+    remote,
+    {...remoteKeys, ...unplacedKeys},
+  );
+
   final List<Bookmark> push = [];
-  @override
   final List<Bookmark> addLocal = [];
-  @override
   final List<Bookmark> updateLocal = [];
-  @override
   final List<int> removeLocal = [];
-  @override
   final List<int> unlink = [];
-  @override
   final List<String> deleteRemote = [];
-  @override
   final List<String> settled = [];
 
-  void _run({required bool onePerItem}) {
+  SyncPlan plan({required bool onePerItem}) {
     final wanted = _withoutRemoved();
     onePerItem ? _matchItems(wanted) : _matchPlaces(wanted);
-    if (remote.isEmpty && push.isNotEmpty) {
-      // The next answer has what is sent now, and would then say that the
-      // rest is gone.
-      final sent = {for (final bookmark in push) bookmark.id};
-      for (final bookmark in local) {
-        if (bookmark.isLinked &&
-            !unplacedKeys.contains(bookmark.remoteKey) &&
-            !sent.contains(bookmark.id)) {
-          _hold(bookmark);
-        }
-      }
-    }
+    return SyncPlan(
+      push: push,
+      addLocal: addLocal,
+      updateLocal: updateLocal,
+      removeLocal: removeLocal,
+      unlink: unlink,
+      deleteRemote: deleteRemote,
+      settled: settled,
+    );
   }
 
   /// Sorts out the removals, and gives what is on the server but for what they
@@ -225,6 +301,7 @@ class _Reconciliation implements SyncPlan {
         ? null
         : here.where((b) => _placeOf(b) == _placeOnServer(there)).firstOrNull;
     var stands = newest;
+    Bookmark? replaced;
     if (there == null) {
       if (newest != null) _notThere(newest);
     } else if (newest == null) {
@@ -234,15 +311,25 @@ class _Reconciliation implements SyncPlan {
       _link(newest, there);
     } else if (!newest.isLinked || newest.dirty) {
       push.add(newest);
-      // The server forgets the one it had. Nobody here has seen it, unless it
-      // is one of here that moved.
-      if (same == null && !here.any((b) => b.isLinked)) {
+      // The server forgets the one it had.
+      if (same == null) {
         addLocal.add(
           _new(there).copyWith(
             added: newest.added.subtract(const Duration(milliseconds: 1)),
             remoteKey: () => Bookmark.heldKey,
           ),
         );
+      } else {
+        final kept = _withTextOf(there, same);
+        if (kept.title != same.title || kept.note != same.note) {
+          replaced = same;
+          updateLocal.add(
+            kept.copyWith(
+              remoteKey: () => Bookmark.heldKey,
+              remoteOwner: () => owner,
+            ),
+          );
+        }
       }
     } else if (unplacedKeys.contains(newest.remoteKey)) {
       return;
@@ -250,35 +337,45 @@ class _Reconciliation implements SyncPlan {
       _link(same, there);
       stands = same;
     } else {
-      updateLocal.add(
-        newest.copyWith(
-          position: there.position,
-          remoteKey: () => there.key,
-        ),
-      );
+      // Another device may have put it there without knowing of the one here.
+      addLocal.add(_new(there));
+      stands = null;
     }
     for (final bookmark in here) {
-      if (!identical(bookmark, stands) && !bookmark.isHeld) _hold(bookmark);
+      if (!identical(bookmark, stands) &&
+          !identical(bookmark, replaced) &&
+          !bookmark.isHeld) {
+        unlink.add(bookmark.id);
+      }
     }
+  }
+
+  /// [here] with what [there] has of its title and note. An edit made here is
+  /// kept, unless it was never sent and is empty.
+  Bookmark _withTextOf(ServerBookmark there, Bookmark here) {
+    // What is empty there may be missing for any reason.
+    bool takes(String theirs, String ours) =>
+        theirs.trim().isNotEmpty &&
+        (!here.dirty || !here.isLinked && ours.trim().isEmpty);
+    return here.copyWith(
+      title: keepsTitles && takes(there.title, here.title) ? there.title : null,
+      note: keepsNotes && takes(there.note, here.note) ? there.note : null,
+    );
   }
 
   /// Makes [here] and [there] the same. With [move] it goes to the server's
   /// place, as it is only found there again at exactly that.
   void _link(Bookmark here, ServerBookmark there, {bool move = true}) {
-    final ours = here.dirty || !here.isLinked;
+    final merged = _withTextOf(there, here);
     final differs =
-        keepsTitles && here.title != there.title ||
-        keepsNotes && here.note != there.note;
-    final sent = ours && differs;
-    // What is empty there may be missing for any reason.
-    final theirTitle = !ours && keepsTitles && there.title.trim().isNotEmpty;
-    final theirNote = !ours && keepsNotes && there.note.isNotEmpty;
-    final linked = here.copyWith(
+        keepsTitles && merged.title != there.title ||
+        keepsNotes && merged.note != there.note;
+    final sent = differs && (here.dirty || !here.isLinked);
+    final linked = merged.copyWith(
       location: move ? SourceLocation.build(sourceId, there.itemId) : null,
       position: move ? there.position : null,
-      title: theirTitle ? there.title : null,
-      note: theirNote ? there.note : null,
       remoteKey: () => there.key,
+      remoteOwner: () => owner,
       // Until the server has it.
       dirty: sent,
     );
@@ -300,16 +397,17 @@ class _Reconciliation implements SyncPlan {
       push.add(bookmark);
       return;
     }
-    if (remote.isEmpty ||
-        remoteKeys.contains(bookmark.remoteKey) ||
+    if (remoteKeys.contains(bookmark.remoteKey) ||
         unplacedKeys.contains(bookmark.remoteKey)) {
       return;
     }
-    bookmark.dirty ? push.add(bookmark) : removeLocal.add(bookmark.id);
-  }
-
-  void _hold(Bookmark bookmark) {
-    if (!unlink.contains(bookmark.id)) unlink.add(bookmark.id);
+    if (bookmark.dirty && remote.isNotEmpty) {
+      push.add(bookmark);
+    } else if (doubtful || !itemsThere.contains(_placeOf(bookmark).$1)) {
+      unlink.add(bookmark.id);
+    } else {
+      removeLocal.add(bookmark.id);
+    }
   }
 
   Bookmark _new(ServerBookmark there) => Bookmark(
@@ -320,6 +418,7 @@ class _Reconciliation implements SyncPlan {
     position: there.position,
     note: there.note,
     remoteKey: there.key,
+    remoteOwner: owner,
   );
 
   static _Place _placeOnServer(ServerBookmark bookmark) =>

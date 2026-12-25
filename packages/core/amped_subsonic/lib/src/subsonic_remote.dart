@@ -50,6 +50,12 @@ class SubsonicRemote
   bool get keepsNotes => true;
 
   @override
+  String get bookmarksOwner => ownerOfBookmarks(_client.server, _client.user);
+
+  @override
+  Future<bool> hasItem(String itemId) => _client.hasSong(itemId);
+
+  @override
   Future<bool> bookmarksItem(String itemId) async => true;
 
   @override
@@ -59,12 +65,14 @@ class SubsonicRemote
   @override
   Set<String> get unplacedKeys => const {};
 
+  /// The [key] is not needed: a song has one bookmark.
   @override
   Future<String> putBookmark(
     String itemId,
     Duration position, {
     required String title,
     required String note,
+    String? key,
   }) => _client.putBookmark(itemId, position, note);
 
   @override

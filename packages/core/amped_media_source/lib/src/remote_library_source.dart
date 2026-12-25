@@ -138,6 +138,15 @@ class ServerBookmark {
   final String note;
 }
 
+/// Names [user] of [server], without the login that the address may hold.
+String ownerOfBookmarks(String server, String user) {
+  final uri = Uri.tryParse(server);
+  final address = uri == null || uri.userInfo.isEmpty
+      ? server
+      : uri.replace(userInfo: "").toString();
+  return "$address $user";
+}
+
 /// A [RemoteLibrarySource] whose server keeps the user's bookmarks of
 /// positions.
 abstract interface class StoresBookmarks {
@@ -148,6 +157,16 @@ abstract interface class StoresBookmarks {
   /// server doesn't keep says nothing about what the user wrote here.
   bool get keepsTitles;
   bool get keepsNotes;
+
+  /// Whose bookmarks the last [bookmarks] gave: a server and a user of it, as
+  /// [ownerOfBookmarks] words them. What was synced with one says nothing of
+  /// those of another.
+  String get bookmarksOwner;
+
+  /// Whether the server has the item [itemId] and lets the user have it, asked
+  /// anew. Throws when it can't say. A bookmark that is gone was only removed
+  /// there if its item is not gone too.
+  Future<bool> hasItem(String itemId);
 
   /// Whether the server keeps bookmarks of the item [itemId]. Throws when it
   /// can't say.
@@ -165,12 +184,14 @@ abstract interface class StoresBookmarks {
 
   /// Keeps a bookmark at [position] of the item [itemId] and returns its key.
   /// One that is there already takes the [title] and [note], as far as the
-  /// server keeps them. Throws when it can't.
+  /// server keeps them. With [key] it is the bookmark of that key that takes
+  /// them, wherever in its second it is. Throws when it can't.
   Future<String> putBookmark(
     String itemId,
     Duration position, {
     required String title,
     required String note,
+    String? key,
   });
 
   /// Removes the bookmark [key]. Does nothing when the server no longer has

@@ -46,6 +46,7 @@ void main() {
       return {
         "subsonic-response": {
           "status": "ok",
+          if (path.endsWith("/getSong")) "song": {"id": id},
           if (path.endsWith("/getBookmarks"))
             "bookmarks": {
               if (songs.isNotEmpty)
@@ -64,6 +65,7 @@ void main() {
     }
     if (path == "/api/me") {
       return {
+        "id": "user1",
         "bookmarks": [
           for (final MapEntry(key: time, value: title) in book.entries)
             {"libraryItemId": "b1", "time": time, "title": title},
@@ -137,7 +139,7 @@ void main() {
   );
 
   test(
-    "Subsonic: adding, editing, moving and removing on both sides",
+    "Subsonic: adding, editing and removing on both sides",
     () async {
       final id = (await sources.addNavidrome(
         name: "Music",
@@ -170,9 +172,10 @@ void main() {
 
       songs["s1"] = (9000, "");
       await sync.sync(id);
-      final moved = bookmarks.byId(idOf("s1"))!;
-      expect(moved.position, const Duration(seconds: 9));
-      expect(moved.note, "Edited");
+      final [old, _, added] = bookmarks.all;
+      expect((old.note, old.isHeld), ("Edited", true));
+      expect(added.position, const Duration(seconds: 9));
+      expect(added.remoteKey, "s1@9000");
     },
   );
 

@@ -250,7 +250,8 @@ apart.
 Keeping the position bookmarks of a Source the same here and on its server, in
 both directions and removals included (`BookmarkSync`, `reconcile`): books of
 Audiobookshelf, songs of Subsonic. A _linked_ bookmark is one that both have,
-known by the server's key for it (`Bookmark.remoteKey`). A _held_ one stays on
+known by the server's key for it (`Bookmark.remoteKey`) and only to the server
+and user it was synced with (`Bookmark.remoteOwner`). A _held_ one stays on
 this device: it is not sent, nor removed for want of it on the server.
 
 **Bookmark removal**:

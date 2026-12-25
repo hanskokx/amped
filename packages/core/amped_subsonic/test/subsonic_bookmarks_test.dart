@@ -24,6 +24,9 @@ void main() {
   /// What `getBookmarks` answers with, inside `subsonic-response`.
   late Map<String, Object?> listing;
 
+  /// What `getSong` answers with; null when it is not found.
+  Map<String, Object?>? song;
+
   /// The whole body it answers with instead, when set.
   String? raw;
   late SubsonicRemote remote;
@@ -40,7 +43,15 @@ void main() {
         reads && raw != null
             ? raw
             : jsonEncode({
-                "subsonic-response": reads ? listing : {"status": "ok"},
+                "subsonic-response": switch (request.uri.path) {
+                  "/rest/getBookmarks" => listing,
+                  "/rest/getSong" when song == null => {
+                    "status": "failed",
+                    "error": {"code": 70, "message": "data not found"},
+                  },
+                  "/rest/getSong" => {"status": "ok", "song": song},
+                  _ => {"status": "ok"},
+                },
               }),
       );
       await request.response.close();
@@ -186,6 +197,20 @@ void main() {
       throwsA(isA<SubsonicException>()),
     );
     expect(calls("deleteBookmark"), isEmpty);
+  });
+
+  test("says whether the server still has a song", () async {
+    song = {"id": "s1", "title": "Song"};
+    expect(await remote.hasItem("s1"), isTrue);
+    expect(calls("getSong").single.queryParameters["id"], "s1");
+    song = {"id": "s2"};
+    expect(await remote.hasItem("s1"), isFalse);
+    song = null;
+    await expectLater(remote.hasItem("s1"), throwsA(isA<SubsonicException>()));
+  });
+
+  test("the owner is the server and user", () {
+    expect(remote.bookmarksOwner, "http://127.0.0.1:${http.port} alice");
   });
 
   test("a song takes one bookmark", () async {
