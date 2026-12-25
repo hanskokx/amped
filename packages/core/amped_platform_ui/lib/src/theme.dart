@@ -24,6 +24,14 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
         onSurface: palette.text,
         // What the lines under titles are written in.
         onSurfaceVariant: palette.muted,
+        // Bars, headers and cards keep the app's surfaces, not grays.
+        surfaceContainerLowest: app.colorScheme.surfaceContainerLowest,
+        surfaceContainerLow: app.colorScheme.surfaceContainerLow,
+        surfaceContainer: app.colorScheme.surfaceContainer,
+        surfaceContainerHigh: app.colorScheme.surfaceContainerHigh,
+        surfaceContainerHighest: app.colorScheme.surfaceContainerHighest,
+        secondaryContainer: app.colorScheme.secondaryContainer,
+        onSecondaryContainer: app.colorScheme.onSecondaryContainer,
       );
   final family = look.fontFamily;
   if (look == PlatformLook.yaru) {

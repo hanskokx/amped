@@ -62,6 +62,8 @@ void main() {
     expect(appearance.textColor, isNull);
     appearance.setTint(AmpedTint.skin);
     expect(appearance.textColor, blue);
+    // It highlights with that color too, not the skin's selection color.
+    expect(appearance.color, blue);
     for (final brightness in Brightness.values) {
       final palette = AmpedPalette.tinted(
         brightness,

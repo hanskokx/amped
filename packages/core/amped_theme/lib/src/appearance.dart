@@ -59,14 +59,16 @@ class AppearanceService extends ArcaneService {
   /// else null for the style's own.
   Color? get textColor => _tint == AmpedTint.skin ? _skinText : null;
 
-  /// The skin's accent, or violet for one with none to give: a black, white
-  /// or gray accent has no hue to tint with.
+  /// The color the skin highlights with: its text color, as its lists and tabs
+  /// do, else its accent, else violet. A black, white or gray one has no hue
+  /// to tint with.
   Color get _skinColor {
-    final accent = _skinAccent;
-    if (accent == null || HSLColor.fromColor(accent).saturation < 0.15) {
-      return AmpedColors.accent;
+    for (final color in [_skinText, _skinAccent]) {
+      if (color != null && HSLColor.fromColor(color).saturation >= 0.15) {
+        return color.withAlpha(255);
+      }
     }
-    return accent.withAlpha(255);
+    return AmpedColors.accent;
   }
 
   void setMode(ThemeMode mode) {
