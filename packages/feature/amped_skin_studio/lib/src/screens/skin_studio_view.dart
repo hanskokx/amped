@@ -1680,6 +1680,8 @@ class _FileArea extends StatelessWidget {
         path: path,
         document: document,
         regions: controller.regionsOf(path),
+        marks: controller.marksOf(path),
+        onMarks: (marks) => controller.setMarks(path, marks),
         picked: controller.linkedRegion(path),
         onPick: (id) => controller.pickRegion(path, id),
         onShowSource: controller.project.kind == SkinKind.modern
@@ -1709,6 +1711,8 @@ class _FileArea extends StatelessWidget {
         paint: controller.paint,
         onShowColors: onShowColors,
         onAnimate: () => controller.animateCursor(path),
+        marks: controller.marksOf(path),
+        onMarks: (marks) => controller.setMarks(path, marks),
         pickImages: pickImages,
         onSave: () => onSave(path),
       );

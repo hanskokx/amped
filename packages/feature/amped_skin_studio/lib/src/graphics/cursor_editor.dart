@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:math";
 
 import "package:amped_cursor/amped_cursor.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -31,6 +32,8 @@ class CursorEditor extends StatefulWidget {
     this.panels = const [],
     this.view,
     this.onSave,
+    this.marks = const SkinMarks(),
+    this.onMarks,
     this.onShowColors,
     this.onFrame,
     super.key,
@@ -52,6 +55,10 @@ class CursorEditor extends StatefulWidget {
   final VoidCallback onAnimate;
   final Future<List<Uint8List>> Function() pickImages;
   final VoidCallback? onSave;
+
+  /// The picture's guides, and whether its parts are shown.
+  final SkinMarks marks;
+  final ValueChanged<SkinMarks>? onMarks;
 
   /// Where the toolbars and panels are, and the panels about the frame.
   final StudioLayout layout;
@@ -171,6 +178,8 @@ class _CursorEditorState extends State<CursorEditor> {
             // Drawing on a frame stops the frames going by.
             onPointerDown: (_) => _playing == null ? null : _stop(),
             child: BitmapEditor(
+              marks: widget.marks,
+              onMarks: widget.onMarks,
               path: widget.path,
               document: art.picture,
               actions: [

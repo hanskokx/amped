@@ -181,7 +181,7 @@ void main() {
       expect(c.clipboard, isNotNull);
       await pick("Paste");
       await pickView(tester, "Pixel grid");
-      await pickView(tester, "Sprite outlines");
+      await pickView(tester, "Part map");
       await pick("Zoom in");
       await pick("Zoom out");
       expect(find.text("4×"), findsOneWidget);

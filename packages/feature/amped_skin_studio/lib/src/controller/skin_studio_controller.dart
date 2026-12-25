@@ -147,6 +147,7 @@ class SkinStudioController extends ChangeNotifier {
       layers: {
         ..._layersSaving(path),
       },
+      marks: _marksSaving(path),
       openPaths: openPaths,
       activePath: _active,
       breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
@@ -154,15 +155,25 @@ class SkinStudioController extends ChangeNotifier {
   }
 
   // The layers as last saved, but for those of [path] and of renamed files.
-  Map<String, List<SkinLayer>> _layersSaving(String? path) {
+  Map<String, List<SkinLayer>> _layersSaving(String? path) =>
+      _saving(path, _savedLayers, _layers);
+
+  Map<String, SkinMarks> _marksSaving(String? path) =>
+      _saving(path, _savedMarks, _marks);
+
+  Map<String, T> _saving<T>(
+    String? path,
+    Map<String, T> saved,
+    Map<String, T> now,
+  ) {
     bool current(String key) =>
         (path != null && _isOf(key, path)) ||
         _moved.keys.any((moved) => _isOf(key, moved));
     bool there(String key) => project.files.exists(key.split("#").first);
     return {
-      for (final MapEntry(:key, :value) in _savedLayers.entries)
+      for (final MapEntry(:key, :value) in saved.entries)
         if (!current(key) && there(key)) key: value,
-      for (final MapEntry(:key, :value) in _layers.entries)
+      for (final MapEntry(:key, :value) in now.entries)
         if (current(key)) key: value,
     };
   }
@@ -177,6 +188,7 @@ class SkinStudioController extends ChangeNotifier {
   void markFileSaved(String? path) {
     if (_neverSaved) return markSaved();
     _savedLayers = _layersSaving(path);
+    _savedMarks = _marksSaving(path);
     _disk
       ..addAll(_moved)
       ..removeWhere((key, _) => !project.files.exists(key));
@@ -207,6 +219,11 @@ class SkinStudioController extends ChangeNotifier {
       for (final MapEntry(:key, :value) in _savedLayers.entries)
         if (_isOf(key, path)) key: value,
     });
+    if (_savedMarks[path] case final marks?) {
+      _marks[path] = marks;
+    } else {
+      _marks.remove(path);
+    }
     project.files.write(path, bytes);
     _dirty.remove(path);
     _languageStale = true;
@@ -218,6 +235,8 @@ class SkinStudioController extends ChangeNotifier {
   void _restore(SkinStudioFile saved) {
     _layers.addAll(saved.layers);
     _savedLayers = Map.of(_layers);
+    _marks.addAll(saved.marks);
+    _savedMarks = Map.of(_marks);
     for (final path in saved.openPaths) {
       final kept = _tabFor(path);
       if (kept != null && !_open.contains(kept)) _open.add(kept);
@@ -235,10 +254,39 @@ class SkinStudioController extends ChangeNotifier {
   // Those of the project file on disk.
   Map<String, List<SkinLayer>> _savedLayers = const {};
 
+  // The guides and part map switch of pictures, by path, and those of the
+  // project file on disk.
+  final Map<String, SkinMarks> _marks = {};
+  Map<String, SkinMarks> _savedMarks = const {};
+
+  /// The guides of the picture [path], and whether its parts are shown.
+  SkinMarks marksOf(String path) => _marks[path] ?? const SkinMarks();
+
+  /// Changes them; the file is unsaved until they are saved, or set back.
+  void setMarks(String path, SkinMarks marks) {
+    if (marks == marksOf(path)) return;
+    if (marks.isPlain) {
+      _marks.remove(path);
+    } else {
+      _marks[path] = marks;
+    }
+    final disk = _disk[path];
+    if (disk != null &&
+        marks == (_savedMarks[path] ?? const SkinMarks()) &&
+        listEquals(project.files.read(path), disk) &&
+        _layersSaved(path)) {
+      _dirty.remove(path);
+    } else {
+      _dirty.add(path);
+    }
+    notifyListeners();
+  }
+
   /// The project as a project file keeps it.
   SkinStudioFile snapshot() => SkinStudioFile(
     project,
     layers: Map.of(_layers),
+    marks: Map.of(_marks),
     openPaths: openPaths,
     activePath: _active,
     breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
@@ -511,7 +559,10 @@ class SkinStudioController extends ChangeNotifier {
     } else if (document is CursorDocument) {
       _layers.addAll(document.saveLayers(path));
     }
-    if (saved != null && listEquals(encoded, saved.$2) && _layersSaved(path)) {
+    if (saved != null &&
+        listEquals(encoded, saved.$2) &&
+        _layersSaved(path) &&
+        marksOf(path) == (_savedMarks[path] ?? const SkinMarks())) {
       project.files.write(path, saved.$1);
       _dirty.remove(path);
     } else {
@@ -609,11 +660,12 @@ System.onScriptLoaded() {
     if (bytes == null) return;
     final copy = _free(path);
     _copyLayers(path, copy, Map.of(_layers));
+    _keepMarks(copy, _marks[path]);
     addFile(copy, bytes, keepLayers: true);
   }
 
   // The file copied to be pasted: its name, bytes and layers.
-  (String, Uint8List, Map<String, List<SkinLayer>>)? _copied;
+  (String, Uint8List, Map<String, List<SkinLayer>>, SkinMarks?)? _copied;
 
   /// Whether a file has been copied.
   bool get canPasteFile => _copied != null;
@@ -628,6 +680,7 @@ System.onScriptLoaded() {
         for (final MapEntry(:key, :value) in _layers.entries)
           if (_isOf(key, path)) key: value,
       },
+      _marks[path],
     );
     notifyListeners();
   }
@@ -636,11 +689,16 @@ System.onScriptLoaded() {
   void pasteFile(String folder) {
     final copied = _copied;
     if (copied == null) return;
-    final (from, bytes, layers) = copied;
+    final (from, bytes, layers, marks) = copied;
     final name = from.split("/").last;
     final path = _free(folder.isEmpty ? name : "$folder/$name");
     _copyLayers(from, path, layers);
+    _keepMarks(path, marks);
     addFile(path, bytes, keepLayers: true);
+  }
+
+  void _keepMarks(String path, SkinMarks? marks) {
+    if (marks != null) _marks[path] = marks;
   }
 
   void _copyLayers(
@@ -670,6 +728,7 @@ System.onScriptLoaded() {
     _savedEdited.remove(from);
     _copyLayers(from, clean, Map.of(_layers));
     _forgetLayers(from);
+    _keepMarks(clean, _marks.remove(from));
     for (final b in debug.breakpoints.where((b) => b.file == from).toList()) {
       debug
         ..toggleBreakpoint(from, b.line)
@@ -690,6 +749,7 @@ System.onScriptLoaded() {
     _edited.remove(path);
     _savedEdited.remove(path);
     _forgetLayers(path);
+    _marks.remove(path);
     for (final b in debug.breakpoints.where((b) => b.file == path).toList()) {
       debug.toggleBreakpoint(path, b.line);
     }
@@ -1442,6 +1502,7 @@ System.onScriptLoaded() {
     _removed.clear();
     _savedPaths = project.files.paths.toSet();
     _savedLayers = Map.of(_layers);
+    _savedMarks = Map.of(_marks);
     _moved.clear();
     _disk
       ..clear()

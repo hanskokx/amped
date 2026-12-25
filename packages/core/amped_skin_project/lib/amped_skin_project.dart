@@ -4,6 +4,7 @@ library;
 
 export "src/classic_cursors.dart";
 export "src/classic_layout.dart";
+export "src/classic_part_map.dart";
 export "src/classic_sheets.dart";
 export "src/classic_sprites.dart";
 export "src/image_size.dart";

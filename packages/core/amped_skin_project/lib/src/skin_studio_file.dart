@@ -83,6 +83,43 @@ class SkinLayerGroup {
   int get hashCode => Object.hash(id, name, visible, opacity);
 }
 
+/// What a picture is drawn with that is not part of it: its guides, and
+/// whether its parts are shown.
+class SkinMarks {
+  const SkinMarks({
+    this.columns = const [],
+    this.rows = const [],
+    this.map = true,
+  });
+
+  /// The upright guides, as pixel edges from the left.
+  final List<int> columns;
+
+  /// The level guides, as pixel edges from the top.
+  final List<int> rows;
+
+  /// Whether the parts are outlined and named.
+  final bool map;
+
+  /// Whether this is what a picture nothing was done to has.
+  bool get isPlain => map && columns.isEmpty && rows.isEmpty;
+
+  static bool _same(List<int> a, List<int> b) =>
+      a.length == b.length &&
+      Iterable<int>.generate(a.length).every((i) => a[i] == b[i]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkinMarks &&
+      other.map == map &&
+      _same(other.columns, columns) &&
+      _same(other.rows, rows);
+
+  @override
+  int get hashCode =>
+      Object.hash(map, Object.hashAll(columns), Object.hashAll(rows));
+}
+
 /// A skin that is still being made, as it is saved: the skin's files, the
 /// layers of the pictures that have more than one, and what was open.
 ///
@@ -92,6 +129,7 @@ class SkinStudioFile {
   SkinStudioFile(
     this.project, {
     this.layers = const {},
+    this.marks = const {},
     this.openPaths = const [],
     this.activePath,
     this.breakpoints = const [],
@@ -101,6 +139,9 @@ class SkinStudioFile {
 
   /// By the picture's path, from the bottom layer up.
   final Map<String, List<SkinLayer>> layers;
+
+  /// By the picture's path, for those with guides or with the parts hidden.
+  final Map<String, SkinMarks> marks;
 
   /// The files open in tabs, and the one shown.
   final List<String> openPaths;
@@ -164,6 +205,15 @@ class SkinStudioFile {
           "name": project.name,
           "modified": modified,
           "layers": layered,
+          if (marks.isNotEmpty)
+            "marks": {
+              for (final MapEntry(key: path, value: each) in marks.entries)
+                path: {
+                  "columns": each.columns,
+                  "rows": each.rows,
+                  "map": each.map,
+                },
+            },
           "open": openPaths,
           "active": activePath,
           "breakpoints": [
@@ -175,6 +225,12 @@ class SkinStudioFile {
     );
     return ZipEncoder().encodeBytes(archive);
   }
+
+  static SkinMarks _marks(Map<String, Object?> json) => SkinMarks(
+    columns: (json["columns"]! as List).cast<int>().toList(),
+    rows: (json["rows"]! as List).cast<int>().toList(),
+    map: json["map"] != false,
+  );
 
   /// Reads a project file; null for bytes that are not one, or one too large.
   static SkinStudioFile? decode(Uint8List bytes) {
@@ -237,6 +293,13 @@ class SkinStudioFile {
                   blend: layer["blend"] as String?,
                 ),
             ],
+        },
+        marks: {
+          for (final MapEntry(key: path, value: each)
+              in ((json["marks"] ?? <String, Object?>{})
+                      as Map<String, Object?>)
+                  .entries)
+            path: _marks(each! as Map<String, Object?>),
         },
         openPaths: (json["open"]! as List).cast<String>(),
         activePath: json["active"] as String?,

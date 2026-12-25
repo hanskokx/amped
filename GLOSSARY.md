@@ -445,6 +445,14 @@ A named rectangle on a classic bitmap (`ClassicSprite` in `amped_skin_project`):
 the picture of one button state, one digit or one frame piece. The tables are
 plain data, shared by the converters and, later, the graphics editor.
 
+**Part map** (skin studio):
+The named boxes over a bitmap in the drawing editor: its sprites, and the
+places the player draws over it.
+
+**Guide line** (skin studio):
+A line dragged out of a ruler of the drawing editor, to line up what is drawn.
+Not a **Guide**, which is a how-to.
+
 **Classic eligibility**:
 Whether a modern skin is a pure re-skin of the classic windows
 (`SkinProject.classicEligibility()`): the main window and optionally the

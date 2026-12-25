@@ -316,7 +316,19 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioGrid => 'Pixel grid';
 
   @override
-  String get skinStudioSpriteOutlines => 'Sprite outlines';
+  String get skinStudioPartMap => 'Part map';
+
+  @override
+  String get skinStudioRulers => 'Rulers';
+
+  @override
+  String get skinStudioClearGuides => 'Clear guides';
+
+  @override
+  String get skinStudioRulerTop => 'Top ruler';
+
+  @override
+  String get skinStudioRulerLeft => 'Left ruler';
 
   @override
   String get skinStudioTransparent => 'Transparent';

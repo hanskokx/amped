@@ -33,8 +33,8 @@ window.
   zip with the skin's files under `skin/`, the layers of the pictures that
   have them and their masks under `layers/`, and `studio.json` with the kind,
   name, file times, open tabs and breakpoints, and each layer's group and
-  art. A picture among the skin's files is always
-  its layers laid over each other, so Export and Preview read nothing else.
+  art, and each picture's guides and part map switch. A picture among the
+  skin's files is always its layers laid over each other, so Export and Preview read nothing else.
   A new skin asks for its project's name and place first, and is written there
   at once. A new modern skin is a copy of Amped Modern under that name
   (`SkinProject.startingFrom`), scripts and sources included; a classic one is
@@ -200,8 +200,7 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
 A picture opens in the drawing editor (`BitmapDocument` holds the pixels): a
 centered canvas (pencil, eraser, line, rectangle, fill, color picker, selection
 with copy and paste, undo and redo, whole-number zoom with Fit, a pixel grid,
-and on a classic bitmap the sprites' outlines, with the picked part named
-beside the zoom). A
+and the part map). A
 `.bmp` is read by the player's decoder (skins often compress theirs) and
 written as plain 24-bit without transparency; a `.png` keeps its alpha.
 
@@ -211,9 +210,9 @@ by its grip or title, docks to an edge or floats, and a panel is resized,
 collapsed or closed. A panel dropped on another's title bar becomes a tab of
 it, and a tab is dragged away to stand alone; the divider between two docked
 panels resizes them. A panel too short for its content scrolls
-(`EditorPanel.contentHeight`). The editing toolbar's View menu shows the grid and the
-outlines and opens a closed panel; the zoom controls sit at the far end of
-their bar (`BarEnd`). A docked toolbar fills its edge, and is gripped by dots
+(`EditorPanel.contentHeight`). The editing toolbar's View menu shows the grid, the
+part map, the rulers and the guides, and opens a closed panel; the zoom
+controls sit at the far end of their bar (`BarEnd`). A docked toolbar fills its edge, and is gripped by dots
 (`DotGridHandle`) that show while the pointer is over it. This is the
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
 (`DrawingSurface`); panels docked to one side share its height. Where each was
@@ -227,6 +226,21 @@ the cursor the skin has for that area (`cursorAt`).
 
 In a split, the panels are in the last pane that shows a picture. A pane
 too small for the toolbars scrolls (`DrawingSurface.minSize`).
+
+- **Part map.** A named box for each part of a bitmap: the sprites of a classic
+  bitmap or the pieces a modern skin's XML cuts, and in another color, on
+  `main`, `eqmain` and `pledit`, the places where the player draws over them
+  (`classicSpots`). It is read from the tables, not the pixels, so it stays when
+  everything is erased. A box too small for its name is named beside the zoom
+  while the pointer is over it.
+- **Rulers and guides.** Rulers in picture pixels run along the top and left
+  (Ctrl or Cmd+R). Dragging from one makes a guide on a pixel edge; the move
+  tool moves it, and dropping it off the picture removes it (Ctrl or Cmd+;
+  hides them, View clears them). With Ctrl or Cmd held, drawing, shapes,
+  gradients, selecting and moving snap to guides (`guides.dart`).
+- **Kept per file.** A picture's guides and whether its part map is shown
+  (`SkinMarks`) are in the project file and in no export. Changing them makes
+  the file unsaved.
 
 - **Tool groups.** A long press or right click on the selection or shape tool
   opens a flyout (`showFlyout`); the button can be held, dragged over an item

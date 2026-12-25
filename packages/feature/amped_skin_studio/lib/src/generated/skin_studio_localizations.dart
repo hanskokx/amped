@@ -160,7 +160,7 @@ abstract class SkinStudioLocalizations {
   /// **'Nothing in the reference matches.'**
   String get skinStudioNoReferenceMatches;
 
-  /// The reference's how-to guides.
+  /// Toggle that shows the guides dragged out of the rulers.
   ///
   /// In en, this message translates to:
   /// **'Guides'**
@@ -616,11 +616,35 @@ abstract class SkinStudioLocalizations {
   /// **'Pixel grid'**
   String get skinStudioGrid;
 
-  /// Toggle that draws boxes around the named parts of a classic skin's image.
+  /// Toggle that draws a named box around each part of a skin's image.
   ///
   /// In en, this message translates to:
-  /// **'Sprite outlines'**
-  String get skinStudioSpriteOutlines;
+  /// **'Part map'**
+  String get skinStudioPartMap;
+
+  /// Toggle that shows rulers along a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Rulers'**
+  String get skinStudioRulers;
+
+  /// Removes every guide of the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear guides'**
+  String get skinStudioClearGuides;
+
+  /// What a screen reader calls the ruler above a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Top ruler'**
+  String get skinStudioRulerTop;
+
+  /// What a screen reader calls the ruler left of a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Left ruler'**
+  String get skinStudioRulerLeft;
 
   /// Swatch that picks no color.
   ///
