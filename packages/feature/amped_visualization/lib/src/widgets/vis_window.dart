@@ -1,6 +1,7 @@
 import "dart:math";
 import "dart:ui" as ui;
 
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter/widgets.dart";
 
@@ -16,11 +17,13 @@ class VisWindowContent extends StatelessWidget {
   const VisWindowContent({
     required this.host,
     required this.fullscreen,
+    this.showPointer = false,
     super.key,
   });
 
   final VisHost host;
   final bool fullscreen;
+  final bool showPointer;
 
   @override
   Widget build(BuildContext context) {
@@ -36,18 +39,32 @@ class VisWindowContent extends StatelessWidget {
         return GestureDetector(
           onDoubleTap: host.toggleFullscreen,
           child: MouseRegion(
-            cursor: fullscreen ? SystemMouseCursors.none : MouseCursor.defer,
+            cursor: fullscreen && !showPointer
+                ? SystemMouseCursors.none
+                : MouseCursor.defer,
             child: ColoredBox(
               color: const Color(0xFF000000),
-              child: ValueListenableBuilder(
-                valueListenable: host.picture,
-                builder: (context, image, _) => Padding(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([host.picture, host.status]),
+                builder: (context, _) => Padding(
                   padding: EdgeInsets.only(top: top),
                   child: CustomPaint(
                     size: Size.infinite,
                     painter: _VisPicturePainter(
-                      image: image,
+                      image: host.picture.value,
                       title: host.overlayTitle,
+                      status: switch (host.status.value) {
+                        null => null,
+                        VisStatus.playing => AppLocalizations.of(
+                          context,
+                        ).visStatusPlaying,
+                        VisStatus.paused => AppLocalizations.of(
+                          context,
+                        ).visStatusPaused,
+                        VisStatus.stopped => AppLocalizations.of(
+                          context,
+                        ).visStatusStopped,
+                      },
                       style: host.overlayStyle,
                       screenTransform: () => _screenTransform(context, ratio),
                     ),
@@ -80,12 +97,16 @@ class _VisPicturePainter extends CustomPainter {
   const _VisPicturePainter({
     required this.image,
     required this.title,
+    required this.status,
     required this.style,
     required this.screenTransform,
   });
 
   final ui.Image? image;
   final String? title;
+
+  /// What playback just did, drawn as the title is.
+  final String? status;
   final VisTitleStyle style;
   final (double, Offset) Function() screenTransform;
 
@@ -117,21 +138,52 @@ class _VisPicturePainter extends CustomPainter {
             : (limited && scale > 1 ? FilterQuality.low : FilterQuality.none),
     );
     final title = this.title;
-    if (title == null || title.isEmpty) return;
+    final status = this.status;
+    final titled = title != null && title.isNotEmpty;
+    if (!titled && status == null) return;
     final (pixels, origin) = screenTransform();
+    final area = dest.intersect(Offset.zero & size);
+    if (titled) {
+      paintVisTitle(
+        canvas,
+        area,
+        title,
+        style,
+        pixels: pixels,
+        origin: origin,
+      );
+    }
+    if (status == null) return;
+    // Clear of the title, towards the middle of the picture. A preset fades
+    // its title's style out, which the status doesn't follow.
+    final away = titled
+        ? 2 * visTitleFontSize(style, shortestSide: area.shortestSide)
+        : 0.0;
+    final shift = style.y > 0.5 ? -away : away;
+    canvas
+      ..save()
+      ..translate(0, shift);
     paintVisTitle(
       canvas,
-      dest.intersect(Offset.zero & size),
-      title,
-      style,
+      area,
+      status,
+      VisTitleStyle(
+        x: style.x,
+        y: style.y,
+        align: style.align,
+        size: style.size,
+        color: style.color,
+      ),
       pixels: pixels,
-      origin: origin,
+      origin: origin.translate(0, shift * pixels),
     );
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_VisPicturePainter oldDelegate) =>
       oldDelegate.image != image ||
       oldDelegate.title != title ||
+      oldDelegate.status != status ||
       oldDelegate.style != style;
 }

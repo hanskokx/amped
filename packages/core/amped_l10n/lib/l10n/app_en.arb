@@ -76,6 +76,38 @@
   "@videoForward10": {
     "description": "Fullscreen video control that jumps 10 seconds forward."
   },
+  "videoBack15": "Back 15 seconds",
+  "@videoBack15": {
+    "description": "Full-screen visualizer control that jumps 15 seconds back."
+  },
+  "videoForward15": "Forward 15 seconds",
+  "@videoForward15": {
+    "description": "Full-screen visualizer control that jumps 15 seconds forward."
+  },
+  "visPreviousVisualization": "Previous visualization",
+  "@visPreviousVisualization": {
+    "description": "Full-screen visualizer control that shows the visualization before this one."
+  },
+  "visNextVisualization": "Next visualization",
+  "@visNextVisualization": {
+    "description": "Full-screen visualizer control that shows the visualization after this one."
+  },
+  "visRandomVisualization": "Random visualizations",
+  "@visRandomVisualization": {
+    "description": "Full-screen visualizer control that turns changing visualizations at random on or off."
+  },
+  "visStatusPlaying": "Playing",
+  "@visStatusPlaying": {
+    "description": "Shown over the visualization for a moment when playback starts or resumes."
+  },
+  "visStatusPaused": "Paused",
+  "@visStatusPaused": {
+    "description": "Shown over the visualization for a moment when playback pauses."
+  },
+  "visStatusStopped": "Stopped",
+  "@visStatusStopped": {
+    "description": "Shown over the visualization for a moment when playback stops."
+  },
   "videoAudio": "Audio track",
   "@videoAudio": {
     "description": "Fullscreen video control that picks the audio track."

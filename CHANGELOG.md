@@ -216,6 +216,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   enqueueing adds only tracks it doesn't have yet, and of saved playlists.
 - [all] Generate playlist is offered for tracks of media sources in the
   desktop Media Library, so Plex's sonic similarity can be used there too.
+- [all] The visualizer says when playback starts, pauses or stops, in the
+  style it shows the song name in.
 - [all] The music playlists of a Plex server are listed with your own in the
   Media Library's Playlists section. Play or enqueue them, or save a copy to
   change. They are there as soon as the app starts.
@@ -227,6 +229,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ### [desktop]
 
+- [desktop] Move the mouse over the full-screen visualizer for playback
+  controls: a progress bar, play and pause, stop, previous and next track,
+  15 second skips and the volume, with buttons to change the visualization or
+  pick visualizations at random. The keyboard's
+  playback keys work there too, and Space shows the controls as it pauses and
+  hides them as it resumes.
 - [desktop] Drag tracks onto the New playlist row to start a playlist of them.
   Several dragged tracks fan out under the pointer, with their number.
 - [desktop] Drag tracks of a Plex server onto one of its playlists to add them
