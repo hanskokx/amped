@@ -1,6 +1,6 @@
 import "package:flutter/foundation.dart" show VoidCallback, immutable;
 import "package:material_ui/material_ui.dart"
-    show Color, IconData, ThemeMode, ValueChanged, WidgetBuilder;
+    show BuildContext, Color, IconData, ThemeMode, ValueChanged, WidgetBuilder;
 
 /// One setting a preference shows: a switch, a choice among values (radios or segments), or an
 /// action to take. An item carries what it shows — an id, a label, an
@@ -313,14 +313,24 @@ final class PreferenceCustom extends PreferenceItem {
 /// the setting's own, and is shown as a picture of where it comes from.
 @immutable
 final class PreferenceSwatch {
-  const PreferenceSwatch({required this.id, required this.label, this.color});
+  const PreferenceSwatch({
+    required this.id,
+    required this.label,
+    this.color,
+    this.onPick,
+  });
 
   final String id;
 
   /// The color's name, shown as its tooltip and read out.
   final String label;
 
+  /// The swatch's color; null shows a plus, for a color still to be chosen.
   final Color? color;
+
+  /// What picking it does, in place of the row's `onChanged`: such as asking
+  /// for the color first.
+  final void Function(BuildContext context)? onPick;
 }
 
 /// A color picked from [swatches], shown as a row of them. [value] is the id of

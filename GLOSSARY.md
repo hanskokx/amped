@@ -332,8 +332,8 @@ The design's colors, carried by the Material theme. There is a dark and a light
 one, each in the hue of the tint.
 
 **Tint** (`AmpedTint`):
-The hue of the theme's accent and surfaces: a preset color, or **Match skin**,
-which takes the current skin's accent.
+The hue of the theme's accent and surfaces: a preset color, a custom color
+the user chooses, or **Match skin**, which takes the current skin's color.
 
 **Dock** (skin studio):
 The one panel at the right of the window, picked by the icons at its edge:

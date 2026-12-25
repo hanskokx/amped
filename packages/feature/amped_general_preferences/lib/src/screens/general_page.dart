@@ -1,9 +1,13 @@
+import "dart:async";
+
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/general_preferences_localizations.dart";
+import "../widgets/tint_color_dialog.dart";
 
 /// The General page of the Preferences dialog.
 const PreferencesPage generalPage = PreferencesPage("general");
@@ -36,7 +40,7 @@ List<PreferenceGroup> generalPreferences({
           label: l10n.tintLabel,
           value: appearance.tint.name,
           swatches: [
-            for (final tint in AmpedTint.values)
+            for (final tint in AmpedTint.values.where((t) => t.color != null))
               PreferenceSwatch(
                 id: tint.name,
                 color: tint.color,
@@ -50,16 +54,51 @@ List<PreferenceGroup> generalPreferences({
                   AmpedTint.red => l10n.tintRed,
                   AmpedTint.pink => l10n.tintPink,
                   AmpedTint.graphite => l10n.tintGraphite,
+                  AmpedTint.custom => l10n.tintCustom,
                   AmpedTint.skin => l10n.tintSkin,
                 },
               ),
+            PreferenceSwatch(
+              id: AmpedTint.custom.name,
+              label: l10n.tintCustom,
+              color: appearance.customColor,
+              onPick: (context) =>
+                  unawaited(_chooseColor(context, appearance, l10n)),
+            ),
           ],
           onChanged: (name) =>
               appearance.setTint(AmpedTint.values.byName(name)),
         ),
+        PreferenceToggle(
+          id: "themeMatchSkin",
+          label: l10n.tintSkin,
+          subtitle: l10n.tintSkinHint,
+          value: appearance.tint == AmpedTint.skin,
+          onChanged: appearance.setMatchSkin,
+        ),
       ],
     ),
   ];
+}
+
+/// Asks for a color of the user's own, and tints with it.
+Future<void> _chooseColor(
+  BuildContext context,
+  AppearanceService appearance,
+  GeneralPreferencesLocalizations l10n,
+) async {
+  // A DialogRoute, not showDialog: with windowing on, showDialog opens a
+  // native window that macOS leaves at 0x0, an invisible modal.
+  final color = await Navigator.of(context).push(
+    DialogRoute<Color>(
+      context: context,
+      builder: platformDialogBuilder(
+        context,
+        (context) => TintColorDialog(initial: appearance.color, l10n: l10n),
+      ),
+    ),
+  );
+  if (color != null) appearance.setCustomColor(color);
 }
 
 GeneralPreferencesLocalizations _lookup(AppLocalizations localizations) =>

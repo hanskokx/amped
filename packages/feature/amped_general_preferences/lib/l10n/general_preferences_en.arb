@@ -17,5 +17,12 @@
   "tintRed": "Red",
   "tintPink": "Pink",
   "tintGraphite": "Graphite",
-  "tintSkin": "Match skin"
+  "tintSkin": "Match skin",
+  "tintSkinHint": "Takes the tint from the skin that is on.",
+  "tintCustom": "Custom color",
+  "tintWheel": "Color wheel",
+  "tintBrightness": "Brightness",
+  "tintHex": "HEX",
+  "tintRgb": "RGB",
+  "tintHsl": "HSL"
 }

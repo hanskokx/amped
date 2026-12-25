@@ -1,4 +1,4 @@
-import "package:amped_shared_ui/design.dart" show StudioTabs;
+import "package:amped_shared_ui/design.dart" show ColorWheel, StudioTabs;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";

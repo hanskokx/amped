@@ -1,7 +1,7 @@
+import "package:amped_shared_ui/design.dart" show ColorWheel, parseColor;
 import "package:amped_skin_studio/src/generated/skin_studio_localizations.dart";
 import "package:amped_skin_studio/src/graphics/color_picker.dart";
 import "package:amped_skin_studio/src/graphics/color_swatch.dart";
-import "package:amped_skin_studio/src/graphics/color_value.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
