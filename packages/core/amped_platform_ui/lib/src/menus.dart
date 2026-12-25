@@ -71,7 +71,9 @@ class PlatformMenuButton<T> extends StatelessWidget {
             ? PopupMenuButton<T>(
                 tooltip: tooltip,
                 icon: Icon(platformIconFor(icon, look)),
-                initialValue: selected,
+                // Below the button, as a drop-down: the check mark says what
+                // is selected.
+                position: PopupMenuPosition.under,
                 onSelected: onSelected,
                 itemBuilder: (context) => [
                   for (final value in values)

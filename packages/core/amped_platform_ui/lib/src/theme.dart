@@ -41,9 +41,28 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
             primaryColor: palette.accent,
             fontFamily: family,
           );
+    // Yaru's own menus are grays of its own: these are the app's, so that
+    // they sit on it like its other surfaces.
+    final menu = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+      side: BorderSide(color: palette.line),
+    );
     return yaru.copyWith(
       extensions: [palette],
       scaffoldBackgroundColor: palette.background,
+      popupMenuTheme: yaru.popupMenuTheme.copyWith(
+        color: palette.dialog,
+        surfaceTintColor: Colors.transparent,
+        shape: menu,
+        menuPadding: const EdgeInsets.symmetric(vertical: 4),
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(palette.dialog),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(menu),
+        ),
+      ),
     );
   }
   final base = ThemeData(

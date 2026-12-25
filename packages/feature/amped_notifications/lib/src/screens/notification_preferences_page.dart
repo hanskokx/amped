@@ -317,7 +317,13 @@ class _PositionPill extends StatelessWidget {
       width: 60,
       height: 24,
       decoration: BoxDecoration(
-        color: selected ? scheme.primary : scheme.surfaceContainerHighest,
+        color: selected
+            ? scheme.primary
+            : scheme.onSurface.withValues(alpha: 0.08),
+        // An empty place needs an edge to be seen as one to pick.
+        border: Border.all(
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+        ),
         borderRadius: BorderRadius.circular(12),
       ),
       child: selected

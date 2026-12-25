@@ -200,6 +200,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     YaruIcons.trash,
   ),
   Icons.deselect: (CupertinoIcons.square, FluentIcons.checkbox, Icons.deselect),
+  Icons.call_to_action_outlined: (
+    CupertinoIcons.rectangle_dock,
+    FluentIcons.app_icon_default,
+    YaruIcons.app_grid,
+  ),
   Icons.desktop_windows_outlined: (
     CupertinoIcons.desktopcomputer,
     FluentIcons.t_v_monitor,
@@ -548,7 +553,7 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
   Icons.power_settings_new: (
     CupertinoIcons.power,
     FluentIcons.power_button,
-    YaruIcons.power,
+    YaruIcons.shutdown,
   ),
   Icons.refresh: (
     CupertinoIcons.arrow_clockwise,

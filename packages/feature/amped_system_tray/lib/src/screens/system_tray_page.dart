@@ -127,7 +127,8 @@ List<PreferenceGroup> trayPreferences({
           : localizations.trayModeHideTaskbarHint,
   };
   IconData icon(TrayMode mode) => switch (mode) {
-    TrayMode.keepDock => Icons.desktop_windows_outlined,
+    // A window with a bar along the bottom: the Dock, or the taskbar.
+    TrayMode.keepDock => Icons.call_to_action_outlined,
     TrayMode.off => Icons.power_settings_new,
     TrayMode.hideDock => Icons.visibility_off_outlined,
   };
