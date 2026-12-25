@@ -10,6 +10,7 @@ Bookmark _mark(
   String title = "T",
   DateTime? added,
   int? folderId,
+  String note = "",
 }) => Bookmark(
   location: location,
   title: title,
@@ -17,6 +18,7 @@ Bookmark _mark(
   added: added ?? DateTime(2026),
   position: position,
   folderId: folderId,
+  note: note,
 );
 
 /// Fails every call.
@@ -66,12 +68,14 @@ class _Sources extends ChangeNotifier implements LibrarySourceManager {
     this.podcasts = const {},
     this.videos = const {},
     this.songs = const {},
+    this.titles = const {},
   });
 
   Set<String> books;
   final Set<String> podcasts;
   Set<String> videos;
   final Set<String> songs;
+  final Map<String, String> titles;
 
   void read({Set<String>? books, Set<String>? videos}) {
     this.books = books ?? this.books;
@@ -81,7 +85,9 @@ class _Sources extends ChangeNotifier implements LibrarySourceManager {
 
   @override
   TrackTags? itemOf(String location) =>
-      songs.contains(location) ? TrackTags(location) : null;
+      songs.contains(location) || titles.containsKey(location)
+      ? TrackTags(location, title: titles[location])
+      : null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -641,6 +647,118 @@ void main() {
         expect(service.all, hasLength(2));
         expect(service.all.any((b) => b.title == "Imported"), isFalse);
       }
+    });
+
+    test("rebind keeps what differs only in a secret", () async {
+      String episode(String id, String query) =>
+          SourceLocation.build(id, "https://host/e.mp3$query");
+      await bookmarks.importFile(theirs([_mark(episode("theirs", ""))]), []);
+      await bookmarks.add([_mark(episode("mine", "?token=1"))]);
+      await bookmarks.rebind([source("mine")]);
+      expect(
+        locations(),
+        unorderedEquals([episode("mine", "?token=1"), episode("mine", "")]),
+      );
+    });
+
+    test("rebind gives the one that stays what it lacks", () async {
+      const mine = "amped-source://mine/42";
+      final reading = Bookmarks(
+        () => store,
+        sources: _Sources(titles: {mine: "Song"}),
+      );
+      addTearDown(reading.dispose);
+      await reading.load();
+      await reading.importFile(
+        theirs(
+          [
+            _mark(
+              "amped-source://theirs/42",
+              title: "My name",
+              note: "my note",
+              folderId: 1,
+            ),
+          ],
+          folders: const [BookmarkFolder(1, "Later", BookmarkKind.music)],
+        ),
+        const [],
+      );
+      await reading.add([_mark(mine, title: "Song")]);
+      final own = reading.forLocation(mine).single.id;
+      await reading.rebind([source("mine")]);
+      for (final service in [reading, await reopened()]) {
+        final left = service.all.single;
+        expect(left.id, own);
+        expect((left.title, left.note), ("My name", "my note"));
+        expect(
+          left.folderId,
+          service.foldersOf(BookmarkKind.music).single.id,
+        );
+      }
+    });
+
+    test("rebind leaves the one that stays what it has", () async {
+      final folder = await bookmarks.createFolder(BookmarkKind.music, "Own");
+      await bookmarks.importFile(
+        theirs(
+          [
+            _mark(
+              "amped-source://theirs/42",
+              title: "Theirs",
+              note: "theirs",
+              folderId: 1,
+            ),
+          ],
+          folders: const [BookmarkFolder(1, "Theirs", BookmarkKind.music)],
+        ),
+        const [],
+      );
+      await bookmarks.add([
+        _mark(
+          "amped-source://mine/42",
+          title: "Own",
+          note: "own",
+          folderId: folder,
+        ),
+      ]);
+      await bookmarks.rebind([source("mine")]);
+      final left = bookmarks.all.single;
+      expect((left.title, left.note, left.folderId), ("Own", "own", folder));
+    });
+
+    test("two that wait for one item become one with what both had", () async {
+      final marks = [
+        _mark("amped-source://theirs/42"),
+        _mark("amped-source://third/42", note: "note"),
+      ];
+      await bookmarks.add([
+        for (final mark in marks)
+          mark.copyWith(origin: () => "navidrome|$server"),
+      ]);
+      await bookmarks.rebind([source("mine")]);
+      for (final service in [bookmarks, await reopened()]) {
+        expect(service.all.single.location, "amped-source://mine/42");
+        expect(service.all.single.note, "note");
+      }
+    });
+
+    test("one waits while only a secret tells its sources apart", () async {
+      final feeds = [
+        source("a", server: "$server/feed?token=1"),
+        source("b", server: "$server/feed?token=2"),
+      ];
+      final file = theirs(
+        [_mark("amped-source://theirs/42")],
+        server: "$server/feed?token=1",
+      );
+      expect(await bookmarks.importFile(file, feeds), 1);
+      expect(await bookmarks.importFile(file, feeds), 0);
+      await bookmarks.rebind(feeds);
+      expect(locations(), ["amped-source://theirs/42"]);
+      expect(bookmarks.all.single.origin, "navidrome|$server/feed");
+
+      await bookmarks.rebind([feeds.last]);
+      expect(locations(), ["amped-source://b/42"]);
     });
 
     test("importing twice adds nothing", () async {

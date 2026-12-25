@@ -109,7 +109,7 @@ void main() {
       );
       expect(
         _written(
-          "https://host/a.mp3?id=5&t=1&s=2&p=3&api_key=4&X-Plex-Token=5&"
+          "https://host/a.mp3?id=5&u=me&t=1&s=2&p=3&api_key=4&X-Plex-Token=5&"
           "x-plex-token=6&access_token=7&b=%20c#at",
         ),
         "https://host/a.mp3?id=5&b=%20c#at",
@@ -143,6 +143,135 @@ void main() {
           title: "https://u:secret@host/a?token=secret",
         ),
       ]).encode();
+      expect(text, isNot(contains("secret")));
+    });
+
+    test("in any parameter that is known to carry one", () {
+      for (final name in [
+        "auth",
+        "key",
+        "sig",
+        "Signature",
+        "jwt",
+        "access_token",
+        "X-Amz-Signature",
+        "x-amz-credential",
+        "X-Goog-Signature",
+        "%6Bey",
+      ]) {
+        for (final (address, kept) in [
+          ("https://host/a?id=5&$name=secret#at", "https://host/a?id=5#at"),
+          ("https://host/a?$name=secret&id=5", "https://host/a?id=5"),
+          ("https://host/a?id=5?$name=secret", "https://host/a?id=5"),
+          ("https://host/a#$name=secret&x=1", "https://host/a#x=1"),
+          ("https://host/a#/b?$name=secret", "https://host/a#/b"),
+          ("https://host/a?id=5#b?$name=secret", "https://host/a?id=5#b"),
+        ]) {
+          expect(_written(address), kept, reason: address);
+        }
+      }
+      expect(
+        _written("https://host/a?keys=1;monkey=2&author=3#design"),
+        "https://host/a?keys=1;monkey=2&author=3#design",
+      );
+    });
+
+    test("t, s and p stay without a user beside them", () {
+      for (final address in [
+        "https://host/?p=101",
+        "https://host/?p=102",
+        "https://host/a?t=90&s=tag",
+      ]) {
+        expect(_written(address), address);
+      }
+      expect(
+        _written("https://host/a?p=secret&u=me&id=5"),
+        "https://host/a?id=5",
+      );
+    });
+
+    test("in a password that is not escaped", () {
+      for (final password in ["se/cret", "se#cret", "se?cret", "/x", "s@e"]) {
+        expect(
+          _written("https://me:$password@host/a@b.mp3"),
+          "https://host/a@b.mp3",
+          reason: password,
+        );
+      }
+      for (final address in [
+        "https://host:8000/a@b.mp3",
+        "https://host/@user/a.mp3",
+        "https://[::1]:8000/a@b.mp3",
+      ]) {
+        expect(_written(address), address);
+      }
+    });
+
+    test("in an address after spaces", () {
+      expect(_written("  https://u:p@host/a?token=x"), "https://host/a");
+    });
+
+    test("in an address inside another", () {
+      expect(
+        _written("https://proxy/https://u:p@host/a?token=x&id=5"),
+        "https://proxy/https://host/a?id=5",
+      );
+      expect(
+        _written(
+          "https://proxy/?url=${Uri.encodeComponent("https://u:p@host/?key=x")}"
+          "&id=5",
+        ),
+        "https://proxy/?url=${Uri.encodeComponent("https://host/")}&id=5",
+      );
+    });
+
+    test("in the login or query of a source's location", () {
+      for (final location in [
+        "amped-source://me:secret@plex-1/42?token=secret#key=secret",
+        "amped-source://me@plex-1/42?x=secret",
+        "amped-source://plex-1/42#secret",
+      ]) {
+        expect(_written(location), "amped-source://plex-1/42");
+      }
+      final email = SourceLocation.build("plex-1", "a@b?c#d");
+      expect(_written(email), email);
+    });
+
+    test("in an address within a text", () {
+      String title(String title) => BookmarkFile.decode(
+        _file([_mark("a", title: title)]).encode(),
+      )!.bookmarks.single.title;
+
+      expect(
+        title("Live: https://u:p@host/a?token=x at 5 (https://b/?key=x&id=1"),
+        "Live: https://host/a at 5 (https://b/?id=1",
+      );
+      expect(title(" https://u:my pass/word@host/a"), " https://host/a");
+      expect(title("stream.mp3?token=x"), "stream.mp3");
+      for (final kept in [
+        "What is the key? A token; p=5",
+        "Me @ https://host/ and you@home",
+        "a  b\nc",
+      ]) {
+        expect(title(kept), kept);
+      }
+
+      final text = BookmarkFile(
+        sources: const {},
+        folders: const [
+          BookmarkFolder(1, "https://host/?key=secret", BookmarkKind.music),
+        ],
+        bookmarks: [
+          Bookmark(
+            location: "a",
+            title: "T",
+            kind: BookmarkKind.music,
+            added: DateTime(2026),
+            artist: "https://me:secret@host/",
+            note: "see https://host/?sig=secret",
+          ),
+        ],
+      ).encode();
       expect(text, isNot(contains("secret")));
     });
 
@@ -191,6 +320,32 @@ void main() {
       origin("https://host/feed?show=2"),
       isNot(origin("https://host/feed?show=1")),
     );
+  });
+
+  test("a time added that can't be is read as now", () {
+    DateTime added(String text) => BookmarkFile.decode(
+      jsonEncode({
+        "amped_bookmarks": 1,
+        "bookmarks": [
+          {"location": "a", "kind": "music", "added": text},
+        ],
+      }),
+    )!.bookmarks.single.added;
+
+    final before = DateTime.now();
+    for (final text in [
+      "-200000-01-01T00:00:00Z",
+      "0001-01-01T00:00:00Z",
+      "1969-12-31T23:59:59Z",
+      "9999-01-01T00:00:00Z",
+      "+275760-09-13T00:00:00Z",
+      "+999999-01-01T00:00:00Z",
+    ]) {
+      final read = added(text);
+      expect(read.isBefore(before), isFalse, reason: text);
+      expect(read.isAfter(DateTime.now()), isFalse, reason: text);
+    }
+    expect(added("1970-01-01T00:00:00Z").toUtc(), DateTime.utc(1970));
   });
 
   test("garbage, a truncated file and version 2 decode to null", () {

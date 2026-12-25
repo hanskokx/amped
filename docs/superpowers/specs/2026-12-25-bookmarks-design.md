@@ -128,12 +128,22 @@ is no submenu.
 
 - **Export** writes all bookmarks, one section's, or one folder, to a JSON file.
 - A server item's address names a source of this device, so the file also
-  says each source's type and server address, never a user name or password.
+  says each source's type and server address.
+- The file holds no user name, password or token: they are removed from every
+  address in it, titles, artists, notes and folder names included, by the names
+  of the parameters that carry them. `t`, `s` and `p` are only removed beside a
+  `u`, as Subsonic signs, so `?p=101` and `?p=102` stay two addresses. A token
+  that is part of a URL's path, as some private podcast feeds have, cannot be
+  recognized and is in the file.
 - Import is also in Main menu > Bookmarks, and on the phone's menu, so it can
   be reached before there is a first bookmark.
 - **Import** adds what is not there yet and changes nothing that is. It matches
   a source by type and server address. Bookmarks with no matching source are
-  imported anyway and play once that source is added.
+  imported anyway and play once that source is added. If the item is bookmarked
+  there by then, that bookmark stays and takes the title, note and folder it
+  lacks from the imported one.
+- Where several sources match only because their secrets were removed, as two
+  private feeds of one server can, the bookmark waits until one of them is left.
 
 ## Server sync
 

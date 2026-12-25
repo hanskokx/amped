@@ -29,14 +29,19 @@ class BookmarkSourceRef {
 
   /// The same for every source of this [type] on this [server], however the
   /// address is written: `plex|https://music.example.com`. It holds no login.
-  String get origin {
-    final address = withoutSecrets(server.trim());
+  String get origin => "$type|${_normal(withoutSecrets(server.trim()))}";
+
+  /// The [server] however it is written, with the secrets it may hold: two
+  /// sources of one [origin] can differ in it. Never to be shown or written.
+  String get fullAddress => _normal(server.trim());
+
+  static String _normal(String address) {
     final uri = Uri.tryParse(address);
     // A parsed address has its scheme and host in lower case.
     final normal = uri == null
         ? address
         : uri.replace(path: uri.path.replaceFirst(_endSlashes, "")).toString();
-    return "$type|${normal.replaceFirst(_endSlashes, "")}";
+    return normal.replaceFirst(_endSlashes, "");
   }
 
   static final _endSlashes = RegExp(r"/+$");
@@ -63,7 +68,8 @@ class BookmarkFile {
   /// In a folder by its id in [folders].
   final List<Bookmark> bookmarks;
 
-  /// The file's text. No user name, password or token is in it.
+  /// The file's text. No user name, password or token is in it, but for a
+  /// token that is part of a URL's path, which nothing tells from the rest.
   String encode() => const JsonEncoder.withIndent("  ").convert({
     _versionKey: _version,
     "sources": {
@@ -72,18 +78,25 @@ class BookmarkFile {
     },
     "folders": [
       for (final folder in folders)
-        {"id": folder.id, "name": folder.name, "kind": folder.kind.name},
+        {
+          "id": folder.id,
+          "name": _textWithoutSecrets(folder.name),
+          "kind": folder.kind.name,
+        },
     ],
     "bookmarks": [
       for (final bookmark in bookmarks)
         {
           "location": withoutSecrets(bookmark.location),
           // An item without a name is titled with its address.
-          "title": withoutSecrets(bookmark.title),
-          "artist": bookmark.artist,
+          "title": _textWithoutSecrets(bookmark.title),
+          "artist": switch (bookmark.artist) {
+            final artist? => _textWithoutSecrets(artist),
+            null => null,
+          },
           "duration_ms": bookmark.duration?.inMilliseconds,
           "position_ms": bookmark.position?.inMilliseconds,
-          "note": bookmark.note,
+          "note": _textWithoutSecrets(bookmark.note),
           "folder": bookmark.folderId,
           "kind": bookmark.kind.name,
           "added": bookmark.added.toUtc().toIso8601String(),
@@ -165,9 +178,7 @@ class BookmarkFile {
       location: location,
       title: read<String>("title") ?? location,
       kind: kind,
-      added:
-          DateTime.tryParse(read<String>("added") ?? "")?.toLocal() ??
-          DateTime.now(),
+      added: _added(read<String>("added")),
       artist: read<String>("artist"),
       duration: length("duration_ms"),
       position: length("position_ms"),
@@ -177,41 +188,123 @@ class BookmarkFile {
     );
   }
 
+  /// The time [text] says; now when it says none, or one that can't be: before
+  /// 1970, or still to come.
+  static DateTime _added(String? text) {
+    final now = DateTime.now();
+    final added = DateTime.tryParse(text ?? "");
+    return added == null ||
+            added.isBefore(DateTime.utc(1970)) ||
+            added.isAfter(now)
+        ? now
+        : added.toLocal();
+  }
+
   static String? _origin(String? origin) =>
       origin == null ? null : BookmarkSourceRef.parse(origin)?.origin;
 }
 
 /// [address] without the user name, password and tokens it may hold; as it is
-/// when it has none or is not a URL. An address inside a source's location, as
-/// a podcast's episode has, loses its own.
+/// when it has none or is not a URL. An address inside it, as a podcast's
+/// episode has in its source's location, loses its own. A token in a path is
+/// not recognized.
 String withoutSecrets(String address) {
-  if (!_scheme.hasMatch(address)) return address;
-  if (SourceLocation.isSource(address)) {
-    final parsed = _sourceOf(address);
-    if (parsed == null) return address;
-    final item = withoutSecrets(parsed.itemId);
-    return item == parsed.itemId
-        ? address
-        : SourceLocation.build(parsed.sourceId, item);
+  final url = address.trimLeft();
+  if (_scheme.matchAsPrefix(url) == null) return address;
+  final open = _withoutLogins(url, _authority);
+  if (_sourceOf(open) case final item?) {
+    // Only the source and the item are of use in one.
+    return SourceLocation.build(item.sourceId, withoutSecrets(item.itemId));
   }
-  final open = address.replaceFirstMapped(_login, (match) => match[1]!);
-  return open.replaceFirstMapped(_query, (match) {
-    final parameters = match[1]!.split(_separator);
-    final names = {for (final parameter in parameters) _nameOf(parameter)};
-    // Subsonic's user is told from another `u` by the login beside it.
-    final signed = names.contains("u") && names.any(_subsonicLogin.contains);
-    final kept = [
-      for (final parameter in parameters)
-        if (_nameOf(parameter) case final name
-            when !secretParameters.contains(name) &&
-                !_subsonicLogin.contains(name) &&
-                !(signed && name == "u"))
-          parameter,
-    ];
-    if (kept.length == parameters.length) return match[0]!;
-    return kept.isEmpty ? "" : "?${kept.join("&")}";
-  });
+  return _withoutParameters(open);
 }
+
+/// [text], such as a title, with every address in it [withoutSecrets].
+String _textWithoutSecrets(String text) =>
+    // A password that is not escaped may have a space in it.
+    _withoutLogins(text, _authorityInText).replaceAllMapped(_word, (match) {
+      final word = match[0]!;
+      final start = word.indexOf(_scheme);
+      return start < 0
+          // The end of an address, as a stream may be titled with.
+          ? _withoutParameters(word)
+          : word.substring(0, start) + withoutSecrets(word.substring(start));
+    });
+
+/// [text] without the user name and password of each URL in it, which are
+/// looked for in what [authority] matches.
+String _withoutLogins(String text, RegExp authority) {
+  for (
+    var scheme = _scheme.firstMatch(text);
+    scheme != null;
+    scheme = _scheme.allMatches(text, scheme.end).firstOrNull
+  ) {
+    final from = scheme.end;
+    var rest = text.substring(from);
+    for (var end = 0; end >= 0;) {
+      final server = authority.matchAsPrefix(rest)![0]!;
+      end = server.lastIndexOf("@");
+      // What is no host and port is a user name and the start of a password
+      // with a `/`, `?` or `#` in it.
+      if (end < 0 && !_host.hasMatch(server)) end = rest.indexOf("@");
+      rest = rest.substring(end + 1);
+    }
+    text = text.substring(0, from) + rest;
+  }
+  return text;
+}
+
+/// [address] without the parameters of its query and fragment that hold a
+/// credential.
+String _withoutParameters(String address) {
+  final start = address.indexOf(_parametersStart);
+  if (start < 0) return address;
+  final parameters = [
+    for (final match in _parameter.allMatches(address, start))
+      (
+        separator: match[1]!,
+        text: match[2]!,
+        name: _decoded(match[2]!.split("=").first).trim().toLowerCase(),
+      ),
+  ];
+  final names = {for (final parameter in parameters) parameter.name};
+  // They are too short to be told from other parameters without the user.
+  final signed = names.contains("u") && names.any(_subsonicLogin.contains);
+  final kept = StringBuffer(address.substring(0, start));
+  // The `?` or `#` of a parameter that was left out, for the one after it.
+  String? opening;
+  for (final (:separator, :text, :name) in parameters) {
+    final opens = separator == "?" || separator == "#";
+    if (opens) opening = null;
+    if (_isSecret(name) ||
+        (signed && (name == "u" || _subsonicLogin.contains(name)))) {
+      if (opens) opening = separator;
+      continue;
+    }
+    kept
+      ..write(opening ?? separator)
+      ..write(_withoutSecretsInValue(text));
+    opening = null;
+  }
+  return kept.toString();
+}
+
+/// [parameter] with the address that may be its value [withoutSecrets].
+String _withoutSecretsInValue(String parameter) {
+  final value = parameter.indexOf("=") + 1;
+  if (value == 0) return parameter;
+  final address = _decoded(parameter.substring(value));
+  final open = withoutSecrets(address);
+  return open == address
+      ? parameter
+      : parameter.substring(0, value) + Uri.encodeQueryComponent(open);
+}
+
+bool _isSecret(String name) =>
+    secretParameters.contains(name) ||
+    _signingParameters.contains(name) ||
+    name.startsWith("x-amz-") ||
+    name.startsWith("x-goog-");
 
 /// The source and item [location] names, or null when it names none.
 ({String sourceId, String itemId})? _sourceOf(String location) {
@@ -223,21 +316,30 @@ String withoutSecrets(String address) {
   }
 }
 
-String _nameOf(String parameter) {
-  final name = parameter.split("=").first;
+/// [text] unescaped; as it is when its escapes are not valid.
+String _decoded(String text) {
   try {
-    return Uri.decodeQueryComponent(name).toLowerCase();
+    return Uri.decodeQueryComponent(text);
   } on ArgumentError {
-    return name.toLowerCase();
+    return text;
   } on FormatException {
-    return name.toLowerCase();
+    return text;
   }
 }
 
-final _scheme = RegExp(r"^[a-z][a-z0-9+.-]*://", caseSensitive: false);
-final _login = RegExp(r"^([a-z][a-z0-9+.-]*://)[^/?#]*@", caseSensitive: false);
-final _query = RegExp(r"\?([^#]*)");
-final _separator = RegExp("[&;]");
+final _scheme = RegExp("[a-z][a-z0-9+.-]*://", caseSensitive: false);
+final _authority = RegExp("[^/?#]*");
+final _authorityInText = RegExp(r"[^/?#\s]*");
+
+/// A host, with its port if it has one.
+final _host = RegExp(r"^(\[[^\]]*\]|[^:]*)(:\d+)?$");
+final _word = RegExp(r"\S+");
+final _parametersStart = RegExp("[?#]");
+final _parameter = RegExp("([?#&;])([^?#&;]*)");
 
 /// Subsonic's token, salt and password.
 const _subsonicLogin = {"t", "s", "p"};
+
+/// What else signs an address, beside [secretParameters]. A log keeps these:
+/// they are common names there.
+const _signingParameters = {"auth", "key", "sig", "jwt"};

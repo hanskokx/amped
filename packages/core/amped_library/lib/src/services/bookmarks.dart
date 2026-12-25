@@ -46,6 +46,9 @@ BookmarkKind? _readKindOf(LibrarySourceManager sources, String location) {
 /// origin of its source, and the second in it.
 typedef _Key = (String? origin, String address, int? second);
 
+/// Sources' origins, and their addresses with any secret, by their ids.
+typedef _Origins = Map<String, ({String origin, String address})>;
+
 /// The user's bookmarks and their folders. They are kept in the library's
 /// database; while there is none, or when it fails, in memory only.
 ///
@@ -238,68 +241,108 @@ class Bookmarks extends ArcaneService {
   }
 
   /// Moves the bookmarks that wait for a source to the one of [sources] on
-  /// their server. One that is bookmarked there already is dropped.
+  /// their server. One that is bookmarked there already is dropped, and what
+  /// that one lacks of its title, note and folder is taken from it.
   Future<void> rebind(List<RemoteSourceConfig> sources) =>
       _inTurn(() => _rebind(sources));
 
   Future<void> _rebind(List<RemoteSourceConfig> sources) async {
     final origins = _originsOf(sources);
     final moved = <Bookmark>[];
-    final kept = <_Key>{};
+    final kept = <(String, int?), Bookmark>{};
     for (final bookmark in _bookmarks) {
       final bound = _bound(bookmark, origins);
       final id = SourceLocation.parse(bookmark.location)?.sourceId;
       // Where the id names a source, that is the one it is of.
       if (bookmark.origin == null ||
           bound.origin != null ||
-          (origins.containsKey(id) && origins[id] != bookmark.origin)) {
-        kept.addAll(_keysOf(bookmark));
+          (origins.containsKey(id) && origins[id]!.origin != bookmark.origin)) {
+        kept[_placeOf(bookmark)] = bookmark;
       } else {
         moved.add(_judged(bound));
       }
     }
     if (moved.isEmpty) return;
-    final changed = <Bookmark>[];
+    final changed = <int, Bookmark>{};
     final gone = <int>{};
     for (final bookmark in moved) {
-      final keys = _keysOf(bookmark);
-      if (keys.any(kept.contains)) {
-        gone.add(bookmark.id);
-      } else {
-        kept.addAll(keys);
-        changed.add(bookmark);
-      }
+      final place = _placeOf(bookmark);
+      final there = kept[place];
+      if (there != null) gone.add(bookmark.id);
+      final left = there == null ? bookmark : _completed(there, bookmark);
+      if (identical(left, there)) continue;
+      kept[place] = left;
+      changed[left.id] = left;
     }
+    await _replace(changed.values.toList());
     if (gone.isNotEmpty) await _drop(gone);
-    await _replace(changed);
+  }
+
+  /// What there is one bookmark of. Unlike [_keysOf] it tells apart addresses
+  /// that differ only in a secret.
+  static (String, int?) _placeOf(Bookmark bookmark) =>
+      (bookmark.location, bookmark.position?.inSeconds);
+
+  /// [bookmark] with the title, note and folder of [other], of the same item,
+  /// where it has none of its own.
+  Bookmark _completed(Bookmark bookmark, Bookmark other) {
+    final titled = !_isTitled(bookmark) && _isTitled(other);
+    final noted = bookmark.note.isEmpty && other.note.isNotEmpty;
+    final filed =
+        bookmark.folderId == null &&
+        other.folderId != null &&
+        _takes(other.folderId, bookmark.kind);
+    return !titled && !noted && !filed
+        ? bookmark
+        : bookmark.copyWith(
+            title: titled ? other.title : null,
+            note: noted ? other.note : null,
+            folderId: filed ? () => other.folderId : null,
+          );
+  }
+
+  /// Whether the title of [bookmark] is more than what it gets by itself: its
+  /// address, or the title its source has read.
+  bool _isTitled(Bookmark bookmark) {
+    final Bookmark(:title, :location) = bookmark;
+    return title.trim().isNotEmpty &&
+        !SourceLocation.isSource(title) &&
+        title != _sources?.itemOf(location)?.title;
   }
 
   static BookmarkSourceRef _refOf(RemoteSourceConfig source) =>
       BookmarkSourceRef(type: source.type.name, server: source.server);
 
-  /// The origins of [sources] by their ids, in their order.
-  static Map<String, String> _originsOf(List<RemoteSourceConfig> sources) => {
-    for (final source in sources) source.id: _refOf(source).origin,
+  /// The origins of [sources] by their ids, in their order, each with its
+  /// whole address.
+  static _Origins _originsOf(List<RemoteSourceConfig> sources) => {
+    for (final source in sources)
+      if (_refOf(source) case final ref)
+        source.id: (origin: ref.origin, address: ref.fullAddress),
   };
 
   /// [bookmark] at the source of its origin, waiting no more; as it is when
   /// none of [origins] is that. Of two on one server it is the one it names,
-  /// else the first.
-  static Bookmark _bound(Bookmark bookmark, Map<String, String> origins) {
+  /// else the first. Of two that only a secret in their addresses tells apart,
+  /// as two private feeds, neither is known to be the one.
+  static Bookmark _bound(Bookmark bookmark, _Origins origins) {
     final origin = bookmark.origin;
     final item = SourceLocation.parse(bookmark.location);
     if (origin == null || item == null) return bookmark;
-    if (origins[item.sourceId] == origin) {
+    if (origins[item.sourceId]?.origin == origin) {
       return bookmark.copyWith(origin: () => null);
     }
-    for (final MapEntry(key: id, :value) in origins.entries) {
-      if (value != origin) continue;
-      return bookmark.copyWith(
-        location: SourceLocation.build(id, item.itemId),
-        origin: () => null,
-      );
+    final matching = [
+      for (final MapEntry(key: id, value: source) in origins.entries)
+        if (source.origin == origin) (id: id, address: source.address),
+    ];
+    if ({for (final source in matching) source.address}.length != 1) {
+      return bookmark;
     }
-    return bookmark;
+    return bookmark.copyWith(
+      location: SourceLocation.build(matching.first.id, item.itemId),
+      origin: () => null,
+    );
   }
 
   /// What a bookmark of a file is told from the others by. Its address has

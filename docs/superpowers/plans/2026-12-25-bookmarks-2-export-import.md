@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-As in plan 1. The file never holds a user name, password or token.
+As in plan 1. The file never holds a user name, password or token, except a token in a URL's path, which cannot be recognized.
 
 ## Review Focus
 
