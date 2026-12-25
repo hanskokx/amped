@@ -29,8 +29,9 @@ const double _handheldTileHeight = 196;
 const double _handheldTileMaxWidth = 150;
 
 /// The online skin browser: a searchable, sortable grid of the Internet
-/// Archive's skin collection. Hovering a skin shows a download button; clicking it opens a
-/// preview that the arrow keys step through.
+/// Archive's skin collection. Hovering a skin dims it under Preview and
+/// Download buttons; clicking it opens a preview that the arrow keys step
+/// through.
 ///
 /// On a phone or tablet ([handheld]) the download buttons always show, a
 /// swipe steps through the preview, and modern skins are left out.
@@ -843,85 +844,119 @@ class _SkinTile extends StatefulWidget {
 
 class _SkinTileState extends State<_SkinTile> {
   bool _hovered = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final model = widget.model;
     final skin = widget.skin;
+    final localizations = SkinsLocalizations.of(context);
+    final active = !widget.handheld && (_hovered || _focused);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: PlatformCard(
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: InkWell(
-                onTap: widget.onOpen,
-                // A magnifier: clicking opens the larger preview.
-                mouseCursor: SystemMouseCursors.zoomIn,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: _SkinImage(model: model, skin: skin),
-                    ),
-                    if (widget.handheld)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
-                        child: Row(
+      // Reaching the tile with the keyboard shows the same actions.
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) => setState(() => _focused = value),
+        child: PlatformCard(
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: InkWell(
+                  onTap: widget.onOpen,
+                  // A magnifier: clicking opens the larger preview.
+                  mouseCursor: SystemMouseCursors.zoomIn,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Expanded(
-                              child: Text(
-                                skin.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall,
+                            _SkinImage(model: model, skin: skin),
+                            if (active) ...[
+                              // Dims the picture, and leaves its name clear.
+                              ColoredBox(
+                                color: Colors.black.withValues(alpha: 0.45),
                               ),
-                            ),
-                            _DownloadButton(
-                              model: model,
-                              skin: skin,
-                              compact: true,
-                            ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                spacing: 12,
+                                children: [
+                                  IconButton.filledTonal(
+                                    tooltip: localizations.skinBrowserPreview,
+                                    icon: const PlatformGlyph(
+                                      Icons.visibility_outlined,
+                                    ),
+                                    onPressed: widget.onOpen,
+                                  ),
+                                  _DownloadButton(model: model, skin: skin),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Text(
-                          skin.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
                       ),
-                  ],
+                      if (widget.handheld)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  skin.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                              _DownloadButton(
+                                model: model,
+                                skin: skin,
+                                compact: true,
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            skin.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            // Shown on hover, and always for a skin that is busy, done or
-            // failed, so its state is never hidden.
-            if (!widget.handheld)
-              BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
-                bloc: model,
-                builder: (context, _) {
-                  final stateful =
-                      model.state.installing.contains(skin.id) ||
-                      model.state.installed.contains(skin.id) ||
-                      model.state.failed.containsKey(skin.id);
-                  return Positioned(
-                    top: 2,
-                    right: 2,
-                    child: Visibility(
-                      visible: _hovered || stateful,
-                      child: _DownloadButton(model: model, skin: skin),
-                    ),
-                  );
-                },
-              ),
-          ],
+              // A skin that is busy, done or failed says so in its corner while
+              // the actions are away.
+              if (!widget.handheld)
+                BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+                  bloc: model,
+                  builder: (context, _) {
+                    final stateful =
+                        model.state.installing.contains(skin.id) ||
+                        model.state.installed.contains(skin.id) ||
+                        model.state.failed.containsKey(skin.id);
+                    return Positioned(
+                      top: 2,
+                      right: 2,
+                      child: Visibility(
+                        visible: stateful && !active,
+                        child: _DownloadButton(model: model, skin: skin),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );

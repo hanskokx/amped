@@ -233,7 +233,7 @@ void main() {
 
   testWidgets("the drop target asks to add skins", (tester) async {
     final (_, _, added) = await pump(tester);
-    await tester.tap(find.byType(SkinDropTarget));
+    await tester.tap(find.text("Import skin…"));
     await tester.pump();
     expect(added, [1]);
   });
