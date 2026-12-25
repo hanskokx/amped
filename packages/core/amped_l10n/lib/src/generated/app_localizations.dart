@@ -607,6 +607,48 @@ abstract class AppLocalizations {
   /// **'Bookmark this position'**
   String get bookmarkPosition;
 
+  /// Title of the dialog that renames a bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename bookmark'**
+  String get bookmarkRenameTitle;
+
+  /// Label of the field where a bookmark is renamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark name:'**
+  String get bookmarkRenamePrompt;
+
+  /// Title of the dialog that edits the note on a bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get bookmarkNoteTitle;
+
+  /// Label of the field where the note on a bookmark is edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Note:'**
+  String get bookmarkNotePrompt;
+
+  /// Title of the dialog that creates a folder of bookmarks, and the name it offers.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get bookmarkNewFolderTitle;
+
+  /// Title of the dialog that renames a folder of bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename folder'**
+  String get bookmarkRenameFolderTitle;
+
+  /// Label of the field where a folder of bookmarks is named.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name:'**
+  String get bookmarkFolderPrompt;
+
   /// Bookmarks menu entry that shows the bookmarks in the Media Library.
   ///
   /// In en, this message translates to:

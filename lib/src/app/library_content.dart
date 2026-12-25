@@ -289,6 +289,16 @@ class LibraryContent extends StatelessWidget {
                 bookmarks: shell.bookmarks,
                 onOpenBookmarks: (ids, {required play}) =>
                     unawaited(shell.bookmarkActions.open(ids, play: play)),
+                onBookmarkMenu: (ids) => shell.showMenu(
+                  LibraryMenu.bookmarkContext(shell.libraryMenus, ids),
+                  null,
+                ),
+                onBookmarkFolderMenu: (id) => shell.showMenu(
+                  LibraryMenu.bookmarkFolderContext(shell.libraryMenus, id),
+                  null,
+                ),
+                onNewBookmarkFolder: (kind) =>
+                    unawaited(shell.bookmarkActions.newBookmarkFolder(kind)),
                 ratings: shell.ratings,
                 onSavePlaylist: () => unawaited(
                   shell.libraryActions.saveCurrentPlaylistToLibrary(),

@@ -719,6 +719,22 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       onOpenBookmarks: (ids, {required play}) => unawaited(
                         shell.bookmarkActions.open(ids, play: play),
                       ),
+                      onBookmarkMenu: (ids) => _menu(
+                        LibraryMenu.bookmarkContext(shell.bookmarkActions, ids),
+                        title: ids.length == 1
+                            ? shell.bookmarks.byId(ids.single)?.title
+                            : null,
+                      ),
+                      onBookmarkFolderMenu: (id) => _menu(
+                        LibraryMenu.bookmarkFolderContext(
+                          shell.bookmarkActions,
+                          id,
+                        ),
+                        title: shell.bookmarks.folderById(id)?.name,
+                      ),
+                      onNewBookmarkFolder: (kind) => unawaited(
+                        shell.bookmarkActions.newBookmarkFolder(kind),
+                      ),
                       ratings: shell.ratings,
                       onSavePlaylist: () => unawaited(shell.saveList()),
                       canSavePlaylist: !shell.player.playlist.isEmpty,

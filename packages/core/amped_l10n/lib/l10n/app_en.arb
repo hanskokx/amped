@@ -354,6 +354,34 @@
   "@bookmarkPosition": {
     "description": "Bookmarks menu entry that bookmarks the position playback is at."
   },
+  "bookmarkRenameTitle": "Rename bookmark",
+  "@bookmarkRenameTitle": {
+    "description": "Title of the dialog that renames a bookmark."
+  },
+  "bookmarkRenamePrompt": "Bookmark name:",
+  "@bookmarkRenamePrompt": {
+    "description": "Label of the field where a bookmark is renamed."
+  },
+  "bookmarkNoteTitle": "Edit note",
+  "@bookmarkNoteTitle": {
+    "description": "Title of the dialog that edits the note on a bookmark."
+  },
+  "bookmarkNotePrompt": "Note:",
+  "@bookmarkNotePrompt": {
+    "description": "Label of the field where the note on a bookmark is edited."
+  },
+  "bookmarkNewFolderTitle": "New folder",
+  "@bookmarkNewFolderTitle": {
+    "description": "Title of the dialog that creates a folder of bookmarks, and the name it offers."
+  },
+  "bookmarkRenameFolderTitle": "Rename folder",
+  "@bookmarkRenameFolderTitle": {
+    "description": "Title of the dialog that renames a folder of bookmarks."
+  },
+  "bookmarkFolderPrompt": "Folder name:",
+  "@bookmarkFolderPrompt": {
+    "description": "Label of the field where a folder of bookmarks is named."
+  },
   "bookmarkEdit": "Edit bookmarks",
   "@bookmarkEdit": {
     "description": "Bookmarks menu entry that shows the bookmarks in the Media Library."

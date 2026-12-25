@@ -193,6 +193,13 @@ class _Menus implements AppLibraryMenus {
     tagsOf: (_) => null,
     openPaths: (paths, {required play}) async =>
         opened.add("$play ${paths.join(",")}"),
+    localizations: () => lookupAppLocalizations(const Locale("en")),
+    ask: ({
+      required title,
+      required message,
+      required value,
+      allowEmpty = false,
+    }) async => null,
   );
   final List<(PresetsMode, bool)> presets = [];
   @override

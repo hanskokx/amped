@@ -700,6 +700,54 @@ abstract class LibraryBrowserLocalizations {
   /// **'{count, plural, =1{Remove item from Library} other{Remove items from Library}}'**
   String mlMenuRemove(int count);
 
+  /// Bookmark context menu entry that renames the bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename...'**
+  String get mlMenuRenameBookmark;
+
+  /// Bookmark context menu entry that edits the note on the bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note...'**
+  String get mlMenuEditNote;
+
+  /// Bookmark context submenu that moves the selected bookmarks into a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder'**
+  String get mlMenuMoveToFolder;
+
+  /// Menu entry that creates a folder of bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder...'**
+  String get mlMenuNewFolder;
+
+  /// Entry of the Move to folder submenu that takes bookmarks out of their folder.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mlMenuNoFolder;
+
+  /// Bookmark context menu entry that removes the selected bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mlMenuRemoveBookmark;
+
+  /// Bookmark folder context menu entry that renames the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename...'**
+  String get mlMenuRenameFolder;
+
+  /// Bookmark folder context menu entry that deletes the folder, keeping its bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get mlMenuDeleteFolder;
+
   /// Media Library context menu entry that bookmarks the selected tracks. {count} is how many tracks are selected.
   ///
   /// In en, this message translates to:

@@ -93,6 +93,7 @@ class LibraryView extends StatefulWidget {
     this.onOpenBookmarks,
     this.onBookmarkMenu,
     this.onBookmarkFolderMenu,
+    this.onNewBookmarkFolder,
     this.ratings,
     this.onSavePlaylist,
     this.onNewPlaylist,
@@ -223,6 +224,9 @@ class LibraryView extends StatefulWidget {
 
   /// Shows the context menu of the bookmark folder with this id.
   final void Function(int folderId)? onBookmarkFolderMenu;
+
+  /// Asks for a new folder of bookmarks of this kind.
+  final void Function(BookmarkKind kind)? onNewBookmarkFolder;
 
   /// The user's star ratings; without them the Rating column shows what
   /// the servers said.

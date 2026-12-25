@@ -522,6 +522,20 @@ class AmpedShell extends ChangeNotifier
         videoLibrary.tagsOf(location) ??
         sources.itemOf(location),
     openPaths: files.openPaths,
+    localizations: () => localizations,
+    ask:
+        ({
+          required title,
+          required message,
+          required value,
+          allowEmpty = false,
+        }) => files.promptText(
+          title: title,
+          message: message,
+          value: value,
+          confirmLabel: localizations.save,
+          allowEmpty: allowEmpty,
+        ),
   );
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
@@ -1706,10 +1720,11 @@ class AmpedShell extends ChangeNotifier
   void showMainMenu() => showMenu(AmpedMenus.main(this), null);
 
   @override
-  void editBookmarks() => showBookmarks(
-    bookmarks,
-    () => windowOpenness.setOpen(SkinWindow.library, true),
-  );
+  void editBookmarks() => showBookmarks(bookmarks, () {
+    windowOpenness.setOpen(SkinWindow.library, true);
+    // One that was open already may be behind other windows.
+    dock.nativeWindowOf(SkinWindow.library)?.focus();
+  });
 
   /// Shows [items] with its top-left corner at the global [position] (the
   /// pointer when null). Deferred until the current pointer event has been

@@ -222,6 +222,13 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     openPaths: (paths, {required play}) => play
         ? playTracks(paths, asGiven: true)
         : addToPlaylist(paths, asGiven: true),
+    localizations: () => localizations,
+    ask: ({
+      required title,
+      required message,
+      required value,
+      allowEmpty = false,
+    }) => askName(title, value, allowEmpty: allowEmpty),
   );
 
   /// The playlists kept by name, in the tag cache's database.
@@ -299,8 +306,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   );
 
   /// Asks for a name, offering [value]; null when cancelled.
-  Future<String?> askName(String title, String value) =>
-      saving.askName(title, value);
+  Future<String?> askName(
+    String title,
+    String value, {
+    bool allowEmpty = false,
+  }) => saving.askName(title, value, allowEmpty: allowEmpty);
 
   /// Saves the playlist under a name that is asked for, in place of any
   /// saved under it before.

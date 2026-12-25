@@ -148,18 +148,29 @@ class Bookmarks extends ArcaneService {
     });
   }
 
-  Future<void> createFolder(BookmarkKind kind, String name) =>
-      _inTurn(() async {
-        var id = --_memoryId;
-        await _write("save the bookmark folder", (store) async {
-          id = await store.addBookmarkFolder(name, kind);
-        });
-        _folders = List.unmodifiable([
-          ..._folders,
-          BookmarkFolder(id, name, kind),
-        ]);
-        _changed();
+  /// Creates a folder of [kind] and gives its id.
+  Future<int> createFolder(BookmarkKind kind, String name) async {
+    var id = 0;
+    await _inTurn(() async {
+      id = --_memoryId;
+      await _write("save the bookmark folder", (store) async {
+        id = await store.addBookmarkFolder(name, kind);
       });
+      _folders = List.unmodifiable([
+        ..._folders,
+        BookmarkFolder(id, name, kind),
+      ]);
+      _changed();
+    });
+    return id;
+  }
+
+  BookmarkFolder? folderById(int id) {
+    for (final folder in _folders) {
+      if (folder.id == id) return folder;
+    }
+    return null;
+  }
 
   Future<void> renameFolder(int id, String name) => _inTurn(() async {
     _folders = List.unmodifiable([

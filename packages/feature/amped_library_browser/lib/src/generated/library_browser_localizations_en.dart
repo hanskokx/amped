@@ -404,6 +404,30 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   }
 
   @override
+  String get mlMenuRenameBookmark => 'Rename...';
+
+  @override
+  String get mlMenuEditNote => 'Edit note...';
+
+  @override
+  String get mlMenuMoveToFolder => 'Move to folder';
+
+  @override
+  String get mlMenuNewFolder => 'New folder...';
+
+  @override
+  String get mlMenuNoFolder => 'None';
+
+  @override
+  String get mlMenuRemoveBookmark => 'Remove';
+
+  @override
+  String get mlMenuRenameFolder => 'Rename...';
+
+  @override
+  String get mlMenuDeleteFolder => 'Delete';
+
+  @override
   String mlMenuBookmark(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

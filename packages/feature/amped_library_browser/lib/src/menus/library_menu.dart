@@ -26,20 +26,37 @@ enum LibraryArtworkKind {
   podcasts,
 }
 
-/// What the Media Library's menus ask of the app.
-abstract interface class LibraryMenuActions {
+/// What the menus of bookmarks and their folders ask of the app.
+abstract interface class BookmarkMenuActions {
   AppLocalizations get localizations;
+  Bookmarks get bookmarks;
+
+  /// Plays the bookmarks [ids], or with [play] false enqueues their items.
+  Future<void> openBookmarks(List<int> ids, {required bool play});
+
+  /// Asks for a new title of the bookmark [id].
+  Future<void> renameBookmark(int id);
+
+  /// Asks for the note of the bookmark [id].
+  Future<void> editBookmarkNote(int id);
+
+  /// Asks for the name of a new folder of [kind], and moves the bookmarks
+  /// [ids] into it.
+  Future<void> newBookmarkFolder(BookmarkKind kind, [List<int> ids]);
+
+  /// Asks for a new name of the bookmark folder [id].
+  Future<void> renameBookmarkFolder(int id);
+}
+
+/// What the Media Library's menus ask of the app.
+abstract interface class LibraryMenuActions implements BookmarkMenuActions {
   LibrarySourceManager get sources;
   MediaLibrary get library;
   Ratings get ratings;
   SavedPlaylists get savedPlaylists;
-  Bookmarks get bookmarks;
 
   /// Bookmarks the items at [paths].
   Future<void> bookmarkPaths(List<String> paths);
-
-  /// Plays the bookmarks [ids], or with [play] false enqueues their items.
-  Future<void> openBookmarks(List<int> ids, {required bool play});
 
   /// Opens [paths] in the player: playing them, or adding them to the
   /// playlist.
@@ -184,6 +201,85 @@ abstract final class LibraryMenu {
               onSelected: () => onOpen(bookmark.id),
             ),
         ],
+      ),
+    ];
+  }
+
+  /// The menu of the bookmarks [ids], picked in one section's Bookmarks row.
+  static List<NativeMenuItem> bookmarkContext(
+    BookmarkMenuActions shell,
+    List<int> ids,
+  ) {
+    final picked = [for (final id in ids) ?shell.bookmarks.byId(id)];
+    if (picked.isEmpty) return const [];
+    final localizations = shell.localizations;
+    final l10n = _featureStrings(localizations);
+    final kind = picked.first.kind;
+    final folders = shell.bookmarks.foldersOf(kind);
+    final kept = [for (final bookmark in picked) bookmark.id];
+    return [
+      NativeMenuItem(
+        label: localizations.mlMenuPlay(kept.length),
+        onSelected: () => unawaited(shell.openBookmarks(kept, play: true)),
+      ),
+      NativeMenuItem(
+        label: localizations.mlMenuEnqueue(kept.length),
+        onSelected: () => unawaited(shell.openBookmarks(kept, play: false)),
+      ),
+      const NativeMenuItem.separator(),
+      if (kept.length == 1) ...[
+        NativeMenuItem(
+          label: l10n.mlMenuRenameBookmark,
+          onSelected: () => unawaited(shell.renameBookmark(kept.single)),
+        ),
+        NativeMenuItem(
+          label: l10n.mlMenuEditNote,
+          onSelected: () => unawaited(shell.editBookmarkNote(kept.single)),
+        ),
+      ],
+      NativeMenuItem(
+        label: l10n.mlMenuMoveToFolder,
+        children: [
+          NativeMenuItem(
+            label: l10n.mlMenuNewFolder,
+            onSelected: () => unawaited(shell.newBookmarkFolder(kind, kept)),
+          ),
+          NativeMenuItem(
+            label: l10n.mlMenuNoFolder,
+            onSelected: () => unawaited(shell.bookmarks.move(kept, null)),
+          ),
+          if (folders.isNotEmpty) const NativeMenuItem.separator(),
+          for (final folder in folders)
+            NativeMenuItem(
+              label: folder.name,
+              onSelected: () =>
+                  unawaited(shell.bookmarks.move(kept, folder.id)),
+            ),
+        ],
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: l10n.mlMenuRemoveBookmark,
+        onSelected: () => unawaited(shell.bookmarks.remove(kept)),
+      ),
+    ];
+  }
+
+  /// The menu of the bookmark folder [folderId]: deleting it keeps what it
+  /// holds.
+  static List<NativeMenuItem> bookmarkFolderContext(
+    BookmarkMenuActions shell,
+    int folderId,
+  ) {
+    final l10n = _featureStrings(shell.localizations);
+    return [
+      NativeMenuItem(
+        label: l10n.mlMenuRenameFolder,
+        onSelected: () => unawaited(shell.renameBookmarkFolder(folderId)),
+      ),
+      NativeMenuItem(
+        label: l10n.mlMenuDeleteFolder,
+        onSelected: () => unawaited(shell.bookmarks.removeFolder(folderId)),
       ),
     ];
   }

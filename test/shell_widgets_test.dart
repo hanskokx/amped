@@ -143,6 +143,22 @@ void main() {
     expect(h.player.playlist.entries.single.location, location);
   });
 
+  testWidgets("a bookmark row has its own menu", (tester) async {
+    await start(tester);
+    addTearDown(() => LibraryView.sourceRequest.value = null);
+    await tester.runAsync(
+      () => h.shell.bookmarkActions.addItems(["${h.dir.path}/Song.mp3"]),
+    );
+    h.shell.editBookmarks();
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump();
+    await tester.tap(find.text("Song"), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(h.host.menus.last.map((i) => i.label), contains("Edit note..."));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets("a stream added to the playlist is kept from its menu and shows "
       "among the radio favorites", (tester) async {
     await start(tester);

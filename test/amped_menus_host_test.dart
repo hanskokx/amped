@@ -220,6 +220,13 @@ class _Host implements MenuHost {
     player: player,
     tagsOf: (_) => null,
     openPaths: (_, {required play}) async {},
+    localizations: () => lookupAppLocalizations(const Locale("en")),
+    ask: ({
+      required title,
+      required message,
+      required value,
+      allowEmpty = false,
+    }) async => null,
   );
   @override
   final TrayPopup trayPopup = _Popup();

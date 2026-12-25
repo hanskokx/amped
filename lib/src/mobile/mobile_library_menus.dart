@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:ui" show Locale;
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -112,6 +113,9 @@ class MobileLibraryActions {
   /// one track and several have both.
   Map<String, IconData> get menuIcons {
     final text = shell.localizations;
+    final feature = lookupLibraryBrowserLocalizations(
+      Locale(text.localeName.split("_").first),
+    );
     return {
       for (final count in [1, 2]) ...{
         text.mlMenuPlay(count): Icons.play_arrow,
@@ -153,6 +157,14 @@ class MobileLibraryActions {
       text.mlMenuDeletePlaylist: Icons.delete_outline,
       text.libraryEditSource: Icons.edit_outlined,
       text.libraryRemoveSource: Icons.delete_outline,
+      feature.mlMenuRenameBookmark: Icons.edit_outlined,
+      feature.mlMenuEditNote: Icons.notes,
+      feature.mlMenuMoveToFolder: Icons.drive_file_move_outline,
+      feature.mlMenuNewFolder: Icons.create_new_folder_outlined,
+      feature.mlMenuNoFolder: Icons.folder_off_outlined,
+      feature.mlMenuRemoveBookmark: Icons.delete_outline,
+      feature.mlMenuRenameFolder: Icons.edit_outlined,
+      feature.mlMenuDeleteFolder: Icons.delete_outline,
     };
   }
 

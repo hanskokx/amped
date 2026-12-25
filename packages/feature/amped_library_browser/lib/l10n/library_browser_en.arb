@@ -472,6 +472,38 @@
       }
     }
   },
+  "mlMenuRenameBookmark": "Rename...",
+  "@mlMenuRenameBookmark": {
+    "description": "Bookmark context menu entry that renames the bookmark."
+  },
+  "mlMenuEditNote": "Edit note...",
+  "@mlMenuEditNote": {
+    "description": "Bookmark context menu entry that edits the note on the bookmark."
+  },
+  "mlMenuMoveToFolder": "Move to folder",
+  "@mlMenuMoveToFolder": {
+    "description": "Bookmark context submenu that moves the selected bookmarks into a folder."
+  },
+  "mlMenuNewFolder": "New folder...",
+  "@mlMenuNewFolder": {
+    "description": "Menu entry that creates a folder of bookmarks."
+  },
+  "mlMenuNoFolder": "None",
+  "@mlMenuNoFolder": {
+    "description": "Entry of the Move to folder submenu that takes bookmarks out of their folder."
+  },
+  "mlMenuRemoveBookmark": "Remove",
+  "@mlMenuRemoveBookmark": {
+    "description": "Bookmark context menu entry that removes the selected bookmarks."
+  },
+  "mlMenuRenameFolder": "Rename...",
+  "@mlMenuRenameFolder": {
+    "description": "Bookmark folder context menu entry that renames the folder."
+  },
+  "mlMenuDeleteFolder": "Delete",
+  "@mlMenuDeleteFolder": {
+    "description": "Bookmark folder context menu entry that deletes the folder, keeping its bookmarks."
+  },
   "mlMenuBookmark": "{count, plural, =1{Bookmark item} other{Bookmark items}}",
   "@mlMenuBookmark": {
     "description": "Media Library context menu entry that bookmarks the selected tracks. {count} is how many tracks are selected.",

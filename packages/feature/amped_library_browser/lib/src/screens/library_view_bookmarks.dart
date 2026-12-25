@@ -2,9 +2,11 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
+import "package:window_dock/window_dock.dart";
 
 import "../classes/bookmark_rows.dart";
 import "../generated/library_browser_localizations.dart";
+import "../widgets/empty_space_menu.dart";
 import "../widgets/select_area.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart" show deviceDate;
@@ -67,45 +69,56 @@ class BookmarksBody extends StatelessWidget {
             ),
           ),
         Expanded(
-          child: SkinList(
-            skin: view.skin,
-            colors: colors,
-            controller: host.playlistScroll,
-            itemCount: rows.length,
-            picks: [
-              for (final row in rows)
-                if (row.bookmark case final bookmark?)
-                  (kind: PickKind.tracks, name: "${bookmark.id}")
-                else
-                  null,
-            ],
-            itemBuilder: (context, i) {
-              final (:folder, :bookmark) = rows[i];
-              if (folder != null) {
-                return _FolderRow(
-                  key: ValueKey("bookmark-folder:${folder.id}"),
-                  folder: folder,
-                  colors: colors,
-                  onMenu: () => view.onBookmarkFolderMenu?.call(folder.id),
-                );
-              }
-              final id = "${bookmark!.id}";
-              return _BookmarkRow(
-                key: ValueKey("bookmark:$id"),
-                bookmark: bookmark,
-                colors: colors,
-                selected: selected.contains(id),
-                onSelect: () => host.picks.selectTrack(id, ids),
-                onPlay: () => open([id], play: true),
-                onMenu: () => host.trackMenu(
-                  id,
-                  ids,
-                  (picked) => view.onBookmarkMenu?.call([
-                    for (final id in picked) int.parse(id),
-                  ]),
+          child: EmptySpaceMenu(
+            show: view.onShowChoices,
+            touch: touch != null,
+            items: [
+              if (view.onNewBookmarkFolder case final create?)
+                NativeMenuItem(
+                  label: l10n.mlMenuNewFolder,
+                  onSelected: () => create(kind),
                 ),
-              );
-            },
+            ],
+            child: SkinList(
+              skin: view.skin,
+              colors: colors,
+              controller: host.playlistScroll,
+              itemCount: rows.length,
+              picks: [
+                for (final row in rows)
+                  if (row.bookmark case final bookmark?)
+                    (kind: PickKind.tracks, name: "${bookmark.id}")
+                  else
+                    null,
+              ],
+              itemBuilder: (context, i) {
+                final (:folder, :bookmark) = rows[i];
+                if (folder != null) {
+                  return _FolderRow(
+                    key: ValueKey("bookmark-folder:${folder.id}"),
+                    folder: folder,
+                    colors: colors,
+                    onMenu: () => view.onBookmarkFolderMenu?.call(folder.id),
+                  );
+                }
+                final id = "${bookmark!.id}";
+                return _BookmarkRow(
+                  key: ValueKey("bookmark:$id"),
+                  bookmark: bookmark,
+                  colors: colors,
+                  selected: selected.contains(id),
+                  onSelect: () => host.picks.selectTrack(id, ids),
+                  onPlay: () => open([id], play: true),
+                  onMenu: () => host.trackMenu(
+                    id,
+                    ids,
+                    (picked) => view.onBookmarkMenu?.call([
+                      for (final id in picked) int.parse(id),
+                    ]),
+                  ),
+                );
+              },
+            ),
           ),
         ),
         StatusRow(

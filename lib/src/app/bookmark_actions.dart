@@ -1,20 +1,36 @@
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_playlist/amped_playlist.dart";
 
 import "../player/player_state.dart";
 
-/// What bookmarks ask of the app, which needs the player and the sources.
-/// Both the desktop's shell and the phone's have one.
-class BookmarkActions {
+/// Asks for a line of text. Null when cancelled, or when left empty unless
+/// [allowEmpty].
+typedef BookmarkPrompt = Future<String?> Function({
+  required String title,
+  required String message,
+  required String value,
+  bool allowEmpty,
+});
+
+/// What bookmarks ask of the app, which needs the player, the sources and a
+/// way to ask for text. Both the desktop's shell and the phone's have one.
+class BookmarkActions implements BookmarkMenuActions {
   BookmarkActions({
     required this.bookmarks,
     required this._sources,
     required this._player,
     required this._tagsOf,
     required this._openPaths,
+    required this._localizations,
+    required this._ask,
   });
 
+  @override
   final Bookmarks bookmarks;
+  final AppLocalizations Function() _localizations;
+  final BookmarkPrompt _ask;
   final LibrarySourceManager _sources;
   final PlayerState _player;
 
@@ -24,6 +40,65 @@ class BookmarkActions {
   /// Plays the files in place of the playlist, or adds them to it.
   final Future<void> Function(List<String> paths, {required bool play})
   _openPaths;
+
+  @override
+  AppLocalizations get localizations => _localizations();
+
+  @override
+  Future<void> openBookmarks(List<int> ids, {required bool play}) =>
+      open(ids, play: play);
+
+  @override
+  Future<void> renameBookmark(int id) async {
+    final bookmark = bookmarks.byId(id);
+    if (bookmark == null) return;
+    final title = await _ask(
+      title: localizations.bookmarkRenameTitle,
+      message: localizations.bookmarkRenamePrompt,
+      value: bookmark.title,
+    );
+    if (title != null) await bookmarks.edit(id, title: title);
+  }
+
+  @override
+  Future<void> editBookmarkNote(int id) async {
+    final bookmark = bookmarks.byId(id);
+    if (bookmark == null) return;
+    final note = await _ask(
+      title: localizations.bookmarkNoteTitle,
+      message: localizations.bookmarkNotePrompt,
+      value: bookmark.note,
+      allowEmpty: true,
+    );
+    if (note != null) await bookmarks.edit(id, note: note);
+  }
+
+  @override
+  Future<void> newBookmarkFolder(
+    BookmarkKind kind, [
+    List<int> ids = const [],
+  ]) async {
+    final name = await _ask(
+      title: localizations.bookmarkNewFolderTitle,
+      message: localizations.bookmarkFolderPrompt,
+      value: localizations.bookmarkNewFolderTitle,
+    );
+    if (name == null) return;
+    final folder = await bookmarks.createFolder(kind, name);
+    if (ids.isNotEmpty) await bookmarks.move(ids, folder);
+  }
+
+  @override
+  Future<void> renameBookmarkFolder(int id) async {
+    final folder = bookmarks.folderById(id);
+    if (folder == null) return;
+    final name = await _ask(
+      title: localizations.bookmarkRenameFolderTitle,
+      message: localizations.bookmarkFolderPrompt,
+      value: folder.name,
+    );
+    if (name != null) await bookmarks.renameFolder(id, name);
+  }
 
   /// Bookmarks the items at [locations].
   Future<void> addItems(Iterable<String> locations) => bookmarks.add([

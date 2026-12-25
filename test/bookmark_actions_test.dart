@@ -43,9 +43,15 @@ void main() {
   late Bookmarks bookmarks;
   late BookmarkActions actions;
 
+  /// What the next prompt answers, and the values it was offered.
+  String? answer;
+  late List<String> asked;
+
   setUp(() async {
     calls = [];
     tags = {};
+    answer = null;
+    asked = [];
     player = _Player(calls);
     final store = MemoryTagCache();
     bookmarks = Bookmarks(() => store);
@@ -58,6 +64,20 @@ void main() {
       tagsOf: (location) => tags[location],
       openPaths: (paths, {required play}) async =>
           calls.add("${play ? "play" : "enqueue"} ${paths.join(",")}"),
+      localizations: () => lookupAppLocalizations(const Locale("en")),
+      ask:
+          ({
+            required title,
+            required message,
+            required value,
+            allowEmpty = false,
+          }) async {
+            asked.add("$title|$value");
+            final given = answer;
+            return given == null || (given.isEmpty && !allowEmpty)
+                ? null
+                : given;
+          },
     );
   });
 
@@ -264,4 +284,77 @@ void main() {
       expect(items.last.children.single.label, "Jazz FM");
     },
   );
+
+  test("rename offers the title and keeps the new one", () async {
+    await actions.addItems([song]);
+    answer = "Favorite";
+
+    await actions.renameBookmark(bookmarks.all.single.id);
+
+    expect(asked, ["Rename bookmark|Some Song"]);
+    expect(bookmarks.all.single.title, "Favorite");
+  });
+
+  test("an empty name changes nothing", () async {
+    await actions.addItems([song]);
+    await bookmarks.createFolder(BookmarkKind.music, "Mix");
+    answer = "";
+
+    await actions.renameBookmark(bookmarks.all.single.id);
+    await actions.renameBookmarkFolder(
+      bookmarks.foldersOf(BookmarkKind.music).single.id,
+    );
+    await actions.newBookmarkFolder(BookmarkKind.music, [
+      bookmarks.all.single.id,
+    ]);
+
+    expect(bookmarks.all.single.title, "Some Song");
+    expect(bookmarks.all.single.folderId, isNull);
+    expect(bookmarks.foldersOf(BookmarkKind.music).map((f) => f.name), ["Mix"]);
+  });
+
+  test("an emptied note is saved, a cancelled one is not", () async {
+    await actions.addItems([song]);
+    final id = bookmarks.all.single.id;
+    answer = "the solo";
+    await actions.editBookmarkNote(id);
+    expect(bookmarks.all.single.note, "the solo");
+
+    answer = null;
+    await actions.editBookmarkNote(id);
+    expect(bookmarks.all.single.note, "the solo");
+
+    answer = "";
+    await actions.editBookmarkNote(id);
+    expect(asked.last, "Edit note|the solo");
+    expect(bookmarks.all.single.note, "");
+  });
+
+  test("New folder creates it and moves the selection", () async {
+    await actions.addItems([song, other]);
+    answer = "Mix";
+
+    await actions.newBookmarkFolder(BookmarkKind.music, [
+      bookmarks.all.first.id,
+    ]);
+
+    final folder = bookmarks.foldersOf(BookmarkKind.music).single;
+    expect(folder.name, "Mix");
+    expect(bookmarks.all.map((b) => b.folderId), [folder.id, null]);
+
+    answer = "Renamed";
+    await actions.renameBookmarkFolder(folder.id);
+    expect(asked.last, "Rename folder|Mix");
+    expect(bookmarks.foldersOf(BookmarkKind.music).single.name, "Renamed");
+  });
+
+  test("a bookmark that is gone is not asked about", () async {
+    answer = "x";
+
+    await actions.renameBookmark(42);
+    await actions.editBookmarkNote(42);
+    await actions.renameBookmarkFolder(42);
+
+    expect(asked, isEmpty);
+  });
 }

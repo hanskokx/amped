@@ -77,6 +77,13 @@ void main() {
       player: player,
       tagsOf: (_) => null,
       openPaths: (paths, {required play}) async {},
+      localizations: () => lookupAppLocalizations(const Locale("en")),
+      ask: ({
+        required title,
+        required message,
+        required value,
+        allowEmpty = false,
+      }) async => null,
     );
     menus = MobileMenus(
       bookmarkActions: bookmarking,

@@ -250,6 +250,29 @@ void main() {
         ),
         isNull,
       );
+      // Where nothing is an answer, only cancelling gives null.
+      reply = (_) => "   ";
+      expect(
+        await files.promptText(
+          title: "t",
+          message: "m",
+          value: "v",
+          confirmLabel: "ok",
+          allowEmpty: true,
+        ),
+        "",
+      );
+      reply = (_) => null;
+      expect(
+        await files.promptText(
+          title: "t",
+          message: "m",
+          value: "v",
+          confirmLabel: "ok",
+          allowEmpty: true,
+        ),
+        isNull,
+      );
       reply = (_) => throw PlatformException(code: "x");
       expect(
         await files.promptText(

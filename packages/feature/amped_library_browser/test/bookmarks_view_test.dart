@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -6,6 +8,7 @@ import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart";
 
 void main() {
   final l = lookupAppLocalizations(const Locale("en"));
@@ -13,10 +16,12 @@ void main() {
   late Bookmarks bookmarks;
   late List<String> calls;
   LibraryViewSettings? left;
+  var choices = <NativeMenuItem>[];
 
   setUp(() {
     calls = [];
     left = null;
+    choices = [];
     LibraryView.sourceRequest.value = null;
   });
 
@@ -103,6 +108,9 @@ void main() {
                 calls.add("${play ? "play" : "enqueue"} $ids"),
             onBookmarkMenu: (ids) => calls.add("menu $ids"),
             onBookmarkFolderMenu: (id) => calls.add("folder $id"),
+            onNewBookmarkFolder: (kind) =>
+                unawaited(bookmarks.createFolder(kind, "Mix")),
+            onShowChoices: (items) => choices = items,
           ),
         ),
       ),
@@ -482,4 +490,38 @@ void main() {
     await settle(tester);
     expect(find.text("Song"), findsOneWidget);
   });
+
+  for (final touch in [false, true]) {
+    testWidgets("New folder from the empty space adds one of the row's kind, "
+        "listed even while empty${touch ? ", by touch" : ""}", (tester) async {
+      await open();
+      await bookmarks.add([mark("Station", kind: BookmarkKind.radio)]);
+      await pump(
+        tester,
+        touch: touch,
+        sections: [...local, section("radio", LibrarySourceKind.radio)],
+      );
+      await openRow(tester, BookmarkKind.radio);
+
+      final space =
+          tester.getCenter(find.text("Station")) + const Offset(0, 200);
+      if (touch) {
+        await tester.longPressAt(space);
+      } else {
+        await tester.tapAt(space, buttons: kSecondaryButton);
+      }
+      await tester.pump();
+      expect(choices.map((i) => i.label), ["New folder..."]);
+      choices.single.onSelected!();
+      await settle(tester);
+
+      expect(bookmarks.foldersOf(BookmarkKind.radio).single.name, "Mix");
+      expect(find.text("Mix"), findsOneWidget);
+      // A row's own menu takes its press.
+      choices = [];
+      await tester.tap(find.text("Station"), buttons: kSecondaryButton);
+      await tester.pump();
+      expect(choices, isEmpty);
+    });
+  }
 }
