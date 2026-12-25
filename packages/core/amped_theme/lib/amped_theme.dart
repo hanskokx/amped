@@ -2,6 +2,9 @@
 /// app's own windows.
 library;
 
+export "src/app_theme.dart";
+export "src/appearance.dart";
+export "src/appearance_scope.dart";
 export "src/colors.dart";
 export "src/palette.dart";
 export "src/text.dart";

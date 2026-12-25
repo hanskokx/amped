@@ -1,4 +1,3 @@
-import "package:amped/src/dialogs/dialog_theme.dart";
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_backdrop.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
@@ -13,6 +12,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -104,7 +104,7 @@ void main() {
 
   final menu = find.byKey(const ValueKey("main-menu"));
 
-  testWidgets("the app picks a skin's accent as the desktop does", (
+  testWidgets("under Match skin the app is tinted by the skin's accent", (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 850);
@@ -113,13 +113,13 @@ void main() {
     final base = shell.skins.current.classicData;
     final skins = shell.skins as _Skins
       ..show(ClassicSkin(const SkinInfo(name: baseSkinName), base));
+    final appearance = injector<AppearanceService>()..setTint(AmpedTint.skin);
     await tester.pumpWidget(AmpedMobileApp(shell: shell));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    ColorScheme shown() => Theme.of(
-      tester.element(find.byType(MobilePlayerScreen)),
-    ).colorScheme;
-    expect(shown().primary, AppIconColors.accent);
+    ThemeData shown() =>
+        Theme.of(tester.element(find.byType(MobilePlayerScreen)));
+    expect(appearance.color, AmpedColors.accent);
 
     // A skin whose selection color is a gray takes its artwork's accent.
     const gray = PlEditConfig(
@@ -135,15 +135,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final desktop = skinTheme(
-      skinName: "Gray",
-      colors: gray,
-      artworkAccent: artwork,
-    ).colorScheme;
-    expect(desktop.primary, isNot(AppIconColors.accent));
-    expect(shown().primary, desktop.primary);
-    expect(shown().surface, desktop.surface);
-    expect(shown().surface.a, 1);
+    expect(appearance.color, artwork);
+    expect(
+      shown().colorScheme.primary,
+      AmpedPalette.tinted(shown().brightness, artwork).accentSoft,
+    );
   });
 
   testWidgets("closing or shading the playlist opens no visualizer", (

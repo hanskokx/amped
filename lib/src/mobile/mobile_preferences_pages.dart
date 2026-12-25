@@ -1,9 +1,11 @@
-import "package:amped_core/amped_core.dart" show AppDestination;
+import "package:amped_core/amped_core.dart";
+import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -46,7 +48,21 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
   // from, too.
   LibraryViewSettings librarySettings() =>
       shell.libraryViewSettings ?? phoneLibrarySettings;
+  final appearance = injector<AppearanceService>();
   return [
+    MobilePreferencePage(
+      spec: generalPageSpec(appearance: appearance),
+      hint: (localizations) => lookupGeneralPreferencesLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ).generalPreferencesHint,
+      summary: (localizations) => lookupGeneralPreferencesLocalizations(
+        Locale(localizations.localeName.split("_").first),
+      ).appearanceGroup,
+      groups: (localizations) => generalPreferences(
+        appearance: appearance,
+        localizations: localizations,
+      ),
+    ),
     MobilePreferencePage(
       spec: audioPageSpec(settings: shell.player),
       hint: (localizations) => localizations.audioPreferencesHint,

@@ -52,9 +52,9 @@ class _PanelsDrawerState extends State<PanelsDrawer> {
               // on their way out of it, beneath it, show through.
               decoration: BoxDecoration(
                 color: controller.expanded
-                    ? AmpedColors.background
-                    : AmpedColors.background.withValues(alpha: 0),
-                border: Border.all(color: AmpedColors.drawerLine),
+                    ? context.amped.background
+                    : context.amped.background.withValues(alpha: 0),
+                border: Border.all(color: context.amped.drawerLine),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: controller.expanded
                     ? const [
@@ -120,7 +120,9 @@ class _Tab extends StatelessWidget {
         width: 46,
         height: 114,
         child: CustomPaint(
-          painter: const _TabPainter(),
+          painter: _TabPainter(
+            palette: context.amped,
+          ),
           child: Align(
             alignment: Alignment.centerLeft,
             child: SizedBox(
@@ -130,8 +132,8 @@ class _Tab extends StatelessWidget {
                 child: StudioIconView(
                   StudioIcon.sliders,
                   color: state.hovered || state.focused
-                      ? AmpedColors.text
-                      : AmpedColors.muted,
+                      ? context.amped.text
+                      : context.amped.muted,
                 ),
               ),
             ),
@@ -146,7 +148,9 @@ class _Tab extends StatelessWidget {
 /// edge its outline flares out, above and below, into the drawer's own, so
 /// that the two read as one piece.
 class _TabPainter extends CustomPainter {
-  const _TabPainter();
+  const _TabPainter({required this.palette});
+
+  final AmpedPalette palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -186,16 +190,16 @@ class _TabPainter extends CustomPainter {
       ..lineTo(-1, top - flare)
       ..close();
     canvas
-      ..drawPath(fill, Paint()..color = AmpedColors.background)
+      ..drawPath(fill, Paint()..color = palette.background)
       ..drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = AmpedColors.drawerLine,
+          ..color = palette.drawerLine,
       );
   }
 
   @override
-  bool shouldRepaint(_TabPainter old) => false;
+  bool shouldRepaint(_TabPainter old) => old.palette != palette;
 }

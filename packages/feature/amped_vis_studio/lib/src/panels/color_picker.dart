@@ -70,11 +70,11 @@ class _ColorControlState extends State<ColorControl> {
               height: 34,
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: AmpedColors.control,
+                color: context.amped.control,
                 border: Border.all(
                   color: state.hovered || _portal.isShowing
-                      ? AmpedColors.accentSoft
-                      : AmpedColors.controlLine,
+                      ? context.amped.accentSoft
+                      : context.amped.controlLine,
                 ),
                 borderRadius: BorderRadius.circular(7),
               ),
@@ -139,8 +139,8 @@ class _PickerState extends State<_Picker> {
       width: 220,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AmpedColors.control,
-        border: Border.all(color: AmpedColors.overlayLine),
+        color: context.amped.control,
+        border: Border.all(color: context.amped.overlayLine),
         borderRadius: BorderRadius.circular(10),
         boxShadow: const [
           BoxShadow(
@@ -177,7 +177,7 @@ class _PickerState extends State<_Picker> {
             maxLength: 7,
             semanticLabel: "Color as hex",
             onChanged: _typed,
-            style: AmpedText.code(size: 13),
+            style: AmpedText.code(size: 13, color: context.amped.text),
           ),
         ],
       ),

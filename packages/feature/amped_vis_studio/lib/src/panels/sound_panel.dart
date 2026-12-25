@@ -116,7 +116,7 @@ class SoundPanel extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   "Volume",
-                  style: AmpedText.rem(0.85, color: AmpedColors.muted),
+                  style: AmpedText.rem(0.85, color: context.amped.muted),
                 ),
               ),
               Padding(

@@ -1,12 +1,12 @@
 import "dart:io";
 
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/src/generated/skin_studio_localizations.dart";
 import "package:amped_skin_studio/src/panels/reference_panel.dart";
 import "package:amped_skin_studio/src/panels/sheet_figure.dart";
 import "package:amped_skin_studio/src/reference/reference_library.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";

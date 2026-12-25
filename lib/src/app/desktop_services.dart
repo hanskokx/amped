@@ -2,6 +2,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:amped_visualization/amped_visualization.dart";
 
 import "../player/player_state.dart";
@@ -56,6 +57,7 @@ abstract final class DesktopServices {
     );
 
     injector
+      ..registerSingleton<AppearanceService>(AppearanceService(store))
       ..registerSingleton<PlayerState>(player)
       ..registerSingleton<SkinManager>(skins)
       ..registerSingleton<MediaLibrary>(library)

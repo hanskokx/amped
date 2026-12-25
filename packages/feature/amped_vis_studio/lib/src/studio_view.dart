@@ -48,9 +48,9 @@ class _StudioViewState extends State<StudioView> {
         child: Focus(
           autofocus: true,
           child: DefaultTextStyle(
-            style: AmpedText.base,
+            style: AmpedText.base.copyWith(color: context.amped.text),
             child: ColoredBox(
-              color: AmpedColors.background,
+              color: context.amped.background,
               child: Overlay(
                 initialEntries: [
                   OverlayEntry(builder: (context) => const _Body()),

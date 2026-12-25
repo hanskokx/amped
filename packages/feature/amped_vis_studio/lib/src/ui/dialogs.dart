@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart" show StudioDialogBox;
+import "package:amped_shared_ui/design.dart" show StudioDialogBox;
 import "package:flutter/widgets.dart";
 
 import "../model/toast.dart";
@@ -45,11 +45,13 @@ class DropNote extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: AmpedColors.dropZone,
+            color: context.amped.dropZone,
             borderRadius: BorderRadius.circular(18),
           ),
           child: CustomPaint(
-            foregroundPainter: const _DashedBorder(),
+            foregroundPainter: _DashedBorder(
+              palette: context.amped,
+            ),
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -63,13 +65,17 @@ class DropNote extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     controller.features.dropTitle,
-                    style: AmpedText.rem(1.4, weight: FontWeight.w700),
+                    style: AmpedText.rem(
+                      1.4,
+                      weight: FontWeight.w700,
+                      color: context.amped.text,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     controller.features.dropHint,
                     textAlign: TextAlign.center,
-                    style: AmpedText.rem(0.95, color: AmpedColors.muted),
+                    style: AmpedText.rem(0.95, color: context.amped.muted),
                   ),
                 ],
               ),
@@ -82,7 +88,9 @@ class DropNote extends StatelessWidget {
 }
 
 class _DashedBorder extends CustomPainter {
-  const _DashedBorder();
+  const _DashedBorder({required this.palette});
+
+  final AmpedPalette palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -96,7 +104,7 @@ class _DashedBorder extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
-      ..color = AmpedColors.accentSoft;
+      ..color = palette.accentSoft;
     for (final metric in path.computeMetrics()) {
       var at = 0.0;
       while (at < metric.length) {
@@ -107,7 +115,7 @@ class _DashedBorder extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorder old) => false;
+  bool shouldRepaint(_DashedBorder old) => old.palette != palette;
 }
 
 /// A boxed message above the editor.
@@ -122,8 +130,8 @@ class StudioBanner extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AmpedColors.banner,
-        border: Border.all(color: AmpedColors.hot),
+        color: context.amped.banner,
+        border: Border.all(color: context.amped.hot),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Wrap(
@@ -153,10 +161,10 @@ class StudioBanners extends StatelessWidget {
             liveRegion: true,
             child: StudioBanner(
               children: [
-                const Text(
+                Text(
                   "This draft changed in another tab, so this one has "
                   "stopped saving it.",
-                  style: AmpedText.base,
+                  style: AmpedText.base.copyWith(color: context.amped.text),
                 ),
                 StudioButton(
                   label: "Keep this tab’s version",
@@ -172,12 +180,12 @@ class StudioBanners extends StatelessWidget {
         if (controller.notKept)
           Semantics(
             liveRegion: true,
-            child: const StudioBanner(
+            child: StudioBanner(
               children: [
                 Text(
                   "This browser isn’t keeping your work. Download it before "
                   "you leave.",
-                  style: AmpedText.base,
+                  style: AmpedText.base.copyWith(color: context.amped.text),
                 ),
               ],
             ),

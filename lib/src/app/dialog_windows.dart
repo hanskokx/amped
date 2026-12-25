@@ -1,9 +1,11 @@
 import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../common/amped_dialog.dart";
@@ -31,6 +33,20 @@ class DialogWindowContent extends StatelessWidget {
     final spec = shell.dialogRegistry.specOf(dialog);
     final body = spec.body(shell, dialog);
     if (!spec.themed) return body;
+    if (!spec.skinned) {
+      return AppearanceScope(
+        appearance: injector<AppearanceService>(),
+        builder: (_, light, dark, mode) => _DialogApp(
+          localizations: localizations,
+          theme: light,
+          darkTheme: dark,
+          themeMode: mode,
+          skinned: false,
+          body: body,
+        ),
+      );
+    }
+    // A skinned dialog sits in the skin's frame and wears its colors.
     return ListenableBuilder(
       listenable: Listenable.merge([
         shell,
@@ -39,7 +55,7 @@ class DialogWindowContent extends StatelessWidget {
       builder: (context, _) => _DialogApp(
         localizations: localizations,
         theme: skinThemeOf(shell),
-        skinned: spec.skinned,
+        skinned: true,
         body: body,
       ),
     );
@@ -72,10 +88,14 @@ class _DialogApp extends StatelessWidget {
     required this.theme,
     required this.skinned,
     required this.body,
+    this.darkTheme,
+    this.themeMode,
   });
 
   final AppLocalizations localizations;
   final ThemeData theme;
+  final ThemeData? darkTheme;
+  final ThemeMode? themeMode;
   final bool skinned;
   final Widget body;
 
@@ -86,6 +106,8 @@ class _DialogApp extends StatelessWidget {
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: theme,
+    darkTheme: darkTheme,
+    themeMode: themeMode,
     home: Scaffold(
       backgroundColor: skinned ? const Color(0x00000000) : null,
       body: body,

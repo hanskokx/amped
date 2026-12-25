@@ -58,7 +58,6 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_vis": Layer.core,
   "amped_skin": Layer.core,
   "amped_storage": Layer.core,
-  "amped_studio_ui": Layer.core,
   "amped_tags": Layer.core,
   "amped_theme": Layer.core,
   "amped_tray": Layer.core,
@@ -71,6 +70,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "window_dock": Layer.core,
   // Features, and the adapters that plug into them.
   "amped_file_info": Layer.feature,
+  "amped_general_preferences": Layer.feature,
   "amped_library_browser": Layer.feature,
   "amped_notifications": Layer.feature,
   "amped_playlist": Layer.feature,

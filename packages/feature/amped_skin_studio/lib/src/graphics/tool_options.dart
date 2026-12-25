@@ -189,7 +189,7 @@ class _Stepper extends StatelessWidget {
         icon: const Icon(Icons.remove, size: 14),
         onPressed: onLess,
       ),
-      Text(value, style: AmpedText.rem(0.8, color: AmpedColors.muted)),
+      Text(value, style: AmpedText.rem(0.8, color: context.amped.muted)),
       IconButton(
         tooltip: more,
         visualDensity: VisualDensity.compact,

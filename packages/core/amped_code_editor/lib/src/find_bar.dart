@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
@@ -51,7 +51,7 @@ class FindBar extends StatelessWidget {
           onStep(-1),
     },
     child: ColoredBox(
-      color: AmpedColors.background,
+      color: context.amped.background,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Wrap(
@@ -77,7 +77,7 @@ class FindBar extends StatelessWidget {
               count == 0
                   ? strings.noMatches
                   : strings.matchCount(current, count),
-              style: AmpedText.button.copyWith(color: AmpedColors.muted),
+              style: AmpedText.button.copyWith(color: context.amped.muted),
             ),
             StudioButton(
               label: strings.matchCase,

@@ -19,17 +19,17 @@ class MakiSyntaxColors {
     required this.warning,
   });
 
-  /// The visualizer studio's colors for code.
-  static final MakiSyntaxColors studio = MakiSyntaxColors(
-    keyword: AmpedColors.syntax["keyword"]!,
-    type: AmpedColors.syntax["property"]!,
-    className: AmpedColors.syntax["function"]!,
-    number: AmpedColors.syntax["number"]!,
-    string: AmpedColors.syntax["string"]!,
-    comment: AmpedColors.syntax["comment"]!,
-    preprocessor: AmpedColors.syntax["header"]!,
-    error: AmpedColors.bad,
-    warning: AmpedColors.hot,
+  /// The studios' colors for code, in [palette].
+  factory MakiSyntaxColors.of(AmpedPalette palette) => MakiSyntaxColors(
+    keyword: palette.syntax["keyword"]!,
+    type: palette.syntax["property"]!,
+    className: palette.syntax["function"]!,
+    number: palette.syntax["number"]!,
+    string: palette.syntax["string"]!,
+    comment: palette.syntax["comment"]!,
+    preprocessor: palette.syntax["header"]!,
+    error: palette.bad,
+    warning: palette.hot,
   );
 
   final Color keyword;
@@ -103,7 +103,7 @@ class MakiCodeController extends CodeController {
   @override
   List<(int, int, TextStyle)> marks(BuildContext context, String source) {
     final scheme = Theme.of(context).colorScheme;
-    final colors = MakiSyntaxColors.studio;
+    final colors = MakiSyntaxColors.of(context.amped);
     final marks = super.marks(context, source);
     if (highlight && !xml && selection.isValid && selection.isCollapsed) {
       final pair = matchingBrackets(

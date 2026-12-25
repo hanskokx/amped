@@ -1,4 +1,4 @@
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:flutter/widgets.dart";
 
 import "../controller/skin_studio_controller.dart";

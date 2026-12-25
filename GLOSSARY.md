@@ -320,12 +320,20 @@ search and pick from, and the article of the one picked.
 One how-to of the studio guide: a Markdown file under the studio's
 `assets/guides/<language>/`, listed by `guideIds`.
 
-**Studio UI**:
-The design and widgets the two studios share (`amped_studio_ui`):
-`StudioTheme`, buttons and tool buttons, menus, fields, panels, icons, the
-dialog box, the split bar and pane, document tabs and the tab strip, the panel
-header, a Markdown view and the studio guide. They hold no text of their
-own; the studio that mounts one passes its labels in.
+**Design widgets**:
+The app's one design (`amped_shared_ui`, `design.dart`): `StudioTheme`,
+buttons and tool buttons, menus, fields, panels, icons, the dialog box, the
+split bar and pane, document tabs and the tab strip, the panel header, a
+Markdown view, the studio guide and the Preferences widgets. They hold no text
+of their own; whoever mounts one passes its labels in.
+
+**Palette** (`AmpedPalette`):
+The design's colors, carried by the Material theme. There is a dark and a light
+one, each in the hue of the tint.
+
+**Tint** (`AmpedTint`):
+The hue of the theme's accent and surfaces: a preset color, or **Match skin**,
+which takes the current skin's accent.
 
 **Dock** (skin studio):
 The one panel at the right of the window, picked by the icons at its edge:

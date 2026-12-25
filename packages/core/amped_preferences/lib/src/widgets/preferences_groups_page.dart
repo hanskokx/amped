@@ -1,9 +1,8 @@
+import "package:amped_shared_ui/design.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../contracts/preference_group.dart";
-import "../preferences_page.dart";
 import "preferences_group_view.dart";
-import "preferences_page_header.dart";
 
 /// A page of the Preferences dialog built from its groups: the page header —
 /// the icon and name the sidebar shows the page by — then each group as a

@@ -1,5 +1,7 @@
 name: amped_shared_ui
-description: Widgets that several Amped features share.
+description: >-
+  The app's design and the widgets that several Amped features share. Every
+  string of the design widgets comes in as a parameter.
 version: 0.1.0
 publish_to: "none"
 
@@ -16,9 +18,13 @@ dependencies:
     path: ../../core/amped_media_source
   amped_tags:
     path: ../../core/amped_tags
+  amped_theme:
+    path: ../amped_theme
+  dockable_toolbar: ^1.2.0
   flutter:
     sdk: flutter
   flutter_svg: ^2.2.0
+  markdown: ^7.3.0
   material_ui: ^1.0.0
 
 dev_dependencies:

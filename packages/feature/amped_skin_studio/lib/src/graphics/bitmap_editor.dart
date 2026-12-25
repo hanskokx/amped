@@ -1,8 +1,8 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:flutter/gestures.dart";
@@ -2052,12 +2052,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         (_over != null || _sprite != null))
                       Text(
                         _over ?? spriteLabel(_sprite!),
-                        style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                        style: AmpedText.rem(0.8, color: context.amped.muted),
                       ),
                     if (axis == Axis.horizontal)
                       Text(
                         l10n.skinStudioImageSize(_doc.width, _doc.height),
-                        style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                        style: AmpedText.rem(0.8, color: context.amped.muted),
                       ),
                     IconButton(
                       tooltip: l10n.skinStudioZoomOut,
@@ -2314,7 +2314,7 @@ class _Divider extends StatelessWidget {
       width: across ? 1 : 20,
       height: across ? 20 : 1,
       margin: const EdgeInsets.all(4),
-      color: AmpedColors.overlayLine,
+      color: context.amped.overlayLine,
     );
   }
 }

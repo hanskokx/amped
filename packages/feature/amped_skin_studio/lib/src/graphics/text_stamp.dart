@@ -1,7 +1,7 @@
 import "dart:typed_data";
 import "dart:ui" as ui;
 
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:material_ui/material_ui.dart";
 
 /// The words drawn in [color] on a picture of [width] by [height], with their

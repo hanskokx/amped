@@ -15,9 +15,9 @@ class StudioApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WidgetsApp(
-      color: AmpedColors.background,
+      color: context.amped.background,
       debugShowCheckedModeBanner: false,
-      textStyle: AmpedText.base,
+      textStyle: AmpedText.base.copyWith(color: context.amped.text),
       pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
         settings: settings,
         pageBuilder: (context, _, _) => builder(context),

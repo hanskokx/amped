@@ -187,9 +187,9 @@ class _WindowState extends State<_Window> {
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AmpedColors.dialog,
+                      color: context.amped.dialog,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AmpedColors.overlayLine),
+                      border: Border.all(color: context.amped.overlayLine),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -198,7 +198,7 @@ class _WindowState extends State<_Window> {
                       ),
                       child: Text(
                         spriteLabel(under.$1.id),
-                        style: AmpedText.rem(0.75),
+                        style: AmpedText.rem(0.75, color: context.amped.text),
                       ),
                     ),
                   ),

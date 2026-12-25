@@ -9,6 +9,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
@@ -24,6 +25,7 @@ import "src/app/feature_flags.dart";
 import "src/app/library_content.dart";
 import "src/app/modern_window.dart";
 import "src/app/notification_view.dart";
+import "src/app/skin_tint.dart";
 import "src/app/skinned_window.dart";
 import "src/app/startup_guard.dart";
 import "src/app/tray_popup.dart";
@@ -122,7 +124,22 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   runWidget(
     ArcaneApp(
       services: DesktopServices.services,
-      builder: (_, _) => AmpedApp(shell: shell, locale: locale),
+      builder: (_, _) => SkinTintSync(
+        appearance: injector<AppearanceService>(),
+        listenables: () => [shell, shell.skins, shell.skin.wasabi?.colorThemes],
+        accent: () => skinTintAccent(
+          skinName: shell.skins.active.name,
+          colors: LibraryContent.colorsFor(
+            shell,
+            shell.skins.current.classicData,
+          ),
+          modernAccent: shell.skin.wasabi?.accentColor,
+          artworkAccent: shell.skin.wasabi == null
+              ? shell.skins.current.classicData.artworkAccent
+              : null,
+        ),
+        child: AmpedApp(shell: shell, locale: locale),
+      ),
     ),
   );
   startupGuard.settle();

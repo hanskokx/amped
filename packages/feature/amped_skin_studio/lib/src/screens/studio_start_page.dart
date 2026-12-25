@@ -1,5 +1,5 @@
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -75,7 +75,7 @@ class _SkinStudioStartPageState extends State<SkinStudioStartPage> {
             );
             return SizedBox.expand(
               child: Material(
-                color: AmpedColors.background,
+                color: context.amped.background,
                 child: LayoutBuilder(
                   builder: (context, box) => SingleChildScrollView(
                     padding: const EdgeInsets.all(32),
@@ -138,13 +138,13 @@ class _Title extends StatelessWidget {
           if (cut > 0) Text(text.substring(0, cut), style: style),
           ShaderMask(
             blendMode: BlendMode.srcIn,
-            shaderCallback: const LinearGradient(
+            shaderCallback: LinearGradient(
               colors: [
-                AmpedColors.accentSoft,
-                AmpedColors.hot,
-                AmpedColors.accentSoft,
+                context.amped.accentSoft,
+                context.amped.hot,
+                context.amped.accentSoft,
               ],
-              transform: GradientRotation(0.17),
+              transform: const GradientRotation(0.17),
             ).createShader,
             child: Text(text.substring(cut), style: style),
           ),
@@ -202,10 +202,10 @@ class _Start extends StatelessWidget {
             ),
           ],
         ),
-        const Divider(height: 16, color: AmpedColors.line),
+        Divider(height: 16, color: context.amped.line),
         Text(
           l10n.skinStudioWelcomeConversionNote,
-          style: AmpedText.rem(0.85, color: AmpedColors.muted),
+          style: AmpedText.rem(0.85, color: context.amped.muted),
         ),
       ],
     );
@@ -228,15 +228,15 @@ class _OpenButton extends StatelessWidget {
     onPressed: onPressed,
     icon: Icon(icon, size: 18),
     label: Text(label),
-    style: TextButton.styleFrom(foregroundColor: AmpedColors.accentSoft),
+    style: TextButton.styleFrom(foregroundColor: context.amped.accentSoft),
   );
 }
 
 /// The color and icon a kind of skin is shown with.
 extension on SkinKind {
-  Color get color => switch (this) {
-    SkinKind.classic => AmpedColors.accentSoft,
-    SkinKind.modern => AmpedColors.hot,
+  Color colorIn(BuildContext context) => switch (this) {
+    SkinKind.classic => context.amped.accentSoft,
+    SkinKind.modern => context.amped.hot,
   };
 
   IconData get icon => switch (this) {
@@ -257,10 +257,10 @@ class _KindIcon extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: kind.color.withValues(alpha: 0.16),
+      color: kind.colorIn(context).withValues(alpha: 0.16),
       borderRadius: BorderRadius.circular(size / 4),
     ),
-    child: Icon(kind.icon, color: kind.color, size: size * 0.55),
+    child: Icon(kind.icon, color: kind.colorIn(context), size: size * 0.55),
   );
 }
 
@@ -272,7 +272,14 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(text, style: AmpedText.rem(1.15, weight: FontWeight.w600)),
+    child: Text(
+      text,
+      style: AmpedText.rem(
+        1.15,
+        weight: FontWeight.w600,
+        color: context.amped.text,
+      ),
+    ),
   );
 }
 
@@ -296,17 +303,17 @@ class _NewSkin extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
-    color: AmpedColors.card,
+    color: context.amped.card,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(10),
       side: kind == SkinKind.classic
-          ? BorderSide(color: kind.color, width: 1.5)
-          : const BorderSide(color: AmpedColors.line),
+          ? BorderSide(color: kind.colorIn(context), width: 1.5)
+          : BorderSide(color: context.amped.line),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onPressed,
-      hoverColor: kind.color.withValues(alpha: 0.08),
+      hoverColor: kind.colorIn(context).withValues(alpha: 0.08),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -325,24 +332,31 @@ class _NewSkin extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AmpedText.rem(1, weight: FontWeight.w600),
+                        style: AmpedText.rem(
+                          1,
+                          weight: FontWeight.w600,
+                          color: context.amped.text,
+                        ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
-                          color: kind.color.withValues(alpha: 0.16),
+                          color: kind.colorIn(context).withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           badge,
-                          style: AmpedText.rem(0.75, color: kind.color),
+                          style: AmpedText.rem(
+                            0.75,
+                            color: kind.colorIn(context),
+                          ),
                         ),
                       ),
                     ],
                   ),
                   Text(
                     body,
-                    style: AmpedText.rem(0.85, color: AmpedColors.muted),
+                    style: AmpedText.rem(0.85, color: context.amped.muted),
                   ),
                 ],
               ),
@@ -382,29 +396,29 @@ class _Recent extends StatelessWidget {
             liveRegion: true,
             child: Text(
               l10n.skinStudioWelcomeOpenFailed(name),
-              style: AmpedText.rem(0.85, color: AmpedColors.bad),
+              style: AmpedText.rem(0.85, color: context.amped.bad),
             ),
           ),
         if (skins.isEmpty)
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AmpedColors.card,
+              color: context.amped.card,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AmpedColors.line),
+              border: Border.all(color: context.amped.line),
             ),
             child: Column(
               spacing: 8,
               children: [
-                const Icon(
+                Icon(
                   Icons.history,
                   size: 32,
-                  color: AmpedColors.accentSoftest,
+                  color: context.amped.accentSoftest,
                 ),
                 Text(
                   l10n.skinStudioWelcomeNoRecent,
                   textAlign: TextAlign.center,
-                  style: AmpedText.rem(0.85, color: AmpedColors.muted),
+                  style: AmpedText.rem(0.85, color: context.amped.muted),
                 ),
               ],
             ),
@@ -429,7 +443,7 @@ class _Recent extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            textColor: gone.contains(skin.path) ? AmpedColors.muted : null,
+            textColor: gone.contains(skin.path) ? context.amped.muted : null,
             onTap: () => onOpen(skin),
             trailing: IconButton(
               tooltip: l10n.skinStudioWelcomeForget(skin.name),

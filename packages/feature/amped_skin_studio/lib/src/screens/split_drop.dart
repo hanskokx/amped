@@ -74,8 +74,8 @@ class _SplitDropState extends State<SplitDrop> {
               child: DecoratedBox(
                 key: const ValueKey("splitDropZone"),
                 decoration: BoxDecoration(
-                  color: AmpedColors.accentSoft.withValues(alpha: 0.18),
-                  border: Border.all(color: AmpedColors.accentSoft),
+                  color: context.amped.accentSoft.withValues(alpha: 0.18),
+                  border: Border.all(color: context.amped.accentSoft),
                 ),
               ),
             ),
@@ -109,8 +109,8 @@ class PaneHeader extends StatelessWidget {
     child: MouseRegion(
       cursor: SystemMouseCursors.grab,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AmpedColors.line)),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.amped.line)),
         ),
         child: Padding(
           padding: const EdgeInsets.only(left: 12),
@@ -121,7 +121,7 @@ class PaneHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AmpedText.rem(0.8, color: AmpedColors.muted),
+                  style: AmpedText.rem(0.8, color: context.amped.muted),
                 ),
               ),
               IconButton(

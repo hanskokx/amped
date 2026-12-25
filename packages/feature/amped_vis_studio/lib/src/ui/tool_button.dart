@@ -1,1 +1,1 @@
-export "package:amped_studio_ui/amped_studio_ui.dart" show ToolButton;
+export "package:amped_shared_ui/design.dart" show ToolButton;

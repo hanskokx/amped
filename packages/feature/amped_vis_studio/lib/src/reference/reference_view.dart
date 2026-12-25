@@ -1,5 +1,5 @@
 import "package:amped_preset/amped_preset.dart";
-import "package:amped_studio_ui/amped_studio_ui.dart";
+import "package:amped_shared_ui/design.dart";
 import "package:flutter/widgets.dart";
 
 import "../theme/colors.dart";
@@ -33,7 +33,7 @@ class ReferenceView extends StatelessWidget {
     searchLabel: "Search the reference",
     noMatches: "Nothing in the reference matches.",
     actions: actions,
-    highlight: _colored,
+    highlight: (code) => _colored(code, context.amped),
     onLink: (href) => onLink(referenceBase.resolve(href)),
     sections: [
       GuideSection(
@@ -67,7 +67,7 @@ List<GuideTopic> _topics(String markdown) {
 }
 
 /// [code] in the preset language's colors.
-List<InlineSpan> _colored(String code) {
+List<InlineSpan> _colored(String code, AmpedPalette palette) {
   final spans = <InlineSpan>[];
   var at = 0;
   for (final span in highlightPreset(code)) {
@@ -77,7 +77,7 @@ List<InlineSpan> _colored(String code) {
     spans.add(
       TextSpan(
         text: code.substring(span.start, span.end),
-        style: TextStyle(color: AmpedColors.syntax[span.kind.name]),
+        style: TextStyle(color: palette.syntax[span.kind.name]),
       ),
     );
     at = span.end;

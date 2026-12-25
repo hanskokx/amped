@@ -33,8 +33,8 @@ class PreviewPane extends StatelessWidget {
     final box = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AmpedColors.card,
-        border: Border.all(color: AmpedColors.line),
+        color: context.amped.card,
+        border: Border.all(color: context.amped.line),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -92,7 +92,7 @@ class _Buttons extends StatelessWidget {
           final stats = Text(
             session.stats,
             textAlign: narrow ? TextAlign.left : TextAlign.right,
-            style: AmpedText.rem(0.8, color: AmpedColors.muted).copyWith(
+            style: AmpedText.rem(0.8, color: context.amped.muted).copyWith(
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           );
@@ -122,7 +122,7 @@ class _Buttons extends StatelessWidget {
                 value: session.fullSize,
                 onChanged: (on) => session.setFullSize(value: on),
                 label: "Full resolution",
-                style: AmpedText.rem(0.9),
+                style: AmpedText.rem(0.9, color: context.amped.text),
               ),
               if (!narrow) ...[
                 const SizedBox(width: 12),
@@ -168,7 +168,7 @@ class _Screen extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFF000000),
             border: Border.all(
-              color: stopped ? AmpedColors.bad : AmpedColors.line,
+              color: stopped ? context.amped.bad : context.amped.line,
             ),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -411,7 +411,10 @@ class _HandleState extends State<_Handle> {
               child: SizedBox(
                 height: 16,
                 child: CustomPaint(
-                  painter: _GripPainter(lit: _lit || _focused),
+                  painter: _GripPainter(
+                    palette: context.amped,
+                    lit: _lit || _focused,
+                  ),
                 ),
               ),
             ),
@@ -423,7 +426,9 @@ class _HandleState extends State<_Handle> {
 }
 
 class _GripPainter extends CustomPainter {
-  const _GripPainter({required this.lit});
+  const _GripPainter({required this.palette, required this.lit});
+
+  final AmpedPalette palette;
 
   final bool lit;
 
@@ -438,10 +443,10 @@ class _GripPainter extends CustomPainter {
           size.height - 3,
           const Radius.circular(5),
         ),
-        Paint()..color = AmpedColors.accent.withValues(alpha: 0.45),
+        Paint()..color = palette.accent.withValues(alpha: 0.45),
       );
     }
-    final dot = Paint()..color = lit ? AmpedColors.text : AmpedColors.muted;
+    final dot = Paint()..color = lit ? palette.text : palette.muted;
     final center = Offset(size.width / 2, size.height / 2);
     for (var row = 0; row < 2; row++) {
       for (var column = 0; column < 4; column++) {
@@ -455,7 +460,8 @@ class _GripPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GripPainter old) => old.lit != lit;
+  bool shouldRepaint(_GripPainter old) =>
+      old.palette != palette || old.lit != lit;
 }
 
 /// Why the preview stopped, in the screen's place.
@@ -483,7 +489,7 @@ class ErrorPanel extends StatelessWidget {
             panel.heading,
             style: AmpedText.rem(
               1.15,
-              color: AmpedColors.bad,
+              color: context.amped.bad,
               weight: FontWeight.w700,
               height: 1.2,
             ),
@@ -493,14 +499,18 @@ class ErrorPanel extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 panel.where!,
-                style: AmpedText.rem(1, color: AmpedColors.muted),
+                style: AmpedText.rem(1, color: context.amped.muted),
               ),
             ),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               panel.message,
-              style: AmpedText.rem(1.05, weight: FontWeight.w700),
+              style: AmpedText.rem(
+                1.05,
+                weight: FontWeight.w700,
+                color: context.amped.text,
+              ),
             ),
           ),
           if (panel.excerpt != null)
@@ -510,7 +520,7 @@ class ErrorPanel extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AmpedColors.code,
+                  color: context.amped.code,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: SingleChildScrollView(
@@ -518,7 +528,11 @@ class ErrorPanel extends StatelessWidget {
                   child: Text(
                     panel.excerpt!,
                     softWrap: false,
-                    style: AmpedText.code(size: 13, lineHeight: 19.5),
+                    style: AmpedText.code(
+                      size: 13,
+                      lineHeight: 19.5,
+                      color: context.amped.text,
+                    ),
                   ),
                 ),
               ),
@@ -526,7 +540,10 @@ class ErrorPanel extends StatelessWidget {
           if (panel.help != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(panel.help!, style: AmpedText.rem(1)),
+              child: Text(
+                panel.help!,
+                style: AmpedText.rem(1, color: context.amped.text),
+              ),
             ),
           if (panel.after != null)
             Padding(
@@ -556,7 +573,7 @@ class ErrorPanel extends StatelessWidget {
     );
     final scrolled = SingleChildScrollView(child: body);
     return Container(
-      color: AmpedColors.errorPanel,
+      color: context.amped.errorPanel,
       width: double.infinity,
       child: scrolls
           ? scrolled

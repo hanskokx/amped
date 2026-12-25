@@ -12,18 +12,20 @@ class DotGridHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: toolbar == Axis.horizontal ? const Size(8, 18) : const Size(18, 8),
-    painter: _Dots(toolbar),
+    painter: _Dots(palette: context.amped, toolbar),
   );
 }
 
 class _Dots extends CustomPainter {
-  const _Dots(this.toolbar);
+  const _Dots(this.toolbar, {required this.palette});
+
+  final AmpedPalette palette;
 
   final Axis toolbar;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = AmpedColors.muted;
+    final paint = Paint()..color = palette.muted;
     for (var along = 0; along < 4; along++) {
       for (var across = 0; across < 2; across++) {
         final long = 2.0 + along * 14 / 3;
@@ -40,5 +42,6 @@ class _Dots extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Dots old) => old.toolbar != toolbar;
+  bool shouldRepaint(_Dots old) =>
+      old.palette != palette || old.toolbar != toolbar;
 }

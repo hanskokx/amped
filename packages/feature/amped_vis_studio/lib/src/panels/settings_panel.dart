@@ -1,10 +1,10 @@
 import "package:amped_preset/amped_preset.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
 import "../model/backend.dart";
 import "../model/session.dart";
 import "../theme/icons.dart";
-import "../theme/text.dart";
 import "../ui/buttons.dart";
 import "../ui/fields.dart";
 import "../ui/menu.dart";
@@ -49,7 +49,7 @@ class SettingsPanel extends StatelessWidget {
                 value: session.titleShown,
                 onChanged: (on) => session.setTitleShown(value: on),
                 label: "Show song title",
-                style: AmpedText.rem(0.9),
+                style: AmpedText.rem(0.9, color: context.amped.text),
               ),
             ),
             _SampleTitle(session: session),
@@ -68,7 +68,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: AmpedText.rem(0.9),
+    style: AmpedText.rem(0.9, color: context.amped.text),
   );
 }
 
@@ -119,7 +119,7 @@ class _Control extends StatelessWidget {
           value: current != 0,
           onChanged: (on) => session.set(control.id, on ? 1 : 0),
           label: control.label,
-          style: AmpedText.rem(0.9),
+          style: AmpedText.rem(0.9, color: context.amped.text),
         );
       case PresetControlKind.choice:
         return Column(

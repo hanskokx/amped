@@ -6,6 +6,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:audio_service/audio_service.dart";
 import "package:audio_session/audio_session.dart";
 import "package:flutter/services.dart";
@@ -14,7 +15,7 @@ import "package:path_provider/path_provider.dart";
 
 import "../app/app_injector.dart";
 import "../app/now_playing.dart";
-import "../dialogs/dialog_theme.dart";
+import "../app/skin_tint.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "background_refresh.dart";
@@ -183,11 +184,18 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
   @override
   Widget build(BuildContext context) {
     final skins = widget.shell.skins;
-    return ListenableBuilder(
-      listenable: skins,
-      builder: (context, home) {
-        final skin = skins.current.classicData;
-        return MaterialApp(
+    final appearance = injector<AppearanceService>();
+    return SkinTintSync(
+      appearance: appearance,
+      listenables: () => [skins],
+      accent: () => skinTintAccent(
+        skinName: skins.active.name,
+        colors: skins.current.classicData.pledit,
+        artworkAccent: skins.current.classicData.artworkAccent,
+      ),
+      child: AppearanceScope(
+        appearance: appearance,
+        builder: (context, light, dark, mode) => MaterialApp(
           title: "Amped",
           debugShowCheckedModeBanner: false,
           navigatorKey: widget.shell.navigatorKey,
@@ -195,19 +203,16 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
           locale: widget.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: skinTheme(
-            skinName: skins.active.name,
-            colors: skin.pledit,
-            artworkAccent: skin.artworkAccent,
-          ),
+          theme: light,
+          darkTheme: dark,
+          themeMode: mode,
           builder: (context, child) => MobileWidthLimits(child: child!),
-          home: home,
-        );
-      },
-      child: MobileMenuGuide(
-        onOpenMenu: widget.shell.showMainMenu,
-        replay: widget.shell.guideReplays,
-        child: MobilePlayerScreen(shell: widget.shell),
+          home: MobileMenuGuide(
+            onOpenMenu: widget.shell.showMainMenu,
+            replay: widget.shell.guideReplays,
+            child: MobilePlayerScreen(shell: widget.shell),
+          ),
+        ),
       ),
     );
   }

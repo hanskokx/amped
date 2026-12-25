@@ -116,7 +116,8 @@ app consume it, and it depends on no feature. It holds:
   ordered items) of `PreferenceItem`s, which are a `PreferenceToggle`, a
   `PreferenceChoice<T>`, a `PreferenceSegmented<T>` (buttons, or one pill with
   `pill: true`), a `PreferenceSlider` (a few labeled stops it snaps to) or a
-  `PreferenceAction`; and `PreferencePlatform`
+  `PreferenceAction` or `PreferenceSwatches` (a row of colors); and
+  `PreferencePlatform`
   (`desktop`, `mobile`) for a group that only means something on one of them.
   Items carry their labels as plain, already localized strings and the current
   value as a snapshot, together with its setter. They hold no listenables; a
@@ -126,7 +127,8 @@ app consume it, and it depends on no feature. It holds:
   instance per page) and `PreferencesPageSpec` (key, sidebar name, sidebar
   icon, builder).
 - the **widgets**: `PreferencesPageHeader`, `PreferencesGroup` and
-  `PrefsHeading`; `PreferencesGroupsPage`, which renders a page from its
+  `PrefsHeading`, which live in `amped_shared_ui` with the rest of the design
+  and are exported from here; `PreferencesGroupsPage`, which renders a page from its
   groups; `PreferencesGroupView` for the desktop and
   `MobilePreferencesGroupView` for the phone.
 
@@ -139,12 +141,13 @@ contravariant in `T`.
 **What a feature exposes.** A feature has a static builder that takes what it
 shows as arguments plus its `AppLocalizations` — labels from the feature's own
 catalog are looked up from that receiver by name — never the shell, and returns
-the groups: `audioPreferences` and `videoPreferences`
+the groups: `generalPreferences` (`amped_general_preferences`, reading
+`AppearanceService`), `audioPreferences` and `videoPreferences`
 (`amped_playback_preferences`, reading the narrow `PlaybackSettings` and
 `VideoSettings` that `PlayerState` implements), `mediaLibraryPreferences`
 (`amped_library_browser`, reading `LibraryViewSettings`) and
 `trayPreferences` (`amped_system_tray`). It also exposes a top-level spec
-factory — `audioPageSpec`, `videoPageSpec`, `mediaLibraryPageSpec`,
+factory — `generalPageSpec`, `audioPageSpec`, `videoPageSpec`, `mediaLibraryPageSpec`,
 `notificationPreferencesPageSpec`, `systemTrayPageSpec`,
 `updatePreferencesPageSpec`, `libraryPreferencesPageSpec`,
 `skinsOverviewPageSpec`, `skinsBrowserPageSpec` and `visPageSpec` — that
@@ -161,7 +164,7 @@ another skin stays on Installed.
 
 - **Desktop.** `registerPreferencePages`
   (`lib/src/app/preferences_pages.dart`) registers each page's spec factory in
-  the order of the tree and says which pages sit under which: Audio, Video, Media
+  the order of the tree and says which pages sit under which: General, Audio, Video, Media
   Library with Media Sources under it, Notifications, System Tray, Skins with
   Installed and Browser under it, Visualizers, Updates. `PreferencesRegistry`
   holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts
@@ -169,7 +172,7 @@ another skin stays on Installed.
   `PreferencesNavigation` and a `PreferencesRegistry` and nothing else, so it
   does not know the shell.
 - **Phone.** `lib/src/mobile/mobile_preferences_pages.dart` composes the
-  phone's pages from the same builders: Audio, a Media Sources link and Media
+  phone's pages from the same builders: General, Audio, a Media Sources link and Media
   Library (without the videos group, a phone has no video library), in that
   order. There is no Video, Notifications, System Tray or Updates page: a
   phone has none of those subsystems. `MobilePreferencesPage` shows them as
