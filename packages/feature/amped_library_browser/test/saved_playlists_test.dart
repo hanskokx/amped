@@ -202,6 +202,7 @@ void main() {
     late List<(int, List<int>)> removed;
     late List<(int, List<int>, int)> moved;
     late List<(int, List<String>)> dropped;
+    late List<List<String>> fresh;
 
     setUp(() {
       saved = SavedPlaylists();
@@ -214,6 +215,7 @@ void main() {
       removed = [];
       moved = [];
       dropped = [];
+      fresh = [];
     });
     tearDown(() => saved.dispose());
 
@@ -221,11 +223,11 @@ void main() {
       Directionality(
         textDirection: TextDirection.ltr,
         child: MediaQuery(
-          data: const MediaQueryData(size: Size(500, 300)),
+          data: const MediaQueryData(size: Size(780, 300)),
           child: Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
-              width: 500,
+              width: 780,
               height: 300,
               child: LibraryView(
                 library: MediaLibrary(),
@@ -244,14 +246,71 @@ void main() {
                 onMoveInPlaylist: (id, indices, to) =>
                     moved.add((id, indices, to)),
                 onDropOnPlaylist: (id, paths) => dropped.add((id, paths)),
-                onPlaylistMenu: menus.add,
-                onPlaylistRowMenu: (id, paths) => rowMenus.add((id, paths)),
+                onDropOnNewPlaylist: fresh.add,
+                onPlaylistMenu: (id, [_]) => menus.add(id),
+                onPlaylistRowMenu: (id, paths, [_]) =>
+                    rowMenus.add((id, paths)),
               ),
             ),
           ),
         ),
       ),
     );
+
+    Future<TestGesture> dragBoth(WidgetTester tester) async {
+      await tester.tap(find.text("Road trip"));
+      await tester.pump();
+      await tester.tap(find.text("A"));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(find.text("stream"));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text("A")),
+      );
+      await gesture.moveBy(const Offset(0, 5));
+      return gesture;
+    }
+
+    testWidgets("dragged tracks fan out with their number", (tester) async {
+      await tester.runAsync(() => saved.create("Road trip", _items));
+      await tester.pumpWidget(host());
+      final gesture = await dragBoth(tester);
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      final preview = find.byKey(const ValueKey("track-drag-preview"));
+      expect(
+        find.descendant(of: preview, matching: find.text("Artist - A")),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: preview, matching: find.text("stream")),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: preview, matching: find.text("2")),
+        findsOneWidget,
+      );
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+    });
+
+    testWidgets("tracks dropped on the New playlist row start one", (
+      tester,
+    ) async {
+      await tester.runAsync(() => saved.create("Road trip", _items));
+      await tester.pumpWidget(host());
+      final gesture = await dragBoth(tester);
+      await gesture.moveTo(
+        tester.getCenter(find.text(l10n.mlNewPlaylistRow)),
+      );
+      await tester.pump();
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fresh.single, ["/music/a.mp3", "http://example.com/stream"]);
+      expect(dropped, isEmpty);
+    });
 
     testWidgets("lists the saved playlists in the tree", (tester) async {
       await tester.pumpWidget(host());
@@ -274,7 +333,8 @@ void main() {
       await tester.pumpWidget(host());
       await tester.tap(find.text("Road trip"));
       await tester.pump();
-      expect(find.text("Artist - A"), findsOneWidget);
+      // In the columns of music, as tracks are anywhere.
+      expect(find.text("A"), findsOneWidget);
       expect(find.text("1:01"), findsOneWidget);
 
       await tester.tap(find.text(l10n.mlPlayAll));
@@ -294,7 +354,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.tap(find.text("Road trip"));
       await tester.pump();
-      await tester.tap(find.text("Artist - A"));
+      await tester.tap(find.text("A"));
       // The row waits out a double-tap before it counts a single one.
       await tester.pump(const Duration(milliseconds: 400));
       await tester.sendKeyEvent(LogicalKeyboardKey.delete);
@@ -325,7 +385,7 @@ void main() {
       await tester.tap(find.text("Road trip"));
       await tester.pump();
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text("Artist - A")),
+        tester.getCenter(find.text("A")),
         buttons: kSecondaryButton,
       );
       await gesture.up();
@@ -356,7 +416,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.tap(find.text("Road trip"));
       await tester.pump();
-      await tester.tap(find.text("Artist - A"));
+      await tester.tap(find.text("A"));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -374,7 +434,7 @@ void main() {
       await tester.tap(find.text("Road trip"));
       await tester.pump();
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text("Artist - A")),
+        tester.getCenter(find.text("A")),
       );
       await gesture.moveBy(const Offset(0, 5));
       await gesture.moveTo(
@@ -399,7 +459,7 @@ void main() {
       await tester.tap(find.text("Road trip"));
       await tester.pump();
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text("Artist - A")),
+        tester.getCenter(find.text("A")),
       );
       await gesture.moveBy(const Offset(0, 5));
       await gesture.moveTo(tester.getCenter(find.text("Other")));

@@ -550,6 +550,12 @@ abstract class LibraryBrowserLocalizations {
   /// **'Save current playlist...'**
   String get mlSavePlaylistRow;
 
+  /// Button under a server's playlist that keeps its tracks as a saved playlist of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get mlSaveCopy;
+
   /// Short label of the button under the saved playlists on a phone or tablet that creates an empty playlist.
   ///
   /// In en, this message translates to:

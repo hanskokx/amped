@@ -967,6 +967,7 @@ class PlaylistsPanel extends StatelessWidget {
                             height: height,
                             size: size,
                             icon: Icons.queue_music,
+                            logo: source.type,
                             label: source.label,
                             onTap: () => onSource(source.id),
                             picked: !naming && source.id == selectedId,
@@ -1031,6 +1032,7 @@ class _PlaylistRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.logo,
     this.picked = false,
     this.onLongPress,
     this.trailing,
@@ -1041,6 +1043,9 @@ class _PlaylistRow extends StatelessWidget {
   final double height;
   final double size;
   final IconData icon;
+
+  /// The server the playlist is kept by, whose logo stands in place of [icon].
+  final RemoteSourceType? logo;
   final String label;
   final VoidCallback onTap;
   final bool picked;
@@ -1066,7 +1071,22 @@ class _PlaylistRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
                 children: [
-                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                  ExcludeSemantics(
+                    child: switch (logo) {
+                      final type? => SizedBox(
+                        width: 16,
+                        child: Center(
+                          child: SourceTypeLogo(
+                            type,
+                            width: 12,
+                            textColor: color,
+                            iconColor: color,
+                          ),
+                        ),
+                      ),
+                      null => Icon(icon, size: 16, color: color),
+                    },
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

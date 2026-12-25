@@ -5,9 +5,13 @@ import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_logging/amped_logging.dart";
+import "package:amped_media_source/amped_media_source.dart"
+    show sourceFailureOf;
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show RemoteSourcesApi;
+import "package:amped_shared_ui/amped_shared_ui.dart" show SourceFailureText;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/widgets.dart";
@@ -204,6 +208,45 @@ class LibraryContent extends StatelessWidget {
 
   /// The menu of the tracks at [paths], picked in [panel] when it can hide
   /// its artwork.
+  /// Adds [paths] to a playlist a server keeps, and says in the song title
+  /// how that went.
+  Future<void> _addToServerPlaylist(
+    AmpedShell shell,
+    String sourceId,
+    String playlistId,
+    List<String> paths,
+  ) async {
+    final l = shell.localizations;
+    final name = shell.sources.playlistName(sourceId, playlistId);
+    String said;
+    try {
+      final added = await shell.sources.addToPlaylist(
+        sourceId,
+        playlistId,
+        paths,
+      );
+      said = added == 0
+          ? l.serverPlaylistNothingAdded(name)
+          : l.serverPlaylistAdded(added, name);
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not add to a playlist",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "LibraryContent",
+      );
+      said = l.serverPlaylistAddFailed(
+        name,
+        sourceFailureOf(error).describe(l),
+      );
+    }
+    final title = shell.songTitleOverride;
+    title.value = said;
+    Timer(const Duration(seconds: 4), () {
+      if (title.value == said) title.value = null;
+    });
+  }
+
   void _showTrackMenu(
     AmpedShell shell,
     List<String> paths, {
@@ -303,6 +346,14 @@ class LibraryContent extends StatelessWidget {
                 onSavePlaylist: () => unawaited(
                   shell.libraryActions.saveCurrentPlaylistToLibrary(),
                 ),
+                onCopyPlaylist: (name, tracks) => unawaited(
+                  shell.libraryActions.newSavedPlaylist(
+                    suggested: name,
+                    items: [
+                      for (final track in tracks) SavedPlaylistItem.of(track),
+                    ],
+                  ),
+                ),
                 onNewPlaylist: () =>
                     unawaited(shell.libraryActions.newSavedPlaylist()),
                 onRemoveFromPlaylist: (id, indices) =>
@@ -312,17 +363,32 @@ class LibraryContent extends StatelessWidget {
                 onDropOnPlaylist: (id, paths) => unawaited(
                   shell.libraryActions.addToSavedPlaylist(id, paths),
                 ),
+                onDropOnServerPlaylist: (sourceId, playlistId, paths) =>
+                    unawaited(
+                      _addToServerPlaylist(shell, sourceId, playlistId, paths),
+                    ),
+                onDropOnNewPlaylist: (paths) => unawaited(
+                  shell.libraryActions.addToSavedPlaylist(null, paths),
+                ),
                 onImportPlaylists: () =>
                     unawaited(shell.libraryActions.importPlaylists()),
-                onPlaylistMenu: (id) => shell.showMenu(
-                  LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
+                onPlaylistMenu: (id, [artwork]) => shell.showMenu(
+                  LibraryMenu.savedPlaylistContext(
+                    shell.libraryMenus,
+                    id,
+                    artwork: artwork,
+                  ),
                   null,
                 ),
-                onPlaylistRowMenu: (id, paths) => shell.showMenu([
-                  ...LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
-                  const NativeMenuItem.separator(),
-                  ...LibraryMenu.bookmarkEntries(shell.libraryMenus, paths),
-                ], null),
+                onPlaylistRowMenu: (id, paths, [artwork]) => shell.showMenu(
+                  LibraryMenu.savedPlaylistContext(
+                    shell.libraryMenus,
+                    id,
+                    tracks: paths,
+                    artwork: artwork,
+                  ),
+                  null,
+                ),
                 trackWork: shell.audioCd?.trackWork,
                 searchTrailing: (context, source) {
                   final discs = shell.audioCd?.discs ?? const [];

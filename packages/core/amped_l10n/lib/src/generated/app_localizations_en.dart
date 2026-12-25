@@ -1378,6 +1378,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileAddToPlaylist => 'Add to playlist';
 
   @override
+  String get mobileSaveCopy => 'Save a copy';
+
+  @override
+  String get mobilePlaylistUnread => 'Could not read the playlist';
+
+  @override
   String mobileTrackCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2022,4 +2028,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skinStudioProjectFiles => 'Skin studio projects';
+
+  @override
+  String serverPlaylistAdded(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count tracks to $name',
+      one: 'Added 1 track to $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serverPlaylistNothingAdded(String name) {
+    return 'Nothing added to $name: its server does not have these tracks';
+  }
+
+  @override
+  String serverPlaylistAddFailed(String name, String reason) {
+    return 'Couldn\'t add to $name: $reason';
+  }
 }

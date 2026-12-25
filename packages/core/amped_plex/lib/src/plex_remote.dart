@@ -8,6 +8,7 @@ import "plex_client.dart";
 class PlexRemote
     implements
         RemoteLibrarySource,
+        HasMusicPlaylists,
         HasVideoPlaylists,
         StoresRatings,
         SuggestsSimilarTracks {
@@ -40,6 +41,17 @@ class PlexRemote
     isCancelled: isCancelled,
     pathOf: (key) => SourceLocation.build(_id, key),
   );
+
+  @override
+  Future<List<ServerPlaylist>> loadPlaylists() => _client.musicPlaylists();
+
+  @override
+  Future<List<TrackTags>> loadPlaylistTracks(String id) => _client
+      .playlistTracks(id, pathOf: (key) => SourceLocation.build(_id, key));
+
+  @override
+  Future<void> addToPlaylist(String id, List<String> ratingIds) =>
+      _client.addToPlaylist(id, ratingIds);
 
   @override
   Future<Map<String, List<String>>> loadVideoPlaylists() =>

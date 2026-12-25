@@ -82,7 +82,7 @@ class BookmarksBody extends StatelessWidget {
             child: SkinList(
               skin: view.skin,
               colors: colors,
-              controller: host.playlistScroll,
+              controller: host.bookmarkScroll,
               itemCount: rows.length,
               picks: [
                 for (final row in rows)

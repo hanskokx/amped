@@ -583,6 +583,28 @@ void main() {
     );
   });
 
+  test("a saved playlist's track can be bookmarked and hide artwork", () {
+    final l10n = shell.localizations;
+    List<String> labels(List<NativeMenuItem> items) => [
+      for (final item in items) item.label,
+    ];
+    final row = labels(
+      LibraryMenu.savedPlaylistContext(
+        shell,
+        7,
+        tracks: ["/a.mp3"],
+        artwork: (panel: "playlist", shown: true),
+      ),
+    );
+
+    expect(row, contains(LibraryMenu.bookmarkLabel(l10n, 1)));
+    expect(row.last, "Hide artwork");
+    expect(
+      labels(LibraryMenu.savedPlaylistContext(shell, 7)),
+      isNot(contains(LibraryMenu.bookmarkLabel(l10n, 1))),
+    );
+  });
+
   group("bookmarks", () {
     NativeMenuItem? named(List<NativeMenuItem> items, String label) {
       for (final item in items) {

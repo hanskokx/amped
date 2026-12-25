@@ -301,6 +301,9 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlSavePlaylistRow => 'Save current playlist...';
 
   @override
+  String get mlSaveCopy => 'Save a copy';
+
+  @override
   String get mlNewPlaylistShort => 'New';
 
   @override

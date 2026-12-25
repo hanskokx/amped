@@ -321,6 +321,73 @@ class PlexClient {
     return count is num && count > 0 ? 1.0 : null;
   }
 
+  /// The music playlists of the server. A smart one that no track matches now
+  /// is left out.
+  Future<List<ServerPlaylist>> musicPlaylists() async {
+    final body = await _get("/playlists", {"playlistType": "audio"});
+    final playlists = <ServerPlaylist>[];
+    for (final playlist in _list(body["Metadata"])) {
+      final key = playlist["ratingKey"];
+      final title = playlist["title"];
+      if (key == null || title is! String) continue;
+      final smart = playlist["smart"] == true;
+      if (smart && !await _hasItems("$key")) continue;
+      playlists.add((id: "$key", name: title, smart: smart));
+    }
+    return playlists;
+  }
+
+  /// Whether the playlist [ratingKey] has a track; true when that can't be
+  /// told, so that opening it says why. Plex's own `leafCount` of a smart
+  /// playlist can be out of date, so one item is asked for.
+  Future<bool> _hasItems(String ratingKey) async {
+    try {
+      final body = await _get("/playlists/$ratingKey/items", {
+        "X-Plex-Container-Start": "0",
+        "X-Plex-Container-Size": "1",
+      });
+      return _list(body["Metadata"]).isNotEmpty;
+    } on PlexException {
+      return true;
+    }
+  }
+
+  /// The tracks of the playlist [ratingKey], in its order. Their paths are
+  /// [pathOf] of their part keys.
+  Future<List<TrackTags>> playlistTracks(
+    String ratingKey, {
+    String Function(String partKey)? pathOf,
+  }) async {
+    final body = await _get("/playlists/$ratingKey/items");
+    return [
+      for (final item in _list(body["Metadata"]))
+        ?_track(item, pathOf ?? streamUrl),
+    ];
+  }
+
+  /// How many tracks one request adds to a playlist, to keep its address
+  /// short.
+  static const _addedAtOnce = 200;
+
+  /// Puts the tracks [ratingKeys] at the end of the playlist [ratingKey].
+  Future<void> addToPlaylist(String ratingKey, List<String> ratingKeys) async {
+    final machine = (await _get("/identity"))["machineIdentifier"];
+    if (machine is! String) {
+      throw const PlexException.problem(
+        SourceProblem.notAServer,
+        subject: "Plex",
+      );
+    }
+    for (var from = 0; from < ratingKeys.length; from += _addedAtOnce) {
+      final keys = ratingKeys.skip(from).take(_addedAtOnce).join(",");
+      await _send("PUT", "/playlists/$ratingKey/items", {
+        "uri":
+            "server://$machine/com.plexapp.plugins.library/library/metadata/"
+            "$keys",
+      });
+    }
+  }
+
   /// The video playlists of the server, each with the paths of its items
   /// ([pathOf] of their part keys), by name.
   Future<Map<String, List<String>>> videoPlaylists({
@@ -362,11 +429,15 @@ class PlexClient {
     final key = parts.isEmpty ? null : parts.first["key"];
     if (key is! String) return null;
     final milliseconds = number(item["duration"]) ?? number(first?["duration"]);
+    final artist =
+        (item["originalTitle"] ?? item["grandparentTitle"]) as String?;
     return TrackTags(
       pathOf(key),
-      artist: (item["originalTitle"] ?? item["grandparentTitle"]) as String?,
+      artist: artist,
       album: item["parentTitle"] as String?,
-      title: item["title"] as String?,
+      title:
+          _text(item["title"]) ??
+          _fileName(parts.first["file"], artist: artist),
       trackNumber: number(item["index"]),
       discNumber: number(item["parentIndex"]),
       year: number(item["parentYear"] ?? item["year"]),
@@ -384,6 +455,21 @@ class PlexClient {
       rating: ratingStars(item["userRating"], outOf: 10),
       ratingId: item["ratingKey"]?.toString(),
     );
+  }
+
+  /// What the file at [path] on the server is called, without its extension:
+  /// the name of a track that has no title. A leading "[artist] - " is left
+  /// off, as the artist is shown beside the title.
+  static String? _fileName(Object? path, {String? artist}) {
+    if (path is! String) return null;
+    final name = path.split(RegExp(r"[/\\]")).last;
+    final dot = name.lastIndexOf(".");
+    var title = dot > 0 ? name.substring(0, dot) : name;
+    final prefix = "$artist - ";
+    if (title.toLowerCase().startsWith(prefix.toLowerCase())) {
+      title = title.substring(prefix.length);
+    }
+    return _text(title);
   }
 
   /// Where the picture of [item] is: its own, else its album's or show's.

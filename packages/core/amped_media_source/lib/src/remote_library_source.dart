@@ -85,6 +85,22 @@ abstract interface class HasVideoPlaylists {
   Future<Map<String, List<String>>> loadVideoPlaylists();
 }
 
+/// A playlist of music that a server keeps: its id there and its name.
+typedef ServerPlaylist = ({String id, String name, bool smart});
+
+/// A [RemoteLibrarySource] whose server has playlists of music.
+abstract interface class HasMusicPlaylists {
+  /// The playlists, without their tracks.
+  Future<List<ServerPlaylist>> loadPlaylists();
+
+  /// The tracks of the playlist [id], in the server's order.
+  Future<List<TrackTags>> loadPlaylistTracks(String id);
+
+  /// Puts the tracks with [ratingIds] (their `TrackTags.ratingId`) at the end
+  /// of the playlist [id]. A smart playlist takes none.
+  Future<void> addToPlaylist(String id, List<String> ratingIds);
+}
+
 /// A [RemoteLibrarySource] whose server keeps where the user stopped playing.
 abstract interface class ResumesPlayback {
   /// Where the user stopped the item [id], or null when it was not started,

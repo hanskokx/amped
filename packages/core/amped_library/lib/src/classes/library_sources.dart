@@ -54,12 +54,43 @@ class SourceWork {
   int get hashCode => Object.hash(label, fraction);
 }
 
+/// A playlist that the server of a source keeps.
+class ServerPlaylistView {
+  const ServerPlaylistView({
+    required this.name,
+    this.tracks,
+    this.read,
+    this.sourceId = "",
+    this.playlistId = "",
+    this.editable = false,
+  });
+
+  /// The source whose server keeps it, and what the server calls it.
+  final String sourceId;
+  final String playlistId;
+
+  /// Whether tracks of the same server can be added to it; a playlist made by
+  /// rules takes none.
+  final bool editable;
+
+  /// Its name on the server.
+  final String name;
+
+  /// Its tracks in the server's order; null until they have been read.
+  final List<TrackTags>? tracks;
+
+  /// Reads the tracks, unless that was done already; null when they could
+  /// not be read.
+  final Future<List<TrackTags>?> Function()? read;
+}
+
 class LibrarySource {
   const LibrarySource({
     required this.id,
     required this.label,
     this.library,
     this.playlistId,
+    this.serverPlaylist,
     this.error,
     this.needsLogin = false,
     this.onOpen,
@@ -90,6 +121,10 @@ class LibrarySource {
 
   /// The id of the saved playlist this source lists, or null.
   final int? playlistId;
+
+  /// The server's playlist this source lists, or null. It has no [library];
+  /// [onOpen] reads its tracks.
+  final ServerPlaylistView? serverPlaylist;
 
   /// Why [library] couldn't be loaded, shown in place of the tracks.
   final SourceFailure? error;
@@ -167,6 +202,7 @@ class LibrarySectionAction {
     this.shortLabel,
     this.enabled = true,
     this.inPane = false,
+    this.onDrop,
   });
 
   final String label;
@@ -184,6 +220,9 @@ class LibrarySectionAction {
   /// where the sources would be, instead of among the tabs: for what is
   /// needed before it can have any, as access to the Music library.
   final bool inPane;
+
+  /// Takes the files of tracks dragged onto it; null where it takes none.
+  final void Function(List<String> paths)? onDrop;
 }
 
 /// A top-level node of the source tree and the sources under it.
@@ -256,6 +295,9 @@ const bookSourcePrefix = "books:";
 /// The ids of the sources of the audiobooks and the podcasts in local folders.
 const localBooksSourceId = "books:local";
 const localPodcastsSourceId = "podcasts:local";
+
+/// What the id of a source that lists a server's playlist starts with.
+const serverPlaylistSourcePrefix = "serverPlaylist:";
 
 /// The id of the "Playlists" section.
 const playlistsSectionId = "playlists";

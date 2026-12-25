@@ -1,6 +1,7 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
 import "package:flutter/foundation.dart" show mapEquals;
 import "package:flutter/widgets.dart";
 
@@ -44,6 +45,22 @@ class SourceTree extends StatelessWidget {
   /// Tracks dropped on a playlist's row.
   final void Function(LibrarySource source, TrackDrag drag) onDrop;
 
+  /// Which drags [source]'s row takes; null where it takes none. A playlist
+  /// does not take its own tracks, which would only copy them, and one that a
+  /// server keeps takes only that server's.
+  static bool Function(TrackDrag drag)? acceptorOf(LibrarySource source) {
+    if (source.playlistId case final id?) {
+      return (drag) => drag.playlistId != id;
+    }
+    final served = source.serverPlaylist;
+    if (served == null || !served.editable) return null;
+    return (drag) =>
+        drag.from != source.id &&
+        drag.paths.any(
+          (path) => SourceLocation.parse(path)?.sourceId == served.sourceId,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows = <BrowserRow>[
@@ -79,10 +96,7 @@ class SourceTree extends StatelessWidget {
                 inset: source.icon != null || source.type != null
                     ? iconInset
                     : textInset,
-                // Dropping a playlist's own entries on it would only copy them.
-                acceptsDrag: source.playlistId == null
-                    ? null
-                    : (drag) => drag.playlistId != source.playlistId,
+                acceptsDrag: acceptorOf(source),
                 onDrop: (drag) => onDrop(source, drag),
               ),
             for (final action in section.actions)
@@ -92,6 +106,8 @@ class SourceTree extends StatelessWidget {
                 false,
                 action.onTap,
                 inset: textInset,
+                acceptsDrag: action.onDrop == null ? null : (_) => true,
+                onDrop: (drag) => action.onDrop?.call(drag.paths),
               ),
           ],
       ],
@@ -321,12 +337,26 @@ class BrowserRow {
   final void Function(TrackDrag drag)? onDrop;
 }
 
-/// What is dragged out of a track list: the files, and for a saved
-/// playlist, which playlist and which of its entries they are.
+/// What is dragged out of a track list: the files, what to call the first of
+/// them while they are dragged, and for a saved playlist, which playlist and
+/// which of its entries they are.
 class TrackDrag {
-  const TrackDrag(this.paths, {this.playlistId, this.indices = const []});
+  const TrackDrag(
+    this.paths, {
+    this.playlistId,
+    this.indices = const [],
+    this.labels = const [],
+    this.from,
+  });
+
+  /// The id of the source whose list they are dragged out of, where that
+  /// matters to what takes them.
+  final String? from;
 
   final List<String> paths;
+
+  /// The names of the first few, the row dragged by first.
+  final List<String> labels;
   final int? playlistId;
   final List<int> indices;
 }

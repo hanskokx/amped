@@ -9,6 +9,7 @@ import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_library_browser/src/screens/library_view_layouts.dart";
 import "package:amped_library_browser/src/screens/library_view_panels.dart";
 import "package:amped_library_browser/src/screens/library_view_picks.dart";
+import "package:amped_library_browser/src/screens/library_view_tracks.dart";
 import "package:amped_library_browser/src/screens/library_view_view_settings.dart";
 import "package:amped_library_browser/src/widgets/cover_grid.dart";
 import "package:flutter/widgets.dart";
@@ -74,9 +75,6 @@ class FakeHost implements LayoutHost {
   @override
   List<String> navPaths = const [];
 
-  @override
-  final ScrollController playlistScroll = ScrollController();
-
   /// Draws what is shown again, as the window does after a change.
   void Function() redraw = () {};
 
@@ -94,6 +92,12 @@ class FakeHost implements LayoutHost {
   /// Set while the window asks "Press Esc again" during a scan.
   @override
   Timer? cancelPrompt;
+
+  @override
+  final GlobalKey<TrackTableState> musicTable = GlobalKey();
+
+  @override
+  Map<LibraryColumn, double> get widths => viewSettings.columnWidths;
 
   @override
   int ratingOf(TrackTags track) => track.rating ?? 0;

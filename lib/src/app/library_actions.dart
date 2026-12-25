@@ -57,11 +57,12 @@ class LibraryActions {
   /// an empty playlist under it, returning it (null when cancelled).
   Future<SavedPlaylist?> newSavedPlaylist({
     List<SavedPlaylistItem> items = const [],
+    String? suggested,
   }) async {
     final name = await _files.promptText(
       title: localizations.mlNewPlaylistTitle,
       message: localizations.mlPlaylistNamePrompt,
-      value: localizations.mlPlaylistDefaultName,
+      value: suggested ?? localizations.mlPlaylistDefaultName,
       confirmLabel: localizations.save,
     );
     if (name == null) return null;

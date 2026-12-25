@@ -598,11 +598,14 @@ abstract final class LibraryMenu {
     );
   }
 
-  /// The context menu of a saved playlist in the Media Library's tree.
+  /// The context menu of a saved playlist in the Media Library's tree, or
+  /// raised on its [tracks], which it then offers to bookmark.
   static List<NativeMenuItem> savedPlaylistContext(
     LibraryMenuActions shell,
-    int id,
-  ) {
+    int id, {
+    List<String> tracks = const [],
+    PanelArtwork? artwork,
+  }) {
     final localizations = shell.localizations;
     final l10n = _featureStrings(localizations);
     return [
@@ -638,6 +641,21 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuDeletePlaylist,
         onSelected: () => unawaited(shell.deleteSavedPlaylist(id)),
       ),
+      if (tracks.isNotEmpty) ...[
+        const NativeMenuItem.separator(),
+        ...bookmarkEntries(shell, tracks),
+      ],
+      // Raised on a track of the playlist, whose pictures it can hide.
+      if (artwork != null) ...[
+        const NativeMenuItem.separator(),
+        NativeMenuItem(
+          label: artwork.shown
+              ? l10n.mlMenuHideArtwork
+              : l10n.mlMenuShowArtwork,
+          onSelected: () =>
+              shell.setPanelArtwork(artwork.panel, !artwork.shown),
+        ),
+      ],
     ];
   }
 

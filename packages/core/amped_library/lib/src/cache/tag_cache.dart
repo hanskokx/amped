@@ -42,6 +42,16 @@ abstract interface class LibraryStore {
 class SavedPlaylistItem {
   const SavedPlaylistItem(this.location, {this.title, this.duration});
 
+  /// The entry of the track [tags], titled "Artist - Title".
+  factory SavedPlaylistItem.of(TrackTags tags) => SavedPlaylistItem(
+    tags.path,
+    title: switch ((tags.artist, tags.title)) {
+      (final artist?, final title?) => "$artist - $title",
+      (_, final title) => title,
+    },
+    duration: tags.duration,
+  );
+
   /// A file path or a URL.
   final String location;
 

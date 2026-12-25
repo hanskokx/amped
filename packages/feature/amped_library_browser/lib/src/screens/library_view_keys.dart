@@ -17,7 +17,7 @@ extension on LibraryViewState {
         (_compactScroll.hasClients ? _compactScroll : null) ??
         _musicTable.currentState?.scroll ??
         _podcastTable.currentState?.scroll ??
-        _playlistScroll;
+        _bookmarkScroll;
     final positions = scroll.positions;
     final viewport = positions.isEmpty ? 0.0 : positions.last.viewportDimension;
     final page = max(1, (viewport / _rowHeight).floor() - 1);

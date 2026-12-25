@@ -86,6 +86,7 @@ class LibraryView extends StatefulWidget {
     this.buttonBuilder,
     this.searchController,
     this.sections,
+    this.onCopyPlaylist,
     this.skin,
     this.playlists,
     this.playStats,
@@ -97,6 +98,8 @@ class LibraryView extends StatefulWidget {
     this.ratings,
     this.onSavePlaylist,
     this.onNewPlaylist,
+    this.onDropOnNewPlaylist,
+    this.onDropOnServerPlaylist,
     this.onCreatePlaylist,
     this.onRenamePlaylist,
     this.controller,
@@ -238,6 +241,10 @@ class LibraryView extends StatefulWidget {
   /// Asks for a name and creates an empty saved playlist.
   final VoidCallback? onNewPlaylist;
 
+  /// Makes a saved playlist of the files dragged from a track list onto the
+  /// New playlist row.
+  final ValueChanged<List<String>>? onDropOnNewPlaylist;
+
   /// By touch: creates an empty saved playlist named so. When given, a new
   /// playlist is named in the list itself, with no dialog; [onNewPlaylist]
   /// is for where there is no such list.
@@ -274,15 +281,21 @@ class LibraryView extends StatefulWidget {
   /// this id.
   final void Function(int id, List<String> paths)? onDropOnPlaylist;
 
+  /// Adds the files dragged from a track list to the playlist a server
+  /// keeps, by the source's id and the server's for the playlist.
+  final void Function(String sourceId, String playlistId, List<String> paths)?
+  onDropOnServerPlaylist;
+
   /// Asks for playlist files to import.
   final VoidCallback? onImportPlaylists;
 
   /// Shows the context menu of the saved playlist with this id.
-  final void Function(int id)? onPlaylistMenu;
+  final void Function(int id, [PanelArtwork? artwork])? onPlaylistMenu;
 
   /// The menu of the tracks at [paths] in the saved playlist [id], on a right
   /// click; without it a row has the playlist's own menu.
-  final void Function(int id, List<String> paths)? onPlaylistRowMenu;
+  final void Function(int id, List<String> paths, [PanelArtwork? artwork])?
+  onPlaylistRowMenu;
 
   /// The local library: what the "Local" source browses.
   final MediaLibrary library;
@@ -291,6 +304,10 @@ class LibraryView extends StatefulWidget {
   /// Other source types (URLs and, later, Navidrome, Plex, ...) add sections
   /// here; a source without a library of its own can't be browsed yet.
   final List<LibrarySourceSection>? sections;
+
+  /// Keeps the tracks of a server's playlist as a saved playlist, offering
+  /// [name] for it.
+  final void Function(String name, List<TrackTags> tracks)? onCopyPlaylist;
 
   /// The colours of the lists, from the skin's playlist editor.
   final PlEditConfig colors;
@@ -421,7 +438,9 @@ class LibraryViewState extends State<LibraryView> {
   /// reach in view, and the list of a saved playlist.
   final GlobalKey<TrackTableState> _musicTable = GlobalKey();
   final GlobalKey<TrackTableState> _podcastTable = GlobalKey();
-  final ScrollController _playlistScroll = ScrollController();
+
+  /// Scrolls the list of bookmarks.
+  final ScrollController _bookmarkScroll = ScrollController();
 
   /// Scrolls the track list of the compact layout.
   final ScrollController _compactScroll = ScrollController();
@@ -655,7 +674,7 @@ class LibraryViewState extends State<LibraryView> {
     // One that was given outlives the view: the owner keeps the search.
     if (widget.searchController == null) _query.dispose();
     _queryFocus.dispose();
-    _playlistScroll.dispose();
+    _bookmarkScroll.dispose();
     _compactScroll.dispose();
     for (final controller in _panels.scrolls.values) {
       controller.dispose();
@@ -710,12 +729,22 @@ class LibraryViewState extends State<LibraryView> {
   List<LibrarySourceSection> get _sections {
     final saved = widget.playlists;
     final l10n = _featureStrings;
-    final sections =
+    final given =
         widget.sections ??
         librarySections(
           widget.library,
           localLabel: widget.localizations.mlSourceLocal,
         );
+    // The servers' playlists are listed with the saved ones.
+    final served = [
+      if (saved != null)
+        for (final section in given)
+          if (section.id == playlistsSectionId) ...section.sources,
+    ];
+    final sections = [
+      for (final section in given)
+        if (saved == null || section.id != playlistsSectionId) section,
+    ];
     return [
       ...switch (widget.bookmarks) {
         final bookmarks? => withBookmarkRows(
@@ -738,6 +767,7 @@ class LibraryViewState extends State<LibraryView> {
                 label: playlist.name,
                 playlistId: playlist.id,
               ),
+            ...served,
           ],
           actions: [
             if (widget.onNewPlaylist case final create?)
@@ -748,6 +778,7 @@ class LibraryViewState extends State<LibraryView> {
                     : create,
                 icon: Icons.add,
                 shortLabel: l10n.mlNewPlaylistShort,
+                onDrop: widget.onDropOnNewPlaylist,
               ),
             if (widget.onSavePlaylist case final save?)
               LibrarySectionAction(
@@ -878,6 +909,7 @@ class LibraryViewState extends State<LibraryView> {
   static bool _isLibrary(LibrarySource source) =>
       source.bookmarks == null &&
       source.playlistId == null &&
+      source.serverPlaylist == null &&
       source.playList == null &&
       source.page == null &&
       !source.id.startsWith("all:");
@@ -1016,6 +1048,7 @@ class LibraryViewState extends State<LibraryView> {
         (grid ||
             switch (key) {
               PanelKeys.musicTracks => widget.settings.albumArtwork,
+              PanelKeys.playlistTracks => true,
               PanelKeys.bookParts => widget.settings.bookArtwork,
               PanelKeys.podcastEpisodes => widget.settings.podcastArtwork,
               PanelKeys.books =>
@@ -1249,11 +1282,21 @@ class LibraryViewState extends State<LibraryView> {
                                     selectedId: _sourceId,
                                     onSection: _toggleSection,
                                     onSource: _pickSource,
-                                    onDrop: (source, drag) =>
+                                    onDrop: (source, drag) {
+                                      final served = source.serverPlaylist;
+                                      if (served != null) {
+                                        widget.onDropOnServerPlaylist?.call(
+                                          served.sourceId,
+                                          served.playlistId,
+                                          drag.paths,
+                                        );
+                                      } else {
                                         widget.onDropOnPlaylist?.call(
                                           source.playlistId!,
                                           drag.paths,
-                                        ),
+                                        );
+                                      }
+                                    },
                                     sourceMenu: _sourceMenu,
                                   ),
                                 );
@@ -1278,6 +1321,11 @@ class LibraryViewState extends State<LibraryView> {
                             content = PlaylistBody(
                               host: _host,
                               playlist: playlist,
+                            );
+                          } else if (source?.serverPlaylist != null) {
+                            content = ServerPlaylistBody(
+                              host: _host,
+                              source: source!,
                             );
                           } else if (source?.playList case final list?) {
                             content = StatsBody(host: _host, list: list);
@@ -1452,7 +1500,9 @@ class LibraryViewState extends State<LibraryView> {
                           // The playlists are a page (or a column) of their own,
                           // with the tracks of the one picked, so the line of them
                           // is left out of the tabs.
-                          final listing = _playlistsSection(playlist != null);
+                          final listing = _playlistsSection(
+                            playlist != null || source?.serverPlaylist != null,
+                          );
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [

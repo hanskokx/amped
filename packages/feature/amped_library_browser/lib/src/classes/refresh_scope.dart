@@ -24,6 +24,7 @@ Set<String> refreshScope({
 }) {
   if (source == null ||
       source.playlistId != null ||
+      source.serverPlaylist != null ||
       source.playList != null ||
       source.bookmarks != null) {
     return const {};
