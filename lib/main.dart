@@ -6,12 +6,14 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
+import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -53,6 +55,12 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   if (Platform.isAndroid || Platform.isIOS) return runAmpedMobile();
   enableFlutterWindowing();
   DesktopScaledBinding.ensureInitialized();
+  // For checking another platform's controls on this one: a debug build takes
+  // the look AMPED_LOOK names, such as yaru or fluent.
+  if (kDebugMode) {
+    platformLookOverride.value = PlatformLook.values
+        .asNameMap()[Platform.environment["AMPED_LOOK"]];
+  }
   // Before anything asks for the settings' folder, which creates it.
   if (Platform.isLinux) await migrateLinuxData(Platform.environment);
   await AppLogging.init();
