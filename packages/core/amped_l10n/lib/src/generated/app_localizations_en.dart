@@ -909,6 +909,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buyMeACoffee => 'Buy me a coffee';
 
   @override
+  String get aboutLicenses => 'Licenses';
+
+  @override
   String get aboutReportBug => 'Report a bug';
 
   @override

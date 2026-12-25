@@ -28,6 +28,9 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
+  # Roboto is under the Apache License, whose text goes wherever the fonts do.
+  assets:
+    - fonts/Roboto_LICENSE.txt
   fonts:
     - family: Roboto
       fonts:

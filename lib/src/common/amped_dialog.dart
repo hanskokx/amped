@@ -11,6 +11,9 @@ final class AmpedDialog {
   static const presets = AmpedDialog("presets");
   static const preferences = AmpedDialog("preferences");
   static const about = AmpedDialog("about");
+
+  /// The licenses of what Amped is built with, from the About panel.
+  static const licenses = AmpedDialog("licenses");
   static const vis = AmpedDialog("vis");
 
   /// The playing video, filling the screen.

@@ -108,6 +108,18 @@ class _AboutPageState extends State<AboutPage> {
     });
   }
 
+  Future<void> _showLicenses() async {
+    registerPlatformLicenses();
+    final localizations = AppLocalizations.of(context);
+    final info = await _info;
+    if (!mounted) return;
+    showLicensePage(
+      context: context,
+      applicationName: localizations.appName,
+      applicationVersion: info.version,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => PlatformLookPreview(
     child: _AboutBody(
@@ -116,6 +128,7 @@ class _AboutPageState extends State<AboutPage> {
       offersCoffee: widget.offersCoffee,
       fillHeight: widget.fillHeight,
       onReportBug: _reportBug,
+      onLicenses: _showLicenses,
     ),
   );
 }
@@ -127,6 +140,7 @@ class _AboutBody extends StatelessWidget {
     required this.offersCoffee,
     required this.fillHeight,
     required this.onReportBug,
+    required this.onLicenses,
   });
 
   final Future<PackageInfo> info;
@@ -134,6 +148,7 @@ class _AboutBody extends StatelessWidget {
   final bool offersCoffee;
   final bool fillHeight;
   final VoidCallback onReportBug;
+  final VoidCallback onLicenses;
 
   /// The widest the buttons of a full screen get, with the margins.
   static const double _screenWidth = 408;
@@ -151,6 +166,7 @@ class _AboutBody extends StatelessWidget {
       offersCoffee: offersCoffee,
       large: fillHeight,
       onReportBug: onReportBug,
+      onLicenses: onLicenses,
     );
     if (!fillHeight) {
       return SelectionArea(
@@ -234,13 +250,14 @@ class _Identity extends StatelessWidget {
   }
 }
 
-/// The website, coffee and bug report buttons.
+/// The website, coffee and bug report buttons, and the way to the licenses.
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.reportNote,
     required this.offersCoffee,
     required this.large,
     required this.onReportBug,
+    required this.onLicenses,
   });
 
   final String? reportNote;
@@ -250,6 +267,7 @@ class _Actions extends StatelessWidget {
   final bool large;
 
   final VoidCallback onReportBug;
+  final VoidCallback onLicenses;
 
   @override
   Widget build(BuildContext context) {
@@ -293,7 +311,33 @@ class _Actions extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
+        PlatformTextButton(
+          style: style,
+          onPressed: onLicenses,
+          child: Text(localizations.aboutLicenses),
+        ),
       ],
     );
   }
+}
+
+/// The license list, with the fonts' licenses in it: the window the macOS
+/// About panel opens.
+class AmpedLicenses extends StatefulWidget {
+  const AmpedLicenses({super.key});
+
+  @override
+  State<AmpedLicenses> createState() => _AmpedLicensesState();
+}
+
+class _AmpedLicensesState extends State<AmpedLicenses> {
+  @override
+  void initState() {
+    super.initState();
+    registerPlatformLicenses();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      LicensePage(applicationName: AppLocalizations.of(context).appName);
 }

@@ -90,6 +90,8 @@ class ShellMenuBar {
         shell.navigator.open(AppDestination.preferences);
       case "about":
         shell.navigator.open(AppDestination.about);
+      case "licenses":
+        shell.requests.showLicenses();
       case "reportBug":
         await shell.requests.reportBug(
           locale: shell.localizations.localeName,
@@ -147,6 +149,7 @@ class ShellMenuBar {
             "quit": shell.localizations.quit,
             "ampedTagline": shell.localizations.ampedTagline,
             "aboutReportBug": shell.localizations.aboutReportBug,
+            "aboutLicenses": shell.localizations.aboutLicenses,
             // Without a label the About panel has no button.
             if (shell.offersCoffee)
               "buyMeACoffee": shell.localizations.buyMeACoffee,

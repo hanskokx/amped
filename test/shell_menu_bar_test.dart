@@ -94,6 +94,12 @@ void main() {
     );
   });
 
+  test("the About panel's Licenses button opens the list", () async {
+    await call("licenses");
+    await pumpEventQueue();
+    expect(h.shell.dialogManager.windows, contains(AmpedDialog.licenses));
+  });
+
   test("what the menu bar shows is sent to it", () async {
     await h.shell.menuBar.sync();
     final methods = sent.map((c) => c.method).toList();
@@ -133,5 +139,6 @@ void main() {
     final labels = (call.arguments as Map)["labels"] as Map;
     expect(labels, containsPair("buyMeACoffee", isNotEmpty));
     expect(labels, containsPair("aboutReportBug", isNotEmpty));
+    expect(labels, containsPair("aboutLicenses", isNotEmpty));
   }, skip: Platform.isMacOS ? false : "labels are only sent on macOS");
 }

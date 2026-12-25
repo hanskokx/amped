@@ -15,36 +15,7 @@ Use the one tag that covers exactly the platforms affected. When none does,
 list each, such as `[macos] [linux]`.
 
 Under `## Unreleased`, entries sit in the group of their platform, under a
-`### [all]
-
-- [all] Preferences, About, the phone's menus and sheets, and passing messages
-  take each platform's look: drawn glass on macOS and iPhone, Material on Android, Fluent on Windows
-  and Yaru on Linux, each with its own font and icons.
-- [all] Tint can be a color of your own, picked on a color wheel or typed, and
-  Match skin is a switch beside the colors.
-- [all] Installed skins show a larger preview when clicked, have an Import
-  skin button, and can put on a random skin for each new track. In the skin
-  browser, pointing at a skin offers Preview and Download on it.
-- [all] Your own visualizations can be renamed, and open in the studio from a
-  button in their details.
-- [all] Disc ripping's file name pattern shows its tokens as pills you can drag
-  into place, with ready-made patterns and Undo. Ripped tracks are added to the
-  Media Library unless you turn that off.
-- [all] Downloads shows the device's storage as a bar and has settings for a
-  storage limit, Wi-Fi only and what new podcasts start with. Update settings
-  moved to the General page.
-- [all] Favorites and Top stations are pinned above the radio genres. Radio
-  stations are kept as favorites there instead of being bookmarked.
-
-### [mobile]
-
-- [mobile] The Media Library names the source shown above the list, with the
-  others and an add button beside it. Drag the tabs to reorder them, long press
-  a track to select several, and pick Light, Dark or Auto from small drawings
-  of Amped.
-
-### [tag]` heading: the groups in alphabetical order, the newest entry at
-
+`### [tag]` heading: the groups in alphabetical order, the newest entry at
 the bottom of its group, so a new entry goes at the end of its group. An
 entry with several tags goes under the group of its first tag.
 
@@ -270,10 +241,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   are there on your other devices. Removing one removes it on both. A Subsonic
   server keeps one bookmark per song: the newest. Notes in books and folders
   stay on this device.
-- [all] Preferences has a General page: pick a light or dark theme or follow
-  the system, and tint it with a color or with the current skin's accent.
-  Preferences, dialogs and the studios share one design and follow both;
-  skinned windows still draw from the skin.
+- [all] A new look that feels at home on each platform: drawn glass on macOS
+  and iPhone, Material on Android, Fluent on Windows and Yaru on Linux. A new
+  General page picks a light or dark theme and a tint, Preferences and the
+  Media Library are easier to get around, and Skins, Downloads, disc ripping
+  and radio favorites gain new controls. About lists the licenses.
 
 ### [android]
 

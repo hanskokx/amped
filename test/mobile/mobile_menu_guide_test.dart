@@ -48,6 +48,31 @@ class _Credentials implements RemoteCredentialStore {
 const _phone = Size(400, 850);
 
 void main() {
+  test("what moves in the guide is never the accent's color", () {
+    double hueApart(Color a, Color b) {
+      final apart = (HSLColor.fromColor(a).hue - HSLColor.fromColor(b).hue)
+          .abs();
+      return apart > 180 ? 360 - apart : apart;
+    }
+
+    const amber = Color(0xFFFFB23E);
+    // The site's violet, an amber skin, an orange one, a green one and gray.
+    for (final accent in const [
+      Color(0xFF8B5CF6),
+      amber,
+      Color(0xFFE8751A),
+      Color(0xFF2E9E4F),
+      Color(0xFF808080),
+    ]) {
+      final colors = ColorScheme.dark(primary: accent, tertiary: amber);
+      final moving = guideMotionColor(colors);
+      expect(HSLColor.fromColor(moving).lightness, greaterThan(0.6));
+      if (HSLColor.fromColor(accent).saturation >= 0.15) {
+        expect(hueApart(moving, accent), greaterThanOrEqualTo(59));
+      }
+    }
+  });
+
   late MobileShell shell;
   late AppLocalizations text;
 

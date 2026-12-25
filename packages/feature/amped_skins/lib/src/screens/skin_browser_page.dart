@@ -536,7 +536,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
 }
 
 /// The floating controls of the phone browser: a search bar, and beside it
-/// a separate button that picks the sort order. Both take the theme's own
+/// a separate button that picks the sort order. Both take the platform's
 /// look.
 class _FloatingSearchBar extends StatelessWidget {
   const _FloatingSearchBar({
@@ -561,28 +561,12 @@ class _FloatingSearchBar extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: SearchBar(
+          child: PlatformSearchBar(
             controller: search,
             hintText: localizations.skinBrowserSearchHint,
-            leading: const PlatformGlyph(Icons.search),
-            textInputAction: TextInputAction.search,
+            clearTooltip: localizations.skinBrowserClear,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
-            trailing: [
-              ListenableBuilder(
-                listenable: search,
-                builder: (context, _) => search.text.isEmpty
-                    ? const SizedBox.shrink()
-                    : PlatformIconButton(
-                        tooltip: localizations.skinBrowserClear,
-                        icon: const PlatformGlyph(Icons.close),
-                        onPressed: () {
-                          search.clear();
-                          onSubmitted("");
-                        },
-                      ),
-              ),
-            ],
           ),
         ),
         const SizedBox(width: 12),
@@ -593,11 +577,10 @@ class _FloatingSearchBar extends StatelessWidget {
           label: sortLabel,
           selected: sort,
           onSelected: onSort,
-          trigger: (context, open) => FloatingActionButton(
-            heroTag: null,
+          trigger: (context, open) => PlatformFloatingButton(
             tooltip: localizations.skinBrowserSort,
             onPressed: open,
-            child: const PlatformGlyph(Icons.sort),
+            icon: Icons.sort,
           ),
         ),
       ],

@@ -1609,6 +1609,12 @@ abstract class AppLocalizations {
   /// **'Buy me a coffee'**
   String get buyMeACoffee;
 
+  /// Button in the About window that lists the licenses of what Amped is built with.
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses'**
+  String get aboutLicenses;
+
   /// Button in the About dialog that opens a new issue on the issue tracker, with the log filled in.
   ///
   /// In en, this message translates to:

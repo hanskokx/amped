@@ -32,6 +32,43 @@ Future<void> press(WidgetTester tester, Finder finder) async {
 void main() {
   for (final look in PlatformLook.values) {
     group(look.name, () {
+      testWidgets("the floating search and buttons work", (tester) async {
+        final search = TextEditingController();
+        addTearDown(search.dispose);
+        final done = <String>[];
+        await pump(
+          tester,
+          look,
+          Column(
+            children: [
+              PlatformSearchBar(
+                controller: search,
+                hintText: "find",
+                clearTooltip: "clear",
+                onChanged: (text) => done.add("typed $text"),
+                onSubmitted: (text) => done.add("sent $text"),
+              ),
+              PlatformFloatingButton(
+                icon: Icons.sort,
+                tooltip: "sort",
+                onPressed: () => done.add("sort"),
+              ),
+              PlatformFloatingButton(
+                icon: Icons.add,
+                label: "add",
+                onPressed: () => done.add("add"),
+              ),
+            ],
+          ),
+        );
+        await tester.enterText(find.byType(EditableText), "amp");
+        await settle(tester);
+        expect(done, contains("typed amp"));
+        await press(tester, find.text("add"));
+        await press(tester, find.byTooltip("sort"));
+        expect(done, containsAll(["add", "sort"]));
+      });
+
       testWidgets("buttons of every weight press", (tester) async {
         final pressed = <String>[];
         Widget label(String text) => Text(text);
