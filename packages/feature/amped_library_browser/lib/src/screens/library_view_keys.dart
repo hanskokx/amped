@@ -17,8 +17,7 @@ extension on LibraryViewState {
         (_compactScroll.hasClients ? _compactScroll : null) ??
         _musicTable.currentState?.scroll ??
         _podcastTable.currentState?.scroll ??
-        // No list is showing to scroll.
-        _compactScroll;
+        _bookmarkScroll;
     final positions = scroll.positions;
     final viewport = positions.isEmpty ? 0.0 : positions.last.viewportDimension;
     final page = max(1, (viewport / _rowHeight).floor() - 1);
@@ -40,7 +39,7 @@ extension on LibraryViewState {
     // Scrolled the least that shows it.
     if (positions.isNotEmpty) {
       final position = positions.last;
-      final top = to * _rowHeight;
+      final top = _rowOf(to) * _rowHeight;
       final bottom = top + _rowHeight;
       if (top < position.pixels) {
         scroll.jumpTo(top);
@@ -53,6 +52,21 @@ extension on LibraryViewState {
         );
       }
     }
+  }
+
+  /// The row of the list that the track at [index] is on: a list of bookmarks
+  /// has rows for its folders too.
+  int _rowOf(int index) {
+    final bookmarks = widget.bookmarks;
+    final kind = _source?.bookmarks;
+    if (bookmarks == null || kind == null) return index;
+    return max(
+      index,
+      bookmarkListRows(
+        bookmarks,
+        kind,
+      ).indexWhere((row) => "${row.bookmark?.id}" == _navPaths[index]),
+    );
   }
 
   /// Moves through the rows of the panel [pane] as [_moveTrack] does through
@@ -140,7 +154,13 @@ extension on LibraryViewState {
         for (final path in _navPaths)
           if (!onTracks || _picks.selected.contains(path)) path,
       ];
-      if (paths.isNotEmpty) {
+      if (paths.isEmpty) return true;
+      if (_source?.bookmarks != null) {
+        widget.onOpenBookmarks?.call(
+          [for (final id in paths) int.parse(id)],
+          play: !extend,
+        );
+      } else {
         (extend ? widget.onEnqueue : widget.onPlay)(paths);
       }
     } else {

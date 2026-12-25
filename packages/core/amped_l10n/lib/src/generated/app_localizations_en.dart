@@ -287,6 +287,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookmarkItems => 'Bookmark item(s)';
 
   @override
+  String get bookmarks => 'Bookmarks';
+
+  @override
+  String get bookmarkAddCurrent => 'Add current as bookmark';
+
+  @override
+  String get bookmarkPosition => 'Bookmark this position';
+
+  @override
+  String get bookmarkRenameTitle => 'Rename bookmark';
+
+  @override
+  String get bookmarkRenamePrompt => 'Bookmark name:';
+
+  @override
+  String get bookmarkNoteTitle => 'Edit note';
+
+  @override
+  String get bookmarkNotePrompt => 'Note:';
+
+  @override
+  String get bookmarkNewFolderTitle => 'New folder';
+
+  @override
+  String get bookmarkRenameFolderTitle => 'Rename folder';
+
+  @override
+  String get bookmarkFolderPrompt => 'Folder name:';
+
+  @override
+  String get bookmarkEdit => 'Edit bookmarks';
+
+  @override
   String get rateItems => 'Rate items';
 
   @override

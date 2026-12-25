@@ -344,12 +344,14 @@ class FileActions {
     owner: owner(),
   );
 
-  /// Asks for a line of text; null when cancelled or left empty.
+  /// Asks for a line of text; null when cancelled, or when left empty unless
+  /// [allowEmpty].
   Future<String?> promptText({
     required String title,
     required String message,
     required String value,
     required String confirmLabel,
+    bool allowEmpty = false,
   }) async {
     try {
       final text = await _channel.invokeMethod<String>("promptText", {
@@ -360,7 +362,8 @@ class FileActions {
         "cancelLabel": localizations.cancel,
       });
       final trimmed = text?.trim();
-      return trimmed == null || trimmed.isEmpty ? null : trimmed;
+      if (trimmed == null || (trimmed.isEmpty && !allowEmpty)) return null;
+      return trimmed;
     } on Object catch (error) {
       Arcane.log(
         "Could not prompt for text",

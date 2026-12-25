@@ -233,4 +233,24 @@ void main() {
     await tester.pump();
     expect(find.text(h.shell.localizations.mobileImportFailed), findsOne);
   });
+
+  testWidgets("a track's menu bookmarks it and lists its bookmarks", (
+    tester,
+  ) async {
+    await start(tester);
+    final menu = actions.trackMenu(["/m/a.mp3"]);
+    expect(menu.map((i) => i.label), isNot(contains("Bookmarks")));
+    item(menu, "Bookmark item").onSelected!();
+    await until(tester, () => h.shell.bookmarks.all.isNotEmpty);
+
+    expect(h.shell.bookmarks.all.single.location, "/m/a.mp3");
+    final kept = item(actions.trackMenu(["/m/a.mp3"]), "Bookmarks");
+    expect(kept.children, hasLength(1));
+    final several = actions.trackMenu(["/m/a.mp3", "/m/b.mp3"]);
+    expect(several.map((i) => i.label), isNot(contains("Bookmarks")));
+    expect(several.map((i) => i.label), contains("Bookmark items"));
+    expect(actions.menuIcons["Bookmark item"], isNotNull);
+    expect(actions.menuIcons["Bookmark items"], isNotNull);
+    expect(actions.menuIcons["Bookmarks"], isNotNull);
+  });
 }

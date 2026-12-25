@@ -65,6 +65,9 @@ abstract final class DesktopServices {
       ..registerSingleton<Ratings>(
         Ratings(player.tagCacheAs<RatingStore>, servers: sources),
       )
+      ..registerSingleton<Bookmarks>(
+        Bookmarks(player.tagCacheAs<BookmarkStore>, sources: sources),
+      )
       ..registerSingleton<PlaylistPersistence>(
         PlaylistPersistence(
           player: player,
@@ -93,6 +96,7 @@ abstract final class DesktopServices {
     injector<LibrarySourceManager>(),
     injector<PlayStats>(),
     injector<Ratings>(),
+    injector<Bookmarks>(),
     injector<VisHost>(),
   ];
 }

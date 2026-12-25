@@ -19,6 +19,7 @@ import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
 import "amped_shell.dart";
+import "bookmark_menu.dart";
 import "disc_menus.dart";
 
 /// The Media Library's contents, wired to the shell: the same in a classic
@@ -154,6 +155,13 @@ class LibraryContent extends StatelessWidget {
     }
   }
 
+  List<NativeMenuItem> _stationItems(RadioStation station) =>
+      stationBookmarkItems(
+        shell.localizations,
+        shell.bookmarkActions,
+        station,
+      );
+
   /// The radio: the directory to browse and the stations kept as favorites,
   /// both drawn by the library's station page.
   LibrarySourceSection _radioSection() {
@@ -178,6 +186,7 @@ class LibraryContent extends StatelessWidget {
             text: text,
             onPlay: play,
             onAdd: add,
+            stationItems: _stationItems,
           ),
         ),
         LibrarySource(
@@ -190,6 +199,7 @@ class LibraryContent extends StatelessWidget {
             text: text,
             onPlay: play,
             onAdd: add,
+            stationItems: _stationItems,
           ),
         ),
       ],
@@ -319,6 +329,19 @@ class LibraryContent extends StatelessWidget {
                 onSettingsChanged: shell.saveLibraryViewSettings,
                 playlists: shell.savedPlaylists,
                 playStats: shell.playStats,
+                bookmarks: shell.bookmarks,
+                onOpenBookmarks: (ids, {required play}) =>
+                    unawaited(shell.bookmarkActions.open(ids, play: play)),
+                onBookmarkMenu: (ids) => shell.showMenu(
+                  LibraryMenu.bookmarkContext(shell.libraryMenus, ids),
+                  null,
+                ),
+                onBookmarkFolderMenu: (id) => shell.showMenu(
+                  LibraryMenu.bookmarkFolderContext(shell.libraryMenus, id),
+                  null,
+                ),
+                onNewBookmarkFolder: (kind) =>
+                    unawaited(shell.bookmarkActions.newBookmarkFolder(kind)),
                 ratings: shell.ratings,
                 onSavePlaylist: () => unawaited(
                   shell.libraryActions.saveCurrentPlaylistToLibrary(),
@@ -353,6 +376,15 @@ class LibraryContent extends StatelessWidget {
                   LibraryMenu.savedPlaylistContext(
                     shell.libraryMenus,
                     id,
+                    artwork: artwork,
+                  ),
+                  null,
+                ),
+                onPlaylistRowMenu: (id, paths, [artwork]) => shell.showMenu(
+                  LibraryMenu.savedPlaylistContext(
+                    shell.libraryMenus,
+                    id,
+                    tracks: paths,
                     artwork: artwork,
                   ),
                   null,

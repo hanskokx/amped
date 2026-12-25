@@ -4,8 +4,10 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 void main() {
   setUpAll(() => HttpOverrides.global = null);
@@ -199,6 +201,8 @@ void main() {
       fake = FakeDirectory();
     });
 
+    final marked = <String>[];
+
     Future<void> open(WidgetTester tester) async {
       bloc = RadioBloc(directory: fake, store: store);
       addTearDown(bloc.close);
@@ -211,6 +215,21 @@ void main() {
               bloc: bloc,
               onPlay: (station) => played.add(station.name),
               onAdd: (station) => added.add(station.name),
+              stationItems: (station) => [
+                NativeMenuItem(
+                  label: "Mark",
+                  onSelected: () => marked.add(station.name),
+                ),
+                NativeMenuItem(
+                  label: "Marks",
+                  children: [
+                    NativeMenuItem(
+                      label: "First mark",
+                      onSelected: () => marked.add("first"),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
@@ -223,6 +242,28 @@ void main() {
         await tester.pump();
       }
     }
+
+    testWidgets("a station's menu has the app's entries and submenus", (
+      tester,
+    ) async {
+      marked.clear();
+      await open(tester);
+      await settle(tester);
+      Future<void> pick(String label) async {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.text("Alpha"), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await pick("Mark");
+      await tester.tap(find.text("Alpha"), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await pick("Marks");
+      await pick("First mark");
+
+      expect(marked, ["Alpha", "first"]);
+    });
 
     testWidgets("lists the top stations and genres", (tester) async {
       await open(tester);

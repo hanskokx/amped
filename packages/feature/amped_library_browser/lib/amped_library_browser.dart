@@ -4,6 +4,8 @@ library;
 
 export "src/api/library_browser_api.dart";
 export "src/bloc/library_browser_bloc.dart";
+export "src/classes/bookmark_rows.dart"
+    show bookmarkSourcePrefix, withBookmarkRows;
 export "src/classes/library_view_controller.dart" show LibraryViewController;
 export "src/classes/library_view_settings.dart";
 export "src/generated/library_browser_localizations.dart";

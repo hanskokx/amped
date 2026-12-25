@@ -14,6 +14,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/bookmark_menu.dart";
 import "../dialogs/unsubscribe_page.dart";
 import "device_music.dart";
 import "mobile_library_frame.dart";
@@ -94,6 +95,12 @@ List<LibrarySourceSection> mobileSections(
 /// The radio: the directory to browse and the stations kept as favorites,
 /// drawn by the library's station page.
 LibrarySourceSection _radioSection(MobileShell shell) {
+  List<NativeMenuItem> stationItems(RadioStation station) =>
+      stationBookmarkItems(
+        shell.localizations,
+        shell.bookmarkActions,
+        station,
+      );
   final text = lookupRadioLocalizations(
     Locale(shell.localizations.localeName.split("_").first),
   );
@@ -115,6 +122,7 @@ LibrarySourceSection _radioSection(MobileShell shell) {
           text: text,
           onPlay: play,
           onAdd: add,
+          stationItems: stationItems,
         ),
       ),
       LibrarySource(
@@ -127,6 +135,7 @@ LibrarySourceSection _radioSection(MobileShell shell) {
           text: text,
           onPlay: play,
           onAdd: add,
+          stationItems: stationItems,
         ),
       ),
     ],
@@ -570,6 +579,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       shell.skins,
       shell.sources,
       shell.savedPlaylists,
+      shell.bookmarks,
       shell.player.playlist,
       shell.libraryPreferencesChanged,
       ?shell.music,
@@ -631,7 +641,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                               section.sources.isEmpty ||
                               section.kind == LibrarySourceKind.radio,
                         ) &&
-                        shell.savedPlaylists.playlists.isEmpty) {
+                        shell.savedPlaylists.playlists.isEmpty &&
+                        // A phone lists none of videos.
+                        shell.bookmarks.all.every(
+                          (b) => b.kind == BookmarkKind.video,
+                        )) {
                       return Column(
                         children: [
                           if (denied) allow,
@@ -697,6 +711,26 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       onRetrySource: shell.sources.retry,
                       playlists: shell.savedPlaylists,
                       playStats: shell.playStats,
+                      bookmarks: shell.bookmarks,
+                      onOpenBookmarks: (ids, {required play}) => unawaited(
+                        shell.bookmarkActions.open(ids, play: play),
+                      ),
+                      onBookmarkMenu: (ids) => _menu(
+                        LibraryMenu.bookmarkContext(shell.bookmarkActions, ids),
+                        title: ids.length == 1
+                            ? shell.bookmarks.byId(ids.single)?.title
+                            : null,
+                      ),
+                      onBookmarkFolderMenu: (id) => _menu(
+                        LibraryMenu.bookmarkFolderContext(
+                          shell.bookmarkActions,
+                          id,
+                        ),
+                        title: shell.bookmarks.folderById(id)?.name,
+                      ),
+                      onNewBookmarkFolder: (kind) => unawaited(
+                        shell.bookmarkActions.newBookmarkFolder(kind),
+                      ),
                       ratings: shell.ratings,
                       onSavePlaylist: () => unawaited(shell.saveList()),
                       onCopyPlaylist: (name, tracks) => unawaited(

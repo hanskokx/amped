@@ -26,13 +26,37 @@ enum LibraryArtworkKind {
   podcasts,
 }
 
-/// What the Media Library's menus ask of the app.
-abstract interface class LibraryMenuActions {
+/// What the menus of bookmarks and their folders ask of the app.
+abstract interface class BookmarkMenuActions {
   AppLocalizations get localizations;
+  Bookmarks get bookmarks;
+
+  /// Plays the bookmarks [ids], or with [play] false enqueues their items.
+  Future<void> openBookmarks(List<int> ids, {required bool play});
+
+  /// Asks for a new title of the bookmark [id].
+  Future<void> renameBookmark(int id);
+
+  /// Asks for the note of the bookmark [id].
+  Future<void> editBookmarkNote(int id);
+
+  /// Asks for the name of a new folder of [kind], and moves the bookmarks
+  /// [ids] into it.
+  Future<void> newBookmarkFolder(BookmarkKind kind, [List<int> ids]);
+
+  /// Asks for a new name of the bookmark folder [id].
+  Future<void> renameBookmarkFolder(int id);
+}
+
+/// What the Media Library's menus ask of the app.
+abstract interface class LibraryMenuActions implements BookmarkMenuActions {
   LibrarySourceManager get sources;
   MediaLibrary get library;
   Ratings get ratings;
   SavedPlaylists get savedPlaylists;
+
+  /// Bookmarks the items at [paths].
+  Future<void> bookmarkPaths(List<String> paths);
 
   /// Opens [paths] in the player: playing them, or adding them to the
   /// playlist.
@@ -169,6 +193,135 @@ abstract final class LibraryMenu {
     open: shell.openPaths,
     save: (generated) => shell.addToSavedPlaylist(null, generated),
   );
+
+  /// The label of the entry that bookmarks [count] items.
+  static String bookmarkLabel(AppLocalizations localizations, int count) =>
+      _featureStrings(localizations).mlMenuBookmark(count);
+
+  /// What a menu of the tracks at [paths] offers for bookmarks: keeping
+  /// them, and for one item its own bookmarks.
+  static List<NativeMenuItem> bookmarkEntries(
+    LibraryMenuActions shell,
+    List<String> paths,
+  ) => [
+    NativeMenuItem(
+      label: bookmarkLabel(shell.localizations, paths.length),
+      onSelected: () => unawaited(shell.bookmarkPaths(paths)),
+    ),
+    ...itemBookmarks(
+      shell.localizations,
+      shell.bookmarks,
+      paths,
+      (id) => unawaited(shell.openBookmarks([id], play: true)),
+    ),
+  ];
+
+  /// The "Bookmarks" submenu of the item at [paths]: that of the whole item,
+  /// then each position. Empty unless [paths] is one item with bookmarks.
+  static List<NativeMenuItem> itemBookmarks(
+    AppLocalizations localizations,
+    Bookmarks bookmarks,
+    List<String> paths,
+    void Function(int id) onOpen,
+  ) {
+    if (paths.length != 1) return const [];
+    final kept = bookmarks.forLocation(paths.single);
+    if (kept.isEmpty) return const [];
+    return [
+      NativeMenuItem(
+        label: localizations.bookmarks,
+        children: [
+          for (final bookmark in kept)
+            NativeMenuItem(
+              label: switch (bookmark.position) {
+                null => bookmark.title,
+                final position => formatDuration(position),
+              },
+              onSelected: () => onOpen(bookmark.id),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  /// The menu of the bookmarks [ids], picked in one section's Bookmarks row.
+  static List<NativeMenuItem> bookmarkContext(
+    BookmarkMenuActions shell,
+    List<int> ids,
+  ) {
+    final picked = [for (final id in ids) ?shell.bookmarks.byId(id)];
+    if (picked.isEmpty) return const [];
+    final localizations = shell.localizations;
+    final l10n = _featureStrings(localizations);
+    final kind = picked.first.kind;
+    final folders = shell.bookmarks.foldersOf(kind);
+    final kept = [for (final bookmark in picked) bookmark.id];
+    return [
+      NativeMenuItem(
+        label: localizations.mlMenuPlay(kept.length),
+        onSelected: () => unawaited(shell.openBookmarks(kept, play: true)),
+      ),
+      NativeMenuItem(
+        label: localizations.mlMenuEnqueue(kept.length),
+        onSelected: () => unawaited(shell.openBookmarks(kept, play: false)),
+      ),
+      const NativeMenuItem.separator(),
+      if (kept.length == 1) ...[
+        NativeMenuItem(
+          label: l10n.mlMenuRenameBookmark,
+          onSelected: () => unawaited(shell.renameBookmark(kept.single)),
+        ),
+        NativeMenuItem(
+          label: l10n.mlMenuEditNote,
+          onSelected: () => unawaited(shell.editBookmarkNote(kept.single)),
+        ),
+      ],
+      NativeMenuItem(
+        label: l10n.mlMenuMoveToFolder,
+        children: [
+          NativeMenuItem(
+            label: l10n.mlMenuNewFolder,
+            onSelected: () => unawaited(shell.newBookmarkFolder(kind, kept)),
+          ),
+          NativeMenuItem(
+            label: l10n.mlMenuNoFolder,
+            onSelected: () => unawaited(shell.bookmarks.move(kept, null)),
+          ),
+          if (folders.isNotEmpty) const NativeMenuItem.separator(),
+          for (final folder in folders)
+            NativeMenuItem(
+              label: folder.name,
+              onSelected: () =>
+                  unawaited(shell.bookmarks.move(kept, folder.id)),
+            ),
+        ],
+      ),
+      const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: l10n.mlMenuRemoveBookmark,
+        onSelected: () => unawaited(shell.bookmarks.remove(kept)),
+      ),
+    ];
+  }
+
+  /// The menu of the bookmark folder [folderId]: deleting it keeps what it
+  /// holds.
+  static List<NativeMenuItem> bookmarkFolderContext(
+    BookmarkMenuActions shell,
+    int folderId,
+  ) {
+    final l10n = _featureStrings(shell.localizations);
+    return [
+      NativeMenuItem(
+        label: l10n.mlMenuRenameFolder,
+        onSelected: () => unawaited(shell.renameBookmarkFolder(folderId)),
+      ),
+      NativeMenuItem(
+        label: l10n.mlMenuDeleteFolder,
+        onSelected: () => unawaited(shell.bookmarks.removeFolder(folderId)),
+      ),
+    ];
+  }
 
   /// The menu of a remote source in the list of sources (a right click or a
   /// long press): load it again, edit it, remove it. The same for every kind
@@ -328,6 +481,7 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuRate(count),
         children: ratingItems(shell.ratings, localizations, paths),
       ),
+      ...bookmarkEntries(shell, paths),
       // A menu raised in a panel is about that panel alone.
       if (panel != null) ...[
         const NativeMenuItem.separator(),
@@ -387,7 +541,6 @@ abstract final class LibraryMenu {
           label: l10n.mlMenuFileInfo(count),
           onSelected: () => shell.showFileInfo(paths),
         ),
-        NativeMenuItem(label: l10n.mlMenuBookmark(count)),
         const NativeMenuItem.separator(),
         NativeMenuItem(
           label: l10n.mlMenuExplore(count),
@@ -445,10 +598,12 @@ abstract final class LibraryMenu {
     );
   }
 
-  /// The context menu of a saved playlist in the Media Library's tree.
+  /// The context menu of a saved playlist in the Media Library's tree, or
+  /// raised on its [tracks], which it then offers to bookmark.
   static List<NativeMenuItem> savedPlaylistContext(
     LibraryMenuActions shell,
     int id, {
+    List<String> tracks = const [],
     PanelArtwork? artwork,
   }) {
     final localizations = shell.localizations;
@@ -486,6 +641,10 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuDeletePlaylist,
         onSelected: () => unawaited(shell.deleteSavedPlaylist(id)),
       ),
+      if (tracks.isNotEmpty) ...[
+        const NativeMenuItem.separator(),
+        ...bookmarkEntries(shell, tracks),
+      ],
       // Raised on a track of the playlist, whose pictures it can hide.
       if (artwork != null) ...[
         const NativeMenuItem.separator(),

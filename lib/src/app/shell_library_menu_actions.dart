@@ -23,6 +23,29 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   Ratings get ratings => _shell.ratings;
   @override
   SavedPlaylists get savedPlaylists => _shell.savedPlaylists;
+  @override
+  Bookmarks get bookmarks => _shell.bookmarks;
+
+  @override
+  Future<void> bookmarkPaths(List<String> paths) =>
+      _shell.bookmarkActions.addItems(paths);
+  @override
+  Future<void> openBookmarks(List<int> ids, {required bool play}) =>
+      _shell.bookmarkActions.open(ids, play: play);
+  @override
+  Future<void> renameBookmark(int id) =>
+      _shell.bookmarkActions.renameBookmark(id);
+  @override
+  Future<void> editBookmarkNote(int id) =>
+      _shell.bookmarkActions.editBookmarkNote(id);
+  @override
+  Future<void> newBookmarkFolder(
+    BookmarkKind kind, [
+    List<int> ids = const [],
+  ]) => _shell.bookmarkActions.newBookmarkFolder(kind, ids);
+  @override
+  Future<void> renameBookmarkFolder(int id) =>
+      _shell.bookmarkActions.renameBookmarkFolder(id);
 
   @override
   int playsOf(String location) => _shell.playStats.playsOf(location);

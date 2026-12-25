@@ -118,6 +118,47 @@ void main() {
     );
   });
 
+  testWidgets("Edit bookmarks opens the library at the bookmarks, which a "
+      "double click plays", (tester) async {
+    await start(tester);
+    addTearDown(() => LibraryView.sourceRequest.value = null);
+    // Nothing to show: the library stays as it is.
+    h.shell.windowOpenness.setOpen(SkinWindow.library, false);
+    h.shell.editBookmarks();
+    expect(h.shell.windowOpenness.isOpen(SkinWindow.library), isFalse);
+    expect(LibraryView.sourceRequest.value, isNull);
+
+    final location = "${h.dir.path}/Song.mp3";
+    await tester.runAsync(() => h.shell.bookmarkActions.addItems([location]));
+    h.shell.editBookmarks();
+    expect(h.shell.windowOpenness.isOpen(SkinWindow.library), isTrue);
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump();
+    expect(find.text("Bookmarks"), findsOneWidget);
+    await tester.tap(find.text("Song"));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(find.text("Song"));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pump(const Duration(seconds: 1));
+    expect(h.player.playlist.entries.single.location, location);
+  });
+
+  testWidgets("a bookmark row has its own menu", (tester) async {
+    await start(tester);
+    addTearDown(() => LibraryView.sourceRequest.value = null);
+    await tester.runAsync(
+      () => h.shell.bookmarkActions.addItems(["${h.dir.path}/Song.mp3"]),
+    );
+    h.shell.editBookmarks();
+    await tester.pumpWidget(localized(LibraryContent(shell: h.shell)));
+    await tester.pump();
+    await tester.tap(find.text("Song"), buttons: kSecondaryButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(h.host.menus.last.map((i) => i.label), contains("Edit note..."));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets("a stream added to the playlist is kept from its menu and shows "
       "among the radio favorites", (tester) async {
     await start(tester);

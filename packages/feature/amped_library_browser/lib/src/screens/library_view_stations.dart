@@ -87,6 +87,7 @@ class StationPage extends StatefulWidget {
     required this.addLabel,
     required this.favoriteLabel,
     required this.unfavoriteLabel,
+    this.menuItems,
     this.choices = const [],
     this.loading = false,
     this.message,
@@ -104,6 +105,9 @@ class StationPage extends StatefulWidget {
   final String addLabel;
   final String favoriteLabel;
   final String unfavoriteLabel;
+
+  /// What the app adds to a station's menu.
+  final List<NativeMenuItem> Function(Station station)? menuItems;
 
   /// The lists to pick from; no pane without any.
   final List<StationChoice> choices;
@@ -174,6 +178,7 @@ class _StationPageState extends State<StationPage> {
 
   void _menu(LayoutHost host, Station station) {
     _pick(station);
+    final extra = widget.menuItems?.call(station) ?? const <NativeMenuItem>[];
     host.view.onShowChoices?.call([
       NativeMenuItem(
         label: widget.playLabel,
@@ -187,6 +192,8 @@ class _StationPageState extends State<StationPage> {
         label: station.favorite ? widget.unfavoriteLabel : widget.favoriteLabel,
         onSelected: () => widget.onFavorite(station),
       ),
+      if (extra.isNotEmpty) const NativeMenuItem.separator(),
+      ...extra,
     ]);
   }
 

@@ -5,6 +5,7 @@ import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 /// The Media Library's radio pages: the radio's stations, drawn by the
 /// library's own station page. [favorites] lists the stations kept, and the
@@ -17,6 +18,7 @@ class RadioLibraryPage extends StatefulWidget {
     required this.text,
     required this.onPlay,
     required this.onAdd,
+    this.stationItems,
     super.key,
   });
 
@@ -25,6 +27,9 @@ class RadioLibraryPage extends StatefulWidget {
   final RadioLocalizations text;
   final ValueChanged<RadioStation> onPlay;
   final ValueChanged<RadioStation> onAdd;
+
+  /// What the app adds to a station's menu.
+  final List<NativeMenuItem> Function(RadioStation station)? stationItems;
 
   /// How long typing must pause before the directory is searched.
   static const searchDelay = Duration(milliseconds: 400);
@@ -149,6 +154,8 @@ class _RadioLibraryPageState extends State<RadioLibraryPage> {
         onAdd: (station) => widget.onAdd(byId[station.id]!),
         onFavorite: (station) =>
             widget.bloc.add(RadioFavoriteToggled(byId[station.id]!)),
+        menuItems: (station) =>
+            widget.stationItems?.call(byId[station.id]!) ?? const [],
         playLabel: text.radioPlay,
         addLabel: text.radioAddToPlaylist,
         favoriteLabel: text.radioAddFavorite,

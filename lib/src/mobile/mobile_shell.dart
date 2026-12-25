@@ -30,6 +30,8 @@ import "package:path_provider/path_provider.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/bookmark_actions.dart";
+import "../app/bookmark_menu.dart";
 import "../app/directory_station_names.dart";
 import "../app/playlist_generate_items.dart";
 import "../app/playlist_persistence.dart";
@@ -202,6 +204,34 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// rest beside the tags.
   final Ratings ratings = injector<Ratings>();
 
+  /// What the user keeps to get back to.
+  final Bookmarks bookmarks = injector<Bookmarks>();
+
+  /// Bookmarking what is picked or playing, and opening bookmarks. A bookmark
+  /// is of one source's item, so no other source is asked about.
+  late final BookmarkActions bookmarkActions = BookmarkActions(
+    bookmarks: bookmarks,
+    sources: sources,
+    player: player,
+    tagsOf: (location) =>
+        switch (music) {
+          MusicAppLibrary(:final library) ||
+          FolderMusic(:final library) => library.tagsOf(location),
+          _ => null,
+        } ??
+        sources.itemOf(location),
+    openPaths: (paths, {required play}) => play
+        ? playTracks(paths, asGiven: true)
+        : addToPlaylist(paths, asGiven: true),
+    localizations: () => localizations,
+    ask: ({
+      required title,
+      required message,
+      required value,
+      allowEmpty = false,
+    }) => askName(title, value, allowEmpty: allowEmpty),
+  );
+
   /// The playlists kept by name, in the tag cache's database.
   final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
 
@@ -277,8 +307,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   );
 
   /// Asks for a name, offering [value]; null when cancelled.
-  Future<String?> askName(String title, String value) =>
-      saving.askName(title, value);
+  Future<String?> askName(
+    String title,
+    String value, {
+    bool allowEmpty = false,
+  }) => saving.askName(title, value, allowEmpty: allowEmpty);
 
   /// What generates playlists from the libraries of this device and of the
   /// servers.
@@ -487,8 +520,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     return await readArtwork(location) ?? await readCoverFile(location);
   }
 
-  /// Replaces the playlist with [locations], plays the one at [start] and
-  /// goes back to the player.
   /// Asks which source to take each item from when several have it; null
   /// when the user cancelled.
   Future<List<String>?> _chooseSources(List<String> locations) {
@@ -499,8 +530,16 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         .resolve(locations);
   }
 
-  Future<void> playTracks(List<String> locations, {int start = 0}) async {
-    final chosen = await _chooseSources(locations);
+  /// Replaces the playlist with [locations], plays the one at [start] and
+  /// goes back to the player.
+  ///
+  /// With [asGiven], each is played from where it says, without asking.
+  Future<void> playTracks(
+    List<String> locations, {
+    int start = 0,
+    bool asGiven = false,
+  }) async {
+    final chosen = asGiven ? locations : await _chooseSources(locations);
     if (chosen == null) return;
     if (chosen.length != locations.length) start = 0;
     locations = chosen;
@@ -511,8 +550,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await player.playIndex(start);
   }
 
-  Future<void> addToPlaylist(List<String> locations) async {
-    final chosen = await _chooseSources(locations);
+  Future<void> addToPlaylist(
+    List<String> locations, {
+    bool asGiven = false,
+  }) async {
+    final chosen = asGiven ? locations : await _chooseSources(locations);
     if (chosen == null) return;
     locations = chosen;
     await player.playlist.add(locations);
@@ -574,6 +616,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await persistence.restorePlaylist();
     // The tag cache, which keeps them, is open now.
     unawaited(ratings.load());
+    unawaited(bookmarks.load());
     if (player.playlist.tagCache case final cache?) {
       await savedPlaylists.open(cache);
     }
@@ -830,6 +873,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     windowState: windowState,
     picking: picking,
     saving: saving,
+    bookmarkActions: bookmarkActions,
+    editBookmarks: () => showBookmarks(bookmarks, showLibrary),
     ratingItems: ratingItems,
     radioItems: (entries) =>
         radioFavoriteMenuItems(radio, localizations.localeName, entries),

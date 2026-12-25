@@ -267,6 +267,23 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlStatsRecentlyPlayed => 'Recently played';
 
   @override
+  String get mlColumnPosition => 'Position';
+
+  @override
+  String get mlColumnNote => 'Note';
+
+  @override
+  String mlBookmarkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookmarks',
+      one: '1 bookmark',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mlStatsNothingPlayed => 'Nothing played yet.';
 
   @override
@@ -388,6 +405,30 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mlMenuRenameBookmark => 'Rename...';
+
+  @override
+  String get mlMenuEditNote => 'Edit note...';
+
+  @override
+  String get mlMenuMoveToFolder => 'Move to folder';
+
+  @override
+  String get mlMenuNewFolder => 'New folder...';
+
+  @override
+  String get mlMenuNoFolder => 'None';
+
+  @override
+  String get mlMenuRemoveBookmark => 'Remove';
+
+  @override
+  String get mlMenuRenameFolder => 'Rename...';
+
+  @override
+  String get mlMenuDeleteFolder => 'Delete';
 
   @override
   String mlMenuBookmark(int count) {

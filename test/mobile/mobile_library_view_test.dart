@@ -1115,6 +1115,29 @@ void main() {
     expect(saved?.sourceId, "later");
   });
 
+  testWidgets("a bookmark's note is edited, and emptied, from its menu", (
+    tester,
+  ) async {
+    addTearDown(() => LibraryView.sourceRequest.value = null);
+    await tester.runAsync(
+      () => shell.bookmarkActions.addItems(["/x/one.mp3"]),
+    );
+    LibraryView.sourceRequest.value = bookmarkSourcePrefix;
+    await pump(tester);
+    await wait(tester);
+
+    for (final note in ["Solo", ""]) {
+      await tester.longPress(find.text("one"));
+      await wait(tester);
+      await tap(tester, find.text("Edit note..."));
+      await tester.enterText(find.byType(TextField).last, note);
+      await tap(tester, find.text(text.ok));
+      await tester.runAsync(pumpEventQueue);
+      await wait(tester);
+      expect(shell.bookmarks.all.single.note, note);
+    }
+  });
+
   testWidgets("a saved playlist's tracks are removed from its menu", (
     tester,
   ) async {

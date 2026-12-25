@@ -41,6 +41,9 @@ abstract interface class LayoutHost {
   List<String> get navPaths;
   set navPaths(List<String> paths);
 
+  /// How a list of bookmarks scrolls.
+  ScrollController get bookmarkScroll;
+
   /// Opens the menu of the track at [path] among [paths].
   void trackMenu(
     String path,

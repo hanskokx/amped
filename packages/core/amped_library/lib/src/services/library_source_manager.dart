@@ -2505,12 +2505,14 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     return remote?.movies.tagsOf(location) != null;
   }
 
-  /// Whether [location] is an audiobook of a server (not a podcast episode).
+  /// Whether [location] is an audiobook (not a podcast episode): one that was
+  /// read, or anything of a share of nothing but books.
   bool isBook(String location) {
     if (localFolders?.books.tagsOf(location) != null) return true;
     final parsed = SourceLocation.parse(location);
     final remote = parsed == null ? null : _find(parsed.sourceId);
-    return remote?.books.tagsOf(location) != null;
+    return remote != null &&
+        (remote.config.onlyBooks || remote.books.tagsOf(location) != null);
   }
 
   /// Marks the episodes at [locations] as played (all of it heard) or as
@@ -3438,7 +3440,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
           sources: playlists,
         ),
       ?section(remoteSectionId, LibrarySourceKind.remote, musicRemotes),
-      ?section("podcasts", LibrarySourceKind.podcasts, podcastRemotes),
+      ?section(
+        podcastsSectionId,
+        LibrarySourceKind.podcasts,
+        podcastRemotes,
+      ),
       if (bookRemotes.isNotEmpty || localBooks)
         LibrarySourceSection(
           id: audiobooksSectionId,

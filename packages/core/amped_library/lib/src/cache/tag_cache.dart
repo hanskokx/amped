@@ -8,6 +8,8 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/foundation.dart";
 import "package:sqlite3/sqlite3.dart";
 
+import "../classes/bookmark.dart";
+
 export "package:amped_media_source/amped_media_source.dart" show TrackTags;
 
 /// Tags already read from files, kept so that a file is read only once.
@@ -221,7 +223,65 @@ class MemoryTagCache
         PlaylistStore,
         ProgressStore,
         PlayStatsStore,
-        RatingStore {
+        RatingStore,
+        BookmarkStore {
+  /// The bookmarks, by id.
+  final Map<int, Bookmark> marks = {};
+
+  /// The bookmark folders, by id.
+  final Map<int, BookmarkFolder> markFolders = {};
+  int _nextBookmarkId = 1;
+  int _nextFolderId = 1;
+
+  @override
+  Future<BookmarkShelf> bookmarks() async => BookmarkShelf(
+    marks.values.toList()..sort((a, b) {
+      final age = a.added.compareTo(b.added);
+      return age != 0 ? age : a.id.compareTo(b.id);
+    }),
+    markFolders.values.toList(),
+  );
+
+  @override
+  Future<int> addBookmark(Bookmark bookmark) async {
+    final id = _nextBookmarkId++;
+    marks[id] = bookmark.withId(id);
+    return id;
+  }
+
+  @override
+  Future<void> updateBookmark(Bookmark bookmark) async {
+    if (marks.containsKey(bookmark.id)) marks[bookmark.id] = bookmark;
+  }
+
+  @override
+  Future<void> removeBookmarks(List<int> ids) async =>
+      ids.forEach(marks.remove);
+
+  @override
+  Future<int> addBookmarkFolder(String name, BookmarkKind kind) async {
+    final id = _nextFolderId++;
+    markFolders[id] = BookmarkFolder(id, name, kind);
+    return id;
+  }
+
+  @override
+  Future<void> renameBookmarkFolder(int id, String name) async {
+    if (markFolders[id] case final folder?) {
+      markFolders[id] = BookmarkFolder(id, name, folder.kind);
+    }
+  }
+
+  @override
+  Future<void> removeBookmarkFolder(int id) async {
+    markFolders.remove(id);
+    for (final mark in marks.values.toList()) {
+      if (mark.folderId == id) {
+        marks[mark.id] = mark.copyWith(folderId: () => null);
+      }
+    }
+  }
+
   /// The ratings, by location.
   final Map<String, int> stars = {};
 
@@ -372,7 +432,8 @@ class SqliteTagCache
         PlaylistStore,
         ProgressStore,
         PlayStatsStore,
-        RatingStore {
+        RatingStore,
+        BookmarkStore {
   SqliteTagCache._(this._isolate, this._requests, this._replies);
 
   /// The most the rows may take up before the oldest read are removed:
@@ -553,6 +614,39 @@ class SqliteTagCache
   }
 
   @override
+  Future<BookmarkShelf> bookmarks() async =>
+      await _send(const _BookmarkList()) as BookmarkShelf;
+
+  @override
+  Future<int> addBookmark(Bookmark bookmark) async =>
+      await _send(_BookmarkAdd(bookmark)) as int;
+
+  @override
+  Future<void> updateBookmark(Bookmark bookmark) async {
+    await _send(_BookmarkUpdate(bookmark));
+  }
+
+  @override
+  Future<void> removeBookmarks(List<int> ids) async {
+    if (ids.isEmpty) return;
+    await _send(_BookmarkRemove(ids));
+  }
+
+  @override
+  Future<int> addBookmarkFolder(String name, BookmarkKind kind) async =>
+      await _send(_FolderAdd(name, kind)) as int;
+
+  @override
+  Future<void> renameBookmarkFolder(int id, String name) async {
+    await _send(_FolderRename(id, name));
+  }
+
+  @override
+  Future<void> removeBookmarkFolder(int id) async {
+    await _send(_FolderRemove(id));
+  }
+
+  @override
   Future<List<SavedPlaylist>> savedPlaylists() async =>
       await _send(const _PlaylistList()) as List<SavedPlaylist>;
 
@@ -717,6 +811,48 @@ class _RatingSet extends _Request {
 
   final List<String> locations;
   final int stars;
+}
+
+class _BookmarkList extends _Request {
+  const _BookmarkList();
+}
+
+class _BookmarkAdd extends _Request {
+  const _BookmarkAdd(this.bookmark);
+
+  final Bookmark bookmark;
+}
+
+class _BookmarkUpdate extends _Request {
+  const _BookmarkUpdate(this.bookmark);
+
+  final Bookmark bookmark;
+}
+
+class _BookmarkRemove extends _Request {
+  const _BookmarkRemove(this.ids);
+
+  final List<int> ids;
+}
+
+class _FolderAdd extends _Request {
+  const _FolderAdd(this.name, this.kind);
+
+  final String name;
+  final BookmarkKind kind;
+}
+
+class _FolderRename extends _Request {
+  const _FolderRename(this.id, this.name);
+
+  final int id;
+  final String name;
+}
+
+class _FolderRemove extends _Request {
+  const _FolderRemove(this.id);
+
+  final int id;
 }
 
 class _Close extends _Request {
@@ -952,6 +1088,47 @@ void _serve((SendPort, String, int) args) {
         case _PlaylistSetItems(:final id, :final items):
           _ensurePlaylistTables(db);
           _replacePlaylistItems(db, id, items);
+          replies.send((requestId, null));
+        case _BookmarkList():
+          replies.send((requestId, _selectBookmarks(db)));
+        case _BookmarkAdd(:final bookmark):
+          _ensureBookmarkTables(db);
+          db.execute(
+            "INSERT INTO bookmarks ($_bookmarkColumns) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            _bookmarkValues(bookmark),
+          );
+          replies.send((requestId, db.lastInsertRowId));
+        case _BookmarkUpdate(:final bookmark):
+          _ensureBookmarkTables(db);
+          db.execute(
+            "UPDATE bookmarks SET ($_bookmarkColumns) = "
+            "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) WHERE id = ?",
+            [..._bookmarkValues(bookmark), bookmark.id],
+          );
+          replies.send((requestId, null));
+        case _BookmarkRemove(:final ids):
+          _ensureBookmarkTables(db);
+          final marks = List.filled(ids.length, "?").join(",");
+          db.execute("DELETE FROM bookmarks WHERE id IN ($marks)", ids);
+          replies.send((requestId, null));
+        case _FolderAdd(:final name, :final kind):
+          _ensureBookmarkTables(db);
+          db.execute(
+            "INSERT INTO bookmark_folders (name, kind) VALUES (?, ?)",
+            [name, kind.name],
+          );
+          replies.send((requestId, db.lastInsertRowId));
+        case _FolderRename(:final id, :final name):
+          _ensureBookmarkTables(db);
+          db.execute(
+            "UPDATE bookmark_folders SET name = ? WHERE id = ?",
+            [name, id],
+          );
+          replies.send((requestId, null));
+        case _FolderRemove(:final id):
+          _ensureBookmarkTables(db);
+          _removeFolder(db, id);
           replies.send((requestId, null));
         case _Close():
           db.close();
@@ -1243,4 +1420,105 @@ void _ensurePlaylistTables(Database db) {
           duration_ms INTEGER,
           PRIMARY KEY (playlist_id, position)
         )""");
+}
+
+/// Creates the bookmarks' tables (the user's own, so kept when the tag schema
+/// changes). Made when first written to, so a database without bookmarks takes
+/// no room for them.
+void _ensureBookmarkTables(Database db) {
+  db
+    ..execute("""
+        CREATE TABLE IF NOT EXISTS bookmarks (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          location TEXT NOT NULL,
+          title TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          added_at INTEGER NOT NULL,
+          artist TEXT,
+          duration_ms INTEGER,
+          position_ms INTEGER,
+          note TEXT NOT NULL,
+          folder_id INTEGER,
+          origin TEXT
+        )""")
+    ..execute("""
+        CREATE TABLE IF NOT EXISTS bookmark_folders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          kind TEXT NOT NULL
+        )""");
+}
+
+/// The columns of `bookmarks` after `id`, as [_bookmarkValues] fills them.
+const _bookmarkColumns =
+    "location, title, kind, added_at, artist, duration_ms, position_ms, note, "
+    "folder_id, origin";
+
+List<Object?> _bookmarkValues(Bookmark bookmark) => [
+  bookmark.location,
+  bookmark.title,
+  bookmark.kind.name,
+  bookmark.added.millisecondsSinceEpoch,
+  bookmark.artist,
+  bookmark.duration?.inMilliseconds,
+  bookmark.position?.inMilliseconds,
+  bookmark.note,
+  bookmark.folderId,
+  bookmark.origin,
+];
+
+BookmarkShelf _selectBookmarks(Database db) {
+  final made = db.select(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bookmarks'",
+  );
+  if (made.isEmpty) return const BookmarkShelf([], []);
+  Duration? duration(Object? ms) =>
+      ms == null ? null : Duration(milliseconds: ms as int);
+  // A row of a kind this version does not know (a newer one wrote it) is left
+  // in the database and not listed.
+  final kinds = BookmarkKind.values.asNameMap();
+  return BookmarkShelf(
+    [
+      for (final row in db.select(
+        "SELECT id, $_bookmarkColumns FROM bookmarks ORDER BY added_at, id",
+      ))
+        if (kinds[row["kind"] as String] case final kind?)
+          Bookmark(
+            id: row["id"] as int,
+            location: row["location"] as String,
+            title: row["title"] as String,
+            kind: kind,
+            added: DateTime.fromMillisecondsSinceEpoch(row["added_at"] as int),
+            artist: row["artist"] as String?,
+            duration: duration(row["duration_ms"]),
+            position: duration(row["position_ms"]),
+            note: row["note"] as String,
+            folderId: row["folder_id"] as int?,
+            origin: row["origin"] as String?,
+          ),
+    ],
+    [
+      for (final row in db.select(
+        "SELECT id, name, kind FROM bookmark_folders ORDER BY id",
+      ))
+        if (kinds[row["kind"] as String] case final kind?)
+          BookmarkFolder(row["id"] as int, row["name"] as String, kind),
+    ],
+  );
+}
+
+void _removeFolder(Database db, int id) {
+  db.execute("BEGIN");
+  try {
+    db
+      ..execute(
+        "UPDATE bookmarks SET folder_id = NULL WHERE folder_id = ?",
+        [id],
+      )
+      ..execute("DELETE FROM bookmark_folders WHERE id = ?", [id])
+      ..execute("COMMIT");
+  } on Object {
+    db.execute("ROLLBACK");
+    rethrow;
+  }
 }

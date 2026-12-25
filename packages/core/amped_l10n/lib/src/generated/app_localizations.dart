@@ -637,6 +637,72 @@ abstract class AppLocalizations {
   /// **'Bookmark item(s)'**
   String get bookmarkItems;
 
+  /// Submenu listing bookmarks, in the main menu and an item's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get bookmarks;
+
+  /// Bookmarks menu entry that bookmarks the current track.
+  ///
+  /// In en, this message translates to:
+  /// **'Add current as bookmark'**
+  String get bookmarkAddCurrent;
+
+  /// Bookmarks menu entry that bookmarks the position playback is at.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark this position'**
+  String get bookmarkPosition;
+
+  /// Title of the dialog that renames a bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename bookmark'**
+  String get bookmarkRenameTitle;
+
+  /// Label of the field where a bookmark is renamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark name:'**
+  String get bookmarkRenamePrompt;
+
+  /// Title of the dialog that edits the note on a bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get bookmarkNoteTitle;
+
+  /// Label of the field where the note on a bookmark is edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Note:'**
+  String get bookmarkNotePrompt;
+
+  /// Title of the dialog that creates a folder of bookmarks, and the name it offers.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get bookmarkNewFolderTitle;
+
+  /// Title of the dialog that renames a folder of bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename folder'**
+  String get bookmarkRenameFolderTitle;
+
+  /// Label of the field where a folder of bookmarks is named.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name:'**
+  String get bookmarkFolderPrompt;
+
+  /// Bookmarks menu entry that shows the bookmarks in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit bookmarks'**
+  String get bookmarkEdit;
+
   /// Playlist context-menu submenu for rating the selected items.
   ///
   /// In en, this message translates to:

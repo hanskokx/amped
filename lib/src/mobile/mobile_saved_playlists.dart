@@ -38,9 +38,13 @@ class MobileSavedPlaylists {
   /// Opens the page of the saved playlists, to load one.
   final VoidCallback showPlaylists;
 
-  /// Asks for a name, offering [value]; null when cancelled.
-  Future<String?> askName(String title, String value) =>
-      _promptName(title, value);
+  /// Asks for a name, offering [value]; null when cancelled, or when left
+  /// empty unless [allowEmpty].
+  Future<String?> askName(
+    String title,
+    String value, {
+    bool allowEmpty = false,
+  }) => _promptName(title, value, allowEmpty: allowEmpty);
 
   /// Saves the playlist under a name that is asked for, in place of any
   /// saved under it before.
@@ -175,7 +179,11 @@ class MobileSavedPlaylists {
     return true;
   }
 
-  Future<String?> _promptName(String title, String value) async {
+  Future<String?> _promptName(
+    String title,
+    String value, {
+    bool allowEmpty = false,
+  }) async {
     final context = _context();
     if (context == null) return null;
     final name = await showDialog<String>(
@@ -183,8 +191,9 @@ class MobileSavedPlaylists {
       builder: (_) =>
           _NameDialog(title: title, value: value, text: localizations),
     );
-    final trimmed = name?.trim() ?? "";
-    return trimmed.isEmpty ? null : trimmed;
+    final trimmed = name?.trim();
+    if (trimmed == null || (trimmed.isEmpty && !allowEmpty)) return null;
+    return trimmed;
   }
 }
 

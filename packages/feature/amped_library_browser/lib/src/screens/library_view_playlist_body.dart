@@ -138,12 +138,21 @@ class _SavedPlaylistTracks extends StatelessWidget {
             onContextMenu: (path) {
               final show = view.onPlaylistTrackMenu;
               if (!view.touch || show == null) {
-                view.onPlaylistMenu?.call(playlist.id, (
+                final artwork = (
                   panel: PanelKeys.playlistTracks,
                   shown: !view.settings.hiddenArtwork.contains(
                     PanelKeys.playlistTracks,
                   ),
-                ));
+                );
+                if (view.onPlaylistRowMenu case final row?) {
+                  host.trackMenu(
+                    path,
+                    paths,
+                    (picked) => row(playlist.id, picked, artwork),
+                  );
+                } else {
+                  view.onPlaylistMenu?.call(playlist.id, artwork);
+                }
                 return;
               }
               host.trackMenu(

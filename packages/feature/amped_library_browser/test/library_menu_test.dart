@@ -51,7 +51,34 @@ class _Actions implements LibraryMenuActions {
   final List<LibraryArtworkKind> toggled = [];
 
   @override
+  final Bookmarks bookmarks = Bookmarks(() => null);
+
+  @override
+  Future<void> bookmarkPaths(List<String> paths) async =>
+      calls.add("bookmark ${paths.join(",")}");
+
+  @override
+  Future<void> openBookmarks(List<int> ids, {required bool play}) async =>
+      calls.add("openBookmarks ${ids.join(",")} $play");
+
+  @override
   int playsOf(String location) => 0;
+
+  @override
+  Future<void> renameBookmark(int id) async => calls.add("rename $id");
+
+  @override
+  Future<void> editBookmarkNote(int id) async => calls.add("note $id");
+
+  @override
+  Future<void> newBookmarkFolder(
+    BookmarkKind kind, [
+    List<int> ids = const [],
+  ]) async => calls.add("new folder ${kind.name} ${ids.join(",")}");
+
+  @override
+  Future<void> renameBookmarkFolder(int id) async =>
+      calls.add("rename folder $id");
 
   @override
   final LibrarySourceManager sources;
@@ -554,5 +581,197 @@ void main() {
         "delete",
       ]),
     );
+  });
+
+  test("a saved playlist's track can be bookmarked and hide artwork", () {
+    final l10n = shell.localizations;
+    List<String> labels(List<NativeMenuItem> items) => [
+      for (final item in items) item.label,
+    ];
+    final row = labels(
+      LibraryMenu.savedPlaylistContext(
+        shell,
+        7,
+        tracks: ["/a.mp3"],
+        artwork: (panel: "playlist", shown: true),
+      ),
+    );
+
+    expect(row, contains(LibraryMenu.bookmarkLabel(l10n, 1)));
+    expect(row.last, "Hide artwork");
+    expect(
+      labels(LibraryMenu.savedPlaylistContext(shell, 7)),
+      isNot(contains(LibraryMenu.bookmarkLabel(l10n, 1))),
+    );
+  });
+
+  group("bookmarks", () {
+    NativeMenuItem? named(List<NativeMenuItem> items, String label) {
+      for (final item in items) {
+        if (item.label == label) return item;
+      }
+      return null;
+    }
+
+    Future<void> keep(String location, {int? seconds, String title = "Song"}) =>
+        shell.bookmarks.add([
+          Bookmark(
+            location: location,
+            title: title,
+            kind: BookmarkKind.music,
+            added: DateTime(2026),
+            position: seconds == null ? null : Duration(seconds: seconds),
+          ),
+        ]);
+
+    test("a server track has Bookmark item", () {
+      const track = "amped-source://s/1";
+      named(
+        LibraryMenu.context(shell, const [track]),
+        "Bookmark item",
+      )!.onSelected!();
+
+      expect(shell.calls, ["bookmark $track"]);
+    });
+
+    test("a local file's entry bookmarks it", () {
+      named(
+        LibraryMenu.context(shell, const ["/a.mp3", "/b.mp3"]),
+        "Bookmark items",
+      )!.onSelected!();
+
+      expect(shell.calls, ["bookmark /a.mp3,/b.mp3"]);
+    });
+
+    test("an item with bookmarks has the submenu", () async {
+      await keep("/a.mp3", seconds: 3723);
+      await keep("/a.mp3", title: "Whole");
+
+      final submenu = named(
+        LibraryMenu.context(shell, const ["/a.mp3"]),
+        "Bookmarks",
+      )!;
+
+      expect(submenu.children.map((i) => i.label), ["Whole", "1:02:03"]);
+    });
+
+    test("without any, or with several items selected, it has none", () async {
+      await keep("/a.mp3");
+
+      for (final paths in [
+        ["/b.mp3"],
+        ["/a.mp3", "/b.mp3"],
+      ]) {
+        expect(
+          named(LibraryMenu.context(shell, paths), "Bookmarks"),
+          isNull,
+        );
+      }
+    });
+
+    test("picking a position plays from there", () async {
+      await keep("/a.mp3", seconds: 30);
+
+      named(
+        LibraryMenu.context(shell, const ["/a.mp3"]),
+        "Bookmarks",
+      )!.children.single.onSelected!();
+
+      expect(shell.calls, [
+        "openBookmarks ${shell.bookmarks.all.single.id} true",
+      ]);
+    });
+
+    int idAt(String location) =>
+        shell.bookmarks.all.singleWhere((b) => b.location == location).id;
+
+    Iterable<String> labels(List<NativeMenuItem> items) => [
+      for (final item in items) item.separator ? "-" : item.label,
+    ];
+
+    test("Rename and Edit note are for one bookmark", () async {
+      await keep("/a.mp3");
+      await keep("/b.mp3");
+      final a = idAt("/a.mp3");
+
+      final one = LibraryMenu.bookmarkContext(shell, [a]);
+      expect(labels(one), [
+        "Play item",
+        "Enqueue item",
+        "-",
+        "Rename...",
+        "Edit note...",
+        "Move to folder",
+        "-",
+        "Remove",
+      ]);
+      named(one, "Rename...")!.onSelected!();
+      named(one, "Edit note...")!.onSelected!();
+      expect(shell.calls, ["rename $a", "note $a"]);
+
+      final two = LibraryMenu.bookmarkContext(shell, [a, idAt("/b.mp3")]);
+      expect(named(two, "Rename..."), isNull);
+      expect(named(two, "Edit note..."), isNull);
+      expect(LibraryMenu.bookmarkContext(shell, const []), isEmpty);
+    });
+
+    test("Play, Enqueue and Remove act on all of them", () async {
+      await keep("/a.mp3");
+      await keep("/b.mp3");
+      final ids = [idAt("/a.mp3"), idAt("/b.mp3")];
+      final menu = LibraryMenu.bookmarkContext(shell, ids);
+
+      named(menu, "Play items")!.onSelected!();
+      named(menu, "Enqueue items")!.onSelected!();
+      expect(shell.calls, [
+        "openBookmarks ${ids.join(",")} true",
+        "openBookmarks ${ids.join(",")} false",
+      ]);
+      named(menu, "Remove")!.onSelected!();
+      await pumpEventQueue();
+      expect(shell.bookmarks.all, isEmpty);
+    });
+
+    test("Move to folder lists only folders of the kind", () async {
+      await keep("/a.mp3");
+      await shell.bookmarks.createFolder(BookmarkKind.music, "Mix");
+      await shell.bookmarks.createFolder(BookmarkKind.radio, "Stations");
+      final a = idAt("/a.mp3");
+
+      final move = named(
+        LibraryMenu.bookmarkContext(shell, [a]),
+        "Move to folder",
+      )!;
+      expect(labels(move.children), ["New folder...", "None", "-", "Mix"]);
+
+      named(move.children, "Mix")!.onSelected!();
+      await pumpEventQueue();
+      expect(
+        shell.bookmarks.byId(a)!.folderId,
+        shell.bookmarks.foldersOf(BookmarkKind.music).single.id,
+      );
+      named(move.children, "None")!.onSelected!();
+      await pumpEventQueue();
+      expect(shell.bookmarks.byId(a)!.folderId, isNull);
+      named(move.children, "New folder...")!.onSelected!();
+      expect(shell.calls, ["new folder music $a"]);
+    });
+
+    test("Delete folder keeps the bookmarks", () async {
+      await keep("/a.mp3");
+      await shell.bookmarks.createFolder(BookmarkKind.music, "Mix");
+      final folder = shell.bookmarks.foldersOf(BookmarkKind.music).single.id;
+      await shell.bookmarks.move([idAt("/a.mp3")], folder);
+
+      final menu = LibraryMenu.bookmarkFolderContext(shell, folder);
+      expect(labels(menu), ["Rename...", "Delete"]);
+      named(menu, "Rename...")!.onSelected!();
+      expect(shell.calls, ["rename folder $folder"]);
+      named(menu, "Delete")!.onSelected!();
+      await pumpEventQueue();
+
+      expect(shell.bookmarks.foldersOf(BookmarkKind.music), isEmpty);
+      expect(shell.bookmarks.all.single.folderId, isNull);
+    });
   });
 }

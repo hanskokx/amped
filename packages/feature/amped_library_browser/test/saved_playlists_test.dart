@@ -195,6 +195,7 @@ void main() {
     late SavedPlaylists saved;
     late List<List<String>> played;
     late List<int> menus;
+    late List<(int, List<String>)> rowMenus;
     var savedCurrent = 0;
     var imports = 0;
     var created = 0;
@@ -207,6 +208,7 @@ void main() {
       saved = SavedPlaylists();
       played = [];
       menus = [];
+      rowMenus = [];
       savedCurrent = 0;
       imports = 0;
       created = 0;
@@ -246,6 +248,8 @@ void main() {
                 onDropOnPlaylist: (id, paths) => dropped.add((id, paths)),
                 onDropOnNewPlaylist: fresh.add,
                 onPlaylistMenu: (id, [_]) => menus.add(id),
+                onPlaylistRowMenu: (id, paths, [_]) =>
+                    rowMenus.add((id, paths)),
               ),
             ),
           ),
@@ -369,6 +373,26 @@ void main() {
       );
       await gesture.up();
       expect(menus, [playlist!.id]);
+    });
+
+    testWidgets("right-clicking a track asks for that track's menu", (
+      tester,
+    ) async {
+      final playlist = await tester.runAsync(
+        () => saved.create("Road trip", _items),
+      );
+      await tester.pumpWidget(host());
+      await tester.tap(find.text("Road trip"));
+      await tester.pump();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text("A")),
+        buttons: kSecondaryButton,
+      );
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(rowMenus.single.$1, playlist!.id);
+      expect(rowMenus.single.$2, [_items.first.location]);
+      expect(menus, isEmpty);
     });
 
     testWidgets("deleting the shown playlist returns to the library", (

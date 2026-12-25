@@ -1,4 +1,5 @@
 import "package:amped/src/app/amped_menus.dart";
+import "package:amped/src/app/bookmark_actions.dart";
 import "package:amped/src/app/cast_playback.dart";
 import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/app/file_actions.dart";
@@ -131,6 +132,15 @@ class _Notifications implements NotificationsBloc {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Sources extends Fake implements LibrarySourceManager {
+  @override
+  bool isBook(String location) => false;
+  @override
+  bool isPodcast(String location) => false;
+  @override
+  bool isVideo(String location) => false;
+}
+
 class _Menus implements AppLibraryMenus {
   _Menus()
     : player = PlayerState(store: MemoryKeyValueStore(), engine: _Quiet());
@@ -175,6 +185,26 @@ class _Menus implements AppLibraryMenus {
   final SavedPlaylists savedPlaylists = SavedPlaylists();
   @override
   final Ratings ratings = Ratings(() => null);
+  final List<String> opened = [];
+  int edits = 0;
+  @override
+  void editBookmarks() => edits++;
+  @override
+  late final BookmarkActions bookmarkActions = BookmarkActions(
+    bookmarks: Bookmarks(() => null),
+    sources: _Sources(),
+    player: player,
+    tagsOf: (_) => null,
+    openPaths: (paths, {required play}) async =>
+        opened.add("$play ${paths.join(",")}"),
+    localizations: () => lookupAppLocalizations(const Locale("en")),
+    ask: ({
+      required title,
+      required message,
+      required value,
+      allowEmpty = false,
+    }) async => null,
+  );
   final List<(PresetsMode, bool)> presets = [];
   @override
   void openPresets(PresetsMode mode, {bool autoLoad = false}) =>
@@ -324,6 +354,97 @@ void main() {
       expect(shell.radio.state.favorites, isEmpty);
     },
   );
+
+  group("bookmarks", () {
+    List<NativeMenuItem> submenu() => AmpedMenus.bookmarksMenu(shell).children;
+
+    Future<void> play(String location) async {
+      await shell.player.playlist.add([location]);
+      shell.player.playlist.setCurrent(0);
+      shell.player.playlist.currentEntry!.duration = const Duration(minutes: 3);
+      shell.player.playing = true;
+      shell.player.elapsedSec = 61;
+    }
+
+    test(
+      "has a Bookmarks submenu with add, position, edit and the bookmarks "
+      "to play",
+      () async {
+        expect(AmpedMenus.bookmarksMenu(shell).label, "Bookmarks");
+        await play("/a.mp3");
+        _pick(submenu(), "Add current as bookmark").onSelected!();
+        await pumpEventQueue();
+        _pick(submenu(), "Bookmark this position").onSelected!();
+        await pumpEventQueue();
+        _pick(submenu(), "Edit bookmarks").onSelected!();
+        expect(shell.edits, 1);
+        _pick(submenu(), "a (1:01)").onSelected!();
+        _pick(submenu(), "a").onSelected!();
+        await pumpEventQueue();
+        expect(shell.opened, ["true /a.mp3", "true /a.mp3"]);
+      },
+    );
+
+    test("lists the newest 30, newest last", () async {
+      await shell.bookmarkActions.addItems([
+        for (var i = 0; i < 32; i++) "/$i.mp3",
+      ]);
+
+      final listed = submenu().skip(4).map((i) => i.label).toList();
+
+      expect(listed, [for (var i = 2; i < 32; i++) "$i"]);
+    });
+
+    test("position entry off when canAddPosition is false", () async {
+      expect(_pick(submenu(), "Bookmark this position").enabled, isFalse);
+      expect(_pick(submenu(), "Add current as bookmark").enabled, isFalse);
+      await play("http://radio.test/live");
+      // A live stream has no length.
+      shell.player.playlist.currentEntry!.duration = null;
+      expect(_pick(submenu(), "Bookmark this position").enabled, isFalse);
+      expect(_pick(submenu(), "Add current as bookmark").enabled, isTrue);
+    });
+
+    test("Edit bookmarks is off with none", () {
+      expect(_pick(submenu(), "Edit bookmarks").enabled, isFalse);
+    });
+
+    test("Bookmark item(s) adds the selection, and is off with none", () async {
+      await shell.player.playlist.add(["/a.mp3", "/b.mp3", "/c.mp3"]);
+      NativeMenuItem entry() =>
+          _pick(AmpedMenus.playlistContext(shell), "Bookmark item(s)");
+      expect(entry().onSelected, isNull);
+
+      shell.player.playlist.select({2, 0});
+      entry().onSelected!();
+      await pumpEventQueue();
+
+      expect(shell.bookmarkActions.bookmarks.all.map((b) => b.location), [
+        "/a.mp3",
+        "/c.mp3",
+      ]);
+    });
+
+    test("one selected item with bookmarks has the submenu", () async {
+      await shell.player.playlist.add(["/a.mp3", "/b.mp3"]);
+      await shell.bookmarkActions.addItems(["/a.mp3"]);
+      Iterable<String> labels() =>
+          AmpedMenus.playlistContext(shell).map((i) => i.label);
+
+      shell.player.playlist.select({1});
+      expect(labels(), isNot(contains("Bookmarks")));
+      shell.player.playlist.select({0, 1});
+      expect(labels(), isNot(contains("Bookmarks")));
+
+      shell.player.playlist.select({0});
+      _pick(
+        AmpedMenus.playlistContext(shell),
+        "Bookmarks",
+      ).children.single.onSelected!();
+      await pumpEventQueue();
+      expect(shell.opened, ["true /a.mp3"]);
+    });
+  });
 
   test("the library view menu opens its preferences", () {
     AmpedMenus.mediaLibraryView(shell).last.onSelected!();

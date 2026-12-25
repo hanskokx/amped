@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../classes/radio_station.dart";
 import "../generated/radio_localizations.dart";
@@ -15,6 +16,7 @@ class StationTile extends StatelessWidget {
     required this.onPlay,
     required this.onAdd,
     required this.onFavorite,
+    this.stationItems,
     super.key,
   });
 
@@ -24,31 +26,25 @@ class StationTile extends StatelessWidget {
   final ValueChanged<RadioStation> onAdd;
   final ValueChanged<RadioStation> onFavorite;
 
+  /// What the host adds to a station's menu.
+  final List<NativeMenuItem> Function(RadioStation station)? stationItems;
+
   /// Opens the menu of what can be done with the station at [position].
   Future<void> _openMenu(BuildContext context, Offset position) async {
     final l10n = RadioLocalizations.of(context);
-    final overlay =
-        Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final choice = await showMenu<_Choice>(
-      context: context,
-      position: RelativeRect.fromRect(
-        position & const Size.square(1),
-        Offset.zero & overlay.size,
+    final extra = stationItems?.call(station) ?? const <NativeMenuItem>[];
+    final choice = await _show<Object>(context, position, [
+      PopupMenuItem(value: _Choice.play, child: Text(l10n.radioPlay)),
+      PopupMenuItem(value: _Choice.add, child: Text(l10n.radioAddToPlaylist)),
+      PopupMenuItem(
+        value: _Choice.favorite,
+        child: Text(
+          favorite ? l10n.radioRemoveFavorite : l10n.radioAddFavorite,
+        ),
       ),
-      items: [
-        PopupMenuItem(value: _Choice.play, child: Text(l10n.radioPlay)),
-        PopupMenuItem(
-          value: _Choice.add,
-          child: Text(l10n.radioAddToPlaylist),
-        ),
-        PopupMenuItem(
-          value: _Choice.favorite,
-          child: Text(
-            favorite ? l10n.radioRemoveFavorite : l10n.radioAddFavorite,
-          ),
-        ),
-      ],
-    );
+      if (extra.isNotEmpty) const PopupMenuDivider(),
+      for (final item in extra) _entry(item),
+    ]);
     switch (choice) {
       case _Choice.play:
         onPlay(station);
@@ -56,9 +52,47 @@ class StationTile extends StatelessWidget {
         onAdd(station);
       case _Choice.favorite:
         onFavorite(station);
-      case null:
+      case final NativeMenuItem item when item.children.isNotEmpty:
+        if (!context.mounted) return;
+        final picked = await _show<NativeMenuItem>(context, position, [
+          for (final child in item.children) _entry(child),
+        ]);
+        picked?.onSelected?.call();
+      case final NativeMenuItem item:
+        item.onSelected?.call();
     }
   }
+
+  Future<T?> _show<T>(
+    BuildContext context,
+    Offset position,
+    List<PopupMenuEntry<T>> items,
+  ) {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    return showMenu<T>(
+      context: context,
+      position: RelativeRect.fromRect(
+        position & const Size.square(1),
+        Offset.zero & overlay.size,
+      ),
+      items: items,
+    );
+  }
+
+  /// [item] of the host's, which opens a menu of its own if it has children.
+  PopupMenuItem<NativeMenuItem> _entry(NativeMenuItem item) => PopupMenuItem(
+    value: item,
+    child: item.children.isEmpty
+        ? Text(item.label)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(item.label),
+              const Icon(Icons.chevron_right, size: 18),
+            ],
+          ),
+  );
 
   @override
   Widget build(BuildContext context) {

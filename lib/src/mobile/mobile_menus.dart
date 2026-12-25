@@ -8,6 +8,8 @@ import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/bookmark_actions.dart";
+import "../app/bookmark_menu.dart";
 import "../player/player_state.dart";
 import "mobile_file_picker.dart";
 import "mobile_saved_playlists.dart";
@@ -23,6 +25,8 @@ class MobileMenus {
     required this.windowState,
     required this.picking,
     required this.saving,
+    required this.bookmarkActions,
+    required this._editBookmarks,
     required this._ratingItems,
     required this._radioItems,
     required this._generateItems,
@@ -42,6 +46,10 @@ class MobileMenus {
   final MobileWindowState windowState;
   final MobileFilePicker picking;
   final MobileSavedPlaylists saving;
+  final BookmarkActions bookmarkActions;
+
+  /// Shows the bookmarks in the Media Library, to edit them.
+  final VoidCallback _editBookmarks;
 
   /// The "Rate" choices for the items at some locations.
   final List<NativeMenuItem> Function(List<String> locations) _ratingItems;
@@ -171,6 +179,7 @@ class MobileMenus {
         checked: windowState.libraryOpen,
         onSelected: () => windowState.toggle(SkinWindow.library),
       ),
+      bookmarksMenuItem(text, bookmarkActions, onEdit: _editBookmarks),
       const NativeMenuItem.separator(),
       NativeMenuItem(label: text.skins, onSelected: _showSkins),
       NativeMenuItem(label: text.preferences, onSelected: _showPreferences),
@@ -219,6 +228,15 @@ class MobileMenus {
             : null,
       ),
       const NativeMenuItem.separator(),
+      NativeMenuItem(
+        label: localizations.bookmarkItems,
+        onSelected: any
+            ? () => unawaited(bookmarkActions.addSelectedOrCurrent())
+            : null,
+      ),
+      ...itemBookmarkItems(localizations, bookmarkActions, [
+        for (final index in selected) playlist.entries[index].location,
+      ]),
       NativeMenuItem(label: localizations.rateItems, children: _rate()),
       ..._radioItems([for (final index in selected) playlist.entries[index]]),
     ];
@@ -256,6 +274,11 @@ class MobileMenus {
     localizations.albumArt: Icons.album,
     localizations.visualizerTitle: Icons.graphic_eq,
     localizations.mediaLibrary: Icons.library_music,
+    localizations.bookmarks: Icons.bookmarks_outlined,
+    localizations.bookmarkAddCurrent: Icons.bookmark_add_outlined,
+    localizations.bookmarkPosition: Icons.more_time,
+    localizations.bookmarkEdit: Icons.edit_outlined,
+    localizations.bookmarkItems: Icons.bookmark_add_outlined,
     localizations.skins: Icons.palette,
     localizations.preferences: Icons.settings,
     localizations.aboutAmpedTitle: Icons.info_outline,

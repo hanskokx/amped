@@ -24,6 +24,7 @@ import "../dialogs/remove_source_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../dialogs/unsubscribe_page.dart";
+import "bookmark_menu.dart";
 import "dialog_registry.dart";
 import "dialog_windows.dart";
 import "fullscreen_video.dart";
@@ -330,6 +331,11 @@ void registerAmpedDialogs(DialogRegistry registry) {
               unawaited(shell.files.playLocation(station.streamUrl)),
           onAdd: (station) =>
               unawaited(shell.files.addLocation(station.streamUrl)),
+          stationItems: (station) => stationBookmarkItems(
+            shell.localizations,
+            shell.bookmarkActions,
+            station,
+          ),
         ),
       ),
     )

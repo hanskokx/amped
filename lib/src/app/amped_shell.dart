@@ -44,6 +44,8 @@ import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
+import "bookmark_actions.dart";
+import "bookmark_menu.dart";
 import "cast_playback.dart";
 import "cover_art.dart";
 import "desktop_navigator.dart";
@@ -506,6 +508,36 @@ class AmpedShell extends ChangeNotifier
   /// rest beside the tags.
   @override
   final Ratings ratings = injector<Ratings>();
+
+  /// What the user keeps to get back to.
+  final Bookmarks bookmarks = injector<Bookmarks>();
+
+  /// Bookmarking what is picked or playing, and opening bookmarks.
+  @override
+  late final BookmarkActions bookmarkActions = BookmarkActions(
+    bookmarks: bookmarks,
+    sources: sources,
+    player: player,
+    tagsOf: (location) =>
+        library.tagsOf(location) ??
+        videoLibrary.tagsOf(location) ??
+        sources.itemOf(location),
+    openPaths: files.openPaths,
+    localizations: () => localizations,
+    ask:
+        ({
+          required title,
+          required message,
+          required value,
+          allowEmpty = false,
+        }) => files.promptText(
+          title: title,
+          message: message,
+          value: value,
+          confirmLabel: localizations.save,
+          allowEmpty: allowEmpty,
+        ),
+  );
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
   @override
@@ -1664,6 +1696,7 @@ class AmpedShell extends ChangeNotifier
     await persistence.restorePlaylist();
     unawaited(playStats.load());
     unawaited(ratings.load());
+    unawaited(bookmarks.load());
     unawaited(persistence.restoreLibrary());
     _instance?.onRequest = _onLaunchRequest;
     final launch = _launch;
@@ -1701,6 +1734,13 @@ class AmpedShell extends ChangeNotifier
   /// Shows the classic player main menu at the pointer (right-click on a window).
   @override
   void showMainMenu() => showMenu(AmpedMenus.main(this), null);
+
+  @override
+  void editBookmarks() => showBookmarks(bookmarks, () {
+    windowOpenness.setOpen(SkinWindow.library, true);
+    // One that was open already may be behind other windows.
+    dock.nativeWindowOf(SkinWindow.library)?.focus();
+  });
 
   /// Shows [items] with its top-left corner at the global [position] (the
   /// pointer when null). Deferred until the current pointer event has been

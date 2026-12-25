@@ -1,14 +1,20 @@
 import "dart:async";
+import "dart:io";
 
 import "package:amped/src/mobile/mobile_app.dart";
+import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/postponed_sign_in.dart";
+import "package:amped/src/player/player_tag_cache.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
 import "package:amped_core/amped_core.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_skin/amped_skin.dart" show SkinWindow;
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart" show Scaffold;
 
 import "mobile_harness.dart";
 
@@ -38,6 +44,89 @@ void main() {
       await h.shell.navigatorKey.currentState!.maybePop();
       await tester.pump(const Duration(milliseconds: 600));
     }
+    await settle(tester);
+  });
+
+  testWidgets("a bookmark is made from the phone's music and played", (
+    tester,
+  ) async {
+    await start(tester);
+    final location = "${h.dir.path}/Song.mp3";
+    final actions = h.shell.bookmarkActions;
+    await tester.runAsync(() => actions.addItems([location]));
+    final id = actions.bookmarks.all.single.id;
+
+    await tester.runAsync(() => actions.open([id], play: false));
+    expect(h.player.playlist.entries.single.location, location);
+    await tester.runAsync(() => actions.open([id], play: true));
+    expect(h.player.playlist.entries.single.location, location);
+    await settle(tester);
+  });
+
+  testWidgets("a phone with nothing but a bookmark lists it in its library", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.runAsync(
+      () => h.shell.bookmarkActions.addItems(["${h.dir.path}/Song.mp3"]),
+    );
+    h.shell.menus
+        .mainMenu()
+        .singleWhere((item) => item.label == "Bookmarks")
+        .children
+        .singleWhere((item) => item.label == "Edit bookmarks")
+        .onSelected!();
+    expect(h.shell.windowState.libraryOpen, isTrue);
+    await tester.pumpWidget(
+      h.app(Scaffold(body: MobileLibraryView(shell: h.shell))),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("Song"), findsOneWidget);
+    await settle(tester);
+  });
+
+  testWidgets("Edit bookmarks shows a library that is open out of view", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.runAsync(
+      () => h.shell.bookmarkActions.addItems(["${h.dir.path}/Song.mp3"]),
+    );
+    h.shell.windowState.setOpen(SkinWindow.library, true);
+    await tester.pump(const Duration(seconds: 1));
+    final asked = <SkinWindow?>[];
+    h.shell.revealRequest.addListener(
+      () => asked.add(h.shell.revealRequest.value),
+    );
+    h.shell.menus
+        .mainMenu()
+        .singleWhere((item) => item.label == "Bookmarks")
+        .children
+        .singleWhere((item) => item.label == "Edit bookmarks")
+        .onSelected!();
+    expect(asked, contains(SkinWindow.library));
+    await settle(tester);
+  });
+
+  testWidgets("a bookmark follows its file when iOS moves the app's folder", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.runAsync(() async {
+      final file = File("${h.dir.path}/amped/Music/a.mp3");
+      await file.create(recursive: true);
+      await h.player.tagCacheAs<BookmarkStore>()!.addBookmark(
+        Bookmark(
+          location: "/old/container/amped/Music/a.mp3",
+          title: "A",
+          kind: BookmarkKind.music,
+          added: DateTime(2026),
+        ),
+      );
+      await h.shell.bookmarks.load();
+      expect(h.shell.bookmarks.all.single.location, file.path);
+    });
     await settle(tester);
   });
 
