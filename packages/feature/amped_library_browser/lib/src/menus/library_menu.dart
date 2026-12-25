@@ -46,6 +46,10 @@ abstract interface class BookmarkMenuActions {
 
   /// Asks for a new name of the bookmark folder [id].
   Future<void> renameBookmarkFolder(int id);
+
+  /// Writes the bookmarks of one [kind], those of the folder [folderId], or
+  /// with neither all of them, to a file the user picks.
+  Future<void> exportBookmarks({BookmarkKind? kind, int? folderId});
 }
 
 /// What the Media Library's menus ask of the app.
@@ -304,6 +308,17 @@ abstract final class LibraryMenu {
     ];
   }
 
+  /// The menu of the Bookmarks row that lists the bookmarks of [kind].
+  static List<NativeMenuItem> bookmarkRowContext(
+    BookmarkMenuActions shell,
+    BookmarkKind kind,
+  ) => [
+    NativeMenuItem(
+      label: shell.localizations.bookmarkExport,
+      onSelected: () => unawaited(shell.exportBookmarks(kind: kind)),
+    ),
+  ];
+
   /// The menu of the bookmark folder [folderId]: deleting it keeps what it
   /// holds.
   static List<NativeMenuItem> bookmarkFolderContext(
@@ -311,10 +326,17 @@ abstract final class LibraryMenu {
     int folderId,
   ) {
     final l10n = _featureStrings(shell.localizations);
+    final folder = shell.bookmarks.folderById(folderId);
+    if (folder == null) return const [];
     return [
       NativeMenuItem(
         label: l10n.mlMenuRenameFolder,
         onSelected: () => unawaited(shell.renameBookmarkFolder(folderId)),
+      ),
+      NativeMenuItem(
+        label: shell.localizations.bookmarkExport,
+        enabled: shell.bookmarks.all.any((b) => b.folderId == folder.id),
+        onSelected: () => unawaited(shell.exportBookmarks(folderId: folderId)),
       ),
       NativeMenuItem(
         label: l10n.mlMenuDeleteFolder,

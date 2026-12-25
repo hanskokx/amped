@@ -47,6 +47,7 @@ List<LibrarySourceSection> withBookmarkRows(
       label: label,
       bookmarks: kind,
       icon: Icons.bookmark_border,
+      hasMenu: true,
     );
     // By kind: the phone's own music has a section with an id of its own.
     final at = all.indexWhere((section) => section.kind == sectionKind);

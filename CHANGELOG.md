@@ -226,6 +226,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] Playlists list their tracks in the columns of music, sort by a heading,
   can hide their pictures, and keep their Play and Enqueue buttons in every
   skin.
+- [all] Export your bookmarks to a file and import them on another device, from
+  the Bookmarks menu. The menu of a Bookmarks row or a folder exports it alone.
+  No logins are in the file, and bookmarks of a server you have not added there
+  play once you add it.
 
 ### [desktop]
 

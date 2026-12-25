@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:convert";
 import "dart:io";
 
 import "package:amped/src/mobile/mobile_app.dart";
@@ -12,6 +13,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart" show SkinWindow;
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart" show Scaffold;
@@ -127,6 +129,89 @@ void main() {
       await h.shell.bookmarks.load();
       expect(h.shell.bookmarks.all.single.location, file.path);
     });
+    await settle(tester);
+  });
+
+  testWidgets("an imported bookmark goes to its source once that is there", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.runAsync(() async {
+      final bookmarks = h.shell.bookmarks;
+      await h.shell.restore();
+      await bookmarks.importFile(
+        BookmarkFile(
+          sources: const {
+            "theirs": BookmarkSourceRef(
+              type: "navidrome",
+              server: "https://music.example.com",
+            ),
+          },
+          folders: const [],
+          bookmarks: [
+            Bookmark(
+              location: "amped-source://theirs/42",
+              title: "Song",
+              kind: BookmarkKind.music,
+              added: DateTime(2026),
+            ),
+          ],
+        ),
+        const [],
+      );
+      expect(bookmarks.all.single.location, "amped-source://theirs/42");
+
+      await injector<KeyValueStore>().setString(
+        "amped.library_sources",
+        jsonEncode([
+          RemoteSourceConfig(
+            id: "mine",
+            type: RemoteSourceType.navidrome,
+            name: "Music",
+            server: "https://music.example.com",
+            user: "ann",
+          ).toJson(),
+        ]),
+      );
+      await h.shell.sources.restore();
+      await pumpEventQueue();
+
+      expect(bookmarks.all.single.location, "amped-source://mine/42");
+    });
+    await settle(tester);
+  });
+
+  testWidgets("bookmarks are shared as a file, and picked from one", (
+    tester,
+  ) async {
+    await start(tester);
+    const picker = MethodChannel("plugins.flutter.io/file_selector");
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? shared;
+    messenger
+      ..setMockMethodCallHandler(h.shell.bridge.channel, (call) async {
+        if (call.method == "shareFile") {
+          shared = (call.arguments as Map)["path"] as String;
+        }
+        return null;
+      })
+      ..setMockMethodCallHandler(picker, (_) async => [shared]);
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(h.shell.bridge.channel, null)
+        ..setMockMethodCallHandler(picker, null);
+    });
+    final actions = h.shell.bookmarkActions;
+    await tester.runAsync(() async {
+      await actions.addItems(["${h.dir.path}/Song.mp3"]);
+      await actions.exportBookmarks();
+      expect(shared, endsWith("/amped_share/Bookmarks.json"));
+      await actions.bookmarks.remove([actions.bookmarks.all.single.id]);
+      await actions.importBookmarks();
+      expect(actions.bookmarks.all.single.title, "Song");
+    });
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text("1 bookmark added"), findsOneWidget);
     await settle(tester);
   });
 

@@ -1,7 +1,12 @@
+import "dart:async";
+import "dart:io";
+
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:flutter/foundation.dart";
 
 import "../player/player_state.dart";
 
@@ -15,7 +20,7 @@ typedef BookmarkPrompt = Future<String?> Function({
 });
 
 /// What bookmarks ask of the app, which needs the player, the sources and a
-/// way to ask for text. Both the desktop's shell and the phone's have one.
+/// way to ask for text and files. Both the desktop's shell and the phone's have one.
 class BookmarkActions implements BookmarkMenuActions {
   BookmarkActions({
     required this.bookmarks,
@@ -25,12 +30,22 @@ class BookmarkActions implements BookmarkMenuActions {
     required this._openPaths,
     required this._localizations,
     required this._ask,
+    required this._pickFile,
+    required this._saveFile,
+    required this._showMessage,
   });
 
   @override
   final Bookmarks bookmarks;
   final AppLocalizations Function() _localizations;
   final BookmarkPrompt _ask;
+
+  /// Asks for a file of bookmarks and gives its path, null when cancelled.
+  final Future<String?> Function() _pickFile;
+
+  /// Asks where to put a file of [text], suggesting [name], and writes it.
+  final Future<void> Function(String name, String text) _saveFile;
+  final void Function(String message) _showMessage;
   final LibrarySourceManager _sources;
   final PlayerState _player;
 
@@ -99,6 +114,94 @@ class BookmarkActions implements BookmarkMenuActions {
     );
     if (name != null) await bookmarks.renameFolder(id, name);
   }
+
+  /// Reads the bookmarks and moves those that wait for a source to it, now and
+  /// whenever the sources change, until [dispose].
+  Future<void> load() async {
+    // The app may close before it gets here.
+    if (_disposed) return;
+    _sources
+      ..removeListener(_rebind)
+      ..addListener(_rebind);
+    await bookmarks.load();
+    if (_disposed) return;
+    _bound = _servers();
+    await bookmarks.rebind(_sources.remotes);
+  }
+
+  void dispose() {
+    _disposed = true;
+    _sources.removeListener(_rebind);
+  }
+
+  bool _disposed = false;
+
+  /// The sources the bookmarks were last bound to. They also tell of what they
+  /// read, which binds nothing.
+  List<(String, RemoteSourceType, String)>? _bound;
+
+  List<(String, RemoteSourceType, String)> _servers() => [
+    for (final source in _sources.remotes)
+      (source.id, source.type, source.server),
+  ];
+
+  void _rebind() {
+    final servers = _servers();
+    if (listEquals(servers, _bound)) return;
+    _bound = servers;
+    unawaited(bookmarks.rebind(_sources.remotes));
+  }
+
+  /// Adds the bookmarks of a file the user picks, and says how many were new.
+  Future<void> importBookmarks() async {
+    BookmarkFile? file;
+    try {
+      final path = await _pickFile();
+      if (path == null) return;
+      file = BookmarkFile.decode(await File(path).readAsString());
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not read the bookmark file",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "BookmarkActions",
+      );
+    }
+    if (file == null) {
+      _showMessage(localizations.bookmarkFileUnreadable);
+      return;
+    }
+    final added = await bookmarks.importFile(file, _sources.remotes);
+    _showMessage(localizations.bookmarksImported(added));
+  }
+
+  @override
+  Future<void> exportBookmarks({BookmarkKind? kind, int? folderId}) async {
+    final file = bookmarks.export(
+      _sources.remotes,
+      kind: kind,
+      folderId: folderId,
+    );
+    if (file.bookmarks.isEmpty) return;
+    final folder = folderId == null ? null : bookmarks.folderById(folderId);
+    final name = (folder?.name ?? localizations.bookmarks).replaceAll(
+      _notInFileNames,
+      "_",
+    );
+    try {
+      await _saveFile("$name.json", file.encode());
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not export the bookmarks",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "BookmarkActions",
+      );
+      _showMessage(localizations.bookmarkExportFailed);
+    }
+  }
+
+  static final _notInFileNames = RegExp(r'[<>:"/\\|?*\x00-\x1f]');
 
   /// Bookmarks the items at [locations].
   Future<void> addItems(Iterable<String> locations) => bookmarks.add([

@@ -537,6 +537,9 @@ class AmpedShell extends ChangeNotifier
           confirmLabel: localizations.save,
           allowEmpty: allowEmpty,
         ),
+    pickFile: files.pickBookmarkFile,
+    saveFile: files.saveBookmarkFile,
+    showMessage: titleNotices.show,
   );
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
@@ -1223,6 +1226,7 @@ class AmpedShell extends ChangeNotifier
     unawaited(updates.close());
     audioCd?.dispose();
     unawaited(_radio?.close());
+    bookmarkActions.dispose();
     sources.dispose();
     library.dispose();
     videoLibrary.dispose();
@@ -1696,7 +1700,7 @@ class AmpedShell extends ChangeNotifier
     await persistence.restorePlaylist();
     unawaited(playStats.load());
     unawaited(ratings.load());
-    unawaited(bookmarks.load());
+    unawaited(bookmarkActions.load());
     unawaited(persistence.restoreLibrary());
     _instance?.onRequest = _onLaunchRequest;
     final launch = _launch;

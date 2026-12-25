@@ -248,6 +248,9 @@ A feature cannot import the app or another feature, so entries it does not own
 reach its menus through its contracts. The bookmark menus ask for
 `BookmarkMenuActions`, which the app's `BookmarkActions` implements, and the
 radio station menus take the app's bookmark entries as `NativeMenuItem`s.
+`BookmarkActions` also exports and imports bookmark files, through the dialogs
+each shell gives it, and binds imported bookmarks to their sources: both shells
+call its `load()` once their sources are restored.
 
 In the Media Library, `SelectArea` (inside `SkinList` and `CoverGrid`) draws
 the mouse's selection box and clears a panel's picks on a click on its empty

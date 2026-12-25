@@ -320,6 +320,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookmarkEdit => 'Edit bookmarks';
 
   @override
+  String get bookmarkImport => 'Import bookmarks...';
+
+  @override
+  String get bookmarkImportTitle => 'Import bookmarks';
+
+  @override
+  String get bookmarkExport => 'Export bookmarks...';
+
+  @override
+  String get bookmarkExportTitle => 'Export bookmarks';
+
+  @override
+  String get bookmarkFiles => 'Bookmark files';
+
+  @override
+  String bookmarksImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookmarks added',
+      one: '1 bookmark added',
+      zero: 'No new bookmarks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarkFileUnreadable =>
+      'This is not a bookmark file that Amped can read.';
+
+  @override
+  String get bookmarkExportFailed => 'The bookmarks could not be exported.';
+
+  @override
   String get rateItems => 'Rate items';
 
   @override

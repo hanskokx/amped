@@ -1,6 +1,8 @@
 import "dart:async";
 import "dart:convert";
+import "dart:io";
 
+import "package:amped/src/app/amped_shell.dart" show ampedChannel;
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped_core/amped_core.dart";
@@ -40,6 +42,73 @@ void main() {
 
     expect(h.player.playlist.entries.single.location, location);
   });
+
+  test("an imported bookmark goes to its source once that is there", () async {
+    final bookmarks = h.shell.bookmarks;
+    await bookmarks.importFile(
+      BookmarkFile(
+        sources: const {
+          "theirs": BookmarkSourceRef(
+            type: "navidrome",
+            server: "https://music.example.com",
+          ),
+        },
+        folders: const [],
+        bookmarks: [
+          Bookmark(
+            location: "amped-source://theirs/42",
+            title: "Song",
+            kind: BookmarkKind.music,
+            added: DateTime(2026),
+          ),
+        ],
+      ),
+      const [],
+    );
+    expect(bookmarks.all.single.location, "amped-source://theirs/42");
+
+    await injector<KeyValueStore>().setString(
+      "amped.library_sources",
+      jsonEncode([
+        RemoteSourceConfig(
+          id: "mine",
+          type: RemoteSourceType.navidrome,
+          name: "Music",
+          server: "https://music.example.com",
+          user: "ann",
+        ).toJson(),
+      ]),
+    );
+    await h.shell.sources.restore();
+    await pumpEventQueue();
+
+    expect(bookmarks.all.single.location, "amped-source://mine/42");
+  });
+
+  test("bookmarks are saved and picked in the native dialogs", () async {
+    final song = "${h.dir.path}/Song.mp3";
+    final path = "${h.dir.path}/Mine.json";
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      ampedChannel,
+      (call) async => switch (call.method) {
+        "savePanel" => {"path": path, "format": 0},
+        "openPanel" => [path],
+        _ => null,
+      },
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(ampedChannel, null));
+    final actions = h.shell.bookmarkActions;
+    await actions.addItems([song]);
+    await actions.exportBookmarks();
+    await actions.bookmarks.remove([actions.bookmarks.all.single.id]);
+
+    await actions.importBookmarks();
+
+    expect(actions.bookmarks.all.single.location, song);
+    expect(h.shell.songTitleOverride.value, "1 bookmark added");
+  }, skip: !Platform.isMacOS);
 
   test("a dialog is opened and its window made", () {
     h.shell.showPlaylistSearch();

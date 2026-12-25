@@ -193,6 +193,29 @@ class FileActions {
     }
   }
 
+  FileType get bookmarkFiles => (localizations.bookmarkFiles, ["json"]);
+
+  /// Main menu > Bookmarks > Import bookmarks...: the picked file, null when
+  /// cancelled.
+  Future<String?> pickBookmarkFile() async => (await openPanel(
+    localizations.bookmarkImportTitle,
+    types: [bookmarkFiles],
+    multiple: false,
+  )).firstOrNull;
+
+  /// Main menu > Bookmarks > Export bookmarks...: writes [text] where the user
+  /// says, suggesting [name]. Throws when it can't be written.
+  Future<void> saveBookmarkFile(String name, String text) async {
+    final result = await dialogs.save(
+      title: localizations.bookmarkExportTitle,
+      formatLabel: localizations.saveAsTypeLabel,
+      name: name,
+      types: [bookmarkFiles],
+      owner: owner(),
+    );
+    if (result != null) await File(result.$1).writeAsString(text);
+  }
+
   FileType get eqFiles => (localizations.eqFiles, ["eqf", "q1"]);
 
   /// EQ Presets > Load > From EQF... (`ID_LOAD_EQF`): applies the "Entry1"

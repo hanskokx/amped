@@ -46,6 +46,9 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   @override
   Future<void> renameBookmarkFolder(int id) =>
       _shell.bookmarkActions.renameBookmarkFolder(id);
+  @override
+  Future<void> exportBookmarks({BookmarkKind? kind, int? folderId}) =>
+      _shell.bookmarkActions.exportBookmarks(kind: kind, folderId: folderId);
 
   @override
   int playsOf(String location) => _shell.playStats.playsOf(location);

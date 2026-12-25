@@ -122,6 +122,7 @@ void main() {
                 calls.add("${play ? "play" : "enqueue"} $ids"),
             onBookmarkMenu: (ids) => calls.add("menu $ids"),
             onBookmarkFolderMenu: (id) => calls.add("folder $id"),
+            onSourceMenu: (source) => calls.add("row ${source.bookmarks}"),
             onNewBookmarkFolder: (kind) =>
                 unawaited(bookmarks.createFolder(kind, "Mix")),
             onShowChoices: (items) => choices = items,
@@ -271,6 +272,24 @@ void main() {
   }
 
   for (final touch in [false, true]) {
+    testWidgets("a Bookmarks row has a menu (${touch ? "touch" : "desktop"})", (
+      tester,
+    ) async {
+      await open();
+      await bookmarks.add([mark("One")]);
+      await pump(tester, touch: touch);
+      await settle(tester);
+
+      if (touch) {
+        await tester.longPress(find.text("Bookmarks"));
+      } else {
+        await tester.tap(find.text("Bookmarks"), buttons: kSecondaryButton);
+      }
+      await settle(tester);
+
+      expect(calls, contains("row ${BookmarkKind.music}"));
+    });
+
     testWidgets(
       "a row that was left open is shown once the bookmarks are read "
       "(${touch ? "touch" : "desktop"})",

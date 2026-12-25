@@ -703,6 +703,54 @@ abstract class AppLocalizations {
   /// **'Edit bookmarks'**
   String get bookmarkEdit;
 
+  /// Bookmarks menu entry that adds the bookmarks of a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Import bookmarks...'**
+  String get bookmarkImport;
+
+  /// Title of the dialog that picks a file of bookmarks to import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import bookmarks'**
+  String get bookmarkImportTitle;
+
+  /// Menu entry that writes bookmarks to a file: all of them, or those of the section or folder whose menu it is in.
+  ///
+  /// In en, this message translates to:
+  /// **'Export bookmarks...'**
+  String get bookmarkExport;
+
+  /// Title of the dialog that asks where to save a file of bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Export bookmarks'**
+  String get bookmarkExportTitle;
+
+  /// The type of a file of bookmarks, in the open and save dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark files'**
+  String get bookmarkFiles;
+
+  /// Message after importing a file of bookmarks. {count} is how many it added; those that were there already are not counted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new bookmarks} =1{1 bookmark added} other{{count} bookmarks added}}'**
+  String bookmarksImported(int count);
+
+  /// Message when the file picked to import bookmarks from is none, is damaged or was made by a newer version.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a bookmark file that Amped can read.'**
+  String get bookmarkFileUnreadable;
+
+  /// Message when a file of bookmarks could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'The bookmarks could not be exported.'**
+  String get bookmarkExportFailed;
+
   /// Playlist context-menu submenu for rating the selected items.
   ///
   /// In en, this message translates to:

@@ -278,6 +278,8 @@ class MobileMenus {
     localizations.bookmarkAddCurrent: Icons.bookmark_add_outlined,
     localizations.bookmarkPosition: Icons.more_time,
     localizations.bookmarkEdit: Icons.edit_outlined,
+    localizations.bookmarkImport: Icons.file_download_outlined,
+    localizations.bookmarkExport: Icons.file_upload_outlined,
     localizations.bookmarkItems: Icons.bookmark_add_outlined,
     localizations.skins: Icons.palette,
     localizations.preferences: Icons.settings,
