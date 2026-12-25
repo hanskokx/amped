@@ -2802,6 +2802,18 @@ abstract class AppLocalizations {
   /// **'Show feature guide'**
   String get mobileShowFeatureGuide;
 
+  /// Android app: main menu entry that lists the devices to cast what is playing to.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get mobileCast;
+
+  /// iPhone and iPad app: main menu entry that opens the system's list of AirPlay speakers. AirPlay is Apple's name and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'AirPlay'**
+  String get mobileAirPlay;
+
   /// Phone and tablet app: button that closes the first-run guide after its last step.
   ///
   /// In en, this message translates to:

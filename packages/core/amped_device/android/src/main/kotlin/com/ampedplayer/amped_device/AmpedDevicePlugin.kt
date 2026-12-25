@@ -7,10 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -38,6 +40,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     private var tagWriteResult: MethodChannel.Result? = null
     private var tagWritePath: String? = null
     private var attachedChannel: MethodChannel? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     // What reading the audio in shared storage takes.
     private val audioPermission =
@@ -72,6 +76,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        setCastAwake(false)
         attachedChannel?.setMethodCallHandler(null)
         if (channel === attachedChannel) channel = null
         attachedChannel = null
@@ -125,8 +130,38 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             "shareFile" -> shareFile(File(call.argument<String>("path")!!), result)
             "openSettings" -> openSettings(result)
             "fromStore" -> result.success(fromStore())
+            "castAwake" -> {
+                setCastAwake(call.argument<Boolean>("awake") == true)
+                result.success(null)
+            }
             "installApk" -> installApk(File(call.argument<String>("path")!!), result)
             else -> result.notImplemented()
+        }
+    }
+
+    /// Holds the Wi-Fi and the processor awake while a device plays from this
+    /// phone, which serves it the files with the screen off too.
+    private fun setCastAwake(awake: Boolean) {
+        if (!awake) {
+            wifiLock?.let { if (it.isHeld) it.release() }
+            wakeLock?.let { if (it.isHeld) it.release() }
+            wifiLock = null
+            wakeLock = null
+            return
+        }
+        if (wakeLock != null) return
+        val wifi = context.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        // Newer Android treats this as a mode that only acts with the screen
+        // on; older versions keep the Wi-Fi awake with it off.
+        @Suppress("DEPRECATION")
+        wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, CAST_TAG).apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+        val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, CAST_TAG).apply {
+            setReferenceCounted(false)
+            acquire()
         }
     }
 
@@ -449,6 +484,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     }
 
     companion object {
+        private const val CAST_TAG = "amped:cast"
+
         /// The package that installs what comes from Google Play.
         private const val PLAY_STORE = "com.android.vending"
 

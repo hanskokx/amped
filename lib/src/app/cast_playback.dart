@@ -77,7 +77,11 @@ class CastPlayback {
     }
     if (location == null) {
       chromecast.failed();
-      if (chromecast.holding) unawaited(chromecast.stop());
+      // The player may still be starting the track, which it has to be done
+      // with before the end of the cast brings it back here.
+      if (chromecast.holding) {
+        scheduleMicrotask(() => unawaited(chromecast.drop()));
+      }
       return;
     }
     final picture = await _pictureFor(entry.location);

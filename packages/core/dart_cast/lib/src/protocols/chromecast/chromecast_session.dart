@@ -127,6 +127,13 @@ class ChromecastSession extends CastSession {
   /// The current receiver session ID, if connected.
   String? get sessionId => _sessionId;
   Timer? _heartbeatTimer;
+
+  /// The heartbeats sent since the device was last heard from.
+  int _unheard = 0;
+
+  /// How many of those it takes to give the device up: one that was unplugged
+  /// leaves the socket open for minutes.
+  static const int _maxUnheard = 3;
   StreamSubscription<dynamic>? _messageSubscription;
 
   /// Whether the heartbeat timer is currently active.
@@ -796,7 +803,13 @@ class ChromecastSession extends CastSession {
   }
 
   void _startHeartbeat() {
+    _unheard = 0;
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_unheard >= _maxUnheard) {
+        _onSocketLost();
+        return;
+      }
+      _unheard++;
       _channel.sendMessage(
         namespace: CastReceiverChannel.heartbeatNamespace,
         sourceId: _senderId,
@@ -834,6 +847,7 @@ class ChromecastSession extends CastSession {
   }
 
   void _handleMessage(msg, Completer<void> connectCompleter) {
+    _unheard = 0;
     final namespace = _getNamespace(msg);
     final payload = _getPayload(msg);
     if (payload == null) return;

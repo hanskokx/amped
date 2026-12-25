@@ -29,9 +29,9 @@
       }
     }
   },
-  "videoCastUnsupported": "This kind of video can't be cast",
+  "videoCastUnsupported": "This kind of file can't be cast",
   "@videoCastUnsupported": {
-    "description": "Cast list message for a video in a format the devices can't play (Matroska, for one)."
+    "description": "Cast list message for a file in a format the devices can't play (Matroska, for one)."
   },
   "videoCastFailed": "Couldn't cast to the device",
   "@videoCastFailed": {

@@ -2157,6 +2157,14 @@
   "@mobileShowFeatureGuide": {
     "description": "Phone and tablet app: About screen entry that shows the first-run guide again."
   },
+  "mobileCast": "Cast",
+  "@mobileCast": {
+    "description": "Android app: main menu entry that lists the devices to cast what is playing to."
+  },
+  "mobileAirPlay": "AirPlay",
+  "@mobileAirPlay": {
+    "description": "iPhone and iPad app: main menu entry that opens the system's list of AirPlay speakers. AirPlay is Apple's name and is not translated."
+  },
   "mobileMenuGuideDismiss": "Got it",
   "@mobileMenuGuideDismiss": {
     "description": "Phone and tablet app: button that closes the first-run guide after its last step."
