@@ -5,6 +5,7 @@ import "dart:io";
 
 import "package:dart_cast/dart_cast.dart";
 import "package:dart_cast/src/protocols/chromecast/proto/cast_channel.dart";
+import "package:fake_async/fake_async.dart";
 import "package:test/test.dart";
 
 import "support/fake_cast_channel.dart";
@@ -55,6 +56,39 @@ void main() {
     await make(debug: debug);
     await session.connect();
   }
+
+  group("heartbeat", () {
+    for (final answering in [false, true]) {
+      test(
+        answering
+            ? "a device that answers stays connected"
+            : "a device that stops answering is let go",
+        () {
+          fakeAsync((async) {
+            make();
+            session.connect();
+            async.flushMicrotasks();
+            expect(session.state, SessionState.connected);
+
+            for (var i = 0; i < 6; i++) {
+              async.elapse(const Duration(seconds: 5));
+              if (answering) {
+                ch.emit("urn:x-cast:com.google.cast.tp.heartbeat", {
+                  "type": "PONG",
+                });
+              }
+              async.flushMicrotasks();
+            }
+
+            expect(
+              session.state,
+              answering ? SessionState.connected : SessionState.disconnected,
+            );
+          });
+        },
+      );
+    }
+  });
 
   group("connect", () {
     test("handshakes with the receiver and the launched app", () async {

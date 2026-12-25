@@ -72,8 +72,9 @@ system routes the sound, and the player knows nothing of it.
 On Android it offers Cast while a cast is on or what is playing could start one.
 `MobileShell` owns what the desktop shell uses, `VideoCastController` and
 `CastPlayback`, and shows `CastSheet`. Devices are found with the system's
-service discovery (`nsdLookup`), and `CastKeepAwake` holds the Wi-Fi and the
-processor awake during a cast. A cast leaves calls, other apps' sound and
+service discovery (`nsdLookup`), and `CastKeepAwake` holds a wake lock and a
+Wi-Fi lock during a cast (newer Android honors the latter only with the screen
+on). A cast leaves calls, other apps' sound and
 unplugged headphones alone (`MobileAudioFocus`), and one that ends without
 being asked to leaves the phone paused.
 

@@ -18,6 +18,9 @@ abstract class VideoCast extends ChangeNotifier {
   /// Whether the device has the video paused.
   bool get paused;
 
+  /// Whether a device is being connected to and loaded.
+  bool get connecting => false;
+
   void setPaused(bool paused);
 
   /// Keeps the cast for the next track, which the player is starting.
@@ -184,6 +187,13 @@ class VideoCastController extends VideoCast {
   bool _connecting = false;
   bool _holding = false;
 
+  /// Counts the casts and stops, so that an attempt still waiting for its
+  /// device knows it was left behind.
+  int _attempt = 0;
+
+  /// Whether the player wants what is being loaded paused.
+  bool _pauseAsked = false;
+
   /// Whether the device has played since the last load.
   bool _playedSinceLoad = false;
   Duration _position = Duration.zero;
@@ -198,7 +208,7 @@ class VideoCastController extends VideoCast {
   /// Whether the cast waits for the next track.
   bool get holding => _holding;
 
-  /// Whether a device is being connected to and loaded.
+  @override
   bool get connecting => _connecting;
 
   /// The device playing, or being connected to.
@@ -291,6 +301,7 @@ class VideoCastController extends VideoCast {
           "webm",
           "mp3",
           "m4a",
+          "m4b",
           "aac",
           "flac",
           "wav",
@@ -305,6 +316,7 @@ class VideoCastController extends VideoCast {
   static const Map<String, String> _audioTypes = {
     "mp3": "audio/mpeg",
     "m4a": "audio/mp4",
+    "m4b": "audio/mp4",
     "aac": "audio/aac",
     "flac": "audio/flac",
     "wav": "audio/wav",
@@ -428,8 +440,7 @@ class VideoCastController extends VideoCast {
         module: "VideoCastController",
         metadata: {"device": target.name},
       );
-      _failure = CastFailure.unsupported;
-      notifyListeners();
+      _refuse();
       return;
     }
     // What a device plays depends on the protocol it speaks.
@@ -445,13 +456,18 @@ class VideoCastController extends VideoCast {
           "location": location,
         },
       );
-      _failure = CastFailure.unsupported;
-      notifyListeners();
+      _refuse();
       return;
     }
     // Moving on to the next track keeps the connection to the device.
     final following = _active && _session != null && _current?.id == target.id;
+    // The player has moved on to this track, and waits for the device.
+    final handover = _holding;
+    final attempt = ++_attempt;
     if (!following) await _end(notify: false);
+    if (attempt != _attempt) return;
+    _holding = handover;
+    _pauseAsked = paused;
     _failure = null;
     _connecting = true;
     _playedSinceLoad = false;
@@ -460,6 +476,13 @@ class VideoCastController extends VideoCast {
     notifyListeners();
     try {
       final session = following ? _session! : await _service.connect(device);
+      if (attempt != _attempt) {
+        if (!following) {
+          await _guard(session.disconnect);
+          session.dispose();
+        }
+        return;
+      }
       if (!following) {
         _session = session;
         _listening
@@ -482,6 +505,7 @@ class VideoCastController extends VideoCast {
       }
       final contentType = await audioType(location);
       final isUrl = location.contains("://");
+      if (attempt != _attempt) return;
       await session.loadMedia(
         isUrl
             ? CastMedia(
@@ -501,15 +525,19 @@ class VideoCastController extends VideoCast {
                 startPosition: from,
               ),
       );
+      if (attempt != _attempt) return;
       await session.setVolume(volume.clamp(0.0, 1.0));
-      if (paused) await session.pause();
+      if (_pauseAsked) await session.pause();
+      if (attempt != _attempt) return;
       _active = true;
       _holding = false;
-      _paused = paused;
+      _paused = _pauseAsked;
       _connecting = false;
       onStarted?.call();
       notifyListeners();
     } on Object catch (error) {
+      // Stopped or replaced meanwhile: its failing says nothing.
+      if (attempt != _attempt) return;
       Arcane.log(
         "Could not cast the video",
         level: Level.warning,
@@ -520,8 +548,16 @@ class VideoCastController extends VideoCast {
       _failure = CastFailure.failed;
       notifyListeners();
       // A track that was to follow is played here instead.
-      if (following) onEnded?.call(from, pauseWhenLost);
+      if (following || handover) onEnded?.call(from, pauseWhenLost);
     }
+  }
+
+  /// The device chosen cannot take what was to be cast. A track that was to
+  /// follow ends the cast.
+  void _refuse() {
+    _failure = CastFailure.unsupported;
+    notifyListeners();
+    if (_holding) unawaited(drop());
   }
 
   void _stateChanged(SessionState state) {
@@ -571,6 +607,7 @@ class VideoCastController extends VideoCast {
   @override
   void setPaused(bool paused) {
     _paused = paused;
+    _pauseAsked = paused;
     final session = _session;
     if (session != null) {
       unawaited(_guard(() => paused ? session.pause() : session.play()));
@@ -580,7 +617,7 @@ class VideoCastController extends VideoCast {
 
   @override
   void hold() {
-    if (!_active) return;
+    if (!_active && !_connecting) return;
     _holding = true;
     _position = Duration.zero;
     notifyListeners();
@@ -626,12 +663,15 @@ class VideoCastController extends VideoCast {
   Future<void> drop() => _stop(lost: true);
 
   Future<void> _stop({bool silent = false, bool lost = false}) async {
-    if (!_active && _session == null) return;
+    _attempt++;
+    if (!_active && !_connecting && _session == null) return;
+    // The player waits for the device with a track it has moved on to.
+    final handedOver = _holding;
     final at = _position;
     final wasPaused = _paused || (lost && pauseWhenLost);
     final wasActive = _active;
     await _end(notify: true);
-    if (wasActive && !silent) onEnded?.call(at, wasPaused);
+    if ((wasActive || handedOver) && !silent) onEnded?.call(at, wasPaused);
   }
 
   Future<void> _end({required bool notify}) async {
@@ -655,6 +695,7 @@ class VideoCastController extends VideoCast {
 
   @override
   void dispose() {
+    _attempt++;
     unawaited(_discovery?.cancel());
     unawaited(_end(notify: false));
     unawaited(_service.dispose());

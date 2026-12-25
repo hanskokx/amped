@@ -109,6 +109,7 @@ void main() {
     await play(SourceLocation.build("abs", "book1|f2.mp3"));
 
     await casting.castTo(_Target());
+    await pumpEventQueue();
 
     expect(chromecast.calls, ["failed", "drop"]);
   });
@@ -120,8 +121,26 @@ void main() {
     await play(SourceLocation.build("nas", "a.mp3"));
 
     await casting.castTo(_Target());
+    await pumpEventQueue();
 
     expect(chromecast.calls, ["failed", "drop"]);
     expect(chromecast.castLocation, isNull);
+  });
+
+  test("an uncastable track drops the cast after the player is done", () async {
+    chromecast.holding = true;
+    found = false;
+    await play(SourceLocation.build("abs", "book1|f2.mp3"));
+    SourceLocation.shareResolver = (_) async => "smb://nas/Music/a.mp3";
+    addTearDown(() => SourceLocation.shareResolver = null);
+    SourceLocation.shareCheck = (_) => true;
+    addTearDown(() => SourceLocation.shareCheck = null);
+
+    final casted = casting.castTo(_Target());
+    chromecast.calls.add("the player goes on");
+    await casted;
+    await pumpEventQueue();
+
+    expect(chromecast.calls, ["failed", "the player goes on", "drop"]);
   });
 }

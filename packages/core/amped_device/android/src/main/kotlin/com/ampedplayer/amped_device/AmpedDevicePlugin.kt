@@ -139,9 +139,6 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         }
     }
 
-    /// Whether Google Play installed this copy of the app. Restoring a phone
-    /// can start the install from elsewhere and still record Play as the
-    /// installer, so either name counts. Unknown counts as from Play.
     /// Holds the Wi-Fi and the processor awake while a device plays from this
     /// phone, which serves it the files with the screen off too.
     private fun setCastAwake(awake: Boolean) {
@@ -154,7 +151,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         }
         if (wakeLock != null) return
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        // The mode that replaces this one only works with the screen on.
+        // Newer Android treats this as a mode that only acts with the screen
+        // on; older versions keep the Wi-Fi awake with it off.
         @Suppress("DEPRECATION")
         wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, CAST_TAG).apply {
             setReferenceCounted(false)
@@ -167,6 +165,9 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         }
     }
 
+    /// Whether Google Play installed this copy of the app. Restoring a phone
+    /// can start the install from elsewhere and still record Play as the
+    /// installer, so either name counts. Unknown counts as from Play.
     private fun fromStore(): Boolean =
         try {
             val packages = context.packageManager

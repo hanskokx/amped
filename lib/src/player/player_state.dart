@@ -228,7 +228,10 @@ class PlayerState extends ArcaneService
       if (seekTo != null) _engine.seek(seekTo);
       _engine.setPaused(wasPaused);
     }
-    if (seekTo != null) elapsedSec = at.inSeconds;
+    if (seekTo != null) {
+      elapsedSec = at.inSeconds;
+      _reportProgress(position: seekTo);
+    }
     // Paused at the device, or dropped by it: the buttons say so too.
     if (wasPaused && playing) {
       playing = false;
@@ -577,7 +580,10 @@ class PlayerState extends ArcaneService
         (_ended && !finished)) {
       return;
     }
-    final at = finished ? length : (position ?? _engine.position);
+    // While casting, the device's clock is the one that runs.
+    final at = finished
+        ? length
+        : (position ?? (casting ? cast!.position : _engine.position));
     _lastReported = at;
     if (finished) _ended = true;
     report(entry, at, length, finished: finished);
@@ -626,7 +632,7 @@ class PlayerState extends ArcaneService
     _setCheckingLogin(checking: false);
     _startingRequest = request;
     // A cast goes on with this track.
-    if (casting) {
+    if (casting || (cast?.connecting ?? false)) {
       _castFollow = true;
       cast!.hold();
     }
@@ -966,6 +972,17 @@ class PlayerState extends ArcaneService
         unawaited(playIndex(index));
         return;
       }
+    }
+    // While casting, the device waits for the next track: stopping here would
+    // end the cast, and the one after it would sound on this machine.
+    if (casting) {
+      final next = playlist.nextIndex(shuffle: false, repeat: false);
+      if (next >= 0 && next != index) {
+        unawaited(playIndex(next));
+      } else {
+        stop();
+      }
+      return;
     }
     stop();
     final handler = onUnreadable;

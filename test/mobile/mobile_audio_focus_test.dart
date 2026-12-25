@@ -95,6 +95,17 @@ void main() {
     expect(player.playing, isTrue);
   });
 
+  test("a call that ends during a cast is forgotten", () {
+    interrupt(true, AudioInterruptionType.pause);
+    player.casting = true;
+    interrupt(false, AudioInterruptionType.pause);
+    player.casting = false;
+
+    interrupt(false, AudioInterruptionType.pause);
+
+    expect(player.paused, isTrue);
+  });
+
   test("a refused audio session does not pause a cast", () async {
     final session = _Session()..grants = false;
     player

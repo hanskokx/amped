@@ -59,7 +59,11 @@ class MobileAudioFocus {
 
   void interrupted(AudioInterruptionEvent event) {
     // The system lowers the volume for a passing sound by itself.
-    if (event.type == AudioInterruptionType.duck || player.casting) return;
+    if (event.type == AudioInterruptionType.duck) return;
+    if (player.casting) {
+      _pausedByInterruption = false;
+      return;
+    }
     if (event.begin) {
       if (player.playing) {
         _pausedByInterruption = true;
