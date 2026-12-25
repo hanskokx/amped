@@ -101,6 +101,12 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.brush,
     Icons.brush_outlined,
   ),
+  Icons.bug_report_outlined: (
+    CupertinoIcons.ant,
+    FluentIcons.bug,
+    // Yaru draws no bug.
+    Icons.bug_report_outlined,
+  ),
   Icons.build_outlined: (
     CupertinoIcons.wrench,
     FluentIcons.repair,

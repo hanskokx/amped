@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
@@ -99,6 +100,30 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   @override
+  Widget build(BuildContext context) => PlatformLookPreview(
+    child: _AboutBody(
+      info: _info,
+      reportNote: _reportNote,
+      offersCoffee: widget.offersCoffee,
+      onReportBug: _reportBug,
+    ),
+  );
+}
+
+class _AboutBody extends StatelessWidget {
+  const _AboutBody({
+    required this.info,
+    required this.reportNote,
+    required this.offersCoffee,
+    required this.onReportBug,
+  });
+
+  final Future<PackageInfo> info;
+  final String? reportNote;
+  final bool offersCoffee;
+  final VoidCallback onReportBug;
+
+  @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -117,7 +142,7 @@ class _AboutPageState extends State<AboutPage> {
               ),
               const SizedBox(height: 8),
               FutureBuilder<PackageInfo>(
-                future: _info,
+                future: info,
                 builder: (context, snapshot) {
                   final info = snapshot.data;
                   if (info == null) return const SizedBox.shrink();
@@ -138,17 +163,15 @@ class _AboutPageState extends State<AboutPage> {
               const SizedBox(height: 8),
               Text(localizations.ampedTagline),
               const SizedBox(height: 4),
-              TextButton(
+              PlatformOutlinedButton.icon(
                 onPressed: () => launchUrl(
                   Uri.parse(BugReport.website),
                   mode: LaunchMode.externalApplication,
                 ),
-                child: const Text(
-                  "www.amped-player.com",
-                  style: TextStyle(decoration: TextDecoration.underline),
-                ),
+                icon: const PlatformGlyph(Icons.open_in_browser),
+                label: const Text("www.amped-player.com"),
               ),
-              if (widget.offersCoffee) ...[
+              if (offersCoffee) ...[
                 const SizedBox(height: 8),
                 BuyMeACoffeeButton(
                   height: 40,
@@ -159,15 +182,15 @@ class _AboutPageState extends State<AboutPage> {
                 ),
               ],
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _reportBug,
-                icon: const Icon(Icons.bug_report_outlined),
+              PlatformOutlinedButton.icon(
+                onPressed: onReportBug,
+                icon: const PlatformGlyph(Icons.bug_report_outlined),
                 label: Text(localizations.aboutReportBug),
               ),
-              if (_reportNote != null) ...[
+              if (reportNote != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  _reportNote!,
+                  reportNote!,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall,
                 ),
