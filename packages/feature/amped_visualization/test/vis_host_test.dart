@@ -168,6 +168,33 @@ void main() {
     host.stop();
   });
 
+  testWidgets("says for a moment what playback did, while it runs", (
+    tester,
+  ) async {
+    make().start();
+    source
+      ..playing = false
+      ..paused = true
+      ..play("song-1");
+    expect(host.status.value, VisStatus.paused);
+    await tester.pump(VisHost.statusTime);
+    expect(host.status.value, isNull);
+    source
+      ..paused = false
+      ..play("song-1");
+    expect(host.status.value, VisStatus.stopped);
+    source
+      ..playing = true
+      ..play("song-1");
+    expect(host.status.value, VisStatus.playing);
+    host.stop();
+    expect(host.status.value, isNull);
+    source
+      ..playing = false
+      ..play("song-1");
+    expect(host.status.value, isNull);
+  });
+
   test("draws frames of the module in the isolate", () async {
     await host.load();
     host.resize(160, 120, fullscreen: false);

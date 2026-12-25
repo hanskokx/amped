@@ -1,5 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show AnimatedIcon, AnimatedIcons, Icons;
@@ -39,6 +40,10 @@ class VideoControls extends StatefulWidget {
     this.picker = VideoPicker.none,
     this.onPickerChanged,
     this.onActivity,
+    this.visualizer,
+    this.jump = videoJump,
+    this.onStop,
+    this.onExit,
     super.key,
   });
 
@@ -52,6 +57,19 @@ class VideoControls extends StatefulWidget {
 
   /// Called when something is pressed, so the controls stay shown.
   final VoidCallback? onActivity;
+
+  /// The visualization the controls are over: its buttons take the place of
+  /// the video's track lists.
+  final VisHost? visualizer;
+
+  /// What the jump buttons skip: [videoJump], or 15 seconds.
+  final Duration jump;
+
+  /// What the stop button does; left out, it stops the video.
+  final VoidCallback? onStop;
+
+  /// What leaves fullscreen; left out, the video's window does.
+  final VoidCallback? onExit;
 
   @override
   State<VideoControls> createState() => _VideoControlsState();
@@ -70,9 +88,12 @@ class _VideoControlsState extends State<VideoControls> {
     final l = AppLocalizations.of(context);
     final shell = widget.shell;
     final player = shell.player;
-    final video = player.video;
+    final vis = widget.visualizer;
+    final video = vis == null ? player.video : null;
+    final jump = widget.jump;
+    final long = jump.inSeconds == 15;
     return ListenableBuilder(
-      listenable: Listenable.merge([player, ?video]),
+      listenable: Listenable.merge([player, ?video, ?vis]),
       builder: (context, _) {
         final subtitles = video?.subtitles ?? const <TrackOption>[];
         final audio = video?.audioTracks ?? const <TrackOption>[];
@@ -143,15 +164,20 @@ class _VideoControlsState extends State<VideoControls> {
                         label: l.previous,
                         onPressed: () => act(player.prev),
                       ),
+                      // There is no 15 second icon: the number goes over
+                      // the plain arrow, mirrored to point forward.
                       VideoButton(
-                        icon: Icons.replay_10,
-                        label: l.videoBack10,
-                        onPressed: () => act(() => player.seekBy(-videoJump)),
+                        icon: long ? Icons.replay : Icons.replay_10,
+                        badge: long ? "15" : null,
+                        label: long ? l.videoBack15 : l.videoBack10,
+                        onPressed: () => act(() => player.seekBy(-jump)),
                       ),
                       VideoButton(
-                        icon: Icons.forward_10,
-                        label: l.videoForward10,
-                        onPressed: () => act(() => player.seekBy(videoJump)),
+                        icon: long ? Icons.replay : Icons.forward_10,
+                        badge: long ? "15" : null,
+                        mirrored: long,
+                        label: long ? l.videoForward15 : l.videoForward10,
+                        onPressed: () => act(() => player.seekBy(jump)),
                       ),
                       VideoButton(
                         icon: Icons.skip_next,
@@ -161,17 +187,40 @@ class _VideoControlsState extends State<VideoControls> {
                       VideoButton(
                         icon: Icons.stop,
                         label: l.stop,
-                        onPressed: () => act(() {
-                          player.stop();
-                          // Stopping closes the window only when the
-                          // preference says so.
-                          if (shell.dialogManager.windows[AmpedDialog.video] !=
-                              null) {
-                            shell.videoWindow.toggleFullscreen();
-                          }
-                        }),
+                        onPressed: () => act(
+                          widget.onStop ??
+                              () {
+                                player.stop();
+                                // Stopping closes the window only when the
+                                // preference says so.
+                                if (shell.dialogManager.windows[AmpedDialog
+                                        .video] !=
+                                    null) {
+                                  shell.videoWindow.toggleFullscreen();
+                                }
+                              },
+                        ),
                       ),
                       const Spacer(),
+                      if (vis != null) ...[
+                        VideoButton(
+                          icon: Icons.navigate_before,
+                          label: l.visPreviousVisualization,
+                          onPressed: () => act(vis.previous),
+                        ),
+                        VideoButton(
+                          icon: vis.random ? Icons.shuffle_on : Icons.shuffle,
+                          label: l.visRandomVisualization,
+                          onPressed: () =>
+                              act(() => vis.setRandom(!vis.random)),
+                        ),
+                        VideoButton(
+                          icon: Icons.navigate_next,
+                          label: l.visNextVisualization,
+                          onPressed: () => act(vis.next),
+                        ),
+                        const Spacer(),
+                      ],
                       VideoVolume(
                         value: player.volume / 255,
                         label: l.videoVolume,
@@ -180,24 +229,27 @@ class _VideoControlsState extends State<VideoControls> {
                             act(() => player.setVolume((v * 255).round())),
                       ),
                       const SizedBox(width: 12),
-                      VideoButton(
-                        icon: Icons.audiotrack,
-                        label: l.videoAudio,
-                        enabled: audio.length > 1,
-                        onPressed: () => _togglePicker(VideoPicker.audio),
-                      ),
-                      VideoButton(
-                        icon: video?.subtitleId == null
-                            ? Icons.subtitles_off_outlined
-                            : Icons.subtitles,
-                        label: l.videoSubtitles,
-                        enabled: subtitles.isNotEmpty,
-                        onPressed: () => _togglePicker(VideoPicker.subtitles),
-                      ),
+                      if (vis == null) ...[
+                        VideoButton(
+                          icon: Icons.audiotrack,
+                          label: l.videoAudio,
+                          enabled: audio.length > 1,
+                          onPressed: () => _togglePicker(VideoPicker.audio),
+                        ),
+                        VideoButton(
+                          icon: video?.subtitleId == null
+                              ? Icons.subtitles_off_outlined
+                              : Icons.subtitles,
+                          label: l.videoSubtitles,
+                          enabled: subtitles.isNotEmpty,
+                          onPressed: () => _togglePicker(VideoPicker.subtitles),
+                        ),
+                      ],
                       VideoButton(
                         icon: Icons.fullscreen_exit,
                         label: l.videoExitFullscreen,
-                        onPressed: shell.videoWindow.toggleFullscreen,
+                        onPressed:
+                            widget.onExit ?? shell.videoWindow.toggleFullscreen,
                       ),
                     ],
                   ),
@@ -764,7 +816,7 @@ class _VideoPlayButtonState extends State<VideoPlayButton>
   late final AnimationController _morph = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 250),
-    value: widget.shell.player.paused ? 0 : 1,
+    value: widget.shell.player.playing ? 1 : 0,
   );
 
   @override
@@ -781,12 +833,12 @@ class _VideoPlayButtonState extends State<VideoPlayButton>
   }
 
   void _follow() {
-    final paused = widget.shell.player.paused;
-    if (paused &&
+    final playing = widget.shell.player.playing;
+    if (!playing &&
         _morph.value > 0 &&
         _morph.status != AnimationStatus.reverse) {
       _morph.reverse();
-    } else if (!paused &&
+    } else if (playing &&
         _morph.value < 1 &&
         _morph.status != AnimationStatus.forward) {
       _morph.forward();
@@ -800,10 +852,13 @@ class _VideoPlayButtonState extends State<VideoPlayButton>
     final player = widget.shell.player;
     return Semantics(
       button: true,
-      label: player.paused ? l.videoPlay : l.pause,
+      label: player.playing ? l.pause : l.videoPlay,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: player.pause,
+        // Stopped, there is nothing to resume: play starts it again.
+        onTap: () => player.playing || player.paused
+            ? player.pause()
+            : player.togglePlay(),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
