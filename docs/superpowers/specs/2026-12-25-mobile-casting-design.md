@@ -2,55 +2,61 @@
 
 ## Intent
 
-The phone app gets a **Cast** entry in its main menu, which sends what is
-playing to a Chromecast or FCast device on the local network. Casting goes on
-while the phone is locked: the queue advances and files on the phone keep being
-served.
+The phone app sends what is playing to another device from its main menu:
+**AirPlay** on iOS, **Cast** (Chromecast and FCast) on Android. Both go on
+while the phone is locked.
 
 ## Goals
 
-- Main menu → Cast lists the devices, filling in as they are found. While
-  casting it names the device and offers Stop casting.
-- Play, pause, skip, seek and volume in the app, and play, pause, skip and seek
-  on the lock screen, control the device.
-- Everything the desktop can cast from the sound it plays: files on the phone,
-  Music library songs on iOS, media server tracks, podcasts and radio stations.
+- iOS: Main menu → AirPlay opens the system's list of outputs. The sound that
+  goes there is the app's own, so everything it plays, the queue and the lock
+  screen controls work as they do on the phone's speaker.
+- Android: Main menu → Cast lists the devices, filling in as they are found.
+  While casting it names the device and offers Stop casting. Play, pause, skip,
+  seek and volume, in the app and on the lock screen, control the device.
 
 ## Non-goals
 
-- Video (a phone plays none), AirPlay (the system offers it already), network
-  share tracks (a device cannot sign in to a share; desktop rule).
-- A cast button on the player skins.
+- Chromecast and FCast on iOS. A speaker that takes only those is not
+  reachable from an iPhone.
+- Video (a phone plays none).
+- Network share tracks on Android (a device cannot sign in to a share; desktop
+  rule).
+- A button on the player skins.
 
 ## Anti-goals
 
-- Silent audio playing at any time other than during a cast.
+- Anything that keeps an iPhone awake while it plays nothing.
 - Music suddenly coming out of the phone because a device dropped off.
 
 ## Approaches
 
-Staying alive while locked:
+Sending sound from an iPhone:
 
-1. **Keep the screen on while casting.** No review risk, more battery use, and
-   the lock button still breaks it.
-2. **Silent audio on iOS during a cast (picked).** Works locked. Apple may
-   reject it in App Store review (guideline 2.5.4, background audio used to
-   stay alive). The risk is accepted.
-3. **Nothing special.** Casting stalls soon after the screen locks.
-
-Option 2 sits behind one class, so it can be swapped for option 1 if review
-rejects it.
+1. **AirPlay (picked).** The system routes the app's audio, so it plays
+   locked with no workaround and no App Review risk. AirPlay devices only.
+2. **Chromecast with silent audio.** Reaches Chromecasts while locked, but
+   Apple may reject it (guideline 2.5.4).
+3. **Chromecast with the screen kept on.** No review risk, but the lock button
+   stops the queue.
 
 ## Design
 
-### Wiring
+### iOS: AirPlay
+
+The main menu gains AirPlay, which opens the system's route picker
+(`AVRoutePickerView`), shown by the runner's `AmpedDevicePlugin`. Nothing else
+changes: the player does not know where its sound goes. Whether the audio
+engine follows the route, and whether the audio session should ask for long
+form audio, is checked on a device.
+
+### Android: wiring
 
 `MobileShell` owns a `VideoCastController` and a `CastPlayback`, and sets
 `player.cast` and `player.castFollow` as `AmpedShell` does. `CastPlayback` and
-the controller are reused, not copied. A Music library song resolves to its
-exported file, which is what gets served.
+the controller are reused, not copied.
 
-### Menu
+### Android: menu
 
 `MobileMenus.mainMenu` gains Cast. It opens a sheet of its own that follows the
 controller (`showItems` with `changes` and `latest`). Opening it searches once;
@@ -59,29 +65,19 @@ built with no devices, which in a live sheet would search forever, so it needs
 a way not to. A failed cast shows in the sheet, and as a snack bar when the
 sheet is closed. With nothing castable playing, the entry is disabled.
 
-### Finding devices
+### Android: finding devices
 
-On phones, devices are found with the system's service discovery (Bonjour on
-iOS, NSD on Android), passed to `ChromecastDiscoveryProvider` and
+Devices are found with NSD, passed to `ChromecastDiscoveryProvider` and
 `FcastDiscoveryProvider` as their `mdnsLookup`. The desktop keeps
-`multicast_dns`. iOS blocks raw multicast without an entitlement Apple has to
-grant; system discovery needs only `NSBonjourServices`
-(`_googlecast._tcp`, `_fcast._tcp`) in `Info.plist`. The local network usage
-text there gains casting.
+`multicast_dns`.
 
-### Staying alive while locked
+### Android: staying alive while locked
 
-One class in the mobile app watches the controller and holds what keeps the
-app running from when a device is being connected to until the cast ends,
-paused casts included:
+The playback service already stays in the foreground. From when a device is
+being connected to until the cast ends, `amped_device` also holds a Wi-Fi lock
+and a partial wake lock, so files keep being served with the screen off.
 
-- iOS: a looping silent sound, played by the runner's `AmpedDevicePlugin`,
-  apart from the audio engine. It starts again after an interruption.
-- Android: the playback service already stays in the foreground. A Wi-Fi lock
-  and a partial wake lock, held by `amped_device`, keep files being served with
-  the screen off.
-
-### What differs from the desktop
+### Android: what differs from the desktop
 
 - A phone call, another app's sound or unplugged headphones do not pause a
   cast (`MobileAudioFocus`).
@@ -99,19 +95,19 @@ paused casts included:
 
 ## Testing
 
-Unit and widget tests with a fake cast service and fake discovery: the menu
-sheet, the wiring, the keep-alive starting and stopping, interruptions while
-casting, a dropped device. Real casting and the locked phone need a physical
-iPhone and Android phone with a cast device; neither simulator proves them.
+Unit and widget tests with a fake cast service, fake discovery and a fake
+platform channel: both menu entries, the Android wiring, the locks,
+interruptions while casting, a dropped device. AirPlay needs a physical iPhone
+and an AirPlay device; casting needs a physical Android phone and a cast
+device.
 
 ## Docs
 
 `docs/features.md` or `docs/app-layer.md` (whichever owns the phone's casting),
-`docs/stores.md` (the review risk), GLOSSARY.md, and a changelog entry for iOS
-and Android.
+GLOSSARY.md, and a changelog entry for iOS and Android.
 
 ## Left to the builder
 
-- Which discovery package (`nsd` or `bonsoir`) or own platform code; it must
+- Which discovery package (`nsd` or `bonsoir`) or own code in `amped_device`; it must
   give an IPv4 address and the TXT records (FCast needs `fp`).
 - Class and file names, and the sheet's icon.
