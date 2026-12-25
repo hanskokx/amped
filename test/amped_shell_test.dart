@@ -17,6 +17,7 @@ import "package:window_dock/window_dock.dart";
 
 import "fake_windows.dart";
 import "shell_harness.dart";
+import "until.dart";
 
 void main() {
   late ShellHarness h;
@@ -80,7 +81,12 @@ void main() {
       ]),
     );
     await h.shell.sources.restore();
-    await pumpEventQueue();
+    // The shell may still be starting; it moves the bookmark once it has read
+    // what is stored.
+    await until(
+      bookmarks,
+      () => bookmarks.all.single.location != "amped-source://theirs/42",
+    );
 
     expect(bookmarks.all.single.location, "amped-source://mine/42");
   });
