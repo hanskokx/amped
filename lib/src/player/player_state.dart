@@ -229,6 +229,13 @@ class PlayerState extends ArcaneService
       _engine.setPaused(wasPaused);
     }
     if (seekTo != null) elapsedSec = at.inSeconds;
+    // Paused at the device, or dropped by it: the buttons say so too.
+    if (wasPaused && playing) {
+      playing = false;
+      paused = true;
+      playIcon = 1;
+      _stopTicker();
+    }
     notifyListeners();
   }
 
@@ -389,6 +396,7 @@ class PlayerState extends ArcaneService
     final value = (level.clamp(0.0, 1.0) * 255).round();
     if (value == volume) return;
     volume = value;
+    cast?.setVolume(volume / 255);
     notifyListeners();
   }
 

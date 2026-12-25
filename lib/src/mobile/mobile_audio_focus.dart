@@ -7,7 +7,8 @@ import "../player/player_state.dart";
 
 /// Shares the phone's sound with other apps: takes it when the player starts,
 /// pauses for calls and other players and resumes after a passing one, and
-/// pauses when headphones are pulled out.
+/// pauses when headphones are pulled out. A cast plays on another device, and
+/// none of these touch it.
 class MobileAudioFocus {
   MobileAudioFocus(this.player, this.session);
 
@@ -43,7 +44,9 @@ class MobileAudioFocus {
   Future<void> _take() async {
     try {
       // Refused during a call, for one.
-      if (!await session.setActive(true) && player.playing) player.pause();
+      if (!await session.setActive(true) && player.playing && !player.casting) {
+        player.pause();
+      }
     } on Object catch (error) {
       Arcane.log(
         "Could not take the audio",
@@ -56,7 +59,7 @@ class MobileAudioFocus {
 
   void interrupted(AudioInterruptionEvent event) {
     // The system lowers the volume for a passing sound by itself.
-    if (event.type == AudioInterruptionType.duck) return;
+    if (event.type == AudioInterruptionType.duck || player.casting) return;
     if (event.begin) {
       if (player.playing) {
         _pausedByInterruption = true;
@@ -72,7 +75,7 @@ class MobileAudioFocus {
 
   void unplugged() {
     _pausedByInterruption = false;
-    if (player.playing) player.pause();
+    if (player.playing && !player.casting) player.pause();
   }
 
   Future<void> dispose() async {
