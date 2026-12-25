@@ -9,6 +9,7 @@ class AudiobookshelfRemote
         ResumesPlayback,
         ReportsProgress,
         HasBooks,
+        StoresBookmarks,
         SubscribesToPodcasts,
         UnsubscribesFromPodcasts,
         ChecksForNewEpisodes {
@@ -58,6 +59,35 @@ class AudiobookshelfRemote
     Duration duration, {
     required bool finished,
   }) => _client.reportProgress(id, position, duration, finished: finished);
+
+  @override
+  bool get onePerItem => false;
+
+  @override
+  Future<bool> bookmarksItem(String itemId) => _client.bookmarksItem(itemId);
+
+  @override
+  Set<String> get unplacedKeys => _unplacedKeys;
+  Set<String> _unplacedKeys = const {};
+
+  @override
+  Future<List<ServerBookmark>> bookmarks() async {
+    final (:placed, :unplaced) = await _client.bookmarks();
+    _unplacedKeys = unplaced;
+    return placed;
+  }
+
+  /// The [note] is not sent: the server keeps none.
+  @override
+  Future<String> putBookmark(
+    String itemId,
+    Duration position, {
+    required String title,
+    required String note,
+  }) => _client.putBookmark(itemId, position, title);
+
+  @override
+  Future<void> deleteBookmark(String key) => _client.deleteBookmark(key);
 
   @override
   Future<void> subscribePodcast(String title, String feedUrl) =>
