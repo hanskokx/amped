@@ -1,8 +1,8 @@
 /// What replaces a secret.
 const String redacted = "***";
 
-/// Query parameters that carry a credential on any URL.
-const List<String> _secretParameters = [
+/// Query parameters that carry a credential on any URL, in lower case.
+const List<String> secretParameters = [
   "x-plex-token",
   "x-emby-token",
   "x-mediabrowser-token",
@@ -24,7 +24,7 @@ const List<String> _secretParameters = [
 const List<String> _subsonicParameters = ["t", "s", "p"];
 
 final RegExp _secretQuery = RegExp(
-  "([?&;](?:${_secretParameters.map(RegExp.escape).join("|")}))=[^&#\\s\"'<>)]*",
+  "([?&;](?:${secretParameters.map(RegExp.escape).join("|")}))=[^&#\\s\"'<>)]*",
   caseSensitive: false,
 );
 
