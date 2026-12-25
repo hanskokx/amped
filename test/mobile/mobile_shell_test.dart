@@ -41,6 +41,22 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets("a bookmark is made from the phone's music and played", (
+    tester,
+  ) async {
+    await start(tester);
+    final location = "${h.dir.path}/Song.mp3";
+    final actions = h.shell.bookmarkActions;
+    await tester.runAsync(() => actions.addItems([location]));
+    final id = actions.bookmarks.all.single.id;
+
+    await tester.runAsync(() => actions.open([id], play: false));
+    expect(h.player.playlist.entries.single.location, location);
+    await tester.runAsync(() => actions.open([id], play: true));
+    expect(h.player.playlist.entries.single.location, location);
+    await settle(tester);
+  });
+
   testWidgets("the library and the visualizer are shown on request", (
     tester,
   ) async {

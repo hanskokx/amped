@@ -15,6 +15,7 @@ import "package:window_dock/window_dock.dart" show NativeMenuItem;
 import "../main_window/presets_window.dart";
 import "../player/album_art.dart";
 import "../player/player_state.dart";
+import "bookmark_actions.dart";
 import "cast_playback.dart";
 import "cover_art.dart";
 import "dialog_manager.dart";
@@ -61,6 +62,7 @@ abstract interface class LibraryMenus implements MenuBase {
   /// keeping them as favorites, or letting them go.
   List<NativeMenuItem> radioFavoriteItems(Iterable<PlaylistEntry> entries);
   LibraryActions get libraryActions;
+  BookmarkActions get bookmarkActions;
   MediaLibrary get library;
   Ratings get ratings;
   SavedPlaylists get savedPlaylists;

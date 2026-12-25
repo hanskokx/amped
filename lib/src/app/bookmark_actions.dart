@@ -1,0 +1,111 @@
+import "package:amped_library/amped_library.dart";
+import "package:amped_playlist/amped_playlist.dart";
+
+import "../player/player_state.dart";
+
+/// What bookmarks ask of the app, which needs the player and the sources.
+/// Both the desktop's shell and the phone's have one.
+class BookmarkActions {
+  BookmarkActions({
+    required this.bookmarks,
+    required this._sources,
+    required this._player,
+    required this._tagsOf,
+    required this._openPaths,
+  });
+
+  final Bookmarks bookmarks;
+  final LibrarySourceManager _sources;
+  final PlayerState _player;
+
+  /// What the libraries and sources know of the item at a location.
+  final TrackTags? Function(String location) _tagsOf;
+
+  /// Plays the files in place of the playlist, or adds them to it.
+  final Future<void> Function(List<String> paths, {required bool play})
+  _openPaths;
+
+  /// Bookmarks the items at [locations].
+  Future<void> addItems(Iterable<String> locations) => bookmarks.add([
+    for (final location in locations) _bookmarkOf(location),
+  ]);
+
+  /// Bookmarks the playlist's current track.
+  Future<void> addCurrent() async {
+    final entry = _player.playlist.currentEntry;
+    if (entry != null) await addItems([entry.location]);
+  }
+
+  /// Whether what is playing, or paused, has a position to come back to: a
+  /// live stream has none.
+  bool get canAddPosition {
+    final entry = _player.playlist.currentEntry;
+    return entry != null &&
+        (_player.playing || _player.paused) &&
+        _player.durationSec > 0 &&
+        bookmarkKindOf(_sources, entry.location) != BookmarkKind.radio;
+  }
+
+  /// Bookmarks the position playback is at.
+  Future<void> addPosition() async {
+    if (!canAddPosition) return;
+    await bookmarks.add([
+      _bookmarkOf(
+        _player.playlist.currentEntry!.location,
+        position: Duration(seconds: _player.elapsedSec),
+      ),
+    ]);
+  }
+
+  /// Plays the bookmarks [ids], the first from its position, or with [play]
+  /// false adds their items to the playlist.
+  Future<void> open(List<int> ids, {required bool play}) async {
+    final asked = [for (final id in ids) ?bookmarks.byId(id)];
+    if (asked.isEmpty) return;
+    final first = asked.first;
+    if (first.position case final position? when play) {
+      _player.startNextAt(first.location, position);
+    }
+    await _openPaths([
+      for (final bookmark in asked) bookmark.location,
+    ], play: play);
+  }
+
+  Bookmark _bookmarkOf(String location, {Duration? position}) {
+    final tags = _tagsOf(location);
+    PlaylistEntry? entry;
+    for (final candidate in _player.playlist.entries) {
+      if (candidate.location == location) {
+        entry = candidate;
+        break;
+      }
+    }
+    final kept = _withoutPassword(location);
+    // An entry nothing was read of is titled with its whole address, or its
+    // file's name, which is made again from the address that is kept.
+    final listed = entry == null || entry.title == PlaylistEntry(location).title
+        ? null
+        : entry.title;
+    return Bookmark(
+      location: kept,
+      title:
+          tags?.title ??
+          entry?.trackTitle ??
+          listed ??
+          PlaylistEntry(kept).title,
+      artist: tags?.artist ?? entry?.artist,
+      duration: tags?.duration ?? entry?.duration,
+      position: position,
+      kind: bookmarkKindOf(_sources, location),
+      added: DateTime.now(),
+    );
+  }
+
+  /// [location] without the password a typed address may hold, which is asked
+  /// for again when it is opened.
+  static String _withoutPassword(String location) {
+    final uri = location.contains("://") ? Uri.tryParse(location) : null;
+    if (uri == null || !uri.userInfo.contains(":")) return location;
+    return uri.replace(userInfo: uri.userInfo.split(":").first).toString();
+  }
+}

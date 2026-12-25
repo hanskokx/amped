@@ -30,6 +30,17 @@ void main() {
     expect(h.shell.skin.info.name, isNotEmpty);
   });
 
+  test("a bookmark is made by the shell and added to the playlist", () async {
+    final location = "${h.dir.path}/Song.mp3";
+    final actions = h.shell.bookmarkActions;
+    await actions.addItems([location]);
+    expect(actions.bookmarks.all.single.title, "Song");
+
+    await actions.open([actions.bookmarks.all.single.id], play: false);
+
+    expect(h.player.playlist.entries.single.location, location);
+  });
+
   test("a dialog is opened and its window made", () {
     h.shell.showPlaylistSearch();
     expect(h.shell.dialogManager.windows, contains(AmpedDialog.searchPlaylist));

@@ -44,6 +44,7 @@ import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
+import "bookmark_actions.dart";
 import "cast_playback.dart";
 import "cover_art.dart";
 import "desktop_navigator.dart";
@@ -508,6 +509,19 @@ class AmpedShell extends ChangeNotifier
 
   /// What the user keeps to get back to.
   final Bookmarks bookmarks = injector<Bookmarks>();
+
+  /// Bookmarking what is picked or playing, and opening bookmarks.
+  @override
+  late final BookmarkActions bookmarkActions = BookmarkActions(
+    bookmarks: bookmarks,
+    sources: sources,
+    player: player,
+    tagsOf: (location) =>
+        library.tagsOf(location) ??
+        videoLibrary.tagsOf(location) ??
+        sources.itemOf(location),
+    openPaths: files.openPaths,
+  );
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
   @override
