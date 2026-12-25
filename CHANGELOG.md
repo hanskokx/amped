@@ -209,6 +209,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ### [all]
 
+- [all] Fixed modern skins such as Ebonite giving several windows one shared
+  frame: broken outlines, windows resizing together and the playlist showing the
+  Media Library's title.
 - [all] The visualizer says when playback starts, pauses or stops, in the
   style it shows the song name in.
 
