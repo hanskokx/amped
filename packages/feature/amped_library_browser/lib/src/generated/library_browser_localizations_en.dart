@@ -267,6 +267,23 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mlStatsRecentlyPlayed => 'Recently played';
 
   @override
+  String get mlColumnPosition => 'Position';
+
+  @override
+  String get mlColumnNote => 'Note';
+
+  @override
+  String mlBookmarkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookmarks',
+      one: '1 bookmark',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mlStatsNothingPlayed => 'Nothing played yet.';
 
   @override

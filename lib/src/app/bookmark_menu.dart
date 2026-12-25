@@ -12,6 +12,15 @@ import "bookmark_actions.dart";
 /// The most bookmarks the main menu lists, the newest of them.
 const _listed = 30;
 
+/// Shows the user's [bookmarks] in the Media Library, which [openLibrary]
+/// opens: those of the section on show, or of the first that has any. Does
+/// nothing when there are none.
+void showBookmarks(Bookmarks bookmarks, void Function() openLibrary) {
+  if (bookmarks.all.isEmpty) return;
+  LibraryView.sourceRequest.value = bookmarkSourcePrefix;
+  openLibrary();
+}
+
 /// The main menu's "Bookmarks" submenu, on desktop and phone: adding what is
 /// playing, editing, and the newest bookmarks, to play one.
 NativeMenuItem bookmarksMenuItem(
@@ -36,6 +45,7 @@ NativeMenuItem bookmarksMenuItem(
       ),
       NativeMenuItem(
         label: localizations.bookmarkEdit,
+        shortcut: "Ctrl+Alt+I",
         enabled: all.isNotEmpty,
         onSelected: onEdit,
       ),

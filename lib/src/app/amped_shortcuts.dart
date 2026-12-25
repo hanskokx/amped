@@ -186,6 +186,8 @@ Map<ShortcutActivator, VoidCallback> _globalKeys(AmpedShell shell) {
     // The playlist's selection, or with none the current track.
     _key(LogicalKeyboardKey.keyB, control: true, alt: true): () =>
         unawaited(shell.bookmarkActions.addSelectedOrCurrent()),
+    _key(LogicalKeyboardKey.keyI, control: true, alt: true):
+        shell.editBookmarks,
     // Jump to file: search the playlist.
     _key(LogicalKeyboardKey.keyJ): shell.showPlaylistSearch,
     _key(LogicalKeyboardKey.keyW, alt: true): () =>

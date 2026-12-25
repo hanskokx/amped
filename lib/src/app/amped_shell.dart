@@ -45,6 +45,7 @@ import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
 import "bookmark_actions.dart";
+import "bookmark_menu.dart";
 import "cast_playback.dart";
 import "cover_art.dart";
 import "desktop_navigator.dart";
@@ -1705,7 +1706,10 @@ class AmpedShell extends ChangeNotifier
   void showMainMenu() => showMenu(AmpedMenus.main(this), null);
 
   @override
-  void editBookmarks() => windowOpenness.setOpen(SkinWindow.library, true);
+  void editBookmarks() => showBookmarks(
+    bookmarks,
+    () => windowOpenness.setOpen(SkinWindow.library, true),
+  );
 
   /// Shows [items] with its top-left corner at the global [position] (the
   /// pointer when null). Deferred until the current pointer event has been

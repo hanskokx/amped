@@ -31,6 +31,7 @@ import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/bookmark_actions.dart";
+import "../app/bookmark_menu.dart";
 import "../app/directory_station_names.dart";
 import "../app/playlist_persistence.dart";
 import "../app/radio_favorite_items.dart";
@@ -829,7 +830,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     picking: picking,
     saving: saving,
     bookmarkActions: bookmarkActions,
-    editBookmarks: () => windowState.setOpen(SkinWindow.library, true),
+    editBookmarks: () => showBookmarks(
+      bookmarks,
+      () => windowState.setOpen(SkinWindow.library, true),
+    ),
     ratingItems: ratingItems,
     radioItems: (entries) =>
         radioFavoriteMenuItems(radio, localizations.localeName, entries),

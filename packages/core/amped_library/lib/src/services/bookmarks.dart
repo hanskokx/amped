@@ -44,6 +44,9 @@ class Bookmarks extends ArcaneService {
 
   Future<void> _last = Future.value();
 
+  /// Whether what the store holds has been read.
+  bool get loaded => _loaded;
+
   /// Every bookmark, oldest first.
   List<Bookmark> get all => _bookmarks;
 

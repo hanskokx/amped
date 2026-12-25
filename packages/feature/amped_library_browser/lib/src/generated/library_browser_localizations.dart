@@ -514,6 +514,24 @@ abstract class LibraryBrowserLocalizations {
   /// **'Recently played'**
   String get mlStatsRecentlyPlayed;
 
+  /// Heading of the column with where in the item a bookmark starts, in the Media Library's list of bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get mlColumnPosition;
+
+  /// Heading of the column with the user's own note on a bookmark, in the Media Library's list of bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get mlColumnNote;
+
+  /// Status line under the Media Library's list of bookmarks: how many are listed, or selected. {count} is the number of bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bookmark} other{{count} bookmarks}}'**
+  String mlBookmarkCount(int count);
+
   /// Shown in a play statistics list when nothing was played yet.
   ///
   /// In en, this message translates to:

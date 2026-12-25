@@ -2,6 +2,7 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/widgets.dart";
 
 import "../services/media_library.dart";
+import "bookmark.dart";
 import "remote_source_type.dart";
 import "source_settings.dart";
 
@@ -70,6 +71,7 @@ class LibrarySource {
     this.shows = false,
     this.plainVideos = false,
     this.playList,
+    this.bookmarks,
     this.type,
     this.icon,
     this.emptyMessage,
@@ -127,6 +129,9 @@ class LibrarySource {
 
   /// The play statistics list this source shows, or null.
   final PlayList? playList;
+
+  /// The kind of bookmarks this source lists, or null.
+  final BookmarkKind? bookmarks;
 
   /// The kind of server this source is of, whose logo stands for it, or null.
   final RemoteSourceType? type;
@@ -237,6 +242,9 @@ const videoSourcePrefix = "videos:";
 /// The first is the one "All videos" had, so it stays picked.
 const allMoviesSourceId = "videos:all";
 const allShowsSourceId = "videos:all:shows";
+
+/// The id of the "Podcasts" section.
+const podcastsSectionId = "podcasts";
 
 /// The id of the "Audiobooks" section.
 const audiobooksSectionId = "audiobooks";

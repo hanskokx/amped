@@ -3203,7 +3203,11 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     return [
       ...base,
       ?section(remoteSectionId, LibrarySourceKind.remote, musicRemotes),
-      ?section("podcasts", LibrarySourceKind.podcasts, podcastRemotes),
+      ?section(
+        podcastsSectionId,
+        LibrarySourceKind.podcasts,
+        podcastRemotes,
+      ),
       if (bookRemotes.isNotEmpty || localBooks)
         LibrarySourceSection(
           id: audiobooksSectionId,

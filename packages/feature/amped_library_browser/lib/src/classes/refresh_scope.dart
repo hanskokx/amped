@@ -3,7 +3,7 @@ import "package:amped_library/amped_library.dart";
 /// What a refresh from the empty space of a Media Library view reads anew.
 ///
 /// Each kind of view declares its scope here, and a view with no scope has no
-/// menu: a saved playlist or a statistics list has nothing to read from a
+/// menu: a saved playlist, a statistics list or a list of bookmarks has nothing to read from a
 /// server, and a source that [canRefresh] rejects (the local library, which is
 /// watched) has nothing to fetch.
 ///
@@ -22,7 +22,10 @@ Set<String> refreshScope({
   Set<String> pickedPodcasts = const {},
   bool Function(String sourceId)? canRefresh,
 }) {
-  if (source == null || source.playlistId != null || source.playList != null) {
+  if (source == null ||
+      source.playlistId != null ||
+      source.playList != null ||
+      source.bookmarks != null) {
     return const {};
   }
   final Set<String> ids;

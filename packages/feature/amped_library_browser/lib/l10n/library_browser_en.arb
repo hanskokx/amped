@@ -310,6 +310,23 @@
   "@mlStatsRecentlyPlayed": {
     "description": "Media Library source that lists the songs played last."
   },
+  "mlColumnPosition": "Position",
+  "@mlColumnPosition": {
+    "description": "Heading of the column with where in the item a bookmark starts, in the Media Library's list of bookmarks."
+  },
+  "mlColumnNote": "Note",
+  "@mlColumnNote": {
+    "description": "Heading of the column with the user's own note on a bookmark, in the Media Library's list of bookmarks."
+  },
+  "mlBookmarkCount": "{count, plural, =1{1 bookmark} other{{count} bookmarks}}",
+  "@mlBookmarkCount": {
+    "description": "Status line under the Media Library's list of bookmarks: how many are listed, or selected. {count} is the number of bookmarks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mlStatsNothingPlayed": "Nothing played yet.",
   "@mlStatsNothingPlayed": {
     "description": "Shown in a play statistics list when nothing was played yet."

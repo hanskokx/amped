@@ -12,6 +12,7 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons, RefreshIndicator;
 import "package:window_dock/window_dock.dart";
 
+import "../classes/bookmark_rows.dart";
 import "../classes/library_view_controller.dart";
 import "../classes/library_view_settings.dart";
 import "../classes/refresh_scope.dart";
@@ -22,6 +23,7 @@ import "../widgets/empty_note.dart";
 import "../widgets/empty_space_menu.dart";
 import "../widgets/failed_source.dart";
 import "../widgets/select_area.dart";
+import "library_view_bookmarks.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_columns.dart";
@@ -67,6 +69,11 @@ class LibraryView extends StatefulWidget {
   /// notification's link to its artist): the view takes it and clears it.
   static final ValueNotifier<String?> searchRequest = ValueNotifier(null);
 
+  /// The id of a source to show, from outside the library: the view takes it
+  /// and clears it. [bookmarkSourcePrefix] alone is the Bookmarks row of the
+  /// section on show, or of the first section that has one.
+  static final ValueNotifier<String?> sourceRequest = ValueNotifier(null);
+
   const LibraryView({
     required this.library,
     required this.colors,
@@ -82,6 +89,10 @@ class LibraryView extends StatefulWidget {
     this.skin,
     this.playlists,
     this.playStats,
+    this.bookmarks,
+    this.onOpenBookmarks,
+    this.onBookmarkMenu,
+    this.onBookmarkFolderMenu,
     this.ratings,
     this.onSavePlaylist,
     this.onNewPlaylist,
@@ -198,6 +209,20 @@ class LibraryView extends StatefulWidget {
   /// How often things were played, listed in the tree's "Statistics"
   /// section; null for no such section.
   final PlayStats? playStats;
+
+  /// What the user keeps to get back to, listed in a Bookmarks row of the
+  /// section of each kind that has any; null for no such rows.
+  final Bookmarks? bookmarks;
+
+  /// Plays the bookmarks with these ids, or with `play` false adds their items
+  /// to the playlist.
+  final void Function(List<int> ids, {required bool play})? onOpenBookmarks;
+
+  /// Shows the context menu of the bookmarks with these ids.
+  final void Function(List<int> ids)? onBookmarkMenu;
+
+  /// Shows the context menu of the bookmark folder with this id.
+  final void Function(int folderId)? onBookmarkFolderMenu;
 
   /// The user's star ratings; without them the Rating column shows what
   /// the servers said.
@@ -465,6 +490,12 @@ class LibraryViewState extends State<LibraryView> {
     _viewSettings.coverCollapsed = saved.coverCollapsed;
     _viewSettings.detailsExtra = saved.detailsExtra;
     _collapsed.addAll(saved.collapsed);
+    if (_requestedSource() case final id? when id != _sourceId) {
+      _sourceId = id;
+      _picks.artists = {};
+      _picks.albums = {};
+    }
+    LibraryView.sourceRequest.addListener(_takeSourceRequest);
     _query.addListener(_changed);
     LibraryView.searchRequest.addListener(_takeSearchRequest);
     _takeSearchRequest();
@@ -573,10 +604,39 @@ class LibraryViewState extends State<LibraryView> {
     _query.text = request;
   }
 
+  void _takeSourceRequest() {
+    final id = _requestedSource();
+    if (id == null) return;
+    // Drawn again though the source may be the one shown: its section may
+    // have been folded away.
+    setState(() {});
+    _pickSource(id);
+  }
+
+  /// Takes what was asked for with [LibraryView.sourceRequest], unfolding its
+  /// section; null for nothing, or a source there isn't.
+  String? _requestedSource() {
+    final request = LibraryView.sourceRequest.value;
+    if (request == null) return null;
+    LibraryView.sourceRequest.value = null;
+    final sections = _sections;
+    final id = request == bookmarkSourcePrefix
+        ? bookmarkRowNear(sections, _sourceId)
+        : request;
+    for (final section in sections) {
+      if (section.sources.any((source) => source.id == id)) {
+        _collapsed.remove(section.id);
+        return id;
+      }
+    }
+    return null;
+  }
+
   @override
   void dispose() {
     widget.controller?.attach(null);
     LibraryView.searchRequest.removeListener(_takeSearchRequest);
+    LibraryView.sourceRequest.removeListener(_takeSourceRequest);
     _cancelPrompt?.cancel();
     _query.removeListener(_changed);
     // One that was given outlives the view: the owner keeps the search.
@@ -637,12 +697,23 @@ class LibraryViewState extends State<LibraryView> {
   List<LibrarySourceSection> get _sections {
     final saved = widget.playlists;
     final l10n = _featureStrings;
+    final sections =
+        widget.sections ??
+        librarySections(
+          widget.library,
+          localLabel: widget.localizations.mlSourceLocal,
+        );
     return [
-      ...(widget.sections ??
-          librarySections(
-            widget.library,
-            localLabel: widget.localizations.mlSourceLocal,
-          )),
+      ...switch (widget.bookmarks) {
+        final bookmarks? => withBookmarkRows(
+          sections,
+          bookmarks,
+          label: widget.localizations.bookmarks,
+          // Phones and tablets play no videos.
+          videos: !widget.touch,
+        ),
+        null => sections,
+      },
       if (saved != null)
         LibrarySourceSection(
           id: playlistsSectionId,
@@ -799,10 +870,15 @@ class LibraryViewState extends State<LibraryView> {
         _picks.albums = awaited.albums;
         _picks.selected = {};
         _openSoon();
+      } else if (!_mayAppear(awaited.id)) {
+        _awaited = null;
       }
     }
     if (_source != null) return;
     if (!widget.touch) {
+      if (_mayAppear(_sourceId)) {
+        _awaited ??= (id: _sourceId, artists: const {}, albums: const {});
+      }
       _sourceId = localSourceId;
       return;
     }
@@ -818,17 +894,26 @@ class LibraryViewState extends State<LibraryView> {
               )
               .id;
     if (fallback == _sourceId) return;
-    _awaited ??= (
-      id: _sourceId,
-      artists: _picks.artists,
-      albums: _picks.albums,
-    );
+    if (_mayAppear(_sourceId)) {
+      _awaited ??= (
+        id: _sourceId,
+        artists: _picks.artists,
+        albums: _picks.albums,
+      );
+    }
     _picks.artists = {};
     _picks.albums = {};
     _picks.selected = {};
     _sourceId = fallback;
     _openSoon();
   }
+
+  /// Whether the source [id], which isn't there, is waited for: a row of
+  /// bookmarks until they are read (one whose last bookmark was removed is
+  /// gone), and by touch any other source.
+  bool _mayAppear(String id) => id.startsWith(bookmarkSourcePrefix)
+      ? !(widget.bookmarks?.loaded ?? true)
+      : widget.touch;
 
   /// Loads the source shown after this frame: loading notifies listeners.
   void _openSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1096,6 +1181,7 @@ class LibraryViewState extends State<LibraryView> {
                       listenable: Listenable.merge([
                         ?widget.playlists,
                         ?widget.playStats,
+                        ?widget.bookmarks,
                         ?widget.ratings,
                       ]),
                       builder: (context, _) => LayoutBuilder(
@@ -1163,6 +1249,8 @@ class LibraryViewState extends State<LibraryView> {
                             );
                           } else if (source?.playList case final list?) {
                             content = StatsBody(host: _host, list: list);
+                          } else if (source?.bookmarks case final kind?) {
+                            content = BookmarksBody(host: _host, kind: kind);
                           } else if (source?.page case final page?) {
                             content = LibraryPageScope(
                               host: _host,
@@ -1209,11 +1297,15 @@ class LibraryViewState extends State<LibraryView> {
                           final empty =
                               widget.sourcesOnTop && _emptySection != null;
                           // By touch, pulling a list down reads the source anew
-                          // (not a playlist, which has nothing to read).
+                          // (not a playlist or bookmarks, which have nothing to
+                          // read).
                           final onRefresh = widget.touch
                               ? widget.onRefresh
                               : null;
-                          final refresh = playlist == null ? onRefresh : null;
+                          final refresh =
+                              playlist == null && source?.bookmarks == null
+                              ? onRefresh
+                              : null;
                           // Podcasts are found and added where podcasts are
                           // browsed: the views of music, movies and shows have
                           // searches of their own and no add-podcast button.

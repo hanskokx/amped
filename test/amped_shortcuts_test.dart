@@ -156,6 +156,8 @@ class _Shell implements AmpedShell {
   @override
   void showMainMenu() => _log.add("mainMenu");
   @override
+  void editBookmarks() => _log.add("editBookmarks");
+  @override
   void openSkinBrowser() => _log.add("skinBrowser");
   @override
   void focusNextWindow() => _log.add("focusNext");
@@ -254,6 +256,15 @@ void main() {
       }
     },
   );
+
+  testWidgets("Ctrl+Alt+I shows the bookmarks", (tester) async {
+    for (final window in [SkinWindow.main, SkinWindow.pl]) {
+      _log.clear();
+      await pumpWindow(tester, window);
+      await press(tester, LogicalKeyboardKey.keyI, control: true, alt: true);
+      expect(_log, ["editBookmarks"]);
+    }
+  });
 
   group("global keys", () {
     final cases = <String, _Case>{

@@ -583,6 +583,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       shell.skins,
       shell.sources,
       shell.savedPlaylists,
+      shell.bookmarks,
       shell.player.playlist,
       shell.libraryPreferencesChanged,
       ?shell.music,
@@ -644,7 +645,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                               section.sources.isEmpty ||
                               section.kind == LibrarySourceKind.radio,
                         ) &&
-                        shell.savedPlaylists.playlists.isEmpty) {
+                        shell.savedPlaylists.playlists.isEmpty &&
+                        // A phone lists none of videos.
+                        shell.bookmarks.all.every(
+                          (b) => b.kind == BookmarkKind.video,
+                        )) {
                       return Column(
                         children: [
                           if (denied) allow,
@@ -710,6 +715,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       onRetrySource: shell.sources.retry,
                       playlists: shell.savedPlaylists,
                       playStats: shell.playStats,
+                      bookmarks: shell.bookmarks,
+                      onOpenBookmarks: (ids, {required play}) => unawaited(
+                        shell.bookmarkActions.open(ids, play: play),
+                      ),
                       ratings: shell.ratings,
                       onSavePlaylist: () => unawaited(shell.saveList()),
                       canSavePlaylist: !shell.player.playlist.isEmpty,

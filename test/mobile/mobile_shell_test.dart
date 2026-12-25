@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped/src/mobile/mobile_app.dart";
+import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/postponed_sign_in.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
@@ -9,6 +10,7 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart" show Scaffold;
 
 import "mobile_harness.dart";
 
@@ -54,6 +56,29 @@ void main() {
     expect(h.player.playlist.entries.single.location, location);
     await tester.runAsync(() => actions.open([id], play: true));
     expect(h.player.playlist.entries.single.location, location);
+    await settle(tester);
+  });
+
+  testWidgets("a phone with nothing but a bookmark lists it in its library", (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.runAsync(
+      () => h.shell.bookmarkActions.addItems(["${h.dir.path}/Song.mp3"]),
+    );
+    h.shell.menus
+        .mainMenu()
+        .singleWhere((item) => item.label == "Bookmarks")
+        .children
+        .singleWhere((item) => item.label == "Edit bookmarks")
+        .onSelected!();
+    expect(h.shell.windowState.libraryOpen, isTrue);
+    await tester.pumpWidget(
+      h.app(Scaffold(body: MobileLibraryView(shell: h.shell))),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("Song"), findsOneWidget);
     await settle(tester);
   });
 
