@@ -36,7 +36,11 @@ Cursors are `.cur` or `.ani` files. See [Cursors](cursors).
 - A pressed, lit or inactive state is a second picture somewhere on the sheet.
   Repaint every state, or a button changes style when clicked.
 
-The drawing editor outlines the pieces of a bitmap. The pictures in these pages
+The drawing editor outlines and names the pieces of a bitmap, and on the main,
+equalizer and playlist bitmaps the places where the player draws something over
+them, so an erased bitmap still shows where everything goes (View, Part map).
+Drag a guide out of a ruler to line things up, and hold Ctrl or Cmd while
+drawing to snap to it. The pictures in these pages
 are of the starter skin that a new classic project begins with.
 
 ## Packaging

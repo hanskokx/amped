@@ -160,7 +160,7 @@ abstract class SkinStudioLocalizations {
   /// **'Nothing in the reference matches.'**
   String get skinStudioNoReferenceMatches;
 
-  /// The reference's how-to guides.
+  /// Toggle that shows the guides dragged out of the rulers.
   ///
   /// In en, this message translates to:
   /// **'Guides'**
@@ -616,11 +616,101 @@ abstract class SkinStudioLocalizations {
   /// **'Pixel grid'**
   String get skinStudioGrid;
 
-  /// Toggle that draws boxes around the named parts of a classic skin's image.
+  /// Toggle that draws a named box around each part of a skin's image.
   ///
   /// In en, this message translates to:
-  /// **'Sprite outlines'**
-  String get skinStudioSpriteOutlines;
+  /// **'Part map'**
+  String get skinStudioPartMap;
+
+  /// Toggle that shows rulers along a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Rulers'**
+  String get skinStudioRulers;
+
+  /// Removes every guide of the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear guides'**
+  String get skinStudioClearGuides;
+
+  /// What a screen reader calls the ruler above a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Top ruler'**
+  String get skinStudioRulerTop;
+
+  /// What a screen reader calls the ruler left of a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Left ruler'**
+  String get skinStudioRulerLeft;
+
+  /// Toggle that makes drawing snap to the guides without holding a key.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap to guides'**
+  String get skinStudioSnapToGuides;
+
+  /// Changes the width and height of a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas size'**
+  String get skinStudioCanvasSize;
+
+  /// The width of a picture, in pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get skinStudioCanvasWidth;
+
+  /// The height of a picture, in pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get skinStudioCanvasHeight;
+
+  /// A row of the grid that says where a picture stays as its canvas is resized.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get skinStudioAnchorTop;
+
+  /// A row of the grid that says where a picture stays as its canvas is resized.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle'**
+  String get skinStudioAnchorMiddle;
+
+  /// A row of the grid that says where a picture stays as its canvas is resized.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get skinStudioAnchorBottom;
+
+  /// A column of the grid that says where a picture stays as its canvas is resized.
+  ///
+  /// In en, this message translates to:
+  /// **'left'**
+  String get skinStudioAnchorLeft;
+
+  /// A column of the grid that says where a picture stays as its canvas is resized.
+  ///
+  /// In en, this message translates to:
+  /// **'center'**
+  String get skinStudioAnchorCenter;
+
+  /// A column of the grid that says where a picture stays as its canvas is resized.
+  ///
+  /// In en, this message translates to:
+  /// **'right'**
+  String get skinStudioAnchorRight;
+
+  /// Keeps the picture at one of nine places as its canvas is resized.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin {row} {column}'**
+  String skinStudioAnchor(String row, String column);
 
   /// Swatch that picks no color.
   ///

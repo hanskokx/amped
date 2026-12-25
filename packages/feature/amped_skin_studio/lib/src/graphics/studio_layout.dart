@@ -16,6 +16,9 @@ class StudioLayout extends ChangeNotifier {
     if (saved case {"closed": final List<Object?> closed}) {
       _closed.addAll(closed.whereType<String>());
     }
+    if (saved case {"on": final List<Object?> on}) {
+      _on.addAll(on.whereType<String>());
+    }
   }
 
   static const String storeKey = "amped.skin_studio.layout";
@@ -23,6 +26,8 @@ class StudioLayout extends ChangeNotifier {
   final KeyValueStore _store;
   final Map<String, Object?> _places = {};
   final Set<String> _closed = {};
+
+  final Set<String> _on = {};
 
   static Object? _read(String? text) {
     if (text == null) return null;
@@ -54,10 +59,23 @@ class StudioLayout extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the switch [id], off until turned on, is on.
+  bool isOn(String id) => _on.contains(id);
+
+  void setOn(String id, {required bool on}) {
+    if (on ? !_on.add(id) : !_on.remove(id)) return;
+    _save();
+    notifyListeners();
+  }
+
   void _save() => unawaited(
     _store.setString(
       storeKey,
-      jsonEncode({"places": _places, "closed": _closed.toList()}),
+      jsonEncode({
+        "places": _places,
+        "closed": _closed.toList(),
+        "on": _on.toList(),
+      }),
     ),
   );
 }

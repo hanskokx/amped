@@ -9,6 +9,13 @@ String spriteLabel(String id) {
   return words[0].toUpperCase() + words.substring(1);
 }
 
+/// The name a part has on its own bitmap's map: `main.kbps` is "Kbps", and
+/// the bitmap's own name is left out.
+String partName(String id) {
+  final words = id.split(".").skip(1).map(_words).join(" · ");
+  return words.isEmpty ? id : words[0].toUpperCase() + words.substring(1);
+}
+
 String _words(String part) => part
     .replaceAll("_", " ")
     .replaceAllMapped(

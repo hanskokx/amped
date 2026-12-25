@@ -1,6 +1,6 @@
 import "dart:math";
 import "dart:typed_data";
-import "dart:ui" show Rect;
+import "dart:ui" show Offset, Rect;
 
 import "package:amped_classic_skin/amped_classic_skin.dart" show decodeBmp;
 import "package:amped_skin_project/amped_skin_project.dart";
@@ -164,6 +164,15 @@ class BitmapLayer {
   );
 }
 
+/// The picture as it was before a step.
+typedef _Step = ({
+  List<BitmapLayer> layers,
+  int active,
+  int width,
+  int height,
+  (int, int) origin,
+});
+
 /// A skin's bitmap as pixels that can be drawn on, with undo and redo.
 ///
 /// A pixel is `0xAARRGGBB`. A `.bmp` has no transparency, so its pixels are
@@ -174,7 +183,7 @@ class BitmapLayer {
 /// The picture can have layers, drawn over each other from the first up.
 /// Drawing changes the [active] one; [pixel] and [encode] give what is seen.
 class BitmapDocument implements EditedFile {
-  BitmapDocument._(this.width, this.height, Uint32List pixels, this.isPng)
+  BitmapDocument._(this._width, this._height, Uint32List pixels, this.isPng)
     : _layers = [BitmapLayer(pixels)];
 
   /// A bitmap of [width] by [height] pixels of [color].
@@ -241,8 +250,15 @@ class BitmapDocument implements EditedFile {
   /// Larger bitmaps are not edited; no skin bitmap comes near this.
   static const int maxPixels = 4096 * 4096;
 
-  final int width;
-  final int height;
+  int get width => _width;
+  int get height => _height;
+  int _width;
+  int _height;
+
+  /// Where the first pixel the picture was opened with is now: it moves as the
+  /// canvas is resized, and back with undo.
+  (int, int) get origin => _origin;
+  (int, int) _origin = (0, 0);
 
   /// Whether the file is a `.png`, which keeps transparency.
   final bool isPng;
@@ -251,8 +267,16 @@ class BitmapDocument implements EditedFile {
   // so the steps before keep theirs.
   List<BitmapLayer> _layers;
   int _active = 0;
-  final List<(List<BitmapLayer>, int)> _undo = [];
-  final List<(List<BitmapLayer>, int)> _redo = [];
+  final List<_Step> _undo = [];
+  final List<_Step> _redo = [];
+
+  _Step get _now => (
+    layers: _layers,
+    active: _active,
+    width: _width,
+    height: _height,
+    origin: _origin,
+  );
 
   // What is drawn on: the active layer's pixels, or its mask.
   Uint32List get _pixels =>
@@ -519,7 +543,7 @@ class BitmapDocument implements EditedFile {
   }
 
   void _remember() {
-    _undo.add((_layers, _active));
+    _undo.add(_now);
     if (_undo.length > undoLimit) _undo.removeAt(0);
     _redo.clear();
   }
@@ -541,9 +565,9 @@ class BitmapDocument implements EditedFile {
   /// shape again as the pointer moves.
   void revertStep() {
     if (locked || _undo.isEmpty) return;
-    final (layers, active) = _undo.last;
-    _layers = layers;
-    _active = active;
+    final step = _undo.last;
+    _layers = step.layers;
+    _active = step.active;
     _own();
     _revision++;
   }
@@ -582,15 +606,81 @@ class BitmapDocument implements EditedFile {
 
   void redo() => _step(_redo, _undo);
 
-  void _step(
-    List<(List<BitmapLayer>, int)> from,
-    List<(List<BitmapLayer>, int)> to,
-  ) {
+  void _step(List<_Step> from, List<_Step> to) {
     if (from.isEmpty) return;
-    to.add((_layers, _active));
-    final (layers, active) = from.removeLast();
-    _layers = layers;
-    _active = active;
+    to.add(_now);
+    final step = from.removeLast();
+    _layers = step.layers;
+    _active = step.active;
+    _width = step.width;
+    _height = step.height;
+    _origin = step.origin;
+    _revision++;
+  }
+
+  /// Makes the canvas [width] by [height], with what was at its first pixel now
+  /// at [dx], [dy], as one step. What falls outside is cut off. What the bottom
+  /// layer of a bitmap without transparency gains is [fill].
+  void resizeCanvas(
+    int width,
+    int height, {
+    required int dx,
+    required int dy,
+    required int fill,
+  }) {
+    if (width == _width && height == _height && dx == 0 && dy == 0) return;
+    _remember();
+    final (oldWidth, oldHeight) = (_width, _height);
+    Uint32List move(Uint32List pixels, int blank) {
+      final out = Uint32List(width * height)
+        ..fillRange(0, width * height, blank);
+      final left = max(0, -dx), right = min(oldWidth, width - dx);
+      if (right <= left) return out;
+      for (var y = max(0, -dy); y < min(oldHeight, height - dy); y++) {
+        final to = (y + dy) * width + left + dx;
+        out.setRange(to, to + right - left, pixels, y * oldWidth + left);
+      }
+      return out;
+    }
+
+    final by = Offset(dx.toDouble(), dy.toDouble());
+    // A gradient keeps to the pixels it covered.
+    PixelSelection covered(PixelSelection? within) {
+      final was = Uint32List(oldWidth * oldHeight);
+      for (var i = 0; i < was.length; i++) {
+        was[i] = within == null ? 1 : within.mask[i];
+      }
+      return PixelSelection.masked(
+        width,
+        height,
+        Uint8List.fromList(move(was, 0)),
+      );
+    }
+
+    LayerArt? moved(LayerArt? art) => switch (art) {
+      final GradientArt gradient => GradientArt(
+        from: gradient.from + by,
+        to: gradient.to + by,
+        start: gradient.start,
+        end: gradient.end,
+        radial: gradient.radial,
+        within: covered(gradient.within),
+      ),
+      final art? => art.moved(by),
+      null => null,
+    };
+
+    _layers = [
+      for (final (i, layer) in _layers.indexed)
+        layer.copyWith(
+          pixels: move(layer.pixels, i == 0 && !isPng ? fill : 0),
+          mask: layer.mask == null ? null : move(layer.mask!, 0xFFFFFFFF),
+          art: moved(layer.art),
+        ),
+    ];
+    _width = width;
+    _height = height;
+    _origin = (_origin.$1 + dx, _origin.$2 + dy);
     _revision++;
   }
 

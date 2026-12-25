@@ -16,6 +16,7 @@ import "../editor/line_diff.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/bitmap_editor.dart";
+import "../graphics/canvas_size_dialog.dart";
 import "../graphics/canvas_view.dart";
 import "../graphics/color_picker.dart";
 import "../graphics/cursor_document.dart";
@@ -560,7 +561,19 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       initial: initial,
     );
     if (name == null || name.isEmpty || !mounted) return;
-    if (_c.createFile(name) == null) {
+    var size = (64, 64);
+    final lower = name.toLowerCase();
+    if (lower.endsWith(".png") || lower.endsWith(".bmp")) {
+      final asked = await askCanvasSize(
+        context,
+        width: size.$1,
+        height: size.$2,
+        anchored: false,
+      );
+      if (asked == null || !mounted) return;
+      size = (asked.width, asked.height);
+    }
+    if (_c.createFile(name, size: size) == null) {
       setState(() => _status = l10n.skinStudioNameTaken(name));
     }
   }
@@ -1680,6 +1693,8 @@ class _FileArea extends StatelessWidget {
         path: path,
         document: document,
         regions: controller.regionsOf(path),
+        marks: controller.marksOf(path),
+        onMarks: (marks) => controller.setMarks(path, marks),
         picked: controller.linkedRegion(path),
         onPick: (id) => controller.pickRegion(path, id),
         onShowSource: controller.project.kind == SkinKind.modern
@@ -1709,6 +1724,8 @@ class _FileArea extends StatelessWidget {
         paint: controller.paint,
         onShowColors: onShowColors,
         onAnimate: () => controller.animateCursor(path),
+        marks: controller.marksOf(path),
+        onMarks: (marks) => controller.setMarks(path, marks),
         pickImages: pickImages,
         onSave: () => onSave(path),
       );

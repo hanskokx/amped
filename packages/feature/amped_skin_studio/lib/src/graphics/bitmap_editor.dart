@@ -15,14 +15,17 @@ import "adjustments.dart";
 import "bar_end.dart";
 import "bitmap_document.dart";
 import "bitmap_painter.dart";
+import "canvas_size_dialog.dart";
 import "canvas_view.dart";
 import "color_wells.dart";
 import "drawing_surface.dart";
 import "flyout.dart";
+import "guides.dart";
 import "layer_art.dart";
 import "layer_panel.dart";
 import "paint_state.dart";
 import "pixel_transform.dart";
+import "rulers.dart";
 import "selection.dart";
 import "selection_painter.dart";
 import "sprite_label.dart";
@@ -58,6 +61,8 @@ class BitmapEditor extends StatefulWidget {
     this.picked,
     this.onPick,
     this.onShowSource,
+    this.marks = const SkinMarks(),
+    this.onMarks,
     super.key,
   });
 
@@ -114,6 +119,10 @@ class BitmapEditor extends StatefulWidget {
   /// Goes to where the picked part is defined.
   final ValueChanged<String>? onShowSource;
 
+  /// The picture's guides, and whether its parts are shown.
+  final SkinMarks marks;
+  final ValueChanged<SkinMarks>? onMarks;
+
   static const int maxZoom = 16;
 
   @override
@@ -132,7 +141,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
   int get _color => _paint.color;
   int _zoom = 4;
   bool _grid = false;
-  bool _sprites = true;
+  // The guide being dragged out or along, and where to.
+  ({bool level, double at})? _guide;
+  // Where the brush was last, for a Shift click to draw a line from.
+  (int, int)? _lineEnd;
+  // Where the drag that draws began, to snap both its ends.
+  Offset _began = Offset.zero;
+  // The part under the pointer, to name it.
+  String? _over;
   // The room the canvas has, to fit the picture to.
   Size _room = Size.zero;
   PixelSelection? _selection;
@@ -165,6 +181,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   int _device = 0;
   (int, int)? _last;
   (int, int)? _anchor;
+  // The guide picked up with the move tool, left out while it is dragged.
+  ({bool level, int at})? _lifted;
   // Where the hotspot is being dragged to; it is set when let go.
   (int, int)? _hotspot;
   // Where a line or a rectangle starts, while it is dragged.
@@ -175,6 +193,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
   int _pinched = 4;
   double _scale = 1;
   final GlobalKey _canvas = GlobalKey();
+  // What of the canvas is on screen.
+  final GlobalKey _viewport = GlobalKey();
 
   final FocusNode _focus = FocusNode();
   final ScrollController _vertical = ScrollController();
@@ -202,6 +222,171 @@ class _BitmapEditorState extends State<BitmapEditor> {
     (position.dy / _zoom).floor().clamp(0, _doc.height - 1),
   );
 
+  /// The boxes of the part map: the sprites, and on a window's bitmap the
+  /// places the player draws over it.
+  List<MapPart> get _parts {
+    if (!widget.marks.map) return const [];
+    final modern = widget.regions.isNotEmpty;
+    final path = widget.path.split("/").last.toLowerCase();
+    // A cursor may be named like a bitmap.
+    if (!classicImageSuffixes.any(path.endsWith)) return const [];
+    MapPart part(ClassicSprite s, {bool spot = false}) => (
+      area: Rect.fromLTWH(
+        s.x.toDouble(),
+        s.y.toDouble(),
+        s.w.toDouble(),
+        s.h.toDouble(),
+      ),
+      // The bitmap whole needs no name on it.
+      name: s.w == _doc.width && s.h == _doc.height
+          ? ""
+          : (modern ? s.id : partName(s.id)),
+      spot: spot,
+    );
+    return [
+      for (final s in _onSheet) part(s),
+      if (!modern)
+        for (final s in classicSpots(path.substring(0, path.lastIndexOf("."))))
+          if (s.x + s.w <= _doc.width && s.y + s.h <= _doc.height)
+            part(s, spot: true),
+    ];
+  }
+
+  // The smallest part under a place of the canvas, by name.
+  String? _partAt(Offset? position) {
+    if (position == null) return null;
+    final at = position / _zoom.toDouble();
+    MapPart? found;
+    for (final part in _parts) {
+      if (part.name.isEmpty || !part.area.contains(at)) continue;
+      if (found == null ||
+          part.area.size.longestSide * part.area.size.shortestSide <
+              found.area.size.longestSide * found.area.size.shortestSide) {
+        found = part;
+      }
+    }
+    return found?.name;
+  }
+
+  bool get _guidesShown => widget.layout.isOpen("guides");
+
+  // Whether what is drawn snaps to the guides: switched on, or asked for with
+  // Ctrl or Cmd.
+  bool get _snapping =>
+      _guidesShown &&
+      (widget.layout.isOn("snap") ||
+          HardwareKeyboard.instance.isControlPressed ||
+          HardwareKeyboard.instance.isMetaPressed);
+
+  // How close to a guide snaps, in the picture's pixels.
+  double get _near => 8 / _zoom;
+
+  // The pixel a tool works at for a place on the canvas. A wide brush puts its
+  // edge on a guide, not its middle.
+  (int, int) _target(Offset position) {
+    if (!_snapping) return _at(position);
+    final size =
+        _tool == PaintTool.pencil ||
+            _tool == PaintTool.eraser ||
+            _tool == PaintTool.line
+        ? _paint.brushSize
+        : 1;
+    int snap(double at, List<int> guides, int length) {
+      final guide = guideNear(at, guides, _near);
+      final pixel = guide == null
+          ? at.floor()
+          : at < guide
+          ? guide - size + size ~/ 2
+          : guide + size ~/ 2;
+      return pixel.clamp(0, length - 1);
+    }
+
+    final place = position / _zoom.toDouble();
+    return (
+      snap(place.dx, widget.marks.columns, _doc.width),
+      snap(place.dy, widget.marks.rows, _doc.height),
+    );
+  }
+
+  // The first and last pixel of a shape or selection dragged to [position].
+  ((int, int), (int, int)) _spanTo(Offset position) {
+    final from = _began / _zoom.toDouble();
+    final to = position / _zoom.toDouble();
+    if (!_snapping) return (_at(_began), _at(position));
+    final (left, right) = guideSpan(
+      from.dx,
+      to.dx,
+      widget.marks.columns,
+      _near,
+    );
+    final (top, bottom) = guideSpan(from.dy, to.dy, widget.marks.rows, _near);
+    return (_within(left, top), _within(right, bottom));
+  }
+
+  void _mark({List<int>? columns, List<int>? rows, bool? map}) =>
+      widget.onMarks?.call(
+        SkinMarks(
+          columns: columns ?? widget.marks.columns,
+          rows: rows ?? widget.marks.rows,
+          map: map ?? widget.marks.map,
+        ),
+      );
+
+  // The place of the pointer across the picture's edges, in its pixels.
+  Offset? _onPicture(Offset global) {
+    final box = _canvas.currentContext?.findRenderObject() as RenderBox?;
+    return box == null ? null : box.globalToLocal(global) / _zoom.toDouble();
+  }
+
+  void _dragGuide(Offset global, {required bool level}) {
+    final at = _onPicture(global);
+    if (at == null) return;
+    setState(() => _guide = (level: level, at: level ? at.dy : at.dx));
+  }
+
+  // Leaves the dragged guide where it is. Off the picture, or out of what is
+  // shown of it, it is gone.
+  void _dropGuide([Offset? global]) {
+    final guide = _guide;
+    final lifted = _lifted;
+    _lifted = null;
+    if (guide == null) return;
+    setState(() => _guide = null);
+    final length = guide.level ? _doc.height : _doc.width;
+    final slack = 4 / _zoom;
+    final view = _viewport.currentContext?.findRenderObject() as RenderBox?;
+    final off =
+        guide.at < -slack ||
+        guide.at > length + slack ||
+        (global != null &&
+            view != null &&
+            !(Offset.zero & view.size).contains(view.globalToLocal(global)));
+    final placed = guide.at.round().clamp(0, length);
+    final old = guide.level ? widget.marks.rows : widget.marks.columns;
+    final next = {
+      for (final at in old)
+        if (lifted == null || at != lifted.at) at,
+      if (!off) placed,
+    }.toList()..sort();
+    if (!off && !_guidesShown) widget.layout.setOpen("guides", open: true);
+    guide.level ? _mark(rows: next) : _mark(columns: next);
+  }
+
+  // Takes hold of the guide under the pointer, for the move tool.
+  bool _grabGuide(Offset position) {
+    if (!_guidesShown || _tool != PaintTool.move) return false;
+    final place = position / _zoom.toDouble();
+    final column = guideNear(place.dx, widget.marks.columns, 4 / _zoom);
+    final row = guideNear(place.dy, widget.marks.rows, 4 / _zoom);
+    if (column == null && row == null) return false;
+    final level = column == null;
+    _lifted = (level: level, at: level ? row! : column);
+    setState(
+      () => _guide = (level: level, at: level ? place.dy : place.dx),
+    );
+    return true;
+  }
+
   static const DockableToolbarPlacement _zoomHome = DockableToolbarPlacement(
     offset: Offset(16, 16),
     orientation: DockableToolbarOrientation.horizontal,
@@ -224,7 +409,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _pointer = event.pointer;
     _device = event.device;
     _focus.requestFocus();
-    final (x, y) = _at(event.localPosition);
+    _began = event.localPosition;
+    final (x, y) = _target(event.localPosition);
     _styled = null;
     if (HardwareKeyboard.instance.logicalKeysPressed.contains(
       LogicalKeyboardKey.space,
@@ -236,6 +422,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _grabTransform(event.localPosition, x, y);
       return;
     }
+    if (_grabGuide(event.localPosition)) return;
     // The move tool takes picked pixels with it.
     if (_tool == PaintTool.move && (_selection?.contains(x, y) ?? false)) {
       if (_startTransform()) {
@@ -261,13 +448,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
     setState(() {
       switch (_tool) {
         case PaintTool.pencil || PaintTool.eraser:
+          final from = _joinFrom(x, y);
           _doc.beginStep();
-          _dab(x, y, x, y);
+          _dab(from.$1, from.$2, x, y);
           _last = (x, y);
         case PaintTool.line:
+          final from = _joinFrom(x, y);
           _doc.beginStep();
-          _dab(x, y, x, y);
-          _from = (x, y);
+          _dab(from.$1, from.$2, x, y);
+          _from = from;
         case PaintTool.rectangle:
           _from = (x, y);
           _doc.addArt(_shape((x, y), x, y));
@@ -279,6 +468,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
         case PaintTool.move || PaintTool.direct:
           _grabArt(event.localPosition, x, y);
         case PaintTool.fill:
+          final (x, y) = _at(event.localPosition);
           _doc
             ..beginStep()
             ..fill(
@@ -290,7 +480,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
             );
           widget.onChanged();
         case PaintTool.picker:
-          _paint.color = _doc.pixel(x, y);
+          final (px, py) = _at(event.localPosition);
+          _paint.color = _doc.pixel(px, py);
         case PaintTool.hotspot:
           _hotspot = _within(x, y);
         case PaintTool.text:
@@ -329,7 +520,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
       return;
     }
     _hover = event.localPosition;
-    final (x, y) = _at(event.localPosition);
+    if (_guide case final guide?) {
+      return _dragGuide(event.position, level: guide.level);
+    }
+    final (x, y) = _target(event.localPosition);
     final last = _last;
     final anchor = _anchor;
     final from = _from;
@@ -342,7 +536,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
       setState(() {
         switch (_tool) {
           case PaintTool.rectangle:
-            _doc.setArt(_shape(from, x, y));
+            final (first, end) = _spanTo(event.localPosition);
+            _doc.setArt(_shape(first, end.$1, end.$2));
           case PaintTool.gradient:
             _doc.setArt(_gradient(from, x, y));
           default:
@@ -354,14 +549,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
       setState(() => _dab(last.$1, last.$2, x, y));
       _last = (x, y);
     } else if (anchor != null) {
-      setState(() => _pickedBy(_box(anchor.$1, anchor.$2, x, y)));
+      final (first, end) = _spanTo(event.localPosition);
+      setState(() => _pickedBy(_box(first.$1, first.$2, end.$1, end.$2)));
     } else if (_lasso.isNotEmpty && _lasso.last != (x, y)) {
       setState(() => _lasso.add((x, y)));
     }
   }
 
+  // Where a press at the pixel draws from: with Shift, the brush's last place.
+  (int, int) _joinFrom(int x, int y) =>
+      (HardwareKeyboard.instance.isShiftPressed ? _lineEnd : null) ?? (x, y);
+
   // Draws with the brush from one pixel to the other.
   void _dab(int x1, int y1, int x2, int y2) {
+    _lineEnd = (x2, y2);
     final color = _tool == PaintTool.eraser ? _erased : _color;
     // The same stroke again, across the middle, for each mirror.
     for (final across in [false, if (_paint.mirrorX) true]) {
@@ -724,6 +925,53 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (chosen == #replace) await _replaceColor();
   }
 
+  // Changes the size of the picture, or takes a change to it back, and moves
+  // the guides along with it.
+  void _reshape(VoidCallback change) {
+    final (width, height, origin) = (_doc.width, _doc.height, _doc.origin);
+    setState(change);
+    if (width == _doc.width && height == _doc.height && origin == _doc.origin) {
+      return;
+    }
+    _selection = null;
+    _sprite = null;
+    _lineEnd = null;
+    _march();
+    final dx = _doc.origin.$1 - origin.$1, dy = _doc.origin.$2 - origin.$2;
+    _mark(
+      columns: [
+        for (final at in widget.marks.columns)
+          if (at + dx >= 0 && at + dx <= _doc.width) at + dx,
+      ],
+      rows: [
+        for (final at in widget.marks.rows)
+          if (at + dy >= 0 && at + dy <= _doc.height) at + dy,
+      ],
+    );
+  }
+
+  Future<void> _resizeCanvas() async {
+    final document = _doc;
+    final asked = await askCanvasSize(
+      context,
+      width: document.width,
+      height: document.height,
+    );
+    if (asked == null || !mounted || document != _doc) return;
+    _keepTransform();
+    final revision = document.revision;
+    _reshape(
+      () => document.resizeCanvas(
+        asked.width,
+        asked.height,
+        dx: (asked.width - document.width) * asked.column ~/ 2,
+        dy: (asked.height - document.height) * asked.row ~/ 2,
+        fill: _paint.background,
+      ),
+    );
+    if (document.revision != revision) widget.onChanged();
+  }
+
   // Asks for words, and puts them on a layer of their own with their top left
   // corner at the pixel, in the foreground color.
   Future<void> _placeText(int x, int y) async {
@@ -852,7 +1100,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
       return;
     }
     // Whole pixels, so that edges stay where they can be drawn.
-    final whole = Offset(by.dx.roundToDouble(), by.dy.roundToDouble());
+    var whole = Offset(by.dx.roundToDouble(), by.dy.roundToDouble());
+    if (_snapping) whole += _pull(art, handle, whole);
     setState(() {
       if (handle == null) {
         put(art.moved(whole));
@@ -863,6 +1112,24 @@ class _BitmapEditorState extends State<BitmapEditor> {
         put(art.withPoint(handle, art.points[handle] + whole));
       }
     });
+  }
+
+  // What more to move [art] by to put an edge of it, or the handle dragged,
+  // on a guide.
+  Offset _pull(LayerArt art, int? handle, Offset by) {
+    final points =
+        art is ShapeArt &&
+            (handle == null || _tool == PaintTool.move || _transform != null)
+        ? art.corners
+        : art.points;
+    final moved = [
+      for (final point in handle == null ? points : [points[handle]])
+        point + by,
+    ];
+    return Offset(
+      guidePull([for (final p in moved) p.dx], widget.marks.columns, _near),
+      guidePull([for (final p in moved) p.dy], widget.marks.rows, _near),
+    );
   }
 
   // Gives the shape or gradient picked the color or setting just changed.
@@ -930,7 +1197,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   // What is shown over and around the picture.
-  Future<void> _viewMenu(Offset at, {required bool outlines}) async {
+  Future<void> _viewMenu(Offset at, {required bool parts}) async {
     final l10n = SkinStudioLocalizations.of(context);
     StudioCheck check(bool on) => on ? StudioCheck.checked : StudioCheck.none;
     final chosen = await showStudioMenu<Object>(
@@ -946,12 +1213,36 @@ class _BitmapEditorState extends State<BitmapEditor> {
           label: l10n.skinStudioGrid,
           check: check(_grid),
         ),
-        if (outlines)
+        if (parts)
           StudioMenuEntry(
-            value: #outlines,
+            value: #map,
             iconData: Icons.highlight_alt,
-            label: l10n.skinStudioSpriteOutlines,
-            check: check(_sprites),
+            label: l10n.skinStudioPartMap,
+            check: check(widget.marks.map),
+          ),
+        StudioMenuEntry(
+          value: #rulers,
+          iconData: Icons.straighten,
+          label: l10n.skinStudioRulers,
+          check: check(widget.layout.isOpen("rulers")),
+        ),
+        StudioMenuEntry(
+          value: #guides,
+          iconData: Icons.border_clear,
+          label: l10n.skinStudioGuides,
+          check: check(_guidesShown),
+        ),
+        StudioMenuEntry(
+          value: #snap,
+          iconData: Icons.join_inner,
+          label: l10n.skinStudioSnapToGuides,
+          check: check(widget.layout.isOn("snap")),
+        ),
+        if (widget.marks.columns.isNotEmpty || widget.marks.rows.isNotEmpty)
+          StudioMenuEntry(
+            value: #clear,
+            iconData: Icons.layers_clear,
+            label: l10n.skinStudioClearGuides,
           ),
         if (widget.panels.isNotEmpty) ...[
           const StudioMenuEntry.separator(),
@@ -968,9 +1259,18 @@ class _BitmapEditorState extends State<BitmapEditor> {
     );
     if (!mounted) return;
     if (chosen == #grid) setState(() => _grid = !_grid);
-    if (chosen == #outlines) setState(() => _sprites = !_sprites);
+    if (chosen == #map) _mark(map: !widget.marks.map);
+    if (chosen == #rulers) _toggle("rulers");
+    if (chosen == #guides) _toggle("guides");
+    if (chosen == #snap) {
+      widget.layout.setOn("snap", on: !widget.layout.isOn("snap"));
+    }
+    if (chosen == #clear) _mark(columns: const [], rows: const []);
     if (chosen is EditorPanel) chosen.onToggle();
   }
+
+  void _toggle(String id) =>
+      widget.layout.setOpen(id, open: !widget.layout.isOpen(id));
 
   // The other tools of a group, on a long press or right click.
   void _flyout(Offset at, List<FlyoutItem> items) => showFlyout(
@@ -1195,11 +1495,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _repaint() => setState(_restyle);
 
+  void _relayout() => setState(() {});
+
   @override
   void initState() {
     super.initState();
     _settings = _seen();
     _paint.addListener(_repaint);
+    widget.layout.addListener(_relayout);
     _horizontal.addListener(_report);
     _vertical.addListener(_report);
     _showPicked();
@@ -1208,6 +1511,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
   @override
   void didUpdateWidget(BitmapEditor old) {
     super.didUpdateWidget(old);
+    if (old.layout != widget.layout) {
+      old.layout.removeListener(_relayout);
+      widget.layout.addListener(_relayout);
+    }
     if (old.paint != widget.paint) {
       old.paint.removeListener(_repaint);
       _paint.addListener(_repaint);
@@ -1215,6 +1522,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     }
     // A selection belongs to the picture it was made on.
     if (old.document != widget.document) {
+      _lineEnd = null;
       _selection = null;
       _lasso.clear();
       _march();
@@ -1254,12 +1562,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _up(PointerEvent event) {
-    if (event.pointer == _pointer) _finish();
+    if (event.pointer != _pointer) return;
+    _dropGuide(event.position);
+    _finish();
   }
 
   void _finish() {
     _pointer = null;
     _panning = false;
+    _dropGuide();
     if (_moving) _keepTransform();
     final anchor = _anchor;
     // A click with the rectangle, not a drag, picks the part under it.
@@ -1292,14 +1603,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
     // Undoing a transform under way drops it.
     if (_transform != null) return _dropTransform();
     if (!_doc.canUndo) return;
-    setState(_doc.undo);
+    _reshape(_doc.undo);
     widget.onChanged();
   }
 
   void _redo() {
     _keepTransform();
     if (!_doc.canRedo) return;
-    setState(_doc.redo);
+    _reshape(_doc.redo);
     widget.onChanged();
   }
 
@@ -1388,12 +1699,26 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _zoomAt((_pinched * event.scale).round(), event.position);
   }
 
+  // The guides to paint along one way: the file's, but for the one picked up,
+  // and the one being dragged.
+  List<int> _shownGuides({required bool level}) {
+    final guide = _guide;
+    final dragged = guide != null && guide.level == level;
+    if (!_guidesShown && !dragged) return const [];
+    final lifted = _lifted;
+    return [
+      for (final at in level ? widget.marks.rows : widget.marks.columns)
+        if (lifted == null || lifted.level != level || lifted.at != at) at,
+      if (dragged) guide.at.round(),
+    ];
+  }
+
   // The canvas with the pointer's cursor for the tool: the pixel it is over,
   // and for some tools their picture beside it.
   Offset? get _overPixel {
     final hover = _hover;
     if (hover == null) return null;
-    final (x, y) = _at(hover);
+    final (x, y) = _target(hover);
     return Offset((x * _zoom).toDouble(), (y * _zoom).toDouble());
   }
 
@@ -1443,6 +1768,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   @override
   void dispose() {
     _paint.removeListener(_repaint);
+    widget.layout.removeListener(_relayout);
     _walk?.cancel();
     _ants.dispose();
     _focus.dispose();
@@ -1475,6 +1801,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
             (LogicalKeyboardKey.keyE, false, () => _restack(_doc.mergeDown)),
             (LogicalKeyboardKey.keyE, true, () => _restack(_doc.flatten)),
             (LogicalKeyboardKey.keyS, false, () => widget.onSave?.call()),
+            (LogicalKeyboardKey.keyR, false, () => _toggle("rulers")),
+            (LogicalKeyboardKey.semicolon, false, () => _toggle("guides")),
           ])
             _Unless(
               _typing,
@@ -1648,6 +1976,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
                       onPressed: () => widget.onShowSource!(_sprite!),
                     ),
                   _Divider(axis),
+                  // A cursor's frames are all of one size.
+                  if (widget.onHotspot == null)
+                    IconButton(
+                      tooltip: l10n.skinStudioCanvasSize,
+                      icon: const Icon(Icons.aspect_ratio, size: 18),
+                      onPressed: () => unawaited(_resizeCanvas()),
+                    ),
                   Builder(
                     builder: (context) => IconButton(
                       tooltip: l10n.skinStudioAdjustments,
@@ -1674,7 +2009,16 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         unawaited(
                           _viewMenu(
                             box.localToGlobal(Offset(0, box.size.height)),
-                            outlines: sprites.isNotEmpty,
+                            parts:
+                                sprites.isNotEmpty ||
+                                classicSpots(
+                                  widget.path
+                                      .split("/")
+                                      .last
+                                      .split(".")
+                                      .first
+                                      .toLowerCase(),
+                                ).isNotEmpty,
                           ),
                         );
                       },
@@ -1704,9 +2048,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 4,
                   children: [
-                    if (axis == Axis.horizontal && _sprite != null)
+                    if (axis == Axis.horizontal &&
+                        (_over != null || _sprite != null))
                       Text(
-                        spriteLabel(_sprite!),
+                        _over ?? spriteLabel(_sprite!),
                         style: AmpedText.rem(0.8, color: AmpedColors.muted),
                       ),
                     if (axis == Axis.horizontal)
@@ -1746,74 +2091,92 @@ class _BitmapEditorState extends State<BitmapEditor> {
           ],
           child: _WithFooter(
             footer: widget.footer,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _room = constraints.biggest;
-                _fitSmall();
-                _report();
-                return SingleChildScrollView(
-                  controller: _vertical,
-                  child: SingleChildScrollView(
-                    controller: _horizontal,
-                    scrollDirection: Axis.horizontal,
-                    // The picture sits in the middle of the room.
-                    child: Listener(
-                      behavior: HitTestBehavior.translucent,
-                      onPointerSignal: _signal,
-                      onPointerPanZoomStart: (_) => _pinched = _zoom,
-                      onPointerPanZoomUpdate: _pinch,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: constraints.maxWidth,
-                          minHeight: constraints.maxHeight,
-                        ),
-                        child: Center(
-                          widthFactor: 1,
-                          heightFactor: 1,
-                          child: Semantics(
-                            label: l10n.skinStudioCanvas,
-                            child: ToolPointer(
-                              tool: _tool,
-                              at: _hover,
-                              pixel: _overPixel,
-                              pixelSize: _zoom.toDouble(),
-                              brushSize: _paint.brushSize,
-                              brushRound: _paint.brushRound,
-                              brushHardness: _paint.brushHardness / 100,
-                              onHover: (at) => setState(() => _hover = at),
-                              child: Listener(
-                                key: _canvas,
-                                onPointerDown: _down,
-                                onPointerMove: _move,
-                                onPointerUp: _up,
-                                onPointerCancel: _up,
-                                child: CustomPaint(
-                                  size: Size(
-                                    (_doc.width * _zoom).toDouble(),
-                                    (_doc.height * _zoom).toDouble(),
-                                  ),
-                                  painter: BitmapPainter(
-                                    document: _doc,
-                                    revision: _doc.revision,
-                                    zoom: _zoom,
-                                    grid: _grid && _zoom >= 4,
-                                    sprites: _sprites ? sprites : const [],
-                                    outline: theme.colorScheme.primary,
-                                    onion: widget.onion,
-                                    onionRevision: Object.hashAll([
-                                      for (final (picture, _) in widget.onion)
-                                        picture.revision,
-                                    ]),
-                                    hotspot: _hotspot ?? widget.hotspot,
-                                  ),
-                                  foregroundPainter: SelectionPainter(
-                                    selection: _selection,
-                                    handles: _handles,
-                                    box: _boxed?.corners ?? const [],
-                                    knob: _knob,
-                                    lasso: _lasso,
-                                    zoom: _zoom,
-                                    step: _ants,
+            child: _Ruled(
+              shown: widget.layout.isOpen("rulers"),
+              zoom: _zoom,
+              picture: Size(_doc.width.toDouble(), _doc.height.toDouble()),
+              horizontal: _horizontal,
+              vertical: _vertical,
+              topLabel: l10n.skinStudioRulerTop,
+              leftLabel: l10n.skinStudioRulerLeft,
+              onDrag: _dragGuide,
+              onDrop: _dropGuide,
+              child: LayoutBuilder(
+                key: _viewport,
+                builder: (context, constraints) {
+                  _room = constraints.biggest;
+                  _fitSmall();
+                  _report();
+                  return SingleChildScrollView(
+                    controller: _vertical,
+                    child: SingleChildScrollView(
+                      controller: _horizontal,
+                      scrollDirection: Axis.horizontal,
+                      // The picture sits in the middle of the room.
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerSignal: _signal,
+                        onPointerPanZoomStart: (_) => _pinched = _zoom,
+                        onPointerPanZoomUpdate: _pinch,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: constraints.maxWidth,
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Center(
+                            widthFactor: 1,
+                            heightFactor: 1,
+                            child: Semantics(
+                              label: l10n.skinStudioCanvas,
+                              child: ToolPointer(
+                                tool: _tool,
+                                at: _hover,
+                                pixel: _overPixel,
+                                pixelSize: _zoom.toDouble(),
+                                brushSize: _paint.brushSize,
+                                brushRound: _paint.brushRound,
+                                brushHardness: _paint.brushHardness / 100,
+                                onHover: (at) => setState(() {
+                                  _hover = at;
+                                  _over = _partAt(at);
+                                }),
+                                child: Listener(
+                                  key: _canvas,
+                                  onPointerDown: _down,
+                                  onPointerMove: _move,
+                                  onPointerUp: _up,
+                                  onPointerCancel: _up,
+                                  child: CustomPaint(
+                                    size: Size(
+                                      (_doc.width * _zoom).toDouble(),
+                                      (_doc.height * _zoom).toDouble(),
+                                    ),
+                                    painter: BitmapPainter(
+                                      document: _doc,
+                                      revision: _doc.revision,
+                                      zoom: _zoom,
+                                      grid: _grid && _zoom >= 4,
+                                      parts: _parts,
+                                      outline: theme.colorScheme.primary,
+                                      spotOutline: const Color(0xFFFFB300),
+                                      columns: _shownGuides(level: false),
+                                      rows: _shownGuides(level: true),
+                                      onion: widget.onion,
+                                      onionRevision: Object.hashAll([
+                                        for (final (picture, _) in widget.onion)
+                                          picture.revision,
+                                      ]),
+                                      hotspot: _hotspot ?? widget.hotspot,
+                                    ),
+                                    foregroundPainter: SelectionPainter(
+                                      selection: _selection,
+                                      handles: _handles,
+                                      box: _boxed?.corners ?? const [],
+                                      knob: _knob,
+                                      lasso: _lasso,
+                                      zoom: _zoom,
+                                      step: _ants,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1822,9 +2185,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -1834,6 +2197,85 @@ class _BitmapEditorState extends State<BitmapEditor> {
 }
 
 /// A drag of a shape or gradient: by one handle, or all of it.
+/// The canvas with a ruler along its top and left.
+class _Ruled extends StatelessWidget {
+  const _Ruled({
+    required this.shown,
+    required this.zoom,
+    required this.picture,
+    required this.horizontal,
+    required this.vertical,
+    required this.topLabel,
+    required this.leftLabel,
+    required this.onDrag,
+    required this.onDrop,
+    required this.child,
+  });
+
+  final bool shown;
+  final int zoom;
+  final Size picture;
+  final ScrollController horizontal;
+  final ScrollController vertical;
+  final String topLabel;
+  final String leftLabel;
+  final void Function(Offset global, {required bool level}) onDrag;
+  final ValueChanged<Offset> onDrop;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final edge = shown ? rulerSize : 0.0;
+      // The picture sits in the middle of the room left to it.
+      double origin(double room, double length) =>
+          max(0, (room - edge - length * zoom) / 2);
+      return Stack(
+        children: [
+          // Always here, so the canvas keeps its place as the rulers come
+          // and go.
+          Positioned.fill(left: edge, top: edge, child: child),
+          if (shown) ...[
+            Positioned(
+              left: edge,
+              top: 0,
+              right: 0,
+              height: edge,
+              child: Ruler(
+                key: const ValueKey("ruler-top"),
+                axis: Axis.horizontal,
+                zoom: zoom,
+                origin: origin(constraints.maxWidth, picture.width),
+                scroll: horizontal,
+                label: topLabel,
+                // A guide from the top ruler is level.
+                onDrag: (at) => onDrag(at, level: true),
+                onDrop: onDrop,
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: edge,
+              bottom: 0,
+              width: edge,
+              child: Ruler(
+                key: const ValueKey("ruler-left"),
+                axis: Axis.vertical,
+                zoom: zoom,
+                origin: origin(constraints.maxHeight, picture.height),
+                scroll: vertical,
+                label: leftLabel,
+                onDrag: (at) => onDrag(at, level: false),
+                onDrop: onDrop,
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
+}
+
 /// The canvas, with what the file's editor puts under it.
 class _WithFooter extends StatelessWidget {
   const _WithFooter({required this.footer, required this.child});

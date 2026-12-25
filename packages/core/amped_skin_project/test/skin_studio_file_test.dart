@@ -57,4 +57,13 @@ void main() {
     final other = Archive()..add(ArchiveFile("studio.json", 2, "{}".codeUnits));
     expect(SkinStudioFile.decode(ZipEncoder().encodeBytes(other)), isNull);
   });
+
+  test("keeps the guides and the part map of each picture", () {
+    const marks = SkinMarks(columns: [12], rows: [3, 40], map: false);
+    final file = SkinStudioFile(
+      SkinProject.blank(SkinKind.classic, "Sample"),
+      marks: {"main.bmp": marks},
+    );
+    expect(SkinStudioFile.decode(file.encode())!.marks, {"main.bmp": marks});
+  });
 }

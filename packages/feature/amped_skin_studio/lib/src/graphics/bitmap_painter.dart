@@ -1,8 +1,11 @@
-import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 
 import "bitmap_document.dart";
+
+/// A part of a picture on its map: where it is, what it is called, and
+/// whether the player draws it over the bitmap rather than cutting it from it.
+typedef MapPart = ({Rect area, String name, bool spot});
 
 /// Paints a bitmap at a whole-number zoom, every pixel a sharp square, with
 /// the grid and the sprites' outlines over it.
@@ -12,8 +15,11 @@ class BitmapPainter extends CustomPainter {
     required this.revision,
     required this.zoom,
     required this.grid,
-    required this.sprites,
+    required this.parts,
     required this.outline,
+    required this.spotOutline,
+    this.columns = const [],
+    this.rows = const [],
     this.onion = const [],
     this.onionRevision = 0,
     this.hotspot,
@@ -31,8 +37,13 @@ class BitmapPainter extends CustomPainter {
   final int revision;
   final int zoom;
   final bool grid;
-  final List<ClassicSprite> sprites;
+  final List<MapPart> parts;
   final Color outline;
+  final Color spotOutline;
+
+  /// The guides, as pixel edges.
+  final List<int> columns;
+  final List<int> rows;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -81,11 +92,15 @@ class BitmapPainter extends CustomPainter {
         canvas.drawLine(Offset(0, y * z), Offset(size.width, y * z), line);
       }
     }
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = outline.withValues(alpha: 0.5);
-    for (final s in sprites) {
-      canvas.drawRect(Rect.fromLTWH(s.x * z, s.y * z, s.w * z, s.h * z), edge);
+    _map(canvas, z);
+    final guide = Paint()
+      ..color = const Color(0xFF00E5FF)
+      ..strokeWidth = 1;
+    for (final x in columns) {
+      canvas.drawLine(Offset(x * z, 0), Offset(x * z, size.height), guide);
+    }
+    for (final y in rows) {
+      canvas.drawLine(Offset(0, y * z), Offset(size.width, y * z), guide);
     }
     final spot = hotspot;
     if (spot != null) {
@@ -101,13 +116,64 @@ class BitmapPainter extends CustomPainter {
     }
   }
 
+  // The parts' boxes, then their names, the small ones over the large.
+  void _map(Canvas canvas, double z) {
+    final boxes = [
+      for (final part in parts)
+        (
+          part,
+          Rect.fromLTRB(
+            part.area.left * z,
+            part.area.top * z,
+            part.area.right * z,
+            part.area.bottom * z,
+          ),
+        ),
+    ]..sort((a, b) => _size(b.$2).compareTo(_size(a.$2)));
+    for (final (part, box) in boxes) {
+      canvas.drawRect(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = (part.spot ? spotOutline : outline).withValues(alpha: 0.8),
+      );
+    }
+    for (final (part, box) in boxes) {
+      // A box too small to read a name in has none; the bar under the picture
+      // names it.
+      if (part.name.isEmpty || box.width < 24 || box.height < 12) continue;
+      final text = TextPainter(
+        text: TextSpan(
+          text: part.name,
+          style: const TextStyle(fontSize: 9, color: Colors.white),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: "…",
+      )..layout(maxWidth: box.width - 4);
+      final at = box.topLeft + const Offset(2, 1);
+      canvas.drawRect(
+        (at & text.size).inflate(1),
+        Paint()..color = const Color(0x99000000),
+      );
+      text
+        ..paint(canvas, at)
+        ..dispose();
+    }
+  }
+
+  static double _size(Rect rect) => rect.width * rect.height;
+
   @override
   bool shouldRepaint(BitmapPainter old) =>
       old.document != document ||
       old.revision != revision ||
       old.zoom != zoom ||
       old.grid != grid ||
-      old.sprites.length != sprites.length ||
+      !listEquals(old.parts, parts) ||
+      !listEquals(old.columns, columns) ||
+      !listEquals(old.rows, rows) ||
+      old.spotOutline != spotOutline ||
       !listEquals(old.onion, onion) ||
       old.onionRevision != onionRevision ||
       old.hotspot != hotspot ||
