@@ -114,6 +114,8 @@ class CastTarget {
 class VideoCastController extends VideoCast {
   VideoCastController({
     CastService? service,
+    this._lookup,
+    this.pauseWhenLost = false,
     this.onStarted,
     this.onEnded,
     this.onFinished,
@@ -122,6 +124,13 @@ class VideoCastController extends VideoCast {
   }
 
   final CastService? _given;
+
+  /// How devices are found, or null for `dart_cast`'s own multicast DNS.
+  final MdnsLookup? _lookup;
+
+  /// Whether a cast that ends without being asked to comes back paused, as on
+  /// a phone, which must not start to sound in a pocket.
+  final bool pauseWhenLost;
 
   /// Passes what `dart_cast` reports on to the log.
   static void _logCast(String level, String message) {
@@ -142,8 +151,8 @@ class VideoCastController extends VideoCast {
       _given ??
       CastService(
         discoveryProviders: [
-          ChromecastDiscoveryProvider(),
-          FcastDiscoveryProvider(),
+          ChromecastDiscoveryProvider(mdnsLookup: _lookup),
+          FcastDiscoveryProvider(mdnsLookup: _lookup),
         ],
         sessionFactory: (device) => device.protocol == CastProtocol.fcast
             ? FcastSession(device: device)
@@ -511,7 +520,7 @@ class VideoCastController extends VideoCast {
       _failure = CastFailure.failed;
       notifyListeners();
       // A track that was to follow is played here instead.
-      if (following) onEnded?.call(from, false);
+      if (following) onEnded?.call(from, pauseWhenLost);
     }
   }
 
@@ -523,7 +532,7 @@ class VideoCastController extends VideoCast {
       case SessionState.paused:
         _paused = true;
       case SessionState.disconnected:
-        if (_active) unawaited(stop());
+        if (_active) unawaited(drop());
         return;
       case SessionState.idle:
         if (!_active || _connecting || _holding) return;
@@ -550,7 +559,7 @@ class VideoCastController extends VideoCast {
             },
           );
           if (!_playedSinceLoad) _failure = CastFailure.failed;
-          unawaited(stop());
+          unawaited(drop());
         }
         return;
       default:
@@ -610,10 +619,16 @@ class VideoCastController extends VideoCast {
   }
 
   @override
-  Future<void> stop({bool silent = false}) async {
+  Future<void> stop({bool silent = false}) => _stop(silent: silent);
+
+  /// Ends a cast nobody asked to stop: the device went away or dropped what
+  /// it played, or the next track cannot go to it.
+  Future<void> drop() => _stop(lost: true);
+
+  Future<void> _stop({bool silent = false, bool lost = false}) async {
     if (!_active && _session == null) return;
     final at = _position;
-    final wasPaused = _paused;
+    final wasPaused = _paused || (lost && pauseWhenLost);
     final wasActive = _active;
     await _end(notify: true);
     if (wasActive && !silent) onEnded?.call(at, wasPaused);

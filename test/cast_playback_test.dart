@@ -23,6 +23,9 @@ class _Cast implements VideoCastController {
   Future<void> stop({bool silent = false}) async => calls.add("stop");
 
   @override
+  Future<void> drop() async => calls.add("drop");
+
+  @override
   Future<void> cast(
     CastTarget target,
     String location, {
@@ -107,7 +110,7 @@ void main() {
 
     await casting.castTo(_Target());
 
-    expect(chromecast.calls, ["failed", "stop"]);
+    expect(chromecast.calls, ["failed", "drop"]);
   });
 
   test("a share's track gives the device no address", () async {
@@ -118,7 +121,7 @@ void main() {
 
     await casting.castTo(_Target());
 
-    expect(chromecast.calls, ["failed", "stop"]);
+    expect(chromecast.calls, ["failed", "drop"]);
     expect(chromecast.castLocation, isNull);
   });
 }

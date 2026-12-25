@@ -53,25 +53,32 @@ void main() {
   late VideoCastController cast;
   var failLoad = false;
 
+  VideoCastController build({bool pauseWhenLost = false}) =>
+      VideoCastController(
+        service: CastService(
+          discoveryProviders: [
+            FakeDiscovery([
+              device("1", "Living room"),
+              device("2", "Kitchen"),
+            ]),
+          ],
+          sessionFactory: (device) {
+            final session = _Session(device, failLoad: failLoad);
+            sessions.add(session);
+            return session;
+          },
+        ),
+        pauseWhenLost: pauseWhenLost,
+        onStarted: () => events.add("started"),
+        onEnded: (at, paused) => events.add("ended ${at.inSeconds} $paused"),
+        onFinished: () => events.add("finished"),
+      );
+
   setUp(() {
     sessions = [];
     events = [];
     failLoad = false;
-    cast = VideoCastController(
-      service: CastService(
-        discoveryProviders: [
-          FakeDiscovery([device("1", "Living room"), device("2", "Kitchen")]),
-        ],
-        sessionFactory: (device) {
-          final session = _Session(device, failLoad: failLoad);
-          sessions.add(session);
-          return session;
-        },
-      ),
-      onStarted: () => events.add("started"),
-      onEnded: (at, paused) => events.add("ended ${at.inSeconds} $paused"),
-      onFinished: () => events.add("finished"),
-    );
+    cast = build();
   });
 
   tearDown(() async {
@@ -237,6 +244,54 @@ void main() {
     await pumpEventQueue();
     expect(cast.active, isFalse);
     expect(events.last, startsWith("ended"));
+  });
+
+  for (final lost in [SessionState.disconnected, SessionState.idle]) {
+    test("a cast lost as ${lost.name} comes back paused where asked", () async {
+      cast = build(pauseWhenLost: true);
+      await start();
+      sessions.single.updatePosition(const Duration(seconds: 20));
+      await pumpEventQueue();
+      sessions.single.stateMachine.forceState(lost);
+      await pumpEventQueue();
+      expect(events.last, "ended 20 true");
+    });
+  }
+
+  test("a stop asked for keeps playing", () async {
+    cast = build(pauseWhenLost: true);
+    await start();
+    await cast.stop();
+    expect(events.last, "ended 10 false");
+  });
+
+  test("a dropped cast comes back paused", () async {
+    cast = build(pauseWhenLost: true);
+    await start();
+    await cast.drop();
+    expect(events.last, "ended 10 true");
+  });
+
+  test("without pauseWhenLost a disconnect keeps playing", () async {
+    await start();
+    sessions.single.stateMachine.forceState(SessionState.disconnected);
+    await pumpEventQueue();
+    expect(events.last, "ended 10 false");
+  });
+
+  test("a following track that fails comes back paused", () async {
+    cast = build(pauseWhenLost: true);
+    await start();
+    sessions.single.failLoad = true;
+    await cast.cast(
+      cast.targets.first,
+      "https://example.com/b.mp4",
+      title: "B",
+      from: const Duration(seconds: 3),
+      volume: 1,
+      paused: false,
+    );
+    expect(events.last, "ended 3 true");
   });
 
   test("a device that refuses the media is a failure", () async {

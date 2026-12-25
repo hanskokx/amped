@@ -77,7 +77,7 @@ class CastPlayback {
     }
     if (location == null) {
       chromecast.failed();
-      if (chromecast.holding) unawaited(chromecast.stop());
+      if (chromecast.holding) unawaited(chromecast.drop());
       return;
     }
     final picture = await _pictureFor(entry.location);
