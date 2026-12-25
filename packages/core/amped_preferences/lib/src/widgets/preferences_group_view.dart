@@ -453,6 +453,7 @@ class PreferenceTextField extends StatelessWidget {
           note: item.subtitle,
           fallback: item.placeholder,
           ending: item.ending,
+          presets: item.presets,
           decoration: InputDecoration(
             isDense: true,
             border: const OutlineInputBorder(),

@@ -1,5 +1,10 @@
+import "dart:async";
+import "dart:math" as math;
+
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/foundation.dart";
+import "package:flutter/gestures.dart" show kTouchSlop;
 import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -7,6 +12,8 @@ import "package:material_ui/material_ui.dart";
 /// A text field for a template with tokens in it. Each token is marked and
 /// behaves as one character: the cursor steps over it, deleting takes all of
 /// it, and it can be dragged to another place in the text. The tokens are
+/// Beside the field, a button undoes the changes made, a run of typing at a
+/// time. The tokens are
 /// listed under the field as chips that are clicked to add at the cursor or
 /// dragged to where they go.
 class PreferenceTokenField extends StatefulWidget {
@@ -14,6 +21,7 @@ class PreferenceTokenField extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.legend = const [],
+    this.presets = const [],
     this.decoration = const InputDecoration(),
     this.note,
     this.fallback,
@@ -29,6 +37,10 @@ class PreferenceTokenField extends StatefulWidget {
 
   /// The tokens, as (token, meaning).
   final List<(String, String)> legend;
+
+  /// Ready-made texts, as (name, text): a button each under the field, which
+  /// fills it in one click.
+  final List<(String, String)> presets;
 
   final InputDecoration decoration;
 
@@ -58,22 +70,37 @@ class _Dragged {
 }
 
 class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
-  late final _controller = _TokenController(text: widget.value);
   final _focus = FocusNode();
+  late final _controller = _TokenController(_focus, text: widget.value);
   final _area = GlobalKey();
 
   /// Where each token of the text is drawn, inside [_area].
   List<(TextRange, Rect)> _spots = const [];
 
+  /// The token held over the field: where it was lifted from, if from the
+  /// text, where it would be dropped, and the line that shows there.
+  ({String token, int? from, int at, Rect? line})? _hover;
+
+  /// The text last handed to `onChanged`, or given to the field.
+  late String _committed = widget.value;
+
+  /// What it was before each change, the latest last.
+  final _history = <String>[];
+
+  /// Running while keys are typed close enough together to be one change.
+  Timer? _typing;
+
   @override
   void initState() {
     super.initState();
+    _fill();
     _controller.addListener(_redraw);
     _focus.addListener(_focused);
   }
 
   void _focused() {
     if (_focus.hasFocus && widget.onChanged != null) _fill();
+    _redraw();
   }
 
   /// Puts the fallback in an empty field, as it is what an empty one means.
@@ -82,7 +109,10 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
     if (_controller.text.isNotEmpty || fallback == null) return false;
     _controller.value = TextEditingValue(
       text: fallback,
-      selection: TextSelection.collapsed(offset: fallback.length),
+      // No cursor until the field is in use.
+      selection: TextSelection.collapsed(
+        offset: _focus.hasFocus ? fallback.length : -1,
+      ),
     );
     return true;
   }
@@ -90,16 +120,24 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
   @override
   void didUpdateWidget(PreferenceTokenField old) {
     super.didUpdateWidget(old);
+    // A value from elsewhere: what there was to undo is not about it.
+    if (widget.value != old.value && widget.value != _committed) {
+      _committed = widget.value;
+      _history.clear();
+    }
     // Only a new value: one that is merely behind what was typed stays out.
+    // An empty one is shown as the fallback it stands for.
+    final shown = widget.value.isEmpty ? widget.fallback ?? "" : widget.value;
     if (widget.value != old.value &&
-        widget.value != _controller.text &&
+        shown != _controller.text &&
         !_focus.hasFocus) {
-      _controller.text = widget.value;
+      _controller.text = shown;
     }
   }
 
   @override
   void dispose() {
+    _typing?.cancel();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -130,21 +168,54 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
     if (editable == null || area == null) return;
     final spots = [
       for (final range in _controller.tokenRanges)
-        for (final box in editable.getBoxesForSelection(
-          TextSelection(baseOffset: range.start, extentOffset: range.end),
-        ))
-          (
-            range,
-            _marked(editable, area, box),
-          ),
+        for (final box in _lines(editable, range))
+          (range, _marked(editable, area, box)),
     ];
     if (!listEquals(spots, _spots)) setState(() => _spots = spots);
   }
 
+  /// The box of the token at [range] on each line it is on, without the gap
+  /// after its last character.
+  List<Rect> _lines(RenderEditable editable, TextRange range) {
+    final lines = <Rect>[];
+    for (final box in editable.getBoxesForSelection(
+      TextSelection(baseOffset: range.start, extentOffset: range.end),
+    )) {
+      final rect = box.toRect();
+      if (lines.isNotEmpty && lines.last.center.dy == rect.center.dy) {
+        lines.last = lines.last.expandToInclude(rect);
+      } else {
+        lines.add(rect);
+      }
+    }
+    final braced = range.textInside(_controller.text).endsWith("}");
+    if (braced && lines.isNotEmpty) {
+      final last = lines.last;
+      const padding = _TokenController.padding;
+      lines.last = Rect.fromLTRB(
+        last.left,
+        last.top,
+        math.max(
+          last.left,
+          last.right - (_TokenController.gap - padding),
+        ),
+        last.bottom,
+      );
+      // Out into the gap ahead of the token.
+      final first = lines.first;
+      lines.first = Rect.fromLTRB(
+        first.left - padding,
+        first.top,
+        first.right,
+        first.bottom,
+      );
+    }
+    return lines;
+  }
+
   /// Where the mark of the token drawn in [box] goes, inside [area]: as wide
   /// as the token, and as high as its line, so the smaller text has room.
-  Rect _marked(RenderEditable editable, RenderBox area, TextBox box) {
-    final text = box.toRect();
+  Rect _marked(RenderEditable editable, RenderBox area, Rect text) {
     final height = editable.preferredLineHeight;
     final line = Rect.fromCenter(
       center: text.center,
@@ -154,16 +225,25 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
     return area.globalToLocal(editable.localToGlobal(line.topLeft)) & line.size;
   }
 
-  /// [offset], moved out of the token it falls inside.
-  int _clear(int offset) {
-    for (final range in _controller.tokenRanges) {
-      if (offset > range.start && offset < range.end) {
-        return offset - range.start < range.end - offset
-            ? range.start
-            : range.end;
-      }
-    }
-    return offset;
+  /// Where the pointer went down on a token.
+  Offset? _down;
+
+  /// Selects the token at [range] after a click on it. A press that moved was
+  /// a drag, which takes the token elsewhere.
+  void _picked(TextRange range, PointerUpEvent event) {
+    final down = _down;
+    _down = null;
+    if (down == null || (event.position - down).distance > kTouchSlop) return;
+    // After the field has placed its own cursor for the same click.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || range.end > _controller.text.length) return;
+      _focus.requestFocus();
+      _controller.selection = TextSelection(
+        baseOffset: range.start,
+        extentOffset: range.end,
+      );
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   void _put(String text, int cursor) {
@@ -171,7 +251,38 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
       text: text,
       selection: TextSelection.collapsed(offset: cursor),
     );
+    _typing?.cancel();
+    _typing = null;
+    _commit(text);
+  }
+
+  /// Hands [text] on, keeping what it replaces to go back to.
+  void _commit(String text, {bool remember = true}) {
+    if (remember && text != _committed) _history.add(_committed);
+    setState(() => _committed = text);
     widget.onChanged?.call(text);
+  }
+
+  void _typed(String text) {
+    final sameRun = _typing != null;
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 800), () => _typing = null);
+    _commit(text, remember: !sameRun);
+  }
+
+  /// Shows [value] and hands it on. An empty one stands for the fallback,
+  /// which is filled in to be seen.
+  void _restore(String value, {bool remember = false}) {
+    _typing?.cancel();
+    _typing = null;
+    final text = value.isEmpty ? widget.fallback ?? "" : value;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(
+        offset: _focus.hasFocus ? text.length : -1,
+      ),
+    );
+    _commit(value, remember: remember);
   }
 
   /// Adds [token] at the cursor, over what is selected, or at the end.
@@ -190,17 +301,80 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
     _put(text.replaceRange(start, end, token), start + token.length);
   }
 
-  void _drop(DragTargetDetails<_Dragged> details) {
+  /// Marks where the token held at [details] would be dropped. The text holds
+  /// still meanwhile.
+  void _follow(DragTargetDetails<_Dragged> details) {
     final editable = _editable;
-    if (editable == null) return;
-    var to = _clear(editable.getPositionForPoint(details.offset).offset);
+    final area = _area.currentContext?.findRenderObject() as RenderBox?;
+    if (editable == null || area == null || widget.onChanged == null) return;
     final _Dragged(:token, :from) = details.data;
+    final point = editable.globalToLocal(details.offset);
+    final half = editable.preferredLineHeight / 2;
+    Offset spot(int at) =>
+        editable.getLocalRectForCaret(TextPosition(offset: at)).centerLeft;
+    // The nearest line, then the nearest place on it.
+    double far(int at) {
+      final to = spot(at);
+      return (to.dy - point.dy).abs() * 1000 + (to.dx - point.dx).abs();
+    }
+
+    final at = _places(_controller.text).reduce(
+      (a, b) => far(a) <= far(b) ? a : b,
+    );
+    // Back where it was lifted from, there is nothing to show.
+    final home = from != null && at >= from && at <= from + token.length;
+    Rect? line;
+    if (!home) {
+      var to = spot(at);
+      // Beside a token, the caret is past the room made there: the line goes
+      // in the middle of it.
+      final beside = _controller.tokenRanges.any(
+        (range) => at == range.start || at == range.end,
+      );
+      if (beside && at > 0) to = to.translate(-_TokenController.gap / 2, 0);
+      final centre = area.globalToLocal(editable.localToGlobal(to));
+      line = Rect.fromCenter(center: centre, width: 2, height: half * 2);
+    }
+    final hover = (token: token, from: from, at: at, line: line);
+    if (hover != _hover) {
+      setState(() => _hover = hover);
+      _controller
+        ..lifted = from
+        ..refresh();
+    }
+  }
+
+  /// Where a token may be dropped into [text]: its two ends, either side of a
+  /// token, and after anything that is not a letter or a digit.
+  Iterable<int> _places(String text) sync* {
+    final ranges = _controller.tokenRanges;
+    final word = RegExp(r"[\p{L}\p{N}]", unicode: true);
+    for (var at = 0; at <= text.length; at++) {
+      if (ranges.any((range) => at > range.start && at < range.end)) continue;
+      if (at == 0 ||
+          at == text.length ||
+          ranges.any((range) => at == range.start || at == range.end) ||
+          !word.hasMatch(text[at - 1])) {
+        yield at;
+      }
+    }
+  }
+
+  /// Ends the hover, dropping the token where its line is if asked to.
+  void _release({required bool drop}) {
+    final hover = _hover;
+    if (hover == null) return;
+    setState(() => _hover = null);
+    _controller
+      ..lifted = null
+      ..refresh();
+    final (:token, :from, :at, :line) = hover;
+    if (!drop || line == null) return;
     var text = _controller.text;
+    var to = at;
     if (from != null) {
-      final end = from + token.length;
-      if (to >= from && to <= end) return;
-      text = text.replaceRange(from, end, "");
-      if (to > end) to -= token.length;
+      text = text.replaceRange(from, from + token.length, "");
+      if (at > from) to -= token.length;
     }
     _put(text.replaceRange(to, to, token), to + token.length);
   }
@@ -209,85 +383,183 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final enabled = widget.onChanged != null;
+    final l10n =
+        Localizations.of<AppLocalizations>(context, AppLocalizations) ??
+        lookupAppLocalizations(const Locale("en"));
     _controller.tokens = [for (final (token, _) in widget.legend) token];
+    final picked = _focus.hasFocus
+        ? _controller.tokenRanges
+              .where(
+                (range) =>
+                    range.start == _controller.selection.start &&
+                    range.end == _controller.selection.end,
+              )
+              .firstOrNull
+        : null;
     // Clicking a chip is part of editing: the field keeps its cursor.
     return TextFieldTapRegion(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              WidgetsBinding.instance.addPostFrameCallback(_locate);
-              return Stack(
-                key: _area,
-                children: [
-                  DragTarget<_Dragged>(
-                    onWillAcceptWithDetails: (_) {
-                      // Shows what there is to drop into.
-                      if (enabled) _fill();
-                      return enabled;
-                    },
-                    onAcceptWithDetails: _drop,
-                    builder: (context, _, _) => PlatformTextField(
-                      controller: _controller,
-                      focusNode: _focus,
-                      enabled: enabled,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      // Wraps, so that every token stays in sight.
-                      maxLines: null,
-                      keyboardType: TextInputType.text,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [
-                        _WholeTokens(_controller),
-                        FilteringTextInputFormatter.singleLineFormatter,
-                      ],
-                      onChanged: widget.onChanged,
-                      decoration: widget.decoration,
-                    ),
-                  ),
-                  // Each token's rounded mark, over the field: some platforms
-                  // fill theirs, which would hide one drawn behind.
-                  for (final (range, rect) in _spots)
-                    if (range.end <= _controller.text.length)
-                      Positioned.fromRect(
-                        rect: rect,
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withValues(
-                                alpha: 0.22,
+          Row(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    WidgetsBinding.instance.addPostFrameCallback(_locate);
+                    return Stack(
+                      key: _area,
+                      children: [
+                        DragTarget<_Dragged>(
+                          onWillAcceptWithDetails: (_) {
+                            // Shows what there is to drop into.
+                            if (enabled) _fill();
+                            return enabled;
+                          },
+                          onMove: _follow,
+                          onLeave: (_) => _release(drop: false),
+                          onAcceptWithDetails: (details) {
+                            _follow(details);
+                            _release(drop: true);
+                          },
+                          builder: (context, _, _) => TextSelectionTheme(
+                            // One token selected is shown by its mark alone: the
+                            // highlight would reach into the gap after it.
+                            data: TextSelectionTheme.of(context).copyWith(
+                              selectionColor: picked == null
+                                  ? null
+                                  : Colors.transparent,
+                            ),
+                            child: PlatformTextField(
+                              controller: _controller,
+                              focusNode: _focus,
+                              enabled: enabled,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              // Wraps, so that every token stays in sight.
+                              maxLines: null,
+                              keyboardType: TextInputType.text,
+                              textInputAction: TextInputAction.done,
+                              inputFormatters: [
+                                _WholeTokens(_controller),
+                                FilteringTextInputFormatter.singleLineFormatter,
+                              ],
+                              onChanged: enabled ? _typed : null,
+                              decoration: widget.decoration,
+                            ),
+                          ),
+                        ),
+                        // Each token's rounded mark, over the field: some platforms
+                        // fill theirs, which would hide one drawn behind.
+                        for (final (range, rect) in _spots)
+                          if (range.end <= _controller.text.length)
+                            Positioned.fromRect(
+                              rect: rect,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: range.start == _controller.lifted
+                                          ? 0.08
+                                          : range == picked
+                                          ? 0.5
+                                          : 0.22,
+                                    ),
+                                    border: Border.all(
+                                      color: theme.colorScheme.primary
+                                          .withValues(
+                                            alpha:
+                                                range.start ==
+                                                    _controller.lifted
+                                                ? 0.4
+                                                : 1,
+                                          ),
+                                    ),
+                                    // Round-ended, as the tokens listed below are.
+                                    borderRadius: BorderRadius.circular(100),
+                                  ),
+                                ),
                               ),
-                              border: Border.all(
+                            ),
+                        if (_hover?.line case final line?)
+                          Positioned.fromRect(
+                            key: const ValueKey("token-drop-line"),
+                            rect: line,
+                            // Or it would be what the pointer is over.
+                            child: IgnorePointer(
+                              child: ColoredBox(
                                 color: theme.colorScheme.primary,
                               ),
-                              borderRadius: BorderRadius.circular(6),
                             ),
                           ),
-                        ),
-                      ),
-                  if (enabled)
-                    for (final (range, rect) in _spots)
-                      if (range.end <= _controller.text.length)
-                        Positioned.fromRect(
-                          rect: rect,
-                          child: _Draggable(
-                            _Dragged(
-                              range.textInside(_controller.text),
-                              from: range.start,
-                            ),
-                            // Lets a plain click through to the text.
-                            behavior: HitTestBehavior.translucent,
-                            child: const MouseRegion(
-                              cursor: SystemMouseCursors.grab,
-                              opaque: false,
-                            ),
-                          ),
-                        ),
-                ],
-              );
-            },
+                        if (enabled)
+                          for (final (range, rect) in _spots)
+                            if (range.end <= _controller.text.length)
+                              Positioned.fromRect(
+                                rect: rect,
+                                child: Listener(
+                                  behavior: HitTestBehavior.translucent,
+                                  onPointerDown: (event) =>
+                                      _down = event.position,
+                                  onPointerUp: (event) => _picked(range, event),
+                                  child: _Draggable(
+                                    _Dragged(
+                                      range.textInside(_controller.text),
+                                      from: range.start,
+                                    ),
+                                    // Lets a plain click through to the text.
+                                    behavior: HitTestBehavior.translucent,
+                                    child: const MouseRegion(
+                                      cursor: SystemMouseCursors.grab,
+                                      opaque: false,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              if (enabled) ...[
+                PlatformIconButton(
+                  onPressed: _history.isEmpty
+                      ? null
+                      : () => _restore(_history.removeLast()),
+                  icon: const PlatformGlyph(Icons.undo, size: 18),
+                  tooltip: l10n.undo,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ],
           ),
+          if (enabled && widget.presets.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (name, text) in widget.presets)
+                    // The one the field holds now is checked.
+                    if (text ==
+                        (_committed.isEmpty ? widget.fallback : _committed))
+                      PlatformOutlinedButton.icon(
+                        onPressed: () {},
+                        icon: const PlatformGlyph(Icons.check, size: 16),
+                        label: Text(name),
+                      )
+                    else
+                      PlatformOutlinedButton(
+                        onPressed: () => _restore(
+                          text == widget.fallback ? "" : text,
+                          remember: true,
+                        ),
+                        child: Text(name),
+                      ),
+                ],
+              ),
+            ),
           if (widget.note != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -314,13 +586,31 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
 
 /// Knows where the tokens are in the text, and keeps the cursor out of them.
 class _TokenController extends TextEditingController {
-  _TokenController({super.text});
+  _TokenController(this.focus, {super.text});
+
+  /// The field's: a selection is only shown, braces and all, while it has it.
+  final FocusNode focus;
 
   List<String> tokens = const [];
 
-  /// Draws each token smaller than the text around it, and the text around it
-  /// further apart, so that its mark has room inside and out. A token's braces
-  /// are not seen: their width is the mark's padding.
+  /// Where the token being dragged out of the text starts, shown faintly.
+  int? lifted;
+
+  /// Draws the text again, when only its look changed.
+  void refresh() => notifyListeners();
+
+  /// How far a token's mark reaches past its text on either side.
+  static const double padding = 4;
+
+  /// The room made beside a token's text, on either side: the mark's padding
+  /// and what is left clear beyond it.
+  static const double gap = padding + 5;
+  static const _gap = TextStyle(letterSpacing: gap);
+
+  /// Draws each token smaller than the text around it, with [gap] ahead of
+  /// its mark and after it, so that it has room inside and out. A token's braces
+  /// are seen only while it is selected: otherwise their width is the mark's
+  /// padding.
   @override
   TextSpan buildTextSpan({
     required BuildContext context,
@@ -339,43 +629,60 @@ class _TokenController extends TextEditingController {
     final size = (style?.fontSize ?? 16) * 0.82;
     final token = TextStyle(fontSize: size, letterSpacing: 0);
     const hidden = TextStyle(color: Colors.transparent);
-    const apart = TextStyle(letterSpacing: 5);
+    final picked = focus.hasFocus && !selection.isCollapsed ? selection : null;
     final spans = <TextSpan>[];
     var from = 0;
     for (final range in ranges) {
       if (range.start > from) {
-        spans.add(
-          TextSpan(text: text.substring(from, range.start), style: apart),
-        );
+        final between = text.substring(from, range.start);
+        final last =
+            between.length - String.fromCharCode(between.runes.last).length;
+        if (last > 0) spans.add(TextSpan(text: between.substring(0, last)));
+        spans.add(TextSpan(text: between.substring(last), style: _gap));
       }
       final whole = range.textInside(text);
+      final shrunk = token.copyWith(
+        fontSize: size,
+        color: range.start == lifted
+            ? style?.color?.withValues(alpha: 0.4)
+            : null,
+      );
+      final braces =
+          picked != null && picked.start < range.end && picked.end > range.start
+          ? null
+          : hidden;
       spans.add(
         whole.startsWith("{") && whole.endsWith("}")
             ? TextSpan(
-                style: token,
+                style: shrunk,
                 children: [
-                  const TextSpan(text: "{", style: hidden),
+                  TextSpan(text: "{", style: braces),
                   TextSpan(text: whole.substring(1, whole.length - 1)),
-                  const TextSpan(text: "}", style: hidden),
+                  TextSpan(
+                    text: "}",
+                    style: const TextStyle(letterSpacing: gap).merge(braces),
+                  ),
                 ],
               )
-            : TextSpan(text: whole, style: token),
+            : TextSpan(text: whole, style: shrunk),
       );
       from = range.end;
     }
     if (from < text.length) {
-      spans.add(TextSpan(text: text.substring(from), style: apart));
+      spans.add(TextSpan(text: text.substring(from)));
     }
     return TextSpan(style: style, children: spans);
   }
 
-  Iterable<RegExpMatch> get _matches => tokens.isEmpty
-      ? const []
-      : RegExp(tokens.map(RegExp.escape).join("|")).allMatches(text);
-
-  List<TextRange> get tokenRanges => [
-    for (final match in _matches) TextRange(start: match.start, end: match.end),
+  List<TextRange> rangesIn(String text) => [
+    if (tokens.isNotEmpty)
+      for (final match in RegExp(
+        tokens.map(RegExp.escape).join("|"),
+      ).allMatches(text))
+        TextRange(start: match.start, end: match.end),
   ];
+
+  List<TextRange> get tokenRanges => rangesIn(text);
 
   @override
   set value(TextEditingValue next) {
@@ -471,7 +778,10 @@ class _Draggable extends StatelessWidget {
     data: data,
     dragAnchorStrategy: pointerDragAnchorStrategy,
     hitTestBehavior: behavior,
-    feedback: _Chip(data.token),
+    feedback: Transform.translate(
+      offset: const Offset(8, 18),
+      child: _Chip(data.token),
+    ),
     child: child,
   );
 }

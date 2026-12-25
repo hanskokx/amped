@@ -263,6 +263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toEqf => 'To EQF...';
 
   @override
+  String get undo => 'Undo';
+
+  @override
   String get reset => 'Reset';
 
   @override

@@ -180,6 +180,7 @@ class _NamesState extends State<_Names> {
                 ? null
                 : (template) => bloc.add(RipTemplateChanged(template)),
             legend: ripTokenLegend(l10n),
+            presets: ripPatterns(l10n),
             fallback: platformPath(RipSettings.defaultTemplate),
             ending: ".${RipToken.type.placeholder}",
             note: l10n.ripTemplateFolders(Platform.pathSeparator),

@@ -215,6 +215,7 @@ final class PreferenceText extends PreferenceItem {
     this.placeholder,
     this.legend = const [],
     this.ending,
+    this.presets = const [],
     super.subtitle,
     super.icon,
   });
@@ -228,6 +229,9 @@ final class PreferenceText extends PreferenceItem {
   /// What the text should go on ending in: a token added with no cursor in the
   /// field goes ahead of it.
   final String? ending;
+
+  /// Ready-made texts offered under the field, as (name, text).
+  final List<(String, String)> presets;
 
   /// What the words that may be typed stand for, as (word, meaning), listed
   /// under the field.

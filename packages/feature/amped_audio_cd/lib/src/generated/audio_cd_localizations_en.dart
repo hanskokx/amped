@@ -449,4 +449,16 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
 
   @override
   String get ripTokenQuality => 'MP3 quality, such as V2 or 320 kbps';
+
+  @override
+  String get ripPatternStandard => 'Default · Artist / Album (Year)';
+
+  @override
+  String get ripPatternOneFolder => 'Artist - Album';
+
+  @override
+  String get ripPatternCompilation => 'Compilation';
+
+  @override
+  String get ripPatternNoFolders => 'No folders';
 }

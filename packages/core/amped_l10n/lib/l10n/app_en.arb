@@ -342,6 +342,10 @@
   "@toEqf": {
     "description": "Menu entry that exports equalizer presets to an .eqf file."
   },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Button that takes back the last change."
+  },
   "reset": "Reset",
   "@reset": {
     "description": "Button that resets the equalizer sliders to their defaults."

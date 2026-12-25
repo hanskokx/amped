@@ -589,6 +589,12 @@ abstract class AppLocalizations {
   /// **'To EQF...'**
   String get toEqf;
 
+  /// Button that takes back the last change.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
   /// Button that resets the equalizer sliders to their defaults.
   ///
   /// In en, this message translates to:

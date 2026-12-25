@@ -144,14 +144,17 @@ void main() {
     expect(settings.folder, isNull);
   });
 
-  testWidgets("the file names are typed over a placeholder", (tester) async {
+  testWidgets("the file names are typed over the default", (tester) async {
     final settings = await pump(tester);
     final field = find.byType(TextField);
     expect(
       tester.widget<TextField>(field).decoration!.hintText,
       RipSettings.defaultTemplate,
     );
-    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      RipSettings.defaultTemplate,
+    );
     await tester.enterText(field, "{album}/{title}.{type}");
     await tester.pumpAndSettle();
     expect(settings.template, "{album}/{title}.{type}");

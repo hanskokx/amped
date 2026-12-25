@@ -69,6 +69,20 @@ String _bitrateHint(AudioCdLocalizations l10n, int kbps) => switch (kbps) {
 };
 
 /// Every token of a name template with what it stands for.
+/// The ready-made file name patterns, as (name, pattern).
+List<(String, String)> ripPatterns(AudioCdLocalizations l10n) => [
+  for (final (name, pattern) in [
+    (l10n.ripPatternStandard, RipSettings.defaultTemplate),
+    (l10n.ripPatternOneFolder, "{artist} - {album}/{track} - {title}.{type}"),
+    (
+      l10n.ripPatternCompilation,
+      "{album}/{track} - {track artist} - {title}.{type}",
+    ),
+    (l10n.ripPatternNoFolders, "{artist} - {title}.{type}"),
+  ])
+    (name, platformPath(pattern)),
+];
+
 List<(String, String)> ripTokenLegend(AudioCdLocalizations l10n) => [
   for (final token in RipToken.values)
     (
@@ -220,6 +234,7 @@ List<PreferenceGroup> ripPreferences({
           Platform.pathSeparator,
         ),
         legend: ripTokenLegend(l10n),
+        presets: ripPatterns(l10n),
         ending: ".${RipToken.type.placeholder}",
         onChanged: settings.setTemplate,
       ),
