@@ -41,9 +41,6 @@ abstract interface class LayoutHost {
   List<String> get navPaths;
   set navPaths(List<String> paths);
 
-  /// How a saved playlist scrolls.
-  ScrollController get playlistScroll;
-
   /// Opens the menu of the track at [path] among [paths].
   void trackMenu(
     String path,

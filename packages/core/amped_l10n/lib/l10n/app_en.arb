@@ -1779,6 +1779,14 @@
   "@mobileAddToPlaylist": {
     "description": "Phone and tablet app: tooltip of a library track's button."
   },
+  "mobileSaveCopy": "Save a copy",
+  "@mobileSaveCopy": {
+    "description": "Phone and tablet app: menu item of a server's playlist that keeps its tracks as a saved playlist."
+  },
+  "mobilePlaylistUnread": "Could not read the playlist",
+  "@mobilePlaylistUnread": {
+    "description": "Phone and tablet app: message when a server's playlist can't be read."
+  },
   "mobileTrackCount": "{count, plural, =1{1 track} other{{count} tracks}}",
   "@mobileTrackCount": {
     "description": "Phone and tablet app: under a group in the library.",
@@ -2635,5 +2643,38 @@
   "skinStudioProjectFiles": "Skin studio projects",
   "@skinStudioProjectFiles": {
     "description": "Name of the file type of a skin studio project in a save dialog."
+  },
+  "serverPlaylistAdded": "{count, plural, =1{Added 1 track to {name}} other{Added {count} tracks to {name}}}",
+  "@serverPlaylistAdded": {
+    "description": "Said after tracks were added to a playlist a server keeps.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverPlaylistNothingAdded": "Nothing added to {name}: its server does not have these tracks",
+  "@serverPlaylistNothingAdded": {
+    "description": "Said when none of the dropped tracks are on the playlist's server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverPlaylistAddFailed": "Couldn't add to {name}: {reason}",
+  "@serverPlaylistAddFailed": {
+    "description": "Said when the server did not take the tracks.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

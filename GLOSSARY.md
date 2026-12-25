@@ -119,6 +119,14 @@ Why an API call failed, as a value: the server could not be reached, refused
 the sign-in, or did not have what was asked for. An API that needs more
 declares its own sealed error type.
 
+**Server playlist**:
+A playlist that a source's server keeps (`HasMusicPlaylists`), as opposed to
+a saved playlist, which is the app's own. It is listed when the app starts, and
+its tracks are read when it is opened. Tracks of the same server can be dragged
+onto it, which adds them on the server; nothing else changes it. Saving a copy
+makes a saved playlist of it. A smart playlist takes no tracks, and one that no
+track matches is not listed.
+
 **Source**:
 A place the library gets music from: a remote server service (Plex, Jellyfin,
 Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a

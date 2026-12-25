@@ -2352,6 +2352,18 @@ abstract class AppLocalizations {
   /// **'Add to playlist'**
   String get mobileAddToPlaylist;
 
+  /// Phone and tablet app: menu item of a server's playlist that keeps its tracks as a saved playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get mobileSaveCopy;
+
+  /// Phone and tablet app: message when a server's playlist can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the playlist'**
+  String get mobilePlaylistUnread;
+
   /// Phone and tablet app: under a group in the library.
   ///
   /// In en, this message translates to:
@@ -3281,6 +3293,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skin studio projects'**
   String get skinStudioProjectFiles;
+
+  /// Said after tracks were added to a playlist a server keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 track to {name}} other{Added {count} tracks to {name}}}'**
+  String serverPlaylistAdded(int count, String name);
+
+  /// Said when none of the dropped tracks are on the playlist's server.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing added to {name}: its server does not have these tracks'**
+  String serverPlaylistNothingAdded(String name);
+
+  /// Said when the server did not take the tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add to {name}: {reason}'**
+  String serverPlaylistAddFailed(String name, String reason);
 }
 
 class _AppLocalizationsDelegate

@@ -316,6 +316,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   Future<void> saveList() => saving.saveList();
   Future<void> addQueueTo(int id) => saving.addQueueTo(id);
+  Future<void> copyPlaylist(String name, List<SavedPlaylistItem> items) =>
+      saving.copy(name, items);
 
   /// Saves the playlist as [name].
   Future<void> savePlaylistAs(String name) => saving.saveAs(name);

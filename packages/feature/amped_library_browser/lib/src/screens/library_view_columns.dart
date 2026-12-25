@@ -32,6 +32,10 @@ abstract final class PanelKeys {
   static const String bookParts = "books.parts";
   static const String podcastEpisodes = "podcasts.episodes";
 
+  /// The tracks of a saved or server playlist. Their pictures show unless
+  /// hidden.
+  static const String playlistTracks = "playlists.tracks";
+
   /// Every panel with a choice, in the order the preferences list them.
   static const List<String> all = [
     movies,

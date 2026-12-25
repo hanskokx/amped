@@ -158,7 +158,8 @@ List<LibrarySourceSection> _serverSections(
           actions: section.actions,
           sources: [...allMusic, ...section.sources],
         )
-      else if (section.kind == LibrarySourceKind.podcasts ||
+      else if (section.kind == LibrarySourceKind.playlists ||
+          section.kind == LibrarySourceKind.podcasts ||
           section.kind == LibrarySourceKind.audiobooks)
         section,
   ];
@@ -178,13 +179,17 @@ List<LibrarySourceSection> _serverSections(
         actions: [add],
       ),
     for (final section in servers)
-      LibrarySourceSection(
-        id: section.id,
-        kind: section.kind,
-        label: section.label,
-        sources: section.sources,
-        actions: [...section.actions, add],
-      ),
+      // Playlists are no sources to add.
+      if (section.kind == LibrarySourceKind.playlists)
+        section
+      else
+        LibrarySourceSection(
+          id: section.id,
+          kind: section.kind,
+          label: section.label,
+          sources: section.sources,
+          actions: [...section.actions, add],
+        ),
   ];
 }
 
@@ -694,6 +699,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       playStats: shell.playStats,
                       ratings: shell.ratings,
                       onSavePlaylist: () => unawaited(shell.saveList()),
+                      onCopyPlaylist: (name, tracks) => unawaited(
+                        shell.copyPlaylist(name, [
+                          for (final track in tracks)
+                            SavedPlaylistItem.of(track),
+                        ]),
+                      ),
                       canSavePlaylist: !shell.player.playlist.isEmpty,
                       onNewPlaylist: () => unawaited(_actions.newPlaylist()),
                       // Named in the list itself, not in a dialog.
@@ -716,7 +727,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       controller: _controller,
                       onRenamePlaylist: (id, name) =>
                           shell.savedPlaylists.rename(id, name),
-                      onPlaylistMenu: (id) => _menu(
+                      onPlaylistMenu: (id, [_]) => _menu(
                         _actions.playlistMenu(
                           id,
                           rename: _controller.renamePlaylist,
