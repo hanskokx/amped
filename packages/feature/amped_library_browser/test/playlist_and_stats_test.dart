@@ -75,7 +75,7 @@ void main() {
             onMoveInPlaylist: (id, at, to) => calls.add("move $at $to"),
             onAddPathsToPlaylist: (id, paths) => calls.add("add $paths"),
             onAddToPlaylist: (id) async => calls.add("addqueue"),
-            onPlaylistMenu: (id) => calls.add("playlist menu"),
+            onPlaylistMenu: (id, [_]) => calls.add("playlist menu"),
             onPlaylistTrackMenu: (id, at, picked) =>
                 calls.add("track menu $at"),
             onRenamePlaylist: (id, name) async => calls.add("rename $name"),

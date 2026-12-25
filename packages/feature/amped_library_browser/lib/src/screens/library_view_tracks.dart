@@ -87,6 +87,9 @@ class TrackTable extends StatefulWidget {
     required this.onResizeColumn,
     required this.onResetColumn,
     this.audiobooks = false,
+    this.playlistId,
+    this.onMove,
+    this.dragFrom,
   });
 
   /// Whether the columns are those of music rather than of episodes.
@@ -94,6 +97,13 @@ class TrackTable extends StatefulWidget {
 
   /// Whether the episodes are the parts of audiobooks.
   final bool audiobooks;
+
+  /// The saved playlist the rows are entries of, and what moves them in it.
+  final int? playlistId;
+  final void Function(List<int> indices, int to)? onMove;
+
+  /// The id of the source listed, told to what the rows are dragged onto.
+  final String? dragFrom;
   final ClassicSkinData? skin;
   final PlEditConfig colors;
   final AppLocalizations localizations;
@@ -157,6 +167,9 @@ class TrackTableState extends State<TrackTable> {
         widths: widget.widths,
         controller: _compactRows,
         fillProgress: !widget.music,
+        playlistId: widget.playlistId,
+        onMove: widget.onMove,
+        dragFrom: widget.dragFrom,
       );
     }
     {
@@ -244,6 +257,9 @@ class TrackTableState extends State<TrackTable> {
                                     widths: widget.widths,
                                     controller: _rows,
                                     showScrollbar: false,
+                                    playlistId: widget.playlistId,
+                                    onMove: widget.onMove,
+                                    dragFrom: widget.dragFrom,
                                   ),
                                 ),
                               ],
@@ -704,6 +720,7 @@ class TrackList extends StatelessWidget {
     required this.onContextMenu,
     this.playlistId,
     this.onMove,
+    this.dragFrom,
     this.columns,
     this.widths = const {},
     this.controller,
@@ -754,8 +771,18 @@ class TrackList extends StatelessWidget {
       [for (final j in indices) tracks[j].path],
       playlistId: playlistId,
       indices: indices,
+      from: dragFrom,
+      labels: [
+        TrackItem.label(tracks[i]),
+        for (final j
+            in indices.where((j) => j != i).take(TrackDragPreview.fanned - 1))
+          TrackItem.label(tracks[j]),
+      ],
     );
   }
+
+  /// The id of the source listed, told to what the rows are dragged onto.
+  final String? dragFrom;
 
   @override
   Widget build(BuildContext context) => SkinList(
@@ -956,24 +983,10 @@ class TrackItem extends StatelessWidget {
         onDragCompleted: () => dragOut?.ended(),
         // Also called when the row has gone since the drag began.
         onDraggableCanceled: (_, _) => dragOut?.released(),
-        feedback: DefaultTextStyle.merge(
-          style: TextStyle(color: colors.current, fontSize: 11),
-          child: ColoredBox(
-            color: colors.selectedBg,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: Text(
-                label(track),
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  color: colors.current,
-                  fontSize: 11,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ),
-          ),
+        feedback: TrackDragPreview(
+          colors: colors,
+          labels: data.labels.isEmpty ? [label(track)] : data.labels,
+          count: data.paths.length,
         ),
         child: Tap(
           behavior: HitTestBehavior.opaque,
@@ -1244,7 +1257,12 @@ class StatusRow extends StatelessWidget {
     required this.selected,
     required this.onPlay,
     required this.onEnqueue,
+    this.keepUnderSkinBar = false,
   });
+
+  /// Whether the row shows even where the skin hides the command bar, having
+  /// no buttons of its own for what these do.
+  final bool keepUnderSkinBar;
 
   final AppLocalizations localizations;
   final Widget Function(String label, bool enabled, VoidCallback onPressed)?
@@ -1285,7 +1303,8 @@ class StatusRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A skin's component holder with `noshowcmdbar="1"` has its own.
-    if (WasabiComponentOptions.maybeOf(context)?.noCommandBar ?? false) {
+    if (!keepUnderSkinBar &&
+        (WasabiComponentOptions.maybeOf(context)?.noCommandBar ?? false)) {
       return const SizedBox.shrink();
     }
     if (Touch.maybeOf(context) case final touch?) {
@@ -1468,4 +1487,86 @@ class TrackWorkRow extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// What follows the pointer while tracks are dragged: the name of the one
+/// taken hold of and, when others come with it, a few of theirs fanned out
+/// under it, with how many they are in all.
+class TrackDragPreview extends StatelessWidget {
+  const TrackDragPreview({
+    required this.colors,
+    required this.labels,
+    required this.count,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final List<String> labels;
+  final int count;
+
+  /// How many names are fanned out.
+  static const int fanned = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = labels.take(fanned).toList();
+    final style = TextStyle(
+      color: colors.current,
+      fontSize: 11,
+      decoration: TextDecoration.none,
+      fontWeight: FontWeight.normal,
+    );
+    return Column(
+      key: const ValueKey("track-drag-preview"),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, label) in shown.indexed)
+          Transform.rotate(
+            alignment: Alignment.centerLeft,
+            angle: i * 0.03,
+            child: Padding(
+              padding: EdgeInsets.only(left: i * 7.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ColoredBox(
+                    color: colors.selectedBg.withValues(alpha: 1 - i * 0.2),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: style.copyWith(
+                          color: colors.current.withValues(alpha: 1 - i * 0.2),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (i == 0 && count > 1)
+                    Container(
+                      margin: const EdgeInsets.only(left: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      constraints: const BoxConstraints(minWidth: 16),
+                      decoration: BoxDecoration(
+                        color: colors.current,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        "$count",
+                        textAlign: TextAlign.center,
+                        style: style.copyWith(
+                          color: colors.normalBg,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

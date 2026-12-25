@@ -22,7 +22,10 @@ Set<String> refreshScope({
   Set<String> pickedPodcasts = const {},
   bool Function(String sourceId)? canRefresh,
 }) {
-  if (source == null || source.playlistId != null || source.playList != null) {
+  if (source == null ||
+      source.playlistId != null ||
+      source.serverPlaylist != null ||
+      source.playList != null) {
     return const {};
   }
   final Set<String> ids;

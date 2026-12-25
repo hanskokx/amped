@@ -211,6 +211,19 @@ class _Outage {
   }
 }
 
+/// A playlist of a server, with its tracks once they are read.
+class _Playlist {
+  _Playlist(this.name, {required this.smart});
+
+  final String name;
+
+  /// Made by rules, so that tracks can't be added to it.
+  final bool smart;
+  List<TrackTags>? tracks;
+  SourceFailure? error;
+  Future<List<TrackTags>?>? reading;
+}
+
 class _Remote {
   _Remote(this.config);
 
@@ -221,6 +234,9 @@ class _Remote {
   /// [videos] told apart: the movies, and the episodes of TV shows.
   final MediaLibrary movies = MediaLibrary.videos();
   final MediaLibrary shows = MediaLibrary.videos();
+
+  /// The server's playlists of music, by their id there.
+  Map<String, _Playlist> playlists = const {};
 
   /// The server's playlists of videos, with the paths of their items.
   Map<String, List<String>> videoPlaylists = const {};
@@ -1414,6 +1430,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.loaded = false;
       remote.videosLoaded = false;
       remote.booksLoaded = false;
+      remote.playlists = const {};
       remote.library.abandon();
       remote.videos.abandon();
       remote.books.abandon();
@@ -1716,6 +1733,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       if (stale()) return;
       remote.loaded = true;
       remote.outage.end();
+      await _listPlaylists(remote, connection, isStale: stale);
     } on Object catch (error) {
       // Not when a refresh read it meanwhile.
       if (!stale() && !remote.loaded) {
@@ -1724,6 +1742,177 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     } finally {
       await _keepRefreshed(id, connection);
       connection.close();
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Reads the names of the server's music playlists, which drops the tracks
+  /// read of them. A failure leaves the list as it was and is only logged.
+  Future<void> _listPlaylists(
+    _Remote remote,
+    RemoteLibrarySource connection, {
+    required bool Function() isStale,
+  }) async {
+    if (connection is! HasMusicPlaylists || !remote.config.holdsMusic) return;
+    try {
+      final found = await (connection as HasMusicPlaylists).loadPlaylists();
+      if (_disposed || isStale()) return;
+      remote.playlists = {
+        for (final playlist in found)
+          playlist.id: _Playlist(playlist.name, smart: playlist.smart),
+      };
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not load the playlists",
+        metadata: {"source": remote.config.name, "error": "$error"},
+        level: Level.warning,
+        module: "LibrarySourceManager",
+      );
+    }
+  }
+
+  /// Lists the playlists of the source [id] without reading its library, so
+  /// that they are there before the source is opened. A failure is only
+  /// logged; reading the source lists them again.
+  Future<void> listPlaylists(String id) async {
+    final remote = _find(id);
+    if (remote == null || !remote.config.holdsMusic) return;
+    final generation = remote.generation;
+    bool stale() => generation != remote.generation;
+    RemoteLibrarySource? connection;
+    try {
+      final login = await _login(id);
+      if (login == null || _disposed || stale()) return;
+      final opened = connection = _connectionTo(remote, login.password);
+      final listed = remote.playlists;
+      await _listPlaylists(remote, opened, isStale: stale);
+      if (!_disposed && !identical(listed, remote.playlists)) {
+        notifyListeners();
+      }
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not load the playlists",
+        metadata: {"source": remote.config.name, "error": "$error"},
+        level: Level.warning,
+        module: "LibrarySourceManager",
+      );
+    } finally {
+      if (connection != null) {
+        await _keepRefreshed(id, connection);
+        connection.close();
+      }
+    }
+  }
+
+  /// What the server of the source [sourceId] calls its playlist
+  /// [playlistId]; empty when there is none.
+  String playlistName(String sourceId, String playlistId) =>
+      _find(sourceId)?.playlists[playlistId]?.name ?? "";
+
+  /// Puts those of [paths] that are tracks of the source [sourceId] at the end
+  /// of its playlist [playlistId], and gives how many that were; the others
+  /// its server does not have. Throws a [SourceException] when the server
+  /// does not take them.
+  Future<int> addToPlaylist(
+    String sourceId,
+    String playlistId,
+    List<String> paths,
+  ) async {
+    final remote = _find(sourceId);
+    final playlist = remote?.playlists[playlistId];
+    if (remote == null || playlist == null || playlist.smart) return 0;
+    final listed = {
+      for (final other in remote.playlists.values)
+        for (final track in other.tracks ?? const <TrackTags>[])
+          track.path: track.ratingId,
+    };
+    final ratingIds = [
+      for (final path in paths)
+        if (SourceLocation.parse(path)?.sourceId == sourceId)
+          ?(remote.itemAt(path)?.ratingId ?? listed[path]),
+    ];
+    if (ratingIds.isEmpty) return 0;
+    final login = await _login(sourceId);
+    if (login == null) {
+      throw SourceException.problem(
+        SourceProblem.noSavedPassword,
+        subject: remote.config.name,
+      );
+    }
+    final connection = _connectionTo(remote, login.password);
+    try {
+      if (connection is! HasMusicPlaylists) return 0;
+      await (connection as HasMusicPlaylists).addToPlaylist(
+        playlistId,
+        ratingIds,
+      );
+    } finally {
+      await _keepRefreshed(sourceId, connection);
+      connection.close();
+      // What was read is out of date, also when only some were taken.
+      if (!_disposed) {
+        remote.playlists = {
+          ...remote.playlists,
+          playlistId: _Playlist(playlist.name, smart: false),
+        };
+        notifyListeners();
+      }
+    }
+    return ratingIds.length;
+  }
+
+  /// The tracks of the playlist [playlistId] of the source [sourceId], read
+  /// unless that was done already. A failure gives null and is shown in their
+  /// place.
+  Future<List<TrackTags>?> openPlaylist(String sourceId, String playlistId) {
+    final remote = _find(sourceId);
+    final playlist = remote?.playlists[playlistId];
+    if (remote == null || playlist == null || playlist.tracks != null) {
+      return Future.value(playlist?.tracks);
+    }
+    return playlist.reading ??= _readPlaylist(
+      remote,
+      playlistId,
+      playlist,
+    ).then((_) => playlist.tracks).whenComplete(() => playlist.reading = null);
+  }
+
+  Future<void> _readPlaylist(
+    _Remote remote,
+    String playlistId,
+    _Playlist playlist,
+  ) async {
+    final id = remote.config.id;
+    playlist.error = null;
+    RemoteLibrarySource? connection;
+    try {
+      final login = await _login(id);
+      if (_disposed) return;
+      if (login == null) {
+        playlist.error = SourceFailure.problem(
+          SourceProblem.noSavedPassword,
+          subject: remote.config.name,
+        );
+        return;
+      }
+      final opened = connection = _connectionTo(remote, login.password);
+      if (opened is! HasMusicPlaylists) return;
+      playlist.tracks = await (opened as HasMusicPlaylists).loadPlaylistTracks(
+        playlistId,
+      );
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not load a playlist",
+        metadata: {"source": remote.config.name, "error": "$error"},
+        level: Level.warning,
+        module: "LibrarySourceManager",
+      );
+      playlist.error = sourceFailureOf(error);
+    } finally {
+      if (connection != null) {
+        await _keepRefreshed(id, connection);
+        connection.close();
+      }
       if (!_disposed) notifyListeners();
     }
   }
@@ -2710,6 +2899,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       _scheduleRefresh(remote, firstAfter: firstAfter, every: every);
       // Videos are listed once there are some, so they are looked for now.
       unawaited(openVideos(remote.config.id));
+      // The playlists are in the tree, so they are asked for now too.
+      unawaited(listPlaylists(remote.config.id));
     }
   }
 
@@ -2722,6 +2913,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     if (_refreshStarted) {
       _scheduleRefresh(remote);
       unawaited(openVideos(remote.config.id));
+      unawaited(listPlaylists(remote.config.id));
     }
     return remote;
   }
@@ -2879,8 +3071,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
         }
         remote.loaded = true;
         remote.outage.end();
+        final listed = remote.playlists;
+        await _listPlaylists(remote, connection, isStale: stale);
         await _markRefreshed(id);
-        if (changed) notifyListeners();
+        if (changed || !identical(listed, remote.playlists)) notifyListeners();
         if (added.isNotEmpty && remote.config.holdsPodcasts) {
           final notify = remote.config.settings.notifyNewEpisodes;
           Arcane.log(
@@ -3200,8 +3394,39 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       );
     }
 
+    final playlists = [
+      for (final remote in musicRemotes)
+        if (remote.outage.error == null)
+          for (final MapEntry(key: playlistId, value: playlist)
+              in remote.playlists.entries)
+            LibrarySource(
+              id: "$serverPlaylistSourcePrefix${remote.config.id}:$playlistId",
+              label: _remotes.length > 1
+                  ? "${playlist.name} · ${remote.config.name}"
+                  : playlist.name,
+              type: remote.config.type,
+              error: playlist.error,
+              serverPlaylist: ServerPlaylistView(
+                name: playlist.name,
+                sourceId: remote.config.id,
+                playlistId: playlistId,
+                editable: !playlist.smart,
+                tracks: playlist.tracks,
+                read: () => openPlaylist(remote.config.id, playlistId),
+              ),
+              onOpen: () =>
+                  unawaited(openPlaylist(remote.config.id, playlistId)),
+            ),
+    ];
+
     return [
       ...base,
+      if (playlists.isNotEmpty)
+        LibrarySourceSection(
+          id: playlistsSectionId,
+          kind: LibrarySourceKind.playlists,
+          sources: playlists,
+        ),
       ?section(remoteSectionId, LibrarySourceKind.remote, musicRemotes),
       ?section("podcasts", LibrarySourceKind.podcasts, podcastRemotes),
       if (bookRemotes.isNotEmpty || localBooks)

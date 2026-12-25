@@ -14,6 +14,16 @@ class _FakePlex {
   final int songCount = 3;
   late final HttpServer _http;
   final List<Uri> requests = [];
+  bool playlistsFail = false;
+  bool addsFail = false;
+
+  /// The music playlists by rating key, with their songs in order.
+  final Map<String, ({String name, List<int> songs})> playlists = {
+    "90": (name: "Road", songs: [2, 0]),
+  };
+
+  /// The rating keys of the playlists that are made by rules.
+  final Set<String> smart = {};
 
   String get address => "http://127.0.0.1:${_http.port}";
 
@@ -29,7 +39,75 @@ class _FakePlex {
         return;
       }
       Map<String, dynamic> container;
-      if (request.uri.path == "/library/sections") {
+      if (request.uri.path == "/identity") {
+        container = {"machineIdentifier": "m1"};
+      } else if (request.method == "PUT" &&
+          request.uri.path.startsWith("/playlists/")) {
+        const prefix =
+            "server://m1/com.plexapp.plugins.library/library/metadata/";
+        final uri = query["uri"]!;
+        if (addsFail || !uri.startsWith(prefix)) {
+          request.response
+            ..statusCode = HttpStatus.badRequest
+            ..close();
+          return;
+        }
+        playlists[request.uri.pathSegments[1]]!.songs.addAll([
+          for (final key in uri.substring(prefix.length).split(","))
+            int.parse(key),
+        ]);
+        container = {};
+      } else if (request.uri.path == "/playlists" &&
+          query["playlistType"] == "audio") {
+        if (playlistsFail) {
+          request.response
+            ..statusCode = HttpStatus.internalServerError
+            ..close();
+          return;
+        }
+        container = {
+          "Metadata": [
+            for (final entry in playlists.entries)
+              {
+                "ratingKey": entry.key,
+                "title": entry.value.name,
+                "smart": smart.contains(entry.key),
+                // Plex's count of a smart playlist can be out of date.
+                "leafCount": 22,
+              },
+          ],
+        };
+      } else if (request.uri.path.startsWith("/playlists/")) {
+        final list = playlists[request.uri.pathSegments[1]];
+        if (list == null) {
+          request.response
+            ..statusCode = HttpStatus.notFound
+            ..close();
+          return;
+        }
+        container = {
+          "Metadata": [
+            for (final i in list.songs)
+              {
+                "ratingKey": "$i",
+                // Song 7 has no title, as an untagged file does.
+                "title": i == 7 ? "" : "Song $i",
+                "grandparentTitle": "Alpha",
+                "Media": [
+                  {
+                    "Part": [
+                      {
+                        "key": "/library/parts/$i/1/file.mp3",
+                        "file":
+                            "/music/Alpha/alpha - Whole album. Vol. $i.flac",
+                      },
+                    ],
+                  },
+                ],
+              },
+          ],
+        };
+      } else if (request.uri.path == "/library/sections") {
         container = {
           "Directory": [
             {"key": "1", "type": "movie", "title": "Movies"},
@@ -206,6 +284,167 @@ void main() {
 
       await manager.remove(config.id);
       expect(store.logins, isEmpty);
+    });
+
+    List<LibrarySource> serverPlaylists() => [
+      for (final section in manager.sections(localLabel: "Local"))
+        if (section.id == playlistsSectionId) ...section.sources,
+    ];
+
+    test("a playlist is listed, and read in its order when picked", () async {
+      final config = await add();
+      expect(serverPlaylists(), isEmpty);
+      await manager.open(config.id);
+      var list = serverPlaylists().single;
+      expect(list.label, "Road");
+      expect(list.type, RemoteSourceType.plex);
+      expect(list.serverPlaylist!.tracks, isNull);
+      expect(
+        server.requests.where((u) => u.path == "/playlists/90/items"),
+        isEmpty,
+      );
+
+      await manager.openPlaylist(config.id, "90");
+      list = serverPlaylists().single;
+      expect(
+        [for (final t in list.serverPlaylist!.tracks!) t.title],
+        ["Song 2", "Song 0"],
+      );
+      final path = list.serverPlaylist!.tracks!.first.path;
+      expect(SourceLocation.parse(path)?.sourceId, config.id);
+    });
+
+    test("with two servers a playlist names its own", () async {
+      final first = await add();
+      final second = await manager.addPlex(
+        name: "Attic",
+        server: server.address,
+        token: "tok3n",
+      );
+      await manager.open(first.id);
+      await manager.open(second.id);
+      expect(
+        [for (final s in serverPlaylists()) s.label],
+        ["Road · Plex", "Road · Attic"],
+      );
+      expect(serverPlaylists().first.serverPlaylist!.name, "Road");
+    });
+
+    test("a smart playlist that matches nothing is left out", () async {
+      server.playlists["91"] = (name: "Recently Played", songs: []);
+      server.playlists["92"] = (name: "All Music", songs: [0, 1]);
+      server.playlists["93"] = (name: "To fill", songs: []);
+      server.smart.addAll(["91", "92"]);
+      final config = await add();
+      await manager.open(config.id);
+      expect(
+        [for (final s in serverPlaylists()) s.label],
+        ["Road", "All Music", "To fill"],
+      );
+    });
+
+    test("a track with no title is named after its file", () async {
+      server.playlists["94"] = (name: "Untitled", songs: [7]);
+      final config = await add();
+      await manager.open(config.id);
+      final tracks = await manager.openPlaylist(config.id, "94");
+      expect(tracks!.single.title, "Whole album. Vol. 7");
+    });
+
+    test("a reload reads the names again and drops the tracks", () async {
+      final config = await add();
+      await manager.open(config.id);
+      await manager.openPlaylist(config.id, "90");
+      server.playlists["91"] = (name: "Sea", songs: [1]);
+      await manager.reload(config.id);
+      expect([for (final s in serverPlaylists()) s.label], ["Road", "Sea"]);
+      expect(serverPlaylists().first.serverPlaylist!.tracks, isNull);
+    });
+
+    test(
+      "playlists are listed at startup, before a source is opened",
+      () async {
+        await add();
+        expect(serverPlaylists(), isEmpty);
+        manager.startRefreshing();
+        for (var i = 0; i < 200 && serverPlaylists().isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(serverPlaylists().single.label, "Road");
+        // Only the playlists: the music still waits for the source to be read.
+        expect(
+          server.requests.where((u) => u.path == "/library/sections/2/all"),
+          isEmpty,
+        );
+      },
+    );
+
+    test("tracks of the server are added to its playlist", () async {
+      final config = await add();
+      await manager.open(config.id);
+      await manager.openPlaylist(config.id, "90");
+      final path = [
+        for (final section in manager.sections(localLabel: "Local"))
+          for (final source in section.sources) ...?source.library?.tracks,
+      ].firstWhere((t) => t.title == "Song 1").path;
+
+      final added = await manager.addToPlaylist(config.id, "90", [
+        path,
+        "/music/local.mp3",
+      ]);
+      expect(added, 1);
+      expect(serverPlaylists().single.serverPlaylist!.tracks, isNull);
+      final read = await manager.openPlaylist(config.id, "90");
+      expect([for (final t in read!) t.title], ["Song 2", "Song 0", "Song 1"]);
+    });
+
+    test("files the server does not have are not added", () async {
+      final config = await add();
+      await manager.open(config.id);
+      expect(
+        await manager.addToPlaylist(config.id, "90", ["/music/local.mp3"]),
+        0,
+      );
+      expect(server.requests.where((u) => u.path == "/identity"), isEmpty);
+    });
+
+    test("a playlist made by rules takes no tracks", () async {
+      server.smart.add("90");
+      final config = await add();
+      await manager.open(config.id);
+      expect(serverPlaylists().single.serverPlaylist!.editable, isFalse);
+    });
+
+    test("a server that refuses the tracks says so", () async {
+      server.addsFail = true;
+      final config = await add();
+      await manager.open(config.id);
+      await manager.openPlaylist(config.id, "90");
+      final path = serverPlaylists().single.serverPlaylist!.tracks!.first.path;
+      await expectLater(
+        manager.addToPlaylist(config.id, "90", [path]),
+        throwsA(isA<SourceException>()),
+      );
+    });
+
+    test("playlists that fail to list leave the music", () async {
+      final config = await add();
+      server.playlistsFail = true;
+      await manager.open(config.id);
+      expect(manager.errorOf(config.id), isNull);
+      expect(serverPlaylists(), isEmpty);
+      final source = manager.sections(localLabel: "Local").last.sources.single;
+      expect(source.library!.tracks.length, 3);
+    });
+
+    test("a playlist that fails to read says why", () async {
+      final config = await add();
+      await manager.open(config.id);
+      server.playlists.clear();
+      await manager.openPlaylist(config.id, "90");
+      final list = serverPlaylists().single;
+      expect(list.serverPlaylist!.tracks, isNull);
+      expect(list.error, isNotNull);
     });
 
     test("editing with a new token reconnects", () async {

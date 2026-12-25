@@ -24,8 +24,6 @@ class StateHost implements LayoutHost {
   @override
   set navPaths(List<String> paths) => _state._navPaths = paths;
   @override
-  ScrollController get playlistScroll => _state._playlistScroll;
-  @override
   void trackMenu(
     String path,
     List<String> paths, [

@@ -1,6 +1,6 @@
 import "dart:async";
 
-import "package:amped_library/amped_library.dart" show SavedPlaylist;
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:file_selector/file_selector.dart";
@@ -46,10 +46,16 @@ class MobilePlaylistsPage extends StatelessWidget {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: shell.savedPlaylists,
+          listenable: Listenable.merge([shell.savedPlaylists, shell.sources]),
           builder: (context, _) {
             final playlists = shell.savedPlaylists.playlists;
-            if (playlists.isEmpty) {
+            final served = [
+              for (final section in shell.sources.sections(
+                localLabel: text.mlSourceLocal,
+              ))
+                if (section.id == playlistsSectionId) ...section.sources,
+            ];
+            if (playlists.isEmpty && served.isEmpty) {
               return Center(
                 child: ContentWidth(
                   child: Padding(
@@ -67,9 +73,13 @@ class MobilePlaylistsPage extends StatelessWidget {
               builder: (padding) => ListView.builder(
                 // Room for the last row above the button.
                 padding: padding,
-                itemCount: playlists.length,
-                itemBuilder: (context, index) =>
-                    _PlaylistRow(shell, playlists[index]),
+                itemCount: playlists.length + served.length,
+                itemBuilder: (context, index) => index < playlists.length
+                    ? _PlaylistRow(shell, playlists[index])
+                    : _ServerPlaylistRow(
+                        shell,
+                        served[index - playlists.length],
+                      ),
               ),
             );
           },
@@ -116,6 +126,68 @@ class _PlaylistRow extends StatelessWidget {
               unawaited(shell.savedPlaylists.delete(playlist.id));
             },
             child: Text(text.delete),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A server's playlist: load it, add it to the playlist or keep a copy.
+class _ServerPlaylistRow extends StatelessWidget {
+  const _ServerPlaylistRow(this.shell, this.source);
+
+  final MobileShell shell;
+  final LibrarySource source;
+
+  /// Runs [use] with the playlist's tracks, or says why there are none.
+  Future<void> _withTracks(
+    Future<void> Function(List<SavedPlaylistItem> items) use,
+  ) async {
+    final tracks = await source.serverPlaylist!.read?.call();
+    if (tracks == null) {
+      shell.showMessage(shell.localizations.mobilePlaylistUnread);
+      return;
+    }
+    await use([for (final track in tracks) SavedPlaylistItem.of(track)]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = shell.localizations;
+    final name = source.serverPlaylist!.name;
+    return ListTile(
+      key: ValueKey(source.id),
+      leading: SourceTypeLogo(
+        source.type!,
+        width: 20,
+        textColor: IconTheme.of(context).color!,
+        iconColor: IconTheme.of(context).color!,
+      ),
+      title: Text(source.label),
+      onTap: () => unawaited(
+        _withTracks(
+          (items) => shell.loadPlaylist(SavedPlaylist(0, name, items)),
+        ),
+      ),
+      trailing: PopupMenuButton<void Function()>(
+        onSelected: (action) => action(),
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: () => unawaited(
+              _withTracks(
+                (items) => shell.addToPlaylist([
+                  for (final item in items) item.location,
+                ]),
+              ),
+            ),
+            child: Text(text.mobileAddToPlaylist),
+          ),
+          PopupMenuItem(
+            value: () => unawaited(
+              _withTracks((items) => shell.copyPlaylist(name, items)),
+            ),
+            child: Text(text.mobileSaveCopy),
           ),
         ],
       ),

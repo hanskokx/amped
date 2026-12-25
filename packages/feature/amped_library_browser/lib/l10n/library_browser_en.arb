@@ -327,6 +327,10 @@
   "@mlSavePlaylistRow": {
     "description": "Row under the saved playlists in the Media Library's source tree; saves the player's playlist as a new saved playlist."
   },
+  "mlSaveCopy": "Save a copy",
+  "@mlSaveCopy": {
+    "description": "Button under a server's playlist that keeps its tracks as a saved playlist of the app."
+  },
   "mlNewPlaylistShort": "New",
   "@mlNewPlaylistShort": {
     "description": "Short label of the button under the saved playlists on a phone or tablet that creates an empty playlist."

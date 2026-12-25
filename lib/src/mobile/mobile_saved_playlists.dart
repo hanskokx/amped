@@ -76,6 +76,14 @@ class MobileSavedPlaylists {
     _showMessage(localizations.mobilePlaylistSaved(name));
   }
 
+  /// Keeps [items] as a new saved playlist, offering [name] for it.
+  Future<void> copy(String name, List<SavedPlaylistItem> items) async {
+    final picked = await _promptName(localizations.mlPlaylistNamePrompt, name);
+    if (picked == null) return;
+    await playlists.create(picked, items);
+    _showMessage(localizations.mobilePlaylistSaved(picked));
+  }
+
   /// Adds the tracks of the player's playlist to the saved playlist [id].
   Future<void> addQueueTo(int id) async {
     if (player.playlist.isEmpty) {

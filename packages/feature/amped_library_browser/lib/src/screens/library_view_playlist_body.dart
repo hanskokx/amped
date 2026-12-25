@@ -8,12 +8,15 @@ import "package:material_ui/material_ui.dart" show Icons;
 
 import "../generated/library_browser_localizations.dart";
 import "../widgets/empty_note.dart";
+import "../widgets/empty_space_menu.dart";
+import "../widgets/failed_source.dart";
 import "library_view.dart";
 import "library_view_add_tracks.dart";
 import "library_view_browser.dart";
 import "library_view_chrome.dart";
 import "library_view_compact.dart";
 import "library_view_layouts.dart";
+import "library_view_toolbar.dart";
 import "library_view_touch.dart";
 import "library_view_tracks.dart";
 
@@ -25,13 +28,6 @@ class PlaylistBody extends StatelessWidget {
 
   /// The saved playlist shown.
   final SavedPlaylist playlist;
-
-  /// How long to wait before asking again for a cover that wasn't there.
-  static const List<Duration> _coverRetries = [
-    Duration(seconds: 2),
-    Duration(seconds: 6),
-    Duration(seconds: 15),
-  ];
 
   /// What is known of a track of a playlist that the library has no tags of:
   /// a title of the form "Artist - Title" is told apart in the artist and the
@@ -80,16 +76,44 @@ class PlaylistBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final view = host.view;
+    return _SortedPlaylist(
+      key: ValueKey("playlist:${playlist.id}"),
+      host: host,
+      tracks: [
+        for (final item in playlist.items)
+          view.library.tagsOf(item.location) ?? _tagsOf(item),
+      ],
+      builder: (context, tracks, order) => _SavedPlaylistTracks(
+        host: host,
+        playlist: playlist,
+        tracks: tracks,
+        order: order,
+      ),
+    );
+  }
+}
+
+/// The rows and the bar of a saved playlist, its [tracks] in the order shown.
+class _SavedPlaylistTracks extends StatelessWidget {
+  const _SavedPlaylistTracks({
+    required this.host,
+    required this.playlist,
+    required this.tracks,
+    required this.order,
+  });
+
+  final LayoutHost host;
+  final SavedPlaylist playlist;
+  final List<TrackTags> tracks;
+  final _PlaylistOrder order;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = LibraryBrowserLocalizations.of(context);
     final view = host.view;
     final colors = view.colors;
-    final tracks = [
-      for (final item in playlist.items)
-        view.library.tagsOf(item.location) ?? _tagsOf(item),
-    ];
-    final paths = [
-      for (final item in playlist.items) item.location,
-    ];
+    final paths = [for (final track in tracks) track.path];
     host.navPaths = paths;
     host.panels.names = const ["tracks"];
     host.panels.focus = "tracks";
@@ -106,53 +130,37 @@ class PlaylistBody extends StatelessWidget {
     final Widget content = Column(
       children: [
         Expanded(
-          child: RowCovers(
-            cover: (track) => _PlaylistCover(
-              key: ValueKey("playlist-cover:${track.path}"),
-              colors: colors,
-              type: host.sourceTypeOf(track.path),
-              load: switch (view.coverLoader) {
-                final loader? => () async {
-                  // The server may still be loading when the list opens, and
-                  // has no cover to give until it has: ask again a few times.
-                  var bytes = await loader(track.path);
-                  for (final wait in _coverRetries) {
-                    if (bytes != null) break;
-                    await Future<void>.delayed(wait);
-                    bytes = await loader(track.path);
-                  }
-                  return bytes == null ? null : MemoryImage(bytes);
-                },
-                null => null,
-              },
-            ),
-            child: TrackList(
-              controller: host.playlistScroll,
-              skin: view.skin,
-              tracks: tracks,
-              colors: colors,
-              selected: host.picks.selected,
-              onSelect: (path) => host.picks.selectTrack(path, paths),
-              onPlay: (path) => view.onPlay([path]),
-              onContextMenu: (path) {
-                final show = view.onPlaylistTrackMenu;
-                if (!view.touch || show == null) {
-                  view.onPlaylistMenu?.call(playlist.id);
-                  return;
-                }
-                host.trackMenu(
-                  path,
-                  paths,
-                  (picked) => show(playlist.id, [
-                    for (final (i, item) in playlist.items.indexed)
-                      if (host.picks.selected.contains(item.location)) i,
-                  ], picked),
-                );
-              },
-              playlistId: playlist.id,
-              onMove: (indices, to) =>
-                  view.onMoveInPlaylist?.call(playlist.id, indices, to),
-            ),
+          child: _PlaylistTable(
+            host: host,
+            tracks: tracks,
+            order: order,
+            onSelect: (path) => host.picks.selectTrack(path, paths),
+            onContextMenu: (path) {
+              final show = view.onPlaylistTrackMenu;
+              if (!view.touch || show == null) {
+                view.onPlaylistMenu?.call(playlist.id, (
+                  panel: PanelKeys.playlistTracks,
+                  shown: !view.settings.hiddenArtwork.contains(
+                    PanelKeys.playlistTracks,
+                  ),
+                ));
+                return;
+              }
+              host.trackMenu(
+                path,
+                paths,
+                (picked) => show(playlist.id, [
+                  for (final (i, item) in playlist.items.indexed)
+                    if (host.picks.selected.contains(item.location)) i,
+                ], picked),
+              );
+            },
+            playlistId: playlist.id,
+            // A sorted list is not the playlist's order, to move within.
+            onMove: order.column != null
+                ? null
+                : (indices, to) =>
+                      view.onMoveInPlaylist?.call(playlist.id, indices, to),
           ),
         ),
         if (Touch.maybeOf(context) != null)
@@ -173,7 +181,7 @@ class PlaylistBody extends StatelessWidget {
                 colors: colors,
                 localizations: l10n,
                 playlistName: playlist.name,
-                sources: _pickable(view),
+                sources: PlaylistBody._pickable(view),
                 inPlaylist: {for (final item in playlist.items) item.location},
                 onAdd: (paths) =>
                     view.onAddPathsToPlaylist?.call(playlist.id, paths),
@@ -213,21 +221,52 @@ class PlaylistBody extends StatelessWidget {
             enqueueLabel: l10n.mlEnqueue,
             enabled: target.isNotEmpty,
             selected: host.picks.selected.length,
+            keepUnderSkinBar: true,
             onPlay: () => view.onPlay(target),
             onEnqueue: () => view.onEnqueue(target),
           ),
       ],
     );
+    return _WithPlaylists(
+      host: host,
+      name: playlist.name,
+      count: tracks.length,
+      content: content,
+    );
+  }
+}
+
+/// [content], the [count] tracks of the playlist [name], with the list of the
+/// playlists where the layout has one of its own.
+class _WithPlaylists extends StatelessWidget {
+  const _WithPlaylists({
+    required this.host,
+    required this.name,
+    required this.count,
+    required this.content,
+  });
+
+  final LayoutHost host;
+  final String name;
+  final int count;
+  final Widget content;
+
+  @override
+  Widget build(BuildContext context) {
     final panel = host.playlistsPanel;
     if (panel == null) return content;
+    final colors = host.view.colors;
     return LayoutBuilder(
       builder: (context, box) => box.maxWidth < pagedBelow
           // Narrow: the playlists and the tracks are two pages, with tabs.
           ? host.paged(
               colors,
               [panel, content],
-              [l10n.mlSectionPlaylists, playlist.name],
-              badges: [null, "${tracks.length}"],
+              [
+                LibraryBrowserLocalizations.of(context).mlSectionPlaylists,
+                name,
+              ],
+              badges: [null, "$count"],
             )
           // Wide: the playlists beside the tracks.
           : Row(
@@ -241,6 +280,376 @@ class PlaylistBody extends StatelessWidget {
                 Expanded(child: content),
               ],
             ),
+    );
+  }
+}
+
+/// The tracks of a playlist that a server keeps, in its order. They can be
+/// played, enqueued and copied, not changed.
+class ServerPlaylistBody extends StatelessWidget {
+  const ServerPlaylistBody({
+    super.key,
+    required this.host,
+    required this.source,
+  });
+
+  final LayoutHost host;
+
+  /// The source that lists the playlist.
+  final LibrarySource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
+    final view = host.view;
+    final colors = view.colors;
+    final playlist = source.serverPlaylist!;
+    final read = playlist.tracks;
+    if (read != null) {
+      return _SortedPlaylist(
+        key: ValueKey(source.id),
+        host: host,
+        tracks: read,
+        builder: (context, tracks, order) => _ServerPlaylistTracks(
+          host: host,
+          sourceId: source.id,
+          playlist: playlist,
+          tracks: tracks,
+          order: order,
+        ),
+      );
+    }
+    // Not read yet, or dropped by a refresh.
+    host.navPaths = const [];
+    if (source.error == null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => source.onOpen?.call(),
+      );
+    }
+    return _WithPlaylists(
+      host: host,
+      name: playlist.name,
+      count: 0,
+      content: source.error == null
+          ? EmptyNote(l10n.mlSourceConnecting)
+          : FailedSource(
+              source: source,
+              colors: colors,
+              localizations: view.localizations,
+              onRetry: (_) async => source.onOpen?.call(),
+            ),
+    );
+  }
+}
+
+/// The rows and the bar of a server playlist, its [tracks] in the order shown.
+class _ServerPlaylistTracks extends StatelessWidget {
+  const _ServerPlaylistTracks({
+    required this.host,
+    required this.sourceId,
+    required this.playlist,
+    required this.tracks,
+    required this.order,
+  });
+
+  final LayoutHost host;
+
+  /// The source that lists the playlist.
+  final String sourceId;
+  final ServerPlaylistView playlist;
+  final List<TrackTags> tracks;
+  final _PlaylistOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
+    final view = host.view;
+    final colors = view.colors;
+    final paths = [for (final track in tracks) track.path];
+    host.navPaths = paths;
+    host.panels.names = const ["tracks"];
+    host.panels.focus = "tracks";
+    final shown = paths.toSet();
+    if (!shown.containsAll(host.picks.selected)) {
+      host.picks.selected = host.picks.selected.intersection(shown);
+    }
+    final target = host.picks.selected.isEmpty
+        ? paths
+        : [
+            for (final path in paths)
+              if (host.picks.selected.contains(path)) path,
+          ];
+    final status = host.picks.selected.isEmpty
+        ? view.localizations.mlTrackCount(tracks.length)
+        : view.localizations.mlSelectedTrackCount(host.picks.selected.length);
+    final copy = view.onCopyPlaylist;
+    final onCopy = copy == null
+        ? null
+        : () => copy(playlist.name, playlist.tracks!);
+    return _WithPlaylists(
+      host: host,
+      name: playlist.name,
+      count: tracks.length,
+      content: Column(
+        children: [
+          Expanded(
+            child: _PlaylistTable(
+              host: host,
+              tracks: tracks,
+              order: order,
+              dragFrom: sourceId,
+              onSelect: (path) => host.picks.selectTrack(path, paths),
+              onContextMenu: (path) {
+                void menu(List<String> picked) =>
+                    host.artworkMenu(PanelKeys.playlistTracks, picked);
+                if (view.touch) {
+                  host.trackMenu(path, paths, menu);
+                } else {
+                  menu(host.picks.selected.contains(path) ? target : [path]);
+                }
+              },
+            ),
+          ),
+          if (Touch.maybeOf(context) != null)
+            ActionBar(
+              colors: colors,
+              status: Text(
+                status,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.normal),
+              ),
+              strip: ButtonStrip(
+                children: [
+                  OutlinedIconButton(
+                    key: const ValueKey("playlists-enqueue"),
+                    colors: colors,
+                    icon: Icons.playlist_add,
+                    label: l10n.mlEnqueue,
+                    onTap: target.isEmpty ? null : () => view.onEnqueue(target),
+                  ),
+                  OutlinedIconButton(
+                    key: const ValueKey("playlists-play"),
+                    colors: colors,
+                    icon: Icons.play_arrow,
+                    label: view.localizations.play,
+                    onTap: target.isEmpty ? null : () => view.onPlay(target),
+                  ),
+                  if (onCopy != null)
+                    OutlinedIconButton(
+                      key: const ValueKey("playlist-copy"),
+                      colors: colors,
+                      icon: Icons.save,
+                      label: l10n.mlSaveCopy,
+                      onTap: onCopy,
+                    ),
+                ],
+              ),
+            )
+          else
+            StatusRow(
+              localizations: view.localizations,
+              buttonBuilder: view.buttonBuilder,
+              colors: colors,
+              status: Text(
+                status,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
+              playLabel: view.localizations.play,
+              addLabel: l10n.mlSaveCopy,
+              onAdd: onCopy ?? () {},
+              enqueueLabel: l10n.mlEnqueue,
+              enabled: target.isNotEmpty,
+              selected: host.picks.selected.length,
+              keepUnderSkinBar: true,
+              onPlay: () => view.onPlay(target),
+              onEnqueue: () => view.onEnqueue(target),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How a playlist is shown: sorted by a column, or in its own order.
+typedef _PlaylistOrder = ({
+  LibraryColumn? column,
+  bool ascending,
+  ValueChanged<LibraryColumn> onSort,
+});
+
+/// Keeps what a playlist is sorted by while it is shown, and hands [builder]
+/// its [tracks] so sorted. The playlist itself keeps its order.
+class _SortedPlaylist extends StatefulWidget {
+  const _SortedPlaylist({
+    super.key,
+    required this.host,
+    required this.tracks,
+    required this.builder,
+  });
+
+  final LayoutHost host;
+  final List<TrackTags> tracks;
+  final Widget Function(
+    BuildContext context,
+    List<TrackTags> tracks,
+    _PlaylistOrder order,
+  )
+  builder;
+
+  @override
+  State<_SortedPlaylist> createState() => _SortedPlaylistState();
+}
+
+class _SortedPlaylistState extends State<_SortedPlaylist> {
+  LibraryColumn? _column;
+  bool _ascending = true;
+
+  /// Ascending, then descending, then the playlist's own order again; the
+  /// best rated come first.
+  void _sort(LibraryColumn column) => setState(() {
+    final first = column != LibraryColumn.rating;
+    if (_column != column) {
+      _column = column;
+      _ascending = first;
+    } else if (_ascending == first) {
+      _ascending = !first;
+    } else {
+      _column = null;
+      _ascending = true;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final view = widget.host.view;
+    final column = _column;
+    return widget.builder(
+      context,
+      column == null
+          ? widget.tracks
+          : LibraryColumn.sorted(
+              widget.tracks,
+              column,
+              _ascending,
+              ratingOf: widget.host.ratingOf,
+              articles: sortArticlesOf(
+                view.localizations,
+                ignore: view.settings.ignoreArticles,
+              ),
+            ),
+      (column: column, ascending: _ascending, onSort: _sort),
+    );
+  }
+}
+
+/// The table of a playlist's tracks, with the columns of music.
+class _PlaylistTable extends StatelessWidget {
+  const _PlaylistTable({
+    required this.host,
+    required this.tracks,
+    required this.order,
+    required this.onSelect,
+    required this.onContextMenu,
+    this.playlistId,
+    this.onMove,
+    this.dragFrom,
+  });
+
+  final LayoutHost host;
+  final List<TrackTags> tracks;
+  final _PlaylistOrder order;
+  final ValueChanged<String> onSelect;
+  final ValueChanged<String> onContextMenu;
+  final int? playlistId;
+  final void Function(List<int> indices, int to)? onMove;
+  final String? dragFrom;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = host.view;
+    final settings = host.viewSettings;
+    final table = TrackTable(
+      key: host.musicTable,
+      music: true,
+      skin: view.skin,
+      colors: view.colors,
+      localizations: view.localizations,
+      tracks: tracks,
+      selected: host.picks.selected,
+      onSelect: onSelect,
+      onPlay: (path) => view.onPlay([path]),
+      onContextMenu: onContextMenu,
+      sortColumn: order.column,
+      sortAscending: order.ascending,
+      onSort: order.onSort,
+      columns: settings.musicColumns,
+      widths: host.widths,
+      onMoveColumn: (moved, target) => settings.moveColumn(
+        moved,
+        target,
+        music: true,
+        movies: false,
+        shows: false,
+      ),
+      onResizeColumn: settings.resizeColumn,
+      onResetColumn: settings.resetColumn,
+      playlistId: playlistId,
+      onMove: onMove,
+      dragFrom: dragFrom,
+    );
+    return PanelSpace(
+      panel: PanelKeys.playlistTracks,
+      onMenu: host.spaceMenu(PanelKeys.playlistTracks),
+      touch: view.touch,
+      child: view.settings.hiddenArtwork.contains(PanelKeys.playlistTracks)
+          ? table
+          : _PlaylistCovers(host: host, child: table),
+    );
+  }
+}
+
+/// Gives the rows of a playlist's tracks their covers.
+class _PlaylistCovers extends StatelessWidget {
+  const _PlaylistCovers({required this.host, required this.child});
+
+  final LayoutHost host;
+  final Widget child;
+
+  /// How long to wait before asking again for a cover that wasn't there.
+  static const List<Duration> _retries = [
+    Duration(seconds: 2),
+    Duration(seconds: 6),
+    Duration(seconds: 15),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final view = host.view;
+    return RowCovers(
+      cover: (track) => _PlaylistCover(
+        key: ValueKey("playlist-cover:${track.path}"),
+        colors: view.colors,
+        type: host.sourceTypeOf(track.path),
+        load: switch (view.coverLoader) {
+          final loader? => () async {
+            // The server may still be loading when the list opens, and
+            // has no cover to give until it has: ask again a few times.
+            var bytes = await loader(track.path);
+            for (final wait in _retries) {
+              if (bytes != null) break;
+              await Future<void>.delayed(wait);
+              bytes = await loader(track.path);
+            }
+            return bytes == null ? null : MemoryImage(bytes);
+          },
+          null => null,
+        },
+      ),
+      child: child,
     );
   }
 }
