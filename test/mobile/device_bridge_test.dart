@@ -15,10 +15,10 @@ void main() {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
-      return null;
+      return true;
     });
 
-    await DeviceBridge(channel).showRoutePicker();
+    expect(await DeviceBridge(channel).showRoutePicker(), isTrue);
 
     expect(calls.single.method, "showRoutePicker");
     expect(calls.single.arguments, isNull);

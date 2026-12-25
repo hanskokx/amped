@@ -523,17 +523,69 @@
       }
     }
   },
-  "downloadsStorage": "{used} used · {free} free",
-  "@downloadsStorage": {
-    "description": "Downloads screen: the space the downloads use and the space left on the device, above a bar. Sizes look like 12.4 MB.",
+  "downloadsStorageTitle": "{free} free of {total}",
+  "@downloadsStorageTitle": {
+    "description": "Downloads screen: heading above the storage bar. Sizes look like 12.4 GB.",
     "placeholders": {
-      "used": {
+      "free": {
         "type": "String"
       },
-      "free": {
+      "total": {
         "type": "String"
       }
     }
+  },
+  "downloadsStorageOther": "Other apps and system",
+  "@downloadsStorageOther": {
+    "description": "Downloads screen: the storage bar's part taken by everything but Amped's downloads."
+  },
+  "downloadsStorageFree": "Free",
+  "@downloadsStorageFree": {
+    "description": "Downloads screen: the storage bar's unused part."
+  },
+  "downloadsStorageEntry": "{label} \u00b7 {size}",
+  "@downloadsStorageEntry": {
+    "description": "Downloads screen: one entry of the storage bar's legend, such as \"Music \u00b7 12.4 MB\".",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsAll": "All downloads",
+  "@downloadsAll": {
+    "description": "Downloads screen: heading of the settings for every download."
+  },
+  "downloadsWifiOnly": "Download on Wi-Fi only",
+  "@downloadsWifiOnly": {
+    "description": "Downloads screen: switch holding downloads on a mobile network."
+  },
+  "downloadsWifiOnlyHint": "Downloads wait while you're on a mobile network.",
+  "@downloadsWifiOnlyHint": {
+    "description": "Downloads screen: explains the Wi-Fi only switch."
+  },
+  "downloadsLimit": "Storage limit",
+  "@downloadsLimit": {
+    "description": "Downloads screen: how much downloads may take."
+  },
+  "downloadsLimitHint": "Automatic downloads wait once downloads take this much.",
+  "@downloadsLimitHint": {
+    "description": "Downloads screen: explains the storage limit."
+  },
+  "downloadsNoLimit": "No limit",
+  "@downloadsNoLimit": {
+    "description": "Downloads screen: the storage limit's choice of none."
+  },
+  "downloadsNewPodcasts": "New podcasts",
+  "@downloadsNewPodcasts": {
+    "description": "Downloads screen: heading of what a new subscription starts with."
+  },
+  "downloadsNewPodcastsHint": "What a podcast you subscribe to starts with. Change one you have in Media Sources.",
+  "@downloadsNewPodcastsHint": {
+    "description": "Downloads screen: explains the New podcasts heading."
   },
   "downloadsSectionPodcasts": "Podcasts",
   "@downloadsSectionPodcasts": {

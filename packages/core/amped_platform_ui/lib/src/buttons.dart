@@ -245,6 +245,9 @@ class _GlassButton extends StatelessWidget {
         : plain
         ? context.amped.accent
         : context.amped.text;
+    // A style's least height, so a button can be sized for a finger.
+    final height = button.style?.minimumSize?.resolve(const {})?.height ?? 30;
+    final large = height >= 44;
     return Opacity(
       opacity: enabled ? 1 : 0.45,
       child: IntrinsicWidth(
@@ -252,8 +255,8 @@ class _GlassButton extends StatelessWidget {
           onTap: button.onPressed ?? () {},
           enabled: enabled,
           autofocus: button.autofocus,
-          height: 30,
-          shape: const LiquidRoundedSuperellipse(borderRadius: 15),
+          height: height,
+          shape: LiquidRoundedSuperellipse(borderRadius: height / 2),
           style: plain
               ? GlassButtonStyle.transparent
               : filled
@@ -264,11 +267,11 @@ class _GlassButton extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: IconTheme.merge(
-              data: IconThemeData(color: foreground, size: 16),
+              data: IconThemeData(color: foreground, size: large ? 20 : 16),
               child: DefaultTextStyle.merge(
                 style: TextStyle(
                   fontFamily: PlatformLook.drawnGlass.fontFamily,
-                  fontSize: 13,
+                  fontSize: large ? 16 : 13,
                   fontWeight: FontWeight.w600,
                   color: foreground,
                 ),

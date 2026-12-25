@@ -1645,6 +1645,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileCast => 'Cast';
 
   @override
+  String get mobileAirPlayUnavailable =>
+      'AirPlay isn\'t available on this device.';
+
+  @override
   String get mobileAirPlay => 'AirPlay';
 
   @override

@@ -73,12 +73,14 @@ void main() {
       await tester.pump();
     }
 
-    /// Picks [choice], shown as one radio among its group's radios.
-    Future<void> pick(WidgetTester tester, String choice) async {
-      final target = find.text(choice);
-      await reveal(tester, target);
-      await tester.tap(target);
-      await tester.pump();
+    /// Picks [choice] from the drop-down of the setting [id].
+    Future<void> pick(WidgetTester tester, String id, String choice) async {
+      final menu = find.byKey(ValueKey(("select", id)));
+      await reveal(tester, menu);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(choice).last);
+      await tester.pumpAndSettle();
     }
 
     testWidgets("lists the sorting and filtering of each kind of media", (
@@ -104,9 +106,9 @@ void main() {
       "picking how videos are sorted and shown changes the settings",
       (tester) async {
         await pump(tester);
-        await pick(tester, l10n.mlVideoSortAdded);
+        await pick(tester, "videoSort", l10n.mlVideoSortAdded);
         expect(settings.videoSort, VideoSort.added);
-        await pick(tester, l10n.mlVideoFilterUnwatched);
+        await pick(tester, "videoFilter", l10n.mlVideoFilterUnwatched);
         expect(settings.videoFilter, VideoFilter.unwatched);
         expect(changes.value, 2);
       },
@@ -155,17 +157,17 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await pick(tester, l10n.mlColumnGenre);
+      await pick(tester, "musicSort", l10n.mlColumnGenre);
       expect(settings.musicSortColumn, LibraryColumn.genre);
-      await pick(tester, l10n.mediaLibraryPrefsAsLibrary);
+      await pick(tester, "musicSort", l10n.mediaLibraryPrefsAsLibrary);
       expect(settings.musicSortColumn, isNull);
       // The direction is kept apart from the column.
-      final descending = find.text(l10n.mediaLibraryPrefsDescending).first;
-      await reveal(tester, descending);
-      await tester.tap(descending);
+      final order = find.byKey(const ValueKey(("order", "musicSort")));
+      await reveal(tester, order);
+      await tester.tap(order);
       await tester.pump();
       expect(settings.musicSortAscending, isFalse);
-      await tester.tap(find.text(l10n.mediaLibraryPrefsAscending).first);
+      await tester.tap(order);
       await tester.pump();
       expect(settings.musicSortAscending, isTrue);
     });
@@ -225,7 +227,7 @@ void main() {
           .firstWhere((group) => group.id == "audiobooksAndPodcasts")
           .items;
       expect(
-        items.whereType<PreferenceChoice<Object?>>().map((c) => c.label),
+        items.whereType<PreferenceSelect<Object?>>().map((c) => c.label),
         [
           l10n.mediaLibraryPrefsSortPodcasts,
           l10n.mediaLibraryPrefsSortAudiobooks,

@@ -752,11 +752,77 @@ abstract class RemoteSourcesLocalizations {
   /// **'Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.'**
   String sourceDeleteDownloadsConfirm(int count, String size);
 
-  /// Downloads screen: the space the downloads use and the space left on the device, above a bar. Sizes look like 12.4 MB.
+  /// Downloads screen: heading above the storage bar. Sizes look like 12.4 GB.
   ///
   /// In en, this message translates to:
-  /// **'{used} used · {free} free'**
-  String downloadsStorage(String used, String free);
+  /// **'{free} free of {total}'**
+  String downloadsStorageTitle(String free, String total);
+
+  /// Downloads screen: the storage bar's part taken by everything but Amped's downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Other apps and system'**
+  String get downloadsStorageOther;
+
+  /// Downloads screen: the storage bar's unused part.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get downloadsStorageFree;
+
+  /// Downloads screen: one entry of the storage bar's legend, such as "Music · 12.4 MB".
+  ///
+  /// In en, this message translates to:
+  /// **'{label} · {size}'**
+  String downloadsStorageEntry(String label, String size);
+
+  /// Downloads screen: heading of the settings for every download.
+  ///
+  /// In en, this message translates to:
+  /// **'All downloads'**
+  String get downloadsAll;
+
+  /// Downloads screen: switch holding downloads on a mobile network.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on Wi-Fi only'**
+  String get downloadsWifiOnly;
+
+  /// Downloads screen: explains the Wi-Fi only switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads wait while you\'re on a mobile network.'**
+  String get downloadsWifiOnlyHint;
+
+  /// Downloads screen: how much downloads may take.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage limit'**
+  String get downloadsLimit;
+
+  /// Downloads screen: explains the storage limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic downloads wait once downloads take this much.'**
+  String get downloadsLimitHint;
+
+  /// Downloads screen: the storage limit's choice of none.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get downloadsNoLimit;
+
+  /// Downloads screen: heading of what a new subscription starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'New podcasts'**
+  String get downloadsNewPodcasts;
+
+  /// Downloads screen: explains the New podcasts heading.
+  ///
+  /// In en, this message translates to:
+  /// **'What a podcast you subscribe to starts with. Change one you have in Media Sources.'**
+  String get downloadsNewPodcastsHint;
 
   /// Downloads screen: header of the downloaded podcast episodes.
   ///

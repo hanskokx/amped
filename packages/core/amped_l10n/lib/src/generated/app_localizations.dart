@@ -2808,6 +2808,12 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get mobileCast;
 
+  /// iPhone and iPad app: message shown when the system's list of AirPlay speakers didn't open. AirPlay is Apple's name and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'AirPlay isn\'t available on this device.'**
+  String get mobileAirPlayUnavailable;
+
   /// iPhone and iPad app: main menu entry that opens the system's list of AirPlay speakers. AirPlay is Apple's name and is not translated.
   ///
   /// In en, this message translates to:

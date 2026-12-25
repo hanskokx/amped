@@ -682,9 +682,6 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mediaLibraryPrefsDescending => 'Descending';
 
   @override
-  String get mediaLibraryPrefsSortOrder => 'Order';
-
-  @override
   String get mediaLibraryPrefsAsLibrary =>
       'Use the Media Library\'s sort order';
 

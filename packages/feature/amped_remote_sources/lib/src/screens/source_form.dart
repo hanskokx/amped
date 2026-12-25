@@ -86,7 +86,7 @@ class _SourceFormState extends State<SourceForm> {
   /// The source's refreshing and completion settings, as set so far.
   late SourceSettings _settings =
       widget.editing?.settings ??
-      SourceSettings.usualFor(
+      widget.sources.newSettings(
         podcast:
             widget.type == RemoteSourceType.podcast ||
             widget.type == RemoteSourceType.audiobookshelf,
@@ -942,7 +942,7 @@ class _SourceFields extends StatelessWidget {
                           ),
                         );
                         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                          SnackBar(content: Text(l10n.sourceCopied)),
+                          platformSnackBar(l10n.sourceCopied),
                         );
                       },
                     ),

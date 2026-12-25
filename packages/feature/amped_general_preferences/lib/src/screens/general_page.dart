@@ -4,7 +4,6 @@ import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/general_preferences_localizations.dart";
-import "../widgets/platform_comparison.dart";
 
 /// The General page of the Preferences dialog.
 const PreferencesPage generalPage = PreferencesPage("general");
@@ -21,11 +20,10 @@ List<PreferenceGroup> generalPreferences({
       title: l10n.appearanceGroup,
       icon: Icons.palette_outlined,
       items: [
-        PreferenceSegmented<ThemeMode>(
+        PreferenceThemeModes(
           id: "themeMode",
           label: l10n.themeLabel,
           value: appearance.mode,
-          values: ThemeMode.values,
           labelOf: (mode) => switch (mode) {
             ThemeMode.system => l10n.themeSystem,
             ThemeMode.light => l10n.themeLight,
@@ -58,18 +56,6 @@ List<PreferenceGroup> generalPreferences({
           ],
           onChanged: (name) =>
               appearance.setTint(AmpedTint.values.byName(name)),
-        ),
-      ],
-    ),
-    PreferenceGroup(
-      id: "platformPrototype",
-      title: "Platform prototype",
-      icon: Icons.devices_outlined,
-      items: [
-        PreferenceCustom(
-          id: "platformComparison",
-          label: "Platform prototype",
-          builder: (_) => PlatformComparison(appearance: appearance),
         ),
       ],
     ),

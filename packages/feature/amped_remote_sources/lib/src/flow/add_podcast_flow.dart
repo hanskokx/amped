@@ -72,7 +72,7 @@ class _AddPodcastFlowState extends State<AddPodcastFlow> {
       _api,
       name: podcast.name,
       feed: podcast.feed,
-      settings: SourceSettings.usualFor(podcast: true),
+      settings: widget.sources.newSettings(podcast: true),
       onError: (_) {},
     );
     if (!mounted) return;

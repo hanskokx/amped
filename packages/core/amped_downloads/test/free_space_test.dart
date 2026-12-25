@@ -18,4 +18,11 @@ void main() {
   test("a path that doesn't exist has no free space to report", () {
     expect(freeBytesOn("/no/such/folder/at/all"), isNull);
   });
+
+  test("the disk is at least as large as what is free on it", () {
+    final space = diskSpaceOn(Directory.systemTemp.path);
+    if (space == null) return;
+    expect(space.free, greaterThan(0));
+    expect(space.total, greaterThanOrEqualTo(space.free));
+  });
 }

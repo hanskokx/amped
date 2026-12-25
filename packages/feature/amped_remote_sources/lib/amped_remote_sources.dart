@@ -6,6 +6,7 @@ library;
 export "src/api/remote_sources_api.dart" show RemoteSourcesApi;
 export "src/flow/add_podcast_flow.dart" show AddPodcastFlow;
 export "src/generated/remote_sources_localizations.dart";
+export "src/screens/download_preferences.dart";
 export "src/screens/downloads_page.dart";
 export "src/screens/library_preferences_page.dart"
     show

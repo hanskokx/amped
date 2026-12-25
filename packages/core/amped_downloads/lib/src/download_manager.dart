@@ -8,6 +8,7 @@ import "package:path/path.dart" as p;
 
 import "download_record.dart";
 import "download_service.dart";
+import "download_settings.dart";
 import "downloader.dart";
 
 /// Downloads remote items into a folder, a few at a time, and remembers the
@@ -25,7 +26,11 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
     required this.urlOf,
     Downloader? downloader,
     this.maxConcurrent = 2,
-  }) : _downloader = downloader ?? HttpDownloader();
+    this.settings,
+    this.isMetered,
+  }) : _downloader = downloader ?? HttpDownloader() {
+    settings?.addListener(_pump);
+  }
 
   /// Where the queue is saved.
   final KeyValueStore store;
@@ -37,6 +42,19 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
   final Future<String> Function(String location) urlOf;
 
   final int maxConcurrent;
+
+  /// What holds downloads back; null holds none.
+  final DownloadSettings? settings;
+
+  /// Whether the connection is one data is paid for on; null where the
+  /// device can't say.
+  final Future<bool> Function()? isMetered;
+
+  /// How long a held download waits before the connection is asked about
+  /// again.
+  static const meteredRetry = Duration(seconds: 30);
+
+  Timer? _meteredTimer;
 
   static const storeKey = "downloads.queue";
   static const pendingKey = "downloads.pending";
@@ -206,12 +224,41 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
     _pump();
   }
 
+  bool _waits(DownloadRecord record) =>
+      record.status == DownloadStatus.queued &&
+      !_active.contains(record.location);
+
   void _pump() {
     if (_disposed) return;
+    final metered = isMetered;
+    if (metered == null ||
+        !(settings?.wifiOnly ?? false) ||
+        !_records.values.any(_waits)) {
+      _start();
+      return;
+    }
+    unawaited(
+      metered().then((paid) {
+        _meteredTimer?.cancel();
+        if (_disposed) return;
+        if (paid) {
+          _meteredTimer = Timer(meteredRetry, _pump);
+        } else {
+          _start();
+        }
+      }),
+    );
+  }
+
+  /// Starts what waits, as far as there is room for it.
+  void _start() {
+    if (_disposed) return;
+    final limit = settings?.limitBytes ?? 0;
     for (final record in _records.values.toList()) {
       if (_active.length >= maxConcurrent) return;
-      if (record.status == DownloadStatus.queued &&
-          !_active.contains(record.location)) {
+      // What the app fetches on its own stops at the limit.
+      if (limit > 0 && record.auto && totalBytes >= limit) continue;
+      if (_waits(record)) {
         _active.add(record.location);
         unawaited(_run(record));
       }
@@ -338,6 +385,8 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
     }
     await _save();
     if (!_disposed) notifyListeners();
+    // Room may have been made for what the limit held.
+    _pump();
     await deletePending();
   }
 
@@ -367,6 +416,8 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
   void dispose() {
     _disposed = true;
     _pendingTimer?.cancel();
+    _meteredTimer?.cancel();
+    settings?.removeListener(_pump);
     super.dispose();
   }
 }

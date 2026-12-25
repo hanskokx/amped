@@ -24,7 +24,7 @@ class GeneralPreferencesLocalizationsEn
   String get themeLabel => 'Theme';
 
   @override
-  String get themeSystem => 'System';
+  String get themeSystem => 'Auto';
 
   @override
   String get themeLight => 'Light';

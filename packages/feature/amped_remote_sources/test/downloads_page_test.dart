@@ -57,7 +57,7 @@ Widget _app(
     body: DownloadsPage(
       downloads: downloads,
       listened: listened,
-      freeBytes: () async => free,
+      space: () async => free == null ? null : (total: free * 2, free: free),
     ),
   ),
 );
@@ -70,22 +70,31 @@ void main() {
     expect(formatBytes(3 * 1024 * 1024 * 1024), "3.0 GB");
   });
 
-  testWidgets("shows the space used next to the space left, with a bar", (
+  testWidgets("shows the storage as a bar of our use, others' and free", (
     tester,
   ) async {
     await tester.pumpWidget(
       _app(_FakeDownloads([_record("a", 1024 * 1024)])),
     );
     await tester.pump();
-    expect(find.text("1.0 MB used · 3.0 MB free"), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(
-            find.byType(LinearProgressIndicator),
-          )
-          .value,
-      closeTo(0.25, 0.001),
+    expect(find.text("3.0 MB free of 6.0 MB"), findsOneWidget);
+    expect(find.text("Podcasts · 1.0 MB"), findsOneWidget);
+    expect(find.text("Other apps and system · 2.0 MB"), findsOneWidget);
+    expect(find.text("Free · 3.0 MB"), findsOneWidget);
+    final ours = tester.getSize(
+      find.byKey(const ValueKey(("storage", "Podcasts"))),
     );
+    final others = tester.getSize(
+      find.byKey(const ValueKey(("storage", "Other apps and system"))),
+    );
+    expect(others.width, closeTo(ours.width * 2, 1));
+  });
+
+  testWidgets("the storage shows with nothing downloaded", (tester) async {
+    await tester.pumpWidget(_app(_FakeDownloads([])));
+    await tester.pump();
+    expect(find.text("3.0 MB free of 6.0 MB"), findsOneWidget);
+    expect(find.text("Nothing is downloaded."), findsOneWidget);
   });
 
   testWidgets("music and podcasts are listed apart", (tester) async {

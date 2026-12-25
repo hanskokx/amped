@@ -70,7 +70,12 @@ class AboutWindow extends StatelessWidget {
 
 /// What Amped is, its version, and where to report a bug.
 class AboutPage extends StatefulWidget {
-  const AboutPage({this.reportNote, this.offersCoffee = true, super.key});
+  const AboutPage({
+    this.reportNote,
+    this.offersCoffee = true,
+    this.fillHeight = false,
+    super.key,
+  });
 
   /// What shows under the bug report button before it is pressed.
   final String? reportNote;
@@ -78,6 +83,10 @@ class AboutPage extends StatefulWidget {
   /// Whether the Buy Me a Coffee button shows. A phone leaves it to the main
   /// menu.
   final bool offersCoffee;
+
+  /// Whether the page fills a phone's or tablet's screen: the buttons then sit
+  /// at the bottom, in reach, and what Amped is centers above them.
+  final bool fillHeight;
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -105,6 +114,7 @@ class _AboutPageState extends State<AboutPage> {
       info: _info,
       reportNote: _reportNote,
       offersCoffee: widget.offersCoffee,
+      fillHeight: widget.fillHeight,
       onReportBug: _reportBug,
     ),
   );
@@ -115,90 +125,175 @@ class _AboutBody extends StatelessWidget {
     required this.info,
     required this.reportNote,
     required this.offersCoffee,
+    required this.fillHeight,
     required this.onReportBug,
   });
 
   final Future<PackageInfo> info;
   final String? reportNote;
   final bool offersCoffee;
+  final bool fillHeight;
   final VoidCallback onReportBug;
+
+  /// The widest the buttons of a full screen get, with the margins.
+  static const double _screenWidth = 408;
+
+  static const EdgeInsets _margins = EdgeInsets.symmetric(
+    horizontal: 24,
+    vertical: 16,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final identity = _Identity(info: info);
+    final actions = _Actions(
+      reportNote: reportNote,
+      offersCoffee: offersCoffee,
+      large: fillHeight,
+      onReportBug: onReportBug,
+    );
+    if (!fillHeight) {
+      return SelectionArea(
+        child: Center(
+          child: Padding(
+            padding: _margins,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [identity, const SizedBox(height: 8), actions],
+            ),
+          ),
+        ),
+      );
+    }
+    return SelectionArea(
+      // It scrolls, as a phone on its side is too short for all of it.
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: box.maxHeight,
+                maxWidth: _screenWidth,
+              ),
+              child: Padding(
+                padding: _margins,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 24,
+                  // The empty first child centers what follows it in the room
+                  // above the buttons.
+                  children: [const SizedBox.shrink(), identity, actions],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The icon, name, version and tagline.
+class _Identity extends StatelessWidget {
+  const _Identity({required this.info});
+
+  final Future<PackageInfo> info;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return SelectionArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset("assets/icons/about_icon.png", width: 96, height: 96),
-              const SizedBox(height: 16),
-              Text(
-                localizations.appName,
-                style: theme.textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 8),
-              FutureBuilder<PackageInfo>(
-                future: info,
-                builder: (context, snapshot) {
-                  final info = snapshot.data;
-                  if (info == null) return const SizedBox.shrink();
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        localizations.aboutVersion(
-                          info.version,
-                          info.buildNumber,
-                        ),
-                      ),
-                      if (gitCommit.isNotEmpty) const Text(gitCommit),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(localizations.ampedTagline),
-              const SizedBox(height: 4),
-              PlatformOutlinedButton.icon(
-                onPressed: () => launchUrl(
-                  Uri.parse(BugReport.website),
-                  mode: LaunchMode.externalApplication,
-                ),
-                icon: const PlatformGlyph(Icons.open_in_browser),
-                label: const Text("www.amped-player.com"),
-              ),
-              if (offersCoffee) ...[
-                const SizedBox(height: 8),
-                BuyMeACoffeeButton(
-                  height: 40,
-                  onPressed: () => launchUrl(
-                    buyMeACoffeeUrl,
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              PlatformOutlinedButton.icon(
-                onPressed: onReportBug,
-                icon: const PlatformGlyph(Icons.bug_report_outlined),
-                label: Text(localizations.aboutReportBug),
-              ),
-              if (reportNote != null) ...[
-                const SizedBox(height: 12),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset("assets/icons/about_icon.png", width: 96, height: 96),
+        const SizedBox(height: 16),
+        Text(localizations.appName, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        FutureBuilder<PackageInfo>(
+          future: info,
+          builder: (context, snapshot) {
+            final info = snapshot.data;
+            if (info == null) return const SizedBox.shrink();
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
-                  reportNote!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
+                  localizations.aboutVersion(info.version, info.buildNumber),
                 ),
+                if (gitCommit.isNotEmpty) const Text(gitCommit),
               ],
-            ],
-          ),
+            );
+          },
         ),
-      ),
+        const SizedBox(height: 8),
+        Text(localizations.ampedTagline, textAlign: TextAlign.center),
+      ],
+    );
+  }
+}
+
+/// The website, coffee and bug report buttons.
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.reportNote,
+    required this.offersCoffee,
+    required this.large,
+    required this.onReportBug,
+  });
+
+  final String? reportNote;
+  final bool offersCoffee;
+
+  /// Whether the buttons are sized for a finger, and as wide as the column.
+  final bool large;
+
+  final VoidCallback onReportBug;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final style = large
+        ? OutlinedButton.styleFrom(minimumSize: const Size(64, 48))
+        : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: large
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      spacing: large ? 12 : 8,
+      children: [
+        PlatformOutlinedButton.icon(
+          style: style,
+          onPressed: () => launchUrl(
+            Uri.parse(BugReport.website),
+            mode: LaunchMode.externalApplication,
+          ),
+          icon: const PlatformGlyph(Icons.open_in_browser),
+          label: const Text("www.amped-player.com"),
+        ),
+        if (offersCoffee)
+          BuyMeACoffeeButton(
+            height: 40,
+            onPressed: () => launchUrl(
+              buyMeACoffeeUrl,
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+        PlatformOutlinedButton.icon(
+          style: style,
+          onPressed: onReportBug,
+          icon: const PlatformGlyph(Icons.bug_report_outlined),
+          label: Text(localizations.aboutReportBug),
+        ),
+        if (reportNote != null)
+          Text(
+            reportNote!,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -64,10 +65,8 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(
-              content: Text(
-                widget.shell.localizations.skinBrowserApplied(info.name),
-              ),
+            platformSnackBar(
+              widget.shell.localizations.skinBrowserApplied(info.name),
             ),
           );
       }

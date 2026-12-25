@@ -1114,12 +1114,6 @@ abstract class LibraryBrowserLocalizations {
   /// **'Descending'**
   String get mediaLibraryPrefsDescending;
 
-  /// Label of the control that picks whether a list is sorted ascending or descending.
-  ///
-  /// In en, this message translates to:
-  /// **'Order'**
-  String get mediaLibraryPrefsSortOrder;
-
   /// Choice of sorting music: in the order the library has it.
   ///
   /// In en, this message translates to:

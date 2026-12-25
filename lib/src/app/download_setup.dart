@@ -17,23 +17,30 @@ import "package:path_provider/path_provider.dart";
 /// directory on every platform: it is private to the app, the system doesn't
 /// clear it as it may a cache, and on desktop it is the usual per-user data
 /// folder. Downloads run while the app runs; a queue cut short by quitting
-/// continues at the next start.
+/// continues at the next start. A phone passes [isMetered], to hold downloads
+/// off a connection it pays for.
 DownloadManager setUpDownloads(
   LibrarySourceManager sources,
-  KeyValueStore store,
-) {
+  KeyValueStore store, {
+  Future<bool> Function()? isMetered,
+}) {
   if (injector.isRegistered<DownloadManager>()) {
     injector.unregister<DownloadManager>();
   }
+  final settings = DownloadSettings(store);
   final downloads = DownloadManager(
     store: store,
+    settings: settings,
+    isMetered: isMetered,
     directory: () async => Directory(
       p.join((await getApplicationSupportDirectory()).path, "downloads"),
     ),
     urlOf: sources.resolve,
   );
   injector.registerSingleton<DownloadManager>(downloads);
-  sources.downloads = downloads;
+  sources
+    ..downloads = downloads
+    ..downloadSettings = settings;
   unawaited(
     downloads.restore().catchError((Object error) {
       Arcane.log(

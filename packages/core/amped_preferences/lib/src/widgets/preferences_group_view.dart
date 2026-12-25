@@ -6,6 +6,8 @@ import "../contracts/preference_group.dart";
 import "../contracts/preference_item.dart";
 import "item_dividers.dart";
 import "preference_token_field.dart";
+import "select_row.dart";
+import "theme_modes_row.dart";
 
 /// One [PreferenceGroup] as the desktop shows it, in the style of the System
 /// Tray page: the section heading and its hint over one card, and the items
@@ -54,9 +56,11 @@ class _ItemRow extends StatelessWidget {
     final PreferenceToggle item => _ToggleRow(item),
     final PreferenceChoice<Object?> item => _ChoiceColumn(item),
     final PreferenceSegmented<Object?> item => _SegmentedRow(item),
+    final PreferenceSelect<Object?> item => PreferenceSelectRow(item),
     final PreferenceSlider item => PreferenceStopSlider(item),
     final PreferenceText item => PreferenceTextField(item, key: Key(item.id)),
     final PreferenceSwatches item => PreferenceSwatchRow(item),
+    final PreferenceThemeModes item => PreferenceThemeModesRow(item),
     final PreferenceCustom item => Builder(builder: item.builder),
     final PreferenceAction item => ListTile(
       enabled: item.onPressed != null,

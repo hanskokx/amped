@@ -796,10 +796,6 @@
   "@mediaLibraryPrefsDescending": {
     "description": "Segment of the sort order control: sorts a list from last to first."
   },
-  "mediaLibraryPrefsSortOrder": "Order",
-  "@mediaLibraryPrefsSortOrder": {
-    "description": "Label of the control that picks whether a list is sorted ascending or descending."
-  },
   "mediaLibraryPrefsAsLibrary": "Use the Media Library's sort order",
   "@mediaLibraryPrefsAsLibrary": {
     "description": "Choice of sorting music: in the order the library has it."

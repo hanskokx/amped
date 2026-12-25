@@ -18,6 +18,8 @@ dependencies:
     path: ../../core/amped_platform_ui
   amped_shared_ui:
     path: ../amped_shared_ui
+  amped_theme:
+    path: ../amped_theme
   flutter:
     sdk: flutter
   material_ui: ^1.0.0

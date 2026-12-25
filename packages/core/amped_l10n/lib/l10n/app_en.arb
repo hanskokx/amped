@@ -2161,6 +2161,10 @@
   "@mobileCast": {
     "description": "Android app: main menu entry that lists the devices to cast what is playing to."
   },
+  "mobileAirPlayUnavailable": "AirPlay isn't available on this device.",
+  "@mobileAirPlayUnavailable": {
+    "description": "iPhone and iPad app: message shown when the system's list of AirPlay speakers didn't open. AirPlay is Apple's name and is not translated."
+  },
   "mobileAirPlay": "AirPlay",
   "@mobileAirPlay": {
     "description": "iPhone and iPad app: main menu entry that opens the system's list of AirPlay speakers. AirPlay is Apple's name and is not translated."

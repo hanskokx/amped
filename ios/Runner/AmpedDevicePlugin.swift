@@ -1,3 +1,4 @@
+import Network
 import AVFoundation
 import AVKit
 import Flutter
@@ -17,6 +18,7 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   private var folderExtensions: Set<String> = []
   private var libraryObserver: NSObjectProtocol?
   private var routePicker: AVRoutePickerView?
+  private var routePickerResult: FlutterResult?
 
   /// Copies of the files other apps asked Amped to open, until Dart takes
   /// them. They can come before the engine does.
@@ -54,8 +56,9 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       }
       result(nil)
     case "showRoutePicker":
-      showRoutePicker()
-      result(nil)
+      showRoutePicker(result)
+    case "isMetered":
+      isMetered(result)
     case "fromStore":
       // A copy signed for one person's devices carries its provisioning
       // profile, as a sideloaded one does. The App Store takes it out.
@@ -73,6 +76,17 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  /// Whether the path out is one data is paid for on: cellular, or a hotspot.
+  private func isMetered(_ result: @escaping FlutterResult) {
+    let monitor = NWPathMonitor()
+    monitor.pathUpdateHandler = { path in
+      monitor.cancel()
+      monitor.pathUpdateHandler = nil
+      DispatchQueue.main.async { result(path.isExpensive) }
+    }
+    monitor.start(queue: DispatchQueue.global(qos: .utility))
   }
 
   // MARK: - The Music library
@@ -180,14 +194,24 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   // MARK: - AirPlay
 
   /// Opens the system's list of outputs. Only its own button can, so one is
-  /// put in the middle of the window, unseen, and pressed.
-  private func showRoutePicker() {
+  /// put in the middle of the window, unseen, and pressed. Answers whether the
+  /// list opened. The Simulator has none, though it reports presenting one.
+  private func showRoutePicker(_ result: @escaping FlutterResult) {
+    #if targetEnvironment(simulator)
+      result(false)
+    #else
+      presentRoutePicker(result)
+    #endif
+  }
+
+  private func presentRoutePicker(_ result: @escaping FlutterResult) {
+    answerRoutePicker(false)
     routePicker?.removeFromSuperview()
     let window = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .flatMap(\.windows)
       .first { $0.isKeyWindow }
-    guard let window else { return }
+    guard let window else { return result(false) }
     let picker = AVRoutePickerView(
       frame: CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 1, height: 1))
     picker.delegate = self
@@ -195,8 +219,22 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     picker.activeTintColor = .clear
     window.addSubview(picker)
     routePicker = picker
+    routePickerResult = result
     let button = picker.subviews.compactMap { $0 as? UIButton }.first
     button?.sendActions(for: .touchUpInside)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak picker] in
+      // A later press has its own picker and its own answer.
+      if let self, self.routePicker === picker { self.answerRoutePicker(false) }
+    }
+  }
+
+  private func answerRoutePicker(_ opened: Bool) {
+    routePickerResult?(opened)
+    routePickerResult = nil
+  }
+
+  func routePickerViewWillBeginPresentingRoutes(_ routePickerView: AVRoutePickerView) {
+    answerRoutePicker(true)
   }
 
   func routePickerViewDidEndPresentingRoutes(_ routePickerView: AVRoutePickerView) {

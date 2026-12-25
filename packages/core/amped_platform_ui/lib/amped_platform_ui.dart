@@ -11,6 +11,7 @@ export "src/forms.dart";
 export "src/glyph.dart";
 export "src/icons.dart";
 export "src/menus.dart";
+export "src/messages.dart";
 export "src/platform_look.dart";
 export "src/sheets.dart";
 export "src/surfaces.dart";

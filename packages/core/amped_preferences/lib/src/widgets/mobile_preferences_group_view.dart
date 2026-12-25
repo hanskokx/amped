@@ -11,6 +11,8 @@ import "preferences_group_view.dart"
         PreferenceStopSlider,
         PreferenceSwatchRow,
         PreferenceTextField;
+import "select_row.dart";
+import "theme_modes_row.dart";
 
 /// One [PreferenceGroup] as the phone shows it: the section heading over a
 /// card of the group's items — switches, radios or actions — in Material's
@@ -172,6 +174,8 @@ class _MobilePreferencesGroupViewState
                                 ],
                               ),
                             ),
+                            final PreferenceSelect<Object?> item =>
+                              PreferenceSelectRow(item),
                             final PreferenceSlider item => PreferenceStopSlider(
                               item,
                             ),
@@ -181,6 +185,8 @@ class _MobilePreferencesGroupViewState
                             ),
                             final PreferenceSwatches item =>
                               PreferenceSwatchRow(item),
+                            final PreferenceThemeModes item =>
+                              PreferenceThemeModesRow(item),
                             final PreferenceCustom item => Builder(
                               builder: item.builder,
                             ),

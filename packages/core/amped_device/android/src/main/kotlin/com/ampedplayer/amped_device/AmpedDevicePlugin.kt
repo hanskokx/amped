@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.Context
+import android.net.ConnectivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -129,6 +130,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             }
             "shareFile" -> shareFile(File(call.argument<String>("path")!!), result)
             "openSettings" -> openSettings(result)
+            "isMetered" -> result.success(isMetered())
             "fromStore" -> result.success(fromStore())
             "castAwake" -> {
                 setCastAwake(call.argument<Boolean>("awake") == true)
@@ -164,6 +166,11 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             acquire()
         }
     }
+
+    /** Whether data is paid for on the active network. */
+    private fun isMetered(): Boolean =
+        (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
+            .isActiveNetworkMetered
 
     /// Whether Google Play installed this copy of the app. Restoring a phone
     /// can start the install from elsewhere and still record Play as the

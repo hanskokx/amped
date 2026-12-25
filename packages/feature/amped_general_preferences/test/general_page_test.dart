@@ -25,6 +25,10 @@ void main() {
     await tester.pump();
     expect(appearance.mode, ThemeMode.light);
 
+    await tester.tap(find.text("Auto"));
+    await tester.pump();
+    expect(appearance.mode, ThemeMode.system);
+
     await tester.tap(find.byKey(const ValueKey(("swatch", "teal"))));
     await tester.pump();
     expect(appearance.tint, AmpedTint.teal);

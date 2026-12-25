@@ -48,6 +48,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
     ..add(
       DownloadsPage.spec(
         downloads: shell.downloads,
+        settings: shell.sources.downloadSettings,
         artwork: shell.sources.artwork,
         listened: (location) => shell.sources.tagsOf(location)?.progress,
       ),

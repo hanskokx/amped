@@ -95,6 +95,7 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       MobilePreferencePage(
         spec: DownloadsPage.spec(
           downloads: downloads,
+          settings: shell.sources.downloadSettings,
           artwork: shell.sources.artwork,
           listened: (location) => shell.sources.tagsOf(location)?.progress,
         ),
@@ -118,6 +119,14 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
               ),
             ],
           ),
+          if (shell.sources.downloadSettings case final settings?)
+            ...downloadPreferences(
+              settings: settings,
+              localizations: lookupRemoteSourcesLocalizations(
+                Locale(localizations.localeName),
+              ),
+              wifiOnly: true,
+            ),
         ],
       ),
     MobilePreferencePage(
