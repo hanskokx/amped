@@ -100,20 +100,17 @@ void main() {
     expect(controller.text, "{b}{a}");
   });
 
-  testWidgets("the field marks its tokens", (tester) async {
-    final controller = await pump(tester, "{a}/x");
-    final span = controller.buildTextSpan(
-      context: tester.element(find.byType(EditableText)),
-      withComposing: false,
-    );
-    final marked = <String>[];
-    span.visitChildren((child) {
-      if (child is TextSpan && child.style?.backgroundColor != null) {
-        marked.add(child.text!);
-      }
-      return true;
-    });
-    expect(marked, ["{a}"]);
+  testWidgets("the field marks its tokens with rounded boxes", (
+    tester,
+  ) async {
+    await pump(tester, "{a}/x");
+    await tester.pumpAndSettle();
+    final marks = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .where((mark) => mark.borderRadius == BorderRadius.circular(6));
+    expect(marks, hasLength(1));
   });
 
   testWidgets("a click on a token in the field still places the cursor", (

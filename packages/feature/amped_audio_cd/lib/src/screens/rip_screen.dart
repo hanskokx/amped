@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -178,15 +180,15 @@ class _NamesState extends State<_Names> {
                 ? null
                 : (template) => bloc.add(RipTemplateChanged(template)),
             legend: ripTokenLegend(l10n),
-            fallback: RipSettings.defaultTemplate,
+            fallback: platformPath(RipSettings.defaultTemplate),
             ending: ".${RipToken.type.placeholder}",
-            note: l10n.ripTemplateFolders,
+            note: l10n.ripTemplateFolders(Platform.pathSeparator),
             decoration: InputDecoration(
               isDense: true,
               border: const OutlineInputBorder(),
               labelText: l10n.ripTemplate,
               floatingLabelBehavior: FloatingLabelBehavior.always,
-              hintText: RipSettings.defaultTemplate,
+              hintText: platformPath(RipSettings.defaultTemplate),
             ),
           ),
           const SizedBox(height: 8),

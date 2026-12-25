@@ -417,12 +417,14 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   String get ripTemplate => 'Folder and file names';
 
   @override
-  String ripTemplateHint(String example) {
-    return 'Example: $example\nUse / for folders.';
+  String ripTemplateHint(String example, String separator) {
+    return 'Example: $example\nUse $separator for folders.';
   }
 
   @override
-  String get ripTemplateFolders => 'Use / for folders.';
+  String ripTemplateFolders(String separator) {
+    return 'Use $separator for folders.';
+  }
 
   @override
   String get ripTokenArtist => 'Album artist';

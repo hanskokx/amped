@@ -135,11 +135,23 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
         ))
           (
             range,
-            area.globalToLocal(editable.localToGlobal(box.toRect().topLeft)) &
-                box.toRect().size,
+            _marked(editable, area, box),
           ),
     ];
     if (!listEquals(spots, _spots)) setState(() => _spots = spots);
+  }
+
+  /// Where the mark of the token drawn in [box] goes, inside [area]: as wide
+  /// as the token, and as high as its line, so the smaller text has room.
+  Rect _marked(RenderEditable editable, RenderBox area, TextBox box) {
+    final text = box.toRect();
+    final height = editable.preferredLineHeight;
+    final line = Rect.fromCenter(
+      center: text.center,
+      width: text.width,
+      height: height,
+    );
+    return area.globalToLocal(editable.localToGlobal(line.topLeft)) & line.size;
   }
 
   /// [offset], moved out of the token it falls inside.
@@ -197,9 +209,7 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final enabled = widget.onChanged != null;
-    _controller
-      ..tokens = [for (final (token, _) in widget.legend) token]
-      ..mark = theme.colorScheme.primary.withValues(alpha: 0.25);
+    _controller.tokens = [for (final (token, _) in widget.legend) token];
     // Clicking a chip is part of editing: the field keeps its cursor.
     return TextFieldTapRegion(
       child: Column(
@@ -236,6 +246,26 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
                       decoration: widget.decoration,
                     ),
                   ),
+                  // Each token's rounded mark, over the field: some platforms
+                  // fill theirs, which would hide one drawn behind.
+                  for (final (range, rect) in _spots)
+                    if (range.end <= _controller.text.length)
+                      Positioned.fromRect(
+                        rect: rect,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.22,
+                              ),
+                              border: Border.all(
+                                color: theme.colorScheme.primary,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ),
+                      ),
                   if (enabled)
                     for (final (range, rect) in _spots)
                       if (range.end <= _controller.text.length)
@@ -282,12 +312,62 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
   }
 }
 
-/// Marks the tokens in the text.
+/// Knows where the tokens are in the text, and keeps the cursor out of them.
 class _TokenController extends TextEditingController {
   _TokenController({super.text});
 
   List<String> tokens = const [];
-  Color? mark;
+
+  /// Draws each token smaller than the text around it, and the text around it
+  /// further apart, so that its mark has room inside and out. A token's braces
+  /// are not seen: their width is the mark's padding.
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    required bool withComposing,
+    TextStyle? style,
+  }) {
+    final ranges = tokenRanges;
+    // Text being composed by an input method keeps its underline.
+    if (ranges.isEmpty || (withComposing && value.isComposingRangeValid)) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+    final size = (style?.fontSize ?? 16) * 0.82;
+    final token = TextStyle(fontSize: size, letterSpacing: 0);
+    const hidden = TextStyle(color: Colors.transparent);
+    const apart = TextStyle(letterSpacing: 5);
+    final spans = <TextSpan>[];
+    var from = 0;
+    for (final range in ranges) {
+      if (range.start > from) {
+        spans.add(
+          TextSpan(text: text.substring(from, range.start), style: apart),
+        );
+      }
+      final whole = range.textInside(text);
+      spans.add(
+        whole.startsWith("{") && whole.endsWith("}")
+            ? TextSpan(
+                style: token,
+                children: [
+                  const TextSpan(text: "{", style: hidden),
+                  TextSpan(text: whole.substring(1, whole.length - 1)),
+                  const TextSpan(text: "}", style: hidden),
+                ],
+              )
+            : TextSpan(text: whole, style: token),
+      );
+      from = range.end;
+    }
+    if (from < text.length) {
+      spans.add(TextSpan(text: text.substring(from), style: apart));
+    }
+    return TextSpan(style: style, children: spans);
+  }
 
   Iterable<RegExpMatch> get _matches => tokens.isEmpty
       ? const []
@@ -334,28 +414,6 @@ class _TokenController extends TextEditingController {
       }
     }
     return offset;
-  }
-
-  @override
-  TextSpan buildTextSpan({
-    required BuildContext context,
-    required bool withComposing,
-    TextStyle? style,
-  }) {
-    var last = 0;
-    return TextSpan(
-      style: style,
-      children: [
-        for (final match in _matches) ...[
-          TextSpan(text: text.substring(last, match.start)),
-          TextSpan(
-            text: text.substring(match.start, last = match.end),
-            style: TextStyle(backgroundColor: mark),
-          ),
-        ],
-        TextSpan(text: text.substring(last)),
-      ],
-    );
   }
 }
 

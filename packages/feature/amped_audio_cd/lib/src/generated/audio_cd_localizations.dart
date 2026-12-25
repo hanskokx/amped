@@ -733,14 +733,14 @@ abstract class AudioCdLocalizations {
   /// Explains the file name template.
   ///
   /// In en, this message translates to:
-  /// **'Example: {example}\nUse / for folders.'**
-  String ripTemplateHint(String example);
+  /// **'Example: {example}\nUse {separator} for folders.'**
+  String ripTemplateHint(String example, String separator);
 
   /// Under the file name field of the rip window.
   ///
   /// In en, this message translates to:
-  /// **'Use / for folders.'**
-  String get ripTemplateFolders;
+  /// **'Use {separator} for folders.'**
+  String ripTemplateFolders(String separator);
 
   /// Meaning of a file name template token.
   ///

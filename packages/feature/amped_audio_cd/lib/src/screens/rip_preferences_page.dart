@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
@@ -212,8 +214,11 @@ List<PreferenceGroup> ripPreferences({
         id: "ripTemplate",
         label: l10n.ripTemplate,
         value: settings.templateText,
-        placeholder: RipSettings.defaultTemplate,
-        subtitle: l10n.ripTemplateHint(_templateExample(settings)),
+        placeholder: platformPath(RipSettings.defaultTemplate),
+        subtitle: l10n.ripTemplateHint(
+          platformPath(_templateExample(settings)),
+          Platform.pathSeparator,
+        ),
         legend: ripTokenLegend(l10n),
         ending: ".${RipToken.type.placeholder}",
         onChanged: settings.setTemplate,

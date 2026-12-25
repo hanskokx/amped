@@ -1,3 +1,5 @@
+import "dart:io";
+
 /// What a file name template can stand for, each written as `{code}`.
 enum RipToken {
   /// The album's artist.
@@ -99,3 +101,8 @@ String cleanFileName(String name) {
       .trim();
   return clean.isEmpty ? "_" : clean;
 }
+
+/// [path] with this system's separator between its folders, to be shown. A
+/// template reads either one.
+String platformPath(String path) =>
+    path.replaceAll("/", Platform.pathSeparator);
