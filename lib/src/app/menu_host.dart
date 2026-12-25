@@ -60,6 +60,9 @@ abstract interface class LibraryMenus implements MenuBase {
   /// What a playlist's menu offers for the radio streams among [entries]:
   /// keeping them as favorites, or letting them go.
   List<NativeMenuItem> radioFavoriteItems(Iterable<PlaylistEntry> entries);
+
+  /// The "Generate playlist" entry for some entries of the playlist.
+  List<NativeMenuItem> generateItems(List<PlaylistEntry> entries);
   LibraryActions get libraryActions;
   MediaLibrary get library;
   Ratings get ratings;

@@ -6,6 +6,7 @@ library;
 export "src/cache/tag_cache.dart";
 export "src/classes/folder_kind.dart";
 export "src/classes/library_sources.dart";
+export "src/classes/playlist_generation.dart";
 export "src/classes/playlist_generator.dart";
 export "src/classes/remote_source_type.dart";
 export "src/classes/source_settings.dart";

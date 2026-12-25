@@ -31,6 +31,7 @@ import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/directory_station_names.dart";
+import "../app/playlist_generate_items.dart";
 import "../app/playlist_persistence.dart";
 import "../app/radio_favorite_items.dart";
 import "../features/preferences/preferences_navigation.dart";
@@ -278,6 +279,37 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Asks for a name, offering [value]; null when cancelled.
   Future<String?> askName(String title, String value) =>
       saving.askName(title, value);
+
+  /// What generates playlists from the libraries of this device and of the
+  /// servers.
+  late final PlaylistGeneration generation = PlaylistGeneration.forSources(
+    sources,
+    local: sources.local,
+    others: () => [
+      ?switch (music) {
+        MusicAppLibrary(:final library) => library,
+        FolderMusic(:final library) => library,
+        _ => null,
+      },
+    ],
+    playsOf: playStats.playsOf,
+  );
+
+  /// Saves a generated playlist under a name that is asked for.
+  Future<void> _saveGenerated(List<String> paths) async {
+    final name = await askName(
+      localizations.mlPlaylistNamePrompt,
+      localizations.mlPlaylistDefaultName,
+    );
+    if (name == null) return;
+    await savedPlaylists.create(name, [
+      for (final path in paths)
+        if (sources.tagsOf(path) ?? sources.local.tagsOf(path) case final tags?)
+          SavedPlaylistItem(path, title: tags.title, duration: tags.duration)
+        else
+          SavedPlaylistItem(path),
+    ]);
+  }
 
   /// Saves the playlist under a name that is asked for, in place of any
   /// saved under it before.
@@ -799,6 +831,15 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     ratingItems: ratingItems,
     radioItems: (entries) =>
         radioFavoriteMenuItems(radio, localizations.localeName, entries),
+    generateItems: (entries) => playlistGenerateMenuItems(
+      generation,
+      localizations,
+      player.playlist,
+      entries,
+      open: (paths, {required play}) =>
+          play ? playTracks(paths) : addToPlaylist(paths),
+      save: _saveGenerated,
+    ),
     showMessage: showMessage,
     showSkins: showSkins,
     showPreferences: showPreferences,
