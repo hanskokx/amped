@@ -712,9 +712,39 @@ class WasabiScriptRuntime extends ChangeNotifier {
     if (!container.defaultVisible) {
       // Unless the script then sizes it to the window it asked from: a
       // frame GlassAMP shows when it is wanted ([_promoteFrame]).
-      _frameAskers[container.id] = owner;
-      return _container(id);
+      return _hiddenContainerFor(container, owner);
     }
+    return _copyContainer(container, owner);
+  }
+
+  /// The hidden window [owner]'s script asked for: the skin's own one for
+  /// the first window to ask, a copy of it for every other. Each may turn out
+  /// to be its asker's frame (Ebonite's `standardframe.maki` hides one in
+  /// every window it frames), which no two windows can share.
+  MakiObject? _hiddenContainerFor(
+    WasabiContainer container,
+    WasabiLayout owner,
+  ) {
+    final made = _hiddenContainers[container.id] ??= Map.identity();
+    final known = made[owner];
+    if (known != null) return known;
+    final window = made.isEmpty
+        ? _container(container.id)
+        : _copyContainer(container, null);
+    if (window is! _MakiContainer) return window;
+    made[owner] = window;
+    for (final layout in window.container.layouts) {
+      _frameAskers[layout] = owner;
+    }
+    return window;
+  }
+
+  /// A container of the script's own made after [container], with its
+  /// scripts running; drawn over [frameOf] when one is given.
+  _MakiContainer _copyContainer(
+    WasabiContainer container,
+    WasabiLayout? frameOf,
+  ) {
     final copy = WasabiContainer(
       id: container.id,
       name: container.name,
@@ -729,8 +759,8 @@ class WasabiScriptRuntime extends ChangeNotifier {
     }
     final made = _containers[copy] = _MakiContainer(this, copy);
     final layout = copy.layout("normal") ?? copy.layouts.first;
-    if (!identical(owner, layout)) {
-      (_companions[owner] ??= []).add((copy, layout));
+    if (frameOf != null && !identical(frameOf, layout)) {
+      (_companions[frameOf] ??= []).add((copy, layout));
       notifyListeners();
     }
     // The copy's own scripts run for it, as for any other container (the
@@ -749,8 +779,12 @@ class WasabiScriptRuntime extends ChangeNotifier {
     return made;
   }
 
-  /// The layout whose script asked for each window that starts hidden.
-  final Map<String, WasabiLayout> _frameAskers = {};
+  /// The windows that start hidden, by container id and by the layout whose
+  /// script asked for them.
+  final Map<String, Map<WasabiLayout, _MakiContainer>> _hiddenContainers = {};
+
+  /// The layout whose script asked for each hidden window's layout.
+  final Map<WasabiLayout, WasabiLayout> _frameAskers = Map.identity();
 
   /// A hidden window its script gives the size of the layout it asked from is
   /// that layout's frame (GlassAMP's `standardframeML.maki` shows and sizes
@@ -760,7 +794,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     final entry = layoutOf(node);
     if (entry == null) return;
     final (container, layout) = entry;
-    final owner = _frameAskers[container.id];
+    final owner = _frameAskers[layout];
     if (owner == null || identical(owner, layout)) return;
     if (_companions[owner]?.any((e) => identical(e.$2, layout)) ?? false)
       return;
