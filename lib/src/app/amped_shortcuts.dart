@@ -183,6 +183,9 @@ SingleActivator _key(
 Map<ShortcutActivator, VoidCallback> _globalKeys(AmpedShell shell) {
   final player = shell.player;
   return {
+    // The playlist's selection, or with none the current track.
+    _key(LogicalKeyboardKey.keyB, control: true, alt: true): () =>
+        unawaited(shell.bookmarkActions.addSelectedOrCurrent()),
     // Jump to file: search the playlist.
     _key(LogicalKeyboardKey.keyJ): shell.showPlaylistSearch,
     _key(LogicalKeyboardKey.keyW, alt: true): () =>

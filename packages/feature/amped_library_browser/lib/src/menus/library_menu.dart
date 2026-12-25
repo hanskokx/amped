@@ -33,6 +33,13 @@ abstract interface class LibraryMenuActions {
   MediaLibrary get library;
   Ratings get ratings;
   SavedPlaylists get savedPlaylists;
+  Bookmarks get bookmarks;
+
+  /// Bookmarks the items at [paths].
+  Future<void> bookmarkPaths(List<String> paths);
+
+  /// Plays the bookmarks [ids], or with [play] false enqueues their items.
+  Future<void> openBookmarks(List<int> ids, {required bool play});
 
   /// Opens [paths] in the player: playing them, or adding them to the
   /// playlist.
@@ -130,6 +137,34 @@ abstract final class LibraryMenu {
         ),
     ],
   );
+
+  /// The "Bookmarks" submenu of the item at [paths]: that of the whole item,
+  /// then each position. Empty unless [paths] is one item with bookmarks.
+  static List<NativeMenuItem> itemBookmarks(
+    AppLocalizations localizations,
+    Bookmarks bookmarks,
+    List<String> paths,
+    void Function(int id) onOpen,
+  ) {
+    if (paths.length != 1) return const [];
+    final kept = bookmarks.forLocation(paths.single);
+    if (kept.isEmpty) return const [];
+    return [
+      NativeMenuItem(
+        label: localizations.bookmarks,
+        children: [
+          for (final bookmark in kept)
+            NativeMenuItem(
+              label: switch (bookmark.position) {
+                null => bookmark.title,
+                final position => formatDuration(position),
+              },
+              onSelected: () => onOpen(bookmark.id),
+            ),
+        ],
+      ),
+    ];
+  }
 
   /// The menu of a remote source in the list of sources (a right click or a
   /// long press): load it again, edit it, remove it. The same for every kind
@@ -309,6 +344,16 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuRate(count),
         children: ratingItems(shell.ratings, localizations, paths),
       ),
+      NativeMenuItem(
+        label: l10n.mlMenuBookmark(count),
+        onSelected: () => unawaited(shell.bookmarkPaths(paths)),
+      ),
+      ...itemBookmarks(
+        localizations,
+        shell.bookmarks,
+        paths,
+        (id) => unawaited(shell.openBookmarks([id], play: true)),
+      ),
       // A menu raised in a panel is about that panel alone.
       if (panel != null) ...[
         const NativeMenuItem.separator(),
@@ -368,7 +413,6 @@ abstract final class LibraryMenu {
           label: l10n.mlMenuFileInfo(count),
           onSelected: () => shell.showFileInfo(paths),
         ),
-        NativeMenuItem(label: l10n.mlMenuBookmark(count)),
         const NativeMenuItem.separator(),
         NativeMenuItem(
           label: l10n.mlMenuExplore(count),

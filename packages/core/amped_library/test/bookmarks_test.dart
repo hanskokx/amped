@@ -326,4 +326,32 @@ void main() {
       expect(bookmarkKindOf(_Sources(), "cdda://1"), BookmarkKind.music);
     });
   });
+
+  test("an item's bookmarks are the item, then positions in order", () async {
+    final bookmarks = Bookmarks(() => null);
+    addTearDown(bookmarks.dispose);
+    await bookmarks.add([
+      _mark("/a.mp3", position: const Duration(seconds: 90)),
+      _mark("/b.mp3"),
+      _mark("/a.mp3", position: const Duration(seconds: 5)),
+      _mark("/a.mp3"),
+    ]);
+
+    expect(
+      bookmarks.forLocation("/a.mp3").map((b) => b.position?.inSeconds),
+      [null, 5, 90],
+    );
+    expect(bookmarks.forLocation("/c.mp3"), isEmpty);
+  });
+
+  test("an address is matched without its password", () async {
+    final bookmarks = Bookmarks(() => null);
+    addTearDown(bookmarks.dispose);
+    await bookmarks.add([_mark("ftp://me@host/a.mp3")]);
+
+    expect(
+      bookmarks.forLocation("ftp://me:secret@host/a.mp3"),
+      hasLength(1),
+    );
+  });
 }

@@ -589,6 +589,30 @@ abstract class AppLocalizations {
   /// **'Bookmark item(s)'**
   String get bookmarkItems;
 
+  /// Submenu listing bookmarks, in the main menu and an item's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get bookmarks;
+
+  /// Bookmarks menu entry that bookmarks the current track.
+  ///
+  /// In en, this message translates to:
+  /// **'Add current as bookmark'**
+  String get bookmarkAddCurrent;
+
+  /// Bookmarks menu entry that bookmarks the position playback is at.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark this position'**
+  String get bookmarkPosition;
+
+  /// Bookmarks menu entry that shows the bookmarks in the Media Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit bookmarks'**
+  String get bookmarkEdit;
+
   /// Playlist context-menu submenu for rating the selected items.
   ///
   /// In en, this message translates to:

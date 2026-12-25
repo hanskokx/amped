@@ -203,4 +203,17 @@ void main() {
 
     expect(calls, isEmpty);
   });
+
+  test("the selection is bookmarked, else the current track", () async {
+    await playing(song);
+    await player.playlist.add([other]);
+
+    player.playlist.select({1});
+    await actions.addSelectedOrCurrent();
+    expect(bookmarks.all.map((b) => b.location), [other]);
+
+    player.playlist.selectNone();
+    await actions.addSelectedOrCurrent();
+    expect(bookmarks.all.map((b) => b.location), [other, song]);
+  });
 }

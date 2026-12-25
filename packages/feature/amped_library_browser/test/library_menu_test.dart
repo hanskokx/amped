@@ -51,6 +51,17 @@ class _Actions implements LibraryMenuActions {
   final List<LibraryArtworkKind> toggled = [];
 
   @override
+  final Bookmarks bookmarks = Bookmarks(() => null);
+
+  @override
+  Future<void> bookmarkPaths(List<String> paths) async =>
+      calls.add("bookmark ${paths.join(",")}");
+
+  @override
+  Future<void> openBookmarks(List<int> ids, {required bool play}) async =>
+      calls.add("openBookmarks ${ids.join(",")} $play");
+
+  @override
   int playsOf(String location) => 0;
 
   @override
@@ -528,5 +539,83 @@ void main() {
         "delete",
       ]),
     );
+  });
+
+  group("bookmarks", () {
+    NativeMenuItem? named(List<NativeMenuItem> items, String label) {
+      for (final item in items) {
+        if (item.label == label) return item;
+      }
+      return null;
+    }
+
+    Future<void> keep(String location, {int? seconds, String title = "Song"}) =>
+        shell.bookmarks.add([
+          Bookmark(
+            location: location,
+            title: title,
+            kind: BookmarkKind.music,
+            added: DateTime(2026),
+            position: seconds == null ? null : Duration(seconds: seconds),
+          ),
+        ]);
+
+    test("a server track has Bookmark item", () {
+      const track = "amped-source://s/1";
+      named(
+        LibraryMenu.context(shell, const [track]),
+        "Bookmark item",
+      )!.onSelected!();
+
+      expect(shell.calls, ["bookmark $track"]);
+    });
+
+    test("a local file's entry bookmarks it", () {
+      named(
+        LibraryMenu.context(shell, const ["/a.mp3", "/b.mp3"]),
+        "Bookmark items",
+      )!.onSelected!();
+
+      expect(shell.calls, ["bookmark /a.mp3,/b.mp3"]);
+    });
+
+    test("an item with bookmarks has the submenu", () async {
+      await keep("/a.mp3", seconds: 3723);
+      await keep("/a.mp3", title: "Whole");
+
+      final submenu = named(
+        LibraryMenu.context(shell, const ["/a.mp3"]),
+        "Bookmarks",
+      )!;
+
+      expect(submenu.children.map((i) => i.label), ["Whole", "1:02:03"]);
+    });
+
+    test("without any, or with several items selected, it has none", () async {
+      await keep("/a.mp3");
+
+      for (final paths in [
+        ["/b.mp3"],
+        ["/a.mp3", "/b.mp3"],
+      ]) {
+        expect(
+          named(LibraryMenu.context(shell, paths), "Bookmarks"),
+          isNull,
+        );
+      }
+    });
+
+    test("picking a position plays from there", () async {
+      await keep("/a.mp3", seconds: 30);
+
+      named(
+        LibraryMenu.context(shell, const ["/a.mp3"]),
+        "Bookmarks",
+      )!.children.single.onSelected!();
+
+      expect(shell.calls, [
+        "openBookmarks ${shell.bookmarks.all.single.id} true",
+      ]);
+    });
   });
 }

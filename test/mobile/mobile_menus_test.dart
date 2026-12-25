@@ -1,5 +1,6 @@
 import "dart:ui" show Locale;
 
+import "package:amped/src/app/bookmark_actions.dart";
 import "package:amped/src/mobile/mobile_file_picker.dart";
 import "package:amped/src/mobile/mobile_menus.dart";
 import "package:amped/src/mobile/mobile_saved_playlists.dart";
@@ -8,6 +9,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -22,6 +24,15 @@ class _Skins implements SkinManager {
 class _Picking implements MobileFilePicker {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Sources extends Fake implements LibrarySourceManager {
+  @override
+  bool isBook(String location) => false;
+  @override
+  bool isPodcast(String location) => false;
+  @override
+  bool isVideo(String location) => false;
 }
 
 class _Saving implements MobileSavedPlaylists {
@@ -39,6 +50,8 @@ void main() {
   late List<String> shown;
   late List<String> kept;
   late MobileMenus menus;
+  late BookmarkActions bookmarking;
+  late int edits;
 
   NativeMenuItem item(List<NativeMenuItem> items, String label) =>
       items.singleWhere((item) => item.label == label);
@@ -57,7 +70,17 @@ void main() {
     messages = [];
     shown = [];
     kept = [];
+    edits = 0;
+    bookmarking = BookmarkActions(
+      bookmarks: Bookmarks(() => null),
+      sources: _Sources(),
+      player: player,
+      tagsOf: (_) => null,
+      openPaths: (paths, {required play}) async {},
+    );
     menus = MobileMenus(
+      bookmarkActions: bookmarking,
+      editBookmarks: () => edits++,
       player: player,
       localizations: text,
       windowState: windows,
@@ -82,6 +105,39 @@ void main() {
       offersCoffee: () => offersCoffee,
       showCoffee: () => shown.add("coffee"),
     );
+  });
+
+  test("the main menu has the Bookmarks submenu", () async {
+    await player.playlist.add(["/a.mp3"]);
+    player.playlist.setCurrent(0);
+
+    final submenu = item(menus.mainMenu(), "Bookmarks");
+    item(submenu.children, "Add current as bookmark").onSelected!();
+    await pumpEventQueue();
+    item(
+      item(menus.mainMenu(), "Bookmarks").children,
+      "Edit bookmarks",
+    ).onSelected!();
+
+    expect(bookmarking.bookmarks.all.single.location, "/a.mp3");
+    expect(edits, 1);
+    expect(submenu.children.map((i) => i.label), [
+      "Add current as bookmark",
+      "Bookmark this position",
+      "Edit bookmarks",
+    ]);
+  });
+
+  test("the track menu bookmarks the picked tracks", () async {
+    await player.playlist.add(["/a.mp3", "/b.mp3"]);
+    expect(item(menus.trackMenu(), "Bookmark item(s)").onSelected, isNull);
+
+    player.playlist.select({1});
+    item(menus.trackMenu(), "Bookmark item(s)").onSelected!();
+    await pumpEventQueue();
+
+    expect(bookmarking.bookmarks.all.single.location, "/b.mp3");
+    expect(item(menus.trackMenu(), "Bookmarks").children, hasLength(1));
   });
 
   test("the main menu ticks the windows that are open and toggles them", () {

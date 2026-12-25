@@ -21,6 +21,7 @@ import "package:window_dock/window_dock.dart";
 import "../common/amped_dialog.dart";
 import "../main_window/presets_window.dart";
 import "../player/video_engine.dart" show TrackOption;
+import "bookmark_menu.dart";
 import "feature_flags.dart";
 import "menu_host.dart";
 
@@ -37,6 +38,7 @@ abstract final class AmpedMenus {
         label: shell.localizations.play,
         children: openMedia(shell),
       ),
+      bookmarksMenu(shell),
       const NativeMenuItem.separator(),
       ...windows(shell),
       const NativeMenuItem.separator(),
@@ -84,6 +86,13 @@ abstract final class AmpedMenus {
       ),
     ];
   }
+
+  /// The main menu's "Bookmarks" submenu.
+  static NativeMenuItem bookmarksMenu(LibraryMenus shell) => bookmarksMenuItem(
+    shell.localizations,
+    shell.bookmarkActions,
+    onEdit: shell.editBookmarks,
+  );
 
   /// The menus a modern skin's menu bars open (Wasabi 5's
   /// `WA5_MENUBAR`: `WA5:File`, `WA5:PE_Sort`, ...), made of the
@@ -793,7 +802,13 @@ abstract final class AmpedMenus {
       NativeMenuItem(
         label: shell.localizations.bookmarkItems,
         shortcut: "Ctrl+Alt+B",
+        onSelected: hasSelection
+            ? () => unawaited(shell.bookmarkActions.addSelectedOrCurrent())
+            : null,
       ),
+      ...itemBookmarkItems(shell.localizations, shell.bookmarkActions, [
+        for (final index in selected) playlist.entries[index].location,
+      ]),
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: shell.localizations.rateItems,

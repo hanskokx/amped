@@ -7,6 +7,7 @@ import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart" show IconData, Icons;
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/bookmark_menu.dart";
 import "mobile_playlists_page.dart" show anyPlaylistFile;
 import "mobile_shell.dart";
 
@@ -130,6 +131,8 @@ class MobileLibraryActions {
         text.viewItemInfo(count): Icons.info_outline,
       },
       text.mlMenuRemoveDownload: Icons.delete_outline,
+      text.bookmarkItems: Icons.bookmark_add_outlined,
+      text.bookmarks: Icons.bookmarks_outlined,
       for (final label in _downloadLabels) label: Icons.download_outlined,
       text.mlMenuGenerate: Icons.auto_awesome,
       text.mlGenerateSimilar: Icons.hub_outlined,
@@ -238,6 +241,11 @@ class MobileLibraryActions {
         label: text.mlMenuRate(count),
         children: shell.ratingItems(paths),
       ),
+      NativeMenuItem(
+        label: text.bookmarkItems,
+        onSelected: () => unawaited(shell.bookmarkActions.addItems(paths)),
+      ),
+      ...itemBookmarkItems(text, shell.bookmarkActions, paths),
       if (shell.sources.collectionOf(paths) case final collection?
           when collection.kind != SourceCollectionKind.podcast)
         NativeMenuItem(

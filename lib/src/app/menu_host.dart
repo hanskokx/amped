@@ -63,6 +63,9 @@ abstract interface class LibraryMenus implements MenuBase {
   List<NativeMenuItem> radioFavoriteItems(Iterable<PlaylistEntry> entries);
   LibraryActions get libraryActions;
   BookmarkActions get bookmarkActions;
+
+  /// Shows the bookmarks in the Media Library, to edit them.
+  void editBookmarks();
   MediaLibrary get library;
   Ratings get ratings;
   SavedPlaylists get savedPlaylists;

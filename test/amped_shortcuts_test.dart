@@ -1,5 +1,6 @@
 import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/app/amped_shortcuts.dart";
+import "package:amped/src/app/bookmark_actions.dart";
 import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/quit_sequence.dart";
@@ -97,6 +98,13 @@ class _Requests implements DialogRequests {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Bookmarking implements BookmarkActions {
+  @override
+  Future<void> addSelectedOrCurrent() async => _log.add("bookmark");
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Nav implements PlaylistNavigator {
   @override
   void moveCursor(int delta, {required bool extend}) =>
@@ -127,6 +135,8 @@ class _Shell implements AmpedShell {
   final FileActions files = _Files();
   @override
   final DialogRequests requests = _Requests();
+  @override
+  final BookmarkActions bookmarkActions = _Bookmarking();
   @override
   final AppLocalizations localizations = lookupAppLocalizations(
     const Locale("en"),
@@ -227,6 +237,23 @@ void main() {
     if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
   }
+
+  testWidgets(
+    "Ctrl+Alt+B bookmarks the playlist selection, else the current track",
+    (tester) async {
+      for (final window in [SkinWindow.main, SkinWindow.pl]) {
+        _log.clear();
+        await pumpWindow(tester, window);
+        await press(
+          tester,
+          LogicalKeyboardKey.keyB,
+          control: true,
+          alt: true,
+        );
+        expect(_log, ["bookmark"]);
+      }
+    },
+  );
 
   group("global keys", () {
     final cases = <String, _Case>{

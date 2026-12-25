@@ -1704,6 +1704,9 @@ class AmpedShell extends ChangeNotifier
   @override
   void showMainMenu() => showMenu(AmpedMenus.main(this), null);
 
+  @override
+  void editBookmarks() => windowOpenness.setOpen(SkinWindow.library, true);
+
   /// Shows [items] with its top-left corner at the global [position] (the
   /// pointer when null). Deferred until the current pointer event has been
   /// dispatched, since the native menu blocks while open. The menu is as

@@ -1,6 +1,7 @@
 import "dart:typed_data";
 
 import "package:amped/src/app/amped_menus.dart";
+import "package:amped/src/app/bookmark_actions.dart";
 import "package:amped/src/app/cast_playback.dart";
 import "package:amped/src/app/cover_art.dart";
 import "package:amped/src/app/dialog_manager.dart";
@@ -161,6 +162,8 @@ class _SilentCast extends VideoCastController {
 }
 
 /// Everything the menus read, with the player and the skin real.
+class _Sources extends Fake implements LibrarySourceManager {}
+
 class _Host implements MenuHost {
   _Host(this.tray)
     : player = PlayerState(store: MemoryKeyValueStore(), engine: _Quiet());
@@ -209,6 +212,16 @@ class _Host implements MenuHost {
   @override
   final Ratings ratings = Ratings(() => null);
   @override
+  void editBookmarks() {}
+  @override
+  late final BookmarkActions bookmarkActions = BookmarkActions(
+    bookmarks: Bookmarks(() => null),
+    sources: _Sources(),
+    player: player,
+    tagsOf: (_) => null,
+    openPaths: (_, {required play}) async {},
+  );
+  @override
   final TrayPopup trayPopup = _Popup();
   @override
   final TrayArtwork trayArtwork = _Artwork();
@@ -247,6 +260,7 @@ void main() {
         "Playback",
         "Playlist Editor",
         "Equalizer",
+        "Bookmarks",
       ]),
     );
   });

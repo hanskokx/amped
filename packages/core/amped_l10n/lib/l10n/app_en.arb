@@ -342,6 +342,22 @@
   "@bookmarkItems": {
     "description": "Playlist context-menu entry that adds the selected items to bookmarks."
   },
+  "bookmarks": "Bookmarks",
+  "@bookmarks": {
+    "description": "Submenu listing bookmarks, in the main menu and an item's menu."
+  },
+  "bookmarkAddCurrent": "Add current as bookmark",
+  "@bookmarkAddCurrent": {
+    "description": "Bookmarks menu entry that bookmarks the current track."
+  },
+  "bookmarkPosition": "Bookmark this position",
+  "@bookmarkPosition": {
+    "description": "Bookmarks menu entry that bookmarks the position playback is at."
+  },
+  "bookmarkEdit": "Edit bookmarks",
+  "@bookmarkEdit": {
+    "description": "Bookmarks menu entry that shows the bookmarks in the Media Library."
+  },
   "rateItems": "Rate items",
   "@rateItems": {
     "description": "Playlist context-menu submenu for rating the selected items."

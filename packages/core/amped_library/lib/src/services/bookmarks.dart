@@ -62,6 +62,23 @@ class Bookmarks extends ArcaneService {
   /// Whether there is a bookmark of [kind]; folders alone don't count.
   bool has(BookmarkKind kind) => _bookmarks.any((b) => b.kind == kind);
 
+  /// The bookmarks of the item at [location]: that of the whole item first,
+  /// then its positions in order.
+  List<Bookmark> forLocation(String location) {
+    final kept = keptLocation(location);
+    int order(Bookmark bookmark) => bookmark.position?.inSeconds ?? -1;
+    return _bookmarks.where((b) => b.location == kept).toList()
+      ..sort((a, b) => order(a).compareTo(order(b)));
+  }
+
+  /// [location] as a bookmark keeps it: without the password a typed address
+  /// may hold, which is asked for again when it is opened.
+  static String keptLocation(String location) {
+    final uri = location.contains("://") ? Uri.tryParse(location) : null;
+    if (uri == null || !uri.userInfo.contains(":")) return location;
+    return uri.replace(userInfo: uri.userInfo.split(":").first).toString();
+  }
+
   Bookmark? byId(int id) {
     for (final bookmark in _bookmarks) {
       if (bookmark.id == id) return bookmark;

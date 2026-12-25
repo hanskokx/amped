@@ -36,6 +36,19 @@ class BookmarkActions {
     if (entry != null) await addItems([entry.location]);
   }
 
+  /// Bookmarks the playlist's selection, or with none the current track.
+  Future<void> addSelectedOrCurrent() async {
+    final playlist = _player.playlist;
+    if (playlist.selected.isEmpty) return addCurrent();
+    await addItems([
+      for (final index in playlist.selected.toList()..sort())
+        playlist.entries[index].location,
+    ]);
+  }
+
+  /// Whether there is a current track to bookmark.
+  bool get canAddCurrent => _player.playlist.currentEntry != null;
+
   /// Whether what is playing, or paused, has a position to come back to: a
   /// live stream has none.
   bool get canAddPosition {
@@ -80,7 +93,7 @@ class BookmarkActions {
         break;
       }
     }
-    final kept = _withoutPassword(location);
+    final kept = Bookmarks.keptLocation(location);
     // An entry nothing was read of is titled with its whole address, or its
     // file's name, which is made again from the address that is kept.
     final listed = entry == null || entry.title == PlaylistEntry(location).title
@@ -99,13 +112,5 @@ class BookmarkActions {
       kind: bookmarkKindOf(_sources, location),
       added: DateTime.now(),
     );
-  }
-
-  /// [location] without the password a typed address may hold, which is asked
-  /// for again when it is opened.
-  static String _withoutPassword(String location) {
-    final uri = location.contains("://") ? Uri.tryParse(location) : null;
-    if (uri == null || !uri.userInfo.contains(":")) return location;
-    return uri.replace(userInfo: uri.userInfo.split(":").first).toString();
   }
 }
