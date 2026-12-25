@@ -44,6 +44,10 @@ class DeviceBridge {
   Future<bool> installApk(String path) async =>
       await channel.invokeMethod<bool>("installApk", {"path": path}) ?? false;
 
+  /// Android: holds the Wi-Fi and the processor awake, or lets them sleep.
+  Future<void> setCastAwake(bool awake) =>
+      channel.invokeMethod<void>("castAwake", {"awake": awake});
+
   /// Shows the system's share sheet for the file at [path].
   Future<void> shareFile(String path) =>
       channel.invokeMethod<void>("shareFile", {"path": path});
