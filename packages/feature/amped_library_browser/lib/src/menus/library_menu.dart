@@ -138,6 +138,28 @@ abstract final class LibraryMenu {
     ],
   );
 
+  /// The label of the entry that bookmarks [count] items.
+  static String bookmarkLabel(AppLocalizations localizations, int count) =>
+      _featureStrings(localizations).mlMenuBookmark(count);
+
+  /// What a menu of the tracks at [paths] offers for bookmarks: keeping
+  /// them, and for one item its own bookmarks.
+  static List<NativeMenuItem> bookmarkEntries(
+    LibraryMenuActions shell,
+    List<String> paths,
+  ) => [
+    NativeMenuItem(
+      label: bookmarkLabel(shell.localizations, paths.length),
+      onSelected: () => unawaited(shell.bookmarkPaths(paths)),
+    ),
+    ...itemBookmarks(
+      shell.localizations,
+      shell.bookmarks,
+      paths,
+      (id) => unawaited(shell.openBookmarks([id], play: true)),
+    ),
+  ];
+
   /// The "Bookmarks" submenu of the item at [paths]: that of the whole item,
   /// then each position. Empty unless [paths] is one item with bookmarks.
   static List<NativeMenuItem> itemBookmarks(
@@ -344,16 +366,7 @@ abstract final class LibraryMenu {
         label: localizations.mlMenuRate(count),
         children: ratingItems(shell.ratings, localizations, paths),
       ),
-      NativeMenuItem(
-        label: l10n.mlMenuBookmark(count),
-        onSelected: () => unawaited(shell.bookmarkPaths(paths)),
-      ),
-      ...itemBookmarks(
-        localizations,
-        shell.bookmarks,
-        paths,
-        (id) => unawaited(shell.openBookmarks([id], play: true)),
-      ),
+      ...bookmarkEntries(shell, paths),
       // A menu raised in a panel is about that panel alone.
       if (panel != null) ...[
         const NativeMenuItem.separator(),

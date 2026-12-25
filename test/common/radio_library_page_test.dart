@@ -96,6 +96,9 @@ void main() {
                     text: text,
                     onPlay: (station) => played.add(station.name),
                     onAdd: (station) => added.add(station.name),
+                    stationItems: (station) => [
+                      NativeMenuItem(label: "Mark ${station.name}"),
+                    ],
                   ),
                 ),
               ],
@@ -148,6 +151,8 @@ void main() {
       "Play",
       "Add to playlist",
       "Keep as a favorite",
+      "",
+      "Mark Alpha",
     ]);
     menu[1].onSelected!();
     menu[2].onSelected!();

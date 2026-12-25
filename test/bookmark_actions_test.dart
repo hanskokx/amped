@@ -1,6 +1,11 @@
+import "dart:ui" show Locale;
+
 import "package:amped/src/app/bookmark_actions.dart";
+import "package:amped/src/app/bookmark_menu.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -236,4 +241,27 @@ void main() {
     await actions.addSelectedOrCurrent();
     expect(bookmarks.all.map((b) => b.location), [other, song]);
   });
+
+  test(
+    "a station is bookmarked by its name, and lists its bookmarks",
+    () async {
+      const station = RadioStation(
+        id: "j",
+        name: "Jazz FM",
+        streamUrl: "http://radio.example/live",
+      );
+      final text = lookupAppLocalizations(const Locale("en"));
+      var items = stationBookmarkItems(text, actions, station);
+      expect(items.map((i) => i.label), ["Bookmark item"]);
+
+      items.single.onSelected!();
+      await pumpEventQueue();
+
+      expect(bookmarks.all.single.title, "Jazz FM");
+      expect(bookmarks.all.single.kind, BookmarkKind.radio);
+      items = stationBookmarkItems(text, actions, station);
+      expect(items.map((i) => i.label), ["Bookmark item", "Bookmarks"]);
+      expect(items.last.children.single.label, "Jazz FM");
+    },
+  );
 }

@@ -1,5 +1,6 @@
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
@@ -11,11 +12,15 @@ class RadioScreen extends StatefulWidget {
   const RadioScreen({
     required this.onPlay,
     required this.onAdd,
+    this.stationItems,
     super.key,
   });
 
   final ValueChanged<RadioStation> onPlay;
   final ValueChanged<RadioStation> onAdd;
+
+  /// What the host adds to a station's menu.
+  final List<NativeMenuItem> Function(RadioStation station)? stationItems;
 
   @override
   State<RadioScreen> createState() => _RadioScreenState();
@@ -48,6 +53,7 @@ class _RadioScreenState extends State<RadioScreen> {
         search: _search,
         onPlay: widget.onPlay,
         onAdd: widget.onAdd,
+        stationItems: widget.stationItems,
       );
     },
   );

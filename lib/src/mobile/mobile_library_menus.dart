@@ -131,7 +131,8 @@ class MobileLibraryActions {
         text.viewItemInfo(count): Icons.info_outline,
       },
       text.mlMenuRemoveDownload: Icons.delete_outline,
-      text.bookmarkItems: Icons.bookmark_add_outlined,
+      for (final count in [1, 2])
+        LibraryMenu.bookmarkLabel(text, count): Icons.bookmark_add_outlined,
       text.bookmarks: Icons.bookmarks_outlined,
       for (final label in _downloadLabels) label: Icons.download_outlined,
       text.mlMenuGenerate: Icons.auto_awesome,
@@ -242,7 +243,7 @@ class MobileLibraryActions {
         children: shell.ratingItems(paths),
       ),
       NativeMenuItem(
-        label: text.bookmarkItems,
+        label: LibraryMenu.bookmarkLabel(text, count),
         onSelected: () => unawaited(shell.bookmarkActions.addItems(paths)),
       ),
       ...itemBookmarkItems(text, shell.bookmarkActions, paths),

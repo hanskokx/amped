@@ -4,6 +4,7 @@ import "dart:math";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_radio/amped_radio.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "bookmark_actions.dart";
@@ -52,6 +53,20 @@ String _label(Bookmark bookmark) => switch (bookmark.position) {
   null => bookmark.title,
   final position => "${bookmark.title} (${formatDuration(position)})",
 };
+
+/// What a radio station's menu offers for bookmarks.
+List<NativeMenuItem> stationBookmarkItems(
+  AppLocalizations localizations,
+  BookmarkActions actions,
+  RadioStation station,
+) => [
+  NativeMenuItem(
+    label: LibraryMenu.bookmarkLabel(localizations, 1),
+    onSelected: () =>
+        unawaited(actions.addStation(station.streamUrl, station.name)),
+  ),
+  ...itemBookmarkItems(localizations, actions, [station.streamUrl]),
+];
 
 /// The "Bookmarks" submenu of the item at [locations], when it is one item
 /// with bookmarks.

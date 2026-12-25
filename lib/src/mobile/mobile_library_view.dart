@@ -14,6 +14,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/bookmark_menu.dart";
 import "../dialogs/unsubscribe_page.dart";
 import "device_music.dart";
 import "mobile_library_frame.dart";
@@ -94,6 +95,12 @@ List<LibrarySourceSection> mobileSections(
 /// The radio: the directory to browse and the stations kept as favorites,
 /// drawn by the library's station page.
 LibrarySourceSection _radioSection(MobileShell shell) {
+  List<NativeMenuItem> stationItems(RadioStation station) =>
+      stationBookmarkItems(
+        shell.localizations,
+        shell.bookmarkActions,
+        station,
+      );
   final text = lookupRadioLocalizations(
     Locale(shell.localizations.localeName.split("_").first),
   );
@@ -115,6 +122,7 @@ LibrarySourceSection _radioSection(MobileShell shell) {
           text: text,
           onPlay: play,
           onAdd: add,
+          stationItems: stationItems,
         ),
       ),
       LibrarySource(
@@ -127,6 +135,7 @@ LibrarySourceSection _radioSection(MobileShell shell) {
           text: text,
           onPlay: play,
           onAdd: add,
+          stationItems: stationItems,
         ),
       ),
     ],

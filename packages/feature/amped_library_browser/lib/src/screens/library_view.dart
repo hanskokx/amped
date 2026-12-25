@@ -96,6 +96,7 @@ class LibraryView extends StatefulWidget {
     this.onDropOnPlaylist,
     this.onImportPlaylists,
     this.onPlaylistMenu,
+    this.onPlaylistRowMenu,
     this.settings = const LibraryViewSettings(),
     this.onSettingsChanged,
     this.coverProvider = networkImage,
@@ -249,6 +250,10 @@ class LibraryView extends StatefulWidget {
 
   /// Shows the context menu of the saved playlist with this id.
   final void Function(int id)? onPlaylistMenu;
+
+  /// The menu of the tracks at [paths] in the saved playlist [id], on a right
+  /// click; without it a row has the playlist's own menu.
+  final void Function(int id, List<String> paths)? onPlaylistRowMenu;
 
   /// The local library: what the "Local" source browses.
   final MediaLibrary library;

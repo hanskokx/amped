@@ -30,6 +30,10 @@ class BookmarkActions {
     for (final location in locations) _bookmarkOf(location),
   ]);
 
+  /// Bookmarks the station at [location], which only its list has a name for.
+  Future<void> addStation(String location, String name) =>
+      bookmarks.add([_bookmarkOf(location, title: name)]);
+
   /// Bookmarks the playlist's current track.
   Future<void> addCurrent() async {
     final entry = _player.playlist.currentEntry;
@@ -83,7 +87,11 @@ class BookmarkActions {
     ], play: play);
   }
 
-  Bookmark _bookmarkOf(String location, {Duration? position}) {
+  Bookmark _bookmarkOf(
+    String location, {
+    Duration? position,
+    String? title,
+  }) {
     final tags = _tagsOf(location);
     PlaylistEntry? entry;
     for (final candidate in _player.playlist.entries) {
@@ -101,6 +109,7 @@ class BookmarkActions {
     return Bookmark(
       location: kept,
       title:
+          title ??
           tags?.title ??
           entry?.trackTitle ??
           listed ??

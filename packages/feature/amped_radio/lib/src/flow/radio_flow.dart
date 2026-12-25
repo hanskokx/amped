@@ -1,5 +1,6 @@
 import "package:flutter/widgets.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
+import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../bloc/radio_bloc.dart";
 import "../classes/radio_station.dart";
@@ -14,6 +15,7 @@ class RadioFlow extends StatelessWidget {
     required this.bloc,
     required this.onPlay,
     required this.onAdd,
+    this.stationItems,
     super.key,
   });
 
@@ -25,6 +27,9 @@ class RadioFlow extends StatelessWidget {
   /// The user chose to add [station] to the playlist.
   final ValueChanged<RadioStation> onAdd;
 
+  /// What the host adds to a station's menu.
+  final List<NativeMenuItem> Function(RadioStation station)? stationItems;
+
   @override
   Widget build(BuildContext context) => Localizations.override(
     context: context,
@@ -32,7 +37,11 @@ class RadioFlow extends StatelessWidget {
     child: Builder(
       builder: (context) => BlocProvider.value(
         value: bloc,
-        child: RadioScreen(onPlay: onPlay, onAdd: onAdd),
+        child: RadioScreen(
+          onPlay: onPlay,
+          onAdd: onAdd,
+          stationItems: stationItems,
+        ),
       ),
     ),
   );

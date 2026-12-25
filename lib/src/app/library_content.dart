@@ -15,6 +15,7 @@ import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
 import "amped_shell.dart";
+import "bookmark_menu.dart";
 import "disc_menus.dart";
 
 /// The Media Library's contents, wired to the shell: the same in a classic
@@ -150,6 +151,13 @@ class LibraryContent extends StatelessWidget {
     }
   }
 
+  List<NativeMenuItem> _stationItems(RadioStation station) =>
+      stationBookmarkItems(
+        shell.localizations,
+        shell.bookmarkActions,
+        station,
+      );
+
   /// The radio: the directory to browse and the stations kept as favorites,
   /// both drawn by the library's station page.
   LibrarySourceSection _radioSection() {
@@ -174,6 +182,7 @@ class LibraryContent extends StatelessWidget {
             text: text,
             onPlay: play,
             onAdd: add,
+            stationItems: _stationItems,
           ),
         ),
         LibrarySource(
@@ -186,6 +195,7 @@ class LibraryContent extends StatelessWidget {
             text: text,
             onPlay: play,
             onAdd: add,
+            stationItems: _stationItems,
           ),
         ),
       ],
@@ -295,6 +305,11 @@ class LibraryContent extends StatelessWidget {
                   LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
                   null,
                 ),
+                onPlaylistRowMenu: (id, paths) => shell.showMenu([
+                  ...LibraryMenu.savedPlaylistContext(shell.libraryMenus, id),
+                  const NativeMenuItem.separator(),
+                  ...LibraryMenu.bookmarkEntries(shell.libraryMenus, paths),
+                ], null),
                 trackWork: shell.audioCd?.trackWork,
                 searchTrailing: (context, source) {
                   final discs = shell.audioCd?.discs ?? const [];

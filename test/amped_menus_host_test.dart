@@ -161,9 +161,9 @@ class _SilentCast extends VideoCastController {
   void discover() {}
 }
 
-/// Everything the menus read, with the player and the skin real.
 class _Sources extends Fake implements LibrarySourceManager {}
 
+/// Everything the menus read, with the player and the skin real.
 class _Host implements MenuHost {
   _Host(this.tray)
     : player = PlayerState(store: MemoryKeyValueStore(), engine: _Quiet());

@@ -137,7 +137,15 @@ class PlaylistBody extends StatelessWidget {
               onContextMenu: (path) {
                 final show = view.onPlaylistTrackMenu;
                 if (!view.touch || show == null) {
-                  view.onPlaylistMenu?.call(playlist.id);
+                  if (view.onPlaylistRowMenu case final row?) {
+                    host.trackMenu(
+                      path,
+                      paths,
+                      (picked) => row(playlist.id, picked),
+                    );
+                  } else {
+                    view.onPlaylistMenu?.call(playlist.id);
+                  }
                   return;
                 }
                 host.trackMenu(
