@@ -41,5 +41,9 @@ and can line up what they draw.
   the outlines do.
 - View also has Rulers (Cmd or Ctrl+R), Guides (Cmd or Ctrl+;) and Clear
   guides.
-- Places drawn over a window background come from what `windowParts` draws, so
-  `windowParts` moves to `amped_skin_project` beside the tables it reads.
+- Places drawn over a window background come from `ClassicWindow.elements`,
+  plus a short table in `amped_skin_project` for what the player draws in code.
+  A test holds them against what the Preview panel draws.
+- The playlist has no background bitmap: its places are marked on the frame
+  pieces of `pledit` they are drawn over.
+- A changed guide or map switch makes the file unsaved, as a changed layer does.
