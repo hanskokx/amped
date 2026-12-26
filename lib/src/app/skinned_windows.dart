@@ -23,6 +23,7 @@ class SkinnedWindows {
     required this._isOpen,
     required this._closeRequested,
     required this._changed,
+    required this._minimizedChanged,
     NativeWindow Function(AppWindowController)? nativeOf,
     AppWindowController Function({
       required Size size,
@@ -48,6 +49,9 @@ class SkinnedWindows {
   final void Function(SkinWindow window) _closeRequested;
   final void Function() _changed;
 
+  /// The player was minimized or restored.
+  final void Function() _minimizedChanged;
+
   /// How native windows are made and reached: the real ones unless a test
   /// gives its own.
   final NativeWindow Function(AppWindowController) _nativeOf;
@@ -68,6 +72,7 @@ class SkinnedWindows {
       delegate: _SkinnedWindowDelegate(window, _closeRequested),
     );
     windowState.controllers[window] = controller;
+    if (window == SkinWindow.main) _followMinimized(controller);
     final native = _nativeOf(controller)..configure(transparent: true);
     final notifier = window == SkinWindow.notifier;
     native.setAlwaysOnTop(notifier || staysOnTop(window));
@@ -83,6 +88,17 @@ class SkinnedWindows {
     geometry.applyShapes();
     if (notifier) geometry.placeNotifier();
     _changed();
+  }
+
+  /// Reports a change of [isMinimized], however it came about: a skin's
+  /// button, a shortcut, the Dock or the taskbar.
+  void _followMinimized(AppWindowController main) {
+    var minimized = false;
+    main.addListener(() {
+      if (main.isMinimized == minimized) return;
+      minimized = main.isMinimized;
+      _minimizedChanged();
+    });
   }
 
   /// Whether the layout [window] shows has the flag [name] on (`ontop="1"`).

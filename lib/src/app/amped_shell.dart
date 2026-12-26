@@ -1414,6 +1414,7 @@ class AmpedShell extends ChangeNotifier
   /// Creates the skinned windows and looks after them.
   @override
   late final SkinnedWindows skinnedWindows = SkinnedWindows(
+    minimizedChanged: () => windowSync.followMinimized(),
     player: player,
     windowState: windowState,
     dock: dock,

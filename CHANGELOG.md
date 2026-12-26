@@ -219,6 +219,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   a `.wal` file an Amped Modern Skin.
 - [desktop] A new switch in Preferences, General turns off the pictures of
   skins that your file manager shows as skin file icons.
+- [desktop] Minimizing the main window now hides the other windows too, and
+  restoring it brings them back.
 
 ### [macos]
 

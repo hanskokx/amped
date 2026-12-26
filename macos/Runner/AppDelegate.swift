@@ -142,6 +142,11 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   /// Clicking the Dock icon with every window closed brings the main window
   /// back.
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    // A minimized player is restored here: the menu bar item's window counts
+    // as visible, so neither AppKit nor the check below would bring it back.
+    for window in NSApp.windows where window.isMiniaturized {
+      window.deminiaturize(nil)
+    }
     // The switcher anchor does not count as a window the user can see. Nor
     // does the notifier, which stays up while the windows are hidden to the
     // tray.
