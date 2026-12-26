@@ -345,7 +345,7 @@ class _Win32Window implements NativeWindow {
     required double inset,
     required double radius,
   }) {
-    if (hasSidebarGlass()) win32.setAcrylic(_hwnd);
+    if (hasSidebarGlass()) win32.setAcrylic(_hwnd, width);
   }
 
   @override

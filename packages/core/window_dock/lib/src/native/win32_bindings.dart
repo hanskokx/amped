@@ -393,15 +393,12 @@ void makeTransparent(Pointer<Void> hwnd) => using((arena) {
   _setWindowCompositionAttribute(hwnd, data);
 });
 
-/// Puts Acrylic under what the window's content leaves transparent: the frame
-/// is extended over the whole window and DWM is asked for the backdrop it
-/// gives transient windows.
-void setAcrylic(Pointer<Void> hwnd) => using((arena) {
-  final margins = arena<_Margins>()
-    ..ref.left = -1
-    ..ref.right = -1
-    ..ref.top = -1
-    ..ref.bottom = -1;
+/// Puts Acrylic under what the window's content leaves transparent in its
+/// left [width] (logical pixels): the frame is extended that far in and DWM is
+/// asked for the backdrop it gives transient windows. A frame extended over the
+/// whole window would also lose the title bar its color.
+void setAcrylic(Pointer<Void> hwnd, double width) => using((arena) {
+  final margins = arena<_Margins>()..ref.left = (width * _scale).round();
   _dwmExtendFrameIntoClientArea(hwnd, margins);
   final type = arena<Int32>()..value = _dwmsbtTransientWindow;
   _dwmSetWindowAttribute(hwnd, _dwmwaSystemBackdropType, type, sizeOf<Int32>());
