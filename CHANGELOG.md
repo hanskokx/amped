@@ -211,7 +211,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
 
-## Unreleased
+## 0.7.1
 
 ### [all]
 
