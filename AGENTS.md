@@ -58,8 +58,8 @@ workflow.
 - A feature never depends on another feature, and a new package fails the
   check until it is given a layer in `tool/ci/check_dependencies.dart`.
 - The known-violations list in that tool only shrinks.
-- A design library's control outside amped_platform_ui, the shared widgets and
-  the studios fails `tool/ci/check_platform_widgets.dart`. One the package lacks
+- A design library's control outside amped_platform_ui fails
+  `tool/ci/check_platform_widgets.dart`. One the package lacks
   is added to it. `tool/ci/platform_widgets_baseline.txt` only shrinks.
 - The localization gate (`tool/ci/check_localizations.dart`) fails on a catalog
   key nothing reads and on a user-facing string that is a literal; its

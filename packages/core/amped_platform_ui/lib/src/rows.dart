@@ -20,6 +20,8 @@ class PlatformListTile extends StatelessWidget {
     this.contentPadding,
     this.visualDensity,
     this.shape,
+    this.textColor,
+    this.selectedTileColor,
     super.key,
   });
 
@@ -35,6 +37,8 @@ class PlatformListTile extends StatelessWidget {
   final EdgeInsetsGeometry? contentPadding;
   final VisualDensity? visualDensity;
   final ShapeBorder? shape;
+  final Color? textColor;
+  final Color? selectedTileColor;
 
   @override
   Widget build(BuildContext context) =>
@@ -65,11 +69,24 @@ class _FluentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final press = row.enabled ? row.onTap : null;
     final padding = row.contentPadding ?? fluent.kDefaultListTilePadding;
+    final ink = row.textColor;
+    final title = ink == null || row.title == null
+        ? row.title
+        : DefaultTextStyle.merge(
+            style: TextStyle(color: ink),
+            child: row.title!,
+          );
+    final fill = row.selectedTileColor;
     final tile = row.selected
         ? fluent.ListTile.selectable(
             selected: true,
+            tileColor: fill == null
+                ? null
+                : WidgetStateColor.resolveWith(
+                    (_) => fill,
+                  ),
             leading: row.leading,
-            title: row.title,
+            title: title,
             subtitle: row.subtitle,
             trailing: row.trailing,
             onPressed: press,
@@ -77,7 +94,7 @@ class _FluentRow extends StatelessWidget {
           )
         : fluent.ListTile(
             leading: row.leading,
-            title: row.title,
+            title: title,
             subtitle: row.subtitle,
             trailing: row.trailing,
             onPressed: press,
@@ -95,14 +112,22 @@ class _FluentRow extends StatelessWidget {
 
 /// A [Divider] in the platform's look: a hairline on Apple platforms.
 class PlatformDivider extends StatelessWidget {
-  const PlatformDivider({this.height, this.indent, this.endIndent, super.key});
+  const PlatformDivider({
+    this.height,
+    this.indent,
+    this.endIndent,
+    this.color,
+    super.key,
+  });
 
   final double? height;
   final double? indent;
   final double? endIndent;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Divider(
+    color: color,
     height: height,
     indent: indent,
     endIndent: endIndent,
@@ -124,5 +149,48 @@ class PlatformVerticalDivider extends StatelessWidget {
     thickness: PlatformLookScope.of(context) == PlatformLook.drawnGlass
         ? 0
         : null,
+  );
+}
+
+/// A list whose rows are dragged into another order. It takes what
+/// [ReorderableListView.builder] takes, of what the app uses.
+class PlatformReorderableListView extends StatelessWidget {
+  const PlatformReorderableListView.builder({
+    required this.itemBuilder,
+    required this.itemCount,
+    required this.onReorderItem,
+    this.buildDefaultDragHandles = true,
+    this.header,
+    this.footer,
+    this.padding,
+    this.scrollDirection = Axis.vertical,
+    this.shrinkWrap = false,
+    this.physics,
+    super.key,
+  });
+
+  final IndexedWidgetBuilder itemBuilder;
+  final int itemCount;
+  final void Function(int from, int to) onReorderItem;
+  final bool buildDefaultDragHandles;
+  final Widget? header;
+  final Widget? footer;
+  final EdgeInsets? padding;
+  final Axis scrollDirection;
+  final bool shrinkWrap;
+  final ScrollPhysics? physics;
+
+  @override
+  Widget build(BuildContext context) => ReorderableListView.builder(
+    itemBuilder: itemBuilder,
+    itemCount: itemCount,
+    onReorderItem: onReorderItem,
+    buildDefaultDragHandles: buildDefaultDragHandles,
+    header: header,
+    footer: footer,
+    padding: padding,
+    scrollDirection: scrollDirection,
+    shrinkWrap: shrinkWrap,
+    physics: physics,
   );
 }

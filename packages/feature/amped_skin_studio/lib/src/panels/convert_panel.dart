@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -90,11 +91,11 @@ class ConvertPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (project != null)
-                TextButton(
+                PlatformTextButton(
                   onPressed: () => onConvert(project),
                   child: Text(l10n.skinStudioConvert),
                 ),
-              TextButton(
+              PlatformTextButton(
                 onPressed: onClose,
                 child: Text(
                   project == null

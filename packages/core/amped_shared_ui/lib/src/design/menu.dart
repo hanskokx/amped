@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
@@ -314,7 +315,7 @@ class _Item<T> extends StatelessWidget {
                   StudioIconView(entry.icon!, color: color),
                   const SizedBox(width: 8),
                 ] else if (entry.iconData != null) ...[
-                  Icon(entry.iconData, size: 16, color: color),
+                  PlatformGlyph(entry.iconData, size: 16, color: color),
                   const SizedBox(width: 8),
                 ],
                 Expanded(

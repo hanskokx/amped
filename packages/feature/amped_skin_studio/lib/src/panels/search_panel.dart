@@ -1,4 +1,5 @@
 import "package:amped_code_editor/amped_code_editor.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../controller/skin_studio_controller.dart";
@@ -75,7 +76,7 @@ class _SearchPanelState extends State<SearchPanel> {
           child: Row(
             children: [
               Expanded(
-                child: TextField(
+                child: PlatformTextField(
                   key: const ValueKey("searchFiles"),
                   controller: _query,
                   decoration: InputDecoration(
@@ -85,28 +86,28 @@ class _SearchPanelState extends State<SearchPanel> {
                   onChanged: (text) => setState(() => _c.searchQuery = text),
                 ),
               ),
-              IconButton(
+              PlatformIconButton(
                 tooltip: l10n.skinStudioMatchCase,
                 isSelected: _c.searchMatchCase,
                 iconSize: 16,
-                icon: const Icon(Icons.text_fields),
+                icon: const PlatformGlyph(Icons.text_fields),
                 onPressed: () => setState(
                   () => _c.searchMatchCase = !_c.searchMatchCase,
                 ),
               ),
-              IconButton(
+              PlatformIconButton(
                 tooltip: l10n.skinStudioUseRegex,
                 isSelected: _c.searchRegex,
                 iconSize: 16,
                 // The sign every editor gives it.
-                icon: const Icon(Icons.emergency),
+                icon: const PlatformGlyph(Icons.emergency),
                 onPressed: () => setState(
                   () => _c.searchRegex = !_c.searchRegex,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
+                child: PlatformTextField(
                   key: const ValueKey("replaceFiles"),
                   controller: _by,
                   decoration: InputDecoration(
@@ -116,7 +117,7 @@ class _SearchPanelState extends State<SearchPanel> {
                   onChanged: (text) => _c.searchReplacement = text,
                 ),
               ),
-              TextButton(
+              PlatformTextButton(
                 onPressed: found.isEmpty
                     ? null
                     : () => _replaceAll(found.length, files),
@@ -141,7 +142,7 @@ class _SearchPanelState extends State<SearchPanel> {
             itemExtent: 22,
             itemBuilder: (context, i) {
               final at = found[i];
-              return InkWell(
+              return PlatformInkWell(
                 onTap: () => _c.revealAt(at.path, at.line, at.column),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),

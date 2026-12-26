@@ -11,6 +11,7 @@ class PlatformGlyph extends StatelessWidget {
     this.size,
     this.color,
     this.semanticLabel,
+    this.shadows,
     super.key,
   });
 
@@ -18,6 +19,7 @@ class PlatformGlyph extends StatelessWidget {
   final double? size;
   final Color? color;
   final String? semanticLabel;
+  final List<Shadow>? shadows;
 
   @override
   Widget build(BuildContext context) => Icon(
@@ -25,5 +27,6 @@ class PlatformGlyph extends StatelessWidget {
     size: size,
     color: color,
     semanticLabel: semanticLabel,
+    shadows: shadows,
   );
 }

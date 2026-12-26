@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
@@ -252,16 +253,16 @@ class _ColorPickerState extends State<ColorPicker> {
                 onChanged: _typed,
               ),
             ),
-            IconButton(
+            PlatformIconButton(
               tooltip: l10n.skinStudioCopyColor,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.copy, size: 16),
+              icon: const PlatformGlyph(Icons.copy, size: 16),
               onPressed: () => unawaited(_copy()),
             ),
-            IconButton(
+            PlatformIconButton(
               tooltip: l10n.skinStudioPasteColor,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.paste, size: 16),
+              icon: const PlatformGlyph(Icons.paste, size: 16),
               onPressed: () => unawaited(_paste()),
             ),
           ],
@@ -411,10 +412,10 @@ class _Swatches extends StatelessWidget {
                 onMenu: (at) => unawaited(_menu(context, color, at)),
               ),
             if (kept)
-              IconButton(
+              PlatformIconButton(
                 tooltip: l10n.skinStudioAddSwatch,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.add, size: 16),
+                icon: const PlatformGlyph(Icons.add, size: 16),
                 onPressed: () => paint.addSwatch(paint.edited),
               ),
           ],

@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
@@ -24,7 +25,7 @@ class FrameTimeline extends StatelessWidget {
     final theme = Theme.of(context);
     return SizedBox(
       height: 64,
-      child: ReorderableListView.builder(
+      child: PlatformReorderableListView.builder(
         scrollDirection: Axis.horizontal,
         buildDefaultDragHandles: false,
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -35,9 +36,9 @@ class FrameTimeline extends StatelessWidget {
           index: i,
           child: Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: Tooltip(
+            child: PlatformTooltip(
               message: l10n.skinStudioFrame(i + 1),
-              child: InkWell(
+              child: PlatformInkWell(
                 onTap: () => onPick(i),
                 child: Container(
                   padding: const EdgeInsets.all(2),
@@ -121,7 +122,7 @@ class OnionSettings extends StatelessWidget {
           width: 140,
           child: Semantics(
             label: l10n.skinStudioOpacity((value.opacity * 100).round()),
-            child: Slider(
+            child: PlatformSlider(
               value: value.opacity,
               min: 0.1,
               max: 0.8,
@@ -151,12 +152,12 @@ class _Count extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Text("$label: "),
-      DropdownButton<int>(
+      PlatformDropdownButton<int>(
         value: value,
         isDense: true,
         items: [
           for (var i = 0; i <= OnionSkin.most; i++)
-            DropdownMenuItem(value: i, child: Text("$i")),
+            PlatformDropdownMenuItem(value: i, child: Text("$i")),
         ],
         onChanged: (picked) => onChanged(picked ?? value),
       ),

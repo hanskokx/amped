@@ -17,9 +17,7 @@
 // does not offer is added to it. Styles, colors and lookups such as
 // `Theme.of` are not widgets and are not reported.
 //
-// Not checked: the package itself, the shared widgets and the studios
-// ([exemptPackages]), which have their own rule in docs/architecture.md, and
-// generated files. A declaration with
+// Not checked: the package itself ([exemptPackages]) and generated files. A declaration with
 // `// platform-widget: allowed (<reason>)` on the line above the control is let
 // through; the reason is required.
 //
@@ -50,15 +48,8 @@ const Set<String> designLibraries = <String>{
   "yaru",
 };
 
-/// Packages that draw with a design library themselves: the platform widgets,
-/// the shared widgets, and the studios, which use the shared ones.
-const Set<String> exemptPackages = <String>{
-  "packages/core/amped_code_editor",
-  "packages/core/amped_platform_ui",
-  "packages/core/amped_shared_ui",
-  "packages/feature/amped_skin_studio",
-  "packages/feature/amped_vis_studio",
-};
+/// The package that draws with the design libraries for everything else.
+const Set<String> exemptPackages = <String>{"packages/core/amped_platform_ui"};
 
 /// What amped_platform_ui offers in place of a control.
 const Map<String, String> replacements = <String, String>{

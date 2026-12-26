@@ -1,4 +1,5 @@
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -151,7 +152,7 @@ class _ProblemRow extends StatelessWidget {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
     final file = problem.path.split("/").last;
-    return InkWell(
+    return PlatformInkWell(
       onTap: problem.path.isEmpty
           ? null
           : () => onGoTo(problem.path, problem.line ?? 1, problem.column ?? 1),
@@ -159,7 +160,7 @@ class _ProblemRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
         child: Row(
           children: [
-            Icon(
+            PlatformGlyph(
               problem.error ? Icons.error_outline : Icons.warning_amber,
               semanticLabel: problem.error ? null : l10n.skinStudioWarning,
               size: 16,

@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
@@ -162,7 +163,7 @@ class _FlyoutState extends State<_Flyout> {
       if (event is KeyDownEvent) widget.onClose();
       return KeyEventResult.handled;
     },
-    child: Material(
+    child: PlatformMaterial(
       color: context.amped.dialog,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(9),

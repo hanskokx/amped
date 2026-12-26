@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -139,7 +140,7 @@ class _Draggable extends StatelessWidget {
         data: id,
         // Dragged off the strip too, onto what takes it.
         dragAnchorStrategy: pointerDragAnchorStrategy,
-        feedback: Material(
+        feedback: PlatformMaterial(
           elevation: 2,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -189,15 +190,19 @@ class _Tab extends StatelessWidget {
     onClose: onClose,
     closeLabel: closeLabel,
     tooltips: (
-      (child) => Tooltip(message: closeLabel, child: child),
-      (child) => Tooltip(message: unsavedLabel, child: child),
+      (child) => PlatformTooltip(message: closeLabel, child: child),
+      (child) => PlatformTooltip(message: unsavedLabel, child: child),
     ),
     mark: tab.error
-        ? Tooltip(
+        ? PlatformTooltip(
             message: errorLabel,
             child: Padding(
               padding: const EdgeInsets.only(left: 6),
-              child: Icon(Icons.error, size: 12, color: context.amped.bad),
+              child: PlatformGlyph(
+                Icons.error,
+                size: 12,
+                color: context.amped.bad,
+              ),
             ),
           )
         : null,

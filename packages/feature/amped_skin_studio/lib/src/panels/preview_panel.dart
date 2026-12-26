@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -82,7 +83,7 @@ class _PreviewPanelState extends State<PreviewPanel> {
           title: l10n.skinStudioPreview,
           actions: [
             if (_modern)
-              TextButton(
+              PlatformTextButton(
                 onPressed: _loading ? null : _load,
                 child: Text(l10n.skinStudioRefresh),
               ),
@@ -93,7 +94,7 @@ class _PreviewPanelState extends State<PreviewPanel> {
               ? render == null
                     ? Center(
                         child: _loading
-                            ? const CircularProgressIndicator()
+                            ? const PlatformProgressRing()
                             : Text(l10n.skinStudioPreviewUnavailable),
                       )
                     : Padding(
@@ -105,7 +106,7 @@ class _PreviewPanelState extends State<PreviewPanel> {
                               listenable: render.controller,
                               builder: (context, _) => render.controller.failed
                                   ? Text(l10n.skinStudioPreviewUnavailable)
-                                  : const CircularProgressIndicator(),
+                                  : const PlatformProgressRing(),
                             ),
                           ),
                         ),

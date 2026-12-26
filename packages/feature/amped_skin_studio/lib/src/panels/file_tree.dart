@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/services.dart";
@@ -136,16 +137,16 @@ class SkinFileTree extends StatelessWidget {
                 ),
               ),
               if (onHide != null)
-                IconButton(
+                PlatformIconButton(
                   tooltip: l10n.skinStudioHideFiles,
-                  icon: const Icon(Icons.chevron_left, size: 18),
+                  icon: const PlatformGlyph(Icons.chevron_left, size: 18),
                   visualDensity: VisualDensity.compact,
                   onPressed: onHide,
                 ),
               Builder(
-                builder: (context) => IconButton(
+                builder: (context) => PlatformIconButton(
                   tooltip: l10n.skinStudioNewFile,
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const PlatformGlyph(Icons.add, size: 18),
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
                     final box = context.findRenderObject()! as RenderBox;
@@ -218,7 +219,7 @@ class _Folder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ExpansionTile(
+    return PlatformExpansionTile(
       key: PageStorageKey<String>(path),
       initiallyExpanded: depth == 0,
       dense: true,
@@ -226,7 +227,7 @@ class _Folder extends StatelessWidget {
       tilePadding: EdgeInsets.only(left: 12.0 + depth * 14),
       shape: const Border(),
       collapsedShape: const Border(),
-      leading: const Icon(Icons.folder_outlined, size: 18),
+      leading: const PlatformGlyph(Icons.folder_outlined, size: 18),
       title: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapUp: (d) =>
@@ -277,7 +278,7 @@ class _FileRow extends StatelessWidget {
       child: GestureDetector(
         onSecondaryTapUp: (d) =>
             tree._menu(context, d.globalPosition, path: path, folder: folder),
-        child: InkWell(
+        child: PlatformInkWell(
           onTap: () => tree.onOpen(path),
           child: Container(
             color: path == tree.activePath
@@ -286,7 +287,7 @@ class _FileRow extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(12.0 + depth * 14, 5, 8, 5),
             child: Row(
               children: [
-                Icon(_icon(path), size: 16),
+                PlatformGlyph(_icon(path), size: 16),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

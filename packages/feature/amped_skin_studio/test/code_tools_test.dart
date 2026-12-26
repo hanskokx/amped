@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/panels/quick_open.dart";
@@ -64,7 +65,7 @@ Future<void> _command(WidgetTester tester, String name) async {
   );
   await tester.pumpAndSettle();
   // The dock's buttons have labels too, so look only in the list.
-  await tester.tap(find.widgetWithText(InkWell, name).last);
+  await tester.tap(find.widgetWithText(PlatformInkWell, name).last);
   await tester.pumpAndSettle();
 }
 

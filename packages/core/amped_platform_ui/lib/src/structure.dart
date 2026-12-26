@@ -99,6 +99,7 @@ class PlatformInkWell extends InkWell {
     super.customBorder,
     super.mouseCursor,
     super.canRequestFocus,
+    super.hoverColor,
     super.key,
   });
 }

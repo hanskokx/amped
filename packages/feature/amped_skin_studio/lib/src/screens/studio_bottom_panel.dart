@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
@@ -60,7 +61,7 @@ class StudioBottomPanel extends StatelessWidget {
             ),
           )
         else
-          const Divider(height: 1),
+          const PlatformDivider(height: 1),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           child: Row(
@@ -77,11 +78,11 @@ class StudioBottomPanel extends StatelessWidget {
                 ),
               ),
               if (open) ...?shown.actions,
-              IconButton(
+              PlatformIconButton(
                 tooltip: open
                     ? l10n.skinStudioCollapsePanel
                     : l10n.skinStudioExpandPanel,
-                icon: Icon(
+                icon: PlatformGlyph(
                   open ? Icons.expand_more : Icons.expand_less,
                   size: 18,
                 ),

@@ -1,5 +1,6 @@
 import "dart:math";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -29,7 +30,7 @@ class ToolIcon extends StatelessWidget {
     _ => Transform.flip(
       // The arrows point up and to the left.
       flipX: tool.arranges,
-      child: Icon(
+      child: PlatformGlyph(
         switch (tool) {
           PaintTool.move => Icons.near_me,
           PaintTool.direct => Icons.near_me_outlined,

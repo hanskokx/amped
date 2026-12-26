@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -61,10 +62,10 @@ class ToolOptions extends StatelessWidget {
               ? () => paint.brushSize++
               : null,
         ),
-        IconButton(
+        PlatformIconButton(
           tooltip: l10n.skinStudioRoundBrush,
           isSelected: paint.brushRound,
-          icon: Icon(
+          icon: PlatformGlyph(
             paint.brushRound ? Icons.circle : Icons.square,
             size: 14,
           ),
@@ -101,12 +102,12 @@ class ToolOptions extends StatelessWidget {
             () => paint.mirrorY = !paint.mirrorY,
           ),
         ])
-          IconButton(
+          PlatformIconButton(
             tooltip: label,
             isSelected: on,
             icon: RotatedBox(
               quarterTurns: turn,
-              child: const Icon(Icons.flip, size: 18),
+              child: const PlatformGlyph(Icons.flip, size: 18),
             ),
             onPressed: toggle,
           ),
@@ -119,18 +120,18 @@ class ToolOptions extends StatelessWidget {
           onLess: paint.tolerance > 0 ? () => paint.tolerance -= 8 : null,
           onMore: paint.tolerance < 255 ? () => paint.tolerance += 8 : null,
         ),
-        IconButton(
+        PlatformIconButton(
           tooltip: l10n.skinStudioContiguous,
           isSelected: paint.contiguous,
-          icon: const Icon(Icons.link, size: 18),
+          icon: const PlatformGlyph(Icons.link, size: 18),
           onPressed: () => paint.contiguous = !paint.contiguous,
         ),
       ],
       if (tool == PaintTool.rectangle || shape != null)
-        IconButton(
+        PlatformIconButton(
           tooltip: l10n.skinStudioFilledShapes,
           isSelected: paint.filled,
-          icon: const Icon(Icons.format_color_fill, size: 18),
+          icon: const PlatformGlyph(Icons.format_color_fill, size: 18),
           onPressed: () => paint.filled = !paint.filled,
         ),
       if (shape != null && shape.roundable)
@@ -145,10 +146,10 @@ class ToolOptions extends StatelessWidget {
           onMore: () => onRound?.call(1),
         ),
       if (gradient)
-        IconButton(
+        PlatformIconButton(
           tooltip: l10n.skinStudioRadialGradient,
           isSelected: paint.radial,
-          icon: const Icon(Icons.blur_circular, size: 18),
+          icon: const PlatformGlyph(Icons.blur_circular, size: 18),
           onPressed: () => paint.radial = !paint.radial,
         ),
     ];
@@ -183,17 +184,17 @@ class _Stepper extends StatelessWidget {
     direction: axis,
     mainAxisSize: MainAxisSize.min,
     children: [
-      IconButton(
+      PlatformIconButton(
         tooltip: less,
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.remove, size: 14),
+        icon: const PlatformGlyph(Icons.remove, size: 14),
         onPressed: onLess,
       ),
       Text(value, style: AmpedText.rem(0.8, color: context.amped.muted)),
-      IconButton(
+      PlatformIconButton(
         tooltip: more,
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.add, size: 14),
+        icon: const PlatformGlyph(Icons.add, size: 14),
         onPressed: onMore,
       ),
     ],

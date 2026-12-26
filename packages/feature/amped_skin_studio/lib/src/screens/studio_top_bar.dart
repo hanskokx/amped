@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -77,9 +78,9 @@ class StudioTopBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
-                IconButton(
+                PlatformIconButton(
                   tooltip: l10n.skinStudioStartPage,
-                  icon: const Icon(Icons.home_outlined),
+                  icon: const PlatformGlyph(Icons.home_outlined),
                   onPressed: onStartPage,
                 ),
                 Text(
@@ -132,11 +133,11 @@ class StudioTopBar extends StatelessWidget {
                   ),
                 ),
                 StudioButton(label: l10n.skinStudioSave, onPressed: onSave),
-                IconButton(
+                PlatformIconButton(
                   tooltip: kind == SkinKind.classic
                       ? l10n.skinStudioToModern
                       : l10n.skinStudioToClassic,
-                  icon: const Icon(Icons.swap_horiz),
+                  icon: const PlatformGlyph(Icons.swap_horiz),
                   onPressed: onSwitchKind,
                 ),
               ],
@@ -145,14 +146,14 @@ class StudioTopBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
-                IconButton(
+                PlatformIconButton(
                   tooltip: l10n.skinStudioCommands,
-                  icon: const Icon(Icons.keyboard_command_key),
+                  icon: const PlatformGlyph(Icons.keyboard_command_key),
                   onPressed: onCommands,
                 ),
-                IconButton(
+                PlatformIconButton(
                   tooltip: l10n.skinStudioPreviewPane,
-                  icon: const Icon(Icons.preview_outlined),
+                  icon: const PlatformGlyph(Icons.preview_outlined),
                   onPressed: onPreviewPane,
                 ),
                 StudioButton(

@@ -1,4 +1,5 @@
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
@@ -35,10 +36,10 @@ class OutlinePanel extends StatelessWidget {
                   itemCount: symbols.length,
                   itemBuilder: (context, i) {
                     final symbol = symbols[i];
-                    return ListTile(
+                    return PlatformListTile(
                       dense: true,
                       visualDensity: VisualDensity.compact,
-                      leading: Icon(
+                      leading: PlatformGlyph(
                         switch (symbol.kind) {
                           MakiSymbolKind.function => Icons.functions,
                           MakiSymbolKind.handler => Icons.bolt_outlined,

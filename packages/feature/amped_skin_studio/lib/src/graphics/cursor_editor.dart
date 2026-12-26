@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:math";
 
 import "package:amped_cursor/amped_cursor.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -183,24 +184,30 @@ class _CursorEditorState extends State<CursorEditor> {
               path: widget.path,
               document: art.picture,
               actions: [
-                IconButton(
+                PlatformIconButton(
                   tooltip: l10n.skinStudioImportImages,
-                  icon: const Icon(
+                  icon: const PlatformGlyph(
                     Icons.add_photo_alternate_outlined,
                     size: 18,
                   ),
                   onPressed: _import,
                 ),
                 if (_doc.animated)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.skinStudioImportStrip,
-                    icon: const Icon(Icons.view_column_outlined, size: 18),
+                    icon: const PlatformGlyph(
+                      Icons.view_column_outlined,
+                      size: 18,
+                    ),
                     onPressed: () => _import(strip: true),
                   )
                 else
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.skinStudioMakeAnimated,
-                    icon: const Icon(Icons.movie_creation_outlined, size: 18),
+                    icon: const PlatformGlyph(
+                      Icons.movie_creation_outlined,
+                      size: 18,
+                    ),
                     onPressed: widget.onAnimate,
                   ),
               ],
@@ -231,16 +238,19 @@ class _CursorEditorState extends State<CursorEditor> {
                           child: Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioPreviousFrame,
-                                icon: const Icon(Icons.skip_previous, size: 18),
+                                icon: const PlatformGlyph(
+                                  Icons.skip_previous,
+                                  size: 18,
+                                ),
                                 onPressed: () => _pick(_doc.selected - 1),
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: _playing == null
                                     ? l10n.skinStudioPlay
                                     : l10n.skinStudioPause,
-                                icon: Icon(
+                                icon: PlatformGlyph(
                                   _playing == null
                                       ? Icons.play_arrow
                                       : Icons.pause,
@@ -248,14 +258,17 @@ class _CursorEditorState extends State<CursorEditor> {
                                 ),
                                 onPressed: _playing == null ? _play : _stop,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioNextFrame,
-                                icon: const Icon(Icons.skip_next, size: 18),
+                                icon: const PlatformGlyph(
+                                  Icons.skip_next,
+                                  size: 18,
+                                ),
                                 onPressed: () => _pick(_doc.selected + 1),
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioDuplicateFrame,
-                                icon: const Icon(
+                                icon: const PlatformGlyph(
                                   Icons.add_to_photos_outlined,
                                   size: 18,
                                 ),
@@ -263,9 +276,9 @@ class _CursorEditorState extends State<CursorEditor> {
                                     ? () => _change(_doc.duplicate)
                                     : null,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioRemoveFrame,
-                                icon: const Icon(
+                                icon: const PlatformGlyph(
                                   Icons.delete_outline,
                                   size: 18,
                                 ),
@@ -273,45 +286,57 @@ class _CursorEditorState extends State<CursorEditor> {
                                     ? () => _change(_doc.remove)
                                     : null,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioFrameEarlier,
-                                icon: const Icon(Icons.chevron_left, size: 18),
+                                icon: const PlatformGlyph(
+                                  Icons.chevron_left,
+                                  size: 18,
+                                ),
                                 onPressed: _doc.selected > 0
                                     ? () => _change(() => _doc.move(-1))
                                     : null,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioFrameLater,
-                                icon: const Icon(Icons.chevron_right, size: 18),
+                                icon: const PlatformGlyph(
+                                  Icons.chevron_right,
+                                  size: 18,
+                                ),
                                 onPressed: _doc.selected < _doc.length - 1
                                     ? () => _change(() => _doc.move(1))
                                     : null,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioReverseFrames,
-                                icon: const Icon(Icons.swap_horiz, size: 18),
+                                icon: const PlatformGlyph(
+                                  Icons.swap_horiz,
+                                  size: 18,
+                                ),
                                 onPressed: _doc.length > 1
                                     ? () => _change(_doc.reverse)
                                     : null,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioPingPong,
-                                icon: const Icon(Icons.repeat, size: 18),
+                                icon: const PlatformGlyph(
+                                  Icons.repeat,
+                                  size: 18,
+                                ),
                                 onPressed: _doc.canPingPong
                                     ? () => _change(_doc.pingPong)
                                     : null,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioUndoFrames,
-                                icon: const Icon(Icons.undo, size: 18),
+                                icon: const PlatformGlyph(Icons.undo, size: 18),
                                 onPressed: _doc.canUndo
                                     ? () => _change(_doc.undo)
                                     : null,
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioOnionSkin,
                                 isSelected: _onion,
-                                icon: const Icon(
+                                icon: const PlatformGlyph(
                                   Icons.auto_awesome_motion_outlined,
                                   size: 18,
                                 ),
@@ -320,7 +345,7 @@ class _CursorEditorState extends State<CursorEditor> {
                               ),
                               SizedBox(
                                 width: 72,
-                                child: TextFormField(
+                                child: PlatformTextFormField(
                                   key: ValueKey((
                                     _doc.selected,
                                     _doc.jiffiesAt(_doc.selected),
@@ -344,9 +369,12 @@ class _CursorEditorState extends State<CursorEditor> {
                                   ),
                                 ),
                               ),
-                              IconButton(
+                              PlatformIconButton(
                                 tooltip: l10n.skinStudioTimeAll,
-                                icon: const Icon(Icons.more_time, size: 18),
+                                icon: const PlatformGlyph(
+                                  Icons.more_time,
+                                  size: 18,
+                                ),
                                 onPressed: () => _change(_doc.timeAll),
                               ),
                             ],

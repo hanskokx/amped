@@ -121,10 +121,13 @@ void main() {
     });
   });
 
-  test("the studios, the shared widgets and the package are not checked", () {
+  test("only the package itself is not checked", () {
     expect(isExempt("packages/core/amped_platform_ui/lib/a.dart"), isTrue);
-    expect(isExempt("packages/core/amped_shared_ui/lib/a.dart"), isTrue);
-    expect(isExempt("packages/feature/amped_skin_studio/lib/a.dart"), isTrue);
+    expect(isExempt("packages/core/amped_shared_ui/lib/a.dart"), isFalse);
+    expect(
+      isExempt("packages/feature/amped_skin_studio/lib/a.dart"),
+      isFalse,
+    );
     expect(isExempt("packages/feature/amped_skins/lib/a.dart"), isFalse);
     expect(isExempt("lib/src/mobile/a.dart"), isFalse);
   });

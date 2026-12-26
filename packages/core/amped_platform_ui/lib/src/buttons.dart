@@ -345,6 +345,8 @@ class PlatformIconButton extends StatelessWidget {
     this.visualDensity,
     this.padding,
     this.constraints,
+    this.isSelected,
+    this.selectedIcon,
     super.key,
   }) : _tonal = false;
 
@@ -358,6 +360,8 @@ class PlatformIconButton extends StatelessWidget {
     this.visualDensity,
     this.padding,
     this.constraints,
+    this.isSelected,
+    this.selectedIcon,
     super.key,
   }) : _tonal = true;
 
@@ -370,6 +374,12 @@ class PlatformIconButton extends StatelessWidget {
   final VisualDensity? visualDensity;
   final EdgeInsetsGeometry? padding;
   final BoxConstraints? constraints;
+
+  /// Whether a button that stays chosen is; null for one that only presses.
+  final bool? isSelected;
+
+  /// What a chosen button shows in place of [icon].
+  final Widget? selectedIcon;
   final bool _tonal;
 
   @override
@@ -386,6 +396,8 @@ class PlatformIconButton extends StatelessWidget {
           visualDensity: visualDensity,
           padding: padding,
           constraints: constraints,
+          isSelected: isSelected,
+          selectedIcon: selectedIcon,
         );
       }
       return IconButton(
@@ -398,14 +410,24 @@ class PlatformIconButton extends StatelessWidget {
         visualDensity: visualDensity,
         padding: padding,
         constraints: constraints,
+        isSelected: isSelected,
+        selectedIcon: selectedIcon,
       );
     }
+    final chosen = isSelected ?? false;
     final drawn = IconTheme.merge(
       data: IconThemeData(size: iconSize ?? 16, color: color),
-      child: icon,
+      child: chosen ? selectedIcon ?? icon : icon,
     );
     // Fluent's standard button has a fill of its own.
-    final button = _tonal
+    final press = onPressed;
+    final button = chosen
+        ? fluent.ToggleButton(
+            checked: true,
+            onChanged: press == null ? null : (_) => press(),
+            child: drawn,
+          )
+        : _tonal
         ? fluent.Button(onPressed: onPressed, child: drawn)
         : fluent.IconButton(onPressed: onPressed, icon: drawn);
     return tooltip == null

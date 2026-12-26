@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -92,7 +93,7 @@ class _CanvasSizeDialogState extends State<_CanvasSizeDialog> {
       l10n.skinStudioAnchorRight,
     ];
     return Center(
-      child: Material(
+      child: PlatformMaterial(
         elevation: 8,
         borderRadius: BorderRadius.circular(8),
         color: theme.colorScheme.surfaceContainerHighest,
@@ -117,7 +118,7 @@ class _CanvasSizeDialogState extends State<_CanvasSizeDialog> {
                       ("canvas-height", _height, l10n.skinStudioCanvasHeight),
                     ])
                       Expanded(
-                        child: TextField(
+                        child: PlatformTextField(
                           key: ValueKey(key),
                           controller: field,
                           autofocus: field == _width,
@@ -140,17 +141,17 @@ class _CanvasSizeDialogState extends State<_CanvasSizeDialog> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               for (var column = 0; column < 3; column++)
-                                IconButton(
+                                PlatformIconButton(
                                   tooltip: l10n.skinStudioAnchor(
                                     rows[row],
                                     columns[column],
                                   ),
                                   isSelected: row == _row && column == _column,
-                                  icon: const Icon(
+                                  icon: const PlatformGlyph(
                                     Icons.crop_square,
                                     size: 16,
                                   ),
-                                  selectedIcon: const Icon(
+                                  selectedIcon: const PlatformGlyph(
                                     Icons.square,
                                     size: 16,
                                   ),

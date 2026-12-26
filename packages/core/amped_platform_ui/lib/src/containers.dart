@@ -304,6 +304,7 @@ class PlatformExpansionTile extends StatefulWidget {
     this.tilePadding,
     this.childrenPadding,
     this.dense,
+    this.visualDensity,
     this.shape,
     this.collapsedShape,
     this.expandedCrossAxisAlignment,
@@ -320,6 +321,7 @@ class PlatformExpansionTile extends StatefulWidget {
   final EdgeInsetsGeometry? tilePadding;
   final EdgeInsetsGeometry? childrenPadding;
   final bool? dense;
+  final VisualDensity? visualDensity;
   final ShapeBorder? shape;
   final ShapeBorder? collapsedShape;
   final CrossAxisAlignment? expandedCrossAxisAlignment;
@@ -350,6 +352,7 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
     final header = ListTile(
       contentPadding: widget.tilePadding,
       dense: widget.dense,
+      visualDensity: widget.visualDensity,
       title: widget.title,
       subtitle: widget.subtitle,
       leading: look == PlatformLook.drawnGlass
@@ -379,6 +382,7 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
         tilePadding: widget.tilePadding,
         childrenPadding: widget.childrenPadding,
         dense: widget.dense,
+        visualDensity: widget.visualDensity,
         shape: widget.shape,
         collapsedShape: widget.collapsedShape,
         expandedCrossAxisAlignment: widget.expandedCrossAxisAlignment,

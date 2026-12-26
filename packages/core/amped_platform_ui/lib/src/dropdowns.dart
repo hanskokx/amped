@@ -186,3 +186,11 @@ class _PlatformDropdownFormFieldState<T>
     );
   }
 }
+
+/// Draws the dropdowns below it without their underline.
+class PlatformDropdownButtonHideUnderline extends DropdownButtonHideUnderline {
+  const PlatformDropdownButtonHideUnderline({
+    required super.child,
+    super.key,
+  });
+}

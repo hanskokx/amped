@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:material_ui/material_ui.dart";
@@ -49,21 +50,22 @@ class StudioTheme extends StatelessWidget {
             widthFactor: 1,
             child: StudioTabLabel(label: panel.title, chosen: selected),
           ),
-          buttonBuilder: (context, button, label, onPressed) => IconButton(
-            tooltip: label.isEmpty ? null : label,
-            visualDensity: VisualDensity.compact,
-            iconSize: 14,
-            onPressed: onPressed,
-            icon: StudioIconView(
-              switch (button) {
-                DockablePanelButton.collapse => StudioIcon.chevronDown,
-                DockablePanelButton.expand => StudioIcon.expand,
-                DockablePanelButton.close => StudioIcon.close,
-              },
-              size: 14,
-              color: palette.muted,
-            ),
-          ),
+          buttonBuilder: (context, button, label, onPressed) =>
+              PlatformIconButton(
+                tooltip: label.isEmpty ? null : label,
+                visualDensity: VisualDensity.compact,
+                iconSize: 14,
+                onPressed: onPressed,
+                icon: StudioIconView(
+                  switch (button) {
+                    DockablePanelButton.collapse => StudioIcon.chevronDown,
+                    DockablePanelButton.expand => StudioIcon.expand,
+                    DockablePanelButton.close => StudioIcon.close,
+                  },
+                  size: 14,
+                  color: palette.muted,
+                ),
+              ),
         ),
       );
 
@@ -71,7 +73,7 @@ class StudioTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final styled = theme.extension<AmpedPalette>() == null ? _fallback : theme;
-    return Theme(
+    return PlatformTheme(
       data: styled,
       child: DockableToolbarTheme(
         data: toolbarsOf(styled.extension<AmpedPalette>()!),

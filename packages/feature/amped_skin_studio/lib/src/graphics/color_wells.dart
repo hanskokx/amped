@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
@@ -86,12 +87,12 @@ class _Corner extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
+  Widget build(BuildContext context) => PlatformTooltip(
     message: label,
     child: Pressable(
       semanticLabel: label,
       onPressed: onPressed,
-      builder: (context, state) => Icon(
+      builder: (context, state) => PlatformGlyph(
         icon,
         size: 14,
         color: state.hovered || state.focused

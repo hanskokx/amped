@@ -55,9 +55,9 @@ not yet follow the rules.
    toolbars and panels. What is missing is added to the shared package.
 8. Controls come from `amped_platform_ui` (`PlatformFilledButton`,
    `PlatformTextField`, `PlatformCard`, `PlatformGlyph` and the rest), which
-   draws them in the platform's look. Outside that package, the shared widgets
-   and the studios, neither the app nor a package builds a design library's
-   widget or calls its `show...` functions; what the package lacks is added to
+   draws them in the platform's look. Outside that package, neither the app
+   nor a package, the shared widgets and the studios included, builds a design
+   library's widget or calls its `show...` functions; what the package lacks is added to
    it. `dart run tool/ci/check_platform_widgets.dart` enforces this. The uses
    still to move are counted in `tool/ci/platform_widgets_baseline.txt`, which
    only shrinks. A control that really has to be a design library's own has
