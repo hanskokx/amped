@@ -109,6 +109,23 @@ void wd_configure(void* handle, int frameless, int transparent) {
 
 static char WDSidebarGlassKey;
 
+// What lies under the sidebar is only looked at: clicks there are the Flutter
+// view's.
+@interface WDSidebarBackdrop : NSView
+@end
+
+@implementation WDSidebarBackdrop
+- (NSView*)hitTest:(NSPoint)point {
+  return nil;
+}
+@end
+
+static void WDFill(NSView* child, NSView* parent) {
+  child.frame = parent.bounds;
+  child.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  [parent addSubview:child];
+}
+
 // The system's glass under the Flutter view, down the left side. macOS before
 // 26 has no glass, and gets the sidebar's vibrancy.
 void wd_set_sidebar_glass(void* handle, double width, double inset,
@@ -120,23 +137,24 @@ void wd_set_sidebar_glass(void* handle, double width, double inset,
   if (frameView == nil) return;
   if (objc_getAssociatedObject(window, &WDSidebarGlassKey) != nil) return;
 
-  NSView* glass = nil;
+  NSView* glass = [[WDSidebarBackdrop alloc] init];
+  glass.wantsLayer = YES;
+  glass.layer.cornerRadius = radius;
+  glass.layer.masksToBounds = YES;
+
+  // Glass shows what is behind it in the window, where there is nothing: the
+  // vibrancy under it brings in what is behind the window.
+  NSVisualEffectView* vibrancy = [[NSVisualEffectView alloc] init];
+  vibrancy.material = NSVisualEffectMaterialSidebar;
+  vibrancy.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+  WDFill(vibrancy, glass);
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
   if (@available(macOS 26.0, *)) {
     NSGlassEffectView* view = [[NSGlassEffectView alloc] init];
     view.cornerRadius = radius;
-    glass = view;
+    WDFill(view, glass);
   }
 #endif
-  if (glass == nil) {
-    NSVisualEffectView* view = [[NSVisualEffectView alloc] init];
-    view.material = NSVisualEffectMaterialSidebar;
-    view.blendingMode = NSVisualEffectBlendingModeBehindWindow;
-    view.wantsLayer = YES;
-    view.layer.cornerRadius = radius;
-    view.layer.masksToBounds = YES;
-    glass = view;
-  }
   glass.translatesAutoresizingMaskIntoConstraints = NO;
   [frameView addSubview:glass positioned:NSWindowBelow relativeTo:content];
   [NSLayoutConstraint activateConstraints:@[
