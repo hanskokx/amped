@@ -216,7 +216,11 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
           darkTheme: dark,
           themeMode: mode,
           builder: (context, child) {
-            final app = MobileWidthLimits(child: child!);
+            // Above the navigator, so every page, sheet and dialog is in the
+            // platform's look. The skinned screens keep the app's.
+            final app = MobileWidthLimits(
+              child: PlatformLookPreview(child: child!),
+            );
             final shell = widget.shell;
             // Only an iPhone keeps its screen on for a cast.
             if (!shell.airPlay) return app;

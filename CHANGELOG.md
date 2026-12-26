@@ -211,6 +211,13 @@ notes. When a flag is removed, its entry moves to Unreleased.
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
 
+## Unreleased
+
+### [mobile]
+
+- [mobile] Menus, pages and dialogs look like the rest of your phone: Apple's
+  style on iPhone and iPad, Material on Android. Skins look as before.
+
 ## 0.7.1
 
 ### [all]

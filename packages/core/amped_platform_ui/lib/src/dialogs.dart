@@ -1,4 +1,3 @@
-import "package:amped_theme/amped_theme.dart";
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
@@ -6,13 +5,13 @@ import "package:material_ui/material_ui.dart";
 import "buttons.dart";
 import "platform_look.dart";
 
-/// [builder], keeping the look of [context]: a dialog is a route of its own,
+/// [builder], keeping the look of a route opened from [context]: a dialog is a route of its own,
 /// above the [PlatformLookScope] it was opened from.
 WidgetBuilder platformDialogBuilder(
   BuildContext context,
   WidgetBuilder builder,
 ) {
-  final look = PlatformLookScope.of(context);
+  final look = PlatformLookScope.ofRoute(context);
   return (context) => PlatformLookScope(
     look: look,
     child: Builder(builder: builder),
@@ -72,11 +71,13 @@ class PlatformDialog extends StatelessWidget {
         // show, as two dialogs stacked.
         child: GlassContainer.card(
           useOwnLayer: true,
+          // Standard quality draws no refraction: the panel reads as solid.
+          quality: GlassQuality.premium,
           padding: EdgeInsets.zero,
           shape: const LiquidRoundedSuperellipse(borderRadius: _radius),
           clipBehavior: Clip.antiAlias,
           child: Material(
-            color: context.amped.dialog.withValues(alpha: 0.82),
+            type: MaterialType.transparency,
             child: child ?? _GlassBody(title, body, actions),
           ),
         ),
@@ -192,6 +193,17 @@ class PlatformDialogButton extends StatelessWidget {
             foregroundColor: WidgetStatePropertyAll(colors.onError),
           )
         : null;
+    if (PlatformLookScope.of(context) == PlatformLook.drawnGlass) {
+      // Glass takes its color from the tint: a style of its own would be drawn
+      // as Material's button.
+      return primary || destructive
+          ? PlatformFilledButton(
+              onPressed: onPressed,
+              tint: destructive ? colors.error : null,
+              child: child,
+            )
+          : PlatformOutlinedButton(onPressed: onPressed, child: child);
+    }
     return primary
         ? PlatformFilledButton(
             onPressed: onPressed,

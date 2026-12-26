@@ -15,6 +15,7 @@ class PlatformFilledButton extends StatelessWidget {
     required this.child,
     this.style,
     this.autofocus = false,
+    this.tint,
     super.key,
   }) : icon = null,
        _emphasis = _Emphasis.filled;
@@ -25,6 +26,7 @@ class PlatformFilledButton extends StatelessWidget {
     required Widget label,
     this.style,
     this.autofocus = false,
+    this.tint,
     super.key,
   }) : child = label,
        _emphasis = _Emphasis.filled;
@@ -34,6 +36,7 @@ class PlatformFilledButton extends StatelessWidget {
     required this.child,
     this.style,
     this.autofocus = false,
+    this.tint,
     super.key,
   }) : icon = null,
        _emphasis = _Emphasis.tonal;
@@ -44,6 +47,7 @@ class PlatformFilledButton extends StatelessWidget {
     required Widget label,
     this.style,
     this.autofocus = false,
+    this.tint,
     super.key,
   }) : child = label,
        _emphasis = _Emphasis.tonal;
@@ -55,9 +59,12 @@ class PlatformFilledButton extends StatelessWidget {
   final bool autofocus;
   final _Emphasis _emphasis;
 
+  /// The color of the glass, where the button is drawn as glass.
+  final Color? tint;
+
   @override
   Widget build(BuildContext context) =>
-      _Button(_emphasis, onPressed, child, icon, style, autofocus);
+      _Button(_emphasis, onPressed, child, icon, style, autofocus, tint: tint);
 }
 
 /// An [OutlinedButton] in the platform's look.
@@ -127,8 +134,9 @@ class _Button extends StatelessWidget {
     this.child,
     this.icon,
     this.style,
-    this.autofocus,
-  );
+    this.autofocus, {
+    this.tint,
+  });
 
   final _Emphasis emphasis;
   final VoidCallback? onPressed;
@@ -136,6 +144,7 @@ class _Button extends StatelessWidget {
   final Widget? icon;
   final ButtonStyle? style;
   final bool autofocus;
+  final Color? tint;
 
   @override
   // A button with a fill of its own, such as a service's sign-in, keeps it:
@@ -255,7 +264,9 @@ class _GlassButton extends StatelessWidget {
         ? context.amped.accent
         : context.amped.text;
     // A style's least height, so a button can be sized for a finger.
-    final height = button.style?.minimumSize?.resolve(const {})?.height ?? 30;
+    final height =
+        button.style?.minimumSize?.resolve(const {})?.height ??
+        (platformTouch ? 44 : 30);
     final large = height >= 44;
     return Opacity(
       opacity: enabled ? 1 : 0.45,
@@ -271,7 +282,7 @@ class _GlassButton extends StatelessWidget {
               : filled
               ? GlassButtonStyle.prominent
               : GlassButtonStyle.filled,
-          tintColor: filled ? context.amped.accent : null,
+          tintColor: filled ? button.tint ?? context.amped.accent : null,
           useOwnLayer: true,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),

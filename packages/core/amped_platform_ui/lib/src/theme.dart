@@ -50,6 +50,9 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
     return yaru.copyWith(
       extensions: [palette],
       scaffoldBackgroundColor: palette.background,
+      dialogTheme: yaru.dialogTheme.copyWith(
+        constraints: app.dialogTheme.constraints,
+      ),
       popupMenuTheme: yaru.popupMenuTheme.copyWith(
         color: palette.dialog,
         surfaceTintColor: Colors.transparent,
@@ -73,6 +76,8 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
     scaffoldBackgroundColor: palette.background,
     dividerColor: palette.line,
     dividerTheme: DividerThemeData(color: palette.line, space: 1),
+    // The app's limits on how wide a dialog gets.
+    dialogTheme: DialogThemeData(constraints: app.dialogTheme.constraints),
     listTileTheme: ListTileThemeData(selectedColor: palette.text),
   );
   if (look == PlatformLook.material) return base;
@@ -93,14 +98,16 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
   final button = ButtonStyle(
     shape: WidgetStatePropertyAll(apple ? const StadiumBorder() : shape),
     textStyle: WidgetStatePropertyAll(text),
-    minimumSize: const WidgetStatePropertyAll(Size(64, 30)),
+    minimumSize: WidgetStatePropertyAll(Size(64, platformTouch ? 44 : 30)),
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: 14),
     ),
   );
   return base.copyWith(
     splashFactory: NoSplash.splashFactory,
-    visualDensity: VisualDensity.compact,
+    visualDensity: platformTouch
+        ? VisualDensity.standard
+        : VisualDensity.compact,
     hoverColor: palette.text.withValues(alpha: 0.05),
     highlightColor: Colors.transparent,
     filledButtonTheme: FilledButtonThemeData(style: button),
@@ -111,7 +118,7 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
       shape: apple ? const CircleBorder() : shape,
     ),
     listTileTheme: ListTileThemeData(
-      dense: true,
+      dense: !platformTouch,
       shape: shape,
       selectedColor: palette.text,
       selectedTileColor: palette.accent.withValues(alpha: 0.18),

@@ -1,4 +1,3 @@
-import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
@@ -25,6 +24,7 @@ Future<T?> showPlatformSheet<T>({
   ShapeBorder? shape,
 }) {
   if (platformSheetLook != PlatformLook.drawnGlass) {
+    final look = PlatformLookScope.ofRoute(context);
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
@@ -32,7 +32,12 @@ Future<T?> showPlatformSheet<T>({
       showDragHandle: showDragHandle,
       backgroundColor: backgroundColor,
       shape: shape,
-      builder: builder,
+      builder: look == PlatformLook.amped
+          ? builder
+          : (context) => PlatformLookScope(
+              look: look,
+              child: Builder(builder: builder),
+            ),
     );
   }
   // Material's route, for its height, drag and dismissal, with a floating
@@ -52,11 +57,13 @@ Future<T?> showPlatformSheet<T>({
           // show, as two sheets stacked.
           child: GlassContainer.card(
             useOwnLayer: true,
+            // Standard quality draws no refraction: the panel reads as solid.
+            quality: GlassQuality.premium,
             padding: EdgeInsets.zero,
             shape: const LiquidRoundedSuperellipse(borderRadius: _radius),
             clipBehavior: Clip.antiAlias,
             child: Material(
-              color: context.amped.dialog.withValues(alpha: 0.86),
+              type: MaterialType.transparency,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -280,7 +280,8 @@ until it is removed on the server too.
 
 **Platform look** (`PlatformLook`):
 The design library and font the controls are drawn with, chosen by the
-platform. `amped_platform_ui` draws them; the colors stay the theme's.
+platform. `amped_platform_ui` draws them; the colors stay the theme's. The
+skinned windows keep the app's own look.
 
 **Radio explorer**:
 The window, in the `amped_radio` feature, that browses and searches an

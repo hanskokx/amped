@@ -181,6 +181,15 @@ app's dialogs. A feature adds a dialog by making a key
 editing a shared enum. A skinned dialog is a function that builds a
 `SkinnedDialog` with its own title and contents.
 
+## The phone's look
+
+`AmpedMobileApp` puts a `PlatformLookPreview` above the navigator, so every
+page, sheet and dialog is in the platform's look. The skinned windows are under
+a `PlatformLookScope` of `PlatformLook.amped`, which keeps the app's theme. A
+dialog or sheet opened from them still gets the platform's look
+(`PlatformLookScope.ofRoute`). Where a finger works the controls
+(`platformTouch`), every look keeps them a finger's size.
+
 ## Store copies
 
 A copy from an app store has no Buy Me a Coffee button and no updater.

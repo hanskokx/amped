@@ -139,7 +139,7 @@ class PlatformButton extends StatelessWidget {
       PlatformLook.drawnGlass => GlassButton.custom(
         onTap: onPressed,
         width: 100,
-        height: 36,
+        height: platformTouch ? 44 : 36,
         shape: const LiquidRoundedSuperellipse(borderRadius: 18),
         style: GlassButtonStyle.prominent,
         tintColor: accent,

@@ -1,8 +1,11 @@
+import "dart:async";
+
 import "package:amped/src/mobile/mobile_app.dart";
 import "package:amped/src/mobile/mobile_backdrop.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/mobile/mobile_window_stack_view.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
@@ -14,6 +17,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -105,6 +109,42 @@ void main() {
 
   final menu = find.byKey(const ValueKey("main-menu"));
 
+  testWidgets(
+    "pages and dialogs are in the platform's look, the skinned "
+    "player in the app's",
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final look = PlatformLook.forPlatform(defaultTargetPlatform);
+      await tester.pumpWidget(AmpedMobileApp(shell: shell));
+      await tester.pumpAndSettle();
+
+      expect(
+        PlatformLookScope.of(
+          tester.element(find.byType(MobileWindowStackView)),
+        ),
+        PlatformLook.amped,
+      );
+      final over = shell.navigatorKey.currentContext!;
+      expect(PlatformLookScope.of(over), look);
+      expect(
+        Theme.of(over).dialogTheme.constraints?.maxWidth,
+        MobileWidthLimits.maxDialogWidth,
+      );
+
+      unawaited(
+        shell.pushPage((_) => const PlatformScaffold(body: Text("a page"))),
+      );
+      await tester.pumpAndSettle();
+      expect(PlatformLookScope.of(tester.element(find.text("a page"))), look);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   testWidgets("under Match skin the app is tinted by the skin's colors", (
     tester,
   ) async {
@@ -119,7 +159,7 @@ void main() {
     await tester.pumpAndSettle();
 
     ThemeData shown() =>
-        Theme.of(tester.element(find.byType(MobilePlayerScreen)));
+        Theme.of(tester.element(find.byType(MobileWindowStackView)));
     expect(appearance.color, AmpedColors.accent);
 
     // A skin with white text and a gray selection color takes its artwork's
@@ -142,6 +182,11 @@ void main() {
     expect(
       shown().colorScheme.primary,
       AmpedPalette.tinted(shown().brightness, artwork).accentSoft,
+    );
+    // The pages and dialogs take the tint too.
+    expect(
+      Theme.of(shell.navigatorKey.currentContext!).colorScheme.primary,
+      AmpedPalette.tinted(shown().brightness, artwork).accent,
     );
 
     // Text with a color of its own wins over the artwork.

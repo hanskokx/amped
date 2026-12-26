@@ -153,8 +153,11 @@ class MobilePlayerScreen extends StatelessWidget {
                       shell.skins,
                       shell.windows,
                     ]),
-                    builder: (context, _) =>
-                        MobileWindowStackView(shell: shell, large: large),
+                    // The windows are the skin's, not the platform's.
+                    builder: (context, _) => PlatformLookScope(
+                      look: PlatformLook.amped,
+                      child: MobileWindowStackView(shell: shell, large: large),
+                    ),
                   ),
                 ),
               ),

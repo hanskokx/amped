@@ -39,6 +39,11 @@ enum PlatformLook {
 /// A look picked over the platform's own, to preview another one.
 final ValueNotifier<PlatformLook?> platformLookOverride = ValueNotifier(null);
 
+/// Whether a finger works the controls, so they need its room.
+bool get platformTouch =>
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.android;
+
 /// Draws what is below it in the platform's look, or the one picked in
 /// [platformLookOverride].
 class PlatformLookPreview extends StatelessWidget {
@@ -72,6 +77,13 @@ class PlatformLookScope extends StatelessWidget {
       context.dependOnInheritedWidgetOfExactType<_Look>()?.look ??
       PlatformLook.amped;
 
+  /// The look of a route opened from [context]. A screen that keeps the app's
+  /// look inside the platform's, such as a skinned one, opens its dialogs and
+  /// sheets in the platform's.
+  static PlatformLook ofRoute(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Look>()?.route ??
+      PlatformLook.amped;
+
   @override
   Widget build(BuildContext context) {
     final outer = context.dependOnInheritedWidgetOfExactType<_Look>();
@@ -80,6 +92,7 @@ class PlatformLookScope extends StatelessWidget {
     if (look == PlatformLook.amped) {
       return _Look(
         look: look,
+        route: outer?.route ?? look,
         app: app,
         child: outer == null ? child : Theme(data: app, child: child),
       );
@@ -116,16 +129,23 @@ class PlatformLookScope extends StatelessWidget {
         ),
       );
     }
-    return _Look(look: look, app: app, child: themed);
+    return _Look(look: look, route: look, app: app, child: themed);
   }
 }
 
 class _Look extends InheritedWidget {
-  const _Look({required this.look, required this.app, required super.child});
+  const _Look({
+    required this.look,
+    required this.route,
+    required this.app,
+    required super.child,
+  });
 
   final PlatformLook look;
+  final PlatformLook route;
   final ThemeData app;
 
   @override
-  bool updateShouldNotify(_Look old) => look != old.look || app != old.app;
+  bool updateShouldNotify(_Look old) =>
+      look != old.look || route != old.route || app != old.app;
 }
