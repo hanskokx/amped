@@ -1,8 +1,11 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
-import "package:cupertino_ui/cupertino_ui.dart" show CupertinoActivityIndicator;
+import "package:cupertino_ui/cupertino_ui.dart"
+    show CupertinoActivityIndicator, CupertinoLinearActivityIndicator;
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:flutter_test/flutter_test.dart";
+import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
+import "package:yaru/yaru.dart";
 
 import "pump.dart";
 
@@ -16,6 +19,25 @@ double? progress(WidgetTester tester, Finder of, PlatformLook look) {
         ? tester.widget<fluent.ProgressRing>(ring).value
         : tester.widget<fluent.ProgressBar>(below<fluent.ProgressBar>()).value;
     return value == null ? null : value / 100;
+  }
+  if (look == PlatformLook.drawnGlass) {
+    final line = below<CupertinoLinearActivityIndicator>();
+    if (line.evaluate().isNotEmpty) {
+      return tester.widget<CupertinoLinearActivityIndicator>(line).progress;
+    }
+    return tester
+        .widget<GlassProgressIndicator>(below<GlassProgressIndicator>())
+        .value;
+  }
+  if (look == PlatformLook.yaru) {
+    final round = below<YaruCircularProgressIndicator>();
+    return round.evaluate().isNotEmpty
+        ? tester.widget<YaruCircularProgressIndicator>(round).value
+        : tester
+              .widget<YaruLinearProgressIndicator>(
+                below<YaruLinearProgressIndicator>(),
+              )
+              .value;
   }
   final ring = below<CircularProgressIndicator>();
   return ring.evaluate().isNotEmpty

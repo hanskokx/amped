@@ -1,10 +1,14 @@
 import "package:amped_theme/amped_theme.dart";
 import "package:cupertino_ui/cupertino_ui.dart"
-    show CupertinoActivityIndicator, CupertinoIcons;
+    show
+        CupertinoActivityIndicator,
+        CupertinoIcons,
+        CupertinoLinearActivityIndicator;
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
+import "package:yaru/yaru.dart";
 
 import "platform_look.dart";
 
@@ -101,25 +105,45 @@ class PlatformProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
-    if (look == PlatformLook.fluent) {
-      return fluent.ProgressRing(
+    return switch (look) {
+      PlatformLook.fluent => fluent.ProgressRing(
         value: value == null ? null : value! * 100,
         strokeWidth: strokeWidth ?? 4,
         activeColor: color,
         backgroundColor: backgroundColor,
-      );
-    }
-    if (look == PlatformLook.drawnGlass && value == null) {
-      return CupertinoActivityIndicator(color: color);
-    }
-    return CircularProgressIndicator(
-      value: value,
-      strokeWidth: strokeWidth,
-      color: color,
-      backgroundColor: backgroundColor,
-    );
+      ),
+      PlatformLook.drawnGlass when value == null => CupertinoActivityIndicator(
+        color: color,
+      ),
+      PlatformLook.drawnGlass => GlassProgressIndicator.circular(
+        value: value,
+        strokeWidth: strokeWidth ?? 2.5,
+        color: color ?? Theme.of(context).colorScheme.primary,
+        backgroundColor: backgroundColor ?? _track(context),
+        useOwnLayer: true,
+      ),
+      PlatformLook.yaru => YaruCircularProgressIndicator(
+        value: value,
+        strokeWidth: strokeWidth,
+        color: color,
+        trackColor: backgroundColor,
+      ),
+      PlatformLook.material || PlatformLook.amped => CircularProgressIndicator(
+        value: value,
+        strokeWidth: strokeWidth,
+        color: color,
+        backgroundColor: backgroundColor,
+        // The newest Material ring; the skinned windows keep their own.
+        // ignore: deprecated_member_use
+        year2023: look == PlatformLook.material ? false : null,
+      ),
+    };
   }
 }
+
+/// The unfilled part of Apple's indicators, which show on light and dark.
+Color _track(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24);
 
 /// A [LinearProgressIndicator] in the platform's look.
 class PlatformProgressBar extends StatelessWidget {
@@ -137,22 +161,51 @@ class PlatformProgressBar extends StatelessWidget {
   final Color? backgroundColor;
 
   @override
-  Widget build(BuildContext context) =>
-      PlatformLookScope.of(context) == PlatformLook.fluent
-      ? SizedBox(
-          width: double.infinity,
-          child: fluent.ProgressBar(
-            value: value == null ? null : value! * 100,
-            activeColor: color,
-            backgroundColor: backgroundColor,
-          ),
-        )
-      : LinearProgressIndicator(
-          value: value,
-          minHeight: minHeight,
-          color: color,
+  Widget build(BuildContext context) {
+    final look = PlatformLookScope.of(context);
+    return switch (look) {
+      PlatformLook.fluent => SizedBox(
+        width: double.infinity,
+        child: fluent.ProgressBar(
+          value: value == null ? null : value! * 100,
+          activeColor: color,
           backgroundColor: backgroundColor,
-        );
+        ),
+      ),
+      // Apple's own bar shows how far; with no end to it, the glass one.
+      PlatformLook.drawnGlass when value != null =>
+        CupertinoLinearActivityIndicator(
+          progress: value!.clamp(0, 1),
+          height: minHeight ?? 4.5,
+          color: color ?? Theme.of(context).colorScheme.primary,
+        ),
+      PlatformLook.drawnGlass => SizedBox(
+        width: double.infinity,
+        child: GlassProgressIndicator.linear(
+          height: minHeight ?? 4.5,
+          // It asks for 200 wide on its own, more than a row may have.
+          minWidth: 0,
+          color: color ?? Theme.of(context).colorScheme.primary,
+          backgroundColor: backgroundColor ?? _track(context),
+          useOwnLayer: true,
+        ),
+      ),
+      PlatformLook.yaru => YaruLinearProgressIndicator(
+        value: value,
+        strokeWidth: minHeight,
+        color: color,
+        trackColor: backgroundColor,
+      ),
+      PlatformLook.material || PlatformLook.amped => LinearProgressIndicator(
+        value: value,
+        minHeight: minHeight,
+        color: color,
+        backgroundColor: backgroundColor,
+        // ignore: deprecated_member_use
+        year2023: look == PlatformLook.material ? false : null,
+      ),
+    };
+  }
 }
 
 /// A [TabBar] in the platform's look: a segmented control on Apple platforms.
