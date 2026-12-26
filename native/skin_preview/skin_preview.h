@@ -31,6 +31,13 @@
 extern "C" {
 #endif
 
+// A Windows DLL exports only what is marked, and the app looks these up by name.
+#ifdef _WIN32
+#define SKIN_PREVIEW_EXPORT __declspec(dllexport)
+#else
+#define SKIN_PREVIEW_EXPORT
+#endif
+
 // The main window alone (275x116).
 #define SKIN_PREVIEW_MAIN 0
 // The main window, equalizer and playlist editor stacked, in the classic player's
@@ -50,7 +57,7 @@ typedef struct {
 // Renders the skin in the zip archive `wsz` (`size` bytes). `title` is
 // shown in the song title display (may be NULL). Returns 0 and fills `out`
 // on success; nonzero when `wsz` is not a zip holding a skin.
-int skin_preview_render(const uint8_t* wsz, size_t size, const char* title,
+SKIN_PREVIEW_EXPORT int skin_preview_render(const uint8_t* wsz, size_t size, const char* title,
                         int layout, SkinPreviewImage* out);
 
 // Renders the skin in the file at `path` (UTF-8).
@@ -60,7 +67,7 @@ int skin_preview_render_file(const char* path, const char* title, int layout,
 // Returns `image` scaled to fill `max_size` x `max_size`, keeping its aspect
 // ratio. Enlarging repeats pixels by the next whole factor and then shrinks
 // by area averaging, so the skin's pixels stay sharp. Returns 0 on success.
-int skin_preview_fit(const SkinPreviewImage* image, int max_size,
+SKIN_PREVIEW_EXPORT int skin_preview_fit(const SkinPreviewImage* image, int max_size,
                      SkinPreviewImage* out);
 
 // Encodes `image` as a PNG. Returns 0 and sets `*png`/`*png_size` (free
@@ -68,7 +75,7 @@ int skin_preview_fit(const SkinPreviewImage* image, int max_size,
 int skin_preview_encode_png(const SkinPreviewImage* image, uint8_t** png,
                             size_t* png_size);
 
-void skin_preview_free(SkinPreviewImage* image);
+SKIN_PREVIEW_EXPORT void skin_preview_free(SkinPreviewImage* image);
 
 #ifdef __cplusplus
 }
