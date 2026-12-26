@@ -70,14 +70,41 @@ class WindowSync {
     }
   }
 
+  /// The dialogs hidden while the player is minimized.
+  final List<AppWindowController> _minimizedDialogs = [];
+
+  /// Hides the other windows while the player is minimized, so it alone is
+  /// in the Dock or on the taskbar, and brings them back with it.
+  void followMinimized() {
+    follow();
+    if (skinnedWindows.isMinimized) {
+      for (final dialog in dialogs.windows.values) {
+        final native = _nativeOf(dialog);
+        if (!native.isVisible) continue;
+        native.hide();
+        _minimizedDialogs.add(dialog);
+      }
+    } else {
+      for (final dialog in _minimizedDialogs) {
+        // One closed in the meantime has no window to show.
+        if (dialogs.windows.containsValue(dialog)) _nativeOf(dialog).show();
+      }
+      _minimizedDialogs.clear();
+    }
+  }
+
   /// Opens, shows, hides and sizes the windows as the player and the skin
   /// say, follows a new UI scale, and sets the flags of every window.
   void follow() {
     for (final window in SkinWindow.values) {
-      final open = window == SkinWindow.video
+      var open = window == SkinWindow.video
           ? videoWindow.shows
           : openness.hasOpenWindow(window) &&
                 (!_trayHidden() || window == SkinWindow.notifier);
+      // The player and the notifier stay as they are when it is minimized.
+      if (window != SkinWindow.main && window != SkinWindow.notifier) {
+        open = open && !skinnedWindows.isMinimized;
+      }
       if (open && !windowState.controllers.containsKey(window)) {
         skinnedWindows.create(window);
       } else if (windowState.controllers.containsKey(window) &&

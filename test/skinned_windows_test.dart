@@ -27,6 +27,7 @@ void main() {
   late List<SkinWindow> closed;
   var open = <SkinWindow>{SkinWindow.main};
   var changes = 0;
+  late List<bool> minimized;
 
   final skin = ClassicSkin(
     const SkinInfo(name: "Amped Classic"),
@@ -43,6 +44,7 @@ void main() {
     closed = [];
     open = {SkinWindow.main};
     changes = 0;
+    minimized = [];
     state = WindowState(
       dock: dock,
       store: store,
@@ -86,6 +88,7 @@ void main() {
       isOpen: (window) => open.contains(window),
       closeRequested: closed.add,
       changed: () => changes++,
+      minimizedChanged: () => minimized.add(windows.isMinimized),
       nativeOf: host.nativeOf,
       createWindow: host.create,
     );
@@ -172,6 +175,18 @@ void main() {
       expect(of(SkinWindow.main).activations, 1);
       windows.minimize();
       expect(of(SkinWindow.main).native.calls, contains("minimize"));
+    });
+
+    test("tells when it is minimized or restored, by any means", () {
+      windows.create(SkinWindow.main);
+      // The window system reports resizes and focus the same way.
+      of(SkinWindow.main).report();
+      expect(minimized, isEmpty);
+      of(SkinWindow.main).setMinimized(true);
+      of(SkinWindow.main).report();
+      expect(minimized, [true]);
+      of(SkinWindow.main).setMinimized(false);
+      expect(minimized, [true, false]);
     });
   });
 }
