@@ -29,6 +29,7 @@
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		347D7DF8416A4AF7E2763657 /* ThumbnailProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 4CC117A194DA4966E1DBE134 /* ThumbnailProvider.m */; };
 		35E3BBA4D7BDAA7AC45083D1 /* QuickLookUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B7CCAB93BBA02CB84B689AEF /* QuickLookUI.framework */; };
+		39E0F800BB68C09ED7883F04 /* SkinThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5CD629E404D7851D28F86127 /* SkinThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3A32E12C303228640089E6CC /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 3A32E12B303228640089E6CC /* AppIcon.icon */; };
 		5320E9EE17ECF973955ADC3C /* CursorThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9BCA76B641C6130BB8A5B9D1 /* CursorThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A2814AF678EF895D5574CEB /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
@@ -47,7 +48,12 @@
 		A819972F038091C04B37F569 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
 		AC6C9E861B5D7CE022FE3069 /* SkinPreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B64FF3DDB28089F723B60C82 /* SkinPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B22CF125B4B656689D7338A2 /* AmpedCursorImage.m in Sources */ = {isa = PBXBuildFile; fileRef = 6AF476BD4F5C2BBE297440F1 /* AmpedCursorImage.m */; };
+		B6E15E88A7A69B514BBD09F6 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 09DCD59F1B614CBECD2E8E17 /* Cocoa.framework */; };
+		C7C5FB4282889DA319082791 /* QuickLookThumbnailing.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 52212ADD759DC2A8B94ACE23 /* QuickLookThumbnailing.framework */; };
+		C9E4B4F4FFB94C57D50FFAE1 /* ThumbnailProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = F506BEA119483421BC7B47B4 /* ThumbnailProvider.m */; };
 		D01C01DE8CD23CE2BB8B0841 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
+		DA617273430049D901D15E9D /* AmpedSkinImage.m in Sources */ = {isa = PBXBuildFile; fileRef = D73991F6D3889FA909452CCD /* AmpedSkinImage.m */; };
+		E01A3035335B99F8F2C28F7D /* skin_preview.c in Sources */ = {isa = PBXBuildFile; fileRef = E5643E68B6008BC72599B759 /* skin_preview.c */; };
 		EF5CE978BDAFB5D6E405343B /* AmpedCursorImage.m in Sources */ = {isa = PBXBuildFile; fileRef = 6AF476BD4F5C2BBE297440F1 /* AmpedCursorImage.m */; };
 		FBADD4BF0EF84F3F65F3F422 /* PreviewProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 110CCC99BA5CF9549433D07A /* PreviewProvider.m */; };
 /* End PBXBuildFile section */
@@ -74,6 +80,13 @@
 			remoteGlobalIDString = 33CC111A2044C6BA0003C045;
 			remoteInfo = FLX;
 		};
+		3D484B035D455FD0D5CA761A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CAC5F690A93A24F16F19A9FB;
+			remoteInfo = SkinThumbnail;
+		};
 		778BA514FB6B8CB3227FAD7B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
@@ -81,19 +94,19 @@
 			remoteGlobalIDString = D3D7D7C532B14413CCB06222;
 			remoteInfo = CursorPreview;
 		};
-		E704E06301C779D44642DE0A /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 7C79FAF5341D6E621EC6C401;
-			remoteInfo = SkinPreview;
-		};
 		7A1C5E2F9B3D4A6E8C0F1B25 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 33CC111A2044C6BA0003C045;
 			remoteInfo = FLX;
+		};
+		E704E06301C779D44642DE0A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7C79FAF5341D6E621EC6C401;
+			remoteInfo = SkinPreview;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -107,6 +120,7 @@
 				AC6C9E861B5D7CE022FE3069 /* SkinPreview.appex in Embed Foundation Extensions */,
 				9B74D824366B4A3FAAD1BEF3 /* CursorPreview.appex in Embed Foundation Extensions */,
 				5320E9EE17ECF973955ADC3C /* CursorThumbnail.appex in Embed Foundation Extensions */,
+				39E0F800BB68C09ED7883F04 /* SkinThumbnail.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -124,6 +138,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		09DCD59F1B614CBECD2E8E17 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 		110CCC99BA5CF9549433D07A /* PreviewProvider.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PreviewProvider.m; sourceTree = "<group>"; };
 		19F1F713CF07C01112DF9A92 /* ThumbnailProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = ThumbnailProvider.h; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -143,7 +158,9 @@
 		33E5194F232828860026EE4D /* AppInfo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppInfo.xcconfig; sourceTree = "<group>"; };
 		3A32E12B303228640089E6CC /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		4CC117A194DA4966E1DBE134 /* ThumbnailProvider.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = ThumbnailProvider.m; sourceTree = "<group>"; };
+		52212ADD759DC2A8B94ACE23 /* QuickLookThumbnailing.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuickLookThumbnailing.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/QuickLookThumbnailing.framework; sourceTree = DEVELOPER_DIR; };
 		5A3E016C5DB595F0BBD7E610 /* skin_preview.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = skin_preview.h; sourceTree = "<group>"; };
+		5CD629E404D7851D28F86127 /* SkinThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SkinThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5DA0C0DE0000000000000002 /* AmpedDocument.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AmpedDocument.icns; path = Runner/AmpedDocument.icns; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000112 /* AmpedPreset-ampvis.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = "AmpedPreset-ampvis.icns"; path = "Runner/AmpedPreset-ampvis.icns"; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000122 /* AmpedPreset-avz.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = "AmpedPreset-avz.icns"; path = "Runner/AmpedPreset-avz.icns"; sourceTree = "<group>"; };
@@ -164,12 +181,16 @@
 		A0E7FD86D743A60A05239E4E /* SkinPreview.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SkinPreview.entitlements; sourceTree = "<group>"; };
 		B64FF3DDB28089F723B60C82 /* SkinPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SkinPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B7CCAB93BBA02CB84B689AEF /* QuickLookUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuickLookUI.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.15.sdk/System/Library/Frameworks/QuickLookUI.framework; sourceTree = DEVELOPER_DIR; };
+		B9415E1B50F8561CEA1BB671 /* SkinThumbnail.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SkinThumbnail.entitlements; sourceTree = "<group>"; };
 		BA7E32A45E427E6767E169C9 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D40E03A120C7A2CB3917B415 /* CursorThumbnail.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CursorThumbnail.entitlements; sourceTree = "<group>"; };
 		D73991F6D3889FA909452CCD /* AmpedSkinImage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AmpedSkinImage.m; sourceTree = "<group>"; };
 		DC8A45242F0A13E112F87EB5 /* PreviewProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = PreviewProvider.h; sourceTree = "<group>"; };
+		DE38F1240E1919E9619314BF /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E35B6B9664F74748E12D690C /* AmpedSkinImage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AmpedSkinImage.h; sourceTree = "<group>"; };
 		E5643E68B6008BC72599B759 /* skin_preview.c */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.c; path = skin_preview.c; sourceTree = "<group>"; };
+		EC76E44D76E4BAB438B5643F /* ThumbnailProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = ThumbnailProvider.h; sourceTree = "<group>"; };
+		F506BEA119483421BC7B47B4 /* ThumbnailProvider.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = ThumbnailProvider.m; sourceTree = "<group>"; };
 		F57C02BD0F0333D635D87094 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.15.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 		FC6B83384274EEF123B3A22B /* AmpedCursorImage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = AmpedCursorImage.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -197,6 +218,15 @@
 				757740C118CB38895E81C62D /* Cocoa.framework in Frameworks */,
 				D01C01DE8CD23CE2BB8B0841 /* Cocoa.framework in Frameworks */,
 				35E3BBA4D7BDAA7AC45083D1 /* QuickLookUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AD9DAD27A871C4E2F822114 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B6E15E88A7A69B514BBD09F6 /* Cocoa.framework in Frameworks */,
+				C7C5FB4282889DA319082791 /* QuickLookThumbnailing.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -233,6 +263,8 @@
 			children = (
 				F57C02BD0F0333D635D87094 /* Cocoa.framework */,
 				B7CCAB93BBA02CB84B689AEF /* QuickLookUI.framework */,
+				09DCD59F1B614CBECD2E8E17 /* Cocoa.framework */,
+				52212ADD759DC2A8B94ACE23 /* QuickLookThumbnailing.framework */,
 			);
 			name = "OS X";
 			sourceTree = "<group>";
@@ -293,6 +325,7 @@
 				CFDF47BA56E05BF09254A184 /* CursorPreview */,
 				D8DA40B69C36FA876BBFC815 /* CursorPreviewShared */,
 				1BA61DBCC4AB84B9DBADF121 /* CursorThumbnail */,
+				77FA85E51DD1AE9C0B74ACE2 /* SkinThumbnail */,
 			);
 			sourceTree = "<group>";
 		};
@@ -304,6 +337,7 @@
 				B64FF3DDB28089F723B60C82 /* SkinPreview.appex */,
 				70B22D0F6B03744012CF6BF0 /* CursorPreview.appex */,
 				9BCA76B641C6130BB8A5B9D1 /* CursorThumbnail.appex */,
+				5CD629E404D7851D28F86127 /* SkinThumbnail.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -358,6 +392,18 @@
 			);
 			name = skin_preview;
 			path = ../native/skin_preview;
+			sourceTree = "<group>";
+		};
+		77FA85E51DD1AE9C0B74ACE2 /* SkinThumbnail */ = {
+			isa = PBXGroup;
+			children = (
+				EC76E44D76E4BAB438B5643F /* ThumbnailProvider.h */,
+				F506BEA119483421BC7B47B4 /* ThumbnailProvider.m */,
+				DE38F1240E1919E9619314BF /* Info.plist */,
+				B9415E1B50F8561CEA1BB671 /* SkinThumbnail.entitlements */,
+			);
+			name = SkinThumbnail;
+			path = SkinThumbnail;
 			sourceTree = "<group>";
 		};
 		CFDF47BA56E05BF09254A184 /* CursorPreview */ = {
@@ -448,6 +494,7 @@
 				0A2946D5CFA0D9A76E5D9A5B /* PBXTargetDependency */,
 				239704A7D53F157844886FB3 /* PBXTargetDependency */,
 				C39081CBD81CBDE691BE4877 /* PBXTargetDependency */,
+				75FA1BC9A11F869A0AF7A8A2 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -473,6 +520,23 @@
 			name = SkinPreview;
 			productName = SkinPreview;
 			productReference = B64FF3DDB28089F723B60C82 /* SkinPreview.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		CAC5F690A93A24F16F19A9FB /* SkinThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D684C6DBCC70A6285B226853 /* Build configuration list for PBXNativeTarget "SkinThumbnail" */;
+			buildPhases = (
+				A5828A815D2CC9F23C044E2C /* Sources */,
+				7AD9DAD27A871C4E2F822114 /* Frameworks */,
+				CE96F1379099BFD89CFFFFB2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SkinThumbnail;
+			productName = SkinThumbnail;
+			productReference = 5CD629E404D7851D28F86127 /* SkinThumbnail.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		D3D7D7C532B14413CCB06222 /* CursorPreview */ = {
@@ -545,6 +609,7 @@
 				7C79FAF5341D6E621EC6C401 /* SkinPreview */,
 				D3D7D7C532B14413CCB06222 /* CursorPreview */,
 				30E775F7FC4442432C2947DD /* CursorThumbnail */,
+				CAC5F690A93A24F16F19A9FB /* SkinThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -581,6 +646,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		9C141EE30375E1E618434CDD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CE96F1379099BFD89CFFFFB2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -703,6 +775,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A5828A815D2CC9F23C044E2C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9E4B4F4FFB94C57D50FFAE1 /* ThumbnailProvider.m in Sources */,
+				DA617273430049D901D15E9D /* AmpedSkinImage.m in Sources */,
+				E01A3035335B99F8F2C28F7D /* skin_preview.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -728,16 +810,22 @@
 			target = 33CC111A2044C6BA0003C045 /* Flutter Assemble */;
 			targetProxy = 33CC111F2044C79F0003C045 /* PBXContainerItemProxy */;
 		};
-		C39081CBD81CBDE691BE4877 /* PBXTargetDependency */ = {
+		75FA1BC9A11F869A0AF7A8A2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			name = CursorThumbnail;
-			target = 30E775F7FC4442432C2947DD /* CursorThumbnail */;
-			targetProxy = 338BEE5F1C10DF394764DC0E /* PBXContainerItemProxy */;
+			name = SkinThumbnail;
+			target = CAC5F690A93A24F16F19A9FB /* SkinThumbnail */;
+			targetProxy = 3D484B035D455FD0D5CA761A /* PBXContainerItemProxy */;
 		};
 		7A1C5E2F9B3D4A6E8C0F1B26 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 33CC111A2044C6BA0003C045 /* Flutter Assemble */;
 			targetProxy = 7A1C5E2F9B3D4A6E8C0F1B25 /* PBXContainerItemProxy */;
+		};
+		C39081CBD81CBDE691BE4877 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = CursorThumbnail;
+			target = 30E775F7FC4442432C2947DD /* CursorThumbnail */;
+			targetProxy = 338BEE5F1C10DF394764DC0E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -754,6 +842,32 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		2DF44A0187A29720C2620C2A /* Profile */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SkinThumbnail/SkinThumbnail.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5A4YVWY6B4;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/../native/skin_preview",
+					"$(PROJECT_DIR)/SkinPreviewShared",
+				);
+				INFOPLIST_FILE = SkinThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped.SkinThumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Profile;
+		};
 		331C80DB294CF71000263BE5 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1062,6 +1176,32 @@
 			};
 			name = Release;
 		};
+		7549A957805543D476512F11 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SkinThumbnail/SkinThumbnail.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5A4YVWY6B4;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/../native/skin_preview",
+					"$(PROJECT_DIR)/SkinPreviewShared",
+				);
+				INFOPLIST_FILE = SkinThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped.SkinThumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 		8087245404B13D4471B9D841 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1213,6 +1353,32 @@
 			};
 			name = Release;
 		};
+		E3AFC1314F5D79F9C7508B0B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SkinThumbnail/SkinThumbnail.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 5A4YVWY6B4;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/../native/skin_preview",
+					"$(PROJECT_DIR)/SkinPreviewShared",
+				);
+				INFOPLIST_FILE = SkinThumbnail/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ampedplayer.amped.SkinThumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		E663906568527608983FFB41 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1349,6 +1515,16 @@
 				951CBE004100F7D66C8B28F2 /* Release */,
 				CA5F08EFDF2F2623BE8F8942 /* Debug */,
 				924ED0FE0F6664019CF127DC /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D684C6DBCC70A6285B226853 /* Build configuration list for PBXNativeTarget "SkinThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7549A957805543D476512F11 /* Release */,
+				E3AFC1314F5D79F9C7508B0B /* Debug */,
+				2DF44A0187A29720C2620C2A /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -26,6 +26,17 @@ void main() {
     }
   });
 
+  test("Finder draws the icon of both kinds of skin", () {
+    final thumbnail = read("macos/SkinThumbnail/Info.plist");
+    expect(thumbnail, contains("com.apple.quicklook.thumbnail"));
+    expect(thumbnail, contains("com.ampedplayer.amped.skin</string>"));
+    expect(thumbnail, contains("com.ampedplayer.amped.modernskin</string>"));
+    expect(
+      read("macos/Runner.xcodeproj/project.pbxproj"),
+      contains("SkinThumbnail.appex in Embed Foundation Extensions"),
+    );
+  });
+
   test("Linux", () {
     final source = read("lib/src/platform/file_types.dart");
     for (final MapEntry(key: extension, value: name) in names.entries) {

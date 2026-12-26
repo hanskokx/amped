@@ -218,6 +218,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] Your file manager now calls a `.wsz` file an Amped Classic Skin and
   a `.wal` file an Amped Modern Skin.
 
+### [macos]
+
+- [macos] Finder shows each skin file with a picture of the skin as its icon.
+
 ### [windows]
 
 - [windows] Skin previews in Preferences show the whole player, not only the
