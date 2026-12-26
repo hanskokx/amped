@@ -125,6 +125,16 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
   );
   return base.copyWith(
     splashFactory: NoSplash.splashFactory,
+    // A flat bar: Apple's centers its title over a hairline.
+    appBarTheme: base.appBarTheme.copyWith(
+      centerTitle: apple,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: apple
+          ? Border(bottom: BorderSide(color: palette.line, width: 0))
+          : null,
+    ),
     visualDensity: platformTouch
         ? VisualDensity.standard
         : VisualDensity.compact,
