@@ -157,11 +157,15 @@ class PlatformFloatingButton extends StatelessWidget {
               child: PlatformGlyph(icon),
             ),
             if (text != null)
-              Text(
-                text,
-                style: TextStyle(
-                  fontFamily: look.fontFamily,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: look.fontFamily,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],

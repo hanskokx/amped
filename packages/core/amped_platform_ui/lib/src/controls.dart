@@ -196,10 +196,16 @@ class PlatformSegmented extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (index, label) in labels.indexed)
-            fluent.ToggleButton(
-              checked: index == selected,
-              onChanged: (_) => onSelected(index),
-              child: Text(label),
+            Flexible(
+              child: fluent.ToggleButton(
+                checked: index == selected,
+                onChanged: (_) => onSelected(index),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ),
         ],
       ),

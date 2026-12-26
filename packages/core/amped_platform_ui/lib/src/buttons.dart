@@ -225,7 +225,16 @@ class _Content extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
     spacing: 6,
-    children: [?button.icon, button.child],
+    // The label gives way where the button has less room than it needs.
+    children: [
+      ?button.icon,
+      Flexible(
+        child: DefaultTextStyle.merge(
+          overflow: TextOverflow.ellipsis,
+          child: button.child,
+        ),
+      ),
+    ],
   );
 }
 

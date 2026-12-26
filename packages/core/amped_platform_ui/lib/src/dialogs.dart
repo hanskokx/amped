@@ -85,7 +85,16 @@ class PlatformDialog extends StatelessWidget {
         child != null
             ? Dialog(insetPadding: insetPadding, child: child)
             : fluent.ContentDialog(
-                title: title,
+                // Fluent's title takes the height it likes: a long one in
+                // large print scrolls, to leave room for the rest.
+                title: title == null
+                    ? null
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(context).height * 0.3,
+                        ),
+                        child: SingleChildScrollView(child: title),
+                      ),
                 content: body == null
                     ? null
                     : Material(type: MaterialType.transparency, child: body),
