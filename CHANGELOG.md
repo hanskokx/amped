@@ -211,6 +211,19 @@ notes. When a flag is removed, its entry moves to Unreleased.
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
 
+## Unreleased
+
+### [all]
+
+- [all] A track with no cover now shows an Amped picture on a cast device or an
+  AirPlay speaker or screen, instead of nothing.
+
+### [android]
+
+- [android] The Cast sheet matches the app's other sheets, has a handle to
+  close it by, shows the device playing with a Stop casting button, and says
+  that closing it keeps casting.
+
 ## 0.7.0
 
 ### [all]

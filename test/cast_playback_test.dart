@@ -1,6 +1,7 @@
 import "dart:typed_data";
 
 import "package:amped/src/app/cast_playback.dart";
+import "package:amped/src/app/fallback_cover.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -57,6 +58,7 @@ void main() {
   late Uint8List? cover;
   late bool found;
   late CastPlayback casting;
+  final fallback = Uint8List.fromList([9, 9, 9]);
 
   setUp(() {
     player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
@@ -67,6 +69,7 @@ void main() {
       player: player,
       chromecast: chromecast,
       readCover: (_) async => cover,
+      readFallback: () async => fallback,
       resolve: (location) async =>
           found ? "https://signed.example/$location" : null,
     );
@@ -92,6 +95,34 @@ void main() {
     expect(chromecast.calls, ["cast"]);
     expect(chromecast.castLocation, "https://example.com/song.mp3");
     expect(chromecast.castPicture, cover);
+  });
+
+  test("a track with no cover is cast with the fallback picture", () async {
+    await play("https://example.com/song.mp3");
+
+    await casting.castTo(_Target());
+
+    expect(chromecast.castPicture, fallback);
+  });
+
+  test("a cover that can't be read gives the fallback picture", () async {
+    casting = CastPlayback(
+      player: player,
+      chromecast: chromecast,
+      readCover: (_) async => throw const FormatException("bad tags"),
+      readFallback: () async => fallback,
+    );
+    await play("https://example.com/song.mp3");
+
+    await casting.castTo(_Target());
+
+    expect(chromecast.castPicture, fallback);
+  });
+
+  test("the fallback picture is bundled with the app", () async {
+    final bytes = await readFallbackCover();
+
+    expect(bytes?.sublist(1, 4), "PNG".codeUnits);
   });
 
   test("a media server's track is cast by its signed address", () async {

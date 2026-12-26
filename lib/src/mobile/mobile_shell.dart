@@ -184,10 +184,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     final casting = _casting;
     if (context == null || cast == null || casting == null) return;
     _castSheetOpen = true;
-    await showModalBottomSheet<void>(
+    await showPlatformSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
+      showDragHandle: true,
       builder: (_) => CastSheet(cast: cast, onCast: casting.castTo),
     );
     _castSheetOpen = false;

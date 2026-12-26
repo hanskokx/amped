@@ -34,4 +34,19 @@ class VideoCastLocalizationsEn extends VideoCastLocalizations {
 
   @override
   String get videoCastFailed => 'Couldn\'t cast to the device';
+
+  @override
+  String get videoCastSheetCasting => 'Casting';
+
+  @override
+  String get videoCastPlaying => 'Playing now';
+
+  @override
+  String get videoCastPaused => 'Paused';
+
+  @override
+  String get videoCastConnecting => 'Connecting…';
+
+  @override
+  String get videoCastKeepsGoing => 'Closing this keeps casting.';
 }

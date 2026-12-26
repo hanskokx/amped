@@ -141,6 +141,36 @@ abstract class VideoCastLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t cast to the device'**
   String get videoCastFailed;
+
+  /// Title of the phone's Cast sheet while something is cast.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting'**
+  String get videoCastSheetCasting;
+
+  /// Under the device's name in the Cast sheet while it plays.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing now'**
+  String get videoCastPlaying;
+
+  /// Under the device's name in the Cast sheet while the cast is paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get videoCastPaused;
+
+  /// Under the device's name in the Cast sheet while the device is being connected to.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get videoCastConnecting;
+
+  /// Note in the Cast sheet: closing the sheet does not end the cast.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing this keeps casting.'**
+  String get videoCastKeepsGoing;
 }
 
 class _VideoCastLocalizationsDelegate
