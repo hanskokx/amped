@@ -173,7 +173,7 @@ class _ModePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.bottomCenter,
         end: Alignment.topCenter,
-        colors: [palette.accent, palette.hot],
+        colors: [palette.accent, palette.accentSoft],
       ).createShader(inside);
     for (var i = 0; i < _bars.length; i++) {
       final height = inside.height * _bars[i];
