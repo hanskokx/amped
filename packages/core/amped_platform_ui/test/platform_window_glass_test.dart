@@ -71,4 +71,34 @@ void main() {
       ),
     );
   });
+
+  testWidgets("the hole's corners fit the platform's other corners", (
+    tester,
+  ) async {
+    for (final (look, hole) in [
+      (PlatformLook.fluent, true),
+      (PlatformLook.drawnGlass, false),
+    ]) {
+      await pump(
+        tester,
+        look,
+        const SizedBox(
+          width: 600,
+          height: 400,
+          child: PlatformGlassBackdrop(width: 220, child: SizedBox.expand()),
+        ),
+      );
+      // Just inside the glass's top left corner: see-through only where the
+      // corner is tight.
+      const corner = [Offset(10, 10)];
+      expect(
+        find.byType(PlatformGlassBackdrop),
+        paints..path(
+          includes: hole ? null : corner,
+          excludes: hole ? corner : null,
+        ),
+        reason: look.name,
+      );
+    }
+  });
 }

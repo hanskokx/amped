@@ -38,9 +38,13 @@ class PlatformSidebarEntry {
   final int depth;
 }
 
-/// How far the sidebar's glass sits from the window's edges, and its corners.
+/// How far the sidebar's glass sits from the window's edges, and its corners
+/// where the system draws it (macOS).
 const double platformSidebarInset = 8;
 const double platformSidebarRadius = 18;
+
+/// The corners of Windows' controls, which its sidebar shares.
+const double _fluentSidebarRadius = 4;
 
 /// A window's background with a hole where the system's glass sits behind a
 /// sidebar [width] wide, down the left side of [child].
@@ -56,15 +60,22 @@ class PlatformGlassBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _Backdrop(width, Theme.of(context).scaffoldBackgroundColor),
+    painter: _Backdrop(
+      width,
+      PlatformLookScope.of(context) == PlatformLook.fluent
+          ? _fluentSidebarRadius
+          : platformSidebarRadius,
+      Theme.of(context).scaffoldBackgroundColor,
+    ),
     child: child,
   );
 }
 
 class _Backdrop extends CustomPainter {
-  const _Backdrop(this.width, this.color);
+  const _Backdrop(this.width, this.radius, this.color);
 
   final double width;
+  final double radius;
   final Color color;
 
   @override
@@ -82,7 +93,7 @@ class _Backdrop extends CustomPainter {
         ..addRRect(
           RRect.fromRectAndRadius(
             glass,
-            const Radius.circular(platformSidebarRadius),
+            Radius.circular(radius),
           ),
         ),
       Paint()..color = color,
@@ -90,7 +101,8 @@ class _Backdrop extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Backdrop old) => old.width != width || old.color != color;
+  bool shouldRepaint(_Backdrop old) =>
+      old.width != width || old.radius != radius || old.color != color;
 }
 
 /// A tree of pages down the side of a window.
