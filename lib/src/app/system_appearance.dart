@@ -1,8 +1,11 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
+import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:dynamic_yaru/dynamic_yaru.dart";
 import "package:flutter/foundation.dart";
+import "package:material_ui/material_ui.dart" show Brightness, ThemeMode;
 import "package:system_theme/system_theme.dart";
+import "package:window_dock/window_dock.dart";
 
 /// Keeps [appearance] told of the system's accent color, where it has one.
 Future<void> followSystemAccent(AppearanceService appearance) async {
@@ -23,4 +26,31 @@ Future<void> followSystemAccent(AppearanceService appearance) async {
     DynamicYaru.refresh();
     appearance.setSystemColor(color.accent);
   });
+}
+
+/// Keeps the system's own menus light or dark as [appearance] is set, or as the
+/// system is where it follows that.
+void followMenuBrightness(
+  AppearanceService appearance, {
+  void Function(Brightness?) apply = _setMenuBrightness,
+}) {
+  ThemeMode? told;
+  void brightness() {
+    if (appearance.mode == told) return;
+    told = appearance.mode;
+    apply(switch (appearance.mode) {
+      ThemeMode.system => null,
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+    });
+  }
+
+  appearance.addListener(brightness);
+  brightness();
+}
+
+// The tray's menu is the tray library's, which keeps a setting of its own.
+void _setMenuBrightness(Brightness? brightness) {
+  NativeMenu.setBrightness(brightness);
+  setTrayMenuBrightness(brightness);
 }

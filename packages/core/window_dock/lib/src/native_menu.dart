@@ -211,6 +211,17 @@ abstract final class NativeMenu {
     return true;
   }
 
+  /// Draws menus light or dark, or as the system is when [brightness] is null.
+  /// Only Windows needs telling: the others follow the app or the desktop.
+  static void setBrightness(Brightness? brightness) {
+    if (Platform.isWindows) win32.setMenuBrightness(brightness);
+  }
+
+  /// Runs [show], which shows a menu made elsewhere and returns when it closes,
+  /// with its corners rounded on Windows as [NativeMenu.show] rounds them.
+  static void rounded(void Function() show) =>
+      Platform.isWindows ? win32.withRoundedMenus(show) : show();
+
   static int _lastId = 0;
 
   /// The menu as the native side takes it, with the choices' callbacks in

@@ -121,6 +121,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   );
   DesktopServices.register(player: player, skins: skins);
   unawaited(followSystemAccent(injector<AppearanceService>()));
+  followMenuBrightness(injector<AppearanceService>());
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,
