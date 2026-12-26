@@ -212,9 +212,18 @@ abstract final class NativeMenu {
   }
 
   /// Draws menus light or dark, or as the system is when [brightness] is null.
-  /// Only Windows needs telling: the others follow the app or the desktop.
+  /// On macOS the app's other native parts, such as title bars, follow too. A
+  /// Linux tray menu is drawn by the desktop's panel, and follows that.
   static void setBrightness(Brightness? brightness) {
     if (Platform.isWindows) win32.setMenuBrightness(brightness);
+    if (Platform.isLinux) gtk.setMenuBrightness(brightness);
+    if (Platform.isMacOS) {
+      mac.wdSetAppearance(switch (brightness) {
+        null => 0,
+        Brightness.light => 1,
+        Brightness.dark => 2,
+      });
+    }
   }
 
   /// Runs [show], which shows a menu made elsewhere and returns when it closes,

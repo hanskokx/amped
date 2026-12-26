@@ -367,13 +367,23 @@ class PlatformAnimatedIcon extends AnimatedIcon {
   });
 }
 
+// Fluent's route reads its theme from where the navigator is, so it can't be
+// used under a navigator that has no Fluent theme above it.
+bool _fluentAbove(BuildContext context) {
+  final navigator = Navigator.maybeOf(context);
+  return navigator != null &&
+      fluent.FluentTheme.maybeOf(navigator.context) != null;
+}
+
 /// The route to a page, arriving the look's way. Fluent's has its own; the
 /// theme gives Material's route Apple's, Yaru's and Android's.
 PageRoute<T> platformPageRoute<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool fullscreenDialog = false,
-}) => PlatformLookScope.of(context) == PlatformLook.fluent
+}) =>
+    PlatformLookScope.of(context) == PlatformLook.fluent &&
+        _fluentAbove(context)
     ? fluent.FluentPageRoute<T>(
         builder: builder,
         fullscreenDialog: fullscreenDialog,

@@ -3,6 +3,8 @@ import "dart:ui";
 
 import "package:ffi/ffi.dart";
 
+import "gtk_theme_name.dart";
+
 // GTK 3 is already loaded by the Flutter Linux embedder, so the symbols
 // resolve from the process.
 
@@ -27,6 +29,92 @@ final class _GList extends Struct {
 }
 
 typedef _Callback = Void Function(Pointer<Void>, Pointer<Void>);
+
+@Native<Pointer<Void> Function()>(symbol: "gtk_settings_get_default")
+external Pointer<Void> _gtkSettingsGetDefault();
+
+@Native<Void Function(Pointer<Void>, Pointer<Utf8>)>(
+  symbol: "gtk_settings_reset_property",
+)
+external void _gtkSettingsResetProperty(
+  Pointer<Void> settings,
+  Pointer<Utf8> name,
+);
+
+// Both take a property's value after its name, ended by a null.
+@Native<
+  Void Function(Pointer<Void>, Pointer<Utf8>, VarArgs<(Int32, Pointer<Void>)>)
+>(symbol: "g_object_set")
+external void _gObjectSetInt(
+  Pointer<Void> object,
+  Pointer<Utf8> name,
+  int value,
+  Pointer<Void> end,
+);
+
+@Native<
+  Void Function(
+    Pointer<Void>,
+    Pointer<Utf8>,
+    VarArgs<(Pointer<Utf8>, Pointer<Void>)>,
+  )
+>(symbol: "g_object_set")
+external void _gObjectSetString(
+  Pointer<Void> object,
+  Pointer<Utf8> name,
+  Pointer<Utf8> value,
+  Pointer<Void> end,
+);
+
+@Native<
+  Void Function(
+    Pointer<Void>,
+    Pointer<Utf8>,
+    VarArgs<(Pointer<Pointer<Utf8>>, Pointer<Void>)>,
+  )
+>(symbol: "g_object_get")
+external void _gObjectGetString(
+  Pointer<Void> object,
+  Pointer<Utf8> name,
+  Pointer<Pointer<Utf8>> value,
+  Pointer<Void> end,
+);
+
+@Native<Void Function(Pointer<Utf8>)>(symbol: "g_free")
+external void _gFree(Pointer<Utf8> memory);
+
+/// Draws GTK's menus light or dark, or as the desktop does when [brightness]
+/// is null.
+void setMenuBrightness(Brightness? brightness) => using((arena) {
+  final settings = _gtkSettingsGetDefault();
+  if (settings == nullptr) return;
+  final theme = "gtk-theme-name".toNativeUtf8(allocator: arena);
+  final dark = "gtk-application-prefer-dark-theme".toNativeUtf8(
+    allocator: arena,
+  );
+  _gtkSettingsResetProperty(settings, theme);
+  _gtkSettingsResetProperty(settings, dark);
+  if (brightness == null) return;
+  _gObjectSetInt(
+    settings,
+    dark,
+    brightness == Brightness.dark ? 1 : 0,
+    nullptr,
+  );
+  if (brightness == Brightness.dark) return;
+  // A desktop set to a dark theme names it, which the preference can't undo.
+  final held = arena<Pointer<Utf8>>();
+  _gObjectGetString(settings, theme, held, nullptr);
+  if (held.value == nullptr) return;
+  final name = lightThemeName(held.value.toDartString());
+  _gFree(held.value);
+  _gObjectSetString(
+    settings,
+    theme,
+    name.toNativeUtf8(allocator: arena),
+    nullptr,
+  );
+});
 
 @Native<Pointer<Void> Function()>(symbol: "gtk_menu_new")
 external Pointer<Void> _gtkMenuNew();

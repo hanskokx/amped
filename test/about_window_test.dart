@@ -112,6 +112,25 @@ void main() {
     expect(find.byType(BuyMeACoffeeButton), findsNothing);
   });
 
+  testWidgets("its links are rows of one card", (tester) async {
+    await pump(tester, AboutWindow(skin: null, host: FakeHost()));
+    for (final label in [
+      "www.amped-player.com",
+      localizations.aboutReportBug,
+      localizations.aboutLicenses,
+    ]) {
+      expect(
+        find.ancestor(
+          of: find.widgetWithText(PlatformListTile, label),
+          matching: find.byType(PlatformCard),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.byType(PlatformCard), findsOneWidget);
+  });
+
   testWidgets("without a modern skin there are no tabs", (tester) async {
     await pump(tester, AboutWindow(skin: null, host: FakeHost()));
     expect(find.byType(TabBar), findsNothing);

@@ -250,7 +250,8 @@ class _Identity extends StatelessWidget {
   }
 }
 
-/// The website, coffee and bug report buttons, and the way to the licenses.
+/// The coffee button over the links: the website, the bug report and the
+/// licenses, as the rows of one card.
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.reportNote,
@@ -263,7 +264,7 @@ class _Actions extends StatelessWidget {
   final String? reportNote;
   final bool offersCoffee;
 
-  /// Whether the buttons are sized for a finger, and as wide as the column.
+  /// Whether the rows are sized for a finger, and as wide as the column.
   final bool large;
 
   final VoidCallback onReportBug;
@@ -272,25 +273,10 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    final style = large
-        ? OutlinedButton.styleFrom(minimumSize: const Size(64, 48))
-        : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: large
-          ? CrossAxisAlignment.stretch
-          : CrossAxisAlignment.center,
-      spacing: large ? 12 : 8,
+      spacing: 12,
       children: [
-        PlatformOutlinedButton.icon(
-          style: style,
-          onPressed: () => launchUrl(
-            Uri.parse(BugReport.website),
-            mode: LaunchMode.externalApplication,
-          ),
-          icon: const PlatformGlyph(Icons.open_in_browser),
-          label: const Text("www.amped-player.com"),
-        ),
         if (offersCoffee)
           BuyMeACoffeeButton(
             height: 40,
@@ -299,11 +285,43 @@ class _Actions extends StatelessWidget {
               mode: LaunchMode.externalApplication,
             ),
           ),
-        PlatformOutlinedButton.icon(
-          style: style,
-          onPressed: onReportBug,
-          icon: const PlatformGlyph(Icons.bug_report_outlined),
-          label: Text(localizations.aboutReportBug),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: PlatformCard(
+            margin: EdgeInsets.zero,
+            child: PlatformMaterial(
+              type: MaterialType.transparency,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PlatformListTile(
+                    dense: !large,
+                    leading: const PlatformGlyph(Icons.open_in_browser),
+                    title: const Text("www.amped-player.com"),
+                    onTap: () => launchUrl(
+                      Uri.parse(BugReport.website),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+                  const PlatformDivider(height: 1),
+                  PlatformListTile(
+                    dense: !large,
+                    leading: const PlatformGlyph(Icons.bug_report_outlined),
+                    title: Text(localizations.aboutReportBug),
+                    onTap: onReportBug,
+                  ),
+                  const PlatformDivider(height: 1),
+                  PlatformListTile(
+                    dense: !large,
+                    leading: const PlatformGlyph(Icons.description_outlined),
+                    title: Text(localizations.aboutLicenses),
+                    trailing: const PlatformGlyph(Icons.chevron_right),
+                    onTap: onLicenses,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
         if (reportNote != null)
           Text(
@@ -311,11 +329,6 @@ class _Actions extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
-        PlatformTextButton(
-          style: style,
-          onPressed: onLicenses,
-          child: Text(localizations.aboutLicenses),
-        ),
       ],
     );
   }

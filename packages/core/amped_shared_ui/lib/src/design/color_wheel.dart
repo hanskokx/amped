@@ -79,11 +79,19 @@ class _WheelPainter extends CustomPainter {
 
   final HSVColor color;
 
+  /// How much of the wheel a brightness of nothing takes away.
+  static const double _dimmest = 0.75;
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = size.width / 2;
     final circle = Rect.fromCircle(center: center, radius: radius);
+    // The brightness goes into the colors themselves: black laid over them
+    // would leave their soft edges showing as a bright rim. It stops short of
+    // black, so that the hues can still be picked from.
+    final light = 1 - (1 - color.value) * _dimmest;
+    final middle = HSVColor.fromAHSV(1, 0, 0, light).toColor();
     canvas
       ..drawCircle(
         center,
@@ -92,7 +100,7 @@ class _WheelPainter extends CustomPainter {
           ..shader = SweepGradient(
             colors: [
               for (var hue = 0; hue <= 360; hue += 60)
-                HSVColor.fromAHSV(1, hue % 360, 1, 1).toColor(),
+                HSVColor.fromAHSV(1, hue % 360, 1, light).toColor(),
             ],
           ).createShader(circle),
       )
@@ -100,20 +108,9 @@ class _WheelPainter extends CustomPainter {
         center,
         radius,
         Paint()
-          ..shader = const RadialGradient(
-            colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+          ..shader = RadialGradient(
+            colors: [middle, middle.withValues(alpha: 0)],
           ).createShader(circle),
-      )
-      ..drawCircle(
-        center,
-        radius,
-        Paint()
-          ..color = Color.fromRGBO(
-            0,
-            0,
-            0,
-            color.value == 0 ? 0 : 1 - color.value,
-          ),
       );
     final angle = color.hue * pi / 180;
     final at =

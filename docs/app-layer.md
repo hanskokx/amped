@@ -198,6 +198,22 @@ the Preferences window put the system's glass behind its left side
 a hole there (`PlatformGlassBackdrop`), and nothing under the sidebar may paint
 one of its own. Elsewhere the sidebar sits on the window's background.
 
+## Native menus
+
+The right-click menus and the tray's are the system's own. They are light or
+dark as Preferences says (`followMenuBrightness`,
+`lib/src/app/system_appearance.dart`), except a Linux tray menu, which the
+desktop's panel draws. On macOS the setting is the whole app's appearance, so
+title bars follow it too.
+
+## Known gaps in the look
+
+- **Apple's transparency slider.** Glass that Amped draws itself (drawn glass,
+  on macOS and iPhone) ignores the system's Liquid Glass transparency setting,
+  as no public way to read it has been found. Check again when the
+  `cupertino_ui` library matures, and flag it to the maintainer when changing
+  the glass.
+
 ## Store copies
 
 A copy from an app store has no Buy Me a Coffee button and no updater.

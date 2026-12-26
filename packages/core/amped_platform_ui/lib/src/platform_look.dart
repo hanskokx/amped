@@ -115,6 +115,8 @@ class PlatformLookScope extends StatelessWidget {
     if (look == PlatformLook.drawnGlass) {
       // Without this the glass follows the system's light or dark, not the
       // app's.
+      // TODO(hanskokx): Follow Apple's transparency slider, see "Known gaps in
+      // the look" in docs/app-layer.md.
       themed = GlassTheme(
         data: GlassThemeData(brightness: app.brightness),
         child: themed,

@@ -99,6 +99,9 @@ external int wdGetWorkAreas(Pointer<WDRect> out, int max);
 )
 external void wdGetCursorPosition(Pointer<Double> x, Pointer<Double> y);
 
+@Native<Void Function(Int32)>(symbol: "wd_set_appearance")
+external void wdSetAppearance(int mode);
+
 @Native<Int64 Function(Pointer<Utf8>, Double, Double, Double)>(
   symbol: "wd_popup_menu",
 )

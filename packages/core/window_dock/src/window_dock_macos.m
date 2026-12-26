@@ -500,6 +500,17 @@ static NSMenu* WDBuildMenu(NSArray* items, WDMenuTarget* target) {
   return menu;
 }
 
+// Draws the app light (1) or dark (2), its menus and title bars with it, or as
+// the system is (0).
+void wd_set_appearance(int32_t mode) {
+  if (mode == 0) {
+    NSApp.appearance = nil;
+    return;
+  }
+  NSApp.appearance = [NSAppearance
+      appearanceNamed:mode == 2 ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+}
+
 // Shows a popup menu described by [json] at the global top-left point (x, y)
 // and blocks until it closes. Returns the chosen item's id, or -1. [alpha]
 // (0..1) is how opaque the menu's windows are, submenus included.
