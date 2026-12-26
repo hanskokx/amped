@@ -167,7 +167,10 @@ class MobileLibraryActions {
 
   /// The menu of the tracks at [paths] (a long press), as the desktop's
   /// Media Library has it, with what a phone can do.
-  List<NativeMenuItem> trackMenu(List<String> paths) {
+  List<NativeMenuItem> trackMenu(
+    List<String> paths, {
+    bool Function(String path)? showDetails,
+  }) {
     final text = shell.localizations;
     final count = paths.length;
     final podcasts = paths.isNotEmpty && paths.every(shell.sources.isPodcast);
@@ -266,7 +269,16 @@ class MobileLibraryActions {
       else if (count == 1 || !podcasts || books)
         NativeMenuItem(
           label: LibraryMenu.itemInfoLabel(text, shell.sources, paths),
-          onSelected: () => unawaited(shell.showItemInfo(paths)),
+          onSelected: () {
+            // An episode's details say more than the page does.
+            if (count == 1 &&
+                podcasts &&
+                !books &&
+                (showDetails?.call(paths.single) ?? false)) {
+              return;
+            }
+            unawaited(shell.showItemInfo(paths));
+          },
         ),
     ];
   }

@@ -250,11 +250,17 @@ class LibraryContent extends StatelessWidget {
   void _showTrackMenu(
     AmpedShell shell,
     List<String> paths, {
+    required LibraryViewController controller,
     PanelArtwork? panel,
   }) {
     final discTracks = shell.audioCd?.selectionOf(paths);
     shell.showMenu([
-      ...LibraryMenu.context(shell.libraryMenus, paths, panel: panel),
+      ...LibraryMenu.context(
+        shell.libraryMenus,
+        paths,
+        panel: panel,
+        showDetails: controller.showDetails,
+      ),
       if (discTracks != null) ...[
         const NativeMenuItem.separator(),
         ...DiscMenus.tracks(shell, discTracks),
@@ -289,147 +295,162 @@ class LibraryContent extends StatelessWidget {
             notifier: shell.watchFolders,
             child: TrackDragOutScope(
               dragOut: shell.trackDragOut,
-              child: LibraryView(
-                library: shell.library,
-                sections: [
-                  ...shell.sources.sections(
-                    localLabel: shell.localizations.mlSourceLocal,
-                    allMoviesLabel: shell.localizations.mlSourceAllMovies,
-                    allShowsLabel: shell.localizations.mlSourceAllShows,
-                    allLabel: shell.localizations.mlSourceAll,
-                    moviesLabel: shell.localizations.mlSourceMovies,
-                    showsLabel: shell.localizations.mlSourceShows,
-                    seasonLabel: shell.localizations.mlSeason,
-                  ),
-                  ?shell.audioCd?.section(onRip: shell.ripDisc),
-                  _radioSection(),
-                ],
-                colors: _colors(skin),
-                buttonBuilder: _buttonBuilder(),
-                // A modern skin has no scrollbar bitmaps: the list draws its own.
-                skin: shell.skin is! ModernSkin || classicFrame ? skin : null,
-                // Menus the desktop shows natively, outside the window.
-                onShowChoices: (items) => shell.showMenu(items, null),
-                localizations: shell.localizations,
-                onRefresh: _refresh,
-                onCheckEpisodes: _checkEpisodes,
-                canRefresh: (id) => shell.sources.remoteOf(id) != null,
-                onFixSource: _editSource,
-                onRetrySource: shell.sources.retry,
-                onPlay: (paths) =>
-                    unawaited(shell.files.openPaths(paths, play: true)),
-                onEnqueue: (paths) =>
-                    unawaited(shell.files.openPaths(paths, play: false)),
-                onAddMedia: () =>
-                    unawaited(shell.libraryActions.addToLibrary()),
-                onPlayAt: (path, at) => unawaited(shell.files.playAt(path, at)),
-                coverLoader: shell.covers.readCoverBytes,
-                onOpenArtwork: shell.requests.showArtwork,
-                settings: shell.libraryViewSettings,
-                onSettingsChanged: shell.saveLibraryViewSettings,
-                playlists: shell.savedPlaylists,
-                playStats: shell.playStats,
-                bookmarks: shell.bookmarks,
-                onOpenBookmarks: (ids, {required play}) =>
-                    unawaited(shell.bookmarkActions.open(ids, play: play)),
-                onBookmarkMenu: (ids) => shell.showMenu(
-                  LibraryMenu.bookmarkContext(shell.libraryMenus, ids),
-                  null,
-                ),
-                onBookmarkFolderMenu: (id) => shell.showMenu(
-                  LibraryMenu.bookmarkFolderContext(shell.libraryMenus, id),
-                  null,
-                ),
-                onNewBookmarkFolder: (kind) =>
-                    unawaited(shell.bookmarkActions.newBookmarkFolder(kind)),
-                ratings: shell.ratings,
-                onSavePlaylist: () => unawaited(
-                  shell.libraryActions.saveCurrentPlaylistToLibrary(),
-                ),
-                onCopyPlaylist: (name, tracks) => unawaited(
-                  shell.libraryActions.newSavedPlaylist(
-                    suggested: name,
-                    items: [
-                      for (final track in tracks) SavedPlaylistItem.of(track),
-                    ],
-                  ),
-                ),
-                onNewPlaylist: () =>
-                    unawaited(shell.libraryActions.newSavedPlaylist()),
-                onRemoveFromPlaylist: (id, indices) =>
-                    unawaited(shell.savedPlaylists.removeAt(id, indices)),
-                onMoveInPlaylist: (id, indices, to) =>
-                    unawaited(shell.savedPlaylists.move(id, indices, to)),
-                onDropOnPlaylist: (id, paths) => unawaited(
-                  shell.libraryActions.addToSavedPlaylist(id, paths),
-                ),
-                onDropOnServerPlaylist: (sourceId, playlistId, paths) =>
-                    unawaited(
-                      _addToServerPlaylist(shell, sourceId, playlistId, paths),
+              child: _WithController(
+                builder: (controller) => LibraryView(
+                  library: shell.library,
+                  sections: [
+                    ...shell.sources.sections(
+                      localLabel: shell.localizations.mlSourceLocal,
+                      allMoviesLabel: shell.localizations.mlSourceAllMovies,
+                      allShowsLabel: shell.localizations.mlSourceAllShows,
+                      allLabel: shell.localizations.mlSourceAll,
+                      moviesLabel: shell.localizations.mlSourceMovies,
+                      showsLabel: shell.localizations.mlSourceShows,
+                      seasonLabel: shell.localizations.mlSeason,
                     ),
-                onDropOnNewPlaylist: (paths) => unawaited(
-                  shell.libraryActions.addToSavedPlaylist(null, paths),
-                ),
-                onImportPlaylists: () =>
-                    unawaited(shell.libraryActions.importPlaylists()),
-                onPlaylistMenu: (id, [artwork]) => shell.showMenu(
-                  LibraryMenu.savedPlaylistContext(
-                    shell.libraryMenus,
-                    id,
-                    artwork: artwork,
-                  ),
-                  null,
-                ),
-                onPlaylistRowMenu: (id, paths, [artwork]) => shell.showMenu(
-                  LibraryMenu.savedPlaylistContext(
-                    shell.libraryMenus,
-                    id,
-                    tracks: paths,
-                    artwork: artwork,
-                  ),
-                  null,
-                ),
-                trackWork: shell.audioCd?.trackWork,
-                searchTrailing: (context, source) {
-                  final discs = shell.audioCd?.discs ?? const [];
-                  if (discs.isEmpty) return null;
-                  // The disc that is picked in the tree, else the first.
-                  final target =
-                      shell.audioCd?.discOf(source?.id ?? "") ?? discs.first;
-                  return RipButton(
-                    settings: shell.ripSettings,
-                    onRip: (options) => shell.ripDisc(target, options: options),
-                  );
-                },
-                onSourceMenu: (source) {
-                  final disc = shell.audioCd?.discOf(source.id);
-                  shell.showMenu(
-                    disc != null
-                        ? DiscMenus.disc(shell, disc)
-                        : source.bookmarks != null
-                        ? LibraryMenu.bookmarkRowContext(
-                            shell.libraryMenus,
-                            source.bookmarks!,
-                          )
-                        : LibraryMenu.sourceContext(
-                            shell.libraryMenus,
-                            source.id,
-                          ),
+                    ?shell.audioCd?.section(onRip: shell.ripDisc),
+                    _radioSection(),
+                  ],
+                  colors: _colors(skin),
+                  buttonBuilder: _buttonBuilder(),
+                  // A modern skin has no scrollbar bitmaps: the list draws its own.
+                  skin: shell.skin is! ModernSkin || classicFrame ? skin : null,
+                  // Menus the desktop shows natively, outside the window.
+                  onShowChoices: (items) => shell.showMenu(items, null),
+                  localizations: shell.localizations,
+                  onRefresh: _refresh,
+                  onCheckEpisodes: _checkEpisodes,
+                  canRefresh: (id) => shell.sources.remoteOf(id) != null,
+                  onFixSource: _editSource,
+                  onRetrySource: shell.sources.retry,
+                  onPlay: (paths) =>
+                      unawaited(shell.files.openPaths(paths, play: true)),
+                  onEnqueue: (paths) =>
+                      unawaited(shell.files.openPaths(paths, play: false)),
+                  onAddMedia: () =>
+                      unawaited(shell.libraryActions.addToLibrary()),
+                  onPlayAt: (path, at) =>
+                      unawaited(shell.files.playAt(path, at)),
+                  coverLoader: shell.covers.readCoverBytes,
+                  onOpenArtwork: shell.requests.showArtwork,
+                  settings: shell.libraryViewSettings,
+                  onSettingsChanged: shell.saveLibraryViewSettings,
+                  playlists: shell.savedPlaylists,
+                  playStats: shell.playStats,
+                  bookmarks: shell.bookmarks,
+                  onOpenBookmarks: (ids, {required play}) =>
+                      unawaited(shell.bookmarkActions.open(ids, play: play)),
+                  onBookmarkMenu: (ids) => shell.showMenu(
+                    LibraryMenu.bookmarkContext(shell.libraryMenus, ids),
                     null,
-                  );
-                },
-                onContextMenu: (paths) => _showTrackMenu(shell, paths),
-                onPanelMenu: (paths, artwork) =>
-                    _showTrackMenu(shell, paths, panel: artwork),
-                onPanelArtwork: shell.libraryMenus.setPanelArtwork,
-                podcasts: PodcastDiscovery(
-                  search: RemoteSourcesApi(shell.sources).searchPodcasts,
-                  details: (podcast) => RemoteSourcesApi(
-                    shell.sources,
-                  ).podcastDetails(podcast.feed),
-                  onSubscribe: (podcast) =>
-                      shell.requests.showAddPodcast(initial: podcast),
-                  onAdd: shell.requests.showAddPodcast,
+                  ),
+                  onBookmarkFolderMenu: (id) => shell.showMenu(
+                    LibraryMenu.bookmarkFolderContext(shell.libraryMenus, id),
+                    null,
+                  ),
+                  onNewBookmarkFolder: (kind) =>
+                      unawaited(shell.bookmarkActions.newBookmarkFolder(kind)),
+                  ratings: shell.ratings,
+                  onSavePlaylist: () => unawaited(
+                    shell.libraryActions.saveCurrentPlaylistToLibrary(),
+                  ),
+                  onCopyPlaylist: (name, tracks) => unawaited(
+                    shell.libraryActions.newSavedPlaylist(
+                      suggested: name,
+                      items: [
+                        for (final track in tracks) SavedPlaylistItem.of(track),
+                      ],
+                    ),
+                  ),
+                  onNewPlaylist: () =>
+                      unawaited(shell.libraryActions.newSavedPlaylist()),
+                  onRemoveFromPlaylist: (id, indices) =>
+                      unawaited(shell.savedPlaylists.removeAt(id, indices)),
+                  onMoveInPlaylist: (id, indices, to) =>
+                      unawaited(shell.savedPlaylists.move(id, indices, to)),
+                  onDropOnPlaylist: (id, paths) => unawaited(
+                    shell.libraryActions.addToSavedPlaylist(id, paths),
+                  ),
+                  onDropOnServerPlaylist: (sourceId, playlistId, paths) =>
+                      unawaited(
+                        _addToServerPlaylist(
+                          shell,
+                          sourceId,
+                          playlistId,
+                          paths,
+                        ),
+                      ),
+                  onDropOnNewPlaylist: (paths) => unawaited(
+                    shell.libraryActions.addToSavedPlaylist(null, paths),
+                  ),
+                  onImportPlaylists: () =>
+                      unawaited(shell.libraryActions.importPlaylists()),
+                  onPlaylistMenu: (id, [artwork]) => shell.showMenu(
+                    LibraryMenu.savedPlaylistContext(
+                      shell.libraryMenus,
+                      id,
+                      artwork: artwork,
+                    ),
+                    null,
+                  ),
+                  onPlaylistRowMenu: (id, paths, [artwork]) => shell.showMenu(
+                    LibraryMenu.savedPlaylistContext(
+                      shell.libraryMenus,
+                      id,
+                      tracks: paths,
+                      artwork: artwork,
+                    ),
+                    null,
+                  ),
+                  trackWork: shell.audioCd?.trackWork,
+                  searchTrailing: (context, source) {
+                    final discs = shell.audioCd?.discs ?? const [];
+                    if (discs.isEmpty) return null;
+                    // The disc that is picked in the tree, else the first.
+                    final target =
+                        shell.audioCd?.discOf(source?.id ?? "") ?? discs.first;
+                    return RipButton(
+                      settings: shell.ripSettings,
+                      onRip: (options) =>
+                          shell.ripDisc(target, options: options),
+                    );
+                  },
+                  onSourceMenu: (source) {
+                    final disc = shell.audioCd?.discOf(source.id);
+                    shell.showMenu(
+                      disc != null
+                          ? DiscMenus.disc(shell, disc)
+                          : source.bookmarks != null
+                          ? LibraryMenu.bookmarkRowContext(
+                              shell.libraryMenus,
+                              source.bookmarks!,
+                            )
+                          : LibraryMenu.sourceContext(
+                              shell.libraryMenus,
+                              source.id,
+                            ),
+                      null,
+                    );
+                  },
+                  controller: controller,
+                  onContextMenu: (paths) =>
+                      _showTrackMenu(shell, paths, controller: controller),
+                  onPanelMenu: (paths, artwork) => _showTrackMenu(
+                    shell,
+                    paths,
+                    panel: artwork,
+                    controller: controller,
+                  ),
+                  onPanelArtwork: shell.libraryMenus.setPanelArtwork,
+                  podcasts: PodcastDiscovery(
+                    search: RemoteSourcesApi(shell.sources).searchPodcasts,
+                    details: (podcast) => RemoteSourcesApi(
+                      shell.sources,
+                    ).podcastDetails(podcast.feed),
+                    onSubscribe: (podcast) =>
+                        shell.requests.showAddPodcast(initial: podcast),
+                    onAdd: shell.requests.showAddPodcast,
+                  ),
                 ),
               ),
             ),
@@ -438,4 +459,21 @@ class LibraryContent extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps a [LibraryViewController] for as long as the library's view is shown.
+class _WithController extends StatefulWidget {
+  const _WithController({required this.builder});
+
+  final Widget Function(LibraryViewController controller) builder;
+
+  @override
+  State<_WithController> createState() => _WithControllerState();
+}
+
+class _WithControllerState extends State<_WithController> {
+  final LibraryViewController _controller = LibraryViewController();
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_controller);
 }

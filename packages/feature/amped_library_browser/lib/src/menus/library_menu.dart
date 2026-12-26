@@ -408,6 +408,7 @@ abstract final class LibraryMenu {
     LibraryMenuActions shell,
     List<String> paths, {
     PanelArtwork? panel,
+    bool Function(String path)? showDetails,
   }) {
     final localizations = shell.localizations;
     final l10n = _featureStrings(localizations);
@@ -537,7 +538,16 @@ abstract final class LibraryMenu {
         else if (count == 1 || !paths.every(shell.sources.isPodcast) || books)
           NativeMenuItem(
             label: itemInfoLabel(localizations, shell.sources, paths),
-            onSelected: () => shell.showFileInfo(paths),
+            onSelected: () {
+              // An episode's details say more than the window does.
+              if (count == 1 &&
+                  !books &&
+                  paths.every(shell.sources.isPodcast) &&
+                  (showDetails?.call(paths.single) ?? false)) {
+                return;
+              }
+              shell.showFileInfo(paths);
+            },
           ),
       ],
       if (!fromServer) ...[

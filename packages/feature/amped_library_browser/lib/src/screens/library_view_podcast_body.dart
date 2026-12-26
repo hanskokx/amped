@@ -710,6 +710,8 @@ class PodcastBody extends StatelessWidget {
                   detailsExtra: host.viewSettings.detailsExtra,
                   onGrowDetails: host.viewSettings.growDetails,
                   tableKey: host.podcastTable,
+                  detailsRequest: host.detailsRequest,
+                  onDetailsOpened: host.detailsOpened,
                   onOpenArtwork: view.onOpenArtwork,
                   onPlayAt: view.onPlayAt,
                   coverProvider: view.coverProvider,
