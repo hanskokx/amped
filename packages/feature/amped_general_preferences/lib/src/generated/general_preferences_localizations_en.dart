@@ -24,7 +24,7 @@ class GeneralPreferencesLocalizationsEn
   String get themeLabel => 'Theme';
 
   @override
-  String get themeSystem => 'System';
+  String get themeSystem => 'Auto';
 
   @override
   String get themeLight => 'Light';
@@ -64,4 +64,25 @@ class GeneralPreferencesLocalizationsEn
 
   @override
   String get tintSkin => 'Match skin';
+
+  @override
+  String get tintSkinHint => 'Takes the tint from the skin that is on.';
+
+  @override
+  String get tintCustom => 'Custom color';
+
+  @override
+  String get tintWheel => 'Color wheel';
+
+  @override
+  String get tintBrightness => 'Brightness';
+
+  @override
+  String get tintHex => 'HEX';
+
+  @override
+  String get tintRgb => 'RGB';
+
+  @override
+  String get tintHsl => 'HSL';
 }

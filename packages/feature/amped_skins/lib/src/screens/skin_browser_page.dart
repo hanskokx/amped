@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:math" as math;
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
@@ -28,8 +29,9 @@ const double _handheldTileHeight = 196;
 const double _handheldTileMaxWidth = 150;
 
 /// The online skin browser: a searchable, sortable grid of the Internet
-/// Archive's skin collection. Hovering a skin shows a download button; clicking it opens a
-/// preview that the arrow keys step through.
+/// Archive's skin collection. Hovering a skin dims it under Preview and
+/// Download buttons; clicking it opens a preview that the arrow keys step
+/// through.
 ///
 /// On a phone or tablet ([handheld]) the download buttons always show, a
 /// swipe steps through the preview, and modern skins are left out.
@@ -183,7 +185,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
 
   Future<void> _openPreview(int index) async {
     final preview = _PreviewPosition(index);
-    await showDialog<void>(
+    await showPlatformDialog<void>(
       context: context,
       builder: (context) => _SkinPreview(
         model: _model,
@@ -308,7 +310,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                               top: 0,
                               left: 0,
                               right: 0,
-                              child: LinearProgressIndicator(minHeight: 2),
+                              child: PlatformProgressBar(minHeight: 2),
                             ),
                           Positioned(
                             left: _gridPadding,
@@ -344,7 +346,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                                 ),
                                               ),
                                             ),
-                                            TextButton(
+                                            PlatformTextButton(
                                               onPressed: () => _model.add(
                                                 SkinBrowserLoaded(
                                                   reset: _model
@@ -414,10 +416,10 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                         Row(
                           children: [
                             Expanded(
-                              child: TextField(
+                              child: PlatformTextField(
                                 controller: _search,
                                 decoration: InputDecoration(
-                                  prefixIcon: const Icon(Icons.search),
+                                  prefixIcon: const PlatformGlyph(Icons.search),
                                   hintText: l10n.skinBrowserSearchHint,
                                   isDense: true,
                                   border: const OutlineInputBorder(),
@@ -427,32 +429,13 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                     unawaited(_runSearch(text)),
                               ),
                             ),
-                            PopupMenuButton<SkinSort>(
+                            PlatformMenuButton<SkinSort>(
                               tooltip: l10n.skinBrowserSort,
-                              icon: const Icon(Icons.sort),
-                              initialValue: _model.state.sort,
+                              icon: Icons.sort,
+                              values: SkinSort.values,
+                              label: (sort) => _sortLabel(l10n, sort),
+                              selected: _model.state.sort,
                               onSelected: (sort) => unawaited(_runSort(sort)),
-                              itemBuilder: (context) => [
-                                for (final sort in SkinSort.values)
-                                  PopupMenuItem<SkinSort>(
-                                    value: sort,
-                                    child: Row(
-                                      children: [
-                                        SizedBox(
-                                          width: 24,
-                                          child: sort == _model.state.sort
-                                              ? const Icon(
-                                                  Icons.check,
-                                                  size: 18,
-                                                )
-                                              : null,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(_sortLabel(l10n, sort)),
-                                      ],
-                                    ),
-                                  ),
-                              ],
                             ),
                           ],
                         ),
@@ -464,7 +447,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: _gridPadding,
                       ),
-                      child: Card(
+                      child: PlatformCard(
                         margin: EdgeInsets.zero,
                         clipBehavior: Clip.antiAlias,
                         child:
@@ -518,7 +501,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                               ),
                             ),
                           ),
-                          TextButton(
+                          PlatformTextButton(
                             onPressed: () => _model.add(
                               SkinBrowserLoaded(
                                 reset: _model.state.skins.isEmpty,
@@ -537,7 +520,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                         if (_model.state.loading)
                           const SizedBox.square(
                             dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: PlatformProgressRing(strokeWidth: 2),
                           ),
                       ],
                     ),
@@ -553,7 +536,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
 }
 
 /// The floating controls of the phone browser: a search bar, and beside it
-/// a separate button that picks the sort order. Both take the theme's own
+/// a separate button that picks the sort order. Both take the platform's
 /// look.
 class _FloatingSearchBar extends StatelessWidget {
   const _FloatingSearchBar({
@@ -578,51 +561,26 @@ class _FloatingSearchBar extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: SearchBar(
+          child: PlatformSearchBar(
             controller: search,
             hintText: localizations.skinBrowserSearchHint,
-            leading: const Icon(Icons.search),
-            textInputAction: TextInputAction.search,
+            clearTooltip: localizations.skinBrowserClear,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
-            trailing: [
-              ListenableBuilder(
-                listenable: search,
-                builder: (context, _) => search.text.isEmpty
-                    ? const SizedBox.shrink()
-                    : IconButton(
-                        tooltip: localizations.skinBrowserClear,
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          search.clear();
-                          onSubmitted("");
-                        },
-                      ),
-              ),
-            ],
           ),
         ),
         const SizedBox(width: 12),
-        MenuAnchor(
-          alignmentOffset: const Offset(0, -8),
-          menuChildren: [
-            for (final option in SkinSort.values)
-              MenuItemButton(
-                // A check marks the current order; the others keep the
-                // space so the words line up.
-                leadingIcon: option == sort
-                    ? const Icon(Icons.check)
-                    : const SizedBox.square(dimension: 24),
-                onPressed: () => onSort(option),
-                child: Text(sortLabel(option)),
-              ),
-          ],
-          builder: (context, controller, _) => FloatingActionButton(
-            heroTag: null,
+        PlatformMenuButton<SkinSort>(
+          tooltip: localizations.skinBrowserSort,
+          icon: Icons.sort,
+          values: SkinSort.values,
+          label: sortLabel,
+          selected: sort,
+          onSelected: onSort,
+          trigger: (context, open) => PlatformFloatingButton(
             tooltip: localizations.skinBrowserSort,
-            onPressed: () =>
-                controller.isOpen ? controller.close() : controller.open(),
-            child: const Icon(Icons.sort),
+            onPressed: open,
+            icon: Icons.sort,
           ),
         ),
       ],
@@ -688,7 +646,7 @@ class _CreditState extends State<_Credit> {
           );
     return Row(
       children: [
-        Icon(Icons.info_outline, size: 16, color: style?.color),
+        PlatformGlyph(Icons.info_outline, size: 16, color: style?.color),
         const SizedBox(width: 8),
         Expanded(child: message),
       ],
@@ -726,10 +684,11 @@ class _SkinImage extends StatelessWidget {
             fit: BoxFit.contain,
             filterQuality: FilterQuality.none,
             errorBuilder: (context, _, _) =>
-                const Icon(Icons.broken_image_outlined),
+                const PlatformGlyph(Icons.broken_image_outlined),
           );
         }
-        if (snapshot.hasError) return const Icon(Icons.broken_image_outlined);
+        if (snapshot.hasError)
+          return const PlatformGlyph(Icons.broken_image_outlined);
         return const _Loading();
       },
     );
@@ -743,7 +702,7 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) => const Center(
     child: SizedBox.square(
       dimension: 18,
-      child: CircularProgressIndicator(strokeWidth: 2),
+      child: PlatformProgressRing(strokeWidth: 2),
     ),
   );
 }
@@ -775,11 +734,11 @@ class _DownloadButton extends StatelessWidget {
       builder: (context, _) {
         if (model.state.installing.contains(skin.id)) {
           if (labeled) {
-            return FilledButton.tonalIcon(
+            return PlatformFilledButton.tonalIcon(
               onPressed: null,
               icon: const SizedBox.square(
                 dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: PlatformProgressRing(strokeWidth: 2),
               ),
               label: Text(localizations.skinBrowserDownloading),
             );
@@ -788,18 +747,18 @@ class _DownloadButton extends StatelessWidget {
             padding: EdgeInsets.all(10),
             child: SizedBox.square(
               dimension: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: PlatformProgressRing(strokeWidth: 2),
             ),
           );
         }
         final failure = model.state.failed[skin.id];
         final installed = model.state.installed.contains(skin.id);
         if (labeled) {
-          return FilledButton.icon(
+          return PlatformFilledButton.icon(
             onPressed: installed
                 ? null
                 : () => model.add(SkinBrowserDownloaded(skin)),
-            icon: Icon(
+            icon: PlatformGlyph(
               failure != null
                   ? Icons.refresh
                   : installed
@@ -829,7 +788,7 @@ class _DownloadButton extends StatelessWidget {
               : installed
               ? localizations.skinBrowserInstalled
               : localizations.skinBrowserInstall,
-          icon: Icon(
+          icon: PlatformGlyph(
             failure != null
                 ? Icons.refresh
                 : installed
@@ -868,85 +827,119 @@ class _SkinTile extends StatefulWidget {
 
 class _SkinTileState extends State<_SkinTile> {
   bool _hovered = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final model = widget.model;
     final skin = widget.skin;
+    final localizations = SkinsLocalizations.of(context);
+    final active = !widget.handheld && (_hovered || _focused);
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: InkWell(
-                onTap: widget.onOpen,
-                // A magnifier: clicking opens the larger preview.
-                mouseCursor: SystemMouseCursors.zoomIn,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: _SkinImage(model: model, skin: skin),
-                    ),
-                    if (widget.handheld)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
-                        child: Row(
+      // Reaching the tile with the keyboard shows the same actions.
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) => setState(() => _focused = value),
+        child: PlatformCard(
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: InkWell(
+                  onTap: widget.onOpen,
+                  // A magnifier: clicking opens the larger preview.
+                  mouseCursor: SystemMouseCursors.zoomIn,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Expanded(
-                              child: Text(
-                                skin.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall,
+                            _SkinImage(model: model, skin: skin),
+                            if (active) ...[
+                              // Dims the picture, and leaves its name clear.
+                              ColoredBox(
+                                color: Colors.black.withValues(alpha: 0.45),
                               ),
-                            ),
-                            _DownloadButton(
-                              model: model,
-                              skin: skin,
-                              compact: true,
-                            ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                spacing: 12,
+                                children: [
+                                  IconButton.filledTonal(
+                                    tooltip: localizations.skinBrowserPreview,
+                                    icon: const PlatformGlyph(
+                                      Icons.visibility_outlined,
+                                    ),
+                                    onPressed: widget.onOpen,
+                                  ),
+                                  _DownloadButton(model: model, skin: skin),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Text(
-                          skin.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
                       ),
-                  ],
+                      if (widget.handheld)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  skin.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                              _DownloadButton(
+                                model: model,
+                                skin: skin,
+                                compact: true,
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            skin.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            // Shown on hover, and always for a skin that is busy, done or
-            // failed, so its state is never hidden.
-            if (!widget.handheld)
-              BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
-                bloc: model,
-                builder: (context, _) {
-                  final stateful =
-                      model.state.installing.contains(skin.id) ||
-                      model.state.installed.contains(skin.id) ||
-                      model.state.failed.containsKey(skin.id);
-                  return Positioned(
-                    top: 2,
-                    right: 2,
-                    child: Visibility(
-                      visible: _hovered || stateful,
-                      child: _DownloadButton(model: model, skin: skin),
-                    ),
-                  );
-                },
-              ),
-          ],
+              // A skin that is busy, done or failed says so in its corner while
+              // the actions are away.
+              if (!widget.handheld)
+                BlocBuilder<SkinBrowserBloc, SkinBrowserState>(
+                  bloc: model,
+                  builder: (context, _) {
+                    final stateful =
+                        model.state.installing.contains(skin.id) ||
+                        model.state.installed.contains(skin.id) ||
+                        model.state.failed.containsKey(skin.id);
+                    return Positioned(
+                      top: 2,
+                      right: 2,
+                      child: Visibility(
+                        visible: stateful && !active,
+                        child: _DownloadButton(model: model, skin: skin),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1030,7 +1023,7 @@ class _SkinPreviewState extends State<_SkinPreview> {
               return Focus(
                 autofocus: true,
                 onKeyEvent: _onKey,
-                child: Dialog(
+                child: PlatformDialog(
                   insetPadding: const EdgeInsets.all(16),
                   child: GestureDetector(
                     // The space around a small picture swipes too.
@@ -1049,9 +1042,9 @@ class _SkinPreviewState extends State<_SkinPreview> {
                       ),
                       child: Row(
                         children: [
-                          IconButton(
+                          PlatformIconButton(
                             tooltip: localizations.skinBrowserPrevious,
-                            icon: const Icon(Icons.chevron_left),
+                            icon: const PlatformGlyph(Icons.chevron_left),
                             onPressed: _canStep(-1)
                                 ? () => unawaited(_step(-1))
                                 : null,
@@ -1110,9 +1103,9 @@ class _SkinPreviewState extends State<_SkinPreview> {
                               ],
                             ),
                           ),
-                          IconButton(
+                          PlatformIconButton(
                             tooltip: localizations.skinBrowserNext,
-                            icon: const Icon(Icons.chevron_right),
+                            icon: const PlatformGlyph(Icons.chevron_right),
                             onPressed: _canStep(1)
                                 ? () => unawaited(_step(1))
                                 : null,

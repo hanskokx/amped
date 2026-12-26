@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -101,6 +102,17 @@ void main() {
       expect(picked, ["b"]);
     });
   }
+
+  testWidgets("every row of a choice is as tall as the longest", (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(PreferencesGroupView(group: _group([]))));
+    final rows = find.byType(PlatformRadioListTile<Object?>);
+    expect(
+      tester.getSize(rows.first).height,
+      tester.getSize(rows.last).height,
+    );
+  });
 
   testWidgets("a choice whose options all have icons shows them", (
     tester,

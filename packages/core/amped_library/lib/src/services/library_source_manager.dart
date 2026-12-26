@@ -515,6 +515,21 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   /// instead of streaming, and podcasts download their new episodes into it.
   DownloadService? downloads;
 
+  /// How downloads behave; null where there are none.
+  DownloadSettings? downloadSettings;
+
+  /// The settings a source added now starts with.
+  SourceSettings newSettings({required bool podcast}) {
+    final usual = SourceSettings.usualFor(podcast: podcast);
+    final chosen = downloadSettings;
+    if (!podcast || chosen == null) return usual;
+    return usual.copyWith(
+      autoDownload: chosen.autoDownload,
+      keepEpisodes: chosen.keepEpisodes,
+      deleteListened: chosen.deletePlayed,
+    );
+  }
+
   final List<_Remote> _remotes = [];
   bool _disposed = false;
   bool _watchingLocalVideos = false;

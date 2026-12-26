@@ -1,6 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../api/remote_sources_api.dart";
@@ -66,7 +67,7 @@ Future<SourceSave?> podcastSubscriptionRequest(
 Future<PodcastSubscriptionTarget?> showPodcastSubscriptionTarget(
   BuildContext context,
   List<RemoteSourceConfig> subscribers,
-) => showDialog<PodcastSubscriptionTarget>(
+) => showPlatformDialog<PodcastSubscriptionTarget>(
   context: context,
   builder: (context) => _PodcastSubscriptionDialog(subscribers),
 );
@@ -103,7 +104,7 @@ class _Choices extends StatelessWidget {
     final text = AppLocalizations.of(context);
     final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
-    return AlertDialog(
+    return PlatformDialog(
       title: Text(l10n.libraryPodcastWhereTitle),
       content: SingleChildScrollView(
         child: Column(
@@ -119,7 +120,7 @@ class _Choices extends StatelessWidget {
                   color: theme.colorScheme.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
+                child: PlatformGlyph(
                   Icons.smartphone,
                   color: theme.colorScheme.primary,
                 ),
@@ -145,7 +146,7 @@ class _Choices extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(
+        PlatformDialogButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(text.cancel),
         ),

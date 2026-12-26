@@ -55,4 +55,7 @@ class VisualizationLocalizationsEn extends VisualizationLocalizations {
 
   @override
   String get visShowSongTitle => 'Show song title';
+
+  @override
+  String get renameVisPreset => 'Rename…';
 }

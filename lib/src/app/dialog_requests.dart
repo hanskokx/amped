@@ -202,6 +202,9 @@ class DialogRequests {
   ({bool watchFolders})? clearLibraryRequest;
   Completer<bool>? _clearLibraryAnswer;
 
+  /// The licenses of what Amped is built with, in a window of their own.
+  void showLicenses() => _dialogs.open(AmpedDialog.licenses);
+
   /// Asks whether to remove every track from the library; false when it
   /// should be kept, which is also what closing the window means.
   /// [watchFolders] says whether the library watches folders, whose tracks

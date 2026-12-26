@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -126,7 +127,8 @@ List<PreferenceGroup> trayPreferences({
           : localizations.trayModeHideTaskbarHint,
   };
   IconData icon(TrayMode mode) => switch (mode) {
-    TrayMode.keepDock => Icons.desktop_windows_outlined,
+    // A window with a bar along the bottom: the Dock, or the taskbar.
+    TrayMode.keepDock => Icons.call_to_action_outlined,
     TrayMode.off => Icons.power_settings_new,
     TrayMode.hideDock => Icons.visibility_off_outlined,
   };
@@ -203,7 +205,7 @@ class _Notice extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         child: Row(
           children: [
-            Icon(icon, color: color),
+            PlatformGlyph(icon, color: color),
             const SizedBox(width: 10),
             Expanded(child: Text(text)),
           ],

@@ -127,8 +127,9 @@ void main() {
           isCancelled: () => false,
         );
 
-    test("is off until asked for", () async {
-      expect(settings.addToLibrary, isFalse);
+    test("is on until turned off", () async {
+      expect(settings.addToLibrary, isTrue);
+      await settings.setAddToLibrary(false);
       await rip();
       expect(added, isEmpty);
     });

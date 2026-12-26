@@ -25,13 +25,30 @@ void main() {
     await tester.pump();
     expect(appearance.mode, ThemeMode.light);
 
+    await tester.tap(find.text("Auto"));
+    await tester.pump();
+    expect(appearance.mode, ThemeMode.system);
+
     await tester.tap(find.byKey(const ValueKey(("swatch", "teal"))));
     await tester.pump();
     expect(appearance.tint, AmpedTint.teal);
     expect(find.text("Teal"), findsOneWidget);
 
-    await tester.tap(find.byTooltip("Match skin"));
+    await tester.tap(find.text("Match skin"));
     await tester.pump();
     expect(appearance.tint, AmpedTint.skin);
+    // Turning it off goes back to what was there.
+    await tester.tap(find.text("Match skin"));
+    await tester.pump();
+    expect(appearance.tint, AmpedTint.teal);
+
+    await tester.tap(find.byKey(const ValueKey(("swatch", "custom"))));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), "#1a2b3c");
+    await tester.tap(find.text("OK"));
+    await tester.pumpAndSettle();
+    expect(appearance.tint, AmpedTint.custom);
+    expect(appearance.customColor, const Color(0xFF1A2B3C));
+    expect(appearance.color, const Color(0xFF1A2B3C));
   });
 }

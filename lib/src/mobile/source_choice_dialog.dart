@@ -1,5 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Asks which source to take an item from when more than one has it. Returns
@@ -7,9 +8,8 @@ import "package:material_ui/material_ui.dart";
 Future<ChosenSource?> showSourceChoice(
   BuildContext context,
   SourcePromptRequest request,
-) => showModalBottomSheet<ChosenSource>(
+) => showPlatformSheet<ChosenSource>(
   context: context,
-  isScrollControlled: true,
   showDragHandle: true,
   builder: (context) => SourceChoiceSheet(request),
 );

@@ -12,6 +12,7 @@ import "library_view_compact.dart";
 import "library_view_controls.dart" show Tap;
 import "library_view_podcast_results.dart";
 import "library_view_toolbar.dart";
+import "library_view_touch.dart";
 
 /// How the library finds and adds podcasts, for the app to hand it: a search
 /// of the podcast directory, what subscribing to a result does, and what the
@@ -50,7 +51,12 @@ class PodcastDiscoveryScope extends InheritedWidget {
     required this.discovery,
     required this.library,
     required super.child,
+    this.addInSourceLine = false,
   });
+
+  /// Whether a phone has the add button beside the source picked, so that the
+  /// search field needs none.
+  final bool addInSourceLine;
 
   /// What there is to find podcasts with; null where there is none.
   final PodcastDiscovery? discovery;
@@ -64,7 +70,9 @@ class PodcastDiscoveryScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(PodcastDiscoveryScope old) =>
-      discovery != old.discovery || library != old.library;
+      discovery != old.discovery ||
+      library != old.library ||
+      addInSourceLine != old.addInSourceLine;
 }
 
 /// The button right of the search field that opens the dialog for adding
@@ -85,8 +93,13 @@ class AddPodcastButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final discovery = PodcastDiscoveryScope.maybeOf(context)?.discovery;
-    if (discovery == null) return const SizedBox.shrink();
+    final scope = PodcastDiscoveryScope.maybeOf(context);
+    final discovery = scope?.discovery;
+    if (discovery == null ||
+        (scope!.addInSourceLine &&
+            (Touch.maybeOf(context)?.compact ?? false))) {
+      return const SizedBox.shrink();
+    }
     final label = LibraryBrowserLocalizations.of(context).mlAddPodcast;
     return Padding(
       padding: EdgeInsets.only(left: gap),

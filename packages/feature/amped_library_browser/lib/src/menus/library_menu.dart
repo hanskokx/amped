@@ -462,20 +462,22 @@ abstract final class LibraryMenu {
       ...downloadItems(shell.sources, localizations, paths),
       if (paths.isNotEmpty && paths.every(shell.sources.isPodcast)) ...[
         const NativeMenuItem.separator(),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuMarkBookPlayed(count)
-              : localizations.mlMenuMarkPlayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: true)),
-        ),
-        NativeMenuItem(
-          label: books
-              ? localizations.mlMenuMarkBookUnplayed(count)
-              : localizations.mlMenuMarkUnplayed(count),
-          onSelected: () =>
-              unawaited(shell.sources.markPlayed(paths, played: false)),
-        ),
+        if (offersPlayed(shell.sources, paths))
+          NativeMenuItem(
+            label: books
+                ? localizations.mlMenuMarkBookPlayed(count)
+                : localizations.mlMenuMarkPlayed(count),
+            onSelected: () =>
+                unawaited(shell.sources.markPlayed(paths, played: true)),
+          ),
+        if (offersUnplayed(shell.sources, paths))
+          NativeMenuItem(
+            label: books
+                ? localizations.mlMenuMarkBookUnplayed(count)
+                : localizations.mlMenuMarkUnplayed(count),
+            onSelected: () =>
+                unawaited(shell.sources.markPlayed(paths, played: false)),
+          ),
         const NativeMenuItem.separator(),
         NativeMenuItem(
           label: books
@@ -487,16 +489,6 @@ abstract final class LibraryMenu {
             }
           },
         ),
-        if (shell.sources.subscriptionOf(paths) case final subscription?)
-          NativeMenuItem(
-            label: localizations.mlMenuUnsubscribe,
-            onSelected: () => unawaited(shell.removeSource(subscription)),
-          )
-        else if (shell.sources.serverPodcastOf(paths) case final podcast?)
-          NativeMenuItem(
-            label: localizations.mlMenuUnsubscribe,
-            onSelected: () => shell.unsubscribeServerPodcast(podcast),
-          ),
       ],
       const NativeMenuItem.separator(),
       NativeMenuItem(
@@ -569,7 +561,48 @@ abstract final class LibraryMenu {
           onSelected: () => shell.revealPaths(paths),
         ),
       ],
+      // Last and apart: it takes the whole podcast away.
+      if (paths.isNotEmpty && paths.every(shell.sources.isPodcast))
+        if (shell.sources.subscriptionOf(paths) case final subscription?) ...[
+          const NativeMenuItem.separator(),
+          NativeMenuItem(
+            label: localizations.mlMenuUnsubscribe,
+            onSelected: () => unawaited(shell.removeSource(subscription)),
+          ),
+        ] else if (shell.sources.serverPodcastOf(paths)
+            case final podcast?) ...[
+          const NativeMenuItem.separator(),
+          NativeMenuItem(
+            label: localizations.mlMenuUnsubscribe,
+            onSelected: () => shell.unsubscribeServerPodcast(podcast),
+          ),
+        ],
     ];
+  }
+
+  /// Whether marking the episodes or books at [paths] as played would change
+  /// something: one of them isn't heard to the end, or it isn't known.
+  static bool offersPlayed(
+    LibrarySourceManager sources,
+    List<String> paths,
+  ) => paths.any((path) => (_heard(sources, path) ?? 0) < 1);
+
+  /// Whether marking them as not played would: one of them was started, or it
+  /// isn't known.
+  static bool offersUnplayed(
+    LibrarySourceManager sources,
+    List<String> paths,
+  ) => paths.any((path) => (_heard(sources, path) ?? 1) > 0);
+
+  /// How much of the item at [path] was heard, 0 to 1; null where it isn't
+  /// known.
+  static double? _heard(LibrarySourceManager sources, String path) {
+    final local = sources.localFolders;
+    final tags =
+        sources.tagsOf(path) ??
+        local?.books.tagsOf(path) ??
+        local?.podcasts.tagsOf(path);
+    return tags == null ? null : tags.progress ?? 0;
   }
 
   /// The entries that download the items at [paths] or delete their offline

@@ -589,6 +589,12 @@ abstract class AppLocalizations {
   /// **'To EQF...'**
   String get toEqf;
 
+  /// Button that takes back the last change.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
   /// Button that resets the equalizer sliders to their defaults.
   ///
   /// In en, this message translates to:
@@ -1602,6 +1608,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Buy me a coffee'**
   String get buyMeACoffee;
+
+  /// Button in the About window that lists the licenses of what Amped is built with.
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses'**
+  String get aboutLicenses;
 
   /// Button in the About dialog that opens a new issue on the issue tracker, with the log filled in.
   ///
@@ -2807,6 +2819,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cast'**
   String get mobileCast;
+
+  /// iPhone and iPad app: message shown when the system's list of AirPlay speakers didn't open. AirPlay is Apple's name and is not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'AirPlay isn\'t available on this device.'**
+  String get mobileAirPlayUnavailable;
 
   /// iPhone and iPad app: main menu entry that opens the system's list of AirPlay speakers. AirPlay is Apple's name and is not translated.
   ///

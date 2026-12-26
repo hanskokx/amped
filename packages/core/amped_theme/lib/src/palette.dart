@@ -136,10 +136,21 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
   );
 
   /// The palette of [brightness] in the hue of [tint]. The colors that mean
-  /// something (errors, warnings, success and code) keep their own.
-  factory AmpedPalette.tinted(Brightness brightness, Color tint) {
+  /// something (errors, warnings, success and code) keep their own. A skin's
+  /// [text] color, if it has a hue, is what text is written in, made to read on
+  /// the page.
+  factory AmpedPalette.tinted(
+    Brightness brightness,
+    Color tint, {
+    Color? text,
+  }) {
     final base = brightness == Brightness.dark ? site : light;
-    if (tint.toARGB32() == AmpedColors.accent.toARGB32()) return base;
+    final written = text != null && HSLColor.fromColor(text).saturation >= 0.15
+        ? text.withAlpha(255)
+        : null;
+    if (written == null && tint.toARGB32() == AmpedColors.accent.toARGB32()) {
+      return base;
+    }
     final from = HSLColor.fromColor(AmpedColors.accent);
     final to = HSLColor.fromColor(tint);
     final turn = to.hue - from.hue;
@@ -160,8 +171,12 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
         legible(turned(color), background, contrast);
     return base.copyWith(
       background: background,
-      text: turned(base.text),
-      muted: read(base.muted, 4.5),
+      text: written == null
+          ? turned(base.text)
+          : legible(written, background, 4.5),
+      muted: written == null
+          ? read(base.muted, 4.5)
+          : legible(Color.lerp(written, background, 0.3)!, background, 4.5),
       accent: read(base.accent, 3),
       accentSoft: read(base.accentSoft, 4.5),
       accentSoftest: turned(base.accentSoftest),

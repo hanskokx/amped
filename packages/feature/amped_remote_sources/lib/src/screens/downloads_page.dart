@@ -1,12 +1,14 @@
 import "dart:io";
-import "dart:typed_data";
 
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
+import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
+import "download_preferences.dart";
 
 /// The Downloads page of the Preferences dialog.
 const PreferencesPage downloadsPreferences = PreferencesPage("downloads");
@@ -38,7 +40,8 @@ class DownloadsPage extends StatefulWidget {
     required this.downloads,
     this.artwork,
     this.listened,
-    this.freeBytes,
+    this.space,
+    this.settings,
     super.key,
   });
 
@@ -50,16 +53,21 @@ class DownloadsPage extends StatefulWidget {
   /// How much of the episode at a location was played, 0 to 1, or null.
   final double? Function(String location)? listened;
 
-  /// The bytes free on the device; the disk of the temporary directory when
-  /// not given.
-  final Future<int?> Function()? freeBytes;
+  /// The size of the device's storage and what is free on it; the disk of the
+  /// temporary directory when not given.
+  final Future<DiskSpace?> Function()? space;
+
+  /// The download settings to show under the list; none are shown without
+  /// them.
+  final DownloadSettings? settings;
 
   /// The page as the Preferences dialog lists it.
   static PreferencesPageSpec spec({
     required DownloadService downloads,
     Future<Uint8List?> Function(String location)? artwork,
     double? Function(String location)? listened,
-    Future<int?> Function()? freeBytes,
+    Future<DiskSpace?> Function()? space,
+    DownloadSettings? settings,
   }) => PreferencesPageSpec(
     page: downloadsPreferences,
     title: (localizations) => localizations.downloadsTitle,
@@ -68,7 +76,8 @@ class DownloadsPage extends StatefulWidget {
       downloads: downloads,
       artwork: artwork,
       listened: listened,
-      freeBytes: freeBytes,
+      space: space,
+      settings: settings,
     ),
   );
 
@@ -79,18 +88,18 @@ class DownloadsPage extends StatefulWidget {
 class _DownloadsPageState extends State<DownloadsPage> {
   /// The locations picked, or null when not picking.
   Set<String>? _picked;
-  int? _free;
+  DiskSpace? _space;
 
   @override
   void initState() {
     super.initState();
-    final free = widget.freeBytes;
-    if (free != null) {
-      free().then((bytes) {
-        if (mounted) setState(() => _free = bytes);
+    final space = widget.space;
+    if (space != null) {
+      space().then((space) {
+        if (mounted) setState(() => _space = space);
       });
     } else {
-      _free = freeBytesOn(Directory.systemTemp.path);
+      _space = diskSpaceOn(Directory.systemTemp.path);
     }
   }
 
@@ -128,14 +137,12 @@ class _DownloadsPageState extends State<DownloadsPage> {
       child: Builder(
         builder: (context) {
           final l10n = RemoteSourcesLocalizations.of(context);
+          final settings = widget.settings;
           return ListenableBuilder(
-            listenable: widget.downloads,
+            listenable: Listenable.merge([widget.downloads, ?settings]),
             builder: (context, _) {
               final records = [...widget.downloads.records]
                 ..sort((a, b) => b.added.compareTo(a.added));
-              if (records.isEmpty) {
-                return Center(child: Text(l10n.downloadsEmpty));
-              }
               final picked = _picked;
               final podcasts = [
                 for (final record in records)
@@ -154,10 +161,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (picked == null)
-                        _StorageSummary(
-                          used: widget.downloads.totalBytes,
-                          free: _free,
-                        )
+                        _StorageSummary(records: records, space: _space)
                       else
                         _SelectionBar(
                           count: picked.length,
@@ -180,6 +184,11 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         child: ListView(
                           padding: const EdgeInsets.only(bottom: 88),
                           children: [
+                            if (records.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.all(32),
+                                child: Center(child: Text(l10n.downloadsEmpty)),
+                              ),
                             if (podcasts.isNotEmpty)
                               _DownloadSection(
                                 title: l10n.downloadsSectionPodcasts,
@@ -202,6 +211,26 @@ class _DownloadsPageState extends State<DownloadsPage> {
                                 onToggle: _toggle,
                                 onLongPress: _longPress,
                               ),
+                            // Not while picking, when the list is all.
+                            if (settings != null && picked == null)
+                              for (final group in downloadPreferences(
+                                settings: settings,
+                                localizations: l10n,
+                                wifiOnly:
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.iOS ||
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.android,
+                              ))
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    16,
+                                    16,
+                                    0,
+                                  ),
+                                  child: PreferencesGroupView(group: group),
+                                ),
                           ],
                         ),
                       ),
@@ -210,7 +239,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                           top: false,
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                            child: FilledButton.icon(
+                            child: PlatformFilledButton.icon(
                               style: FilledButton.styleFrom(
                                 backgroundColor: Theme.of(context)
                                     .colorScheme
@@ -220,7 +249,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                                 ).colorScheme.onError,
                               ),
                               onPressed: picked.isEmpty ? null : _deletePicked,
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const PlatformGlyph(Icons.delete_outline),
                               label: Text(l10n.downloadsDeleteSelected),
                             ),
                           ),
@@ -323,45 +352,115 @@ class _DownloadSection extends StatelessWidget {
   }
 }
 
-/// What the downloads use of the space, as numbers and a bar.
+/// The device's storage as one bar: what Amped's downloads take, what
+/// everything else takes, and what is free.
 class _StorageSummary extends StatelessWidget {
-  const _StorageSummary({required this.used, required this.free});
+  const _StorageSummary({required this.records, required this.space});
 
-  final int used;
-  final int? free;
+  final List<DownloadRecord> records;
+  final DiskSpace? space;
 
   @override
   Widget build(BuildContext context) {
     final l10n = RemoteSourcesLocalizations.of(context);
     final theme = Theme.of(context);
-    final free = this.free;
+    final colors = theme.colorScheme;
+    var podcasts = 0;
+    var music = 0;
+    for (final record in records) {
+      record.podcast ? podcasts += record.bytes : music += record.bytes;
+    }
+    final space = this.space;
+    if (space == null) {
+      // With no size to fill, only what the downloads take can be said.
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Text(
+          l10n.downloadsTotal(formatBytes(podcasts + music)),
+          style: theme.textTheme.titleSmall,
+        ),
+      );
+    }
+    final other = (space.total - space.free - podcasts - music).clamp(
+      0,
+      space.total,
+    );
+    final parts = [
+      (l10n.downloadsSectionPodcasts, podcasts, colors.primary),
+      (l10n.downloadsSectionMusic, music, colors.tertiary),
+      (
+        l10n.downloadsStorageOther,
+        other,
+        colors.onSurfaceVariant.withValues(alpha: 0.55),
+      ),
+      (
+        l10n.downloadsStorageFree,
+        space.free,
+        colors.onSurface.withValues(alpha: 0.12),
+      ),
+    ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
         children: [
           Text(
-            free == null
-                ? l10n.downloadsTotal(formatBytes(used))
-                : l10n.downloadsStorage(
-                    formatBytes(used),
-                    formatBytes(free),
-                  ),
-            style: theme.textTheme.titleMedium,
+            l10n.downloadsStorageTitle(
+              formatBytes(space.free),
+              formatBytes(space.total),
+            ),
+            style: theme.textTheme.titleSmall,
           ),
-          if (free != null) ...[
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                minHeight: 8,
-                // At least a sliver, or a few megabytes of a terabyte show nothing.
-                value: used + free == 0
-                    ? 0
-                    : (used / (used + free)).clamp(0.02, 1.0),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 16,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (name, bytes, color) in parts)
+                      if (name != l10n.downloadsStorageFree && bytes > 0)
+                        SizedBox(
+                          key: ValueKey(("storage", name)),
+                          // At least a sliver, or a few megabytes of a
+                          // terabyte show nothing.
+                          width: (constraints.maxWidth * bytes / space.total)
+                              .clamp(4, constraints.maxWidth / 1.1),
+                          child: ColoredBox(color: color),
+                        ),
+                    // Free takes what is left.
+                    Expanded(child: ColoredBox(color: parts.last.$3)),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              for (final (name, bytes, color) in parts)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox.square(dimension: 10),
+                    ),
+                    Text(
+                      l10n.downloadsStorageEntry(name, formatBytes(bytes)),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -391,9 +490,9 @@ class _SelectionBar extends StatelessWidget {
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          IconButton(
+          PlatformIconButton(
             tooltip: localizations.cancel,
-            icon: const Icon(Icons.close),
+            icon: const PlatformGlyph(Icons.close),
             onPressed: onCancel,
           ),
           Text(
@@ -401,12 +500,12 @@ class _SelectionBar extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(width: 8),
-          TextButton(
+          PlatformTextButton(
             onPressed: onSelectAll,
             child: Text(l10n.downloadsSelectAll),
           ),
           if (onSelectListened != null)
-            TextButton(
+            PlatformTextButton(
               onPressed: onSelectListened,
               child: Text(l10n.downloadsSelectListened),
             ),
@@ -429,7 +528,7 @@ class _Group extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
+  Widget build(BuildContext context) => PlatformExpansionTile(
     initiallyExpanded: true,
     shape: const Border(),
     collapsedShape: const Border(),
@@ -487,7 +586,7 @@ class _DownloadTile extends StatelessWidget {
       onTap: selecting ? onTap : null,
       onLongPress: onLongPress,
       leading: selecting
-          ? Checkbox(value: selected, onChanged: (_) => onTap())
+          ? PlatformCheckbox(value: selected, onChanged: (_) => onTap())
           : _Cover(record: record, artwork: artwork),
       title: Text(record.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
@@ -502,7 +601,7 @@ class _DownloadTile extends StatelessWidget {
               record.status == DownloadStatus.paused)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: LinearProgressIndicator(value: record.progress),
+              child: PlatformProgressBar(value: record.progress),
             )
           else if (heard != null && record.isDone)
             Padding(
@@ -512,7 +611,7 @@ class _DownloadTile extends StatelessWidget {
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
+                      child: PlatformProgressBar(
                         minHeight: 4,
                         value: heard.clamp(0, 1),
                         color: done ? Colors.green : null,
@@ -523,7 +622,7 @@ class _DownloadTile extends StatelessWidget {
                   if (done)
                     Tooltip(
                       message: l10n.downloadsListened,
-                      child: const Icon(
+                      child: const PlatformGlyph(
                         Icons.check_circle,
                         size: 16,
                         color: Colors.green,
@@ -547,28 +646,28 @@ class _DownloadTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (record.status == DownloadStatus.failed)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsRetry,
-                    icon: const Icon(Icons.refresh),
+                    icon: const PlatformGlyph(Icons.refresh),
                     onPressed: () => downloads.retry(record.location),
                   ),
                 if (record.status == DownloadStatus.paused)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsResume,
-                    icon: const Icon(Icons.play_arrow),
+                    icon: const PlatformGlyph(Icons.play_arrow),
                     onPressed: () => downloads.resume(record.location),
                   )
                 else if (record.status == DownloadStatus.downloading ||
                     record.status == DownloadStatus.queued)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsPause,
-                    icon: const Icon(Icons.pause),
+                    icon: const PlatformGlyph(Icons.pause),
                     onPressed: () => downloads.pause(record.location),
                   ),
                 if (working)
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.downloadsCancel,
-                    icon: const Icon(Icons.close),
+                    icon: const PlatformGlyph(Icons.close),
                     onPressed: () => downloads.remove([record.location]),
                   ),
               ],
@@ -582,7 +681,10 @@ class _DownloadTile extends StatelessWidget {
         color: theme.colorScheme.error,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
+        child: PlatformGlyph(
+          Icons.delete_outline,
+          color: theme.colorScheme.onError,
+        ),
       ),
       onDismissed: (_) => downloads.remove([record.location]),
       child: tile,
@@ -597,7 +699,7 @@ class _StatusIcon extends StatelessWidget {
   final DownloadRecord record;
 
   @override
-  Widget build(BuildContext context) => Icon(
+  Widget build(BuildContext context) => PlatformGlyph(
     record.status == DownloadStatus.failed
         ? Icons.error_outline
         : record.isDone

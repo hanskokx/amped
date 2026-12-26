@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// A heading of a Preferences page or of a section in it, led by an icon.
@@ -39,7 +40,7 @@ class PrefsHeading extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
+              PlatformGlyph(
                 icon,
                 size: section ? 20 : 24,
                 color: section ? theme.hintColor : theme.colorScheme.primary,
@@ -91,10 +92,10 @@ class PreferencesGroup extends StatelessWidget {
       const SizedBox(height: 8),
       if (expandChild)
         Expanded(
-          child: Card(margin: EdgeInsets.zero, child: child),
+          child: PlatformPanel(child: child),
         )
       else
-        Card(margin: EdgeInsets.zero, child: child),
+        PlatformPanel(child: child),
     ],
   );
 }
@@ -149,10 +150,10 @@ class PrefsToggle extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return PrefsOptionBox(
       selected: value && onChanged != null,
-      child: SwitchListTile(
+      child: PlatformSwitchListTile(
         value: value,
         onChanged: onChanged,
-        secondary: Icon(
+        secondary: PlatformGlyph(
           icon,
           color: value && onChanged != null
               ? colors.primary
@@ -190,11 +191,11 @@ class PrefsRadio<T> extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return PrefsOptionBox(
       selected: selected && enabled,
-      child: RadioListTile<T>(
+      child: PlatformRadioListTile<T>(
         value: value,
         enabled: enabled,
         selected: selected,
-        secondary: Icon(
+        secondary: PlatformGlyph(
           icon,
           color: selected && enabled ? colors.primary : colors.onSurfaceVariant,
         ),

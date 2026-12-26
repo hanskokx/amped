@@ -1,9 +1,11 @@
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_general_preferences/amped_general_preferences.dart";
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
@@ -17,6 +19,15 @@ import "amped_shell.dart";
 import "feature_flags.dart";
 
 /// Registers the pages of the Preferences dialog, in the order of its tree.
+/// The update settings on the General page; a store's copy is updated by the
+/// store, so it has none.
+List<PreferenceGroup> generalUpdateGroups(
+  AmpedShell shell,
+  AppLocalizations localizations,
+) => shell.storeCopy
+    ? const []
+    : updatePreferences(updates: shell.updates, localizations: localizations);
+
 /// Each feature says what its page is; this says where it goes and gives it
 /// what it shows.
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
@@ -25,7 +36,13 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       ? shell.openSkinStudio
       : null;
   final registry = PreferencesRegistry()
-    ..add(generalPageSpec(appearance: injector<AppearanceService>()))
+    ..add(
+      generalPageSpec(
+        appearance: injector<AppearanceService>(),
+        more: (localizations) => generalUpdateGroups(shell, localizations),
+        moreChanges: shell.storeCopy ? null : shell.updates.stream,
+      ),
+    )
     ..add(audioPageSpec(settings: shell.player))
     ..add(videoPageSpec(settings: shell.player))
     ..add(
@@ -48,6 +65,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
     ..add(
       DownloadsPage.spec(
         downloads: shell.downloads,
+        settings: shell.sources.downloadSettings,
         artwork: shell.sources.artwork,
         listened: (location) => shell.sources.tagsOf(location)?.progress,
       ),
@@ -97,10 +115,6 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onRemove: shell.removeVisPreset,
       ),
     );
-  // A store's copy is updated by the store.
-  if (!shell.storeCopy) {
-    registry.add(updatePreferencesPageSpec(updates: shell.updates));
-  }
   // Only where discs can be read is there anything to rip.
   if (shell.audioCd != null) {
     registry.add(

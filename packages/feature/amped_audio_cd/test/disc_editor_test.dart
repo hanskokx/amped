@@ -156,9 +156,9 @@ void main() {
 
       expect(got.single.vbr, isFalse);
       expect(got.single.bitrate, 320);
-      expect(got.single.addToLibrary, isTrue);
+      expect(got.single.addToLibrary, isFalse);
       expect(settings.vbr, isTrue, reason: "the preferences are untouched");
-      expect(settings.addToLibrary, isFalse);
+      expect(settings.addToLibrary, isTrue);
 
       await tester.tap(find.text(l10n.ripButton));
       await tester.pump();

@@ -121,7 +121,7 @@ abstract class GeneralPreferencesLocalizations {
   /// No description provided for @themeSystem.
   ///
   /// In en, this message translates to:
-  /// **'System'**
+  /// **'Auto'**
   String get themeSystem;
 
   /// No description provided for @themeLight.
@@ -201,6 +201,48 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'Match skin'**
   String get tintSkin;
+
+  /// No description provided for @tintSkinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes the tint from the skin that is on.'**
+  String get tintSkinHint;
+
+  /// No description provided for @tintCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom color'**
+  String get tintCustom;
+
+  /// No description provided for @tintWheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Color wheel'**
+  String get tintWheel;
+
+  /// No description provided for @tintBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get tintBrightness;
+
+  /// No description provided for @tintHex.
+  ///
+  /// In en, this message translates to:
+  /// **'HEX'**
+  String get tintHex;
+
+  /// No description provided for @tintRgb.
+  ///
+  /// In en, this message translates to:
+  /// **'RGB'**
+  String get tintRgb;
+
+  /// No description provided for @tintHsl.
+  ///
+  /// In en, this message translates to:
+  /// **'HSL'**
+  String get tintHsl;
 }
 
 class _GeneralPreferencesLocalizationsDelegate

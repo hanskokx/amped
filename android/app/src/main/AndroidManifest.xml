@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Streams and URLs added to the playlist. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- To hold downloads on a metered connection. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Finding the cast devices on the network. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <!-- Playing the music in the folders added to the Media Library. -->

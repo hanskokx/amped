@@ -263,6 +263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toEqf => 'To EQF...';
 
   @override
+  String get undo => 'Undo';
+
+  @override
   String get reset => 'Reset';
 
   @override
@@ -904,6 +907,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get buyMeACoffee => 'Buy me a coffee';
+
+  @override
+  String get aboutLicenses => 'Licenses';
 
   @override
   String get aboutReportBug => 'Report a bug';
@@ -1643,6 +1649,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileCast => 'Cast';
+
+  @override
+  String get mobileAirPlayUnavailable =>
+      'AirPlay isn\'t available on this device.';
 
   @override
   String get mobileAirPlay => 'AirPlay';

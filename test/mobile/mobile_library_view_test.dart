@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:io";
+import "dart:math" as math;
 
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
@@ -19,6 +20,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
@@ -220,11 +222,24 @@ void main() {
   }
 
   Finder key(String value) => find.byKey(ValueKey(value));
+
+  /// A source's row in the list the button naming the one picked opens.
   Finder chip(String source) => key("source:$source");
 
   /// A track's row. The details under the table, laid out even when folded,
   /// say the title of the one selected again.
   Finder track(String title) => find.text(title).first;
+
+  /// The "⋯" at the end of the row of [title]: the one level with it.
+  Finder more(WidgetTester tester, String title) {
+    final at = tester.getCenter(track(title)).dy;
+    final buttons = find.byIcon(Icons.more_horiz);
+    final distances = [
+      for (var i = 0; i < buttons.evaluate().length; i++)
+        (tester.getCenter(buttons.at(i)).dy - at).abs(),
+    ];
+    return buttons.at(distances.indexOf(distances.reduce(math.min)));
+  }
 
   List<String> queued() => [
     for (final entry in shell.player.playlist.entries)
@@ -241,9 +256,49 @@ void main() {
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     // The tabs run past the edge of a narrow screen, which scrolls them.
+    final tabs = find.byType(ReorderableList);
+    // A tab scrolled far enough off isn't found until it is swiped back.
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        -100,
+        scrollable: find.descendant(
+          of: tabs,
+          matching: find.byType(Scrollable),
+        ),
+      );
+    }
     await tester.ensureVisible(finder);
+    // A list's items move when it is laid out again.
+    if (find.ancestor(of: finder, matching: tabs).evaluate().isNotEmpty) {
+      await tester.pump();
+    }
     await tester.tap(finder);
     await wait(tester);
+  }
+
+  /// Opens the list of the open tab's sources.
+  Future<void> openSources(WidgetTester tester) async {
+    // One source is named, with nothing to open.
+    if (key("source-picker").evaluate().isEmpty) return;
+    await tester.tap(key("source-picker"));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeSources(WidgetTester tester) async {
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pick(WidgetTester tester, String source) async {
+    await openSources(tester);
+    await tap(tester, chip(source));
+  }
+
+  /// Opens a source's menu from its row in the list.
+  Future<void> menuOf(WidgetTester tester, String source) async {
+    await openSources(tester);
+    await tap(tester, key("source-more:$source"));
   }
 
   String searchText(WidgetTester tester) =>
@@ -264,10 +319,12 @@ void main() {
     tester,
   ) async {
     await pump(tester);
+    await openSources(tester);
     expect(chip(home), findsOneWidget);
     expect(chip(other), findsOneWidget);
+    await closeSources(tester);
     expect(
-      tester.getBottomLeft(chip(home)).dy,
+      tester.getBottomLeft(key("source-picker")).dy,
       lessThan(tester.getTopLeft(track("Anthem")).dy),
     );
     // The artists are a page beside the tracks, which it opens on. The tracks
@@ -280,8 +337,10 @@ void main() {
 
   testWidgets("a tablet has the phone's layout too", (tester) async {
     await pump(tester, size: _tablet);
+    await openSources(tester);
     expect(chip(home), findsOneWidget);
     expect(chip(other), findsOneWidget);
+    await closeSources(tester);
     expect(key("library-view"), findsOneWidget);
     expect(find.text(libraryText.mlColumnTitle), findsNothing);
   });
@@ -289,7 +348,7 @@ void main() {
   testWidgets("a box of any size has the same layout", (tester) async {
     for (final size in const [_tablet, _phone, _tablet, _phone]) {
       await pump(tester, size: size);
-      expect(chip(home), findsOneWidget, reason: "$size");
+      expect(key("source-picker"), findsOneWidget, reason: "$size");
       expect(key("library-view"), findsOneWidget, reason: "$size");
       expect(track("Anthem"), findsOneWidget, reason: "$size");
     }
@@ -340,21 +399,24 @@ void main() {
   testWidgets("picking another source loads it", (tester) async {
     await pump(tester);
     expect(_Server.loads, 1);
-    await tap(tester, chip(other));
+    await pick(tester, other);
     expect(_Server.loads, 2);
     expect(track("Anthem"), findsOneWidget);
   });
 
-  testWidgets("the Radio tab has the directory and the stations kept, and "
+  testWidgets("the Radio tab pins the favorites over the directory, and "
       "plays one of them", (tester) async {
     await injector<KeyValueStore>().setStringList("amped.radio_favorites", [
       '{"id":"x:7","name":"Kept FM","streamUrl":"http://radio.test/kept"}',
     ]);
     await pump(tester);
     await tap(tester, key("section:$radioSectionId"));
-    expect(chip(radioBrowseSourceId), findsOneWidget);
-    expect(chip(radioFavoritesSourceId), findsOneWidget);
-    await tap(tester, chip(radioFavoritesSourceId));
+    // One page, with nothing to drop down: the favorites are pinned in it.
+    expect(key("source-picker"), findsNothing);
+    expect(key("source-name"), findsNothing);
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    expect(find.byIcon(Icons.trending_up), findsOneWidget);
+    await tap(tester, find.text("Favorites"));
     expect(find.text("Kept FM"), findsOneWidget);
     await tester.longPress(find.text("Kept FM"));
     await tester.pumpAndSettle();
@@ -370,19 +432,20 @@ void main() {
     final stats = chip("${statisticsSourcePrefix}mostPlayed");
     expect(stats, findsNothing);
     await tap(tester, key("section:$statisticsSectionId"));
+    expect(
+      tester.getBottomLeft(key("section:$statisticsSectionId")).dy,
+      lessThan(tester.getTopLeft(key("source-picker")).dy),
+    );
+    await openSources(tester);
     expect(stats, findsOneWidget);
     expect(chip(home), findsNothing);
-    expect(
-      tester.getBottomLeft(key("section:remote")).dy,
-      lessThan(tester.getTopLeft(stats).dy),
-    );
   });
 
   testWidgets("a tab goes back to the source last picked in it", (
     tester,
   ) async {
     await pump(tester);
-    await tap(tester, chip(other));
+    await pick(tester, other);
     await tap(tester, key("section:$statisticsSectionId"));
     await tap(tester, key("section:remote"));
     expect(
@@ -397,13 +460,13 @@ void main() {
     await pump(tester);
     await tap(tester, key("section:$playlistsSectionId"));
     expect(key("action:${libraryText.mlNewPlaylistRow}"), findsOneWidget);
-    expect(chip(home), findsNothing);
+    expect(key("source-picker"), findsNothing);
     // Not the tracks of the Remote tab, which it was opened from.
     expect(find.text("Anthem"), findsNothing);
     expect(key("library-empty-section"), findsOneWidget);
     // Back to a tab with sources: the library is there as it was.
     await tap(tester, key("section:remote"));
-    expect(chip(home), findsOneWidget);
+    expect(key("source-picker"), findsOneWidget);
     expect(track("Anthem"), findsOneWidget);
     expect(key("library-empty-section"), findsNothing);
   });
@@ -454,7 +517,7 @@ void main() {
     _Server.empty = true;
     addTearDown(() => _Server.empty = false);
     await pump(tester);
-    await tap(tester, chip(other));
+    await pick(tester, other);
     expect(find.text(libraryText.mlSourceEmpty), findsOneWidget);
     expect(find.text(libraryText.mlEmpty), findsNothing);
   });
@@ -466,7 +529,7 @@ void main() {
     final add = key("action:${text.mobileAddSourceRow}");
     expect(
       tester.getTopLeft(add).dx,
-      greaterThan(tester.getTopRight(chip(other)).dx - 1),
+      greaterThan(tester.getTopRight(key("source-picker")).dx - 1),
     );
     await tester.ensureVisible(add);
     await tap(tester, add);
@@ -511,7 +574,7 @@ void main() {
 
   testWidgets("a long press on a server edits it", (tester) async {
     await pump(tester);
-    await tester.longPress(chip(other));
+    await menuOf(tester, other);
     await wait(tester);
     expect(
       find.descendant(
@@ -537,7 +600,7 @@ void main() {
     await sources.openBooks(id);
     await pump(tester);
     Future<void> refresh(String source) async {
-      await tester.longPress(chip(source));
+      await menuOf(tester, source);
       await wait(tester);
       await tap(tester, find.text(text.mlMenuRefreshSource));
     }
@@ -559,7 +622,7 @@ void main() {
   ) async {
     await pump(tester);
     Future<void> remove() async {
-      await tester.longPress(chip(other));
+      await menuOf(tester, other);
       await wait(tester);
       await tap(tester, find.text(text.libraryRemoveSource));
       expect(
@@ -570,9 +633,12 @@ void main() {
 
     await remove();
     await tap(tester, find.text(text.cancel));
+    await openSources(tester);
     expect(chip(other), findsOneWidget);
+    await closeSources(tester);
     await remove();
     await tap(tester, key("source-remove-confirm"));
+    await openSources(tester);
     expect(chip(other), findsNothing);
     expect(sources.remotes.map((server) => server.id), [home]);
   });
@@ -581,7 +647,8 @@ void main() {
     tester,
   ) async {
     await pump(tester, size: _tablet);
-    await tester.longPress(find.text("Away"));
+    await openSources(tester);
+    await tester.longPress(chip(other));
     await wait(tester);
     expect(find.text(text.libraryEditSource), findsOneWidget);
     expect(find.text(text.libraryRemoveSource), findsOneWidget);
@@ -677,13 +744,13 @@ void main() {
     );
     await tester.runAsync(() => music.add(folder.path));
     await pump(tester);
-    final source = chip("$folderSourcePrefix${folder.path}");
+    final source = "$folderSourcePrefix${folder.path}";
     await tap(tester, key("section:$deviceSectionId"));
     expect(find.text(text.mobileNoMusicInFolder), findsOneWidget);
 
     final question = text.mobileRemoveFolderConfirm(folderName(folder.path));
     Future<void> remove() async {
-      await tester.longPress(source);
+      await menuOf(tester, source);
       await wait(tester);
       // A folder has nothing to edit.
       expect(find.text(text.libraryEditSource), findsNothing);
@@ -701,13 +768,14 @@ void main() {
     expect(music.folders, isEmpty);
     // The library refreshes off the removal's own events, which a slow
     // machine can deliver after the first pump.
-    for (var i = 0; i < 5 && source.evaluate().isNotEmpty; i++) {
+    final gone = find.text(folderName(folder.path));
+    for (var i = 0; i < 5 && gone.evaluate().isNotEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await wait(tester);
     }
-    expect(source, findsNothing);
+    expect(gone, findsNothing);
     expect(song.existsSync(), isTrue);
   });
 
@@ -749,7 +817,7 @@ void main() {
         editing: sources.remotes.first,
       ),
     );
-    expectNarrow(find.byType(TextField));
+    expectNarrow(find.byType(PlatformFormBox));
     // A long dialog keeps to a readable width, however long its content.
     unawaited(
       showDialog<void>(
@@ -784,7 +852,7 @@ void main() {
       tester
           .widget<SourceTypeLogo>(
             find.descendant(
-              of: chip(home),
+              of: key("source-picker"),
               matching: find.byType(SourceTypeLogo),
             ),
           )
@@ -893,9 +961,9 @@ void main() {
     expect(queued(), isEmpty);
   });
 
-  testWidgets("a long press opens the track's menu", (tester) async {
+  testWidgets("a track's ⋯ opens its menu", (tester) async {
     await pump(tester);
-    await tester.longPress(track("Anthem"));
+    await tester.tap(more(tester, "Anthem"));
     await wait(tester);
     expect(find.text(text.mlMenuPlay(1)), findsOneWidget);
     expect(find.text(text.mlMenuAddToPlaylist), findsOneWidget);
@@ -1056,7 +1124,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tap(tester, chip(other));
+    await pick(tester, other);
     MobileServices.register(player: shell.player, sources: sources);
     final next = MobileShell(
       player: shell.player,
@@ -1099,7 +1167,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tap(tester, chip(other));
+    await pick(tester, other);
     expect(shell.libraryViewSettings?.musicColumns.first, LibraryColumn.title);
     expect(shell.libraryViewSettings?.coverCollapsed, isTrue);
   });
@@ -1150,7 +1218,7 @@ void main() {
     await pump(tester);
     // The playlist is picked as its tab opens, on the page of its tracks.
     await tap(tester, key("section:$playlistsSectionId"));
-    await tester.longPress(find.text("One"));
+    await tester.tap(more(tester, "One"));
     await wait(tester);
     await tester.tap(find.text(text.mobileRemoveFromPlaylist));
     await wait(tester);
@@ -1170,7 +1238,7 @@ void main() {
       () => shell.savedPlaylists.create("Mine", const []),
     );
     await pump(tester);
-    await tester.longPress(track("Anthem"));
+    await tester.tap(more(tester, "Anthem"));
     await wait(tester);
     await tap(tester, find.text(text.mlMenuAddToPlaylist));
     await tester.tap(find.widgetWithText(ListTile, "Mine"));

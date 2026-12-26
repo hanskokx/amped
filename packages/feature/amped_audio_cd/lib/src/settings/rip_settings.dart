@@ -169,8 +169,8 @@ class RipSettings extends ChangeNotifier {
   bool get embedCover => _store.getBool(_coverKey) ?? true;
 
   /// Whether the ripped files are added to the Media Library when the rip is
-  /// done. Off by default: the folder may not be one the user keeps music in.
-  bool get addToLibrary => _store.getBool(_libraryKey) ?? false;
+  /// done.
+  bool get addToLibrary => _store.getBool(_libraryKey) ?? true;
 
   /// The folder discs are ripped to unless another is picked for a rip, or
   /// null to ask each time.

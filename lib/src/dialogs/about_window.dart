@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
@@ -69,7 +70,12 @@ class AboutWindow extends StatelessWidget {
 
 /// What Amped is, its version, and where to report a bug.
 class AboutPage extends StatefulWidget {
-  const AboutPage({this.reportNote, this.offersCoffee = true, super.key});
+  const AboutPage({
+    this.reportNote,
+    this.offersCoffee = true,
+    this.fillHeight = false,
+    super.key,
+  });
 
   /// What shows under the bug report button before it is pressed.
   final String? reportNote;
@@ -77,6 +83,10 @@ class AboutPage extends StatefulWidget {
   /// Whether the Buy Me a Coffee button shows. A phone leaves it to the main
   /// menu.
   final bool offersCoffee;
+
+  /// Whether the page fills a phone's or tablet's screen: the buttons then sit
+  /// at the bottom, in reach, and what Amped is centers above them.
+  final bool fillHeight;
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -98,84 +108,236 @@ class _AboutPageState extends State<AboutPage> {
     });
   }
 
+  Future<void> _showLicenses() async {
+    registerPlatformLicenses();
+    final localizations = AppLocalizations.of(context);
+    final info = await _info;
+    if (!mounted) return;
+    showLicensePage(
+      context: context,
+      applicationName: localizations.appName,
+      applicationVersion: info.version,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => PlatformLookPreview(
+    child: _AboutBody(
+      info: _info,
+      reportNote: _reportNote,
+      offersCoffee: widget.offersCoffee,
+      fillHeight: widget.fillHeight,
+      onReportBug: _reportBug,
+      onLicenses: _showLicenses,
+    ),
+  );
+}
+
+class _AboutBody extends StatelessWidget {
+  const _AboutBody({
+    required this.info,
+    required this.reportNote,
+    required this.offersCoffee,
+    required this.fillHeight,
+    required this.onReportBug,
+    required this.onLicenses,
+  });
+
+  final Future<PackageInfo> info;
+  final String? reportNote;
+  final bool offersCoffee;
+  final bool fillHeight;
+  final VoidCallback onReportBug;
+  final VoidCallback onLicenses;
+
+  /// The widest the buttons of a full screen get, with the margins.
+  static const double _screenWidth = 408;
+
+  static const EdgeInsets _margins = EdgeInsets.symmetric(
+    horizontal: 24,
+    vertical: 16,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final identity = _Identity(info: info);
+    final actions = _Actions(
+      reportNote: reportNote,
+      offersCoffee: offersCoffee,
+      large: fillHeight,
+      onReportBug: onReportBug,
+      onLicenses: onLicenses,
+    );
+    if (!fillHeight) {
+      return SelectionArea(
+        child: Center(
+          child: Padding(
+            padding: _margins,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [identity, const SizedBox(height: 8), actions],
+            ),
+          ),
+        ),
+      );
+    }
     return SelectionArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset("assets/icons/about_icon.png", width: 96, height: 96),
-              const SizedBox(height: 16),
-              Text(
-                localizations.appName,
-                style: theme.textTheme.headlineMedium,
+      // It scrolls, as a phone on its side is too short for all of it.
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: box.maxHeight,
+                maxWidth: _screenWidth,
               ),
-              const SizedBox(height: 8),
-              FutureBuilder<PackageInfo>(
-                future: _info,
-                builder: (context, snapshot) {
-                  final info = snapshot.data;
-                  if (info == null) return const SizedBox.shrink();
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        localizations.aboutVersion(
-                          info.version,
-                          info.buildNumber,
-                        ),
-                      ),
-                      if (gitCommit.isNotEmpty) const Text(gitCommit),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(localizations.ampedTagline),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: () => launchUrl(
-                  Uri.parse(BugReport.website),
-                  mode: LaunchMode.externalApplication,
-                ),
-                child: const Text(
-                  "www.amped-player.com",
-                  style: TextStyle(decoration: TextDecoration.underline),
+              child: Padding(
+                padding: _margins,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 24,
+                  // The empty first child centers what follows it in the room
+                  // above the buttons.
+                  children: [const SizedBox.shrink(), identity, actions],
                 ),
               ),
-              if (widget.offersCoffee) ...[
-                const SizedBox(height: 8),
-                BuyMeACoffeeButton(
-                  height: 40,
-                  onPressed: () => launchUrl(
-                    buyMeACoffeeUrl,
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _reportBug,
-                icon: const Icon(Icons.bug_report_outlined),
-                label: Text(localizations.aboutReportBug),
-              ),
-              if (_reportNote != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _reportNote!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The icon, name, version and tagline.
+class _Identity extends StatelessWidget {
+  const _Identity({required this.info});
+
+  final Future<PackageInfo> info;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset("assets/icons/about_icon.png", width: 96, height: 96),
+        const SizedBox(height: 16),
+        Text(localizations.appName, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        FutureBuilder<PackageInfo>(
+          future: info,
+          builder: (context, snapshot) {
+            final info = snapshot.data;
+            if (info == null) return const SizedBox.shrink();
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  localizations.aboutVersion(info.version, info.buildNumber),
+                ),
+                if (gitCommit.isNotEmpty) const Text(gitCommit),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        Text(localizations.ampedTagline, textAlign: TextAlign.center),
+      ],
+    );
+  }
+}
+
+/// The website, coffee and bug report buttons, and the way to the licenses.
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.reportNote,
+    required this.offersCoffee,
+    required this.large,
+    required this.onReportBug,
+    required this.onLicenses,
+  });
+
+  final String? reportNote;
+  final bool offersCoffee;
+
+  /// Whether the buttons are sized for a finger, and as wide as the column.
+  final bool large;
+
+  final VoidCallback onReportBug;
+  final VoidCallback onLicenses;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final style = large
+        ? OutlinedButton.styleFrom(minimumSize: const Size(64, 48))
+        : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: large
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      spacing: large ? 12 : 8,
+      children: [
+        PlatformOutlinedButton.icon(
+          style: style,
+          onPressed: () => launchUrl(
+            Uri.parse(BugReport.website),
+            mode: LaunchMode.externalApplication,
+          ),
+          icon: const PlatformGlyph(Icons.open_in_browser),
+          label: const Text("www.amped-player.com"),
+        ),
+        if (offersCoffee)
+          BuyMeACoffeeButton(
+            height: 40,
+            onPressed: () => launchUrl(
+              buyMeACoffeeUrl,
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+        PlatformOutlinedButton.icon(
+          style: style,
+          onPressed: onReportBug,
+          icon: const PlatformGlyph(Icons.bug_report_outlined),
+          label: Text(localizations.aboutReportBug),
+        ),
+        if (reportNote != null)
+          Text(
+            reportNote!,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        PlatformTextButton(
+          style: style,
+          onPressed: onLicenses,
+          child: Text(localizations.aboutLicenses),
+        ),
+      ],
+    );
+  }
+}
+
+/// The license list, with the fonts' licenses in it: the window the macOS
+/// About panel opens.
+class AmpedLicenses extends StatefulWidget {
+  const AmpedLicenses({super.key});
+
+  @override
+  State<AmpedLicenses> createState() => _AmpedLicensesState();
+}
+
+class _AmpedLicensesState extends State<AmpedLicenses> {
+  @override
+  void initState() {
+    super.initState();
+    registerPlatformLicenses();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      LicensePage(applicationName: AppLocalizations.of(context).appName);
 }

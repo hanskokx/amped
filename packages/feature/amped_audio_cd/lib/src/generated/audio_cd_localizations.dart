@@ -733,14 +733,14 @@ abstract class AudioCdLocalizations {
   /// Explains the file name template.
   ///
   /// In en, this message translates to:
-  /// **'Example: {example}\nUse / for folders.'**
-  String ripTemplateHint(String example);
+  /// **'Example: {example}\nUse {separator} for folders.'**
+  String ripTemplateHint(String example, String separator);
 
   /// Under the file name field of the rip window.
   ///
   /// In en, this message translates to:
-  /// **'Use / for folders.'**
-  String get ripTemplateFolders;
+  /// **'Use {separator} for folders.'**
+  String ripTemplateFolders(String separator);
 
   /// Meaning of a file name template token.
   ///
@@ -789,6 +789,30 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'MP3 quality, such as V2 or 320 kbps'**
   String get ripTokenQuality;
+
+  /// Button that fills in a file name pattern: the standard one, an artist folder holding album folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Default · Artist / Album (Year)'**
+  String get ripPatternStandard;
+
+  /// Button that fills in a file name pattern: one folder for each album.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist - Album'**
+  String get ripPatternOneFolder;
+
+  /// Button that fills in a file name pattern: for a disc by many artists.
+  ///
+  /// In en, this message translates to:
+  /// **'Compilation'**
+  String get ripPatternCompilation;
+
+  /// Button that fills in a file name pattern: the files alone.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders'**
+  String get ripPatternNoFolders;
 }
 
 class _AudioCdLocalizationsDelegate

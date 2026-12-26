@@ -94,7 +94,7 @@ class SkinsLocalizationsEn extends SkinsLocalizations {
 
   @override
   String get skinInstallHint =>
-      'You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.';
+      'You can also drag a skin file onto any Amped window, or open a .wsz or .wal file with Amped.';
 
   @override
   String get applyAction => 'Apply';
@@ -123,7 +123,16 @@ class SkinsLocalizationsEn extends SkinsLocalizations {
   String get skinComments => 'Comments';
 
   @override
-  String get skinDropTarget => 'Drop a skin archive here, or tap to find one';
+  String get skinImport => 'Import skin…';
+
+  @override
+  String get skinPreviewEnlarge => 'Show larger';
+
+  @override
+  String get skinBrowserPreview => 'Preview';
+
+  @override
+  String get skinRandomOnTrack => 'Put on a random skin for each new track';
 
   @override
   String get modernSettingsOptions => 'Options';

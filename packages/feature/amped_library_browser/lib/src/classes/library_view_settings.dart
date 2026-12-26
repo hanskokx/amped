@@ -52,6 +52,7 @@ class LibraryViewSettings {
     this.splitFraction = 0.4,
     this.columnWidths = const {},
     this.collapsed = const {},
+    this.tabOrder = const [],
     this.coverCollapsed = false,
     this.detailsExtra = 0,
     this.hiddenColumns = const {},
@@ -151,6 +152,10 @@ class LibraryViewSettings {
   /// The widths columns were dragged to; the others have their usual one.
   final Map<LibraryColumn, double> columnWidths;
   final Set<String> collapsed;
+
+  /// The ids of the sections in the order their tabs were dragged into; empty
+  /// until one is.
+  final List<String> tabOrder;
 
   /// Whether the details panel is folded away, and how much taller than
   /// usual it was dragged.
@@ -308,6 +313,7 @@ class LibraryViewSettings {
     splitFraction: splitFraction,
     columnWidths: columnWidths,
     collapsed: collapsed,
+    tabOrder: tabOrder,
     coverCollapsed: coverCollapsed,
     detailsExtra: detailsExtra,
     hiddenColumns: hiddenColumns,
@@ -441,6 +447,7 @@ class LibraryViewSettings {
                 c: width.toDouble(),
         },
         collapsed: strings(json["collapsed"]),
+        tabOrder: [...strings(json["tabOrder"])],
         coverCollapsed: json["coverCollapsed"] as bool? ?? false,
         hiddenColumns: {
           for (final name
@@ -525,6 +532,7 @@ class LibraryViewSettings {
         for (final entry in columnWidths.entries) entry.key.name: entry.value,
       },
       "collapsed": collapsed.toList(),
+      "tabOrder": tabOrder,
       "coverCollapsed": coverCollapsed,
       "detailsExtra": detailsExtra,
       "panelLooks": {

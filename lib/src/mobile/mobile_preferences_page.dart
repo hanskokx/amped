@@ -3,9 +3,10 @@ import "dart:math";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
-    show mediaSourcesPreferences;
+    show SourcesStep, mediaSourcesPreferences;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
@@ -149,8 +150,9 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
   bool? _wasWide;
 
   /// The screen went from wide to narrow or back. The sheet that picks a kind
-  /// of source over the wide page becomes the page of its own for it, and the
-  /// page of its own, however it was reached, becomes the sheet.
+  /// of source over the wide page becomes the page of its own for it. The
+  /// Media Sources' own page, however it was reached, becomes their page here,
+  /// with the sheet if it was picking; one with a form open is left alone.
   void _folded({required bool wide}) {
     if (!mounted) return;
     final shell = widget.shell;
@@ -165,12 +167,17 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
         ),
       );
     } else if (wide) {
-      final route = shell.addRoute;
-      if (route == null || !route.isActive) return;
-      shell.addRoute = null;
+      final route = shell.sourcesRoute;
+      if (route == null ||
+          !route.isActive ||
+          shell.sourcesStep == SourcesStep.form) {
+        return;
+      }
+      final picking = shell.sourcesStep == SourcesStep.picking;
+      shell.sourcesRoute = null;
       navigator.removeRoute(route);
       shell.preferences.select(mediaSourcesPreferences);
-      setState(() => shell.addSourceRequests++);
+      if (picking) setState(() => shell.addSourceRequests++);
     }
   }
 
@@ -201,105 +208,117 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
       );
     }
     final localizations = shell.localizations;
-    return Scaffold(
-      appBar: AppBar(title: Text(localizations.mobilePreferencesTitle)),
-      // The sides are kept clear here; the list scrolls under the bottom
-      // inset, and ends clear of it, so no strip of the screen is left empty.
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: ListenableBuilder(
-          // The sections show the player's and the library's settings, and
-          // rebuild when either changes.
-          listenable: Listenable.merge([
-            shell,
-            shell.player,
-            shell.libraryPreferencesChanged,
-            injector<AppearanceService>(),
-          ]),
-          builder: (context, _) => LayoutBuilder(
-            key: _list,
-            builder: (context, box) {
-              // No wider than a readable column on a tablet.
-              final margin = max(0.0, (box.maxWidth - maxContentWidth) / 2);
-              final bottom = MediaQuery.viewPaddingOf(context).bottom;
-              WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-              final theme = Theme.of(context);
-              return Stack(
-                children: [
-                  // A section folding away or coming back moves the headers.
-                  NotificationListener<SizeChangedLayoutNotification>(
-                    onNotification: (_) {
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => _measure(),
-                      );
-                      return false;
-                    },
-                    child: CustomScrollView(
-                      controller: _scroll,
-                      slivers: [
-                        for (final (index, page) in _pages.indexed) ...[
-                          // The name of the section, in the flow of the list.
-                          // The header over the list takes its place at the top.
-                          SliverToBoxAdapter(
-                            child: _InlineHeader(
-                              key: _sectionKey(page.spec.page),
-                              index: index,
-                              state: _header,
-                              page: page,
-                              localizations: localizations,
-                              margin: margin,
-                            ),
-                          ),
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              margin + 16,
-                              12,
-                              margin + 16,
-                              page == _pages.last ? bottom + 24 : 8,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (page.hint?.call(localizations)
-                                      case final hint?) ...[
-                                    Text(
-                                      hint,
-                                      style: theme.textTheme.bodySmall,
-                                    ),
-                                    const SizedBox(height: 12),
-                                  ],
-                                  for (final group in page.groups(
-                                    localizations,
-                                  )) ...[
-                                    MobilePreferencesGroupView(group: group),
-                                    const SizedBox(height: 16),
-                                  ],
-                                ],
+    // The controls are the platform's own, as on the wide screen.
+    return PlatformLookPreview(
+      child: Scaffold(
+        appBar: AppBar(title: Text(localizations.mobilePreferencesTitle)),
+        // The sides are kept clear here; the list scrolls under the bottom
+        // inset, and ends clear of it, so no strip of the screen is left empty.
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: ListenableBuilder(
+            // The sections show the settings of each of these, and rebuild when
+            // any changes.
+            listenable: Listenable.merge([
+              shell,
+              shell.player,
+              shell.libraryPreferencesChanged,
+              injector<AppearanceService>(),
+              ?shell.sources.downloadSettings,
+            ]),
+            builder: (context, _) => StreamBuilder<Object?>(
+              stream: shell.updates?.stream,
+              builder: (context, _) => LayoutBuilder(
+                key: _list,
+                builder: (context, box) {
+                  // No wider than a readable column on a tablet.
+                  final margin = max(0.0, (box.maxWidth - maxContentWidth) / 2);
+                  final bottom = MediaQuery.viewPaddingOf(context).bottom;
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => _measure(),
+                  );
+                  final theme = Theme.of(context);
+                  return Stack(
+                    children: [
+                      // A section folding away or coming back moves the headers.
+                      NotificationListener<SizeChangedLayoutNotification>(
+                        onNotification: (_) {
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => _measure(),
+                          );
+                          return false;
+                        },
+                        child: CustomScrollView(
+                          controller: _scroll,
+                          slivers: [
+                            for (final (index, page) in _pages.indexed) ...[
+                              // The name of the section, in the flow of the list.
+                              // The header over the list takes its place at the top.
+                              SliverToBoxAdapter(
+                                child: _InlineHeader(
+                                  key: _sectionKey(page.spec.page),
+                                  index: index,
+                                  state: _header,
+                                  page: page,
+                                  localizations: localizations,
+                                  margin: margin,
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: _HeaderOverlay(
-                      key: const ValueKey("preferences-header"),
-                      state: _header,
-                      pages: _pages,
-                      localizations: localizations,
-                      margin: margin,
-                      onSelect: _goTo,
-                    ),
-                  ),
-                ],
-              );
-            },
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(
+                                  margin + 16,
+                                  12,
+                                  margin + 16,
+                                  page == _pages.last ? bottom + 24 : 8,
+                                ),
+                                sliver: SliverToBoxAdapter(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (page.hint?.call(localizations)
+                                          case final hint?) ...[
+                                        Text(
+                                          hint,
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                        const SizedBox(height: 12),
+                                      ],
+                                      for (final group in page.groups(
+                                        localizations,
+                                      )) ...[
+                                        MobilePreferencesGroupView(
+                                          group: group,
+                                        ),
+                                        const SizedBox(height: 16),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: _HeaderOverlay(
+                          key: const ValueKey("preferences-header"),
+                          state: _header,
+                          pages: _pages,
+                          localizations: localizations,
+                          margin: margin,
+                          onSelect: _goTo,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),

@@ -59,6 +59,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_skin": Layer.core,
   "amped_storage": Layer.core,
   "amped_tags": Layer.core,
+  "amped_platform_ui": Layer.core,
   "amped_theme": Layer.core,
   "amped_tray": Layer.core,
   "amped_vis_api": Layer.core,

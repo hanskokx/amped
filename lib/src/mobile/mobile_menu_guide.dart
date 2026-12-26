@@ -4,8 +4,9 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:flutter/foundation.dart" show listEquals;
+import "package:flutter/foundation.dart" show listEquals, visibleForTesting;
 import "package:flutter/rendering.dart" show OrdinalSortKey;
 import "package:material_ui/material_ui.dart";
 
@@ -423,7 +424,28 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
 }
 
 /// The dimmed screen with the step's place marked and the words by it.
+/// The color of what moves in the guide, told apart from the accent of its
+/// ring and its button: the theme's second color, or the accent's opposite
+/// where a tint or a skin has brought the accent close to that. Either is
+/// light enough for the dark shade it is drawn on.
+@visibleForTesting
+Color guideMotionColor(ColorScheme colors) {
+  final accent = HSLColor.fromColor(colors.primary);
+  final second = HSLColor.fromColor(colors.tertiary);
+  final apart = (accent.hue - second.hue).abs();
+  // A gray accent is apart from any color.
+  final distinct = accent.saturation < 0.15 || min(apart, 360 - apart) >= 60;
+  final hsl = distinct
+      ? second
+      : accent.withHue((accent.hue + 180) % 360).withSaturation(0.9);
+  return hsl.withLightness(max(hsl.lightness, 0.65)).toColor();
+}
+
 class _Guide extends StatelessWidget {
+  static const _buttonStyle = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(64, 44)),
+  );
+
   const _Guide({
     required this.step,
     required this.queue,
@@ -522,11 +544,13 @@ class _Guide extends StatelessWidget {
                 onPanStart: (_) {},
               ),
             ),
+          // What moves takes the theme's other color, apart from the ring and
+          // the button.
           if (spot.corner)
             Positioned.fromRect(
               rect: drag,
               child: IgnorePointer(
-                child: _DragDemo(color: theme.colorScheme.primary),
+                child: _DragDemo(color: guideMotionColor(theme.colorScheme)),
               ),
             ),
           if (step == _Step.shade)
@@ -536,7 +560,9 @@ class _Guide extends StatelessWidget {
                 radius: _DoubleTapDemo.radius,
               ),
               child: IgnorePointer(
-                child: _DoubleTapDemo(color: theme.colorScheme.primary),
+                child: _DoubleTapDemo(
+                  color: guideMotionColor(theme.colorScheme),
+                ),
               ),
             ),
           CustomSingleChildLayout(
@@ -580,30 +606,37 @@ class _Guide extends StatelessWidget {
                         ),
                       ),
                     ),
-                    OverflowBar(
-                      alignment: MainAxisAlignment.end,
-                      overflowAlignment: OverflowBarAlignment.end,
-                      children: [
-                        if (!last)
+                    // In the platform's look, and sized for a finger.
+                    PlatformLookPreview(
+                      child: OverflowBar(
+                        alignment: MainAxisAlignment.end,
+                        overflowAlignment: OverflowBarAlignment.end,
+                        spacing: 12,
+                        overflowSpacing: 8,
+                        children: [
+                          if (!last)
+                            Semantics(
+                              sortKey: const OrdinalSortKey(2),
+                              child: PlatformOutlinedButton(
+                                style: _buttonStyle,
+                                onPressed: onSkip,
+                                child: Text(text.mobileMenuGuideSkip),
+                              ),
+                            ),
                           Semantics(
-                            sortKey: const OrdinalSortKey(2),
-                            child: TextButton(
-                              onPressed: onSkip,
-                              child: Text(text.mobileMenuGuideSkip),
+                            sortKey: const OrdinalSortKey(3),
+                            child: PlatformFilledButton(
+                              style: _buttonStyle,
+                              onPressed: onNext,
+                              child: Text(
+                                last
+                                    ? text.mobileMenuGuideDismiss
+                                    : text.mobileMenuGuideNext,
+                              ),
                             ),
                           ),
-                        Semantics(
-                          sortKey: const OrdinalSortKey(3),
-                          child: TextButton(
-                            onPressed: onNext,
-                            child: Text(
-                              last
-                                  ? text.mobileMenuGuideDismiss
-                                  : text.mobileMenuGuideNext,
-                            ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

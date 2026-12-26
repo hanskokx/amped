@@ -15,6 +15,7 @@ void main() {
     bool enabled = true,
     String? fallback,
     String? ending,
+    List<(String, String)> presets = const [],
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -23,6 +24,7 @@ void main() {
             value: value,
             fallback: fallback,
             ending: ending,
+            presets: presets,
             legend: const [("{a}", "Artist"), ("{b}", "Album")],
             onChanged: enabled ? typed.add : null,
           ),
@@ -100,34 +102,151 @@ void main() {
     expect(controller.text, "{b}{a}");
   });
 
-  testWidgets("the field marks its tokens", (tester) async {
-    final controller = await pump(tester, "{a}/x");
-    final span = controller.buildTextSpan(
-      context: tester.element(find.byType(EditableText)),
-      withComposing: false,
-    );
-    final marked = <String>[];
-    span.visitChildren((child) {
-      if (child is TextSpan && child.style?.backgroundColor != null) {
-        marked.add(child.text!);
-      }
-      return true;
-    });
-    expect(marked, ["{a}"]);
-  });
-
-  testWidgets("a click on a token in the field still places the cursor", (
+  testWidgets("changes can be undone, one at a time", (
     tester,
   ) async {
+    final controller = await pump(
+      tester,
+      "{a}",
+      fallback: "{b}",
+      presets: const [("Default", "{b}")],
+    );
+    await tester.tap(chip("{b}"));
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a}{b}");
+
+    await tester.tap(find.text("Default"));
+    await tester.pumpAndSettle();
+    // Stored empty, which stands for the default.
+    expect(typed.last, "");
+    expect(controller.text, "{b}");
+
+    await tester.tap(find.byTooltip("Undo"));
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a}{b}");
+    await tester.tap(find.byTooltip("Undo"));
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a}");
+    expect(typed.last, "{a}");
+  });
+
+  testWidgets("a ready-made text fills the field in one click", (tester) async {
+    final controller = await pump(
+      tester,
+      "",
+      fallback: "{a}",
+      presets: const [("Plain", "{a}"), ("Both", "{a}-{b}")],
+    );
+    await tester.tap(find.text("Both"));
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a}-{b}");
+    expect(typed.last, "{a}-{b}");
+    // The default one is stored empty, and still shown.
+    await tester.tap(find.text("Plain"));
+    await tester.pumpAndSettle();
+    expect(controller.text, "{a}");
+    expect(typed.last, "");
+  });
+
+  testWidgets("the default stays filled in, pills and all, out of use", (
+    tester,
+  ) async {
+    final controller = await pump(
+      tester,
+      "",
+      fallback: "{a}",
+      presets: const [("Plain", "{a}"), ("Both", "{a}-{b}")],
+    );
+    // Filled in before the field is ever used.
+    expect(controller.text, "{a}");
+    await tester.tap(find.text("Both"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Plain"));
+    await tester.pumpAndSettle();
+    // The empty value coming back does not empty it.
+    expect(controller.text, "{a}");
+  });
+
+  testWidgets("a line shows where a held token would land, and the text "
+      "holds still", (tester) async {
+    final controller = await pump(tester, "{a} - {b}.{a}");
+    final field = tester.getRect(find.byType(EditableText));
+    final line = find.byKey(const ValueKey("token-drop-line"));
+    final gesture = await tester.startGesture(
+      tester.getCenter(chip("{b}")),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(0, -30));
+    final seen = <double>[];
+    for (var x = field.left + 2; x < field.left + 320; x += 3) {
+      await gesture.moveTo(Offset(x, field.center.dy));
+      await tester.pump();
+      expect(controller.text, "{a} - {b}.{a}");
+      final at = tester.getRect(line).left;
+      if (seen.isEmpty || seen.last != at) seen.add(at);
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(line, findsNothing);
+    expect(seen.length, greaterThan(2));
+    expect(seen, [...seen]..sort());
+  });
+
+  testWidgets("the field marks its tokens with rounded boxes", (
+    tester,
+  ) async {
+    await pump(tester, "{a}/x");
+    await tester.pumpAndSettle();
+    final marks = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .where((mark) => mark.borderRadius == BorderRadius.circular(100));
+    expect(marks, hasLength(1));
+  });
+
+  testWidgets("a click on a token in the field selects it", (tester) async {
     final controller = await pump(tester, "{a} - {b}");
     await tester.tapAt(
       (at(tester, 7) + at(tester, 8)) / 2,
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
-    expect(controller.selection.isCollapsed, isTrue);
-    expect(controller.selection.baseOffset, inInclusiveRange(6, 9));
+    expect(
+      controller.selection,
+      const TextSelection(baseOffset: 6, extentOffset: 9),
+    );
     expect(controller.text, "{a} - {b}");
+  });
+
+  testWidgets("a token shows its braces only while it is selected", (
+    tester,
+  ) async {
+    final controller = await pump(tester, "{a} - {b}");
+    // The braces in sight, by their place in the text.
+    List<bool> braces() {
+      final editable = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      final seen = <bool>[];
+      editable.renderEditable.text!.visitChildren((span) {
+        if (span case TextSpan(text: "{" || "}", :final style)) {
+          seen.add(style?.color != Colors.transparent);
+        }
+        return true;
+      });
+      return seen;
+    }
+
+    expect(braces(), [false, false, false, false]);
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    controller.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+    await tester.pumpAndSettle();
+    expect(braces(), [true, true, false, false]);
+    controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.pumpAndSettle();
+    expect(braces(), [false, false, false, false]);
   });
 
   testWidgets("a token is deleted whole, from either side", (tester) async {
@@ -172,15 +291,14 @@ void main() {
     expect(controller.selection.baseOffset, 1);
   });
 
-  testWidgets("clicking an empty field fills in the fallback to edit", (
+  testWidgets("an empty field holds the fallback, ready to edit", (
     tester,
   ) async {
     final controller = await pump(tester, "", fallback: "{a}/x");
-    expect(controller.text, isEmpty);
+    expect(controller.text, "{a}/x");
     await tester.tap(find.byType(TextField), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
     expect(controller.text, "{a}/x");
-    expect(controller.selection, const TextSelection.collapsed(offset: 5));
     expect(typed, isEmpty, reason: "nothing has been changed yet");
   });
 

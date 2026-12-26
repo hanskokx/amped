@@ -298,28 +298,23 @@ void main() {
     expect(bookmarks.all.map((b) => b.location), [other, song]);
   });
 
-  test(
-    "a station is bookmarked by its name, and lists its bookmarks",
-    () async {
-      const station = RadioStation(
-        id: "j",
-        name: "Jazz FM",
-        streamUrl: "http://radio.example/live",
-      );
-      final text = lookupAppLocalizations(const Locale("en"));
-      var items = stationBookmarkItems(text, actions, station);
-      expect(items.map((i) => i.label), ["Bookmark item"]);
+  test("a station's menu lists its bookmarks and makes none", () async {
+    const station = RadioStation(
+      id: "j",
+      name: "Jazz FM",
+      streamUrl: "http://radio.example/live",
+    );
+    final text = lookupAppLocalizations(const Locale("en"));
+    expect(stationBookmarkItems(text, actions, station), isEmpty);
 
-      items.single.onSelected!();
-      await pumpEventQueue();
+    await actions.addStation(station.streamUrl, station.name);
+    await pumpEventQueue();
 
-      expect(bookmarks.all.single.title, "Jazz FM");
-      expect(bookmarks.all.single.kind, BookmarkKind.radio);
-      items = stationBookmarkItems(text, actions, station);
-      expect(items.map((i) => i.label), ["Bookmark item", "Bookmarks"]);
-      expect(items.last.children.single.label, "Jazz FM");
-    },
-  );
+    expect(bookmarks.all.single.kind, BookmarkKind.radio);
+    final items = stationBookmarkItems(text, actions, station);
+    expect(items.map((i) => i.label), ["Bookmarks"]);
+    expect(items.single.children.single.label, "Jazz FM");
+  });
 
   test("rename offers the title and keeps the new one", () async {
     await actions.addItems([song]);

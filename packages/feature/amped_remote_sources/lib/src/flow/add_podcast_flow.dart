@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -71,7 +72,7 @@ class _AddPodcastFlowState extends State<AddPodcastFlow> {
       _api,
       name: podcast.name,
       feed: podcast.feed,
-      settings: SourceSettings.usualFor(podcast: true),
+      settings: widget.sources.newSettings(podcast: true),
       onError: (_) {},
     );
     if (!mounted) return;
@@ -131,7 +132,7 @@ class _AddPodcastView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          PlatformTextField(
             key: const ValueKey("add-podcast-term"),
             controller: term,
             autofocus: true,
@@ -139,19 +140,19 @@ class _AddPodcastView extends StatelessWidget {
             decoration: InputDecoration(
               labelText: l10n.librarySourcePodcastSearch,
               hintText: l10n.libraryPodcastSearchHint,
-              prefixIcon: const Icon(Icons.podcasts),
+              prefixIcon: const PlatformGlyph(Icons.podcasts),
               border: const OutlineInputBorder(),
               suffixIcon: state.searching
                   ? const Padding(
                       padding: EdgeInsets.all(12),
                       child: SizedBox.square(
                         dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: PlatformProgressRing(strokeWidth: 2),
                       ),
                     )
-                  : IconButton(
+                  : PlatformIconButton(
                       key: const ValueKey("add-podcast-search"),
-                      icon: const Icon(Icons.search),
+                      icon: const PlatformGlyph(Icons.search),
                       tooltip: l10n.librarySourcePodcastSearch,
                       onPressed: onSearch,
                     ),
@@ -209,7 +210,7 @@ class _AddPodcastView extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
+            child: PlatformTextButton(
               key: const ValueKey("add-podcast-close"),
               onPressed: onClose,
               child: Text(text.close),
@@ -245,14 +246,14 @@ class _ResultTile extends StatelessWidget {
       trailing: busy
           ? const SizedBox.square(
               dimension: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: PlatformProgressRing(strokeWidth: 2),
             )
           : subscribed
           ? Chip(
-              avatar: const Icon(Icons.check, size: 16),
+              avatar: const PlatformGlyph(Icons.check, size: 16),
               label: Text(l10n.addPodcastSubscribed),
             )
-          : FilledButton.tonal(
+          : PlatformFilledButton.tonal(
               onPressed: () => onSubscribe(result),
               child: Text(l10n.addPodcastSubscribe),
             ),

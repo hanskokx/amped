@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The button of a preferences page that opens the studio making what the page
@@ -16,9 +17,9 @@ class PreferencesStudioButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
+  Widget build(BuildContext context) => PlatformOutlinedButton.icon(
     onPressed: onPressed,
-    icon: Icon(icon, size: 18),
+    icon: PlatformGlyph(icon, size: 18),
     label: Text(label),
   );
 }

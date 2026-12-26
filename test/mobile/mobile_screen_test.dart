@@ -104,7 +104,7 @@ void main() {
 
   final menu = find.byKey(const ValueKey("main-menu"));
 
-  testWidgets("under Match skin the app is tinted by the skin's accent", (
+  testWidgets("under Match skin the app is tinted by the skin's colors", (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 850);
@@ -121,8 +121,10 @@ void main() {
         Theme.of(tester.element(find.byType(MobilePlayerScreen)));
     expect(appearance.color, AmpedColors.accent);
 
-    // A skin whose selection color is a gray takes its artwork's accent.
+    // A skin with white text and a gray selection color takes its artwork's
+    // accent.
     const gray = PlEditConfig(
+      normal: Color(0xFFFFFFFF),
       normalBg: Color(0x00000000),
       selectedBg: Color(0xFF808080),
     );
@@ -140,6 +142,20 @@ void main() {
       shown().colorScheme.primary,
       AmpedPalette.tinted(shown().brightness, artwork).accentSoft,
     );
+
+    // Text with a color of its own wins over the artwork.
+    const text = Color(0xFF00A0E8);
+    skins.show(
+      ClassicSkin(
+        const SkinInfo(name: "Blue"),
+        base.copyWith(
+          pledit: const PlEditConfig(normal: text),
+          artworkAccent: artwork,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(appearance.color, text);
   });
 
   testWidgets("closing or shading the playlist opens no visualizer", (

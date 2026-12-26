@@ -78,6 +78,12 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
       button.controlSize = .small
       views.append(button)
     }
+    if let licenses = nativeMenuLabels["aboutLicenses"], !licenses.isEmpty {
+      let button = NSButton(title: licenses, target: self, action: #selector(showLicenses(_:)))
+      button.bezelStyle = .rounded
+      button.controlSize = .small
+      views.append(button)
+    }
     let stack = NSStackView(views: views)
     stack.orientation = .vertical
     stack.alignment = .centerX
@@ -115,6 +121,11 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   /// The About window's Buy me a coffee button: Dart opens the page.
   @objc func buyMeACoffee(_ sender: Any?) {
     send("buyMeACoffee")
+  }
+
+  /// The About window's Licenses button: Dart opens the list.
+  @objc func showLicenses(_ sender: Any?) {
+    send("licenses")
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

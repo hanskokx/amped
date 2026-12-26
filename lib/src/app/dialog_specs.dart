@@ -79,9 +79,9 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.about,
       DialogSpec(
-        // Tall enough for its tabs, the Buy Me a Coffee button and the bug
-        // report's note.
-        size: const Size(400, 580),
+        // Tall enough for its tabs, the Buy Me a Coffee button, the bug
+        // report's note and the Licenses button.
+        size: const Size(400, 620),
         resizable: false,
         title: (text) => text.aboutAmpedTitle,
         body: (shell, _) => AboutWindow(
@@ -89,6 +89,14 @@ void registerAmpedDialogs(DialogRegistry registry) {
           host: shell.wasabiHost,
           offersCoffee: shell.offersCoffee,
         ),
+      ),
+    )
+    ..register(
+      AmpedDialog.licenses,
+      DialogSpec(
+        size: const Size(520, 640),
+        title: (text) => text.aboutLicenses,
+        body: (shell, _) => const AmpedLicenses(),
       ),
     )
     ..register(

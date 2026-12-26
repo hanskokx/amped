@@ -202,7 +202,7 @@ void main() {
     // the list.
     await tester.tap(find.text(l10n.modernSettings));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(l10n.skinDropTarget), findsOneWidget);
+    expect(find.text(l10n.skinImport), findsOneWidget);
   });
 
   testWidgets("Apply puts the picked skin on; OK does and closes", (
@@ -237,7 +237,7 @@ void main() {
 
   testWidgets("the drop target asks to add skins", (tester) async {
     await pumpBrowser(tester);
-    await tester.tap(find.text(l10n.skinDropTarget));
+    await tester.tap(find.text(l10n.skinImport));
     await tester.pump();
     expect(added, 1);
   });

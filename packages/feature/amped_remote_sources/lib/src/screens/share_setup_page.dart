@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
@@ -242,7 +243,6 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
           final localizations = AppLocalizations.of(context);
           final l10n = RemoteSourcesLocalizations.of(context);
           final editing = widget.editing;
-          final width = widget.showBack ? double.infinity : maxContentWidth;
           final page = CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.escape): () {
@@ -252,7 +252,7 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
             child: Column(
               children: [
                 ContentWidth(
-                  maxWidth: width,
+                  maxWidth: sourceFormWidth,
                   child: PreferencesSubpageHeader(
                     title: editing == null
                         ? l10n.libraryAddSourceTitle(
@@ -264,12 +264,12 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
                     onBack: state.saving ? null : _back,
                   ),
                 ),
-                Expanded(
+                Flexible(
                   child: FadedEdges(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       child: ContentWidth(
-                        maxWidth: width,
+                        maxWidth: sourceFormWidth,
                         child: Column(
                           // Each step is a page of its own: its first field
                           // takes the focus.
@@ -360,17 +360,19 @@ class _ShareSetupPageState extends State<ShareSetupPage> {
                     ),
                   ),
                 ),
-                const Divider(height: 1),
-                ContentWidth(
-                  maxWidth: width,
-                  child: _Footer(
-                    state: state,
-                    editing: editing,
-                    onRemove: _remove,
-                    onCancel: widget.onDone,
-                    onBack: _back,
-                    onNext: _next,
-                    onSave: _save,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ContentWidth(
+                    maxWidth: sourceFormWidth,
+                    child: _Footer(
+                      state: state,
+                      editing: editing,
+                      onRemove: _remove,
+                      onCancel: widget.onDone,
+                      onBack: _back,
+                      onNext: _next,
+                      onSave: _save,
+                    ),
                   ),
                 ),
               ],
@@ -422,7 +424,11 @@ class _Problem extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.error_outline, size: 16, color: theme.colorScheme.error),
+        PlatformGlyph(
+          Icons.error_outline,
+          size: 16,
+          color: theme.colorScheme.error,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -524,44 +530,56 @@ class _ServerStep extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         sourceGap,
-        TextField(
-          key: const ValueKey("share-address"),
-          controller: address,
-          autofocus: true,
-          enabled: !state.busy,
-          autocorrect: false,
-          enableSuggestions: false,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.next,
-          decoration: sourceDecoration(
-            l10n.librarySourceServer,
-            hint: samba ? "nas.local" : "cloud.example.com/dav",
-            icon: Icons.dns_outlined,
-          ),
-          onChanged: onAddress,
-          onSubmitted: (_) => onSubmit(),
+        PlatformFormBox(
+          rows: [
+            PlatformFormRow(
+              l10n.librarySourceServer,
+              PlatformTextField(
+                key: const ValueKey("share-address"),
+                controller: address,
+                autofocus: true,
+                enabled: !state.busy,
+                autocorrect: false,
+                enableSuggestions: false,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.next,
+                decoration: sourceDecoration(
+                  hint: samba ? "nas.local" : "cloud.example.com/dav",
+                ),
+                onChanged: onAddress,
+                onSubmitted: (_) => onSubmit(),
+              ),
+            ),
+          ],
         ),
         if (!samba) ...[
-          SwitchListTile(
+          PlatformSwitchListTile(
             contentPadding: EdgeInsets.zero,
-            secondary: Icon(form.https ? Icons.lock_outline : Icons.lock_open),
+            secondary: PlatformGlyph(
+              form.https ? Icons.lock_outline : Icons.lock_open,
+            ),
             title: Text(l10n.shareHttps),
             value: form.https,
             onChanged: state.busy ? null : onHttps,
           ),
-          TextField(
-            key: const ValueKey("share-port"),
-            controller: port,
-            enabled: !state.busy,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            decoration: sourceDecoration(
-              l10n.sharePort,
-              hint: form.https ? "443" : "80",
-              icon: Icons.numbers,
-            ),
-            onChanged: onPort,
-            onSubmitted: (_) => onSubmit(),
+          PlatformFormBox(
+            rows: [
+              PlatformFormRow(
+                l10n.sharePort,
+                PlatformTextField(
+                  key: const ValueKey("share-port"),
+                  controller: port,
+                  enabled: !state.busy,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  decoration: sourceDecoration(
+                    hint: form.https ? "443" : "80",
+                  ),
+                  onChanged: onPort,
+                  onSubmitted: (_) => onSubmit(),
+                ),
+              ),
+            ],
           ),
           if (_sendsOpenly(form, editing)) ...[
             sourceGap,
@@ -626,9 +644,9 @@ class _SignInStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
+        PlatformSwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.no_accounts_outlined),
+          secondary: const PlatformGlyph(Icons.no_accounts_outlined),
           title: Text(l10n.shareGuest),
           value: form.guest,
           onChanged: busy
@@ -637,51 +655,65 @@ class _SignInStep extends StatelessWidget {
         ),
         if (!form.guest) ...[
           sourceGap,
-          TextField(
-            key: const ValueKey("share-user"),
-            controller: user,
-            autofocus: true,
-            enabled: !busy,
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: TextInputAction.next,
-            decoration: sourceDecoration(
-              l10n.librarySourceUser,
-              icon: Icons.person_outline,
-            ),
-            onChanged: (text) => onChanged((form) => form.copyWith(user: text)),
-          ),
-          sourceGap,
-          TextField(
-            key: const ValueKey("share-password"),
-            controller: password,
-            enabled: !busy,
-            obscureText: !showPassword,
-            autocorrect: false,
-            enableSuggestions: false,
-            // Samba's domain comes after it.
-            textInputAction: samba
-                ? TextInputAction.next
-                : TextInputAction.done,
-            decoration: sourceDecoration(
-              localizations.remoteLoginPassword,
-              helper: savedPassword ? l10n.librarySourcePasswordKeep : null,
-              icon: Icons.lock_outline,
-              suffix: ExcludeFocus(
-                child: IconButton(
-                  icon: Icon(
-                    showPassword ? Icons.visibility_off : Icons.visibility,
-                  ),
-                  tooltip: showPassword
-                      ? l10n.sourcePasswordHide
-                      : l10n.sourcePasswordShow,
-                  onPressed: onShowPassword,
+          PlatformFormBox(
+            rows: [
+              PlatformFormRow(
+                l10n.librarySourceUser,
+                PlatformTextField(
+                  key: const ValueKey("share-user"),
+                  controller: user,
+                  autofocus: true,
+                  enabled: !busy,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.next,
+                  decoration: sourceDecoration(),
+                  onChanged: (text) =>
+                      onChanged((form) => form.copyWith(user: text)),
                 ),
               ),
-            ),
-            onChanged: (text) =>
-                onChanged((form) => form.copyWith(password: text)),
-            onSubmitted: samba ? null : (_) => onSubmit(),
+            ],
+          ),
+          sourceGap,
+          PlatformFormBox(
+            rows: [
+              PlatformFormRow(
+                localizations.remoteLoginPassword,
+                PlatformTextField(
+                  key: const ValueKey("share-password"),
+                  controller: password,
+                  enabled: !busy,
+                  obscureText: !showPassword,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  // Samba's domain comes after it.
+                  textInputAction: samba
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  decoration: sourceDecoration(
+                    helper: savedPassword
+                        ? l10n.librarySourcePasswordKeep
+                        : null,
+                    suffix: ExcludeFocus(
+                      child: PlatformIconButton(
+                        icon: PlatformGlyph(
+                          showPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
+                        tooltip: showPassword
+                            ? l10n.sourcePasswordHide
+                            : l10n.sourcePasswordShow,
+                        onPressed: onShowPassword,
+                      ),
+                    ),
+                  ),
+                  onChanged: (text) =>
+                      onChanged((form) => form.copyWith(password: text)),
+                  onSubmitted: samba ? null : (_) => onSubmit(),
+                ),
+              ),
+            ],
           ),
           if (passwordChanged &&
               form.password.isEmpty &&
@@ -691,20 +723,24 @@ class _SignInStep extends StatelessWidget {
           ],
           if (samba) ...[
             sourceGap,
-            TextField(
-              key: const ValueKey("share-domain"),
-              controller: domain,
-              enabled: !busy,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
-              decoration: sourceDecoration(
-                l10n.shareDomain,
-                icon: Icons.domain,
-              ),
-              onChanged: (text) =>
-                  onChanged((form) => form.copyWith(domain: text)),
-              onSubmitted: (_) => onSubmit(),
+            PlatformFormBox(
+              rows: [
+                PlatformFormRow(
+                  l10n.shareDomain,
+                  PlatformTextField(
+                    key: const ValueKey("share-domain"),
+                    controller: domain,
+                    enabled: !busy,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.done,
+                    decoration: sourceDecoration(),
+                    onChanged: (text) =>
+                        onChanged((form) => form.copyWith(domain: text)),
+                    onSubmitted: (_) => onSubmit(),
+                  ),
+                ),
+              ],
             ),
           ],
           if (!samba && _sendsOpenly(form, editing)) ...[
@@ -718,26 +754,31 @@ class _SignInStep extends StatelessWidget {
         ],
         if (samba) ...[
           sourceGap,
-          DropdownButtonFormField<bool>(
-            initialValue: form.smb1Only,
-            isExpanded: true,
-            decoration: sourceDecoration(
-              l10n.shareSmbVersion,
-              helper: l10n.shareSmbVersionHelp,
-              icon: Icons.settings_ethernet,
-            ).copyWith(helperMaxLines: 3),
-            items: [
-              DropdownMenuItem(
-                value: false,
-                child: Text(l10n.shareSmbAutomatic),
-              ),
-              DropdownMenuItem(value: true, child: Text(l10n.shareSmb1)),
-            ],
-            onChanged: busy
-                ? null
-                : (value) => onChanged(
-                    (form) => form.copyWith(smb1Only: value ?? false),
+          PlatformFormBox(
+            rows: [
+              PlatformFormRow(
+                l10n.shareSmbVersion,
+                PlatformDropdownFormField<bool>(
+                  initialValue: form.smb1Only,
+                  isExpanded: true,
+                  decoration: sourceDecoration(
+                    helper: l10n.shareSmbVersionHelp,
                   ),
+                  items: [
+                    DropdownMenuItem(
+                      value: false,
+                      child: Text(l10n.shareSmbAutomatic),
+                    ),
+                    DropdownMenuItem(value: true, child: Text(l10n.shareSmb1)),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (value) => onChanged(
+                          (form) => form.copyWith(smb1Only: value ?? false),
+                        ),
+                ),
+              ),
+            ],
           ),
         ],
         sourceGap,
@@ -831,28 +872,32 @@ class _FinishStep extends StatelessWidget {
               : l10n.shareTarget(server, form.path.join("/")),
         ),
         sourceGap,
-        TextField(
-          key: const ValueKey("share-name"),
-          controller: name,
-          enabled: !state.busy,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          decoration: sourceDecoration(
-            l10n.librarySourceNameOptional,
-            icon: Icons.label_outline,
-          ),
-          onChanged: onName,
-          onSubmitted: (_) => onSubmit(),
+        PlatformFormBox(
+          rows: [
+            PlatformFormRow(
+              l10n.librarySourceNameOptional,
+              PlatformTextField(
+                key: const ValueKey("share-name"),
+                controller: name,
+                enabled: !state.busy,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
+                decoration: sourceDecoration(),
+                onChanged: onName,
+                onSubmitted: (_) => onSubmit(),
+              ),
+            ),
+          ],
         ),
         sourceGap,
         SourcePanel(
           key: const ValueKey("folder-kind"),
           onTap: state.busy ? null : onKind,
           child: ListTile(
-            leading: Icon(folderKindIcon(kind)),
+            leading: PlatformGlyph(folderKindIcon(kind)),
             title: Text(l10n.libraryFolderKind),
             subtitle: Text(folderKindName(l10n, kind)),
-            trailing: const Icon(Icons.edit_outlined, size: 20),
+            trailing: const PlatformGlyph(Icons.edit_outlined, size: 20),
           ),
         ),
         sourceGap,
@@ -866,9 +911,9 @@ class _FinishStep extends StatelessWidget {
         if (!state.busy && state.playable == null)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: PlatformTextButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const PlatformGlyph(Icons.refresh, size: 18),
               label: Text(l10n.shareRetry),
             ),
           ),
@@ -879,7 +924,7 @@ class _FinishStep extends StatelessWidget {
   }
 }
 
-/// Remove, cancel, back and the step's own button, always in view.
+/// Remove, cancel, back and the step's own button, under its fields.
 class _Footer extends StatelessWidget {
   const _Footer({
     required this.state,
@@ -917,11 +962,11 @@ class _Footer extends StatelessWidget {
             SetupStep.finish => l10n.shareSearching,
           };
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(0, 4, 0, 16),
       child: Row(
         children: [
           if (editing case final editing?)
-            TextButton(
+            PlatformTextButton(
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
                 padding: _buttonPadding,
@@ -937,18 +982,18 @@ class _Footer extends StatelessWidget {
               spacing: 8,
               overflowSpacing: 4,
               children: [
-                TextButton(
+                PlatformTextButton(
                   style: TextButton.styleFrom(padding: _buttonPadding),
                   onPressed: state.saving ? null : onCancel,
                   child: Text(localizations.cancel),
                 ),
                 if (state.step != SetupStep.server)
-                  TextButton(
+                  PlatformTextButton(
                     style: TextButton.styleFrom(padding: _buttonPadding),
                     onPressed: busy ? null : onBack,
                     child: Text(l10n.libraryBack),
                   ),
-                FilledButton.icon(
+                PlatformFilledButton.icon(
                   key: const ValueKey("share-next"),
                   style: FilledButton.styleFrom(padding: _buttonPadding),
                   onPressed: busy

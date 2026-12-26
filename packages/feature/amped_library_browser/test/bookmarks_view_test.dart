@@ -138,6 +138,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  /// Where a phone's button names the source picked, opens the list of them.
+  Future<void> openSources(WidgetTester tester) async {
+    final picker = find.byKey(const ValueKey("source-picker"));
+    if (picker.evaluate().isEmpty) return;
+    await tester.tap(picker);
+    await tester.pump();
+    await settle(tester);
+  }
+
   Future<void> openRow(WidgetTester tester, BookmarkKind kind) async {
     LibraryView.sourceRequest.value = "$bookmarkSourcePrefix${kind.name}";
     await settle(tester);
@@ -265,6 +274,7 @@ void main() {
         // A bookmark made later does not take the view back to the row.
         await bookmarks.add([mark("Two")]);
         await settle(tester);
+        await openSources(tester);
         expect(find.text("Bookmarks"), findsOneWidget);
         expect(find.text("Two"), findsNothing);
       },
@@ -281,6 +291,7 @@ void main() {
       await settle(tester);
 
       if (touch) {
+        await openSources(tester);
         await tester.longPress(find.text("Bookmarks"));
       } else {
         await tester.tap(find.text("Bookmarks"), buttons: kSecondaryButton);
@@ -333,6 +344,7 @@ void main() {
         // One made later does not take the view to the row.
         await bookmarks.add([mark("One")]);
         await settle(tester);
+        await openSources(tester);
         expect(find.text("Bookmarks"), findsOneWidget);
         expect(find.text("One"), findsNothing);
       });

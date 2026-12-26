@@ -1,4 +1,3 @@
-import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../dialogs/about_window.dart";
@@ -14,15 +13,8 @@ class MobileAboutPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(shell.localizations.aboutAmpedTitle)),
-      // It scrolls, as a phone on its side is too short for all of it.
       body: const SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            child: ContentWidth(
-              child: AboutPage(offersCoffee: false),
-            ),
-          ),
-        ),
+        child: AboutPage(offersCoffee: false, fillHeight: true),
       ),
     );
   }

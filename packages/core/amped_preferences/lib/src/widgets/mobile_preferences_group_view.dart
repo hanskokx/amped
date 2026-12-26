@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -10,6 +11,8 @@ import "preferences_group_view.dart"
         PreferenceStopSlider,
         PreferenceSwatchRow,
         PreferenceTextField;
+import "select_row.dart";
+import "theme_modes_row.dart";
 
 /// One [PreferenceGroup] as the phone shows it: the section heading over a
 /// card of the group's items — switches, radios or actions — in Material's
@@ -98,7 +101,7 @@ class _MobilePreferencesGroupViewState
                                   section: true,
                                   spaceAbove: false,
                                   // What a tap does: fold it, or unfold it.
-                                  trailing: Icon(
+                                  trailing: PlatformGlyph(
                                     _open
                                         ? Icons.unfold_less
                                         : Icons.unfold_more,
@@ -120,7 +123,7 @@ class _MobilePreferencesGroupViewState
             curve: Curves.easeOut,
             alignment: Alignment.topCenter,
             child: _open || !_foldable
-                ? Card(
+                ? PlatformCard(
                     margin: EdgeInsets.zero,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,7 +141,7 @@ class _MobilePreferencesGroupViewState
                               padding: EdgeInsetsDirectional.only(
                                 start: item.indented ? 16 : 0,
                               ),
-                              child: SwitchListTile(
+                              child: PlatformSwitchListTile(
                                 title: Text(item.label),
                                 subtitle: item.subtitle == null
                                     ? null
@@ -171,6 +174,8 @@ class _MobilePreferencesGroupViewState
                                 ],
                               ),
                             ),
+                            final PreferenceSelect<Object?> item =>
+                              PreferenceSelectRow(item),
                             final PreferenceSlider item => PreferenceStopSlider(
                               item,
                             ),
@@ -180,13 +185,20 @@ class _MobilePreferencesGroupViewState
                             ),
                             final PreferenceSwatches item =>
                               PreferenceSwatchRow(item),
+                            final PreferenceThemeModes item =>
+                              PreferenceThemeModesRow(item),
+                            final PreferenceCustom item => Builder(
+                              builder: item.builder,
+                            ),
                             final PreferenceAction item => ListTile(
                               enabled: item.onPressed != null,
                               title: Text(item.label),
                               subtitle: item.subtitle == null
                                   ? null
                                   : Text(item.subtitle!),
-                              trailing: const Icon(Icons.chevron_right),
+                              trailing: const PlatformGlyph(
+                                Icons.chevron_right,
+                              ),
                               onTap: item.onPressed,
                             ),
                           },
@@ -248,7 +260,7 @@ class _MobileChoice extends StatelessWidget {
                   // room around it.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: RadioListTile<Object?>(
+                    child: PlatformRadioListTile<Object?>(
                       value: value,
                       enabled: choice.canPick,
                       selected: value == choice.value,

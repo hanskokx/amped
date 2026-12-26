@@ -76,6 +76,15 @@ class Picks implements BoxPicker {
 
   void toggleSelecting() => changed(() => selecting = !selecting);
 
+  /// Starts selecting several with the track at [path], as a long press on it
+  /// does by touch.
+  void selectFrom(String path) => changed(() {
+    selecting = true;
+    selected = {path};
+    trackAnchor = path;
+    cursor = path;
+  });
+
   /// Picks the album [title] among the [titles] listed, leaving the artists
   /// picked as they are (the albums panel is beside the artists, not under
   /// them).

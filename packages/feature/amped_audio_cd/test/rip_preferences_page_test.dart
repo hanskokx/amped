@@ -104,14 +104,14 @@ void main() {
     expect(find.text(l10n.ripQualityLabel), findsOneWidget);
   });
 
-  testWidgets("adding to the library is a switch, off to begin with", (
+  testWidgets("adding to the library is a switch, on to begin with", (
     tester,
   ) async {
     final settings = await pump(tester);
-    expect(settings.addToLibrary, isFalse);
+    expect(settings.addToLibrary, isTrue);
     await tester.tap(find.text(l10n.ripAddToLibrary));
     await tester.pump();
-    expect(settings.addToLibrary, isTrue);
+    expect(settings.addToLibrary, isFalse);
   });
 
   testWidgets("on a narrow screen no label overflows", skip: !_hasArial, (
@@ -144,14 +144,17 @@ void main() {
     expect(settings.folder, isNull);
   });
 
-  testWidgets("the file names are typed over a placeholder", (tester) async {
+  testWidgets("the file names are typed over the default", (tester) async {
     final settings = await pump(tester);
     final field = find.byType(TextField);
     expect(
       tester.widget<TextField>(field).decoration!.hintText,
       RipSettings.defaultTemplate,
     );
-    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      RipSettings.defaultTemplate,
+    );
     await tester.enterText(field, "{album}/{title}.{type}");
     await tester.pumpAndSettle();
     expect(settings.template, "{album}/{title}.{type}");

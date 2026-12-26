@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:ui" as ui;
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -153,7 +154,7 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
                               padding: const EdgeInsets.all(12),
                               child: Align(
                                 alignment: AlignmentDirectional.centerEnd,
-                                child: FilledButton(
+                                child: PlatformFilledButton(
                                   onPressed: controller.changed
                                       ? () => unawaited(
                                           commitModernChanges(host, controller),
@@ -202,6 +203,7 @@ class _ActiveSkin extends StatelessWidget {
         info: info,
         controller: controller,
         showComments: false,
+        enlargeable: true,
       ),
     );
     final controller_ = controller;
@@ -289,7 +291,7 @@ class _SkinDetails extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: SelectableText(homepage, style: theme.textTheme.bodySmall),
           ),
-        SkinComments(comment: field("comment")),
+        SkinComments(comment: field("comment"), collapsible: false),
       ],
     );
   }
@@ -500,11 +502,11 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Card(
+                      child: PlatformCard(
                         margin: EdgeInsets.zero,
                         child: Column(
                           children: [
-                            TabBar(
+                            PlatformTabBar(
                               controller: _tabs,
                               tabs: [
                                 Tab(text: localizations.skins),
@@ -529,7 +531,6 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                                     controller: controller,
                                     onPick: (info) =>
                                         setState(() => _picked = info.name),
-                                    onAddSkin: widget.onAddSkin,
                                   ),
                                   controller == null
                                       ? const SizedBox.shrink()
@@ -552,17 +553,32 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                     builder: (context, _) => Padding(
                       padding: const EdgeInsets.all(12),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          if (widget.onOpenStudio case final open?) ...[
-                            PreferencesStudioButton(
-                              label: localizations.skinStudioMenu,
-                              icon: Icons.brush_outlined,
-                              onPressed: open,
+                          Expanded(
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                Tooltip(
+                                  message: l10n.skinInstallHint,
+                                  child: PreferencesStudioButton(
+                                    label: l10n.skinImport,
+                                    icon: Icons.add,
+                                    onPressed: () =>
+                                        unawaited(widget.onAddSkin()),
+                                  ),
+                                ),
+                                if (widget.onOpenStudio case final open?)
+                                  PreferencesStudioButton(
+                                    label: localizations.skinStudioMenu,
+                                    icon: Icons.brush_outlined,
+                                    onPressed: open,
+                                  ),
+                              ],
                             ),
-                            const Spacer(),
-                          ],
-                          FilledButton(
+                          ),
+                          const SizedBox(width: 8),
+                          PlatformFilledButton(
                             onPressed: () {
                               unawaited(_apply(selected));
                               _close();
@@ -570,12 +586,12 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                             child: Text(localizations.ok),
                           ),
                           const SizedBox(width: 8),
-                          OutlinedButton(
+                          PlatformOutlinedButton(
                             onPressed: _close,
                             child: Text(localizations.cancel),
                           ),
                           const SizedBox(width: 8),
-                          OutlinedButton(
+                          PlatformOutlinedButton(
                             onPressed:
                                 selected.name == active.name &&
                                     !(controller?.changed ?? false)
@@ -605,7 +621,6 @@ class SkinListTab extends StatefulWidget {
     required this.selected,
     required this.controller,
     required this.onPick,
-    required this.onAddSkin,
     super.key,
   });
 
@@ -615,7 +630,6 @@ class SkinListTab extends StatefulWidget {
   /// The selected skin loaded on its own, when it is a modern one.
   final WasabiSkinPreviewController? controller;
   final ValueChanged<SkinInfo> onPick;
-  final Future<void> Function() onAddSkin;
 
   @override
   State<SkinListTab> createState() => _SkinListTabState();
@@ -640,13 +654,15 @@ class _SkinListTabState extends State<SkinListTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: SkinDropTarget(
-            label: l10n.skinDropTarget,
-            hint: l10n.skinInstallHint,
-            onTap: () => unawaited(widget.onAddSkin()),
-          ),
+        PlatformCheckboxListTile(
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(l10n.skinRandomOnTrack),
+          value: host.skins.randomOnTrack,
+          // Nothing to pick from with only one skin.
+          onChanged: host.skins.skins.length > 1
+              ? (value) => unawaited(host.skins.setRandomOnTrack(value!))
+              : null,
         ),
         Expanded(
           child: Row(
@@ -662,7 +678,7 @@ class _SkinListTabState extends State<SkinListTab> {
                           title: Text(info.name),
                           subtitle: Text(info.format.label(l10n)),
                           leading: info.name == active.name
-                              ? const Icon(Icons.check, size: 18)
+                              ? const PlatformGlyph(Icons.check, size: 18)
                               : const SizedBox(width: 18),
                           onTap: () => widget.onPick(info),
                           // Removing asks for confirmation in place.
@@ -672,19 +688,19 @@ class _SkinListTabState extends State<SkinListTab> {
                               ? Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    TextButton(
+                                    PlatformTextButton(
                                       onPressed: () =>
                                           setState(() => _confirming = null),
                                       child: Text(localizations.cancel),
                                     ),
-                                    FilledButton(
+                                    PlatformFilledButton(
                                       onPressed: () => unawaited(_remove(info)),
                                       child: Text(localizations.removeAction),
                                     ),
                                   ],
                                 )
-                              : IconButton(
-                                  icon: const Icon(
+                              : PlatformIconButton(
+                                  icon: const PlatformGlyph(
                                     Icons.delete_outline,
                                     size: 18,
                                   ),
@@ -703,56 +719,13 @@ class _SkinListTabState extends State<SkinListTab> {
                   previewer: host.previewer,
                   info: widget.selected,
                   controller: widget.controller,
+                  enlargeable: true,
                 ),
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-/// The box above the skin list: skins dropped on any Amped window are
-/// installed, and tapping it lets the user find some.
-class SkinDropTarget extends StatelessWidget {
-  const SkinDropTarget({
-    required this.label,
-    required this.hint,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final String hint;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Tooltip(
-      message: hint,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outline),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.add, size: 18),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(label, style: theme.textTheme.bodySmall),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -767,6 +740,7 @@ class SkinPreview extends StatefulWidget {
     required this.info,
     this.controller,
     this.showComments = true,
+    this.enlargeable = false,
     super.key,
   });
 
@@ -777,6 +751,9 @@ class SkinPreview extends StatefulWidget {
   /// Whether the author's comments are shown under the preview, for a page
   /// that shows them elsewhere to leave out.
   final bool showComments;
+
+  /// Whether a click on the preview opens it large.
+  final bool enlargeable;
 
   @override
   State<SkinPreview> createState() => _SkinPreviewState();
@@ -792,6 +769,36 @@ class _SkinPreviewState extends State<SkinPreview> {
     if (oldWidget.info.name != widget.info.name && !widget.info.modern) {
       _image = widget.previewer.previewImage(widget.info);
     }
+  }
+
+  void _enlarge() {
+    unawaited(
+      showPlatformDialog<void>(
+        context: context,
+        builder: (context) => PlatformDialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).pop(),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640, maxHeight: 640),
+              child: AbsorbPointer(
+                child: Localizations.override(
+                  context: context,
+                  delegates: const [SkinsLocalizations.delegate],
+                  child: SkinPreview(
+                    previewer: widget.previewer,
+                    info: widget.info,
+                    controller: widget.controller,
+                    showComments: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -812,30 +819,35 @@ class _SkinPreviewState extends State<SkinPreview> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: controller != null
-                ? ListenableBuilder(
-                    listenable: controller,
-                    builder: (context, _) => controller.failed
-                        ? noPreview
-                        : WasabiSkinPreview(controller: controller),
-                  )
-                : FutureBuilder<ui.Image?>(
-                    future: _image,
-                    builder: (context, snapshot) {
-                      final image = snapshot.data;
-                      if (image == null) {
-                        return snapshot.connectionState == ConnectionState.done
-                            ? noPreview
-                            : const SizedBox.shrink();
-                      }
-                      return RawImage(
-                        image: image,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.topCenter,
-                        filterQuality: FilterQuality.medium,
-                      );
-                    },
-                  ),
+            child: _Enlargeable(
+              onTap: widget.enlargeable ? _enlarge : null,
+              label: l10n.skinPreviewEnlarge,
+              child: controller != null
+                  ? ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) => controller.failed
+                          ? noPreview
+                          : WasabiSkinPreview(controller: controller),
+                    )
+                  : FutureBuilder<ui.Image?>(
+                      future: _image,
+                      builder: (context, snapshot) {
+                        final image = snapshot.data;
+                        if (image == null) {
+                          return snapshot.connectionState ==
+                                  ConnectionState.done
+                              ? noPreview
+                              : const SizedBox.shrink();
+                        }
+                        return RawImage(
+                          image: image,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.topCenter,
+                          filterQuality: FilterQuality.medium,
+                        );
+                      },
+                    ),
+            ),
           ),
           if (controller != null && widget.showComments)
             ListenableBuilder(
@@ -849,13 +861,47 @@ class _SkinPreviewState extends State<SkinPreview> {
   }
 }
 
+/// A preview that opens large when clicked. The picture itself takes no
+/// clicks then, so all of it is the way in.
+class _Enlargeable extends StatelessWidget {
+  const _Enlargeable({
+    required this.onTap,
+    required this.label,
+    required this.child,
+  });
+
+  final VoidCallback? onTap;
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return Tooltip(
+      message: label,
+      child: InkWell(
+        onTap: onTap,
+        mouseCursor: SystemMouseCursors.zoomIn,
+        child: AbsorbPointer(child: child),
+      ),
+    );
+  }
+}
+
 /// The comments the skin's author wrote (a modern skin's `<comment>`), below
-/// its preview, which the heading folds away. Nothing shows when there are
-/// none.
+/// its preview. Nothing shows when there are none.
 class SkinComments extends StatefulWidget {
-  const SkinComments({required this.comment, super.key});
+  const SkinComments({
+    required this.comment,
+    this.collapsible = true,
+    super.key,
+  });
 
   final String? comment;
+
+  /// Whether the heading folds the text away; a page with room for it keeps
+  /// it open.
+  final bool collapsible;
 
   @override
   State<SkinComments> createState() => _SkinCommentsState();
@@ -883,7 +929,9 @@ class _SkinCommentsState extends State<SkinComments> {
           children: [
             InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: () => setState(() => _expanded = !_expanded),
+              onTap: widget.collapsible
+                  ? () => setState(() => _expanded = !_expanded)
+                  : null,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -897,10 +945,11 @@ class _SkinCommentsState extends State<SkinComments> {
                         style: theme.textTheme.labelMedium,
                       ),
                     ),
-                    Icon(
-                      _expanded ? Icons.expand_less : Icons.expand_more,
-                      size: 18,
-                    ),
+                    if (widget.collapsible)
+                      PlatformGlyph(
+                        _expanded ? Icons.expand_less : Icons.expand_more,
+                        size: 18,
+                      ),
                   ],
                 ),
               ),
@@ -957,7 +1006,7 @@ class ModernSettingsTab extends StatelessWidget {
           return fit ? SizedBox(height: 120, child: message) : message;
         }
         if (!controller.loaded) {
-          const waiting = Center(child: CircularProgressIndicator());
+          const waiting = Center(child: PlatformProgressRing());
           return fit ? const SizedBox(height: 120, child: waiting) : waiting;
         }
         // The panels the skin brings of its own (Resin's "Color and
@@ -979,7 +1028,7 @@ class ModernSettingsTab extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TabBar(
+                    PlatformTabBar(
                       tabs: [
                         Tab(text: l10n.modernSettingsOptions),
                         Tab(text: l10n.modernSettingsColorThemes),
@@ -1057,7 +1106,7 @@ class _FittedSettings extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TabBar(
+              PlatformTabBar(
                 tabs: [
                   Tab(text: l10n.modernSettingsOptions),
                   Tab(text: l10n.modernSettingsColorThemes),
@@ -1205,7 +1254,7 @@ class ModernWindowsTab extends StatelessWidget {
               ),
               if (active)
                 for (final (window, container) in windows)
-                  SwitchListTile(
+                  PlatformSwitchListTile(
                     dense: true,
                     title: Text(
                       container.name.trim().isEmpty
@@ -1252,7 +1301,7 @@ class SkinOptionTile extends StatelessWidget {
     );
     final children = option.children;
     if (children != null) {
-      return ExpansionTile(
+      return PlatformExpansionTile(
         initiallyExpanded: true,
         dense: true,
         title: Text(label),
@@ -1269,7 +1318,7 @@ class SkinOptionTile extends StatelessWidget {
         ],
       );
     }
-    return CheckboxListTile(
+    return PlatformCheckboxListTile(
       dense: true,
       controlAffinity: ListTileControlAffinity.leading,
       value: option.checked,
@@ -1296,7 +1345,7 @@ class _ColorThemesTabState extends State<ColorThemesTab> {
 
   Future<void> _clone(WasabiGammaSet source) async {
     final l10n = SkinsLocalizations.of(context);
-    final name = await showDialog<String>(
+    final name = await showPlatformDialog<String>(
       context: context,
       builder: (context) => ThemeNameDialog(
         title: l10n.colorThemeClone,
@@ -1417,15 +1466,18 @@ class _ColorThemeTileState extends State<ColorThemeTile> {
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
+                    PlatformIconButton(
                       tooltip: l10n.colorThemeClone,
-                      icon: const Icon(Icons.copy_outlined, size: 18),
+                      icon: const PlatformGlyph(Icons.copy_outlined, size: 18),
                       onPressed: widget.onClone,
                     ),
                     if (widget.custom)
-                      IconButton(
+                      PlatformIconButton(
                         tooltip: localizations.delete,
-                        icon: const Icon(Icons.delete_outline, size: 18),
+                        icon: const PlatformGlyph(
+                          Icons.delete_outline,
+                          size: 18,
+                        ),
                         onPressed: widget.onDelete,
                       ),
                   ],
@@ -1468,20 +1520,21 @@ class _ThemeNameDialogState extends State<ThemeNameDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    return AlertDialog(
+    return PlatformDialog(
       title: Text(widget.title),
-      content: TextField(
+      content: PlatformTextField(
         controller: _controller,
         autofocus: true,
         decoration: InputDecoration(labelText: widget.label),
         onSubmitted: (value) => Navigator.of(context).pop(value),
       ),
       actions: [
-        TextButton(
+        PlatformDialogButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(localizations.cancel),
         ),
-        FilledButton(
+        PlatformDialogButton(
+          primary: true,
           onPressed: () => Navigator.of(context).pop(_controller.text),
           child: Text(localizations.ok),
         ),
@@ -1550,7 +1603,7 @@ class _ThemeEditorState extends State<ThemeEditor> {
               Text(l10n.colorThemeGray),
               const SizedBox(width: 12),
               Expanded(
-                child: DropdownButton<int>(
+                child: PlatformDropdownButton<int>(
                   value: _group.gray.clamp(0, 2),
                   isDense: true,
                   isExpanded: true,
@@ -1619,7 +1672,7 @@ class ThemeChannelSlider extends StatelessWidget {
                   overlayRadius: 14,
                 ),
               ),
-              child: Slider(
+              child: PlatformSlider(
                 min: -4096,
                 max: 4096,
                 value: value.clamp(-4096, 4096).toDouble(),

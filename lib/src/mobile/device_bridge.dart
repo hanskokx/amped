@@ -26,6 +26,18 @@ class DeviceBridge {
   Future<List<String>> takeOpenedFiles() async =>
       await channel.invokeListMethod<String>("takeOpenedFiles") ?? const [];
 
+  /// Whether data is paid for on the connection, as on a mobile network. A
+  /// phone that does not say is taken to be on one that is free.
+  Future<bool> isMetered() async {
+    try {
+      return await channel.invokeMethod<bool>("isMetered") ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// Whether this copy of the app is from Google Play or the App Store. A
   /// phone that does not say is taken to have one that is, so nothing meant
   /// for other copies reaches someone who got theirs from a store.
@@ -49,9 +61,9 @@ class DeviceBridge {
       channel.invokeMethod<void>("castAwake", {"awake": awake});
 
   /// iOS: shows the system's list of the outputs to play on, AirPlay among
-  /// them.
-  Future<void> showRoutePicker() =>
-      channel.invokeMethod<void>("showRoutePicker");
+  /// them; whether it opened.
+  Future<bool> showRoutePicker() async =>
+      await channel.invokeMethod<bool>("showRoutePicker") ?? false;
 
   /// Shows the system's share sheet for the file at [path].
   Future<void> shareFile(String path) =>

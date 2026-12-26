@@ -5,6 +5,8 @@
 library;
 
 export "src/design/buttons.dart";
+export "src/design/color_value.dart";
+export "src/design/color_wheel.dart";
 export "src/design/dialog_box.dart";
 export "src/design/document_tab.dart";
 export "src/design/fields.dart";

@@ -45,13 +45,38 @@ void main() {
     tester,
   ) async {
     await show(tester, RemoteSourcesView(sources: manager));
-    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
+    expect(find.byType(SourceTypePicker), findsOneWidget);
     await tester.tap(find.text("Jellyfin"));
     await tester.pump();
     expect(find.text(l10n.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
     await tester.tap(find.byTooltip(l10n.libraryBack));
     await tester.pump();
-    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
+    expect(find.byType(SourceTypePicker), findsOneWidget);
+  });
+
+  testWidgets("on a phone the kinds are grouped rows that fit", (tester) async {
+    await show(
+      tester,
+      RemoteSourcesView(sources: manager, handheld: true),
+      size: const Size(320, 1400),
+    );
+    expect(tester.takeException(), isNull);
+    for (final title in [
+      l10n.libraryMediaServers,
+      l10n.libraryNetworkFolders,
+      l10n.libraryOnlineSources,
+    ]) {
+      expect(find.text(title), findsOneWidget);
+    }
+    for (final type in RemoteSourceType.values) {
+      expect(find.byKey(ValueKey(type)), findsOneWidget);
+    }
+    expect(find.text(l10n.libraryOnThisDevice), findsNothing);
+    for (final row in tester.widgetList(find.byType(SourceChoice))) {
+      final size = tester.getSize(find.byWidget(row));
+      expect(size.height, greaterThanOrEqualTo(60));
+      expect(size.width, greaterThan(280));
+    }
   });
 
   testWidgets("sources are listed, edited and added to", (tester) async {
@@ -91,7 +116,7 @@ void main() {
       expect(find.byType(SourceForm), findsNothing);
       await tester.tap(find.byTooltip(l10n.libraryBack));
       await tester.pump();
-      expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
+      expect(find.byType(SourceTypePicker), findsOneWidget);
     }
   });
 
@@ -133,7 +158,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump();
     expect(find.byType(ShareSetupPage), findsNothing);
-    expect(find.text(l10n.libraryChooseSourceType), findsOneWidget);
+    expect(find.byType(SourceTypePicker), findsOneWidget);
   });
 
   testWidgets("a single source stands under its heading", (tester) async {
@@ -263,6 +288,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(sheets, [true, false]);
     expect(find.text(l10n.libraryAddSourceTitle("Jellyfin")), findsOneWidget);
+  });
+
+  testWidgets("the sheet closes once a source on this device is added", (
+    tester,
+  ) async {
+    await addTwo();
+    Widget view(List<Widget> local) => RemoteSourcesView(
+      sources: manager,
+      pickInSheet: true,
+      localSources: local,
+    );
+    await show(tester, view(const []));
+    await tester.tap(find.text(l10n.libraryAddSource));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("source-kind-sheet")), findsOneWidget);
+
+    await show(tester, view(const [ListTile(title: Text("A new folder"))]));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("source-kind-sheet")), findsNothing);
+    expect(find.text("A new folder"), findsOneWidget);
   });
 
   testWidgets("it can start on the sheet", (tester) async {

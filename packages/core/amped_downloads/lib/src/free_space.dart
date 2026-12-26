@@ -7,6 +7,9 @@ import "package:ffi/ffi.dart";
 typedef _StatNative = Int32 Function(Pointer<Utf8>, Pointer<Uint8>);
 typedef _Stat = int Function(Pointer<Utf8>, Pointer<Uint8>);
 
+/// The size of a disk and what an app may still write to it, in bytes.
+typedef DiskSpace = ({int total, int free});
+
 /// The bytes free on the disk that holds [path], or null when this platform
 /// can't say (Windows, 32-bit Android) or the call fails.
 ///
@@ -14,7 +17,11 @@ typedef _Stat = int Function(Pointer<Utf8>, Pointer<Uint8>);
 /// the C library, so no plugin is needed. The numbers are what an app may
 /// still write, not what the system could free by clearing caches.
 /// (The buffer is far larger than the structs: macOS's `statfs` is over 2 KB.)
-int? freeBytesOn(String path) {
+int? freeBytesOn(String path) => diskSpaceOn(path)?.free;
+
+/// The size of the disk that holds [path] and what is free on it, or null
+/// where [freeBytesOn] is.
+DiskSpace? diskSpaceOn(String path) {
   if (!(Platform.isMacOS ||
       Platform.isIOS ||
       Platform.isLinux ||
@@ -33,11 +40,19 @@ int? freeBytesOn(String path) {
     final data = buffer.asTypedList(4096).buffer.asByteData();
     if (apple) {
       // f_bsize (u32 at 0), f_blocks (u64 at 8), f_bfree (16), f_bavail (24).
-      return data.getUint32(0, Endian.host) * data.getUint64(24, Endian.host);
+      final block = data.getUint32(0, Endian.host);
+      return (
+        total: block * data.getUint64(8, Endian.host),
+        free: block * data.getUint64(24, Endian.host),
+      );
     }
     // f_bsize (u64 at 0), f_frsize (8), f_blocks (16), f_bfree (24),
     // f_bavail (32).
-    return data.getUint64(8, Endian.host) * data.getUint64(32, Endian.host);
+    final fragment = data.getUint64(8, Endian.host);
+    return (
+      total: fragment * data.getUint64(16, Endian.host),
+      free: fragment * data.getUint64(32, Endian.host),
+    );
   } on Object {
     return null;
   } finally {

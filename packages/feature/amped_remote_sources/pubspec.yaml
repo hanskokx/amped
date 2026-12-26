@@ -24,6 +24,8 @@ dependencies:
     path: ../../core/amped_library
   amped_media_source:
     path: ../../core/amped_media_source
+  amped_platform_ui:
+    path: ../../core/amped_platform_ui
   amped_plex:
     path: ../../core/amped_plex
   amped_podcast:
@@ -36,6 +38,8 @@ dependencies:
     path: ../../core/amped_soundcloud
   amped_subsonic:
     path: ../../core/amped_subsonic
+  amped_theme:
+    path: ../../core/amped_theme
   dart_mappable: ^4.8.0
   flutter:
     sdk: flutter

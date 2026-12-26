@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The picture of a podcast in a list of search results, or a placeholder
@@ -11,7 +12,7 @@ class PodcastCover extends StatelessWidget {
   Widget build(BuildContext context) {
     const placeholder = SizedBox.square(
       dimension: 40,
-      child: Icon(Icons.podcasts),
+      child: PlatformGlyph(Icons.podcasts),
     );
     return url == null
         ? placeholder

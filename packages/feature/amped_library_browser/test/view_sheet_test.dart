@@ -53,7 +53,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text("Src"));
+    await pickSource(tester, "Src");
     await tester.pumpAndSettle();
   }
 
@@ -138,4 +138,22 @@ void main() {
     expect(tester.widget<Switch>(find.byType(Switch)).value, before);
     expect(saved, isNotEmpty);
   });
+}
+
+/// Picks the source named [name]: where a phone's button names the one picked,
+/// from the list it opens.
+Future<void> pickSource(WidgetTester tester, String name) async {
+  final picker = find.byKey(const ValueKey("source-picker"));
+  if (picker.evaluate().isEmpty) {
+    await tester.tap(find.text(name).first);
+    return;
+  }
+  await tester.tap(picker);
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.tap(
+    find.descendant(of: find.byType(MenuItemButton), matching: find.text(name)),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }

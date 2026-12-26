@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -59,7 +60,7 @@ class UpdateScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               if (download == UpdateDownload.running) ...[
-                LinearProgressIndicator(value: updates.progress),
+                PlatformProgressBar(value: updates.progress),
                 const SizedBox(height: 8),
                 Text(
                   l10n.updateDownloading(
@@ -93,7 +94,7 @@ class UpdateScreen extends StatelessWidget {
                       spacing: 8,
                       overflowSpacing: 8,
                       children: [
-                        TextButton(
+                        PlatformTextButton(
                           onPressed: onClose,
                           child: Text(
                             download == UpdateDownload.done
@@ -102,7 +103,7 @@ class UpdateScreen extends StatelessWidget {
                           ),
                         ),
                         if (download != null)
-                          TextButton(
+                          PlatformTextButton(
                             onPressed: () => _website(context),
                             child: Text(l10n.updateWebsite),
                           ),
@@ -169,7 +170,7 @@ class _PrimaryButton extends StatelessWidget {
         () => bloc.add(const UpdatesOpenRequested()),
       ),
     };
-    return FilledButton(
+    return PlatformFilledButton(
       autofocus: true,
       onPressed: action,
       child: Text(label),

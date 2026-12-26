@@ -115,7 +115,7 @@ void main() {
       const MethodChannel("amped/device"),
       (call) async {
         calls.add(call.method);
-        return null;
+        return true;
       },
     );
     await play(tester, "a.mp3");
@@ -126,5 +126,24 @@ void main() {
     await settle(tester);
 
     expect(calls, contains("showRoutePicker"));
+  });
+
+  testWidgets("an AirPlay list that doesn't open is said at the bottom", (
+    tester,
+  ) async {
+    await start(tester, airPlay: true);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel("amped/device"),
+      (call) async => call.method == "showRoutePicker" ? false : null,
+    );
+
+    select("AirPlay");
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.text(h.shell.localizations.mobileAirPlayUnavailable),
+      findsOneWidget,
+    );
+    await settle(tester);
   });
 }

@@ -44,6 +44,14 @@
   "@radioNoFavorites": {
     "description": "Shown when the user has kept no radio station."
   },
+  "radioNoFavoritesHold": "No favorites yet. Touch and hold a station and choose \"Keep as a favorite\".",
+  "@radioNoFavoritesHold": {
+    "description": "Shown by touch in the Media Library when the user has kept no radio station. The quoted words are the menu entry radioAddFavorite."
+  },
+  "radioNoFavoritesRightClick": "No favorites yet. Right-click a station and choose \"Keep as a favorite\".",
+  "@radioNoFavoritesRightClick": {
+    "description": "Shown in the desktop Media Library when the user has kept no radio station. The quoted words are the menu entry radioAddFavorite."
+  },
   "radioQuality": "{codec} {bitrate} kbps",
   "@radioQuality": {
     "description": "A station's format and bitrate, such as MP3 128 kbps.",

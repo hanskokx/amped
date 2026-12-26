@@ -17,12 +17,16 @@ enum AmpedTint {
   pink(Color(0xFFE14BA5)),
   graphite(Color(0xFF7D7D87)),
 
+  /// A color of the user's own.
+  custom(null),
+
   /// The current skin's accent.
   skin(null);
 
   const AmpedTint(this.color);
 
-  /// The tint's own color; null for [skin], whose color is the skin's.
+  /// The tint's own color; null for [custom] and [skin], whose colors are
+  /// the user's and the skin's.
   final Color? color;
 }
 
@@ -37,31 +41,52 @@ class AppearanceService extends ArcaneService {
       _tint =
           AmpedTint.values.asNameMap()[_store.getString(tintKey)] ??
           AmpedTint.violet {
+    final custom = int.tryParse(_store.getString(customKey) ?? "");
+    if (custom != null) _custom = Color(custom);
     _applyThemes();
   }
 
   static const String modeKey = "amped.themeMode";
   static const String tintKey = "amped.themeTint";
+  static const String customKey = "amped.themeTintColor";
+
+  /// The tint to go back to when matching the skin is turned off.
+  static const String beforeSkinKey = "amped.themeTintBeforeSkin";
 
   final KeyValueStore _store;
   ThemeMode _mode;
   AmpedTint _tint;
+  Color? _custom;
   Color? _skinAccent;
+  Color? _skinText;
 
   ThemeMode get mode => _mode;
   AmpedTint get tint => _tint;
 
-  /// The color the themes are made in.
-  Color get color => _tint.color ?? _skinColor;
+  /// The user's own color, once they have chosen one.
+  Color? get customColor => _custom;
 
-  /// The skin's accent, or violet for one with none to give: a black, white
-  /// or gray accent has no hue to tint with.
+  /// The color the themes are made in.
+  Color get color => switch (_tint) {
+    AmpedTint.custom => _custom ?? AmpedColors.accent,
+    AmpedTint.skin => _skinColor,
+    _ => _tint.color!,
+  };
+
+  /// The color the themes write text in: the skin's under [AmpedTint.skin],
+  /// else null for the style's own.
+  Color? get textColor => _tint == AmpedTint.skin ? _skinText : null;
+
+  /// The color the skin highlights with: its text color, as its lists and tabs
+  /// do, else its accent, else violet. A black, white or gray one has no hue
+  /// to tint with.
   Color get _skinColor {
-    final accent = _skinAccent;
-    if (accent == null || HSLColor.fromColor(accent).saturation < 0.15) {
-      return AmpedColors.accent;
+    for (final color in [_skinText, _skinAccent]) {
+      if (color != null && HSLColor.fromColor(color).saturation >= 0.15) {
+        return color.withAlpha(255);
+      }
     }
-    return accent.withAlpha(255);
+    return AmpedColors.accent;
   }
 
   void setMode(ThemeMode mode) {
@@ -74,19 +99,49 @@ class AppearanceService extends ArcaneService {
 
   void setTint(AmpedTint tint) {
     if (tint == _tint) return;
-    final before = color;
+    final before = (color, textColor);
     _tint = tint;
     _store.setString(tintKey, tint.name).ignore();
-    if (color != before) _applyThemes();
+    if ((color, textColor) != before) _applyThemes();
     notifyListeners();
   }
 
-  /// What the current skin's accent is, or null when it has none.
-  void setSkinAccent(Color? accent) {
-    if (accent == _skinAccent) return;
-    final before = color;
+  /// Tints with [color], the user's own.
+  void setCustomColor(Color color) {
+    final next = color.withAlpha(255);
+    if (_tint == AmpedTint.custom && next == _custom) return;
+    final before = (this.color, textColor);
+    _custom = next;
+    _tint = AmpedTint.custom;
+    _store.setString(customKey, "${next.toARGB32()}").ignore();
+    _store.setString(tintKey, _tint.name).ignore();
+    if ((this.color, textColor) != before) _applyThemes();
+    notifyListeners();
+  }
+
+  /// Turns matching the skin on, or off again, going back to the tint there
+  /// was before.
+  void setMatchSkin(bool match) {
+    if (match == (_tint == AmpedTint.skin)) return;
+    if (match) {
+      _store.setString(beforeSkinKey, _tint.name).ignore();
+      setTint(AmpedTint.skin);
+    } else {
+      setTint(
+        AmpedTint.values.asNameMap()[_store.getString(beforeSkinKey)] ??
+            AmpedTint.violet,
+      );
+    }
+  }
+
+  /// What the current skin's accent and text color are, each null when it has
+  /// none.
+  void setSkinColors({Color? accent, Color? text}) {
+    if (accent == _skinAccent && text == _skinText) return;
+    final before = (color, textColor);
     _skinAccent = accent;
-    if (color == before) return;
+    _skinText = text;
+    if ((color, textColor) == before) return;
     _applyThemes();
     notifyListeners();
   }
@@ -98,8 +153,18 @@ class AppearanceService extends ArcaneService {
   void _applyThemes() {
     Arcane.theme
       ..setLightTheme(
-        ampedThemeData(brightness: Brightness.light, tint: color),
+        ampedThemeData(
+          brightness: Brightness.light,
+          tint: color,
+          text: textColor,
+        ),
       )
-      ..setDarkTheme(ampedThemeData(brightness: Brightness.dark, tint: color));
+      ..setDarkTheme(
+        ampedThemeData(
+          brightness: Brightness.dark,
+          tint: color,
+          text: textColor,
+        ),
+      );
   }
 }

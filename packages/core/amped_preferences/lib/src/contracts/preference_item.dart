@@ -1,6 +1,6 @@
 import "package:flutter/foundation.dart" show VoidCallback, immutable;
 import "package:material_ui/material_ui.dart"
-    show Color, IconData, ValueChanged;
+    show BuildContext, Color, IconData, ThemeMode, ValueChanged, WidgetBuilder;
 
 /// One setting a preference shows: a switch, a choice among values (radios or segments), or an
 /// action to take. An item carries what it shows — an id, a label, an
@@ -115,6 +115,46 @@ final class PreferenceChoice<T> extends PreferenceItem {
   void pick(Object? value) => _onChanged?.call(value as T);
 }
 
+/// A [value] picked from a drop-down list on one row, for a choice too long to
+/// lay out as radios. With [ascending], the row ends in an arrow that turns the
+/// order around: what something is sorted by, and which way.
+final class PreferenceSelect<T> extends PreferenceItem {
+  const PreferenceSelect({
+    required super.id,
+    required super.label,
+    required this.value,
+    required this.values,
+    required this._labelOf,
+    required this._onChanged,
+    this.ascending,
+    this.ascendingLabel,
+    this.descendingLabel,
+    this.onAscending,
+    super.subtitle,
+    super.icon,
+  });
+
+  final T value;
+  final List<T> values;
+  final String Function(T value) _labelOf;
+  final ValueChanged<T>? _onChanged;
+
+  /// Which way the order runs; null has no arrow.
+  final bool? ascending;
+
+  /// What the arrow says of each way.
+  final String? ascendingLabel;
+  final String? descendingLabel;
+  final ValueChanged<bool>? onAscending;
+
+  bool get canPick => _onChanged != null;
+
+  String nameOf(Object? value) => _labelOf(value as T);
+
+  /// Picks [value], which must be one of [values].
+  void pick(Object? value) => _onChanged?.call(value as T);
+}
+
 /// A setting picked from a few short [values] (two or three), shown as a
 /// segmented control at the end of a row that carries the [label]: a sort
 /// order's "Ascending" and "Descending", say. Like [PreferenceChoice] it is
@@ -175,6 +215,7 @@ final class PreferenceText extends PreferenceItem {
     this.placeholder,
     this.legend = const [],
     this.ending,
+    this.presets = const [],
     super.subtitle,
     super.icon,
   });
@@ -188,6 +229,9 @@ final class PreferenceText extends PreferenceItem {
   /// What the text should go on ending in: a token added with no cursor in the
   /// field goes ahead of it.
   final String? ending;
+
+  /// Ready-made texts offered under the field, as (name, text).
+  final List<(String, String)> presets;
 
   /// What the words that may be typed stand for, as (word, meaning), listed
   /// under the field.
@@ -258,18 +302,39 @@ final class PreferenceSlider extends PreferenceItem {
   final ValueChanged<int>? onChanged;
 }
 
+/// A group's content that the model has no item for.
+final class PreferenceCustom extends PreferenceItem {
+  const PreferenceCustom({
+    required super.id,
+    required super.label,
+    required this.builder,
+  });
+
+  final WidgetBuilder builder;
+}
+
 /// One color a [PreferenceSwatches] offers. A null [color] is one that is not
 /// the setting's own, and is shown as a picture of where it comes from.
 @immutable
 final class PreferenceSwatch {
-  const PreferenceSwatch({required this.id, required this.label, this.color});
+  const PreferenceSwatch({
+    required this.id,
+    required this.label,
+    this.color,
+    this.onPick,
+  });
 
   final String id;
 
   /// The color's name, shown as its tooltip and read out.
   final String label;
 
+  /// The swatch's color; null shows a plus, for a color still to be chosen.
   final Color? color;
+
+  /// What picking it does, in place of the row's `onChanged`: such as asking
+  /// for the color first.
+  final void Function(BuildContext context)? onPick;
 }
 
 /// A color picked from [swatches], shown as a row of them. [value] is the id of
@@ -290,4 +355,22 @@ final class PreferenceSwatches extends PreferenceItem {
 
   /// Picks a swatch by its id; null when it cannot be changed here.
   final ValueChanged<String>? onChanged;
+}
+
+/// The light, dark or system theme, shown as a small drawing of each. A null
+/// [onChanged] makes it read-only here.
+final class PreferenceThemeModes extends PreferenceItem {
+  const PreferenceThemeModes({
+    required super.id,
+    required super.label,
+    required this.value,
+    required this.labelOf,
+    required this.onChanged,
+    super.subtitle,
+    super.icon,
+  });
+
+  final ThemeMode value;
+  final String Function(ThemeMode mode) labelOf;
+  final ValueChanged<ThemeMode>? onChanged;
 }

@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:io";
+import "dart:math";
 
 import "package:amped_audacious_skin/amped_audacious_skin.dart";
 import "package:amped_bamp_skin/amped_bamp_skin.dart";
@@ -33,6 +34,9 @@ final class DesktopOnlySkinException implements Exception {
 class SkinManager extends ArcaneService {
   /// The key the active skin's name is saved under.
   static const activeSkinKey = "amped.active_skin";
+
+  /// The key saying whether each new track puts a random skin on.
+  static const randomSkinKey = "amped.random_skin";
 
   SkinManager._(
     this._registry,
@@ -414,6 +418,38 @@ class SkinManager extends ArcaneService {
     if (info.name == _current.info.name) return;
     await _store.setString(activeSkinKey, info.name);
     await _reload(info);
+  }
+
+  /// Whether each new track puts another skin on.
+  bool get randomOnTrack => _store.getBool(randomSkinKey) ?? false;
+
+  Future<void> setRandomOnTrack(bool value) async {
+    await _store.setBool(randomSkinKey, value);
+    notifyListeners();
+  }
+
+  final Random _random = Random();
+  String? _track;
+  bool _changingAtRandom = false;
+
+  /// Says [location] is playing. When it is a new track and [randomOnTrack]
+  /// is on, one of the other installed skins goes on.
+  Future<void> trackStarted(String location) async {
+    if (location == _track) return;
+    _track = location;
+    // Skipping faster than skins load leaves the one on its way.
+    if (!randomOnTrack || _previewing || _changingAtRandom) return;
+    final others = [
+      for (final info in skins)
+        if (info.name != _current.info.name) info,
+    ];
+    if (others.isEmpty) return;
+    _changingAtRandom = true;
+    try {
+      await apply(others[_random.nextInt(others.length)]);
+    } finally {
+      _changingAtRandom = false;
+    }
   }
 
   bool _previewing = false;

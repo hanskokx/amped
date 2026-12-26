@@ -83,7 +83,8 @@ void main() {
         ),
       ),
     );
-    if (find.text("Plex").evaluate().isNotEmpty) {
+    // A phone lands on its one source by itself.
+    if (!touch && find.text("Plex").evaluate().isNotEmpty) {
       await tester.tap(find.text("Plex").first);
     }
     await tester.pump(const Duration(seconds: 1));
@@ -94,7 +95,8 @@ void main() {
       "by mouse as well as by touch", (tester) async {
     final asked = await show(tester, needsLogin: true);
 
-    expect(find.text("The server refused the token."), findsOneWidget);
+    expect(find.text(l10n.mlSourceSignInLapsed), findsOneWidget);
+    expect(find.text("The server refused the token."), findsNothing);
     await tester.tap(find.text(l10n.mlSourceSignInAgain));
 
     expect(asked, ["sign in plex-1"]);
@@ -115,7 +117,6 @@ void main() {
       expect(find.byType(RainyCloud), findsOneWidget);
       expect(find.text(l10n.mlSourceOffline("Plex")), findsOneWidget);
       expect(find.text("The server refused the token."), findsOneWidget);
-      expect(find.text(l10n.mlSourceKeepsTrying), findsOneWidget);
       expect(find.text(l10n.mlSourceSignInAgain), findsNothing);
 
       // Fixing it is there too, after trying again.
@@ -154,17 +155,17 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets("with nothing to refresh with, there is only the reason", (
+  testWidgets("with nothing to refresh with, there is only what happened", (
     tester,
   ) async {
     await show(tester, needsLogin: true, withCallbacks: false);
 
-    expect(find.text("The server refused the token."), findsOneWidget);
+    expect(find.text(l10n.mlSourceSignInLapsed), findsOneWidget);
     expect(find.text(l10n.mlSourceSignInAgain), findsNothing);
 
     await show(tester, needsLogin: false, withCallbacks: false);
 
-    expect(find.text(l10n.mlSourceKeepsTrying), findsOneWidget);
+    expect(find.text(l10n.mlSourceOffline("Plex")), findsOneWidget);
     expect(find.text(l10n.skinBrowserRetry), findsNothing);
     expect(find.text(l10n.mlSourceFix), findsNothing);
   });

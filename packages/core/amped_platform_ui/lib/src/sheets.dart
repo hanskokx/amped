@@ -1,0 +1,92 @@
+import "package:amped_theme/amped_theme.dart";
+import "package:flutter/foundation.dart";
+import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
+import "package:material_ui/material_ui.dart";
+
+import "platform_look.dart";
+
+/// The look a sheet gets here: the platform's own, or the one picked in
+/// [platformLookOverride].
+PlatformLook get platformSheetLook =>
+    platformLookOverride.value ??
+    PlatformLook.forPlatform(defaultTargetPlatform);
+
+/// A bottom sheet in the platform's look: drawn glass where
+/// [platformSheetLook] is, and Material's sheet anywhere else.
+///
+/// The content draws its own drag handle with [showDragHandle] false. A
+/// [backgroundColor] is Material's alone, as glass has no fill of its own.
+Future<T?> showPlatformSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  Color? backgroundColor,
+  bool showDragHandle = false,
+}) {
+  if (platformSheetLook != PlatformLook.drawnGlass) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: showDragHandle,
+      backgroundColor: backgroundColor,
+      builder: builder,
+    );
+  }
+  // Material's route, for its height, drag and dismissal, with a floating
+  // glass card for its surface, as the dialogs have.
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (context) => PlatformLookScope(
+      look: PlatformLook.drawnGlass,
+      child: Builder(
+        builder: (context) => Padding(
+          padding: const EdgeInsets.all(8),
+          // The glass and the panel on it share one shape, or both edges
+          // show, as two sheets stacked.
+          child: GlassContainer.card(
+            useOwnLayer: true,
+            padding: EdgeInsets.zero,
+            shape: const LiquidRoundedSuperellipse(borderRadius: _radius),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: context.amped.dialog.withValues(alpha: 0.86),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (showDragHandle) const _Handle(),
+                  Flexible(child: Builder(builder: builder)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The sheet's corners.
+const double _radius = 34;
+
+class _Handle extends StatelessWidget {
+  const _Handle();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 12),
+    child: Center(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(128),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: const SizedBox(width: 36, height: 4),
+      ),
+    ),
+  );
+}

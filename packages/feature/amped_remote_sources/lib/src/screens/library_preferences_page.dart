@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
@@ -100,6 +101,10 @@ class LocalFolders {
   final void Function(String path, FolderKind kind) onSetKind;
 }
 
+/// What [RemoteSourcesView] is showing: its list, the kinds of source to
+/// pick from, or a source or folder being set up.
+enum SourcesStep { list, picking, form }
+
 /// The list of [sources], and the views that add and edit them.
 class RemoteSourcesView extends StatefulWidget {
   const RemoteSourcesView({
@@ -110,6 +115,7 @@ class RemoteSourcesView extends StatefulWidget {
     this.localChoices = const [],
     this.folders,
     this.startPicking = false,
+    this.onStep,
     this.pickInSheet = false,
     this.onSheet,
     this.startEditing,
@@ -126,6 +132,9 @@ class RemoteSourcesView extends StatefulWidget {
 
   /// Whether it opens on the kinds of source to pick from.
   final bool startPicking;
+
+  /// Told what it shows each time it builds.
+  final ValueChanged<SourcesStep>? onStep;
 
   /// The source it opens editing, or null.
   final RemoteSourceConfig? startEditing;
@@ -171,53 +180,74 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     }
   }
 
+  /// The sheet of kinds while it is up.
+  ModalRoute<Object?>? _sheet;
+
+  void _closeSheet() {
+    final sheet = _sheet;
+    _sheet = null;
+    if (sheet != null && sheet.isActive) sheet.navigator?.removeRoute(sheet);
+  }
+
+  @override
+  void didUpdateWidget(RemoteSourcesView old) {
+    super.didUpdateWidget(old);
+    // A source added from the sheet, such as a folder, has done its job.
+    if (widget.localSources.length > old.localSources.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _closeSheet());
+    }
+  }
+
   /// Shows the kinds of source in a bottom sheet; picking one closes it and
   /// opens that kind's form in the page.
   Future<void> _showSheet() async {
     widget.onSheet?.call(true);
     try {
-      await showModalBottomSheet<void>(
+      await showPlatformSheet<void>(
         context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
         showDragHandle: true,
         // The sheet is a route of its own, so the page's override does not
         // reach into it: it brings its own, the way the picker inside does.
         builder: (sheet) => SingleChildScrollView(
+          key: const ValueKey("source-kind-sheet"),
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Localizations.override(
             context: sheet,
             delegates: const [RemoteSourcesLocalizations.delegate],
             child: Builder(
-              builder: (sheet) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      RemoteSourcesLocalizations.of(
-                        sheet,
-                      ).libraryChooseSourceType,
-                      style: Theme.of(sheet).textTheme.titleLarge,
+              builder: (sheet) {
+                _sheet = ModalRoute.of(sheet);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        RemoteSourcesLocalizations.of(
+                          sheet,
+                        ).libraryChooseSourceType,
+                        style: Theme.of(sheet).textTheme.titleLarge,
+                      ),
                     ),
-                  ),
-                  _SourcePicker(
-                    handheld: widget.handheld,
-                    localChoices: widget.localChoices,
-                    folders: widget.folders,
-                    onFolderAdd: () => unawaited(_addFolder()),
-                    onPicked: (type) {
-                      Navigator.of(sheet).pop();
-                      if (mounted) _pick(type);
-                    },
-                  ),
-                ],
-              ),
+                    _SourcePicker(
+                      handheld: widget.handheld,
+                      localChoices: widget.localChoices,
+                      folders: widget.folders,
+                      onFolderAdd: () => unawaited(_addFolder()),
+                      onPicked: (type) {
+                        Navigator.of(sheet).pop();
+                        if (mounted) _pick(type);
+                      },
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
       );
     } finally {
+      _sheet = null;
       widget.onSheet?.call(false);
     }
   }
@@ -263,6 +293,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   Future<void> _addFolder() async {
     final kind = await pickFolderKind(context);
     if (kind == null || !mounted) return;
+    _closeSheet();
     setState(() => _picking = false);
     widget.folders!.onAdd(kind);
   }
@@ -286,6 +317,13 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
       child: Builder(
         builder: (context) {
           final Widget inner;
+          widget.onStep?.call(
+            _folder != null || _adding != null || _editing != null
+                ? SourcesStep.form
+                : _picking
+                ? SourcesStep.picking
+                : SourcesStep.list,
+          );
           if (_folder case final folder? when widget.folders != null) {
             inner = _LocalFolderView(
               path: folder,
@@ -419,7 +457,7 @@ class _SourcePicker extends StatelessWidget {
                   key: const ValueKey("local-folder"),
                   icon: Icons.folder,
                   title: l10n.libraryLocalFolder,
-                  description: l10n.libraryLocalFolderHint,
+                  description: l10n.libraryLocalFolderRowHint,
                   onTap: onFolderAdd,
                 ),
             ],
@@ -534,10 +572,13 @@ class _SourcesList extends StatelessWidget {
             key: ValueKey(path),
             onTap: () => onFolder(path),
             child: ListTile(
-              leading: Icon(folderKindIcon(folders.kindOf(path)), size: 32),
+              leading: PlatformGlyph(
+                folderKindIcon(folders.kindOf(path)),
+                size: 32,
+              ),
               title: Text(_folderName(path)),
               subtitle: Text(path),
-              trailing: const Icon(Icons.edit_outlined, size: 20),
+              trailing: const PlatformGlyph(Icons.edit_outlined, size: 20),
             ),
           ),
     ];
@@ -572,39 +613,32 @@ class _SourcesList extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (empty)
-            PreferencesGroup(
-              icon: Icons.dns_outlined,
-              title: localizations.librarySourcesSection,
-              hint: handheld ? localizations.mobileRemoteSourcesHint : null,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l10n.libraryChooseSourceType,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    _SourcePicker(
-                      onPicked: onPicked,
-                      handheld: handheld,
-                      localChoices: localChoices,
-                      folders: folders,
-                      onFolderAdd: onFolderAdd,
-                    ),
-                  ],
+          if (empty) ...[
+            // A phone has no page header to say what these are.
+            if (handheld) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  localizations.mobileRemoteSourcesHint,
+                  style: theme.textTheme.bodySmall,
                 ),
               ),
-            )
-          else ...[
+              const SizedBox(height: 12),
+            ],
+            _SourcePicker(
+              onPicked: onPicked,
+              handheld: handheld,
+              localChoices: localChoices,
+              folders: folders,
+              onFolderAdd: onFolderAdd,
+            ),
+          ] else ...[
             if (!floating) ...[
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.icon(
+                child: PlatformFilledButton.icon(
                   onPressed: onAdd,
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const PlatformGlyph(Icons.add, size: 18),
                   label: Text(l10n.libraryAddSource),
                 ),
               ),
@@ -634,7 +668,7 @@ class _SourcesList extends StatelessWidget {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: onAdd,
-        icon: const Icon(Icons.add),
+        icon: const PlatformGlyph(Icons.add),
         label: Text(l10n.libraryAddSource),
       ),
       body: list,
@@ -733,7 +767,7 @@ class _LocalFolderView extends StatelessWidget {
           maxWidth: showBack ? double.infinity : maxContentWidth,
           child: PreferencesSubpageHeader(
             title: _folderName(path),
-            leading: Icon(folderKindIcon(kind), size: 32),
+            leading: PlatformGlyph(folderKindIcon(kind), size: 32),
             showBack: showBack,
             onBack: onBack,
           ),
@@ -757,10 +791,13 @@ class _LocalFolderView extends StatelessWidget {
                     key: const ValueKey("folder-kind"),
                     onTap: onKind,
                     child: ListTile(
-                      leading: Icon(folderKindIcon(kind)),
+                      leading: PlatformGlyph(folderKindIcon(kind)),
                       title: Text(l10n.libraryFolderKind),
                       subtitle: Text(folderKindName(l10n, kind)),
-                      trailing: const Icon(Icons.edit_outlined, size: 20),
+                      trailing: const PlatformGlyph(
+                        Icons.edit_outlined,
+                        size: 20,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

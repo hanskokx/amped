@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The header a Preferences page opens with: its icon and name — the same
@@ -33,7 +34,7 @@ class PreferencesPageHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 24, color: theme.colorScheme.primary),
+            PlatformGlyph(icon, size: 24, color: theme.colorScheme.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(text, style: theme.textTheme.titleMedium),

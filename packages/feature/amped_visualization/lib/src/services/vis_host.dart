@@ -179,6 +179,26 @@ class VisHost extends ArcaneService implements VisContext {
     return updated;
   }
 
+  /// Gives [preset], one of the user's, the name [name]. Returns the preset
+  /// as it now is, or null when it couldn't be saved; [presetProblem] says
+  /// why.
+  Future<PresetVisPlugin?> nameOwn(PresetVisPlugin preset, String name) async {
+    final wanted = name.trim();
+    if (wanted.isEmpty || wanted == preset.description) return preset;
+    final free = _freeName(wanted);
+    try {
+      return await renamePreset(
+        preset,
+        free,
+        renamedPreset(preset.preset.source, free),
+        preset.saveConfig(),
+      );
+    } on Object catch (error) {
+      reportPresetProblem(preset.description, error);
+      return null;
+    }
+  }
+
   /// [name], numbered when a preset already has it.
   String _freeName(String name) {
     final taken = {for (final preset in plugins) preset.description};

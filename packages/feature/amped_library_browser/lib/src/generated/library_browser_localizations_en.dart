@@ -378,11 +378,8 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String mlSourceOffline(String name) {
-    return '$name is unavailable';
+    return 'Can\'t reach $name';
   }
-
-  @override
-  String get mlSourceKeepsTrying => 'Amped keeps trying to reconnect.';
 
   @override
   String get mlSourceConnecting => 'Connecting...';
@@ -517,7 +514,7 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   }
 
   @override
-  String get mlPlaylistAddShort => 'Add tracks';
+  String get mlPlaylistAddShort => 'Add';
 
   @override
   String get mlPlaylistRemoveShort => 'Remove';
@@ -683,9 +680,6 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get mediaLibraryPrefsDescending => 'Descending';
-
-  @override
-  String get mediaLibraryPrefsSortOrder => 'Order';
 
   @override
   String get mediaLibraryPrefsAsLibrary =>
@@ -924,4 +918,13 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get mlPodcastSubscribe => 'Subscribe';
+
+  @override
+  String get mlRowMore => 'More actions';
+
+  @override
+  String get mlSourceSignInLapsed => 'Your sign-in expired or was refused.';
+
+  @override
+  String get mlPickSource => 'Choose a source';
 }

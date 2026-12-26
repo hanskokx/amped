@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -85,7 +86,7 @@ class _SettingRow extends StatelessWidget {
                   child: Text(setting.minLabel ?? "", style: small),
                 ),
                 Expanded(
-                  child: Slider(
+                  child: PlatformSlider(
                     min: setting.min.toDouble(),
                     max: setting.max.toDouble(),
                     value: setting
@@ -111,9 +112,8 @@ class _SettingRow extends StatelessWidget {
             ),
           ],
         ),
-        VisToggleSetting() => CheckboxListTile(
+        VisToggleSetting() => PlatformCheckboxListTile(
           dense: true,
-          contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
           title: Text(setting.label),
           value: setting.value(),
@@ -125,7 +125,7 @@ class _SettingRow extends StatelessWidget {
         VisChoiceSetting() => Row(
           children: [
             Expanded(child: Text(setting.label)),
-            DropdownButton<int>(
+            PlatformDropdownButton<int>(
               value: setting.value(),
               items: [
                 for (final (i, option) in setting.options.indexed)
@@ -154,7 +154,7 @@ class _SettingRow extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(left: 8),
-              child: TextButton(
+              child: PlatformTextButton(
                 onPressed: () {
                   setting.onDefault();
                   onChanged();
@@ -185,7 +185,10 @@ class _Swatch extends StatelessWidget {
         final picked = await Navigator.of(context).push(
           DialogRoute<int>(
             context: context,
-            builder: (context) => _ColorPickerDialog(initial: color),
+            builder: platformDialogBuilder(
+              context,
+              (context) => _ColorPickerDialog(initial: color),
+            ),
           ),
         );
         if (picked != null) onPicked(picked);
@@ -223,7 +226,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
-    return AlertDialog(
+    return PlatformDialog(
       title: Text(localizations.color),
       content: SizedBox(
         width: 260,
@@ -240,7 +243,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 children: [
                   SizedBox(width: 48, child: Text(name)),
                   Expanded(
-                    child: Slider(
+                    child: PlatformSlider(
                       max: 255,
                       value: _rgb[i].toDouble(),
                       onChanged: (v) => setState(() => _rgb[i] = v.round()),
@@ -253,11 +256,12 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        PlatformDialogButton(
           onPressed: () => Navigator.pop(context),
           child: Text(localizations.cancel),
         ),
-        FilledButton(
+        PlatformDialogButton(
+          primary: true,
           onPressed: () => Navigator.pop(context, _value),
           child: Text(localizations.ok),
         ),

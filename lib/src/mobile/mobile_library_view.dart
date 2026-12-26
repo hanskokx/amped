@@ -85,6 +85,13 @@ List<LibrarySourceSection> mobileSections(
               shell.localizations.mobileAddFolderRow,
               addFolder,
               icon: Icons.add,
+            )
+          // The same button, in the same place, as the other tabs have.
+          else if (onAddSource != null)
+            LibrarySectionAction(
+              shell.localizations.mobileAddSourceRow,
+              onAddSource,
+              icon: Icons.add,
             ),
         ],
       ),
@@ -93,8 +100,8 @@ List<LibrarySourceSection> mobileSections(
   ];
 }
 
-/// The radio: the directory to browse and the stations kept as favorites,
-/// drawn by the library's station page.
+/// The radio: one page that lists the directory, with the stations kept as
+/// favorites pinned above its genres.
 LibrarySourceSection _radioSection(MobileShell shell) {
   List<NativeMenuItem> stationItems(RadioStation station) =>
       stationBookmarkItems(
@@ -120,19 +127,7 @@ LibrarySourceSection _radioSection(MobileShell shell) {
         page: (_) => RadioLibraryPage(
           bloc: shell.radio,
           favorites: false,
-          text: text,
-          onPlay: play,
-          onAdd: add,
-          stationItems: stationItems,
-        ),
-      ),
-      LibrarySource(
-        id: radioFavoritesSourceId,
-        label: text.radioFavorites,
-        icon: Icons.favorite_border,
-        page: (_) => RadioLibraryPage(
-          bloc: shell.radio,
-          favorites: true,
+          pinFavorites: true,
           text: text,
           onPlay: play,
           onAdd: add,
@@ -312,17 +307,25 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   /// A menu drawn as the main menu is, headed by [title] (what it is of).
   void _menu(
     List<NativeMenuItem> items, {
-    String? title,
     Widget? header,
   }) {
     unawaited(
-      shell.showItems(
-        items,
-        icons: _actions.menuIcons,
-        title: title,
-        header: header,
-      ),
+      shell.showItems(items, icons: _actions.menuIcons, header: header),
     );
+  }
+
+  /// [_tagsOf], or what a server says of an item that is not in a library.
+  TrackTags? _knownTags(String location) =>
+      _tagsOf(location) ?? shell.sources.itemOf(location);
+
+  /// The picture of the track at [path]: the one its source names, else the
+  /// one read for the track itself.
+  Future<ImageProvider?> _picture(String path, TrackTags? tags) async {
+    if (tags?.imageUrl ?? tags?.showImageUrl case final url?) {
+      return networkImage(url);
+    }
+    final bytes = await shell.readCover(path);
+    return bytes == null ? null : MemoryImage(bytes);
   }
 
   /// The heading of the menu of the tracks at [paths] when they are one album:
@@ -343,20 +346,6 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         if (t?.artist case final artist? when artist.isNotEmpty) artist,
     };
     return (album, artists);
-  }
-
-  /// What a menu of the tracks at [paths] says it is of: the track, or how
-  /// many there are.
-  String _tracksTitle(List<String> paths) {
-    if (paths.length != 1) {
-      return shell.localizations.mlSelectedTrackCount(paths.length);
-    }
-    final path = paths.single;
-    final title = _tagsOf(path)?.title;
-    if (title != null && title.trim().isNotEmpty) return title;
-    final name = path.split(RegExp(r"[\\/]")).last;
-    final dot = name.lastIndexOf(".");
-    return dot > 0 ? name.substring(0, dot) : name;
   }
 
   PlEditConfig get _colors => shell.skin?.pledit ?? const PlEditConfig();
@@ -408,7 +397,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     if (source.bookmarks case final kind?) {
       _menu(
         LibraryMenu.bookmarkRowContext(shell.bookmarkActions, kind),
-        title: source.label,
+        header: MenuHeading.icon(title: source.label, icon: Icons.bookmarks),
       );
       return;
     }
@@ -426,7 +415,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
             ),
           ),
         ),
-      ], title: source.label);
+      ], header: MenuHeading.icon(title: source.label, icon: Icons.folder));
       return;
     }
     // A server's audiobooks are a source of their own.
@@ -463,10 +452,6 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       ),
     );
   }
-
-  /// The heading of a server source's menu: its logo and name, the kind of
-  /// server, where it is and who it is signed in as, and why it failed when
-  /// it has.
 
   /// Opens the dialog that searches for podcasts and subscribes to them, or
   /// that subscribes to [initial], a podcast the library's search found.
@@ -697,21 +682,15 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       onEnqueue: (paths) =>
                           unawaited(shell.addToPlaylist(paths)),
                       onSourceMenu: _sourceMenu,
-                      onContextMenu: (paths) {
-                        final album = _albumOf(paths);
-                        _menu(
-                          _actions.trackMenu(paths),
-                          title: album == null ? _tracksTitle(paths) : null,
-                          header: album == null
-                              ? null
-                              : _AlbumHeader(
-                                  shell: shell,
-                                  coverOf: paths.first,
-                                  album: album.$1,
-                                  artists: album.$2,
-                                ),
-                        );
-                      },
+                      onContextMenu: (paths) => _menu(
+                        _actions.trackMenu(paths),
+                        header: _TracksHeading(
+                          paths: paths,
+                          album: _albumOf(paths),
+                          tagsOf: _knownTags,
+                          picture: _picture,
+                        ),
+                      ),
                       podcasts: PodcastDiscovery(
                         details: (podcast) => RemoteSourcesApi(
                           shell.sources,
@@ -721,6 +700,8 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                         onAdd: _addPodcast,
                       ),
                       onShowChoices: _menu,
+                      onShowHeadedChoices: (header, items) =>
+                          _menu(items, header: header),
                       onRefresh: _refresh,
                       onCheckEpisodes: _checkEpisodes,
                       onFixSource: _editSource,
@@ -733,16 +714,35 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       ),
                       onBookmarkMenu: (ids) => _menu(
                         LibraryMenu.bookmarkContext(shell.bookmarkActions, ids),
-                        title: ids.length == 1
-                            ? shell.bookmarks.byId(ids.single)?.title
-                            : null,
+                        header: switch (ids.length == 1
+                            ? shell.bookmarks.byId(ids.single)
+                            : null) {
+                          final bookmark? => MenuHeading(
+                            title: bookmark.title,
+                            fallback: Icons.bookmark,
+                            picture: _picture(
+                              bookmark.location,
+                              _tagsOf(bookmark.location),
+                            ),
+                            lines: [
+                              bookmark.artist ?? "",
+                              if (bookmark.position ?? bookmark.duration
+                                  case final time?)
+                                formatDuration(time),
+                            ],
+                          ),
+                          null => null,
+                        },
                       ),
                       onBookmarkFolderMenu: (id) => _menu(
                         LibraryMenu.bookmarkFolderContext(
                           shell.bookmarkActions,
                           id,
                         ),
-                        title: shell.bookmarks.folderById(id)?.name,
+                        header: MenuHeading.icon(
+                          title: shell.bookmarks.folderById(id)?.name ?? "",
+                          icon: Icons.folder,
+                        ),
                       ),
                       onNewBookmarkFolder: (kind) => unawaited(
                         shell.bookmarkActions.newBookmarkFolder(kind),
@@ -782,11 +782,24 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                           id,
                           rename: _controller.renamePlaylist,
                         ),
-                        title: shell.savedPlaylists.byId(id)?.name,
+                        header: _PlaylistHeading(
+                          shell.savedPlaylists.byId(id),
+                          text: shell.localizations,
+                        ),
                       ),
                       onPlaylistTrackMenu: (id, indices, paths) => _menu(
                         _actions.playlistTrackMenu(id, indices, paths),
-                        title: _tracksTitle(paths),
+                        header: _TracksHeading(
+                          paths: paths,
+                          known: indices.length == 1
+                              ? shell.savedPlaylists
+                                    .byId(id)
+                                    ?.items
+                                    .elementAtOrNull(indices.first)
+                              : null,
+                          tagsOf: _knownTags,
+                          picture: _picture,
+                        ),
                       ),
                     );
                     return Column(
@@ -837,70 +850,111 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   );
 }
 
-/// The heading of the menu of tracks that are one album: its cover, with the
-/// album and its artist.
-class _AlbumHeader extends StatelessWidget {
-  const _AlbumHeader({
-    required this.shell,
-    required this.coverOf,
-    required this.album,
-    required this.artists,
+/// How long [durations] are together; nothing when one is not known.
+String _length(List<Duration?> durations) {
+  if (durations.isEmpty || durations.contains(null)) return "";
+  return formatDuration(
+    durations.nonNulls.fold(Duration.zero, (sum, d) => sum + d),
+  );
+}
+
+/// The heading of the menu of the tracks at [paths]: of one, its picture,
+/// title and what is known of it; of an [album], its cover, name and artists;
+/// else how many there are.
+class _TracksHeading extends StatelessWidget {
+  const _TracksHeading({
+    required this.paths,
+    required this.tagsOf,
+    required this.picture,
+    this.album,
+    this.known,
   });
 
-  final MobileShell shell;
+  final List<String> paths;
+  final (String, Set<String>)? album;
 
-  /// The track whose cover is shown.
-  final String coverOf;
-  final String album;
-  final Set<String> artists;
+  /// What a saved playlist recorded of the track, for one no source has tags
+  /// of.
+  final SavedPlaylistItem? known;
+  final TrackTags? Function(String path) tagsOf;
+  final Future<ImageProvider?> Function(String path, TrackTags? tags) picture;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurface;
-    return Row(
-      children: [
-        SizedBox.square(
-          dimension: 56,
-          child: FutureBuilder(
-            future: shell.readCover(coverOf),
-            builder: (context, snapshot) => switch (snapshot.data) {
-              final bytes? => ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image.memory(bytes, fit: BoxFit.cover),
-              ),
-              null => Icon(Icons.album, size: 40, color: color),
-            },
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                album,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              if (artists.isNotEmpty)
-                Text(
-                  artists.join(", "),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: color.withAlpha(180),
-                    fontSize: 14,
-                  ),
-                ),
-            ],
-          ),
-        ),
+    final text = AppLocalizations.of(context);
+    if (album case (final name, final artists)) {
+      return MenuHeading(
+        title: name,
+        fallback: Icons.album,
+        picture: picture(paths.first, tagsOf(paths.first)),
+        lines: [artists.join(", ")],
+      );
+    }
+    final tags = [for (final path in paths) tagsOf(path)];
+    if (paths.length != 1) {
+      return MenuHeading.icon(
+        title: text.mlSelectedTrackCount(paths.length),
+        icon: Icons.library_music,
+        lines: [
+          _length([for (final track in tags) track?.duration]),
+        ],
+      );
+    }
+    final path = paths.single;
+    final track = tags.single;
+    var title = track?.title?.trim() ?? "";
+    var artist = track?.artist;
+    if (title.isEmpty) {
+      // A playlist records "Artist - Title".
+      final recorded = known?.title ?? "";
+      final split = recorded.indexOf(" - ");
+      if (split > 0) artist = recorded.substring(0, split);
+      title = split > 0 ? recorded.substring(split + 3) : recorded;
+    }
+    if (title.isEmpty) {
+      final name = path.split(RegExp(r"[\\/]")).last;
+      final dot = name.lastIndexOf(".");
+      title = dot > 0 ? name.substring(0, dot) : name;
+    }
+    final published = track?.published;
+    return MenuHeading(
+      title: title,
+      fallback: published == null ? Icons.music_note : Icons.podcasts,
+      picture: picture(path, track),
+      lines: [
+        {artist, track?.album}.nonNulls.where((s) => s.isNotEmpty).join(" · "),
+        [
+          if (published != null)
+            MaterialLocalizations.of(
+              context,
+            ).formatMediumDate(published.toLocal()),
+          if (track?.duration ?? known?.duration case final length?)
+            formatDuration(length),
+        ].join(" · "),
+      ],
+    );
+  }
+}
+
+/// The heading of a saved playlist's menu: its name, how many tracks it has
+/// and how long they play.
+class _PlaylistHeading extends StatelessWidget {
+  const _PlaylistHeading(this.playlist, {required this.text});
+
+  final SavedPlaylist? playlist;
+  final AppLocalizations text;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = playlist?.items ?? const <SavedPlaylistItem>[];
+    return MenuHeading.icon(
+      title: playlist?.name ?? "",
+      icon: Icons.queue_music,
+      lines: [
+        [
+          text.mlSelectedTrackCount(items.length),
+          _length([for (final item in items) item.duration]),
+        ].where((s) => s.isNotEmpty).join(" · "),
       ],
     );
   }
@@ -925,42 +979,59 @@ class _SourceHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final lines = [
       server.type.title(text),
-      server.server,
-      if (server.user.isNotEmpty) server.user,
+      // A source with no name of its own is called by its address.
+      if (server.server != server.name) server.server,
+      // A token stands where the user name would.
+      if (server.user.isNotEmpty &&
+          server.user != LibrarySourceManager.plexUser)
+        server.user,
     ];
     final error = source.error?.describe(text);
+    // The logo and the name stand in the columns of the menu's icons and
+    // entries, as the View sheet's own name does.
+    final muted = TextStyle(color: scheme.onSurfaceVariant, fontSize: 12);
     return Row(
-      spacing: 12,
+      spacing: 16,
       children: [
-        SourceTypeIcon(server.type),
+        SizedBox(
+          width: 24,
+          child: Center(
+            child: SourceTypeLogo(
+              server.type,
+              width: 24,
+              textColor: scheme.onSurface,
+              iconColor: scheme.primary,
+            ),
+          ),
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                server.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
+              Semantics(
+                header: true,
+                child: Text(
+                  server.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
               ),
               Text(
                 lines.join(" · "),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 13,
-                ),
+                style: muted,
               ),
               if (error != null)
                 Text(
                   error,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: scheme.error, fontSize: 13),
+                  style: muted.copyWith(color: scheme.error),
                 ),
             ],
           ),

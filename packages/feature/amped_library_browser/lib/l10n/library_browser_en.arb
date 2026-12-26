@@ -434,7 +434,7 @@
   "@mlSourceFix": {
     "description": "Button under a remote source's error in the Media Library; it opens the source's settings, where the address or login can be corrected."
   },
-  "mlSourceOffline": "{name} is unavailable",
+  "mlSourceOffline": "Can't reach {name}",
   "@mlSourceOffline": {
     "description": "Heading in the Media Library's pane, under a rainy cloud, when a remote source could not be reached; the reason follows.",
     "placeholders": {
@@ -442,10 +442,6 @@
         "type": "String"
       }
     }
-  },
-  "mlSourceKeepsTrying": "Amped keeps trying to reconnect.",
-  "@mlSourceKeepsTrying": {
-    "description": "Under why a remote source is unavailable in the Media Library: it is tried again by itself every half minute."
   },
   "mlSourceConnecting": "Connecting...",
   "@mlSourceConnecting": {
@@ -594,7 +590,7 @@
       }
     }
   },
-  "mlPlaylistAddShort": "Add tracks",
+  "mlPlaylistAddShort": "Add",
   "@mlPlaylistAddShort": {
     "description": "Phone and tablet app: button under the tracks of a saved playlist that adds the tracks in the player's playlist to it."
   },
@@ -799,10 +795,6 @@
   "mediaLibraryPrefsDescending": "Descending",
   "@mediaLibraryPrefsDescending": {
     "description": "Segment of the sort order control: sorts a list from last to first."
-  },
-  "mediaLibraryPrefsSortOrder": "Order",
-  "@mediaLibraryPrefsSortOrder": {
-    "description": "Label of the control that picks whether a list is sorted ascending or descending."
   },
   "mediaLibraryPrefsAsLibrary": "Use the Media Library's sort order",
   "@mediaLibraryPrefsAsLibrary": {
@@ -1118,5 +1110,17 @@
   "mlPodcastSubscribe": "Subscribe",
   "@mlPodcastSubscribe": {
     "description": "Media Library: button of a podcast found below the search field that subscribes to it."
+  },
+  "mlRowMore": "More actions",
+  "@mlRowMore": {
+    "description": "The button on a Media Library row, by touch, that opens what can be done with it."
+  },
+  "mlSourceSignInLapsed": "Your sign-in expired or was refused.",
+  "@mlSourceSignInLapsed": {
+    "description": "Under the heading asking to sign in to a source again."
+  },
+  "mlPickSource": "Choose a source",
+  "@mlPickSource": {
+    "description": "On the button of a phone's Media Library that lists the sources, when none of them is picked."
   }
 }

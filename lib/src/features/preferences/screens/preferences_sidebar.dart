@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../preferences_navigation.dart";
@@ -19,29 +20,17 @@ class PreferencesSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
     return SizedBox(
-      width: 200,
+      width: 220,
       child: ListenableBuilder(
         listenable: navigation,
-        builder: (context, _) => ListView(
-          // Room at the sides, so a chosen page's highlight is clear of the
-          // edge, as the rows' highlights on the pages are.
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          children: [
+        builder: (context, _) => PlatformSidebar(
+          entries: [
             for (final spec in registry.pages)
-              ListTile(
-                dense: true,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+              PlatformSidebarEntry(
+                label: spec.title(localizations),
+                icon: spec.icon,
+                depth: registry.depthOf(spec.page),
                 selected: spec.page == navigation.page,
-                contentPadding: EdgeInsets.only(
-                  left: 12.0 + registry.depthOf(spec.page) * 16,
-                  right: 8,
-                ),
-                leading: spec.icon == null ? null : Icon(spec.icon, size: 18),
-                horizontalTitleGap: 8,
-                minLeadingWidth: 18,
-                title: Text(spec.title(localizations)),
                 onTap: () => navigation.select(spec.page),
               ),
           ],

@@ -342,6 +342,10 @@
   "@toEqf": {
     "description": "Menu entry that exports equalizer presets to an .eqf file."
   },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Button that takes back the last change."
+  },
   "reset": "Reset",
   "@reset": {
     "description": "Button that resets the equalizer sliders to their defaults."
@@ -1176,6 +1180,10 @@
   "buyMeACoffee": "Buy me a coffee",
   "@buyMeACoffee": {
     "description": "Label and tooltip of the button, in the About and update windows, that opens the developer's Buy Me a Coffee page in the browser."
+  },
+  "aboutLicenses": "Licenses",
+  "@aboutLicenses": {
+    "description": "Button in the About window that lists the licenses of what Amped is built with."
   },
   "aboutReportBug": "Report a bug",
   "@aboutReportBug": {
@@ -2160,6 +2168,10 @@
   "mobileCast": "Cast",
   "@mobileCast": {
     "description": "Android app: main menu entry that lists the devices to cast what is playing to."
+  },
+  "mobileAirPlayUnavailable": "AirPlay isn't available on this device.",
+  "@mobileAirPlayUnavailable": {
+    "description": "iPhone and iPad app: message shown when the system's list of AirPlay speakers didn't open. AirPlay is Apple's name and is not translated."
   },
   "mobileAirPlay": "AirPlay",
   "@mobileAirPlay": {

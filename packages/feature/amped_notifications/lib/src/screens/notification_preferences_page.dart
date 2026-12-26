@@ -1,5 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -118,7 +119,7 @@ class NotificationPreferencesPage extends StatelessWidget {
                                   section: true,
                                 ),
                                 const SizedBox(height: 8),
-                                Card(
+                                PlatformCard(
                                   margin: EdgeInsets.zero,
                                   child: Padding(
                                     padding: const EdgeInsets.all(16),
@@ -316,11 +317,17 @@ class _PositionPill extends StatelessWidget {
       width: 60,
       height: 24,
       decoration: BoxDecoration(
-        color: selected ? scheme.primary : scheme.surfaceContainerHighest,
+        color: selected
+            ? scheme.primary
+            : scheme.onSurface.withValues(alpha: 0.08),
+        // An empty place needs an edge to be seen as one to pick.
+        border: Border.all(
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+        ),
         borderRadius: BorderRadius.circular(12),
       ),
       child: selected
-          ? Icon(Icons.check, size: 16, color: scheme.onPrimary)
+          ? PlatformGlyph(Icons.check, size: 16, color: scheme.onPrimary)
           : null,
     );
   }
@@ -366,7 +373,7 @@ class SkinNotifierOptions extends StatelessWidget {
           child: Column(
             children: [
               for (final entry in labels.entries)
-                RadioListTile<SkinNotifierMode>(
+                PlatformRadioListTile<SkinNotifierMode>(
                   dense: true,
                   value: entry.key,
                   title: Text(entry.value),
@@ -374,7 +381,7 @@ class SkinNotifierOptions extends StatelessWidget {
             ],
           ),
         ),
-        CheckboxListTile(
+        PlatformCheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: notifications.skinNotifierOption(_fullscreen) == "1",
@@ -386,7 +393,7 @@ class SkinNotifierOptions extends StatelessWidget {
             ),
           ),
         ),
-        CheckboxListTile(
+        PlatformCheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: notifications.skinNotifierOption(_artwork) == "1",
@@ -440,7 +447,7 @@ class _SkinSeconds extends StatelessWidget {
       children: [
         SizedBox(width: 120, child: Text(label)),
         Expanded(
-          child: Slider(
+          child: PlatformSlider(
             value: seconds,
             max: 10,
             divisions: 40,

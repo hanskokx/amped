@@ -211,40 +211,23 @@ notes. When a flag is removed, its entry moves to Unreleased.
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
 
-## Unreleased
+## 0.7.0
 
 ### [all]
 
+- [all] A new look that feels at home on each platform, with light and dark
+  themes and a tint. Drawn glass on macOS and iPhone, Material on Android,
+  Fluent on Windows and Yaru on Linux. Preferences and the Media Library are
+  easier to get around, Skins, Downloads, disc ripping and radio favorites gain
+  new controls, and About lists the licenses.
+- [all] Bookmarks for songs, episodes, books or the position you are at, with
+  folders and notes. Export them to another device; positions in
+  Audiobookshelf books and Subsonic songs stay in step with the server.
+- [all] Plex playlists are listed with your own. Generate playlist is in more
+  places, and playlists sort by a heading and keep their buttons in every skin.
+- [all] The visualizer says when playback starts, pauses or stops.
 - [all] Fixed modern skins such as Ebonite giving several windows one shared
-  frame: broken outlines, windows resizing together and the playlist showing the
-  Media Library's title.
-- [all] Generate playlist is now also in the menu of the playlist, where
-  enqueueing adds only tracks it doesn't have yet, and of saved playlists.
-- [all] Generate playlist is offered for tracks of media sources in the
-  desktop Media Library, so Plex's sonic similarity can be used there too.
-- [all] The visualizer says when playback starts, pauses or stops, in the
-  style it shows the song name in.
-- [all] The music playlists of a Plex server are listed with your own in the
-  Media Library's Playlists section. Play or enqueue them, or save a copy to
-  change. They are there as soon as the app starts.
-- [all] A Plex track that has no title is named after its file, not after its
-  address.
-- [all] Playlists list their tracks in the columns of music, sort by a heading,
-  can hide their pictures, and keep their Play and Enqueue buttons in every
-  skin.
-- [all] Export your bookmarks to a file and import them on another device, from
-  the Bookmarks menu. The menu of a Bookmarks row or a folder exports it alone.
-  No logins are in the file, and bookmarks of a server you have not added there
-  play once you add it.
-- [all] Bookmarks of a position in an Audiobookshelf book or a song of a
-  Navidrome or other Subsonic server are kept in sync with that server, so they
-  are there on your other devices. Removing one removes it on both. A Subsonic
-  server keeps one bookmark per song: the newest. Notes in books and folders
-  stay on this device.
-- [all] Preferences has a General page: pick a light or dark theme or follow
-  the system, and tint it with a color or with the current skin's accent.
-  Preferences, dialogs and the studios share one design and follow both;
-  skinned windows still draw from the skin.
+  frame.
 
 ### [android]
 
@@ -253,35 +236,14 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ### [desktop]
 
-- [desktop] Move the mouse over the full-screen visualizer for playback
-  controls: a progress bar, play and pause, stop, previous and next track,
-  15 second skips and the volume, with buttons to change the visualization or
-  pick visualizations at random. The keyboard's
-  playback keys work there too, and Space shows the controls as it pauses and
-  hides them as it resumes.
-- [desktop] Drag tracks onto the New playlist row to start a playlist of them.
-  Several dragged tracks fan out under the pointer, with their number.
-- [desktop] Drag tracks of a Plex server onto one of its playlists to add them
-  to it on the server.
-- [desktop] Bookmarks. Bookmark songs, videos, episodes, books and radio
-  stations from the Media Library, the playlist or the new Bookmarks menu
-  (Ctrl+Alt+B), or a position in what is playing with Bookmark this position.
-  Each section of the Media Library with bookmarks has a Bookmarks row
-  (Ctrl+Alt+I), where they can be renamed, given a note and filed in folders,
-  and anything bookmarked has a Bookmarks submenu when right clicked.
-- [desktop] Drag tracks in the playlist editor to reorder them. Dragging one of
-  several selected tracks moves them all.
+- [desktop] The full-screen visualizer shows playback controls when you move the
+  mouse, and takes the keyboard's playback keys.
+- [desktop] Drag tracks to reorder the playlist, start a new one or add them to
+  a Plex playlist.
 
 ### [ios]
 
 - [ios] Pick an AirPlay speaker with AirPlay in the main menu.
-
-### [mobile]
-
-- [mobile] Bookmarks. Bookmark songs, episodes, books, radio stations or the
-  position you are at, and find them in the Bookmarks row of each library
-  section, where they can be renamed, given a note and filed in folders. A long
-  press on anything bookmarked lists its bookmarks.
 
 ## 0.6.0
 

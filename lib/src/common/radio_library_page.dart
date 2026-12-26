@@ -19,6 +19,7 @@ class RadioLibraryPage extends StatefulWidget {
     required this.onPlay,
     required this.onAdd,
     this.stationItems,
+    this.pinFavorites = false,
     super.key,
   });
 
@@ -27,6 +28,10 @@ class RadioLibraryPage extends StatefulWidget {
   final RadioLocalizations text;
   final ValueChanged<RadioStation> onPlay;
   final ValueChanged<RadioStation> onAdd;
+
+  /// Whether the favorites are a list at the top of the pane, in place of a
+  /// page of their own.
+  final bool pinFavorites;
 
   /// What the app adds to a station's menu.
   final List<NativeMenuItem> Function(RadioStation station)? stationItems;
@@ -44,6 +49,11 @@ class _RadioLibraryPageState extends State<RadioLibraryPage> {
 
   /// What was last searched for, to tell typing from a moved cursor.
   String _term = "";
+
+  /// Whether the pinned favorites are the list picked.
+  bool _pinned = false;
+
+  bool get _favorites => widget.favorites || _pinned;
 
   @override
   void initState() {
@@ -71,7 +81,7 @@ class _RadioLibraryPageState extends State<RadioLibraryPage> {
     final term = _search.text.trim();
     if (term == _term) return;
     _term = term;
-    if (widget.favorites) {
+    if (_favorites) {
       setState(() {});
       return;
     }
@@ -87,7 +97,15 @@ class _RadioLibraryPageState extends State<RadioLibraryPage> {
     _term = "";
     _search.clear();
     _debounce?.cancel();
+    setState(() => _pinned = false);
     widget.bloc.add(list);
+  }
+
+  void _pickFavorites() {
+    _debounce?.cancel();
+    setState(() => _pinned = true);
+    _term = "";
+    _search.clear();
   }
 
   Station _station(RadioState state, RadioStation station) => Station(
@@ -107,7 +125,7 @@ class _RadioLibraryPageState extends State<RadioLibraryPage> {
     bloc: widget.bloc,
     builder: (context, state) {
       final text = widget.text;
-      final favorites = widget.favorites;
+      final favorites = _favorites;
       final listed = favorites
           ? [
               for (final station in state.favorites)
@@ -126,19 +144,31 @@ class _RadioLibraryPageState extends State<RadioLibraryPage> {
             ? (error is NetworkError ? text.radioOffline : text.radioFailed)
             : listed.isEmpty
             ? (favorites && state.favorites.isEmpty
-                  ? text.radioNoFavorites
+                  // A station's heart is not there in every view, its
+                  // menu is. Only the phone pins the favorites.
+                  ? (widget.pinFavorites
+                        ? text.radioNoFavoritesHold
+                        : text.radioNoFavoritesRightClick)
                   : text.radioNoStations)
             : null,
         retryLabel: text.radioRetry,
         onRetry: error == null
             ? null
             : () => widget.bloc.add(const RadioRefreshed()),
-        choices: favorites
+        choices: widget.favorites
             ? const []
             : [
+                if (widget.pinFavorites)
+                  StationChoice(
+                    text.radioFavorites,
+                    icon: Icons.favorite_border,
+                    selected: favorites,
+                    onTap: _pickFavorites,
+                  ),
                 StationChoice(
                   text.radioTopStations,
-                  selected: state.list == RadioList.top,
+                  icon: Icons.trending_up,
+                  selected: !favorites && state.list == RadioList.top,
                   onTap: () => _pick(const RadioTopChosen()),
                 ),
                 if (state.genres.isNotEmpty) StationChoice(text.radioGenres),
@@ -146,7 +176,9 @@ class _RadioLibraryPageState extends State<RadioLibraryPage> {
                   StationChoice(
                     genre,
                     selected:
-                        state.list == RadioList.genre && state.genre == genre,
+                        !favorites &&
+                        state.list == RadioList.genre &&
+                        state.genre == genre,
                     onTap: () => _pick(RadioGenreChosen(genre)),
                   ),
               ],

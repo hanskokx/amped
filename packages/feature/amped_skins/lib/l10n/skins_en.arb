@@ -109,7 +109,7 @@
   "@audaciousSkin": {
     "description": "Label that marks a skin as one made for Audacious and converted to classic bitmaps."
   },
-  "skinInstallHint": "You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.",
+  "skinInstallHint": "You can also drag a skin file onto any Amped window, or open a .wsz or .wal file with Amped.",
   "@skinInstallHint": {
     "description": "Instructions for installing a skin archive."
   },
@@ -151,9 +151,21 @@
   "@skinComments": {
     "description": "Heading of the panel with the comments a skin's author wrote, below the skin preview."
   },
-  "skinDropTarget": "Drop a skin archive here, or tap to find one",
-  "@skinDropTarget": {
-    "description": "Prompt on the area where a skin file can be dropped or picked."
+  "skinImport": "Import skin…",
+  "@skinImport": {
+    "description": "Button under the installed skins that picks skin files to add."
+  },
+  "skinPreviewEnlarge": "Show larger",
+  "@skinPreviewEnlarge": {
+    "description": "Tooltip on a skin's preview picture; clicking it opens a larger one."
+  },
+  "skinBrowserPreview": "Preview",
+  "@skinBrowserPreview": {
+    "description": "Tooltip of the button on an online skin that opens its large preview."
+  },
+  "skinRandomOnTrack": "Put on a random skin for each new track",
+  "@skinRandomOnTrack": {
+    "description": "Checkbox above the installed skins: every time another track starts to play, a different installed skin is put on."
   },
   "modernSettingsOptions": "Options",
   "@modernSettingsOptions": {

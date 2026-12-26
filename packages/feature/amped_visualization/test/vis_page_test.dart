@@ -177,11 +177,31 @@ void main() {
     await tester.tap(find.text(l10n.importVisPreset));
     await tester.pump();
     await tester.tap(find.text(l.exportVisPreset));
-    await tester.tap(find.byTooltip(l10n.editVisPreset).first);
+    await tester.tap(find.text(l10n.editVisPreset));
     expect(calls.first, "studio null");
     expect(calls, contains("import"));
     expect(calls.where((c) => c.startsWith("export")), hasLength(1));
     expect(calls.where((c) => c.startsWith("studio ")), hasLength(2));
+  });
+
+  testWidgets("a preset of the user's is renamed here", (tester) async {
+    await show(tester);
+    await tester.tap(find.text("Mine").first);
+    await tester.pump();
+    await tester.tap(find.text(l10n.renameVisPreset));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), "Sunrise");
+    await tester.tap(find.text(l.ok));
+    // The file write is real I/O.
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+    }
+    final names = vis.plugins.map((p) => p.description);
+    expect(names, contains("Sunrise"));
+    expect(names, isNot(contains("Mine")));
   });
 
   testWidgets("removing a preset of the user's asks first", (tester) async {

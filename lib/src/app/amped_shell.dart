@@ -1660,9 +1660,18 @@ class AmpedShell extends ChangeNotifier
     unawaited(sources.loadRating(location));
   }
 
+  /// Tells the skins what plays, for a random skin on each new track.
+  void _followTrackForSkin() {
+    final location = player.playing
+        ? player.playlist.currentEntry?.location
+        : null;
+    if (location != null) unawaited(skins.trackStarted(location));
+  }
+
   void _onPlayerChanged() {
     _followPlayerInTray();
     _loadPlayingRating();
+    _followTrackForSkin();
     windowSync.keepClosedHidden();
     modernVideo.follow();
     videoWindow.fit();

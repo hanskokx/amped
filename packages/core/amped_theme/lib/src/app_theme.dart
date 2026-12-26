@@ -8,11 +8,13 @@ import "theme.dart";
 const double ampedRadius = 9;
 
 /// The app's Material theme: the studios' design for Material's widgets, in
-/// [brightness] and the hue of [tint].
+/// [brightness] and the hue of [tint], with a skin's [text] color if it has
+/// one.
 ThemeData ampedThemeData({
   required Brightness brightness,
   required Color tint,
-}) => _data(AmpedPalette.tinted(brightness, tint));
+  Color? text,
+}) => _data(AmpedPalette.tinted(brightness, tint, text: text));
 
 ThemeData _data(AmpedPalette p) {
   final scheme = ColorScheme(

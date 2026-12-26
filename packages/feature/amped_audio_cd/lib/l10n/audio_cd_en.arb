@@ -572,18 +572,26 @@
   "@ripTemplate": {
     "description": "Disc ripping preference: the template naming ripped files."
   },
-  "ripTemplateHint": "Example: {example}\nUse / for folders.",
+  "ripTemplateHint": "Example: {example}\nUse {separator} for folders.",
   "@ripTemplateHint": {
     "description": "Explains the file name template.",
     "placeholders": {
       "example": {
         "type": "String"
+      },
+      "separator": {
+        "type": "String"
       }
     }
   },
-  "ripTemplateFolders": "Use / for folders.",
+  "ripTemplateFolders": "Use {separator} for folders.",
   "@ripTemplateFolders": {
-    "description": "Under the file name field of the rip window."
+    "description": "Under the file name field of the rip window.",
+    "placeholders": {
+      "separator": {
+        "type": "String"
+      }
+    }
   },
   "ripTokenArtist": "Album artist",
   "@ripTokenArtist": {
@@ -616,5 +624,21 @@
   "ripTokenQuality": "MP3 quality, such as V2 or 320 kbps",
   "@ripTokenQuality": {
     "description": "Meaning of a file name template token."
+  },
+  "ripPatternStandard": "Default · Artist / Album (Year)",
+  "@ripPatternStandard": {
+    "description": "Button that fills in a file name pattern: the standard one, an artist folder holding album folders."
+  },
+  "ripPatternOneFolder": "Artist - Album",
+  "@ripPatternOneFolder": {
+    "description": "Button that fills in a file name pattern: one folder for each album."
+  },
+  "ripPatternCompilation": "Compilation",
+  "@ripPatternCompilation": {
+    "description": "Button that fills in a file name pattern: for a disc by many artists."
+  },
+  "ripPatternNoFolders": "No folders",
+  "@ripPatternNoFolders": {
+    "description": "Button that fills in a file name pattern: the files alone."
   }
 }

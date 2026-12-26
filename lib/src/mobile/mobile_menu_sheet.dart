@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
@@ -94,141 +95,152 @@ Future<void> showTouchMenu(
   Widget? header,
 }) async {
   final closed = folded ?? <String>{};
-  final chosen = await showModalBottomSheet<NativeMenuItem>(
+  // On glass the skin's text color could not be read: the look has its own.
+  final tint = platformSheetLook == PlatformLook.drawnGlass ? null : colors;
+  final chosen = await showPlatformSheet<NativeMenuItem>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: colors?.background,
+    backgroundColor: tint?.background,
     builder: (context) => ListTileTheme.merge(
-      textColor: colors?.text,
-      iconColor: colors?.text,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _DragHandle(color: colors?.text),
-          // What the menu is of, where a line of text doesn't say it.
-          if (header != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: header,
-            )
-          else if (title != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colors?.text,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+      textColor: tint?.text,
+      iconColor: tint?.text,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _DragHandle(color: tint?.text),
+            // What the menu is of, where a line of text doesn't say it.
+            if (header != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: header,
+              )
+            else if (title != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tint?.text,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
                   ),
                 ),
               ),
-            ),
-          Flexible(
-            child: ListenableBuilder(
-              listenable: changes ?? const AlwaysStoppedAnimation<double>(0),
-              builder: (context, _) {
-                final content =
-                    latest?.call() ??
-                    (items: items, details: details, sections: sections);
-                return StatefulBuilder(
-                  builder: (context, setState) => ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.only(bottom: 8),
-                    children: [
-                      for (final item in touchMenuItems(content.items)) ...[
-                        if (_headed(content.sections, item) case final section?)
-                          _SectionHeading(
-                            title: section.title,
-                            folded: closed.contains(section.id),
-                            onTap: () {
-                              setState(() {
-                                if (!closed.remove(section.id)) {
-                                  closed.add(section.id);
-                                }
-                              });
-                              onFold?.call();
-                            },
-                          ),
-                        if (_folded(content.sections, closed, item))
-                          const SizedBox.shrink()
-                        else if (item.separator)
-                          const Divider(height: 8)
-                        else if (faces[item.label] case final face?)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Center(
-                              child: face(
-                                () => Navigator.of(context).pop(item),
-                              ),
+            if (header != null || title != null)
+              const Divider(height: 1, indent: 16, endIndent: 16),
+            Flexible(
+              child: ListenableBuilder(
+                listenable: changes ?? const AlwaysStoppedAnimation<double>(0),
+                builder: (context, _) {
+                  final content =
+                      latest?.call() ??
+                      (items: items, details: details, sections: sections);
+                  return StatefulBuilder(
+                    builder: (context, setState) => ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.only(bottom: 8),
+                      children: [
+                        for (final item in touchMenuItems(content.items)) ...[
+                          if (_headed(content.sections, item)
+                              case final section?)
+                            _SectionHeading(
+                              title: section.title,
+                              folded: closed.contains(section.id),
+                              onTap: () {
+                                setState(() {
+                                  if (!closed.remove(section.id)) {
+                                    closed.add(section.id);
+                                  }
+                                });
+                                onFold?.call();
+                              },
                             ),
-                          )
-                        else
-                          ListTile(
-                            dense: true,
-                            leading: icons[item.label] != null
-                                ? Icon(icons[item.label])
-                                : item.checked
-                                ? const Icon(Icons.check)
-                                // Some of what is picked has it.
-                                : item.mixed
-                                ? const Icon(Icons.remove)
-                                : const SizedBox(width: 24),
-                            title: switch (content.details[item]?.chip) {
-                              final chip? => Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 4,
-                                children: [
-                                  Text(item.label),
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 2),
-                                    child: _Chip(chip),
-                                  ),
-                                ],
+                          if (_folded(content.sections, closed, item))
+                            const SizedBox.shrink()
+                          else if (item.separator)
+                            const Divider(height: 8)
+                          else if (faces[item.label] case final face?)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Center(
+                                child: face(
+                                  () => Navigator.of(context).pop(item),
+                                ),
                               ),
-                              // Beside a preview the name keeps to one line, as a long one
-                              // would else push the rows apart.
-                              null when previews.containsKey(item) => Text(
-                                item.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              null => Text(item.label),
-                            },
-                            subtitle:
-                                switch (content.details[item]?.description) {
-                                  final description? => Text(
-                                    description,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  null => null,
-                                },
-                            trailing:
-                                item.children.isNotEmpty ||
-                                    pages.contains(item.label)
-                                ? const Icon(Icons.chevron_right)
-                                : item.checked && icons[item.label] != null
-                                ? const Icon(Icons.check)
-                                : switch (content.details[item]) {
-                                    final detail? => _EntryButtons(detail),
-                                    null => previews[item],
+                            )
+                          else
+                            ListTile(
+                              dense: true,
+                              leading: icons[item.label] != null
+                                  ? Icon(
+                                      platformIconFor(
+                                        icons[item.label]!,
+                                        PlatformLookScope.of(context),
+                                      ),
+                                    )
+                                  : item.checked
+                                  ? const Icon(Icons.check)
+                                  // Some of what is picked has it.
+                                  : item.mixed
+                                  ? const Icon(Icons.remove)
+                                  : const SizedBox(width: 24),
+                              title: switch (content.details[item]?.chip) {
+                                final chip? => Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 4,
+                                  children: [
+                                    Text(item.label),
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 2),
+                                      child: _Chip(chip),
+                                    ),
+                                  ],
+                                ),
+                                // Beside a preview the name keeps to one line, as a long one
+                                // would else push the rows apart.
+                                null when previews.containsKey(item) => Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                null => Text(item.label),
+                              },
+                              subtitle:
+                                  switch (content.details[item]?.description) {
+                                    final description? => Text(
+                                      description,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    null => null,
                                   },
-                            onTap: () => Navigator.of(context).pop(item),
-                          ),
+                              trailing:
+                                  item.children.isNotEmpty ||
+                                      pages.contains(item.label)
+                                  ? const Icon(Icons.chevron_right)
+                                  : item.checked && icons[item.label] != null
+                                  ? const Icon(Icons.check)
+                                  : switch (content.details[item]) {
+                                      final detail? => _EntryButtons(detail),
+                                      null => previews[item],
+                                    },
+                              onTap: () => Navigator.of(context).pop(item),
+                            ),
+                        ],
                       ],
-                    ],
-                  ),
-                );
-              },
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );

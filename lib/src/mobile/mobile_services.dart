@@ -8,6 +8,7 @@ import "package:path_provider/path_provider.dart";
 import "../app/download_setup.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
+import "device_bridge.dart";
 import "mobile_files.dart";
 
 /// Builds the services the phone app shares and registers them with the
@@ -38,7 +39,13 @@ abstract final class MobileServices {
           progressStore: player.tagCacheAs<ProgressStore>,
         );
     _replace<LibrarySourceManager>(manager);
-    if (sources == null) setUpDownloads(manager, injector<KeyValueStore>());
+    if (sources == null) {
+      setUpDownloads(
+        manager,
+        injector<KeyValueStore>(),
+        isMetered: DeviceBridge().isMetered,
+      );
+    }
     _replace<PlayStats>(PlayStats(player.tagCacheAs<PlayStatsStore>));
     _replace<Ratings>(
       Ratings(player.tagCacheAs<RatingStore>, servers: manager),

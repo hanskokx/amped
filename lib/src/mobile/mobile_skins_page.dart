@@ -3,6 +3,7 @@ import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -64,10 +65,8 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(
-              content: Text(
-                widget.shell.localizations.skinBrowserApplied(info.name),
-              ),
+            platformSnackBar(
+              widget.shell.localizations.skinBrowserApplied(info.name),
             ),
           );
       }
@@ -138,63 +137,66 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
   @override
   Widget build(BuildContext context) {
     final text = widget.shell.localizations;
-    return DefaultTabController(
-      length: 2,
-      child: Builder(
-        builder: (context) {
-          final tabs = DefaultTabController.of(context);
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(text.skins),
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(kTextTabBarHeight),
-                child: ContentWidth(
-                  child: TabBar(
-                    tabs: [
-                      Tab(text: text.skinsInstalled),
-                      Tab(text: text.skinsOnline),
-                    ],
+    // The tabs, the search and the buttons are the platform's own.
+    return PlatformLookPreview(
+      child: DefaultTabController(
+        length: 2,
+        child: Builder(
+          builder: (context) {
+            final tabs = DefaultTabController.of(context);
+            return Scaffold(
+              appBar: AppBar(
+                title: Text(text.skins),
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(kTextTabBarHeight),
+                  child: ContentWidth(
+                    child: PlatformTabBar(
+                      tabs: [
+                        Tab(text: text.skinsInstalled),
+                        Tab(text: text.skinsOnline),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            // Importing a file belongs to the installed skins.
-            floatingActionButton: ListenableBuilder(
-              listenable: tabs,
-              builder: (context, _) => tabs.index == 0
-                  ? FloatingActionButton.extended(
-                      onPressed: _busy ? null : () => unawaited(_import()),
-                      icon: const Icon(Icons.add),
-                      label: Text(text.mobileImportSkin),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            body: SafeArea(
-              top: false,
-              // A sideways swipe moves between the tabs, as a tap does.
-              child: TabBarView(
-                children: [
-                  _InstalledSkins(
-                    shell: widget.shell,
-                    busy: _busy,
-                    run: _run,
-                  ),
-                  // Wider than a list: it is a grid of previews.
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: SkinBrowserPage(
-                        library: _library,
-                        install: _download,
-                        handheld: true,
+              // Importing a file belongs to the installed skins.
+              floatingActionButton: ListenableBuilder(
+                listenable: tabs,
+                builder: (context, _) => tabs.index == 0
+                    ? PlatformFloatingButton(
+                        onPressed: _busy ? null : () => unawaited(_import()),
+                        icon: Icons.add,
+                        label: text.mobileImportSkin,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              body: SafeArea(
+                top: false,
+                // A sideways swipe moves between the tabs, as a tap does.
+                child: TabBarView(
+                  children: [
+                    _InstalledSkins(
+                      shell: widget.shell,
+                      busy: _busy,
+                      run: _run,
+                    ),
+                    // Wider than a list: it is a grid of previews.
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: SkinBrowserPage(
+                          library: _library,
+                          install: _download,
+                          handheld: true,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

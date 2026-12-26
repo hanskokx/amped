@@ -57,10 +57,21 @@ class FailedSource extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 8,
                 children: [
-                  Text(
-                    error?.describe(localizations) ?? l10n.mlSourceUnavailable,
-                    textAlign: TextAlign.center,
-                  ),
+                  if (source != null && source.needsLogin) ...[
+                    Text(
+                      l10n.mlSourceSignInLapsed,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: colors.current,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ] else
+                    Text(
+                      error?.describe(localizations) ??
+                          l10n.mlSourceUnavailable,
+                      textAlign: TextAlign.center,
+                    ),
                   if (source != null && error != null && fix != null)
                     OutlinedIconButton(
                       colors: colors,
@@ -131,7 +142,6 @@ class _OfflineState extends State<_Offline> {
           style: TextStyle(color: colors.current, fontWeight: FontWeight.bold),
         ),
         Text(widget.reason, textAlign: TextAlign.center),
-        Text(l10n.mlSourceKeepsTrying, textAlign: TextAlign.center),
         if (retry != null || fix != null)
           Wrap(
             alignment: WrapAlignment.center,

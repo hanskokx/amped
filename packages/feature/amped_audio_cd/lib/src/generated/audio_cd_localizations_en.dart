@@ -417,12 +417,14 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
   String get ripTemplate => 'Folder and file names';
 
   @override
-  String ripTemplateHint(String example) {
-    return 'Example: $example\nUse / for folders.';
+  String ripTemplateHint(String example, String separator) {
+    return 'Example: $example\nUse $separator for folders.';
   }
 
   @override
-  String get ripTemplateFolders => 'Use / for folders.';
+  String ripTemplateFolders(String separator) {
+    return 'Use $separator for folders.';
+  }
 
   @override
   String get ripTokenArtist => 'Album artist';
@@ -447,4 +449,16 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
 
   @override
   String get ripTokenQuality => 'MP3 quality, such as V2 or 320 kbps';
+
+  @override
+  String get ripPatternStandard => 'Default · Artist / Album (Year)';
+
+  @override
+  String get ripPatternOneFolder => 'Artist - Album';
+
+  @override
+  String get ripPatternCompilation => 'Compilation';
+
+  @override
+  String get ripPatternNoFolders => 'No folders';
 }

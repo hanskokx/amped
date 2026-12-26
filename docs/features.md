@@ -149,11 +149,11 @@ the groups: `generalPreferences` (`amped_general_preferences`, reading
 `trayPreferences` (`amped_system_tray`). It also exposes a top-level spec
 factory — `generalPageSpec`, `audioPageSpec`, `videoPageSpec`, `mediaLibraryPageSpec`,
 `notificationPreferencesPageSpec`, `systemTrayPageSpec`,
-`updatePreferencesPageSpec`, `libraryPreferencesPageSpec`,
+`libraryPreferencesPageSpec`,
 `skinsOverviewPageSpec`, `skinsBrowserPageSpec` and `visPageSpec` — that
 renders the page through `PreferencesGroupsPage` or its own content, so the
 dialogs can register it. Pages with their own content (Skins and
-its two children, Visualizers, Updates, Media Sources) keep a bespoke builder
+its two children, Visualizers, Media Sources) keep a bespoke builder
 but take the same header and styling. The Skins page shows the skin that is
 on, not a list: a live preview with its author, version and comments, and for
 a modern skin its options and color themes with an Apply button (the same
@@ -166,7 +166,9 @@ another skin stays on Installed.
   (`lib/src/app/preferences_pages.dart`) registers each page's spec factory in
   the order of the tree and says which pages sit under which: General, Audio, Video, Media
   Library with Media Sources under it, Notifications, System Tray, Skins with
-  Installed and Browser under it, Visualizers, Updates. `PreferencesRegistry`
+  Installed and Browser under it, Visualizers. General ends with the update
+  settings from `amped_updates` (`updatePreferences`), which the app hands to
+  `generalPageSpec`, except on a store's copy. `PreferencesRegistry`
   holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts
   the one chosen on its first visit. `PreferencesScreen` takes a
   `PreferencesNavigation` and a `PreferencesRegistry` and nothing else, so it
@@ -174,7 +176,7 @@ another skin stays on Installed.
 - **Phone.** `lib/src/mobile/mobile_preferences_pages.dart` composes the
   phone's pages from the same builders: General, Audio, a Media Sources link and Media
   Library (without the videos group, a phone has no video library), in that
-  order. There is no Video, Notifications, System Tray or Updates page: a
+  order. There is no Video, Notifications or System Tray page: a
   phone has none of those subsystems. `MobilePreferencesPage` shows them as
   one flat list in a column no wider than `maxContentWidth`. Each page's
   section starts with its name in the list. One header, over the list, names
@@ -208,6 +210,15 @@ disabled. A page never uses a section-styled group in place of its header. A
 page's contents are at most `maxPreferencesWidth` (800) wide and sit in the
 middle of the space beside the sidebar, which `PreferencesLayout` enforces for
 every page; the phone's list has its own narrower cap, `maxContentWidth`.
+
+**Platform looks.** `PlatformLookPreview` wraps Preferences on both shells and
+the About window, and sheets and messages ask `platformSheetLook`. Each picks a
+`PlatformLook` from the platform: drawn glass on Apple systems, Material on
+Android, Fluent on Windows and Yaru on Linux, each with its own font and icons
+and the app's colors. A control with no `PlatformLookScope` above it is drawn
+in Amped's own look, as in the studios and skinned windows. A debug build takes
+another look from the `AMPED_LOOK` environment variable (`drawnGlass`,
+`material`, `fluent`, `yaru`).
 
 **Settings.** The keys are unchanged where a setting already existed.
 `amped.auto_resume` (default on) is whether podcasts and audiobooks continue

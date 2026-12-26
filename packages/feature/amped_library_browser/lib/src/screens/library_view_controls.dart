@@ -920,6 +920,7 @@ class Tap extends StatefulWidget {
     this.onTap,
     this.onDoubleTap,
     this.onSecondaryTap,
+    this.onLongPress,
     this.behavior,
   });
 
@@ -927,6 +928,9 @@ class Tap extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onDoubleTap;
   final VoidCallback? onSecondaryTap;
+
+  /// What a long press does by touch, where it is not what a right click does.
+  final VoidCallback? onLongPress;
   final HitTestBehavior? behavior;
 
   @override
@@ -965,7 +969,9 @@ class TapState extends State<Tap> {
         onTap: doubles ? _touched : widget.onTap,
         onDoubleTap: touch == null ? widget.onDoubleTap : null,
         onSecondaryTap: widget.onSecondaryTap,
-        onLongPress: touch == null ? null : widget.onSecondaryTap,
+        onLongPress: touch == null
+            ? null
+            : widget.onLongPress ?? widget.onSecondaryTap,
         child: widget.child,
       ),
     );

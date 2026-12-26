@@ -58,6 +58,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
+  testWidgets("the licenses are a button away", (tester) async {
+    await pump(tester, AboutWindow(skin: null, host: FakeHost()));
+    await tester.tap(find.text(localizations.aboutLicenses));
+    // The list loads for as long as it likes: a few frames open the page.
+    for (var frame = 0; frame < 5; frame++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(LicensePage), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test("the About window can't be resized", () {
     expect(specOf(AmpedDialog.about).resizable, isFalse);
   });

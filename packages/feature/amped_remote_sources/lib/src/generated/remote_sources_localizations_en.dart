@@ -301,7 +301,7 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
 
   @override
   String get libraryMediaSourcesPageHint =>
-      'The folders and servers Amped plays your media from.';
+      'The folders and servers Amped plays your media from. They appear in your Media Library.';
 
   @override
   String get libraryLocalSources => 'Local sources';
@@ -429,9 +429,47 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   }
 
   @override
-  String downloadsStorage(String used, String free) {
-    return '$used used · $free free';
+  String downloadsStorageTitle(String free, String total) {
+    return '$free free of $total';
   }
+
+  @override
+  String get downloadsStorageOther => 'Other apps and system';
+
+  @override
+  String get downloadsStorageFree => 'Free';
+
+  @override
+  String downloadsStorageEntry(String label, String size) {
+    return '$label · $size';
+  }
+
+  @override
+  String get downloadsAll => 'All downloads';
+
+  @override
+  String get downloadsWifiOnly => 'Download on Wi-Fi only';
+
+  @override
+  String get downloadsWifiOnlyHint =>
+      'Downloads wait while you\'re on a mobile network.';
+
+  @override
+  String get downloadsLimit => 'Storage limit';
+
+  @override
+  String get downloadsLimitHint =>
+      'Automatic downloads wait once downloads take this much.';
+
+  @override
+  String get downloadsNoLimit => 'No limit';
+
+  @override
+  String get downloadsNewPodcasts => 'New podcasts';
+
+  @override
+  String get downloadsNewPodcastsHint =>
+      'What a podcast you subscribe to starts with. Change one you have in Media Sources.';
 
   @override
   String get downloadsSectionPodcasts => 'Podcasts';
@@ -647,4 +685,20 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
 
   @override
   String get shareProblemOther => 'That did not work.';
+
+  @override
+  String get libraryOnThisDevice => 'On this device';
+
+  @override
+  String get libraryMediaServers => 'Media servers';
+
+  @override
+  String get libraryNetworkFolders => 'Network folders';
+
+  @override
+  String get libraryOnlineSources => 'Online';
+
+  @override
+  String get libraryLocalFolderRowHint =>
+      'Music, videos, audiobooks or podcasts';
 }

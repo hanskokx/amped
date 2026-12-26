@@ -193,6 +193,10 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
         colors: skins.current.classicData.pledit,
         artworkAccent: skins.current.classicData.artworkAccent,
       ),
+      text: () => skinTintText(
+        skinName: skins.active.name,
+        colors: skins.current.classicData.pledit,
+      ),
       child: AppearanceScope(
         appearance: appearance,
         builder: (context, light, dark, mode) => MaterialApp(

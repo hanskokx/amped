@@ -266,4 +266,23 @@ void main() {
     addTearDown(again.dispose);
     expect(again.current, isNotNull);
   });
+
+  test("a random skin goes on for each new track, when asked for", () async {
+    final manager = await SkinManager.load(store: store);
+    addTearDown(manager.dispose);
+    final first = manager.active.name;
+
+    await manager.trackStarted("a.mp3");
+    expect(manager.active.name, first);
+
+    await manager.setRandomOnTrack(true);
+    expect(manager.randomOnTrack, isTrue);
+    await manager.trackStarted("b.mp3");
+    final second = manager.active.name;
+    expect(second, isNot(first));
+
+    // Going on with the same track keeps its skin.
+    await manager.trackStarted("b.mp3");
+    expect(manager.active.name, second);
+  });
 }

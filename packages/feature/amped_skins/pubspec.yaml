@@ -24,6 +24,8 @@ dependencies:
     path: ../../core/amped_l10n
   amped_logging:
     path: ../../core/amped_logging
+  amped_platform_ui:
+    path: ../../core/amped_platform_ui
   amped_preferences:
     path: ../../core/amped_preferences
   amped_shared_ui:

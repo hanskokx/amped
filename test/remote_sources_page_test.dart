@@ -133,7 +133,10 @@ void main() {
     password: "secret",
   );
 
-  Finder field(String label) => find.widgetWithText(TextField, label);
+  Finder field(String label) => find.descendant(
+    of: find.byKey(ValueKey(label)),
+    matching: find.byType(TextField),
+  );
 
   bool enabled(WidgetTester tester, String label) => tester
       .widget<ButtonStyleButton>(
@@ -188,8 +191,17 @@ void main() {
 
       String focused() {
         final context = FocusManager.instance.primaryFocus!.context!;
-        final field = context.findAncestorWidgetOfExactType<TextField>();
-        if (field != null) return field.decoration!.labelText!;
+        if (context.findAncestorWidgetOfExactType<TextField>() != null) {
+          // The row around a field names it.
+          String? name;
+          context.visitAncestorElements((element) {
+            if (element.widget case Semantics(:final properties)) {
+              name = properties.label;
+            }
+            return name == null;
+          });
+          return name!;
+        }
         final tile = context.findAncestorWidgetOfExactType<ListTile>();
         return "other: ${(tile?.title as Text?)?.data ?? context.widget}";
       }
@@ -428,7 +440,12 @@ void main() {
     }
 
     Future<void> presentAs(WidgetTester tester, String user) async {
-      await tester.tap(find.text("Present as"));
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey("Present as")),
+          matching: find.bySubtype<DropdownButtonFormField<Object?>>(),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text(user).last);
       await tester.pumpAndSettle();

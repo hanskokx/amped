@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The red button at the end of a source's settings that removes it. Pressing
@@ -36,7 +37,7 @@ class _RemoveSourceButtonState extends State<RemoveSourceButton> {
       children: [
         Expanded(child: Text(widget.confirmation)),
         const SizedBox(width: 8),
-        TextButton(
+        PlatformTextButton(
           onPressed: () => setState(() => _confirming = false),
           child: Text(localizations.cancel),
         ),
@@ -55,7 +56,7 @@ class _RemoveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return FilledButton(
+    return PlatformFilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: scheme.error,
         foregroundColor: scheme.onError,

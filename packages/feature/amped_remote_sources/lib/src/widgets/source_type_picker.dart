@@ -1,13 +1,12 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
-import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
 import "source_choice.dart";
 
-/// The kinds of source that can be added, each with what it brings. Two
-/// columns when there is room for them.
+/// The kinds of source that can be added, each with what it brings, grouped
+/// by what the person has.
 class SourceTypePicker extends StatelessWidget {
   const SourceTypePicker({
     required this.onPicked,
@@ -21,91 +20,61 @@ class SourceTypePicker extends StatelessWidget {
   /// Whether it is shown on a phone or tablet.
   final bool handheld;
 
-  /// Choices of its own, listed before the remote kinds.
+  /// Choices of its own, for what is on this device.
   final List<Widget> first;
-
-  static const _gap = 8.0;
-  static const _twoColumns = 480.0;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final l10n = RemoteSourcesLocalizations.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final remote = [
-          for (final type in RemoteSourceType.values)
-            SourceChoice(
-              key: ValueKey(type),
-              leading: SourceTypeIcon(type),
-              title: type.title(localizations),
-              description: type.description(localizations, handheld: handheld),
-              onTap: () => onPicked(type),
-            ),
-        ];
-        final columns = constraints.maxWidth >= _twoColumns ? 2 : 1;
-        // With choices of its own, the two kinds are told apart by a heading
-        // each, as the sources are in the list.
-        if (first.isEmpty) return _ChoiceGrid(remote, columns);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PrefsHeading(
-              icon: Icons.folder_outlined,
-              text: l10n.libraryLocalSources,
-              hint: l10n.libraryLocalSourcesHint,
-              section: true,
-              spaceAbove: false,
-            ),
-            const SizedBox(height: 8),
-            _ChoiceGrid(first, columns),
-            PrefsHeading(
-              icon: Icons.cloud_outlined,
-              text: l10n.libraryRemoteSources,
-              hint: l10n.libraryRemoteSourcesHint,
-              section: true,
-            ),
-            const SizedBox(height: 8),
-            _ChoiceGrid(remote, columns),
+    final groups = [
+      (l10n.libraryOnThisDevice, first),
+      for (final group in _Group.values)
+        (
+          switch (group) {
+            _Group.servers => l10n.libraryMediaServers,
+            _Group.folders => l10n.libraryNetworkFolders,
+            _Group.online => l10n.libraryOnlineSources,
+          },
+          [
+            for (final type in group.types)
+              SourceChoice(
+                key: ValueKey(type),
+                leading: SourceTypeIcon(type),
+                title: type.title(localizations),
+                description: type.description(
+                  localizations,
+                  handheld: handheld,
+                ),
+                onTap: () => onPicked(type),
+              ),
           ],
-        );
-      },
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        for (final (title, choices) in groups)
+          if (choices.isNotEmpty)
+            SourceChoiceGroup(title: title, choices: choices),
+      ],
     );
   }
 }
 
-/// [choices] in rows of [columns], each row as tall as its tallest choice.
-class _ChoiceGrid extends StatelessWidget {
-  const _ChoiceGrid(this.choices, this.columns);
+/// What the person has, and the kinds of source that read it.
+enum _Group {
+  servers([
+    RemoteSourceType.navidrome,
+    RemoteSourceType.plex,
+    RemoteSourceType.jellyfin,
+    RemoteSourceType.audiobookshelf,
+  ]),
+  folders([RemoteSourceType.smb, RemoteSourceType.webdav]),
+  online([RemoteSourceType.soundcloud, RemoteSourceType.podcast]);
 
-  final List<Widget> choices;
-  final int columns;
+  const _Group(this.types);
 
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (var start = 0; start < choices.length; start += columns)
-        Padding(
-          padding: EdgeInsets.only(
-            top: start == 0 ? 0 : SourceTypePicker._gap,
-          ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < columns; i++) ...[
-                  if (i > 0) const SizedBox(width: SourceTypePicker._gap),
-                  Expanded(
-                    child: start + i < choices.length
-                        ? choices[start + i]
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-    ],
-  );
+  final List<RemoteSourceType> types;
 }

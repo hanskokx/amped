@@ -1,4 +1,5 @@
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
@@ -37,7 +38,7 @@ Future<FolderKind?> pickFolderKind(
   BuildContext context, {
   List<FolderKind> kinds = FolderKind.values,
   FolderKind? selected,
-}) => showDialog<FolderKind>(
+}) => showPlatformDialog<FolderKind>(
   context: context,
   // The dialog is a route of its own, so it brings its own strings.
   builder: (context) => Localizations.override(
@@ -46,15 +47,17 @@ Future<FolderKind?> pickFolderKind(
     child: Builder(
       builder: (context) {
         final l10n = RemoteSourcesLocalizations.of(context);
-        return SimpleDialog(
+        return PlatformDialog(
           title: Text(l10n.libraryFolderKindTitle),
           children: [
             for (final kind in kinds)
               ListTile(
                 key: ValueKey("folder-kind-${kind.name}"),
-                leading: Icon(folderKindIcon(kind)),
+                leading: PlatformGlyph(folderKindIcon(kind)),
                 title: Text(folderKindName(l10n, kind)),
-                trailing: kind == selected ? const Icon(Icons.check) : null,
+                trailing: kind == selected
+                    ? const PlatformGlyph(Icons.check)
+                    : null,
                 selected: kind == selected,
                 onTap: () => Navigator.of(context).pop(kind),
               ),

@@ -250,7 +250,7 @@ abstract class SkinsLocalizations {
   /// Instructions for installing a skin archive.
   ///
   /// In en, this message translates to:
-  /// **'You can also open a .wsz or .wal file with Amped, or drop it on the dock icon or any Amped window.'**
+  /// **'You can also drag a skin file onto any Amped window, or open a .wsz or .wal file with Amped.'**
   String get skinInstallHint;
 
   /// Button that applies the chosen setting, such as a skin.
@@ -295,11 +295,29 @@ abstract class SkinsLocalizations {
   /// **'Comments'**
   String get skinComments;
 
-  /// Prompt on the area where a skin file can be dropped or picked.
+  /// Button under the installed skins that picks skin files to add.
   ///
   /// In en, this message translates to:
-  /// **'Drop a skin archive here, or tap to find one'**
-  String get skinDropTarget;
+  /// **'Import skin…'**
+  String get skinImport;
+
+  /// Tooltip on a skin's preview picture; clicking it opens a larger one.
+  ///
+  /// In en, this message translates to:
+  /// **'Show larger'**
+  String get skinPreviewEnlarge;
+
+  /// Tooltip of the button on an online skin that opens its large preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get skinBrowserPreview;
+
+  /// Checkbox above the installed skins: every time another track starts to play, a different installed skin is put on.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on a random skin for each new track'**
+  String get skinRandomOnTrack;
 
   /// Heading of the skin options group in the modern skin settings.
   ///

@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -5,6 +6,8 @@ import "../contracts/preference_group.dart";
 import "../contracts/preference_item.dart";
 import "item_dividers.dart";
 import "preference_token_field.dart";
+import "select_row.dart";
+import "theme_modes_row.dart";
 
 /// One [PreferenceGroup] as the desktop shows it, in the style of the System
 /// Tray page: the section heading and its hint over one card, and the items
@@ -53,15 +56,18 @@ class _ItemRow extends StatelessWidget {
     final PreferenceToggle item => _ToggleRow(item),
     final PreferenceChoice<Object?> item => _ChoiceColumn(item),
     final PreferenceSegmented<Object?> item => _SegmentedRow(item),
+    final PreferenceSelect<Object?> item => PreferenceSelectRow(item),
     final PreferenceSlider item => PreferenceStopSlider(item),
     final PreferenceText item => PreferenceTextField(item, key: Key(item.id)),
     final PreferenceSwatches item => PreferenceSwatchRow(item),
+    final PreferenceThemeModes item => PreferenceThemeModesRow(item),
+    final PreferenceCustom item => Builder(builder: item.builder),
     final PreferenceAction item => ListTile(
       enabled: item.onPressed != null,
-      leading: item.icon == null ? null : Icon(item.icon),
+      leading: item.icon == null ? null : PlatformGlyph(item.icon),
       title: Text(item.label),
       subtitle: item.subtitle == null ? null : Text(item.subtitle!),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const PlatformGlyph(Icons.chevron_right),
       onTap: item.onPressed,
     ),
   };
@@ -75,13 +81,13 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = CheckboxListTile(
+    final row = PlatformCheckboxListTile(
       dense: true,
       value: toggle.value,
       onChanged: toggle.onChanged == null
           ? null
           : (value) => toggle.onChanged!(value ?? false),
-      secondary: toggle.icon == null ? null : Icon(toggle.icon),
+      secondary: toggle.icon == null ? null : PlatformGlyph(toggle.icon),
       title: Text(toggle.label),
       subtitle: toggle.subtitle == null ? null : Text(toggle.subtitle!),
     );
@@ -106,7 +112,7 @@ class _SegmentedRow extends StatelessWidget {
     if (!item.pill) {
       return ListTile(
         dense: true,
-        leading: item.icon == null ? null : Icon(item.icon),
+        leading: item.icon == null ? null : PlatformGlyph(item.icon),
         title: Text(item.label),
         subtitle: item.subtitle == null ? null : Text(item.subtitle!),
         trailing: PreferenceSegments(item),
@@ -161,6 +167,42 @@ class PreferenceSegments extends StatelessWidget {
   final bool icons;
 
   @override
+  Widget build(BuildContext context) => switch (PlatformLookScope.of(context)) {
+    PlatformLook.drawnGlass || PlatformLook.fluent => _NativeSegments(item),
+    _ => _MaterialSegments(item, icons: icons),
+  };
+}
+
+/// The platform's own segmented control; it shows names only.
+class _NativeSegments extends StatelessWidget {
+  const _NativeSegments(this.item);
+
+  final PreferenceSegmented<Object?> item;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = item.values.toList();
+    return IgnorePointer(
+      ignoring: !item.canPick,
+      child: Opacity(
+        opacity: item.canPick ? 1 : 0.45,
+        child: PlatformSegmented(
+          labels: [for (final value in values) item.nameOf(value)],
+          selected: values.indexOf(item.value),
+          onSelected: (index) => item.pick(values[index]),
+        ),
+      ),
+    );
+  }
+}
+
+class _MaterialSegments extends StatelessWidget {
+  const _MaterialSegments(this.item, {required this.icons});
+
+  final PreferenceSegmented<Object?> item;
+  final bool icons;
+
+  @override
   Widget build(BuildContext context) => item.pill
       ? _Pill(item)
       : SegmentedButton<Object?>(
@@ -175,7 +217,7 @@ class PreferenceSegments extends StatelessWidget {
                 value: value,
                 icon: !icons || item.iconFor(value) == null
                     ? null
-                    : Icon(item.iconFor(value)),
+                    : PlatformGlyph(item.iconFor(value)),
                 label: Text(item.nameOf(value)),
               ),
           ],
@@ -316,7 +358,7 @@ class PreferenceStopSlider extends StatelessWidget {
                         ),
                         showValueIndicator: ShowValueIndicator.never,
                       ),
-                      child: Slider(
+                      child: PlatformSlider(
                         value: picked.toDouble(),
                         max: (stops.length - 1).toDouble(),
                         divisions: stops.length - 1,
@@ -411,6 +453,7 @@ class PreferenceTextField extends StatelessWidget {
           note: item.subtitle,
           fallback: item.placeholder,
           ending: item.ending,
+          presets: item.presets,
           decoration: InputDecoration(
             isDense: true,
             border: const OutlineInputBorder(),
@@ -434,6 +477,7 @@ class _ChoiceColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final icons = choice.hasOptionIcons;
+    final hints = [for (final value in choice.values) ?choice.hintOf(value)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -470,18 +514,23 @@ class _ChoiceColumn extends StatelessWidget {
                   // room around it.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: RadioListTile<Object?>(
+                    child: PlatformRadioListTile<Object?>(
                       value: value,
                       enabled: choice.canPick,
                       selected: value == choice.value,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      secondary: icons ? Icon(choice.iconFor(value)) : null,
+                      secondary: icons
+                          ? PlatformGlyph(choice.iconFor(value))
+                          : null,
                       title: Text(choice.nameOf(value)),
-                      subtitle: choice.hintOf(value) == null
+                      subtitle: hints.isEmpty
                           ? null
-                          : Text(choice.hintOf(value)!),
+                          : _EvenHint(
+                              hint: choice.hintOf(value) ?? "",
+                              all: hints,
+                            ),
                     ),
                   ),
               ],
@@ -489,6 +538,25 @@ class _ChoiceColumn extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A radio row's explanation, as tall as the longest of [all], so every row
+/// of the choice is one size at any width.
+class _EvenHint extends StatelessWidget {
+  const _EvenHint({required this.hint, required this.all});
+
+  final String hint;
+  final List<String> all;
+
+  @override
+  Widget build(BuildContext context) {
+    // An IndexedStack takes the size of its largest child and shows one.
+    final texts = [...all, if (!all.contains(hint)) hint];
+    return IndexedStack(
+      index: texts.indexOf(hint),
+      children: [for (final text in texts) Text(text)],
     );
   }
 }
@@ -542,7 +610,10 @@ class PreferenceSwatchRow extends StatelessWidget {
                   picked: swatch.id == item.value,
                   onTap: item.onChanged == null
                       ? null
-                      : () => item.onChanged!(swatch.id),
+                      : switch (swatch.onPick) {
+                          final pick? => () => pick(context),
+                          null => () => item.onChanged!(swatch.id),
+                        },
                 ),
             ],
           ),
@@ -602,8 +673,8 @@ class _Swatch extends StatelessWidget {
                     color: color,
                   ),
                   child: picked || color == null
-                      ? Icon(
-                          picked ? Icons.check : Icons.brush_outlined,
+                      ? PlatformGlyph(
+                          picked ? Icons.check : Icons.add,
                           size: 15,
                           color: mark,
                         )

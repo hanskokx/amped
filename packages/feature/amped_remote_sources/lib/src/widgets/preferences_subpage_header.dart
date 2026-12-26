@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
@@ -32,8 +33,8 @@ class PreferencesSubpageHeader extends StatelessWidget {
       child: Row(
         children: [
           if (showBack) ...[
-            IconButton(
-              icon: const Icon(Icons.arrow_back, size: 20),
+            PlatformIconButton(
+              icon: const PlatformGlyph(Icons.arrow_back, size: 20),
               tooltip: RemoteSourcesLocalizations.of(context).libraryBack,
               onPressed: onBack,
             ),

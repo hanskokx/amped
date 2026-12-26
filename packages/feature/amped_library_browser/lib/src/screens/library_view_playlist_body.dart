@@ -431,6 +431,9 @@ class _ServerPlaylistTracks extends StatelessWidget {
               ),
               strip: ButtonStrip(
                 children: [
+                  if (Touch.maybeOf(context) case final touch?
+                      when touch.selecting)
+                    _DoneSelecting(colors: colors, onTap: touch.onSelecting),
                   OutlinedIconButton(
                     key: const ValueKey("playlists-enqueue"),
                     colors: colors,
@@ -966,6 +969,8 @@ class PlaylistTouchBar extends StatelessWidget {
     // The Play label is a shared string; the others live in the feature's
     // own ARB and are looked up from the context.
     final l10n = LibraryBrowserLocalizations.of(context);
+    final touch = Touch.maybeOf(context);
+    final selecting = touch?.selecting ?? false;
     return ActionBar(
       colors: colors,
       status: Text(
@@ -977,6 +982,8 @@ class PlaylistTouchBar extends StatelessWidget {
       ),
       strip: ButtonStrip(
         children: [
+          if (selecting)
+            _DoneSelecting(colors: colors, onTap: touch!.onSelecting),
           OutlinedIconButton(
             key: const ValueKey("playlists-enqueue"),
             colors: colors,
@@ -991,13 +998,14 @@ class PlaylistTouchBar extends StatelessWidget {
             label: localizations.play,
             onTap: onPlay,
           ),
-          OutlinedIconButton(
-            key: const ValueKey("playlist-add"),
-            colors: colors,
-            icon: Icons.add,
-            label: l10n.mlPlaylistAddShort,
-            onTap: onAdd,
-          ),
+          if (!selecting)
+            OutlinedIconButton(
+              key: const ValueKey("playlist-add"),
+              colors: colors,
+              icon: Icons.add,
+              label: l10n.mlPlaylistAddShort,
+              onTap: onAdd,
+            ),
           OutlinedIconButton(
             key: const ValueKey("playlist-remove"),
             colors: colors,
@@ -1009,4 +1017,21 @@ class PlaylistTouchBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Leaves selecting several, which a long press on a track starts.
+class _DoneSelecting extends StatelessWidget {
+  const _DoneSelecting({required this.colors, required this.onTap});
+
+  final PlEditConfig colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => OutlinedIconButton(
+    key: const ValueKey("library-select"),
+    colors: colors,
+    icon: Icons.check,
+    label: LibraryBrowserLocalizations.of(context).mlTouchDone,
+    onTap: onTap,
+  );
 }

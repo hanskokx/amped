@@ -264,6 +264,10 @@ until it is removed on the server too.
 
 ### Skins
 
+**Platform look** (`PlatformLook`):
+The design library and font the controls are drawn with, chosen by the
+platform. `amped_platform_ui` draws them; the colors stay the theme's.
+
 **Radio explorer**:
 The window, in the `amped_radio` feature, that browses and searches an
 internet radio directory and plays a station or keeps it as a favorite. It asks
@@ -332,8 +336,8 @@ The design's colors, carried by the Material theme. There is a dark and a light
 one, each in the hue of the tint.
 
 **Tint** (`AmpedTint`):
-The hue of the theme's accent and surfaces: a preset color, or **Match skin**,
-which takes the current skin's accent.
+The hue of the theme's accent and surfaces: a preset color, a custom color
+the user chooses, or **Match skin**, which takes the current skin's color.
 
 **Dock** (skin studio):
 The one panel at the right of the window, picked by the icons at its edge:

@@ -5,9 +5,21 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show maxRating;
-import "package:flutter/services.dart" show TextCapitalization, TextInputAction;
+import "package:flutter/semantics.dart" show CustomSemanticsAction;
+import "package:flutter/services.dart"
+    show HapticFeedback, TextCapitalization, TextInputAction;
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icons;
+import "package:material_ui/material_ui.dart"
+    show
+        ButtonStyle,
+        IconButton,
+        Icons,
+        MenuAnchor,
+        MenuController,
+        MenuItemButton,
+        MenuStyle,
+        Theme,
+        WidgetStatePropertyAll;
 
 import "../generated/library_browser_localizations.dart";
 import "../widgets/empty_note.dart";
@@ -15,6 +27,7 @@ import "library_view_chrome.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart";
 import "library_view_podcast.dart";
+import "library_view_podcast_search.dart";
 import "library_view_tracks.dart";
 
 /// What fingers need of the library: taller rows, bigger buttons, and the
@@ -57,6 +70,7 @@ class Touch extends InheritedWidget {
     required this.short,
     required this.selecting,
     required this.onSelecting,
+    required this.onSelectFrom,
     required this.onSelectAll,
     required super.child,
     this.compact = false,
@@ -82,6 +96,9 @@ class Touch extends InheritedWidget {
   /// does.
   final bool selecting;
   final VoidCallback onSelecting;
+
+  /// Starts selecting several with the track at a path.
+  final void Function(String path) onSelectFrom;
   final VoidCallback onSelectAll;
 
   /// Null on the desktop.
@@ -271,14 +288,16 @@ class StatusButtons extends StatelessWidget {
           key: const ValueKey("library-enqueue"),
           colors: colors,
           icon: Icons.playlist_add,
-          label: row.enqueueText,
+          // The same short names whatever is picked, so that the buttons keep
+          // their size. With nothing picked they take everything listed.
+          label: l10n.mlEnqueue,
           onTap: row.enabled ? row.onEnqueue : null,
         ),
         OutlinedIconButton(
           key: const ValueKey("library-play"),
           colors: colors,
           icon: Icons.play_arrow,
-          label: row.playText,
+          label: l.play,
           onTap: row.enabled ? row.onPlay : null,
         ),
       ],
@@ -286,8 +305,8 @@ class StatusButtons extends StatelessWidget {
   }
 }
 
-/// Buttons on one line, which scrolls sideways where they are too many for the
-/// width.
+/// The buttons of a bar, on one line: all a little smaller where they don't
+/// fit, and swiped through in a short window.
 class ButtonStrip extends StatelessWidget {
   const ButtonStrip({required this.children, this.spacing = 6, super.key});
 
@@ -295,19 +314,24 @@ class ButtonStrip extends StatelessWidget {
   final double spacing;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
+  Widget build(BuildContext context) {
+    final line = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: spacing,
       children: children,
-    ),
-  );
+    );
+    return context.dependOnInheritedWidgetOfExactType<_OneLine>() == null
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: line,
+          )
+        : SingleChildScrollView(scrollDirection: Axis.horizontal, child: line);
+  }
 }
 
 /// The bar under a list by touch, the same on every tab: an optional status
-/// on a line of its own, and under it the [strip] of buttons on one line, left-aligned,
-/// which scrolls sideways where they do not fit. In a [short] window the
+/// on a line of its own, and under it the [strip] of buttons, left-aligned. In a [short] window the
 /// status and the buttons share the line.
 class ActionBar extends StatelessWidget {
   const ActionBar({
@@ -342,7 +366,7 @@ class ActionBar extends StatelessWidget {
                 spacing: 6,
                 children: [
                   Expanded(child: status),
-                  Flexible(flex: 3, child: strip),
+                  Flexible(flex: 3, child: _OneLine(child: strip)),
                 ],
               )
             : Column(
@@ -384,8 +408,9 @@ IconData sourceIcon(LibrarySource source, LibrarySourceKind kind) =>
     };
 
 /// The tree of sources as fingers find it above the library: a tab for each
-/// section, and below them the sources of the open one, in a line that is
-/// swiped through. A tab goes back to the source last picked in it, or to its
+/// section, and below them the sources of the open one: on a phone a button
+/// that names the one picked and drops the list of them, else a line that is swiped
+/// through. A tab goes back to the source last picked in it, or to its
 /// first. A long press on a source opens its menu, if it has one.
 class SourceTabs extends StatefulWidget {
   const SourceTabs({
@@ -398,7 +423,18 @@ class SourceTabs extends StatefulWidget {
     required this.sourceMenu,
     this.onEmptySection,
     this.listed = const {},
+    this.podcasts,
+    this.order = const [],
+    this.onOrder,
   });
+
+  /// The ids of the sections as their tabs were dragged into place, and what
+  /// keeps a new order. A tab is dragged once it was long-pressed.
+  final List<String> order;
+  final ValueChanged<List<String>>? onOrder;
+
+  /// What a phone's add button does in the podcasts, where they can be found.
+  final PodcastDiscovery? podcasts;
 
   /// The ids of the sections whose sources are listed beside the library
   /// (a [PlaylistsPanel]), so that no line of them is shown here.
@@ -487,6 +523,28 @@ class SourceTabsState extends State<SourceTabs> {
     } else {
       widget.onEmptySection?.call(section.id);
     }
+  }
+
+  /// The sections as their tabs are shown.
+  List<LibrarySourceSection> get _tabs {
+    final byId = {for (final s in widget.sections) s.id: s};
+    return [
+      for (final id in inOrder(byId.keys.toList(), widget.order)) byId[id]!,
+    ];
+  }
+
+  /// Moves the tab at [from] to [to]. The places of the tabs that aren't
+  /// shown just now are kept.
+  void _move(int from, int to) {
+    final ids = [for (final s in _tabs) s.id];
+    ids.insert(to, ids.removeAt(from));
+    widget.onOrder?.call(
+      inOrder([
+        ...widget.order,
+        for (final id in ids)
+          if (!widget.order.contains(id)) id,
+      ], ids),
+    );
   }
 
   /// Brings the open tab and the picked source into view, once for each: only
@@ -583,30 +641,63 @@ class SourceTabsState extends State<SourceTabs> {
           // are swiped through.
           child: LayoutBuilder(
             builder: (context, box) {
+              final tabs = _tabs;
               final width = max(
                 SourceTabs.minTabWidth,
-                box.maxWidth / widget.sections.length,
+                box.maxWidth / tabs.length,
               );
-              return _SideScroll(
-                controller: _tabScroll,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final section in widget.sections)
-                      _SectionTab(
-                        section: section,
-                        width: width,
-                        active: section.id == open.id,
-                        colors: colors,
-                        localizations: widget.localizations,
-                        panel: panel,
-                        line: line,
-                        short: short,
-                        compact: compact,
-                        tabKey: _openTab,
-                        onTap: () => _openSection(section),
+              final reorder = WidgetsLocalizations.of(context);
+              return ScrollConfiguration(
+                behavior: ScrollConfiguration.of(
+                  context,
+                ).copyWith(scrollbars: false, overscroll: false),
+                child: ReorderableList(
+                  controller: _tabScroll,
+                  scrollDirection: Axis.horizontal,
+                  // Every tab is built, so that the open one can be
+                  // scrolled to.
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
+                  itemCount: tabs.length,
+                  onReorderStart: (_) =>
+                      unawaited(HapticFeedback.selectionClick()),
+                  onReorderItem: _move,
+                  itemBuilder: (context, index) {
+                    final section = tabs[index];
+                    return ReorderableDelayedDragStartListener(
+                      key: ValueKey("tab:${section.id}"),
+                      index: index,
+                      enabled: widget.onOrder != null,
+                      child: Semantics(
+                        customSemanticsActions: widget.onOrder == null
+                            ? null
+                            : {
+                                if (index > 0)
+                                  CustomSemanticsAction(
+                                    label: reorder.reorderItemLeft,
+                                  ): () =>
+                                      _move(index, index - 1),
+                                if (index < tabs.length - 1)
+                                  CustomSemanticsAction(
+                                    label: reorder.reorderItemRight,
+                                  ): () =>
+                                      _move(index, index + 1),
+                              },
+                        child: _SectionTab(
+                          section: section,
+                          width: width,
+                          active: section.id == open.id,
+                          colors: colors,
+                          localizations: widget.localizations,
+                          panel: panel,
+                          line: line,
+                          short: short,
+                          compact: compact,
+                          tabKey: _openTab,
+                          onTap: () => _openSection(section),
+                        ),
                       ),
-                  ],
+                    );
+                  },
                 ),
               );
             },
@@ -614,11 +705,37 @@ class SourceTabsState extends State<SourceTabs> {
         ),
         // A section with no sources says so in the pane below, with the
         // buttons that add some.
+        // The radio's one page lists its favorites itself.
         if (listing ||
+            (compact &&
+                open.kind == LibrarySourceKind.radio &&
+                open.sources.length == 1) ||
             (open.sources.isEmpty && open.actions.every((a) => a.inPane)))
           DecoratedBox(
             decoration: BoxDecoration(border: Border(bottom: line)),
             child: const SizedBox(height: 0),
+          )
+        // A phone has one button naming the source, which lists them all,
+        // and what adds to them always in sight beside it.
+        else if (compact)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: panel,
+              border: Border(bottom: line),
+            ),
+            child: SizedBox(
+              height: short ? shortOptionsHeight : compactTarget + 8,
+              child: _SourceLine(
+                colors: colors,
+                open: open,
+                selectedId: widget.selectedId,
+                onSource: widget.onSource,
+                sourceMenu: widget.sourceMenu,
+                onAddPodcast: open.kind == LibrarySourceKind.podcasts
+                    ? widget.podcasts?.onAdd
+                    : null,
+              ),
+            ),
           )
         else
           DecoratedBox(
@@ -660,6 +777,21 @@ class SourceTabsState extends State<SourceTabs> {
       ],
     );
   }
+}
+
+/// [ids] with those [order] names put in its order; any other stays after the
+/// one it followed.
+List<String> inOrder(List<String> ids, List<String> order) {
+  final result = [
+    for (final id in order)
+      if (ids.contains(id)) id,
+  ];
+  for (final (index, id) in ids.indexed) {
+    if (result.contains(id)) continue;
+    final after = index == 0 ? -1 : result.indexOf(ids[index - 1]);
+    result.insert(after + 1, id);
+  }
+  return result;
 }
 
 /// A line of the source tabs that scrolls sideways, with no scrollbar.
@@ -1102,6 +1234,8 @@ class _PlaylistRow extends StatelessWidget {
                     ),
                   ),
                   ?trailing,
+                  if (onLongPress != null && Touch.maybeOf(context) != null)
+                    RowMenuButton(color: color, onTap: onLongPress!),
                 ],
               ),
             ),
@@ -1478,6 +1612,416 @@ class _RowIconButton extends StatelessWidget {
         width: size,
         height: size,
         child: Icon(icon, size: 18, color: color),
+      ),
+    ),
+  );
+}
+
+/// The button at the end of a row, by touch, for what a long press on the row
+/// opens too.
+class RowMenuButton extends StatelessWidget {
+  const RowMenuButton({required this.color, required this.onTap, super.key});
+
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: LibraryBrowserLocalizations.of(context).mlRowMore,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 40,
+        height: 44,
+        child: Icon(Icons.more_horiz, size: 20, color: color),
+      ),
+    ),
+  );
+}
+
+/// Marks the strip of buttons that has only one line to be on.
+class _OneLine extends InheritedWidget {
+  const _OneLine({required super.child});
+
+  @override
+  bool updateShouldNotify(_OneLine oldWidget) => false;
+}
+
+/// The source picked, as a button that lists those of the [open] section, and
+/// the buttons that add to them at the right.
+class _SourceLine extends StatelessWidget {
+  const _SourceLine({
+    required this.colors,
+    required this.open,
+    required this.selectedId,
+    required this.onSource,
+    required this.sourceMenu,
+    this.onAddPodcast,
+  });
+
+  final PlEditConfig colors;
+  final LibrarySourceSection open;
+  final String selectedId;
+  final ValueChanged<String> onSource;
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
+
+  /// Finds a podcast, in place of the section's own add rows.
+  final VoidCallback? onAddPodcast;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = LibraryBrowserLocalizations.of(context);
+    final picked = open.sources.where((s) => s.id == selectedId).firstOrNull;
+    final find = onAddPodcast;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          Expanded(
+            child: switch (open.sources) {
+              [] => Center(child: Text(l10n.mlSectionNoSources)),
+              // Nothing to choose from: the source's name, with its menu.
+              [final only] => _SourceName(
+                colors: colors,
+                source: only,
+                kind: open.kind,
+                menu: sourceMenu(only),
+              ),
+              _ => _SourcePicker(
+                colors: colors,
+                open: open,
+                picked: picked,
+                onSource: onSource,
+                sourceMenu: sourceMenu,
+              ),
+            },
+          ),
+          if (find != null)
+            _AddButton(
+              key: const ValueKey("add-podcast-button"),
+              colors: colors,
+              icon: Icons.add,
+              label: l10n.mlAddPodcast,
+              onTap: find,
+            )
+          else
+            for (final action in open.actions)
+              // Under the empty message, in a section with no sources.
+              if (!(action.inPane && open.sources.isEmpty))
+                _AddButton(
+                  key: ValueKey("action:${action.label}"),
+                  colors: colors,
+                  icon: action.icon ?? Icons.add,
+                  label: action.label,
+                  onTap: action.enabled ? action.onTap : null,
+                ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The one source of a section, named, with its menu where it has one.
+class _SourceName extends StatelessWidget {
+  const _SourceName({
+    required this.colors,
+    required this.source,
+    required this.kind,
+    required this.menu,
+  });
+
+  final PlEditConfig colors;
+  final LibrarySource source;
+  final LibrarySourceKind kind;
+  final VoidCallback? menu;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    key: const ValueKey("source-name"),
+    behavior: HitTestBehavior.opaque,
+    onLongPress: menu,
+    child: Padding(
+      padding: const EdgeInsets.only(left: 12),
+      child: Row(
+        spacing: 8,
+        children: [
+          _SourceIcon(source: source, kind: kind, color: colors.current),
+          Expanded(
+            child: Text(
+              source.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.fade,
+              style: TextStyle(color: colors.current, fontSize: 14),
+            ),
+          ),
+          if (menu case final menu?)
+            RowMenuButton(
+              key: ValueKey("source-more:${source.id}"),
+              color: colors.normal,
+              onTap: menu,
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The source picked, as a button with the section's sources dropping from
+/// it, or rising where there is more room above.
+class _SourcePicker extends StatefulWidget {
+  const _SourcePicker({
+    required this.colors,
+    required this.open,
+    required this.picked,
+    required this.onSource,
+    required this.sourceMenu,
+  });
+
+  final PlEditConfig colors;
+  final LibrarySourceSection open;
+  final LibrarySource? picked;
+  final ValueChanged<String> onSource;
+  final VoidCallback? Function(LibrarySource source) sourceMenu;
+
+  @override
+  State<_SourcePicker> createState() => _SourcePickerState();
+}
+
+class _SourcePickerState extends State<_SourcePicker> {
+  final _menu = MenuController();
+
+  /// The room on the roomier side of the button, which the list scrolls in.
+  double _room = 320;
+
+  void _toggle() {
+    if (_menu.isOpen) return _menu.close();
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(context, rootOverlay: true).context.findRenderObject()!
+            as RenderBox;
+    final top = box.localToGlobal(Offset.zero, ancestor: overlay).dy;
+    final inset = MediaQuery.paddingOf(context);
+    final below = overlay.size.height - inset.bottom - top - box.size.height;
+    setState(() => _room = max(below, top - inset.top) - 8);
+    _menu.open();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final l10n = LibraryBrowserLocalizations.of(context);
+    final picked = widget.picked;
+    final label = picked?.label ?? l10n.mlPickSource;
+    // The app's own look, as its other menus: the library's skin colors
+    // theme only the library.
+    final theme = Theme.of(
+      Navigator.maybeOf(context, rootNavigator: true)?.context ?? context,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => Theme(
+        data: theme,
+        child: MenuAnchor(
+          controller: _menu,
+          // Over the whole screen: the library's own overlay ends where it
+          // does, which would cut the list off.
+          useRootOverlay: true,
+          consumeOutsideTap: true,
+          style: MenuStyle(
+            minimumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, 0)),
+            maximumSize: WidgetStatePropertyAll(
+              Size(constraints.maxWidth, _room),
+            ),
+          ),
+          menuChildren: [
+            for (final source in widget.open.sources)
+              GestureDetector(
+                onLongPress: switch (widget.sourceMenu(source)) {
+                  final menu? => () {
+                    _menu.close();
+                    menu();
+                  },
+                  null => null,
+                },
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: MenuItemButton(
+                    key: ValueKey("source:${source.id}"),
+                    // Plain rows: no outline of the theme's around each.
+                    style: const ButtonStyle(
+                      side: WidgetStatePropertyAll(BorderSide.none),
+                      shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+                    ),
+                    leadingIcon: _SourceIcon(
+                      source: source,
+                      kind: widget.open.kind,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                    trailingIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (source.id == picked?.id) const Icon(Icons.check),
+                        if (widget.sourceMenu(source) case final menu?)
+                          IconButton(
+                            key: ValueKey("source-more:${source.id}"),
+                            tooltip: l10n.mlRowMore,
+                            icon: const Icon(Icons.more_horiz),
+                            onPressed: () {
+                              _menu.close();
+                              menu();
+                            },
+                          ),
+                      ],
+                    ),
+                    onPressed: () => widget.onSource(source.id),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: max(0, constraints.maxWidth - 160),
+                      ),
+                      child: Text(
+                        source.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.fade,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+          builder: (context, menu, child) => Semantics(
+            button: true,
+            expanded: menu.isOpen,
+            label: label,
+            excludeSemantics: true,
+            child: GestureDetector(
+              key: const ValueKey("source-picker"),
+              behavior: HitTestBehavior.opaque,
+              onTap: _toggle,
+              onLongPress: picked == null ? null : widget.sourceMenu(picked),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: barRadius,
+                  color: colors.selectedBg,
+                  border: Border.all(color: colors.normal.withAlpha(200)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      if (picked != null)
+                        _SourceIcon(
+                          source: picked,
+                          kind: widget.open.kind,
+                          color: colors.current,
+                        ),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.current,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_drop_down,
+                        size: 22,
+                        color: colors.current,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The logo of a source's server, or an icon for one of no server.
+class _SourceIcon extends StatelessWidget {
+  const _SourceIcon({
+    required this.source,
+    required this.kind,
+    required this.color,
+  });
+
+  final LibrarySource source;
+  final LibrarySourceKind kind;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: SourceTabs.logoWidth,
+      child: Center(
+        child: switch (source.type) {
+          final type? => SourceTypeLogo(
+            type,
+            width: SourceTabs.logoWidth,
+            textColor: color,
+            iconColor: color,
+          ),
+          null => Icon(
+            sourceIcon(source, kind),
+            size: SourceTabs.logoWidth,
+            color: color,
+          ),
+        },
+      ),
+    ),
+  );
+}
+
+/// A square button at the right of the source line.
+class _AddButton extends StatelessWidget {
+  const _AddButton({
+    required this.colors,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    super.key,
+  });
+
+  final PlEditConfig colors;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: barRadius,
+          color: colors.normalBg,
+          border: Border.all(color: colors.normal.withAlpha(90)),
+        ),
+        child: SizedBox(
+          width: compactTarget,
+          child: Icon(
+            icon,
+            size: 20,
+            color: colors.normal.withAlpha(onTap == null ? 90 : 255),
+          ),
+        ),
       ),
     ),
   );

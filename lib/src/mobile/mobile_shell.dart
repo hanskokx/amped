@@ -10,11 +10,13 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
     show
         DownloadsPage,
+        SourcesStep,
         handheldFolderKinds,
         mediaSourcesPreferences,
         pickFolderKind;
@@ -363,8 +365,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     libraryPreferencesChanged.value++;
   }
 
-  /// The page for adding a source that is open, if one is.
-  Route<void>? addRoute;
+  /// The Media Sources' own page while it is up, and what it shows: unfolding
+  /// or rotating to a wide screen trades it for the Preferences' page, unless
+  /// something is being set up in it.
+  Route<void>? sourcesRoute;
+  SourcesStep sourcesStep = SourcesStep.list;
 
   /// Whether the kinds of source are showing in a bottom sheet over the wide
   /// Preferences page, for a fold to carry them to the page of their own.
@@ -527,11 +532,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: action,
+        platformSnackBar(
+          message,
+          actionLabel: action?.label,
+          onAction: action?.onPressed,
           duration: duration,
-          behavior: wide ? SnackBarBehavior.floating : null,
           width: wide ? maxSnackBarWidth : null,
         ),
       );
@@ -961,6 +966,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     );
   }
 
+  /// Shows the system's list of AirPlay speakers, or says that it can't: the
+  /// menu is gone by then, and nothing else would tell.
+  Future<void> showAirPlay() async {
+    if (!await bridge.showRoutePicker()) {
+      showMessage(localizations.mobileAirPlayUnavailable);
+    }
+  }
+
   /// The menus' items: what [menu] holds on a phone.
   late final MobileMenus menus = MobileMenus(
     player: player,
@@ -969,7 +982,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     airPlay: airPlay,
     offersCast: () => _offersCast,
     showCast: () => unawaited(showCast()),
-    showAirPlay: () => unawaited(bridge.showRoutePicker()),
+    showAirPlay: () => unawaited(showAirPlay()),
     picking: picking,
     saving: saving,
     bookmarkActions: bookmarkActions,
