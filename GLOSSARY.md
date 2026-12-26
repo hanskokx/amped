@@ -353,7 +353,8 @@ one, each in the hue of the tint.
 **Tint** (`AmpedTint`):
 The hue of the theme's accent and surfaces. It comes from one of three places
 (`TintSource`): **Match the skin**, the current skin's color; **Match the
-system**, the accent color in the system's settings, not offered on iOS; or
+system**, the accent color in the system's settings, not offered on iOS (on
+KDE and COSMIC, Preferences also takes the desktop's own colors); or
 **Choose my own**, a preset color or a custom one.
 
 **Dock** (skin studio):

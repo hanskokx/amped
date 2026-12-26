@@ -15,6 +15,7 @@ dependencies:
     path: ../amped_theme
   cupertino_icons: ^1.0.8
   cupertino_ui: ^1.0.0
+  dynamic_yaru: ^0.3.0
   fluent_ui: ^4.18.2
   flutter:
     sdk: flutter

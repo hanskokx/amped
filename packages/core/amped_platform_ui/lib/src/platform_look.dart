@@ -44,6 +44,10 @@ bool get platformTouch =>
     defaultTargetPlatform == TargetPlatform.iOS ||
     defaultTargetPlatform == TargetPlatform.android;
 
+/// Whether the Linux look takes the desktop's own colors, where it has a
+/// theme file to read them from (KDE and COSMIC).
+final ValueNotifier<bool> platformSystemColors = ValueNotifier(false);
+
 /// Draws what is below it in the platform's look, or the one picked in
 /// [platformLookOverride].
 class PlatformLookPreview extends StatelessWidget {
@@ -52,10 +56,12 @@ class PlatformLookPreview extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: platformLookOverride,
-    builder: (context, look, _) => PlatformLookScope(
-      look: look ?? PlatformLook.forPlatform(defaultTargetPlatform),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([platformLookOverride, platformSystemColors]),
+    builder: (context, _) => PlatformLookScope(
+      look:
+          platformLookOverride.value ??
+          PlatformLook.forPlatform(defaultTargetPlatform),
       child: child,
     ),
   );
