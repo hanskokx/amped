@@ -692,6 +692,11 @@ abstract final class AmpedMenus {
       ),
       const NativeMenuItem.separator(),
       NativeMenuItem(
+        label: shell.localizations.aboutAmpedTitle,
+        symbol: "info.circle",
+        onSelected: () => shell.navigator.open(AppDestination.about),
+      ),
+      NativeMenuItem(
         label: shell.localizations.quit,
         symbol: "power",
         onSelected: () => unawaited(shell.quitSequence.quit()),
