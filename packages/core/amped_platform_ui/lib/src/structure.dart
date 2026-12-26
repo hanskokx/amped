@@ -2,7 +2,7 @@
 /// the app asks here and a look that wants its own is given it in one place.
 library;
 
-import "package:cupertino_ui/cupertino_ui.dart";
+import "package:cupertino_ui/cupertino_ui.dart" hide RefreshCallback;
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:material_ui/material_ui.dart";
 
@@ -190,15 +190,40 @@ class PlatformScrollbar extends StatelessWidget {
   };
 }
 
-class PlatformRefreshIndicator extends RefreshIndicator {
+/// Pull to refresh, with Apple's spinner on its platforms.
+class PlatformRefreshIndicator extends StatelessWidget {
   const PlatformRefreshIndicator({
-    required super.child,
-    required super.onRefresh,
-    super.color,
-    super.backgroundColor,
-    super.notificationPredicate,
+    required this.child,
+    required this.onRefresh,
+    this.color,
+    this.backgroundColor,
+    this.notificationPredicate = defaultScrollNotificationPredicate,
     super.key,
   });
+
+  final Widget child;
+  final RefreshCallback onRefresh;
+  final Color? color;
+  final Color? backgroundColor;
+  final ScrollNotificationPredicate notificationPredicate;
+
+  @override
+  Widget build(BuildContext context) =>
+      PlatformLookScope.of(context) == PlatformLook.drawnGlass
+      ? RefreshIndicator.adaptive(
+          onRefresh: onRefresh,
+          color: color,
+          backgroundColor: backgroundColor,
+          notificationPredicate: notificationPredicate,
+          child: child,
+        )
+      : RefreshIndicator(
+          onRefresh: onRefresh,
+          color: color,
+          backgroundColor: backgroundColor,
+          notificationPredicate: notificationPredicate,
+          child: child,
+        );
 }
 
 class PlatformTheme extends Theme {
