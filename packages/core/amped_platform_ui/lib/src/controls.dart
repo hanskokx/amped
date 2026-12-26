@@ -4,6 +4,7 @@ import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
 
+import "glyph.dart";
 import "platform_look.dart";
 
 class PlatformSwitch extends StatelessWidget {
@@ -166,31 +167,53 @@ class PlatformSegmented extends StatelessWidget {
     required this.labels,
     required this.selected,
     required this.onSelected,
+    this.icons,
     super.key,
   });
 
   final List<String> labels;
   final int selected;
-  final ValueChanged<int> onSelected;
+
+  /// Null where nothing can be picked.
+  final ValueChanged<int>? onSelected;
+
+  /// A picture for each segment, where Material draws them; Apple's and
+  /// Windows' segments show names only.
+  final List<IconData?>? icons;
 
   @override
   Widget build(BuildContext context) {
-    return switch (PlatformLookScope.of(context)) {
+    final look = PlatformLookScope.of(context);
+    final picked = onSelected;
+    final drawn = switch (look) {
       PlatformLook.amped ||
       PlatformLook.material ||
       PlatformLook.yaru => SegmentedButton<int>(
         showSelectedIcon: false,
+        style: const ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
         segments: [
           for (final (index, label) in labels.indexed)
-            ButtonSegment(value: index, label: Text(label)),
+            ButtonSegment(
+              value: index,
+              icon: switch (icons?[index]) {
+                final icon? => PlatformGlyph(icon),
+                null => null,
+              },
+              label: Text(label),
+            ),
         ],
         selected: {selected},
-        onSelectionChanged: (picked) => onSelected(picked.single),
+        onSelectionChanged: picked == null
+            ? null
+            : (chosen) => picked(chosen.single),
       ),
       PlatformLook.drawnGlass => _GlassSegments(
         labels: labels,
         selected: selected,
-        onSelected: onSelected,
+        onSelected: picked ?? (_) {},
       ),
       PlatformLook.fluent => Row(
         mainAxisSize: MainAxisSize.min,
@@ -199,7 +222,7 @@ class PlatformSegmented extends StatelessWidget {
             Flexible(
               child: fluent.ToggleButton(
                 checked: index == selected,
-                onChanged: (_) => onSelected(index),
+                onChanged: picked == null ? null : (_) => picked(index),
                 child: Text(
                   label,
                   maxLines: 1,
@@ -210,6 +233,12 @@ class PlatformSegmented extends StatelessWidget {
         ],
       ),
     };
+    // Material greys its own segments out; the others are told to here.
+    if (picked != null ||
+        (look != PlatformLook.drawnGlass && look != PlatformLook.fluent)) {
+      return drawn;
+    }
+    return IgnorePointer(child: Opacity(opacity: 0.45, child: drawn));
   }
 }
 

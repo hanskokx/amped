@@ -267,6 +267,75 @@ void main() {
         expect(presses, 1);
       });
 
+      testWidgets("a field writes in the style it is given", (tester) async {
+        await pump(
+          tester,
+          look,
+          const PlatformTextField(style: TextStyle(fontSize: 12)),
+        );
+        final text = tester.widget<EditableText>(find.byType(EditableText));
+        expect(text.style.fontSize, 12);
+      });
+
+      testWidgets("segments with nothing to tell ignore a press", (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          look,
+          const PlatformSegmented(
+            labels: ["one", "two"],
+            icons: [Icons.add, null],
+            selected: 0,
+            onSelected: null,
+          ),
+        );
+        await press(tester, find.text("two"));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets("a menu of actions runs the one picked", (tester) async {
+        final done = <String>[];
+        await pump(
+          tester,
+          look,
+          PlatformPopupMenuButton<String>(
+            tooltip: "more",
+            onSelected: done.add,
+            itemBuilder: (context) => const [
+              PlatformPopupMenuItem(value: "a", child: Text("first")),
+              PlatformPopupMenuDivider(),
+              PlatformPopupMenuItem(value: "b", child: Text("second")),
+            ],
+          ),
+        );
+        await press(tester, find.byType(PlatformPopupMenuButton<String>));
+        await press(tester, find.text("second"));
+        expect(done, ["b"]);
+      });
+
+      testWidgets("an error stays until it is closed", (tester) async {
+        platformLookOverride.value = look;
+        addTearDown(() => platformLookOverride.value = null);
+        await pump(
+          tester,
+          look,
+          Builder(
+            builder: (context) => PlatformTextButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                platformSnackBar("broke", error: Theme.of(context).colorScheme),
+              ),
+              child: const Text("fail"),
+            ),
+          ),
+        );
+        await press(tester, find.text("fail"));
+        await tester.pump(const Duration(seconds: 10));
+        expect(find.text("broke"), findsOneWidget);
+        await press(tester, find.byIcon(Icons.close));
+        expect(find.text("broke"), findsNothing);
+      });
+
       testWidgets("a search field is cleared", (tester) async {
         final search = TextEditingController();
         addTearDown(search.dispose);

@@ -5,6 +5,76 @@ import "package:material_ui/material_ui.dart";
 import "icons.dart";
 import "platform_look.dart";
 
+/// A button with a menu of actions, which the look's theme draws. It takes what
+/// [PopupMenuButton] takes, of what the app uses.
+class PlatformPopupMenuButton<T> extends StatelessWidget {
+  const PlatformPopupMenuButton({
+    required this.itemBuilder,
+    this.onSelected,
+    this.tooltip,
+    this.icon,
+    this.child,
+    this.enabled = true,
+    this.padding = const EdgeInsets.all(8),
+    this.position,
+    this.offset = Offset.zero,
+    this.constraints,
+    this.color,
+    this.elevation,
+    this.shape,
+    this.borderRadius,
+    super.key,
+  });
+
+  final PopupMenuItemBuilder<T> itemBuilder;
+  final PopupMenuItemSelected<T>? onSelected;
+  final String? tooltip;
+  final Widget? icon;
+  final Widget? child;
+  final bool enabled;
+  final EdgeInsetsGeometry padding;
+  final PopupMenuPosition? position;
+  final Offset offset;
+  final BoxConstraints? constraints;
+  final Color? color;
+  final double? elevation;
+  final ShapeBorder? shape;
+  final BorderRadius? borderRadius;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<T>(
+    itemBuilder: itemBuilder,
+    onSelected: onSelected,
+    tooltip: tooltip,
+    icon: icon,
+    enabled: enabled,
+    padding: padding,
+    position: position,
+    offset: offset,
+    constraints: constraints,
+    color: color,
+    elevation: elevation,
+    shape: shape,
+    borderRadius: borderRadius,
+    child: child,
+  );
+}
+
+/// One action of a [PlatformPopupMenuButton].
+class PlatformPopupMenuItem<T> extends PopupMenuItem<T> {
+  const PlatformPopupMenuItem({
+    required super.child,
+    super.value,
+    super.height,
+    super.key,
+  });
+}
+
+/// A line between the actions of a [PlatformPopupMenuButton].
+class PlatformPopupMenuDivider extends PopupMenuDivider {
+  const PlatformPopupMenuDivider({super.key});
+}
+
 /// A button with a menu of choices, one of them checked.
 class PlatformMenuButton<T> extends StatelessWidget {
   const PlatformMenuButton({

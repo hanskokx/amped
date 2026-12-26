@@ -15,12 +15,14 @@ PlatformLook get platformSheetLook =>
 /// [platformSheetLook] is, and Material's sheet anywhere else.
 ///
 /// The content draws its own drag handle with [showDragHandle] false. A
-/// [backgroundColor] is Material's alone, as glass has no fill of its own.
+/// [backgroundColor] and a [shape] are Material's alone, as glass has a shape
+/// of its own and no fill.
 Future<T?> showPlatformSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   Color? backgroundColor,
   bool showDragHandle = false,
+  ShapeBorder? shape,
 }) {
   if (platformSheetLook != PlatformLook.drawnGlass) {
     return showModalBottomSheet<T>(
@@ -29,6 +31,7 @@ Future<T?> showPlatformSheet<T>({
       useSafeArea: true,
       showDragHandle: showDragHandle,
       backgroundColor: backgroundColor,
+      shape: shape,
       builder: builder,
     );
   }

@@ -91,6 +91,7 @@ class PlatformCheckboxListTile extends StatelessWidget {
     this.dense,
     this.contentPadding,
     this.controlAffinity,
+    this.visualDensity,
     super.key,
   });
 
@@ -102,6 +103,7 @@ class PlatformCheckboxListTile extends StatelessWidget {
   final bool? dense;
   final EdgeInsetsGeometry? contentPadding;
   final ListTileControlAffinity? controlAffinity;
+  final VisualDensity? visualDensity;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +119,7 @@ class PlatformCheckboxListTile extends StatelessWidget {
         dense: dense,
         contentPadding: contentPadding,
         controlAffinity: controlAffinity,
+        visualDensity: visualDensity,
       );
     }
     final changed = onChanged;
@@ -143,6 +146,7 @@ class PlatformCheckboxListTile extends StatelessWidget {
       secondary: secondary,
       dense: dense,
       contentPadding: contentPadding,
+      visualDensity: visualDensity,
     );
   }
 }
@@ -276,6 +280,7 @@ class _Row extends StatelessWidget {
     this.secondary,
     this.dense,
     this.contentPadding,
+    this.visualDensity,
   });
 
   final Widget control;
@@ -289,6 +294,7 @@ class _Row extends StatelessWidget {
   final Widget? secondary;
   final bool? dense;
   final EdgeInsetsGeometry? contentPadding;
+  final VisualDensity? visualDensity;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -299,6 +305,7 @@ class _Row extends StatelessWidget {
       subtitle: subtitle,
       dense: dense,
       contentPadding: contentPadding,
+      visualDensity: visualDensity,
       shape: shape,
       selected: selected,
       enabled: enabled ?? onTap != null,

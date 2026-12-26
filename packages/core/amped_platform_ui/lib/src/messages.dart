@@ -8,14 +8,28 @@ import "sheets.dart";
 /// Material's bar on Android, a floating glass capsule on iOS and macOS, and a
 /// card in the manner of the platform on Windows and Linux.
 ///
-/// [width] is the widest a floating one gets; null spans the screen.
+/// [width] is the widest a floating one gets; null spans the screen. With the
+/// colors of an [error], it is a bar in them that stays until closed.
 SnackBar platformSnackBar(
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
   Duration duration = const Duration(seconds: 4),
   double? width,
+  ColorScheme? error,
 }) {
+  if (error != null) {
+    // What went wrong stays, in the error's colors, until it is closed.
+    return SnackBar(
+      content: Text(message, style: TextStyle(color: error.onErrorContainer)),
+      backgroundColor: error.errorContainer,
+      closeIconColor: error.onErrorContainer,
+      showCloseIcon: true,
+      persist: true,
+      behavior: SnackBarBehavior.floating,
+      width: width,
+    );
+  }
   final look = platformSheetLook;
   final action = actionLabel != null && onAction != null
       ? SnackBarAction(label: actionLabel, onPressed: onAction)

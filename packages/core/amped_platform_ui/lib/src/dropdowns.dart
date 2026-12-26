@@ -5,6 +5,15 @@ import "package:material_ui/material_ui.dart";
 
 import "platform_look.dart";
 
+/// A choice of a [PlatformDropdownButton].
+class PlatformDropdownMenuItem<T> extends DropdownMenuItem<T> {
+  const PlatformDropdownMenuItem({
+    required super.child,
+    super.value,
+    super.key,
+  });
+}
+
 /// A button showing the chosen one of [items], which opens to choose another.
 class PlatformDropdownButton<T> extends StatelessWidget {
   const PlatformDropdownButton({
@@ -13,6 +22,8 @@ class PlatformDropdownButton<T> extends StatelessWidget {
     this.value,
     this.isDense = false,
     this.isExpanded = false,
+    this.style,
+    this.underline = true,
     super.key,
   });
 
@@ -21,6 +32,10 @@ class PlatformDropdownButton<T> extends StatelessWidget {
   final ValueChanged<T?>? onChanged;
   final bool isDense;
   final bool isExpanded;
+  final TextStyle? style;
+
+  /// Whether Material rules a line under it.
+  final bool underline;
 
   @override
   Widget build(BuildContext context) {
@@ -86,13 +101,15 @@ class PlatformDropdownButton<T> extends StatelessWidget {
         ],
       );
     }
-    return DropdownButton<T>(
+    final button = DropdownButton<T>(
       value: value,
       items: items,
       onChanged: onChanged,
       isDense: isDense,
       isExpanded: isExpanded,
+      style: style,
     );
+    return underline ? button : DropdownButtonHideUnderline(child: button);
   }
 }
 

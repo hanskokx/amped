@@ -89,12 +89,14 @@ class PlatformProgressRing extends StatelessWidget {
     this.value,
     this.strokeWidth,
     this.color,
+    this.backgroundColor,
     super.key,
   });
 
   final double? value;
   final double? strokeWidth;
   final Color? color;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +106,7 @@ class PlatformProgressRing extends StatelessWidget {
         value: value == null ? null : value! * 100,
         strokeWidth: strokeWidth ?? 4,
         activeColor: color,
+        backgroundColor: backgroundColor,
       );
     }
     if (look == PlatformLook.drawnGlass && value == null) {
@@ -113,6 +116,7 @@ class PlatformProgressRing extends StatelessWidget {
       value: value,
       strokeWidth: strokeWidth,
       color: color,
+      backgroundColor: backgroundColor,
     );
   }
 }
@@ -123,12 +127,14 @@ class PlatformProgressBar extends StatelessWidget {
     this.value,
     this.minHeight,
     this.color,
+    this.backgroundColor,
     super.key,
   });
 
   final double? value;
   final double? minHeight;
   final Color? color;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) =>
@@ -138,12 +144,14 @@ class PlatformProgressBar extends StatelessWidget {
           child: fluent.ProgressBar(
             value: value == null ? null : value! * 100,
             activeColor: color,
+            backgroundColor: backgroundColor,
           ),
         )
       : LinearProgressIndicator(
           value: value,
           minHeight: minHeight,
           color: color,
+          backgroundColor: backgroundColor,
         );
 }
 

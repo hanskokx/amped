@@ -15,6 +15,7 @@ class PlatformTextField extends StatelessWidget {
     this.controller,
     this.focusNode,
     this.decoration,
+    this.style,
     this.keyboardType,
     this.textInputAction,
     this.inputFormatters,
@@ -36,6 +37,7 @@ class PlatformTextField extends StatelessWidget {
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final InputDecoration? decoration;
+  final TextStyle? style;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final List<TextInputFormatter>? inputFormatters;
@@ -60,6 +62,7 @@ class PlatformTextField extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       decoration: _decoration(context, look),
+      style: style,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       inputFormatters: inputFormatters,
@@ -142,6 +145,7 @@ class _FluentField extends StatelessWidget {
       controller: field.controller,
       focusNode: field.focusNode,
       placeholder: field.decoration?.hintText,
+      style: field.style,
       prefix: _iconOf(prefix) != null
           ? Padding(
               padding: const EdgeInsets.only(left: 8),
