@@ -31,12 +31,6 @@ class PresetStore {
   static bool isUserPreset(VisPlugin plugin) =>
       plugin.id.startsWith(_userPrefix);
 
-  /// The extension of the file behind [plugin]: the one a user's preset was
-  /// added with, or else [Preset.extension].
-  static String extensionFor(VisPlugin plugin) => isUserPreset(plugin)
-      ? Preset.extensionOf(_fileOf(plugin.id)) ?? Preset.extension
-      : Preset.extension;
-
   static Future<Directory> _supportFolder() async {
     final support = await getApplicationSupportDirectory();
     return Directory("${support.path}/amped/presets");
@@ -91,7 +85,7 @@ class PresetStore {
           folder
               .listSync()
               .whereType<File>()
-              .where((file) => Preset.extensionOf(file.path) != null)
+              .where((file) => Preset.isPresetFile(file.path))
               .toList()
             ..sort((a, b) => a.path.compareTo(b.path));
       for (final file in files) {
@@ -117,16 +111,14 @@ class PresetStore {
     Preset.parse(source);
     final folder = await (await _folder()).create(recursive: true);
     final base = _fileName(path);
-    // The copy keeps the kind of file it was.
-    final extension = Preset.extensionOf(path) ?? Preset.extension;
-    var file = File("${folder.path}/$base.$extension");
+    var file = File("${folder.path}/$base.${Preset.extension}");
     for (var n = 2; ; n++) {
       if (!file.existsSync()) {
         await file.writeAsString(source);
         break;
       }
       if (await file.readAsString() == source) break;
-      file = File("${folder.path}/$base-$n.$extension");
+      file = File("${folder.path}/$base-$n.${Preset.extension}");
     }
     return PresetVisPlugin.parse(_userId(file.path), source);
   }
@@ -182,8 +174,9 @@ class PresetStore {
     }
     _parse(source);
     final folder = await (await _folder()).create(recursive: true);
-    final extension = extensionFor(plugin);
-    final target = File("${folder.path}/${_fileName(base)}.$extension");
+    final target = File(
+      "${folder.path}/${_fileName(base)}.${Preset.extension}",
+    );
     final old = File("${folder.path}/${_fileOf(plugin.id)}");
     if (target.path != old.path && target.existsSync()) {
       throw FileSystemException(
@@ -234,7 +227,7 @@ class PresetStore {
 
   /// The id of the preset in the folder's file at [path]: its name, then,
   /// unless it ends in [Preset.extension], a slash (which no file name can
-  /// hold) and the extension, so that `a.ampvis` and `a.avz` stay apart.
+  /// hold) and the extension, so that `a.ampvis` and `a.AMPVIS` stay apart.
   static String _userId(String path) {
     final name = path.split(RegExp(r"[/\\]")).last;
     final dot = name.lastIndexOf(".");

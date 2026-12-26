@@ -109,26 +109,20 @@ class StudioDocument extends ChangeNotifier {
           .replaceAll(RegExp(r"^_+|_+$"), "");
       name = slug.isEmpty ? "preset" : slug;
     }
-    final extension = Preset.extensionOf(name);
-    return extension == null
-        ? name
-        : name.substring(0, name.length - extension.length - 1);
+    return _withoutExtension(name);
   }
 
-  /// The extension of the file the document came from, or the usual one.
-  String get extension => Preset.extensionOf(label) ?? Preset.extension;
+  static String _withoutExtension(String name) => Preset.isPresetFile(name)
+      ? name.substring(0, name.length - Preset.extension.length - 1)
+      : name;
 
-  /// Names the file [typed], without an extension of the kind it already
-  /// has. Returns whether that was a change.
+  /// Names the file [typed], without the extension it already has. Returns whether that was a change.
   bool rename(String typed) {
     var name = typed.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), "").trim();
-    final extension = Preset.extensionOf(name);
-    if (extension != null) {
-      name = name.substring(0, name.length - extension.length - 1).trim();
-    }
+    name = _withoutExtension(name).trim();
     if (name.isEmpty || name == stem) return false;
     file = name;
-    label = "$name.${this.extension}";
+    label = "$name.${Preset.extension}";
     notifyListeners();
     return true;
   }

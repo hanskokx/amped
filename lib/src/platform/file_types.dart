@@ -4,7 +4,6 @@ import "dart:io";
 import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:amped_vis/amped_vis.dart";
 import "package:ffi/ffi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
@@ -34,7 +33,7 @@ import "legacy_data.dart";
 // Windows ones, and guitar_*.png in assets/icons.
 
 /// Bumped when what [registerFileTypes] writes changes.
-const int _registrationVersion = 14;
+const int _registrationVersion = 15;
 
 const List<String> _playlistExtensions = ["m3u", "m3u8", "pls"];
 const List<String> _skinExtensions = ["wsz", "wal"];
@@ -52,13 +51,16 @@ bool isOwnSkinProgId(String progId) =>
     windowsSkinTypes.any((type) => type.progId == progId);
 const String _projectExtension = "ampskin";
 
-/// What each of [Preset.extensions] is called, and the resource ID of its
-/// icon in the Windows executable (`windows/runner/resource.h`).
+/// The preset extensions that are file types, what each is called, and the
+/// resource ID of its icon in the Windows executable
+/// (`windows/runner/resource.h`).
 const Map<String, (String, int)> _presetTypes = {
   "ampvis": ("Amped visualizer preset (.ampvis)", 103),
-  "avz": ("Amped visualizer preset (.avz)", 104),
-  "aviz": ("Amped visualizer preset (.aviz)", 105),
 };
+
+/// Preset extensions that earlier versions registered as file types. Amped
+/// still loads such files; it no longer claims them from the system.
+const List<String> _retiredPresetExtensions = ["avz", "aviz"];
 
 String _presetProgId(String extension) => "Amped.VisualizerPreset.$extension";
 
@@ -241,6 +243,13 @@ final int Function(Pointer<Void>, Pointer<Utf16>) _regDeleteTree = _advapi32
       int Function(Pointer<Void>, Pointer<Utf16>)
     >("RegDeleteTreeW");
 
+final int Function(Pointer<Void>, Pointer<Utf16>, Pointer<Utf16>)
+_regDeleteKeyValue = _advapi32
+    .lookupFunction<
+      Int32 Function(Pointer<Void>, Pointer<Utf16>, Pointer<Utf16>),
+      int Function(Pointer<Void>, Pointer<Utf16>, Pointer<Utf16>)
+    >("RegDeleteKeyValueW");
+
 final void Function(int, int, Pointer<Void>, Pointer<Void>) _shChangeNotify =
     _shell32.lookupFunction<
       Void Function(Int32, Uint32, Pointer<Void>, Pointer<Void>),
@@ -276,6 +285,19 @@ void _registerSkinThumbnails({required bool enabled}) {
     }
   }
 }
+
+/// Removes [value] (`null`: the default value) of
+/// `HKCU\Software\Classes\[key]`, if it is there.
+void _deleteValue(String key, String? value) => using((arena) {
+  final result = _regDeleteKeyValue(
+    _hkeyCurrentUser,
+    "Software\\Classes\\$key".toNativeUtf16(allocator: arena),
+    value == null ? nullptr : value.toNativeUtf16(allocator: arena),
+  );
+  if (result != 0 && result != _errorFileNotFound) {
+    throw StateError("RegDeleteKeyValue($key) failed: $result");
+  }
+});
 
 /// Removes `HKCU\Software\Classes\[key]` and what is under it.
 void _deleteKey(String key) => using((arena) {
@@ -404,8 +426,20 @@ void _registerWindows(String executable) {
       }
     }
   }
+  _retiredPresetExtensions.forEach(_unregisterWindowsPreset);
   _registerSkinPreviews(executable);
   _shChangeNotify(_shcneAssocChanged, 0, nullptr, nullptr);
+}
+
+/// Takes back a preset type an earlier version registered, leaving what other
+/// programs put under the extension.
+void _unregisterWindowsPreset(String extension) {
+  final progId = _presetProgId(extension);
+  if (_defaultValue(".$extension") == progId) {
+    _deleteValue(".$extension", null);
+  }
+  _deleteValue(".$extension\\OpenWithProgids", progId);
+  _deleteKey(progId);
 }
 
 /// Registers the Explorer preview handler and thumbnail provider for
@@ -591,6 +625,15 @@ Future<void> _registerLinux(String executable) async {
       await File("${folder.path}/$name.png").writeAsBytes(
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
       );
+    }
+  }
+
+  for (final size in ["48", "256"]) {
+    for (final extension in _retiredPresetExtensions) {
+      final icon = File(
+        "$data/icons/hicolor/${size}x$size/mimetypes/amped-preset-$extension.png",
+      );
+      if (await icon.exists()) await icon.delete();
     }
   }
 

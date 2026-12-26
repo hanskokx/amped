@@ -1,8 +1,7 @@
 # Maki and visualizer presets for VS Code
 
 An extension for two of Amped's languages: Maki scripts (`*.m`, `*.mi`), the
-scripting language of modern skins, and visualizer presets (`*.ampvis`,
-`*.avz`, `*.aviz`). It colors both, and starts a language server for each:
+scripting language of modern skins, and visualizer presets (`*.ampvis`). It colors both, and starts a language server for each:
 `makils` of [`amped_maki`](../../packages/core/amped_maki) and `presetls` of
 [`amped_preset`](../../packages/core/amped_preset). They add diagnostics,
 completion, hover, go to definition, references, the outline and formatting,

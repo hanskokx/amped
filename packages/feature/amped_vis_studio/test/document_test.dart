@@ -23,12 +23,12 @@ void main() {
     expect(document.stem, "my file");
   });
 
-  test("keeps the extension of the file it came from", () {
-    final document = StudioDocument(source: "x", label: "a.avz");
+  test("a name typed with its extension is taken without it", () {
+    final document = StudioDocument(source: "x", label: "a.ampvis");
     addTearDown(document.dispose);
-    document.rename("b.avz");
-    expect(document.label, "b.avz");
-    expect(document.extension, "avz");
+    document.rename("b.ampvis");
+    expect(document.label, "b.ampvis");
+    expect(document.stem, "b");
   });
 
   test("is unsaved when its text, or what it tracks, changed", () {

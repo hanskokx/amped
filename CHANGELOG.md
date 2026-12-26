@@ -213,6 +213,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [all]
+
+- [all] Visualizer presets are `.ampvis` files only. Amped no longer reads
+  `.avz` or `.aviz` files; rename one to `.ampvis` to use it.
+
 ### [desktop]
 
 - [desktop] Your file manager now calls a `.wsz` file an Amped Classic Skin and

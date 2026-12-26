@@ -50,7 +50,7 @@ class AppStudioBackend extends StudioBackend {
     openLabel: "Open file…",
     soundHint:
         "The demo signal plays on its own. The track is what Amped is playing.",
-    dropHint: "A preset (.ampvis, .avz, .aviz) to open in a new tab.",
+    dropHint: "A preset (.ampvis) to open in a new tab.",
     dropTitle: "Drop to open",
     trackSettings: true,
     reducedMotionPauses: false,
@@ -111,11 +111,11 @@ class AppStudioBackend extends StudioBackend {
     }
     final document = StudioDocument(
       source: plugin.preset.source,
-      label: "preset.${PresetStore.extensionFor(plugin)}",
+      label: "preset.${Preset.extension}",
       link: plugin.id,
       values: values,
     );
-    document.label = "${document.stem}.${PresetStore.extensionFor(plugin)}";
+    document.label = "${document.stem}.${Preset.extension}";
     return document;
   }
 

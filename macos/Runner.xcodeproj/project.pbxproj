@@ -35,8 +35,6 @@
 		5A2814AF678EF895D5574CEB /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
 		5DA0C0DE0000000000000001 /* AmpedDocument.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000002 /* AmpedDocument.icns */; };
 		5DA0C0DE0000000000000111 /* AmpedPreset-ampvis.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000112 /* AmpedPreset-ampvis.icns */; };
-		5DA0C0DE0000000000000121 /* AmpedPreset-avz.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000122 /* AmpedPreset-avz.icns */; };
-		5DA0C0DE0000000000000131 /* AmpedPreset-aviz.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000132 /* AmpedPreset-aviz.icns */; };
 		5DA0C0DE0000000000000141 /* AmpedGuitar.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000142 /* AmpedGuitar.icns */; };
 		5DA0C0DE0000000000000151 /* AmpedSkull.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5DA0C0DE0000000000000152 /* AmpedSkull.icns */; };
 		757740C118CB38895E81C62D /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F57C02BD0F0333D635D87094 /* Cocoa.framework */; };
@@ -163,8 +161,6 @@
 		5CD629E404D7851D28F86127 /* SkinThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SkinThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5DA0C0DE0000000000000002 /* AmpedDocument.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AmpedDocument.icns; path = Runner/AmpedDocument.icns; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000112 /* AmpedPreset-ampvis.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = "AmpedPreset-ampvis.icns"; path = "Runner/AmpedPreset-ampvis.icns"; sourceTree = "<group>"; };
-		5DA0C0DE0000000000000122 /* AmpedPreset-avz.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = "AmpedPreset-avz.icns"; path = "Runner/AmpedPreset-avz.icns"; sourceTree = "<group>"; };
-		5DA0C0DE0000000000000132 /* AmpedPreset-aviz.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = "AmpedPreset-aviz.icns"; path = "Runner/AmpedPreset-aviz.icns"; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000142 /* AmpedGuitar.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AmpedGuitar.icns; path = Runner/AmpedGuitar.icns; sourceTree = "<group>"; };
 		5DA0C0DE0000000000000152 /* AmpedSkull.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AmpedSkull.icns; path = Runner/AmpedSkull.icns; sourceTree = "<group>"; };
 		6AF476BD4F5C2BBE297440F1 /* AmpedCursorImage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = AmpedCursorImage.m; sourceTree = "<group>"; };
@@ -348,8 +344,6 @@
 				33CC10F22044A3C60003C045 /* Assets.xcassets */,
 				3A32E12B303228640089E6CC /* AppIcon.icon */,
 				5DA0C0DE0000000000000002 /* AmpedDocument.icns */,
-				5DA0C0DE0000000000000132 /* AmpedPreset-aviz.icns */,
-				5DA0C0DE0000000000000122 /* AmpedPreset-avz.icns */,
 				5DA0C0DE0000000000000142 /* AmpedGuitar.icns */,
 				5DA0C0DE0000000000000152 /* AmpedSkull.icns */,
 				5DA0C0DE0000000000000112 /* AmpedPreset-ampvis.icns */,
@@ -630,8 +624,6 @@
 				33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */,
 				3A32E12C303228640089E6CC /* AppIcon.icon in Resources */,
 				5DA0C0DE0000000000000001 /* AmpedDocument.icns in Resources */,
-				5DA0C0DE0000000000000131 /* AmpedPreset-aviz.icns in Resources */,
-				5DA0C0DE0000000000000121 /* AmpedPreset-avz.icns in Resources */,
 				5DA0C0DE0000000000000141 /* AmpedGuitar.icns in Resources */,
 				5DA0C0DE0000000000000151 /* AmpedSkull.icns in Resources */,
 				5DA0C0DE0000000000000111 /* AmpedPreset-ampvis.icns in Resources */,

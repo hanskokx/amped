@@ -42,9 +42,8 @@ color = tint
 
 ## File layout
 
-The file is UTF-8, at most 64 KiB, with the extension `.ampvis`, `.avz` or
-`.aviz`, in either case. The three differ in name alone: each holds this same
-language. Amped saves with `.ampvis` unless asked for another. Lines end in
+The file is UTF-8, at most 64 KiB, with the extension `.ampvis`, in either
+case. Lines end in
 LF or CRLF. `//` starts a comment that runs to the end of the line, except
 inside a quoted string or an information value (which can hold a web
 address). Blank lines are ignored. Names, keywords and function

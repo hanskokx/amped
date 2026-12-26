@@ -197,11 +197,11 @@ class StudioController extends ChangeNotifier {
 
   /// Opens the preset in [file], once it is known to be one.
   Future<void> openFile(StudioFile file) async {
-    if (Preset.extensionOf(file.name) == null) {
+    if (!Preset.isPresetFile(file.name)) {
       toast(
         ToastKind.error,
         "Can’t open that file",
-        "${file.name} isn’t a preset file. They end in .ampvis, .avz or .aviz.",
+        "${file.name} isn’t a preset file. They end in .ampvis.",
       );
       return;
     }
@@ -232,7 +232,7 @@ class StudioController extends ChangeNotifier {
   /// Something was dropped on the window: a preset to edit or a sound to
   /// play.
   Future<void> dropped(StudioFile file) async {
-    if (Preset.extensionOf(file.name) != null) return openFile(file);
+    if (Preset.isPresetFile(file.name)) return openFile(file);
     if (features.soundFiles &&
         (file.isAudio || _audioName.hasMatch(file.name.toLowerCase()))) {
       return openSound(file);
@@ -240,7 +240,7 @@ class StudioController extends ChangeNotifier {
     toast(
       ToastKind.error,
       "Can’t open that file",
-      "${file.name} is neither a preset (.ampvis, .avz, .aviz) nor an audio "
+      "${file.name} is neither a preset (.ampvis) nor an audio "
           "file.",
     );
   }

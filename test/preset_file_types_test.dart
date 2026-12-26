@@ -1,12 +1,40 @@
 import "dart:io";
 
-import "package:amped_vis/amped_vis.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
   String read(String path) => File(path).readAsStringSync();
 
-  for (final extension in Preset.extensions) {
+  test(".avz and .aviz are not file types", () {
+    for (final path in [
+      "macos/Runner/Info.plist",
+      "macos/Runner.xcodeproj/project.pbxproj",
+      "ios/Runner/Info.plist",
+      "ios/Runner.xcodeproj/project.pbxproj",
+      "android/app/src/main/AndroidManifest.xml",
+      "windows/runner/Runner.rc",
+    ]) {
+      expect(read(path), isNot(contains(RegExp("avz|aviz"))), reason: path);
+    }
+  });
+
+  test("the dialogs offer .ampvis alone", () {
+    for (final path in [
+      "lib/src/app/vis_studio.dart",
+      "lib/src/vis/studio/app_studio.dart",
+      "packages/core/amped_l10n/lib/l10n/app_en.arb",
+      "packages/feature/amped_vis_studio/lib/src/model/backend.dart",
+      "website/studio_app/lib/web_backend.dart",
+    ]) {
+      expect(read(path), isNot(contains(RegExp("avz|aviz"))), reason: path);
+    }
+    expect(
+      read("lib/src/app/vis_studio.dart"),
+      isNot(contains("Preset.extensions")),
+    );
+  });
+
+  for (final extension in ["ampvis"]) {
     test(".$extension has its own file type and icons where they show", () {
       final plist = read("macos/Runner/Info.plist");
       expect(plist, contains("<string>$extension</string>"));

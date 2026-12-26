@@ -895,7 +895,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportVisPresetTitle => 'Export visualizer preset';
 
   @override
-  String get visPresetFiles => 'Visualizer presets (*.ampvis;*.avz;*.aviz)';
+  String get visPresetFiles => 'Visualizer presets (*.ampvis)';
 
   @override
   String get ampedTagline => 'Crank it up.';

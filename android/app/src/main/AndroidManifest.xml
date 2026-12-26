@@ -56,8 +56,6 @@
                 <data android:scheme="content"/>
                 <data android:scheme="file"/>
                 <data android:mimeType="application/x-amped-preset-ampvis"/>
-                <data android:mimeType="application/x-amped-preset-avz"/>
-                <data android:mimeType="application/x-amped-preset-aviz"/>
             </intent-filter>
             <!-- For file managers, whose addresses end in the file's name.
                  A pattern stops at the first dot it can, so there is one
@@ -73,12 +71,6 @@
                 <data android:pathPattern=".*\\.ampvis"/>
                 <data android:pathPattern=".*\\..*\\.ampvis"/>
                 <data android:pathPattern=".*\\..*\\..*\\.ampvis"/>
-                <data android:pathPattern=".*\\.avz"/>
-                <data android:pathPattern=".*\\..*\\.avz"/>
-                <data android:pathPattern=".*\\..*\\..*\\.avz"/>
-                <data android:pathPattern=".*\\.aviz"/>
-                <data android:pathPattern=".*\\..*\\.aviz"/>
-                <data android:pathPattern=".*\\..*\\..*\\.aviz"/>
             </intent-filter>
             <!-- For Downloads, mail and cloud storage, which hide the name
                  and call any type they don't know a stream of bytes. Amped
