@@ -82,15 +82,6 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       ],
     ),
     MobilePreferencePage(
-      spec: audioPageSpec(settings: shell.player),
-      hint: (localizations) => localizations.audioPreferencesHint,
-      summary: (localizations) => localizations.mobilePreferencesAudioSummary,
-      groups: (localizations) => audioPreferences(
-        settings: shell.player,
-        localizations: localizations,
-      ),
-    ),
-    MobilePreferencePage(
       spec: PreferencesPageSpec(
         page: mediaSourcesPreferences,
         title: (localizations) => localizations.libraryMediaSources,
@@ -108,6 +99,31 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       hint: (localizations) => localizations.mobileRemoteSourcesHint,
       summary: (localizations) => localizations.mobilePreferencesSourcesSummary,
       groups: (localizations) => _sourcesGroups(shell, localizations),
+    ),
+    MobilePreferencePage(
+      spec: mediaLibraryPageSpec(
+        changes: shell.libraryPreferencesChanged,
+        settings: librarySettings,
+        onChange: shell.changeLibraryViewSettings,
+        platform: PreferencePlatform.mobile,
+      ),
+      hint: (localizations) => localizations.mediaLibraryPrefsHint,
+      summary: (localizations) => localizations.mobilePreferencesLibrarySummary,
+      groups: (localizations) => mediaLibraryPreferences(
+        settings: librarySettings,
+        onChange: shell.changeLibraryViewSettings,
+        localizations: localizations,
+        platform: PreferencePlatform.mobile,
+      ),
+    ),
+    MobilePreferencePage(
+      spec: audioPageSpec(settings: shell.player),
+      hint: (localizations) => localizations.audioPreferencesHint,
+      summary: (localizations) => localizations.mobilePreferencesAudioSummary,
+      groups: (localizations) => audioPreferences(
+        settings: shell.player,
+        localizations: localizations,
+      ),
     ),
     if (shell.downloads case final downloads?)
       MobilePreferencePage(
@@ -147,22 +163,6 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
             ),
         ],
       ),
-    MobilePreferencePage(
-      spec: mediaLibraryPageSpec(
-        changes: shell.libraryPreferencesChanged,
-        settings: librarySettings,
-        onChange: shell.changeLibraryViewSettings,
-        platform: PreferencePlatform.mobile,
-      ),
-      hint: (localizations) => localizations.mediaLibraryPrefsHint,
-      summary: (localizations) => localizations.mobilePreferencesLibrarySummary,
-      groups: (localizations) => mediaLibraryPreferences(
-        settings: librarySettings,
-        onChange: shell.changeLibraryViewSettings,
-        localizations: localizations,
-        platform: PreferencePlatform.mobile,
-      ),
-    ),
   ];
 }
 

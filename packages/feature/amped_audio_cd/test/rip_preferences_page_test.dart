@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
@@ -181,5 +182,23 @@ void main() {
     expect(at("{year}").dx, at("{artist}").dx);
     expect(at(l10n.ripTokenYear).dx, at(l10n.ripTokenArtist).dx);
     expect(at(l10n.ripTokenTrack).dx, at(l10n.ripTokenAlbum).dx);
+  });
+
+  testWidgets("the page is Optical Discs, with ripping one section of it", (
+    tester,
+  ) async {
+    final app = lookupAppLocalizations(const Locale("en"));
+    final spec = opticalDiscsPageSpec(
+      settings: RipSettings(MemoryKeyValueStore()),
+      chooseFolder: () async => null,
+    );
+    expect(spec.page.name, "opticalDiscs");
+    expect(spec.title(app), "Optical Discs");
+    final groups = ripPreferences(
+      settings: RipSettings(MemoryKeyValueStore()),
+      l10n: l10n,
+      chooseFolder: () async => null,
+    );
+    expect(groups.map((group) => group.title), ["Disc ripping"]);
   });
 }

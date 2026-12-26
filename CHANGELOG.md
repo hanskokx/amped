@@ -217,6 +217,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [desktop] Native windows are styled consistently across macOS, Windows and
   Linux.
+- [desktop] Preferences lists the most used pages first, and the system tray
+  settings are on the General page. Disc ripping is on an Optical Discs page.
 
 ### [mobile]
 

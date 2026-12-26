@@ -148,7 +148,7 @@ the groups: `generalPreferences` (`amped_general_preferences`, reading
 (`amped_library_browser`, reading `LibraryViewSettings`) and
 `trayPreferences` (`amped_system_tray`). It also exposes a top-level spec
 factory — `generalPageSpec`, `audioPageSpec`, `videoPageSpec`, `mediaLibraryPageSpec`,
-`notificationPreferencesPageSpec`, `systemTrayPageSpec`,
+`notificationPreferencesPageSpec`,
 `libraryPreferencesPageSpec`,
 `skinsOverviewPageSpec`, `skinsBrowserPageSpec` and `visPageSpec` — that
 renders the page through `PreferencesGroupsPage` or its own content, so the
@@ -164,19 +164,22 @@ another skin stays on Installed.
 
 - **Desktop.** `registerPreferencePages`
   (`lib/src/app/preferences_pages.dart`) registers each page's spec factory in
-  the order of the tree and says which pages sit under which: General, Audio, Video, Media
-  Library with Media Sources under it, Notifications, System Tray, Skins with
-  Installed and Browser under it, Visualizers. General ends with the update
+  the order of the tree, the most used first, and says which pages sit under
+  which: General, Media Library with Media Sources and Downloads under it,
+  Audio, Skins with Installed and Browser under it, Visualizers,
+  Notifications, Video, and Optical Discs where discs can be read. General
+  ends with the system tray's settings (`trayPreferences`) and the update
   settings from `amped_updates` (`updatePreferences`), which the app hands to
-  `generalPageSpec`, except on a store's copy. `PreferencesRegistry`
+  `generalPageSpec`; a store's copy has no update settings. `PreferencesRegistry`
   holds them, `PreferencesSidebar` lists them and `PreferencesScreen` mounts
   the one chosen on its first visit. `PreferencesScreen` takes a
   `PreferencesNavigation` and a `PreferencesRegistry` and nothing else, so it
   does not know the shell.
 - **Phone.** `lib/src/mobile/mobile_preferences_pages.dart` composes the
-  phone's pages from the same builders: General, Audio, a Media Sources link and Media
-  Library (without the videos group, a phone has no video library), in that
-  order. There is no Video, Notifications or System Tray page: a
+  phone's pages from the same builders: General, a Media Sources link, Media Library
+  (without the videos group, a phone has no video library), Audio and
+  Downloads, in that order. There is no Video or Notifications page, and no
+  tray settings: a
   phone has none of those subsystems. `MobilePreferencesPage` shows them as
   one flat list in a column no wider than `maxContentWidth`. Each page's
   section starts with its name in the list. One header, over the list, names
@@ -193,7 +196,7 @@ another skin stays on Installed.
   clear of it. From 840 px wide it shows the desktop's `PreferencesScreen`
   with the phone's registry instead, in the same safe area.
 
-**How it looks.** The System Tray page is the reference, and
+**How it looks.** The system tray's groups are the reference, and
 `PreferencesGroupView` renders every group that way. A page opens with a
 `PreferencesPageHeader` whose icon and title are the page spec's own (icon
 24, primary color, `titleMedium`). Each group is a section heading (icon 20,
@@ -356,7 +359,7 @@ are added, or just the files when they sit in the destination itself.
 `RipSettings` (kept in `KeyValueStore`) holds the file format (`RipFormat`: MP3,
 FLAC or WAV), the MP3 quality (variable or constant bitrate, the quality or
 the kbps; the page hides it for the lossless formats), the default folder, the
-name template and whether the cover goes into the files; `ripPageSpec` is the Disc ripping page of Preferences (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
+name template and whether the cover goes into the files; `opticalDiscsPageSpec` is the Optical Discs page of Preferences, with disc ripping as its one section (a pill for variable or constant, and a `PreferenceSlider` with labeled stops for the quality or the bitrate), which the app
 registers only where there is a disc monitor. A rip reads the settings once,
 when it starts. The encoder is LAME, built by `amped_lame`'s native-assets
 hook from the pinned release (`hook/lame.json`) on macOS, Linux and Windows. FLAC and WAV are

@@ -1,9 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
-import "package:amped_storage/amped_storage.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_system_tray/src/generated/system_tray_localizations.dart";
-import "package:amped_system_tray/src/screens/system_tray_page.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -26,7 +24,7 @@ void main() {
               state: state,
               onModeChanged: onMode ?? (_) {},
               onMiniPlayerChanged: onMini ?? (_) {},
-              localizations: l,
+              localizations: app,
             ))
               PreferencesGroupView(group: group),
           ],
@@ -101,35 +99,8 @@ void main() {
     expect(changed?.enabled, isTrue);
   });
 
-  testWidgets("the page opens with a header matching its spec", (
-    tester,
-  ) async {
-    final bloc = SystemTrayBloc(SystemTrayApi(MemoryKeyValueStore()));
-    addTearDown(bloc.close);
-    final spec = systemTrayPageSpec(
-      tray: bloc,
-      onModeChanged: (_) {},
-      onMiniPlayerChanged: (_) {},
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: SystemTrayLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => spec.builder(context, active: true),
-          ),
-        ),
-      ),
-    );
-
-    final header = tester.widget<PreferencesPageHeader>(
-      find.byType(PreferencesPageHeader),
-    );
-    expect(header.icon, spec.icon);
-    expect(header.text, spec.title(app));
-    expect(
-      tester.getTopLeft(find.byType(PreferencesPageHeader)).dy,
-      lessThan(tester.getTopLeft(find.byType(PreferencesGroup).first).dy),
-    );
+  testWidgets("a missing tray is said above the choices", (tester) async {
+    await pump(tester, state: const SystemTrayState(missing: true));
+    expect(find.text(l.trayMissing), findsOneWidget);
   });
 }

@@ -8,8 +8,8 @@ import "../generated/audio_cd_localizations.dart";
 import "../rip/rip_template.dart";
 import "../settings/rip_settings.dart";
 
-/// The Disc ripping page of the Preferences dialog.
-const PreferencesPage ripPage = PreferencesPage("discRipping");
+/// The Optical Discs page of the Preferences dialog.
+const PreferencesPage opticalDiscsPage = PreferencesPage("opticalDiscs");
 
 /// The words for the quality [quality] stands for, as the rip window says them.
 String describeQuality(AudioCdLocalizations l10n, Mp3Quality quality) =>
@@ -124,9 +124,9 @@ List<PreferenceGroup> ripPreferences({
   required Future<String?> Function() chooseFolder,
 }) => [
   PreferenceGroup(
-    id: "ripFormat",
-    title: l10n.ripFormatGroup,
-    icon: Icons.audio_file_outlined,
+    id: "discRipping",
+    title: l10n.ripPrefsTitle,
+    icon: Icons.album_outlined,
     items: [
       PreferenceSegmented<RipFormat>(
         id: "ripFormat",
@@ -142,15 +142,7 @@ List<PreferenceGroup> ripPreferences({
         labelOf: (format) => formatName(l10n, format),
         onChanged: settings.setFormat,
       ),
-    ],
-  ),
-  if (settings.format.lossy)
-    PreferenceGroup(
-      id: "ripQuality",
-      title: l10n.ripQualityGroup,
-      icon: Icons.tune,
-      hint: l10n.ripQualityGroupHint,
-      items: [
+      if (settings.format.lossy) ...[
         PreferenceSegmented<bool>(
           id: "ripMode",
           label: l10n.ripModeLabel,
@@ -201,12 +193,6 @@ List<PreferenceGroup> ripPreferences({
                 settings.setBitrate(RipSettings.bitrates[index]),
           ),
       ],
-    ),
-  PreferenceGroup(
-    id: "ripFiles",
-    title: l10n.ripFilesGroup,
-    icon: Icons.folder_outlined,
-    items: [
       PreferenceAction(
         id: "ripFolder",
         label: l10n.ripDefaultFolder,
@@ -258,21 +244,22 @@ List<PreferenceGroup> ripPreferences({
   ),
 ];
 
-/// The Disc ripping page as the Preferences dialog lists it.
-PreferencesPageSpec ripPageSpec({
+/// The Optical Discs page as the Preferences dialog lists it: a section for
+/// each thing done with discs.
+PreferencesPageSpec opticalDiscsPageSpec({
   required RipSettings settings,
   required Future<String?> Function() chooseFolder,
 }) => PreferencesPageSpec(
-  page: ripPage,
+  page: opticalDiscsPage,
   title: (localizations) => lookupAudioCdLocalizations(
     Locale(localizations.localeName.split("_").first),
-  ).ripPrefsTitle,
+  ).opticalDiscsTitle,
   icon: Icons.album_outlined,
   builder: (context, {required active}) =>
       RipPreferencesPage(settings: settings, chooseFolder: chooseFolder),
 );
 
-/// Preferences > Disc ripping: the format of the files a disc is ripped to, the
+/// Preferences > Optical Discs, which holds disc ripping: the format of the files a disc is ripped to, the
 /// quality of an MP3, where they go, what they are called and what goes into
 /// them.
 class RipPreferencesPage extends StatelessWidget {
@@ -295,8 +282,8 @@ class RipPreferencesPage extends StatelessWidget {
       listenable: settings,
       builder: (context, _) => PreferencesGroupsPage(
         icon: Icons.album_outlined,
-        title: l10n.ripPrefsTitle,
-        hint: l10n.ripPrefsHint,
+        title: l10n.opticalDiscsTitle,
+        hint: l10n.opticalDiscsHint,
         groups: ripPreferences(
           settings: settings,
           l10n: l10n,

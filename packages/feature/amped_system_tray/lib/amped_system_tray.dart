@@ -8,5 +8,5 @@ export "src/classes/tray_mini_player.dart"
     show TrayArtwork, trayMiniPlayerItems;
 export "src/classes/tray_mini_player_prefs.dart";
 export "src/classes/tray_mode.dart";
-export "src/screens/system_tray_page.dart" show systemTrayPageSpec;
+export "src/screens/system_tray_page.dart" show trayPreferences;
 export "src/services/tray_controller.dart";

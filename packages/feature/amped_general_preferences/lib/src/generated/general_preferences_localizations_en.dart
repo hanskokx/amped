@@ -15,7 +15,7 @@ class GeneralPreferencesLocalizationsEn
 
   @override
   String get generalPreferencesHint =>
-      'How Amped\'s windows look. Skinned windows follow their skin.';
+      'How Amped looks and behaves. Skinned windows follow their skin.';
 
   @override
   String get appearanceGroup => 'Appearance';

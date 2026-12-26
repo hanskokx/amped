@@ -6,7 +6,7 @@ import "../settings/rip_settings.dart";
 import "rip_preferences_page.dart";
 
 /// The Rip Disc button, with an arrow that opens the options of the rip: the
-/// ones of Preferences > Disc ripping, seeded from them, which can be changed
+/// ones of Preferences > Optical Discs, seeded from them, which can be changed
 /// for this rip without changing the preferences. The options last until the
 /// button is pressed, or until the preferences change.
 class RipButton extends StatelessWidget {

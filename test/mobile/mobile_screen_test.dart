@@ -421,10 +421,19 @@ void main() {
   testWidgets("skins and windows are reached from the main menu only", (
     tester,
   ) async {
-    // Tall enough to reach past General to Audio.
-    await pump(tester, screen: const Size(400, 1100));
+    await pump(tester);
     shell.showPreferences();
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(text.crossfade),
+      500,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text(text.crossfade), findsOneWidget);
     expect(find.text(text.skins), findsNothing);
     expect(find.text(text.equalizer), findsNothing);

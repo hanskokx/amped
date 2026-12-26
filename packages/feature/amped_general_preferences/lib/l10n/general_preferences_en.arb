@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "generalPreferencesTitle": "General",
-  "generalPreferencesHint": "How Amped's windows look. Skinned windows follow their skin.",
+  "generalPreferencesHint": "How Amped looks and behaves. Skinned windows follow their skin.",
   "appearanceGroup": "Appearance",
   "themeLabel": "Theme",
   "themeSystem": "Auto",

@@ -7,6 +7,10 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   testWidgets("picking a theme and a tint saves them", (tester) async {
+    // Tall enough for the whole page.
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final appearance = AppearanceService(MemoryKeyValueStore());
     final spec = generalPageSpec(appearance: appearance);
     await tester.pumpWidget(

@@ -16,25 +16,21 @@
   "@trayMiniPlayerProgress": {
     "description": "Preferences checkbox, under the tray mini-player option: whether the elapsed time and progress bar are shown in the tray menu."
   },
-  "systemTrayPreferences": "System Tray",
-  "@systemTrayPreferences": {
-    "description": "Name of the Preferences page with the system tray options."
-  },
   "systemTrayHint": "Choose what happens when you close the main window. Amped can stay in the tray, playing, and come back from its menu.",
   "@systemTrayHint": {
-    "description": "Explanation at the top of the System Tray preferences page."
+    "description": "Explanation under the system tray heading."
   },
   "trayModeKeepDock": "Use system tray (keep Dock icon)",
   "@trayModeKeepDock": {
-    "description": "System Tray preference, macOS: show a tray icon and keep the Dock icon."
+    "description": "System tray preference, macOS: show a tray icon and keep the Dock icon."
   },
   "trayModeKeepTaskbar": "Use system tray (keep taskbar entry)",
   "@trayModeKeepTaskbar": {
-    "description": "System Tray preference, Windows and Linux: show a tray icon and keep the taskbar entry while the windows are showing."
+    "description": "System tray preference, Windows and Linux: show a tray icon and keep the taskbar entry while the windows are showing."
   },
   "trayModeHideTaskbar": "Use system tray (hide taskbar entry)",
   "@trayModeHideTaskbar": {
-    "description": "System Tray preference, Windows and Linux: show a tray icon and keep the windows off the taskbar."
+    "description": "System tray preference, Windows and Linux: show a tray icon and keep the windows off the taskbar."
   },
   "trayModeKeepDockHint": "Closing the main window hides Amped to the menu bar and keeps playing. The Dock icon stays.",
   "@trayModeKeepDockHint": {
@@ -60,24 +56,20 @@
   "@trayMenuSection": {
     "description": "Heading above the options for what the tray menu shows."
   },
-  "trayBehaviorSection": "Behavior",
-  "@trayBehaviorSection": {
-    "description": "Heading above the tray mode options on the System Tray preferences page."
-  },
   "trayMissing": "No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.",
   "@trayMissing": {
-    "description": "Shown on the System Tray preferences page when the desktop has no tray to put an icon in."
+    "description": "Shown with the system tray options when the desktop has no tray to put an icon in."
   },
   "trayModeOff": "Do not use system tray",
   "@trayModeOff": {
-    "description": "System Tray preference: no tray icon, and closing the main window quits."
+    "description": "System tray preference: no tray icon, and closing the main window quits."
   },
   "trayModeHideDock": "Use system tray (hide Dock icon)",
   "@trayModeHideDock": {
-    "description": "System Tray preference, macOS: show a tray icon and remove the Dock icon."
+    "description": "System tray preference, macOS: show a tray icon and remove the Dock icon."
   },
-  "systemTrayPreferencesHint": "How Amped sits in the menu bar or tray, and what its mini player shows.",
-  "@systemTrayPreferencesHint": {
-    "description": "Line under the System Tray page title."
+  "systemTray": "System tray",
+  "@systemTray": {
+    "description": "Heading above the system tray options on the General preferences page."
   }
 }

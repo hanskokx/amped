@@ -103,7 +103,7 @@ abstract class GeneralPreferencesLocalizations {
   /// No description provided for @generalPreferencesHint.
   ///
   /// In en, this message translates to:
-  /// **'How Amped\'s windows look. Skinned windows follow their skin.'**
+  /// **'How Amped looks and behaves. Skinned windows follow their skin.'**
   String get generalPreferencesHint;
 
   /// No description provided for @appearanceGroup.

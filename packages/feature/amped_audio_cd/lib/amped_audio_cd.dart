@@ -19,7 +19,7 @@ export "src/rip/rip_step.dart";
 export "src/rip/rip_template.dart";
 export "src/screens/rip_button.dart";
 export "src/screens/rip_preferences_page.dart"
-    show ripPage, ripPageSpec, ripPreferences;
+    show opticalDiscsPage, opticalDiscsPageSpec, ripPreferences;
 export "src/services/audio_cd_service.dart";
 export "src/settings/rip_settings.dart";
 export "src/store/disc_metadata_store.dart";

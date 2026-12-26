@@ -23,9 +23,6 @@ class SystemTrayLocalizationsEn extends SystemTrayLocalizations {
   String get trayMiniPlayerProgress => 'Show playback progress';
 
   @override
-  String get systemTrayPreferences => 'System Tray';
-
-  @override
   String get systemTrayHint =>
       'Choose what happens when you close the main window. Amped can stay in the tray, playing, and come back from its menu.';
 
@@ -62,9 +59,6 @@ class SystemTrayLocalizationsEn extends SystemTrayLocalizations {
   String get trayMenuSection => 'Tray menu';
 
   @override
-  String get trayBehaviorSection => 'Behavior';
-
-  @override
   String get trayMissing =>
       'No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.';
 
@@ -75,6 +69,5 @@ class SystemTrayLocalizationsEn extends SystemTrayLocalizations {
   String get trayModeHideDock => 'Use system tray (hide Dock icon)';
 
   @override
-  String get systemTrayPreferencesHint =>
-      'How Amped sits in the menu bar or tray, and what its mini player shows.';
+  String get systemTray => 'System tray';
 }
