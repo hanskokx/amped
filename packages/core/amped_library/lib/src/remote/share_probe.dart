@@ -343,7 +343,10 @@ class ShareProbe {
       ShareProblem.folderNotFound,
     HttpException(message: "HTTP 404") => ShareProblem.folderNotFound,
     HttpException(message: "HTTP 403") => ShareProblem.folderForbidden,
-    SmbConnectException() => ShareProblem.noCommonVersion,
+    // Past signing in a version is agreed on, so what the library throws there
+    // is about something else.
+    SmbConnectException() when step == ShareStep.signIn =>
+      ShareProblem.noCommonVersion,
     String() when error.startsWith("Can't connect") =>
       ShareProblem.noCommonVersion,
     // smb_connect throws the server's status as its message.

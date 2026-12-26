@@ -268,6 +268,14 @@ void main() {
       );
     });
 
+    test("blames no version once it has signed in", () async {
+      share.failures["/music"] = SmbConnectException("a broken answer");
+      await expectLater(
+        probe().folders(_at("smb://nas/music")),
+        failsWith(ShareStep.folder, ShareProblem.other),
+      );
+    });
+
     test("says so when the server is gone while listing shares", () async {
       share.failures["/"] = const SocketException("Connection reset");
       await expectLater(
