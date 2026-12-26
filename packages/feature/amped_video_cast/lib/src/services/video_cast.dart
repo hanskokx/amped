@@ -21,6 +21,12 @@ abstract class VideoCast extends ChangeNotifier {
   /// Whether a device is being connected to and loaded.
   bool get connecting => false;
 
+  /// The device's volume, 0..1, or null until it has said.
+  double? get volume => null;
+
+  /// Whether the video is moving from one device to another.
+  bool get switching => false;
+
   void setPaused(bool paused);
 
   /// Keeps the cast for the next track, which the player is starting.
@@ -102,13 +108,23 @@ class CastArtworkServer {
 /// Why a video could not be sent to a device.
 enum CastFailure { unsupported, failed }
 
+/// What a cast device is, as far as it says.
+enum CastDeviceKind { tv, speaker, group, receiver }
+
 /// A device that plays video from this machine.
 @immutable
 class CastTarget {
-  const CastTarget({required this.id, required this.name});
+  const CastTarget({
+    required this.id,
+    required this.name,
+    this.protocol = CastProtocol.chromecast,
+    this.kind = CastDeviceKind.tv,
+  });
 
   final String id;
   final String name;
+  final CastProtocol protocol;
+  final CastDeviceKind kind;
 }
 
 /// Finds cast devices on the network and plays a video on one, through
@@ -187,6 +203,17 @@ class VideoCastController extends VideoCast {
   bool _connecting = false;
   bool _holding = false;
 
+  /// Whether the track has gone to a device and not come back.
+  bool _away = false;
+  double? _volume;
+
+  /// Runs while the device's reports may still be from before a level set
+  /// here.
+  Timer? _settling;
+
+  /// What the device last said while [_settling].
+  double? _reported;
+
   /// Counts the casts and stops, so that an attempt still waiting for its
   /// device knows it was left behind.
   int _attempt = 0;
@@ -219,6 +246,12 @@ class VideoCastController extends VideoCast {
 
   @override
   bool get active => _active;
+
+  @override
+  double? get volume => _volume;
+
+  @override
+  bool get switching => _connecting && _away;
 
   @override
   Duration get position => _position;
@@ -379,6 +412,21 @@ class VideoCastController extends VideoCast {
             (protocol) => mediaType(location, protocol: protocol) != null,
           ));
 
+  /// What [device] is. A Chromecast says so in its discovery record: `md`
+  /// is its model and `ca` what it can do (1 is a screen, 32 a group). An
+  /// FCast receiver says nothing of it.
+  static CastDeviceKind kindOf(CastDevice device) {
+    if (device.protocol == CastProtocol.fcast) return CastDeviceKind.receiver;
+    final abilities = int.tryParse(device.metadata["ca"] ?? "");
+    if (device.metadata["md"] == "Google Cast Group" ||
+        (abilities ?? 0) & 32 != 0) {
+      return CastDeviceKind.group;
+    }
+    return abilities != null && abilities & 1 == 0
+        ? CastDeviceKind.speaker
+        : CastDeviceKind.tv;
+  }
+
   /// Looks for cast devices for a few seconds.
   void discover() {
     if (_discovering) return;
@@ -394,7 +442,12 @@ class VideoCastController extends VideoCast {
             }
             _targets = [
               for (final device in _devices.values)
-                CastTarget(id: device.id, name: device.name),
+                CastTarget(
+                  id: device.id,
+                  name: device.name,
+                  protocol: device.protocol,
+                  kind: kindOf(device),
+                ),
             ];
             notifyListeners();
           },
@@ -428,7 +481,6 @@ class VideoCastController extends VideoCast {
     String location, {
     required String title,
     required Duration from,
-    required double volume,
     required bool paused,
     Uint8List? picture,
   }) async {
@@ -464,8 +516,9 @@ class VideoCastController extends VideoCast {
     // The player has moved on to this track, and waits for the device.
     final handover = _holding;
     final attempt = ++_attempt;
-    if (!following) await _end(notify: false);
-    if (attempt != _attempt) return;
+    // Let go of after the new cast is said to be on, so that nothing sounds
+    // here while the old device answers.
+    final left = following ? null : _reset();
     _holding = handover;
     _pauseAsked = paused;
     _failure = null;
@@ -475,6 +528,8 @@ class VideoCastController extends VideoCast {
     _position = from;
     notifyListeners();
     try {
+      await _close(left);
+      if (attempt != _attempt) return;
       final session = following ? _session! : await _service.connect(device);
       if (attempt != _attempt) {
         if (!following) {
@@ -485,6 +540,7 @@ class VideoCastController extends VideoCast {
       }
       if (!following) {
         _session = session;
+        _volume = session.volume;
         _listening
           ..add(
             session.positionStream.listen((at) {
@@ -494,7 +550,8 @@ class VideoCastController extends VideoCast {
               notifyListeners();
             }),
           )
-          ..add(session.stateStream.listen(_stateChanged));
+          ..add(session.stateStream.listen(_stateChanged))
+          ..add(session.volumeStream.listen(_volumeReported));
       }
       String? imageUrl;
       if (picture != null) {
@@ -526,13 +583,13 @@ class VideoCastController extends VideoCast {
               ),
       );
       if (attempt != _attempt) return;
-      await session.setVolume(volume.clamp(0.0, 1.0));
       if (_pauseAsked) await session.pause();
       if (attempt != _attempt) return;
       _active = true;
       _holding = false;
       _paused = _pauseAsked;
       _connecting = false;
+      _away = true;
       onStarted?.call();
       notifyListeners();
     } on Object catch (error) {
@@ -544,11 +601,16 @@ class VideoCastController extends VideoCast {
         module: "VideoCastController",
         metadata: {"device": target.name, "error": "$error"},
       );
-      await _end(notify: false);
+      final away = _away;
+      _away = false;
+      final paused = _pauseAsked || pauseWhenLost;
+      final failed = _reset();
       _failure = CastFailure.failed;
       notifyListeners();
-      // A track that was to follow is played here instead.
-      if (following || handover) onEnded?.call(from, pauseWhenLost);
+      await _close(failed);
+      // A track that was to follow, or was on another device, is played
+      // here instead.
+      if (following || handover || away) onEnded?.call(from, paused);
     }
   }
 
@@ -637,9 +699,28 @@ class VideoCastController extends VideoCast {
   @override
   void setVolume(double volume) {
     final session = _session;
-    if (session != null) {
-      unawaited(_guard(() => session.setVolume(volume.clamp(0.0, 1.0))));
+    if (!_active || session == null) return;
+    final level = volume.clamp(0.0, 1.0);
+    _volume = level;
+    _settling?.cancel();
+    _reported = null;
+    _settling = Timer(const Duration(milliseconds: 500), () {
+      // The device's answer may have come before this, and not come again.
+      final level = _reported;
+      if (level != null) _volumeReported(level);
+    });
+    unawaited(_guard(() => session.setVolume(level)));
+    notifyListeners();
+  }
+
+  void _volumeReported(double level) {
+    if (_settling?.isActive ?? false) {
+      _reported = level;
+      return;
     }
+    _reported = null;
+    _volume = level;
+    notifyListeners();
   }
 
   Future<void> _guard(Future<void> Function() call) async {
@@ -664,33 +745,53 @@ class VideoCastController extends VideoCast {
 
   Future<void> _stop({bool silent = false, bool lost = false}) async {
     _attempt++;
-    if (!_active && !_connecting && _session == null) return;
+    if (!_active && !_connecting && _session == null) {
+      _away = false;
+      return;
+    }
     // The player waits for the device with a track it has moved on to.
     final handedOver = _holding;
     final at = _position;
     final wasPaused = _paused || (lost && pauseWhenLost);
     final wasActive = _active;
+    final away = _away;
+    _away = false;
     await _end(notify: true);
-    if ((wasActive || handedOver) && !silent) onEnded?.call(at, wasPaused);
+    if ((wasActive || handedOver || away) && !silent) {
+      onEnded?.call(at, wasPaused);
+    }
   }
 
   Future<void> _end({required bool notify}) async {
+    final session = _reset();
+    // Told now: the device may take seconds to answer.
+    if (notify) notifyListeners();
+    await _close(session);
+  }
+
+  /// Forgets the cast at once, and returns its session, which is still to be
+  /// closed.
+  CastSession? _reset() {
     _active = false;
     _connecting = false;
     _holding = false;
     _current = null;
+    _volume = null;
+    _settling?.cancel();
     for (final subscription in _listening) {
       unawaited(subscription.cancel());
     }
     _listening.clear();
     final session = _session;
     _session = null;
-    if (session != null) {
-      await _guard(session.stop);
-      await _guard(session.disconnect);
-      session.dispose();
-    }
-    if (notify) notifyListeners();
+    return session;
+  }
+
+  Future<void> _close(CastSession? session) async {
+    if (session == null) return;
+    await _guard(session.stop);
+    await _guard(session.disconnect);
+    session.dispose();
   }
 
   @override

@@ -4,6 +4,11 @@ library;
 
 export "src/menus/cast_menu.dart";
 export "src/services/video_cast.dart"
-    show CastFailure, CastTarget, VideoCast, VideoCastController;
+    show
+        CastDeviceKind,
+        CastFailure,
+        CastTarget,
+        VideoCast,
+        VideoCastController;
 export "src/widgets/cast_button.dart" show CastButton;
 export "src/widgets/cast_sheet.dart";

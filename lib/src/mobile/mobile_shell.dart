@@ -49,6 +49,7 @@ import "../player/player_tag_cache.dart";
 import "../player/player_vis_source.dart";
 import "background_refresh.dart";
 import "cast_keep_awake.dart";
+import "cast_sheet_header.dart";
 import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
@@ -187,7 +188,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     await showPlatformSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) => CastSheet(cast: cast, onCast: casting.castTo),
+      builder: (_) => CastSheet(
+        cast: cast,
+        onCast: casting.castTo,
+        onVolume: (level) => player.setVolume((level * 255).round()),
+        header: CastSheetHeader(player: player, art: albumArt),
+      ),
     );
     _castSheetOpen = false;
   }

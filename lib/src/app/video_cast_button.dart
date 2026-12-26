@@ -36,6 +36,7 @@ class VideoCastButton extends StatelessWidget {
         return CastButton(
           cast: cast,
           onCast: shell.casting.castTo,
+          onVolume: (level) => player.setVolume((level * 255).round()),
           size: size,
           onActivity: onActivity,
         );

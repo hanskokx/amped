@@ -18,6 +18,14 @@ class _Device extends VideoCast {
   Duration position = Duration.zero;
 
   @override
+  double? volume;
+
+  @override
+  bool switching = false;
+
+  void report() => notifyListeners();
+
+  @override
   void setVolume(double volume) => volumes.add(volume);
 
   @override
@@ -116,5 +124,71 @@ void main() {
     player.castEnded(const Duration(minutes: 41), true);
 
     expect(reported.last, const Duration(minutes: 41));
+  });
+
+  group("while casting, the player's volume is the device's", () {
+    late _Device device;
+    late List<double> system;
+
+    setUp(() {
+      player.setVolume(200);
+      system = [];
+      player.onVolumeSet = system.add;
+      device = _Device()..active = false;
+      player.cast = device;
+    });
+
+    void report({double? level, bool active = true}) => device
+      ..volume = level
+      ..active = active
+      ..report();
+
+    test("it takes the level, sends none, and gets its own back", () {
+      report(level: 0.2);
+      expect(player.volume, 51);
+      expect(system, [51 / 255]);
+      expect(device.volumes, isEmpty);
+
+      report(active: false);
+      expect(player.volume, 200);
+      expect(system.last, 200 / 255);
+    });
+
+    test("a device still being connected to changes nothing", () {
+      device.connecting = true;
+      report(level: 0.2, active: false);
+
+      expect(player.volume, 200);
+    });
+
+    test("a device that says no level leaves the volume alone", () {
+      report();
+      expect(player.volume, 200);
+
+      player.setVolume(100);
+      report(active: false);
+
+      expect(player.volume, 200);
+    });
+
+    test("taking the device away restores it", () {
+      report(level: 0.2);
+
+      player.cast = null;
+
+      expect(player.volume, 200);
+    });
+
+    test("moving between devices is still casting", () {
+      report(level: 0.2);
+      device
+        ..connecting = true
+        ..switching = true;
+
+      report(active: false);
+
+      expect(player.casting, isTrue);
+      expect(player.volume, 51);
+    });
   });
 }

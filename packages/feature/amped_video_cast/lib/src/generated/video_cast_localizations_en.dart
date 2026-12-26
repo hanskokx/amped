@@ -49,4 +49,21 @@ class VideoCastLocalizationsEn extends VideoCastLocalizations {
 
   @override
   String get videoCastKeepsGoing => 'Closing this keeps casting.';
+
+  @override
+  String get videoCastThisPhone => 'This phone';
+
+  @override
+  String get videoCastThisComputer => 'This computer';
+
+  @override
+  String get videoCastChromecast => 'Chromecast';
+
+  @override
+  String get videoCastFcast => 'FCast';
+
+  @override
+  String videoCastVolume(String device) {
+    return '$device volume';
+  }
 }

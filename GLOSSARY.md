@@ -225,6 +225,11 @@ An open casting protocol by FUTO, an alternative to Chromecast: FlatBuffer
 messages over a TLS 1.3 channel, devices found by mDNS. `dart_cast` implements
 it; a cast device speaks either protocol.
 
+**Cast device kind**:
+What a cast device is, as far as it says, which picks its icon in the cast
+list (`CastDeviceKind`): a TV, a speaker or a group of them for a Chromecast,
+and a receiver for FCast, which does not say.
+
 ### Bookmarks
 
 **Bookmark**:

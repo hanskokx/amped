@@ -1,3 +1,4 @@
+import "package:amped/src/mobile/cast_sheet_header.dart";
 import "package:amped/src/mobile/mobile_player_screen.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:dart_cast/dart_cast.dart";
@@ -97,6 +98,23 @@ void main() {
       isTrue,
     );
     expect(find.text("No devices found"), findsOneWidget);
+  });
+
+  testWidgets("the sheet says what plays", (tester) async {
+    await start(tester);
+    await play(tester, "a.mp3");
+
+    select("Cast");
+    await settle(tester);
+
+    final entry = h.player.playlist.currentEntry!;
+    expect(
+      find.descendant(
+        of: find.byType(CastSheetHeader),
+        matching: find.text(entry.trackTitle ?? entry.playingTitle),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets("a failure with the list closed is said at the bottom", (

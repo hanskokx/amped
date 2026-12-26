@@ -24,6 +24,7 @@ dependencies:
     path: ../../core/dart_cast
   flutter:
     sdk: flutter
+  flutter_svg: ^2.2.0
   intl: any
   material_ui: ^1.0.0
   window_dock:
@@ -37,3 +38,5 @@ dev_dependencies:
 
 flutter:
   generate: true
+  assets:
+    - assets/fcast_logo.svg

@@ -32,10 +32,12 @@ CastDevice device(
   String id,
   String name, {
   CastProtocol protocol = CastProtocol.chromecast,
+  Map<String, String> metadata = const {},
 }) => CastDevice(
   id: id,
   name: name,
   protocol: protocol,
   address: InternetAddress.loopbackIPv4,
   port: 8009,
+  metadata: metadata,
 );

@@ -10,6 +10,24 @@ VideoCastController _controller(FakeDiscovery discovery) => VideoCastController(
 );
 
 void main() {
+  test("a device's kind comes from what it says of itself", () {
+    CastDeviceKind kind(
+      Map<String, String> txt, [
+      CastProtocol protocol = CastProtocol.chromecast,
+    ]) => VideoCastController.kindOf(
+      device("1", "d", protocol: protocol, metadata: txt),
+    );
+
+    expect(kind({"md": "Chromecast", "ca": "4101"}), CastDeviceKind.tv);
+    expect(kind({"md": "Google Home", "ca": "2052"}), CastDeviceKind.speaker);
+    expect(
+      kind({"md": "Google Cast Group", "ca": "2084"}),
+      CastDeviceKind.group,
+    );
+    expect(kind({}), CastDeviceKind.tv);
+    expect(kind({}, CastProtocol.fcast), CastDeviceKind.receiver);
+  });
+
   group("what a device plays", () {
     test("MP4, M4V, MOV and WebM files, and music a Chromecast plays", () {
       for (final path in [

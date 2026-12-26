@@ -181,7 +181,7 @@ void main() {
       final noVolume = CastReceiverChannel.parseReceiverStatus(
         _j('{"status":{"applications":[$app]}}'),
       );
-      expect(noVolume!.volumeLevel, 1.0);
+      expect(noVolume!.volumeLevel, isNull);
       expect(noVolume.isMuted, isFalse);
       expect(CastReceiverChannel.parseReceiverStatus({}), isNull);
       expect(

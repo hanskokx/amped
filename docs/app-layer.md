@@ -82,6 +82,16 @@ on). A cast leaves calls, other apps' sound and
 unplugged headphones alone (`MobileAudioFocus`), and one that ends without
 being asked to leaves the phone paused.
 
+The cast list (`CastDeviceList`, the same on the desktop's video) starts with
+this phone or computer, and choosing that row ends the cast. The row of the
+device in use is its volume: a sideways drag or the arrow keys move it. While
+casting, the player's volume is the device's, so the volume slider, mute and,
+on Android, the system volume follow it; the earlier volume comes back when the
+cast ends. Connecting takes the device's level and sends none.
+A muted Chromecast counts as level 0, and setting a level unmutes it. Near an
+end, the system volume is kept one step short of it, so that the buttons still
+report a press toward the end.
+
 ## Contracts between the shell and the rest of the app
 
 No class takes `AmpedShell` or `MobileShell` as a parameter type for something

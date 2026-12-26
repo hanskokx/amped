@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 
 import "../generated/video_cast_localizations.dart";
 import "../services/video_cast.dart";
+import "cast_button.dart";
 
 /// The words for a cast that did not come about, in [locale]'s language.
 String castFailureText(Locale locale, CastFailure failure) {
@@ -15,14 +16,27 @@ String castFailureText(Locale locale, CastFailure failure) {
 }
 
 /// The cast devices as a sheet of a phone: it looks for them when it opens,
-/// follows what it finds, and stays open to say what it casts to and to stop.
+/// follows what it finds, and stays open to say what it casts to, set its level
+/// and stop.
 class CastSheet extends StatefulWidget {
-  const CastSheet({required this.cast, required this.onCast, super.key});
+  const CastSheet({
+    required this.cast,
+    required this.onCast,
+    required this.onVolume,
+    this.header,
+    super.key,
+  });
 
   final VideoCastController cast;
 
   /// Plays what is playing on the chosen device.
   final Future<void> Function(CastTarget target) onCast;
+
+  /// Sets the level, 0..1, of the device in use.
+  final ValueChanged<double> onVolume;
+
+  /// What is shown over the list.
+  final Widget? header;
 
   @override
   State<CastSheet> createState() => _CastSheetState();
@@ -35,7 +49,7 @@ class _CastSheetState extends State<CastSheet> {
     final cast = widget.cast;
     // Searching tells the listeners, which must wait for the frame to be done.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !cast.active && !cast.connecting) cast.discover();
+      if (mounted && !cast.connecting) cast.discover();
     });
   }
 
@@ -50,6 +64,7 @@ class _CastSheetState extends State<CastSheet> {
         builder: (context, _) {
           final l = VideoCastLocalizations.of(context);
           final device = cast.active || cast.connecting ? cast.current : null;
+          final theme = Theme.of(context);
           return SafeArea(
             top: false,
             child: Column(
@@ -70,10 +85,45 @@ class _CastSheetState extends State<CastSheet> {
                 const Divider(height: 1, indent: 16, endIndent: 16),
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: device == null
-                        ? _Devices(cast: cast, onCast: widget.onCast)
-                        : _Casting(cast: cast, device: device),
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 8,
+                      children: [
+                        ?widget.header,
+                        CastDeviceList(
+                          width: double.infinity,
+                          targets: cast.targets,
+                          searching: cast.discovering,
+                          casting: device,
+                          connecting: cast.connecting && !cast.active,
+                          status: cast.paused
+                              ? l.videoCastPaused
+                              : l.videoCastPlaying,
+                          volume: cast.volume,
+                          onVolume: widget.onVolume,
+                          onPhone: true,
+                          failure: cast.failure,
+                          onSelected: widget.onCast,
+                          onStop: cast.stop,
+                          onSearch: cast.discover,
+                        ),
+                        if (device != null) ...[
+                          FilledButton.tonal(
+                            onPressed: () => unawaited(cast.stop()),
+                            child: Text(l.videoCastStop),
+                          ),
+                          Text(
+                            l.videoCastKeepsGoing,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -81,106 +131,6 @@ class _CastSheetState extends State<CastSheet> {
           );
         },
       ),
-    );
-  }
-}
-
-/// The devices found, to pick one.
-class _Devices extends StatelessWidget {
-  const _Devices({required this.cast, required this.onCast});
-
-  final VideoCastController cast;
-  final Future<void> Function(CastTarget target) onCast;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = VideoCastLocalizations.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (cast.failure case final failure?)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.error_outline),
-            title: Text(switch (failure) {
-              CastFailure.unsupported => l.videoCastUnsupported,
-              CastFailure.failed => l.videoCastFailed,
-            }),
-          ),
-        for (final target in cast.targets)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.cast),
-            title: Text(target.name),
-            onTap: () => unawaited(onCast(target)),
-          ),
-        if (cast.targets.isEmpty)
-          ListTile(
-            dense: true,
-            enabled: false,
-            leading: const Icon(Icons.cast),
-            title: Text(
-              cast.discovering ? l.videoCastSearching : l.videoCastNone,
-            ),
-          ),
-        if (!cast.discovering)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.refresh),
-            title: Text(l.videoCastSearchAgain),
-            onTap: cast.discover,
-          ),
-      ],
-    );
-  }
-}
-
-/// The device playing, and the way to end the cast. Closing the sheet leaves
-/// the cast on, which it says.
-class _Casting extends StatelessWidget {
-  const _Casting({required this.cast, required this.device});
-
-  final VideoCastController cast;
-  final CastTarget device;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = VideoCastLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListTile(
-          leading: Icon(Icons.cast_connected, color: theme.colorScheme.primary),
-          title: Text(
-            device.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          subtitle: Text(
-            cast.connecting
-                ? l.videoCastConnecting
-                : cast.paused
-                ? l.videoCastPaused
-                : l.videoCastPlaying,
-          ),
-          trailing: Icon(Icons.check, color: theme.colorScheme.primary),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: FilledButton.tonal(
-            onPressed: () => unawaited(cast.stop()),
-            child: Text(l.videoCastStop),
-          ),
-        ),
-        Text(
-          l.videoCastKeepsGoing,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
     );
   }
 }

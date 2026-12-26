@@ -67,6 +67,7 @@ class _Device extends VideoCast {
   bool running = true;
   bool? pausedTo;
   Duration? sought;
+  @override
   double? volume;
   bool? stoppedSilently;
 

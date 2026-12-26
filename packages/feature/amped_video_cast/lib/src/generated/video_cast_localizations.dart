@@ -160,7 +160,7 @@ abstract class VideoCastLocalizations {
   /// **'Paused'**
   String get videoCastPaused;
 
-  /// Under the device's name in the Cast sheet while the device is being connected to.
+  /// Under a cast device's name while it is being connected to.
   ///
   /// In en, this message translates to:
   /// **'Connecting…'**
@@ -171,6 +171,36 @@ abstract class VideoCastLocalizations {
   /// In en, this message translates to:
   /// **'Closing this keeps casting.'**
   String get videoCastKeepsGoing;
+
+  /// Cast list row for playing on the phone itself.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get videoCastThisPhone;
+
+  /// Cast list row for playing on the computer itself.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get videoCastThisComputer;
+
+  /// Under a cast device's name: the protocol it speaks. A product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Chromecast'**
+  String get videoCastChromecast;
+
+  /// Under a cast device's name: the protocol it speaks. A product name.
+  ///
+  /// In en, this message translates to:
+  /// **'FCast'**
+  String get videoCastFcast;
+
+  /// What a screen reader calls the volume slider of a cast device. {device} is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} volume'**
+  String videoCastVolume(String device);
 }
 
 class _VideoCastLocalizationsDelegate
