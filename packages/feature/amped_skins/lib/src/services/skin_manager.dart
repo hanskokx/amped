@@ -25,6 +25,16 @@ final class DesktopOnlySkinException implements Exception {
   const DesktopOnlySkinException();
 }
 
+/// A skin that was picked and could not be loaded.
+final class SkinLoadException implements Exception {
+  const SkinLoadException(this.name);
+
+  final String name;
+
+  @override
+  String toString() => "SkinLoadException: $name";
+}
+
 /// Owns the installed skins, the active selection, and the loaded [Skin].
 ///
 /// A [ModernSkin] carries the classic base skin that draws the windows the
@@ -241,7 +251,9 @@ class SkinManager extends ArcaneService {
     }
   }
 
-  static Future<Skin> _resolveSkin({
+  /// The skin [active], or null, with the reason logged, when it cannot be
+  /// loaded.
+  static Future<Skin?> _loadSkin({
     required SkinRegistry registry,
     required SkinFormats formats,
     required SkinInfo active,
@@ -276,20 +288,37 @@ class SkinManager extends ArcaneService {
         level: Level.warning,
         module: "SkinManager",
       );
-      final fallback = registry.skins.first;
-      final base = await loadBaseSkin(formats: formats);
-      return ClassicSkin(fallback, base);
+      return null;
     }
   }
 
-  Future<void> _reload(SkinInfo active) async {
-    _current = await _resolveSkin(
+  /// The skin [active], or the base skin when it cannot be loaded: at start
+  /// and in a preview something has to be on.
+  static Future<Skin> _resolveSkin({
+    required SkinRegistry registry,
+    required SkinFormats formats,
+    required SkinInfo active,
+    required KeyValueStore store,
+  }) async =>
+      await _loadSkin(
+        registry: registry,
+        formats: formats,
+        active: active,
+        store: store,
+      ) ??
+      ClassicSkin(registry.skins.first, await loadBaseSkin(formats: formats));
+
+  Future<void> _reload(SkinInfo active) async => _show(
+    await _resolveSkin(
       store: _store,
       registry: _registry,
       formats: _formats,
       active: active,
-    );
-    _current.followShades(_isShaded);
+    ),
+  );
+
+  void _show(Skin skin) {
+    _current = skin..followShades(_isShaded);
     notifyListeners();
   }
 
@@ -413,11 +442,20 @@ class SkinManager extends ArcaneService {
     await themes.select(theme);
   }
 
-  /// Selects [info] as the active skin, persists it, and reloads.
-  Future<void> apply(SkinInfo info) async {
-    if (info.name == _current.info.name) return;
+  /// Loads [info], puts it on and persists the choice. False when it cannot
+  /// be loaded: the skin that is on and the saved choice stay as they are.
+  Future<bool> apply(SkinInfo info) async {
+    if (info.name == _current.info.name) return true;
+    final skin = await _loadSkin(
+      store: _store,
+      registry: _registry,
+      formats: _formats,
+      active: info,
+    );
+    if (skin == null) return false;
     await _store.setString(activeSkinKey, info.name);
-    await _reload(info);
+    _show(skin);
+    return true;
   }
 
   /// Whether each new track puts another skin on.
@@ -499,7 +537,8 @@ class SkinManager extends ArcaneService {
   /// one applied.
   ///
   /// Throws a [FormatException] when the archive is not a skin that can be
-  /// loaded, nor a bundle with one in it; nothing is installed then.
+  /// loaded, nor a bundle with one in it; nothing is installed then. Throws a
+  /// [SkinLoadException] when the skin installs and then cannot be put on.
   Future<SkinInfo> importArchive(
     Uint8List bytes, {
     String? name,
@@ -511,7 +550,7 @@ class SkinManager extends ArcaneService {
     } on FormatException {
       info = await _installBundle(bytes);
     }
-    await apply(info);
+    if (!await apply(info)) throw SkinLoadException(info.name);
     return info;
   }
 

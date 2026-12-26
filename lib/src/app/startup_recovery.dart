@@ -16,7 +16,10 @@ class StartupRecovery {
     required this.store,
     required this._guard,
     required this._saveActiveSkin,
+    required this._reportLoadFailure,
   });
+
+  final void Function(String name) _reportLoadFailure;
 
   final SkinManager skins;
   final DialogManager dialogs;
@@ -66,7 +69,7 @@ class StartupRecovery {
       );
     }
     await _guard()?.begin();
-    await skins.apply(skipped);
+    if (!await skins.apply(skipped)) _reportLoadFailure(skipped.name);
     _guard()?.settle();
   }
 }

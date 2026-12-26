@@ -59,6 +59,19 @@ void main() {
 
   final classic = _zip({"Folder/Main.bmp": _bmp()});
 
+  test("a skin that cannot load leaves the one that is on", () async {
+    final manager = await SkinManager.load(store: store);
+    addTearDown(manager.dispose);
+    final mine = await manager.importArchive(classic, fileName: "Mine.wsz");
+    final other = manager.skins.firstWhere((s) => s.name != mine.name);
+    expect(await manager.apply(other), isTrue);
+    mine.directory!.deleteSync(recursive: true);
+
+    expect(await manager.apply(mine), isFalse);
+    expect(manager.active.name, other.name);
+    expect(store.getString(SkinManager.activeSkinKey), other.name);
+  });
+
   test("the built-in skins are installed and the first is put on", () async {
     final manager = await SkinManager.load(store: store);
     addTearDown(manager.dispose);

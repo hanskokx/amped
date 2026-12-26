@@ -155,6 +155,44 @@ void main() {
     expect(paths.last.path, "/download/a/A%5B1%5D.wsz");
   });
 
+  testWidgets("a download that cannot load says so and is not installed", (
+    tester,
+  ) async {
+    var reports = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SkinBrowserPage(
+            onReportBug: () => reports++,
+            library: _FakeLibrary({
+              "": [_skin("a", "Alpha.wsz")],
+            }),
+            handheld: true,
+            install: (bytes, {name, fileName}) async =>
+                throw const SkinLoadException("Alpha"),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.download));
+    await tester.pumpAndSettle();
+
+    final l = lookupAppLocalizations(const Locale("en"));
+    expect(find.text(l.skinLoadFailed("Alpha")), findsOneWidget);
+    await tester.tap(find.text(l.aboutReportBug));
+    await tester.pumpAndSettle();
+    expect(reports, 1);
+    expect(find.text(l.skinLoadFailed("Alpha")), findsNothing);
+    expect(find.byIcon(Icons.check), findsNothing);
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
+  });
+
   testWidgets("on a handheld, modern skins are left out and paging goes on", (
     tester,
   ) async {

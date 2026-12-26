@@ -89,6 +89,8 @@ class SkinInstaller {
       // The file manager's previews of the skins next to it, drawn as the
       // app draws them.
       unawaited(_makePreviews(File(path).parent));
+    } on SkinLoadException catch (error) {
+      _showNotice(_localizations.skinLoadFailed(error.name));
     } on FormatException {
       _showNotice(_localizations.skinNotValid(path.split("/").last));
     } on Object catch (error) {

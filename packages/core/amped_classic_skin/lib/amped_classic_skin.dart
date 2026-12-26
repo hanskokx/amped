@@ -21,6 +21,7 @@ export "src/skin_formats.dart";
 export "src/skin_image.dart";
 export "src/skin_loader.dart";
 export "src/skin_slider.dart";
+export "src/skin_text.dart";
 export "src/text_font.dart";
 export "src/windows/classic_vis_view.dart";
 export "src/windows/cursor_zone.dart";

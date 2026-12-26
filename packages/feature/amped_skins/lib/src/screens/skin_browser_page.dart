@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:math" as math;
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
@@ -14,6 +15,8 @@ import "../api/archive_skin_library.dart";
 import "../api/skin_archive_api.dart";
 import "../bloc/skin_browser_bloc.dart";
 import "../generated/skins_localizations.dart";
+import "../services/skin_manager.dart";
+import "skin_load_failed.dart";
 
 /// The Online page of the Preferences dialog, under Skins.
 const PreferencesPage skinsOnlinePreferences = PreferencesPage("skinsOnline");
@@ -39,24 +42,33 @@ class SkinBrowserPage extends StatefulWidget {
   const SkinBrowserPage({
     required this.library,
     required this.install,
+    this.onReportBug,
     this.handheld = false,
     super.key,
   });
 
   final ArchiveSkinLibrary library;
   final SkinInstallFn install;
+
+  /// Opens a bug report, offered when a downloaded skin does not load.
+  final VoidCallback? onReportBug;
   final bool handheld;
 
   /// The page as the Preferences dialog lists it.
   static PreferencesPageSpec spec({
     required ArchiveSkinLibrary library,
     required SkinInstallFn install,
+    VoidCallback? onReportBug,
   }) => PreferencesPageSpec(
     page: skinsOnlinePreferences,
     title: (localizations) => localizations.skinsOnline,
     icon: Icons.cloud_download_outlined,
     builder: (context, {required active}) => PreferencesColumn(
-      child: SkinBrowserPage(library: library, install: install),
+      child: SkinBrowserPage(
+        library: library,
+        install: install,
+        onReportBug: onReportBug,
+      ),
     ),
   );
 
@@ -114,8 +126,27 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   void initState() {
     super.initState();
     _scroll.addListener(_loadNearEnd);
-    _changes = _model.stream.listen((_) => _loadNearEnd());
+    _changes = _model.stream.listen((_) {
+      _reportLoadFailures();
+      _loadNearEnd();
+    });
     _model.add(const SkinBrowserLoaded(reset: true));
+  }
+
+  /// The failures already told of.
+  final _reported = Set<AppError>.identity();
+
+  /// Says so when a downloaded skin could not be put on: a tile's button has
+  /// only a tooltip, which is easy to miss.
+  void _reportLoadFailures() {
+    for (final failure in _model.state.failed.values) {
+      if (failure.cause case SkinLoadException(:final name)
+          when _reported.add(failure)) {
+        unawaited(
+          showSkinLoadFailed(context, name, onReportBug: widget.onReportBug),
+        );
+      }
+    }
   }
 
   /// Loads the next page once the scroll is within a couple of screens of
@@ -783,7 +814,11 @@ class _DownloadButton extends StatelessWidget {
                 )
               : null,
           iconSize: compact ? 18 : null,
-          tooltip: failure != null
+          tooltip: failure?.cause is SkinLoadException
+              ? AppLocalizations.of(
+                  context,
+                ).skinLoadFailed((failure!.cause! as SkinLoadException).name)
+              : failure != null
               ? localizations.skinBrowserError("$failure")
               : installed
               ? localizations.skinBrowserInstalled

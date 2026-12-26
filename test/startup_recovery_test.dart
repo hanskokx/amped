@@ -39,7 +39,10 @@ class _Skins implements SkinManager {
   SkinInfo get active => const SkinInfo(name: "Base");
 
   @override
-  Future<void> apply(SkinInfo info) async => applied.add(info.name);
+  Future<bool> apply(SkinInfo info) async {
+    applied.add(info.name);
+    return true;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -76,6 +79,7 @@ void main() {
     store: store,
     guard: () => guard,
     saveActiveSkin: (name) async => savedActive.add(name),
+    reportLoadFailure: (_) {},
   );
 
   setUp(() {
