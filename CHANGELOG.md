@@ -211,6 +211,13 @@ notes. When a flag is removed, its entry moves to Unreleased.
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
 
+## Unreleased
+
+### [desktop]
+
+- [desktop] Minimizing the main window now hides the other windows too, and
+  restoring it brings them back.
+
 ## 0.7.1
 
 ### [all]

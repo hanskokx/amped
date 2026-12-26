@@ -37,7 +37,13 @@ class _Native implements NativeWindow {
   bool get isVisible => visible;
 
   @override
-  void hide() => hidden++;
+  void hide() {
+    hidden++;
+    visible = false;
+  }
+
+  @override
+  void show() => visible = true;
 
   @override
   void setSkipTaskbar(bool value) {}
@@ -84,11 +90,18 @@ class _Dock implements DockManager<SkinWindow> {
   Rect? rectOf(SkinWindow id) => const Rect.fromLTWH(0, 0, 275, 116);
 
   @override
+  void setVisible(SkinWindow id, bool shown) =>
+      shown ? visible.add(id) : visible.remove(id);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Windows implements SkinnedWindows {
   final List<SkinWindow> created = [];
+
+  @override
+  bool isMinimized = false;
 
   @override
   void create(SkinWindow window) => created.add(window);
@@ -170,6 +183,8 @@ void main() {
   late _Dock dock;
   late _Windows windows;
   late WindowSync sync;
+  late _Dialogs dialogs;
+  late _Native dialogNative;
 
   setUp(() {
     settings = MemoryKeyValueStore();
@@ -177,6 +192,7 @@ void main() {
     windowState = _WindowState(player);
     dock = _Dock();
     windows = _Windows();
+    dialogNative = _Native(visible: true);
     final skin = _Classic();
     sync = WindowSync(
       player: player,
@@ -184,7 +200,7 @@ void main() {
       dock: dock,
       skinnedWindows: windows,
       geometry: _Geometry(),
-      dialogs: _Dialogs(),
+      dialogs: dialogs = _Dialogs(),
       openness: WindowOpenness(
         store: settings,
         player: player,
@@ -202,6 +218,7 @@ void main() {
       trayHidden: () => false,
       ownNotifier: () => false,
       skipTaskbar: () => false,
+      nativeOf: (_) => dialogNative,
     );
   });
 
@@ -219,6 +236,33 @@ void main() {
     sync.follow();
 
     expect(windows.created, isEmpty);
+  });
+
+  test("minimizing the player hides the others until it is restored", () {
+    for (final window in [SkinWindow.main, SkinWindow.eq, SkinWindow.pl]) {
+      windowState.controllers[window] = _Controller();
+      dock.natives[window] = _Native(visible: true);
+      dock.visible.add(window);
+    }
+    dialogs.windows[AmpedDialog.about] = _Controller();
+    player
+      ..eqOpen = true
+      ..plOpen = true;
+    sync.follow();
+    final open = {...dock.visible};
+    expect(open, containsAll([SkinWindow.eq, SkinWindow.pl]));
+
+    windows.isMinimized = true;
+    sync.followMinimized();
+
+    expect(dock.visible, {SkinWindow.main});
+    expect(dialogNative.visible, isFalse);
+
+    windows.isMinimized = false;
+    sync.followMinimized();
+
+    expect(dock.visible, open);
+    expect(dialogNative.visible, isTrue);
   });
 
   test("a window the app hid that Flutter showed is hidden again", () {

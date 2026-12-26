@@ -86,7 +86,13 @@ class FakeWindow extends ChangeNotifier implements AppWindowController {
   bool isMinimized = false;
 
   @override
-  void setMinimized(bool minimized) => isMinimized = minimized;
+  void setMinimized(bool minimized) {
+    isMinimized = minimized;
+    notifyListeners();
+  }
+
+  /// The window system reports a change of the window.
+  void report() => notifyListeners();
 
   @override
   void activate() => activations++;
