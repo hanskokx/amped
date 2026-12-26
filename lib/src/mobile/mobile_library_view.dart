@@ -457,9 +457,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   /// Opens the dialog that searches for podcasts and subscribes to them, or
   /// that subscribes to [initial], a podcast the library's search found.
   void _addPodcast([PodcastSearchResult? initial]) => unawaited(
-    showDialog<void>(
+    showPlatformDialog<void>(
       context: shell.dialogContext(context),
-      builder: (dialog) => Dialog(
+      builder: (dialog) => PlatformDialog(
         child: SizedBox(
           width: 480,
           height: 520,
@@ -474,29 +474,30 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   );
 
   /// Asks [question], and calls [remove] once it is confirmed.
-  Future<void> _unsubscribeServer(ServerPodcast podcast) => showDialog<void>(
-    context: shell.dialogContext(context),
-    builder: (dialog) => Dialog(
-      child: SizedBox(
-        width: 440,
-        height: 360,
-        child: UnsubscribePage(
-          sources: shell.sources,
-          podcast: podcast,
-          onClose: () => Navigator.of(dialog).pop(),
+  Future<void> _unsubscribeServer(ServerPodcast podcast) =>
+      showPlatformDialog<void>(
+        context: shell.dialogContext(context),
+        builder: (dialog) => PlatformDialog(
+          child: SizedBox(
+            width: 440,
+            height: 360,
+            child: UnsubscribePage(
+              sources: shell.sources,
+              podcast: podcast,
+              onClose: () => Navigator.of(dialog).pop(),
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   Future<void> _confirmRemove(
     String question,
     Future<void> Function() remove,
   ) async {
     final text = shell.localizations;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPlatformDialog<bool>(
       context: shell.dialogContext(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         content: Text(question),
         actions: [
           PlatformTextButton(
@@ -550,7 +551,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   }
 
   void _showArtwork(String title, ImageProvider image) => unawaited(
-    showDialog<void>(
+    showPlatformDialog<void>(
       context: shell.dialogContext(context),
       builder: (context) => GestureDetector(
         onTap: () => Navigator.of(context).pop(),
@@ -810,7 +811,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (music is MusicAppLibrary && music.reading)
-                          const LinearProgressIndicator(minHeight: 2),
+                          const PlatformProgressBar(minHeight: 2),
                         Expanded(
                           // Android's folders say which of them can't be reached now.
                           child: OfflineCopies(

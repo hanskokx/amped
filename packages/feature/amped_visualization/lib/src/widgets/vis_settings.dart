@@ -129,7 +129,7 @@ class _SettingRow extends StatelessWidget {
               value: setting.value(),
               items: [
                 for (final (i, option) in setting.options.indexed)
-                  DropdownMenuItem(value: i, child: Text(option)),
+                  PlatformDropdownMenuItem(value: i, child: Text(option)),
               ],
               onChanged: (i) {
                 if (i == null) return;

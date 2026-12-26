@@ -1615,15 +1615,15 @@ class _ThemeEditorState extends State<ThemeEditor> {
                   isDense: true,
                   isExpanded: true,
                   items: [
-                    DropdownMenuItem(
+                    PlatformDropdownMenuItem(
                       value: 0,
                       child: Text(l10n.colorThemeGrayNone),
                     ),
-                    DropdownMenuItem(
+                    PlatformDropdownMenuItem(
                       value: 1,
                       child: Text(l10n.colorThemeGrayBrightest),
                     ),
-                    DropdownMenuItem(
+                    PlatformDropdownMenuItem(
                       value: 2,
                       child: Text(l10n.colorThemeGrayAverage),
                     ),

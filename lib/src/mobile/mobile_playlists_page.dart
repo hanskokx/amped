@@ -109,7 +109,7 @@ class _PlaylistRow extends StatelessWidget {
       trailing: PopupMenuButton<void Function()>(
         onSelected: (action) => action(),
         itemBuilder: (context) => [
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(
               shell.addToPlaylist([
                 for (final item in playlist.items) item.location,
@@ -117,11 +117,11 @@ class _PlaylistRow extends StatelessWidget {
             ),
             child: Text(text.mobileAddToPlaylist),
           ),
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(shell.renamePlaylist(playlist)),
             child: Text(text.mlRenamePlaylistTitle),
           ),
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () {
               unawaited(shell.ratings.rate([playlist.ratingKey], 0));
               unawaited(shell.savedPlaylists.delete(playlist.id));
@@ -174,7 +174,7 @@ class _ServerPlaylistRow extends StatelessWidget {
       trailing: PopupMenuButton<void Function()>(
         onSelected: (action) => action(),
         itemBuilder: (context) => [
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(
               _withTracks(
                 (items) => shell.addToPlaylist([
@@ -184,7 +184,7 @@ class _ServerPlaylistRow extends StatelessWidget {
             ),
             child: Text(text.mobileAddToPlaylist),
           ),
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(
               _withTracks((items) => shell.copyPlaylist(name, items)),
             ),

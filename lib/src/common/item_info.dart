@@ -263,7 +263,7 @@ class _ItemInfoCard extends StatelessWidget {
       if (!SourceLocation.isSource(item.location))
         (Icons.link, text.fileInfoAddress, item.location),
     ];
-    return Card(
+    return PlatformCard(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(

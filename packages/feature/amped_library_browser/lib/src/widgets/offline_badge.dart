@@ -113,9 +113,9 @@ class OfflineBadge extends StatelessWidget {
   Future<void> _explain(BuildContext context, OfflineState state) async {
     final copies = context.getInheritedWidgetOfExactType<OfflineCopies>();
     final l = LibraryBrowserLocalizations.of(context);
-    final retry = await showDialog<bool>(
+    final retry = await showPlatformDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => PlatformDialog(
         title: Text(l.downloadsFailedTitle),
         content: Text(
           l.downloadsFailedBody(state.title ?? location, state.error ?? "—"),
@@ -192,7 +192,7 @@ class OfflineBadge extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  CircularProgressIndicator(
+                  PlatformProgressRing(
                     // A ring that goes round while the size is unknown, and
                     // stands still when paused.
                     value: state.progress ?? (paused ? 0 : null),

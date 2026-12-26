@@ -484,7 +484,7 @@ class _HeaderOverlay extends StatelessWidget {
                       color: scheme.secondaryContainer,
                       clipBehavior: Clip.antiAlias,
                       borderRadius: BorderRadius.circular(16),
-                      child: PopupMenuButton<PreferencesPage>(
+                      child: PlatformPopupMenuButton<PreferencesPage>(
                         borderRadius: BorderRadius.circular(16),
                         tooltip: localizations.mobilePreferencesJumpTo,
                         position: PopupMenuPosition.under,
@@ -508,7 +508,7 @@ class _HeaderOverlay extends StatelessWidget {
                         itemBuilder: (context) => [
                           for (final entry in pages)
                             if (entry != current)
-                              PopupMenuItem<PreferencesPage>(
+                              PlatformPopupMenuItem<PreferencesPage>(
                                 value: entry.spec.page,
                                 height: 64,
                                 child: _MenuEntry(

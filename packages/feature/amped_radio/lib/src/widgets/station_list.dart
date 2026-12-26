@@ -31,7 +31,7 @@ class StationList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = RadioLocalizations.of(context);
     final error = state.error;
-    if (state.loading) return const Center(child: CircularProgressIndicator());
+    if (state.loading) return const Center(child: PlatformProgressRing());
     if (error != null) {
       return Center(
         child: Column(

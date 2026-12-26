@@ -212,7 +212,7 @@ class MobilePlaybackSources {
       context: context,
       // A tap beside it must not lose what was typed.
       barrierDismissible: false,
-      builder: (context) => Dialog(
+      builder: (context) => PlatformDialog(
         child: SizedBox(
           width: 440,
           height: 340,
@@ -263,9 +263,9 @@ class MobilePlaybackSources {
     final context = _dialogContext;
     if (context == null || !context.mounted) return position;
     final title = entry.title.isEmpty ? entry.location : entry.title;
-    final resume = await showDialog<bool>(
+    final resume = await showPlatformDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         title: Text(localizations.resumeTitle),
         content: Text(
           localizations.resumePrompt(title, ResumePage.clock(position)),

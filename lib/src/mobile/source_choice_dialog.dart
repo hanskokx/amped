@@ -94,7 +94,7 @@ class _SourceChoiceSheetState extends State<SourceChoiceSheet> {
                 ).pop(ChosenSource(option.sourceId, remember: _remember)),
               ),
             if (request.remaining > 0)
-              SwitchListTile(
+              PlatformSwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 value: _remember,
                 title: Text(text.sourceChoiceRemember(request.remaining)),

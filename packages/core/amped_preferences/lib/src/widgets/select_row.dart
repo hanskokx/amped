@@ -45,7 +45,7 @@ class PreferenceSelectRow extends StatelessWidget {
       value: item.values.indexOf(item.value),
       items: [
         for (final (index, value) in item.values.indexed)
-          DropdownMenuItem(
+          PlatformDropdownMenuItem(
             value: index,
             // Material sets a drop-down's words larger than the rows'.
             child: Text(

@@ -6,8 +6,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart"
-    show CircularProgressIndicator, Icons, LinearProgressIndicator;
+import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
@@ -309,7 +308,7 @@ class LibraryLoading extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(
+                      PlatformProgressRing(
                         key: const ValueKey("library-loading-spinner"),
                         color: colors.current,
                       ),
@@ -328,7 +327,7 @@ class LibraryLoading extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 0,
-                child: LinearProgressIndicator(
+                child: PlatformProgressBar(
                   key: const ValueKey("library-loading"),
                   minHeight: 3,
                   color: colors.current,

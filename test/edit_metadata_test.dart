@@ -2,6 +2,7 @@ import "dart:io";
 
 import "package:amped/src/dialogs/edit_metadata_page.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -115,8 +116,8 @@ void main() {
       return (saved, closed);
     }
 
-    TextField field(WidgetTester tester, TagField f) =>
-        tester.widget<TextField>(find.byKey(ValueKey(f)));
+    PlatformTextField field(WidgetTester tester, TagField f) =>
+        tester.widget<PlatformTextField>(find.byKey(ValueKey(f)));
 
     final files = [
       tagged({TagField.artist: "Band", TagField.title: "One"}),

@@ -78,7 +78,7 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
           final candidates = result?.candidates;
           final error = _error;
           final canPick = candidates != null && candidates.isNotEmpty;
-          return Dialog(
+          return PlatformDialog(
             insetPadding: const EdgeInsets.all(16),
             // A definite size, not just a maximum, so the box lays out even where
             // nothing above gives it a height to fill: most of the window it is
@@ -224,7 +224,7 @@ class _LookupProgress extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(),
+        const PlatformProgressRing(),
         const SizedBox(height: 12),
         Text(text, textAlign: TextAlign.center),
       ],
@@ -334,7 +334,7 @@ class _CandidateTile extends StatelessWidget {
     final track = _trackOf(candidate, l10n);
     final released = _released(candidate.date, l10n);
     final percent = (candidate.score * 100).round();
-    return RadioListTile<int>(
+    return PlatformRadioListTile<int>(
       dense: true,
       value: index,
       // The match, large, at the far side.

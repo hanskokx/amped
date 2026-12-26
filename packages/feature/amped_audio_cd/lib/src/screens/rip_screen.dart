@@ -80,7 +80,7 @@ class RipScreen extends StatelessWidget {
               Expanded(child: _Names(locked: ripping)),
               const SizedBox(height: 8),
               if (ripping) ...[
-                LinearProgressIndicator(value: rip.overall),
+                PlatformProgressBar(value: rip.overall),
                 const SizedBox(height: 8),
                 Text(l10n.ripProgress(rip.track, rip.total)),
               ] else if (rip.phase == RipPhase.done)

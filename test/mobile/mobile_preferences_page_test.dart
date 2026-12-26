@@ -15,6 +15,7 @@ import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
@@ -187,7 +188,7 @@ void main() {
   });
 
   Finder entry(String title) => find.widgetWithText(
-    PopupMenuItem<PreferencesPage>,
+    PlatformPopupMenuItem<PreferencesPage>,
     title,
   );
 
@@ -386,7 +387,7 @@ void main() {
     shell.sources.downloadSettings = settings;
     await pump(tester, 500);
     final tile = find.widgetWithText(
-      SwitchListTile,
+      PlatformSwitchListTile,
       "Download on Wi-Fi only",
       skipOffstage: false,
     );
@@ -401,7 +402,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settings.wifiOnly, isTrue);
-    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    expect(tester.widget<PlatformSwitchListTile>(tile).value, isTrue);
   });
 
   testWidgets("on iOS the narrow list's menus aren't Material's", (

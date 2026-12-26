@@ -121,7 +121,7 @@ class _DiscMetadataEditorState extends State<DiscMetadataEditor> {
           ),
           const SizedBox(height: 12),
           if (_wholeDisc) ...[
-            TextField(
+            PlatformTextField(
               controller: _album,
               decoration: InputDecoration(
                 labelText: l10n.editAlbum,
@@ -132,7 +132,7 @@ class _DiscMetadataEditorState extends State<DiscMetadataEditor> {
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: PlatformTextField(
                     controller: _artist,
                     decoration: InputDecoration(
                       labelText: l10n.editArtist,
@@ -143,7 +143,7 @@ class _DiscMetadataEditorState extends State<DiscMetadataEditor> {
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 96,
-                  child: TextField(
+                  child: PlatformTextField(
                     controller: _year,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
@@ -174,7 +174,7 @@ class _DiscMetadataEditorState extends State<DiscMetadataEditor> {
                       const SizedBox(width: 8),
                       Expanded(
                         flex: 3,
-                        child: TextField(
+                        child: PlatformTextField(
                           controller: _titles[number],
                           decoration: InputDecoration(
                             labelText: l10n.editTrackTitle,
@@ -186,7 +186,7 @@ class _DiscMetadataEditorState extends State<DiscMetadataEditor> {
                       const SizedBox(width: 8),
                       Expanded(
                         flex: 2,
-                        child: TextField(
+                        child: PlatformTextField(
                           controller: _artists[number],
                           decoration: InputDecoration(
                             labelText: l10n.editTrackArtist,

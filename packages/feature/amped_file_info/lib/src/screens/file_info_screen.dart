@@ -301,7 +301,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
-                  TextField(
+                  PlatformTextField(
                     controller: _path,
                     readOnly: true,
                     style: const TextStyle(fontSize: 12),
@@ -337,7 +337,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                   ),
                   Expanded(
                     child: tags == null
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const Center(child: PlatformProgressRing())
                         : TabBarView(
                             children: [
                               for (final tab in [
@@ -671,7 +671,7 @@ class _Id3Tab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CheckboxListTile(
+                PlatformCheckboxListTile(
                   key: ValueKey("id3v$version.include"),
                   dense: true,
                   contentPadding: EdgeInsets.zero,
@@ -761,7 +761,7 @@ class _Id3Field extends StatelessWidget {
   final int lines;
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => PlatformTextField(
     key: ValueKey("id3v${tab.version}.${field.name}"),
     controller: tab.controllers[field],
     enabled: tab.include && tab.canEdit,
@@ -1050,7 +1050,7 @@ class _TagTextField extends StatelessWidget {
     final enabled = canEdit && tags.editable.contains(field);
     return Tooltip(
       message: enabled ? "" : l10n.fileInfoNotEditable,
-      child: TextField(
+      child: PlatformTextField(
         key: ValueKey(field),
         controller: controllers[field],
         enabled: enabled,
@@ -1082,7 +1082,7 @@ class _GenreField extends StatelessWidget {
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => PlatformTextField(
     key: key ?? const ValueKey(TagField.genre),
     controller: controller,
     enabled: enabled,
@@ -1092,7 +1092,7 @@ class _GenreField extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       border: const OutlineInputBorder(),
       suffixIconConstraints: const BoxConstraints(maxHeight: 32),
-      suffixIcon: PopupMenuButton<String>(
+      suffixIcon: PlatformPopupMenuButton<String>(
         enabled: enabled,
         tooltip: FileInfoLocalizations.of(context).genreListTooltip,
         icon: const PlatformGlyph(Icons.arrow_drop_down, size: 18),
@@ -1100,7 +1100,7 @@ class _GenreField extends StatelessWidget {
         onSelected: (genre) => controller.text = genre,
         itemBuilder: (context) => [
           for (final genre in _sorted)
-            PopupMenuItem(value: genre, height: 28, child: Text(genre)),
+            PlatformPopupMenuItem(value: genre, height: 28, child: Text(genre)),
         ],
       ),
     ),
@@ -1227,7 +1227,7 @@ class _ArtworkTab extends StatelessWidget {
     final localizations = AppLocalizations.of(context);
     final l10n = FileInfoLocalizations.of(context);
     final file = this.file;
-    if (file == null) return const Center(child: CircularProgressIndicator());
+    if (file == null) return const Center(child: PlatformProgressRing());
     final editable = canEdit && file.editable;
     final index = selected;
     final picture = index == null ? null : pictures[index];
@@ -1403,7 +1403,7 @@ class _ArtworkChooser extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(l10n.artworkTypeLabel, style: style),
-        DropdownButton<ArtworkType>(
+        PlatformDropdownButton<ArtworkType>(
           key: const ValueKey("artworkType"),
           value: newType,
           isDense: true,
@@ -1418,7 +1418,7 @@ class _ArtworkChooser extends StatelessWidget {
               : null,
           items: [
             for (final type in ArtworkType.values)
-              DropdownMenuItem(
+              PlatformDropdownMenuItem(
                 value: type,
                 child: Text(
                   artworkTypeName(l10n, type),

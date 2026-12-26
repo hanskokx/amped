@@ -167,65 +167,20 @@ class PreferenceSegments extends StatelessWidget {
   final bool icons;
 
   @override
-  Widget build(BuildContext context) => switch (PlatformLookScope.of(context)) {
-    PlatformLook.drawnGlass || PlatformLook.fluent => _NativeSegments(item),
-    _ => _MaterialSegments(item, icons: icons),
-  };
-}
-
-/// The platform's own segmented control; it shows names only.
-class _NativeSegments extends StatelessWidget {
-  const _NativeSegments(this.item);
-
-  final PreferenceSegmented<Object?> item;
-
-  @override
   Widget build(BuildContext context) {
+    // Apple and Windows draw their own segments, not the pill.
+    final look = PlatformLookScope.of(context);
+    final native =
+        look == PlatformLook.drawnGlass || look == PlatformLook.fluent;
+    if (item.pill && !native) return _Pill(item);
     final values = item.values.toList();
-    return IgnorePointer(
-      ignoring: !item.canPick,
-      child: Opacity(
-        opacity: item.canPick ? 1 : 0.45,
-        child: PlatformSegmented(
-          labels: [for (final value in values) item.nameOf(value)],
-          selected: values.indexOf(item.value),
-          onSelected: (index) => item.pick(values[index]),
-        ),
-      ),
+    return PlatformSegmented(
+      labels: [for (final value in values) item.nameOf(value)],
+      icons: icons ? [for (final value in values) item.iconFor(value)] : null,
+      selected: values.indexOf(item.value),
+      onSelected: item.canPick ? (index) => item.pick(values[index]) : null,
     );
   }
-}
-
-class _MaterialSegments extends StatelessWidget {
-  const _MaterialSegments(this.item, {required this.icons});
-
-  final PreferenceSegmented<Object?> item;
-  final bool icons;
-
-  @override
-  Widget build(BuildContext context) => item.pill
-      ? _Pill(item)
-      : SegmentedButton<Object?>(
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity.compact,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          segments: [
-            for (final value in item.values)
-              ButtonSegment<Object?>(
-                value: value,
-                icon: !icons || item.iconFor(value) == null
-                    ? null
-                    : PlatformGlyph(item.iconFor(value)),
-                label: Text(item.nameOf(value)),
-              ),
-          ],
-          selected: {item.value},
-          onSelectionChanged: item.canPick
-              ? (picked) => item.pick(picked.first)
-              : null,
-        );
 }
 
 /// A [PreferenceSegmented] drawn as one rounded pill with the picked segment

@@ -83,7 +83,7 @@ class _UnsubscribePageState extends State<UnsubscribePage> {
                   ),
                   const SizedBox(height: 8),
                   if (downloads.count > 0)
-                    CheckboxListTile(
+                    PlatformCheckboxListTile(
                       key: const ValueKey("unsubscribe-downloads"),
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
@@ -98,7 +98,7 @@ class _UnsubscribePageState extends State<UnsubscribePage> {
                         ),
                       ),
                     ),
-                  CheckboxListTile(
+                  PlatformCheckboxListTile(
                     key: const ValueKey("unsubscribe-files"),
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,

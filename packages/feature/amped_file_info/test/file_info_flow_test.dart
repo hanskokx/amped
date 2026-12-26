@@ -104,8 +104,8 @@ void main() {
     return (saved, closed);
   }
 
-  TextField field(WidgetTester tester, TagField f) =>
-      tester.widget<TextField>(find.byKey(ValueKey(f)));
+  PlatformTextField field(WidgetTester tester, TagField f) =>
+      tester.widget<PlatformTextField>(find.byKey(ValueKey(f)));
 
   testWidgets("tags that cannot be written offer no lookup", (tester) async {
     await pump(
@@ -138,7 +138,7 @@ void main() {
     );
     await tester.tap(find.text("Artwork"));
     await tester.pumpAndSettle();
-    final types = tester.widget<DropdownButton<ArtworkType>>(
+    final types = tester.widget<PlatformDropdownButton<ArtworkType>>(
       find.byKey(const ValueKey("artworkType")),
     );
     expect(types.onChanged, isNull);
@@ -660,7 +660,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<CheckboxListTile>(
+          .widget<PlatformCheckboxListTile>(
             find.byKey(const ValueKey("id3v1.include")),
           )
           .onChanged,
@@ -676,7 +676,7 @@ void main() {
     );
     expect(
       tester
-          .widget<TextField>(
+          .widget<PlatformTextField>(
             find.byKey(const ValueKey("id3v1.title")),
           )
           .enabled,
@@ -708,8 +708,8 @@ void main() {
     final (saved, _) = await pump(tester, fileTags: mp3);
     await tester.tap(find.text("ID3v1"));
     await tester.pumpAndSettle();
-    TextField v1(String name) =>
-        tester.widget<TextField>(find.byKey(ValueKey("id3v1.$name")));
+    PlatformTextField v1(String name) =>
+        tester.widget<PlatformTextField>(find.byKey(ValueKey("id3v1.$name")));
     expect(v1("title").controller!.text, "Short");
 
     await tester.enterText(find.byKey(const ValueKey("id3v1.title")), "Tiny");
@@ -717,7 +717,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextField>(find.byKey(const ValueKey("id3v2.title")))
+          .widget<PlatformTextField>(find.byKey(const ValueKey("id3v2.title")))
           .controller!
           .text,
       "Long title",
@@ -747,7 +747,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextField>(find.byKey(const ValueKey("id3v2.title")))
+          .widget<PlatformTextField>(find.byKey(const ValueKey("id3v2.title")))
           .controller!
           .text,
       "Short",

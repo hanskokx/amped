@@ -187,7 +187,7 @@ class MobileSavedPlaylists {
   }) async {
     final context = _context();
     if (context == null) return null;
-    final name = await showDialog<String>(
+    final name = await showPlatformDialog<String>(
       context: context,
       builder: (_) =>
           _NameDialog(title: title, value: value, text: localizations),
@@ -247,9 +247,9 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PlatformDialog(
     title: Text(widget.title),
-    content: TextField(
+    content: PlatformTextField(
       controller: _name,
       focusNode: _focus,
       autofocus: true,

@@ -35,15 +35,18 @@ class StationTile extends StatelessWidget {
     final l10n = RadioLocalizations.of(context);
     final extra = stationItems?.call(station) ?? const <NativeMenuItem>[];
     final choice = await _show<Object>(context, position, [
-      PopupMenuItem(value: _Choice.play, child: Text(l10n.radioPlay)),
-      PopupMenuItem(value: _Choice.add, child: Text(l10n.radioAddToPlaylist)),
-      PopupMenuItem(
+      PlatformPopupMenuItem(value: _Choice.play, child: Text(l10n.radioPlay)),
+      PlatformPopupMenuItem(
+        value: _Choice.add,
+        child: Text(l10n.radioAddToPlaylist),
+      ),
+      PlatformPopupMenuItem(
         value: _Choice.favorite,
         child: Text(
           favorite ? l10n.radioRemoveFavorite : l10n.radioAddFavorite,
         ),
       ),
-      if (extra.isNotEmpty) const PopupMenuDivider(),
+      if (extra.isNotEmpty) const PlatformPopupMenuDivider(),
       for (final item in extra) _entry(item),
     ]);
     switch (choice) {
@@ -82,18 +85,19 @@ class StationTile extends StatelessWidget {
   }
 
   /// [item] of the host's, which opens a menu of its own if it has children.
-  PopupMenuItem<NativeMenuItem> _entry(NativeMenuItem item) => PopupMenuItem(
-    value: item,
-    child: item.children.isEmpty
-        ? Text(item.label)
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(item.label),
-              const PlatformGlyph(Icons.chevron_right, size: 18),
-            ],
-          ),
-  );
+  PopupMenuItem<NativeMenuItem> _entry(NativeMenuItem item) =>
+      PlatformPopupMenuItem(
+        value: item,
+        child: item.children.isEmpty
+            ? Text(item.label)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(item.label),
+                  const PlatformGlyph(Icons.chevron_right, size: 18),
+                ],
+              ),
+      );
 
   @override
   Widget build(BuildContext context) {

@@ -238,9 +238,9 @@ class MobileSourcesView extends StatelessWidget {
     Future<void> Function() remove,
   ) async {
     final text = shell.localizations;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPlatformDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         content: Text(question),
         actions: [
           PlatformTextButton(

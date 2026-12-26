@@ -61,9 +61,9 @@ class _MobileVisPageState extends State<MobileVisPage> {
   Future<void> _remove() async {
     final text = widget.shell.localizations;
     final plugin = widget.plugin;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPlatformDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         content: Text(text.removeVisPresetQuestion(plugin.description)),
         actions: [
           PlatformTextButton(

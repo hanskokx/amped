@@ -7,14 +7,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
-    show
-        Icons,
-        Material,
-        MaterialLocalizations,
-        MaterialType,
-        Switch,
-        Theme,
-        TimeOfDay;
+    show Icons, Material, MaterialLocalizations, MaterialType, Theme, TimeOfDay;
 import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
@@ -295,7 +288,7 @@ class SheetSwitchState extends State<SheetSwitch> {
       child: PlatformListTile(
         dense: true,
         title: Text(widget.toggle.label, maxLines: 2),
-        trailing: Switch(
+        trailing: PlatformSwitch(
           value: _value,
           onChanged: _set,
         ),

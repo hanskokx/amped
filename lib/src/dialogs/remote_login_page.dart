@@ -78,7 +78,7 @@ class _RemoteLoginPageState extends State<RemoteLoginPage> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  TextField(
+                  PlatformTextField(
                     controller: _user,
                     autofocus: true,
                     decoration: InputDecoration(
@@ -87,7 +87,7 @@ class _RemoteLoginPageState extends State<RemoteLoginPage> {
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 8),
-                  TextField(
+                  PlatformTextField(
                     controller: _password,
                     obscureText: true,
                     decoration: InputDecoration(

@@ -492,16 +492,9 @@ void showSourceError(BuildContext context, SourceFailure error) {
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(
-        content: Text(
-          error.describe(AppLocalizations.of(context)),
-          style: TextStyle(color: theme.colorScheme.onErrorContainer),
-        ),
-        backgroundColor: theme.colorScheme.errorContainer,
-        closeIconColor: theme.colorScheme.onErrorContainer,
-        showCloseIcon: true,
-        persist: true,
-        behavior: SnackBarBehavior.floating,
+      platformSnackBar(
+        error.describe(AppLocalizations.of(context)),
+        error: theme.colorScheme,
       ),
     );
 }
@@ -751,7 +744,10 @@ class _PlexSignIn extends StatelessWidget {
                   decoration: sourceDecoration(),
                   items: [
                     for (final each in users)
-                      DropdownMenuItem(value: each, child: Text(each.name)),
+                      PlatformDropdownMenuItem(
+                        value: each,
+                        child: Text(each.name),
+                      ),
                   ],
                   onChanged: busy ? null : onUser,
                 ),
@@ -1534,11 +1530,11 @@ class SourceSettingsSection extends StatelessWidget {
                   SourceSettings.keepChoices.where((c) => c != 0).toList(),
                   settings.keepEpisodes,
                 ).where((c) => c != 0))
-                  DropdownMenuItem(
+                  PlatformDropdownMenuItem(
                     value: count,
                     child: Text(l10n.sourceKeepEpisodesCount(count)),
                   ),
-                DropdownMenuItem(
+                PlatformDropdownMenuItem(
                   value: SourceSettings.keepAllEpisodes,
                   child: Text(l10n.sourceKeepAllEpisodes),
                 ),
@@ -1571,11 +1567,11 @@ class SourceSettingsSection extends StatelessWidget {
             settings.copyWith(completion: completion.copyWith(mode: value)),
           ),
           items: [
-            DropdownMenuItem(
+            PlatformDropdownMenuItem(
               value: CompletionMode.percent,
               child: Text(l10n.sourceCompletedPercent),
             ),
-            DropdownMenuItem(
+            PlatformDropdownMenuItem(
               value: CompletionMode.remaining,
               child: Text(l10n.sourceCompletedRemaining),
             ),
@@ -1596,7 +1592,7 @@ class SourceSettingsSection extends StatelessWidget {
                 PodcastCompletion.percentChoices,
                 completion.percent,
               ))
-                DropdownMenuItem(
+                PlatformDropdownMenuItem(
                   value: percent,
                   child: Text(l10n.percentValue(percent)),
                 ),
@@ -1672,16 +1668,15 @@ class _SettingDropdown<T> extends StatelessWidget {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
-      child: DropdownButtonHideUnderline(
-        child: PlatformDropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          isDense: true,
-          onChanged: (value) {
-            if (value != null) onPicked(value);
-          },
-          items: items,
-        ),
+      child: PlatformDropdownButton<T>(
+        underline: false,
+        value: value,
+        isExpanded: true,
+        isDense: true,
+        onChanged: (value) {
+          if (value != null) onPicked(value);
+        },
+        items: items,
       ),
     ),
   );
@@ -1713,7 +1708,7 @@ class _DurationDropdown extends StatelessWidget {
       onPicked: onPicked,
       items: [
         for (final duration in _choices(offered, current))
-          DropdownMenuItem(
+          PlatformDropdownMenuItem(
             value: duration,
             child: Text(
               SourceSettingsSection.describe(l10n, duration),

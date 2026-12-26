@@ -128,7 +128,7 @@ class _TintColorDialogState extends State<TintColorDialog> {
                   value: _format,
                   items: [
                     for (final format in ColorFormat.values)
-                      DropdownMenuItem(
+                      PlatformDropdownMenuItem(
                         value: format,
                         child: Text(switch (format) {
                           ColorFormat.hex => l10n.tintHex,

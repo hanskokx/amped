@@ -197,11 +197,11 @@ class MobileFilePicker {
     final context = _context();
     if (context == null) return null;
     var entered = "";
-    final url = await showDialog<String>(
+    final url = await showPlatformDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         title: Text(localizations.addUrl),
-        content: TextField(
+        content: PlatformTextField(
           autofocus: true,
           keyboardType: TextInputType.url,
           autocorrect: false,

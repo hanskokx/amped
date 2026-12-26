@@ -83,7 +83,7 @@ class _RadioExplorerState extends State<RadioExplorer> {
       children: [
         Padding(
           padding: const EdgeInsets.all(12),
-          child: TextField(
+          child: PlatformTextField(
             controller: widget.search,
             decoration: InputDecoration(
               hintText: l10n.radioSearchHint,

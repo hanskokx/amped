@@ -180,7 +180,7 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
             const SizedBox(height: 8),
             Expanded(
               child: files == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: PlatformProgressRing())
                   : _finished
                   ? _ErrorList(errors: _errors)
                   : ListView(
@@ -204,7 +204,7 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    LinearProgressIndicator(
+                    PlatformProgressBar(
                       value: files!.isEmpty ? null : done / files.length,
                     ),
                     const SizedBox(height: 4),
@@ -286,7 +286,7 @@ class _SharedFieldRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 130,
-            child: CheckboxListTile(
+            child: PlatformCheckboxListTile(
               key: ValueKey(("tick", field)),
               dense: true,
               contentPadding: EdgeInsets.zero,
@@ -301,7 +301,7 @@ class _SharedFieldRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: TextField(
+            child: PlatformTextField(
               key: ValueKey(field),
               controller: controller,
               enabled: usable,

@@ -765,11 +765,14 @@ class _SignInStep extends StatelessWidget {
                     helper: l10n.shareSmbVersionHelp,
                   ),
                   items: [
-                    DropdownMenuItem(
+                    PlatformDropdownMenuItem(
                       value: false,
                       child: Text(l10n.shareSmbAutomatic),
                     ),
-                    DropdownMenuItem(value: true, child: Text(l10n.shareSmb1)),
+                    PlatformDropdownMenuItem(
+                      value: true,
+                      child: Text(l10n.shareSmb1),
+                    ),
                   ],
                   onChanged: busy
                       ? null

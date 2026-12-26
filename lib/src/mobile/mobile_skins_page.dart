@@ -138,9 +138,9 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
   Future<void> _explainDesktopOnly() async {
     if (!mounted) return;
     final text = widget.shell.localizations;
-    await showDialog<void>(
+    await showPlatformDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         title: Text(text.mobileSkinNeedsDesktopTitle),
         content: Text(text.mobileSkinNeedsDesktop),
         actions: [
@@ -251,7 +251,7 @@ class _InstalledSkins extends StatelessWidget {
         final skins = manager.sortedSkins;
         return Column(
           children: [
-            if (busy) const LinearProgressIndicator(),
+            if (busy) const PlatformProgressBar(),
             Expanded(
               child: ContentWidthList(
                 padding: const EdgeInsets.only(top: 12, bottom: 88),

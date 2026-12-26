@@ -710,12 +710,12 @@ void main() {
     // jumps to it, and its action opens the sources page the navigator pushes.
     await tap(
       tester,
-      find.byType(PopupMenuButton<PreferencesPage>).first,
+      find.byType(PlatformPopupMenuButton<PreferencesPage>).first,
     );
     await tap(
       tester,
       find.widgetWithText(
-        PopupMenuItem<PreferencesPage>,
+        PlatformPopupMenuItem<PreferencesPage>,
         text.libraryMediaSources,
       ),
     );
