@@ -175,7 +175,6 @@ class PlatformSegmented extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.amped.accent;
     return switch (PlatformLookScope.of(context)) {
       PlatformLook.amped ||
       PlatformLook.material ||
@@ -188,26 +187,10 @@ class PlatformSegmented extends StatelessWidget {
         selected: {selected},
         onSelectionChanged: (picked) => onSelected(picked.single),
       ),
-      PlatformLook.drawnGlass => SizedBox(
-        // The glass control fills the width it is given, and a row gives it
-        // no limit.
-        width: 88.0 * labels.length,
-        child: GlassSegmentedControl(
-          segments: [for (final label in labels) GlassSegment(label: label)],
-          selectedIndex: selected,
-          onSegmentSelected: onSelected,
-          indicatorColor: accent.withValues(alpha: 0.35),
-          selectedTextStyle: TextStyle(
-            color: context.amped.text,
-            fontFamily: PlatformLook.drawnGlass.fontFamily,
-            fontWeight: FontWeight.w600,
-          ),
-          unselectedTextStyle: TextStyle(
-            color: context.amped.text,
-            fontFamily: PlatformLook.drawnGlass.fontFamily,
-          ),
-          useOwnLayer: true,
-        ),
+      PlatformLook.drawnGlass => _GlassSegments(
+        labels: labels,
+        selected: selected,
+        onSelected: onSelected,
       ),
       PlatformLook.fluent => Row(
         mainAxisSize: MainAxisSize.min,
@@ -221,5 +204,66 @@ class PlatformSegmented extends StatelessWidget {
         ],
       ),
     };
+  }
+}
+
+/// The glass segments, which report a choice once: the glass control reports it
+/// when the finger lands and again when the tap completes.
+class _GlassSegments extends StatefulWidget {
+  const _GlassSegments({
+    required this.labels,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_GlassSegments> createState() => _GlassSegmentsState();
+}
+
+class _GlassSegmentsState extends State<_GlassSegments> {
+  /// What this touch has reported already.
+  int? _told;
+
+  @override
+  void didUpdateWidget(_GlassSegments old) {
+    super.didUpdateWidget(old);
+    _told = null;
+  }
+
+  void _select(int index) {
+    if (index == _told) return;
+    _told = index;
+    widget.onSelected(index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      color: context.amped.text,
+      fontFamily: PlatformLook.drawnGlass.fontFamily,
+    );
+    return Listener(
+      onPointerDown: (_) => _told = null,
+      child: SizedBox(
+        // The glass control fills the width it is given, and a row gives it
+        // no limit.
+        width: 88.0 * widget.labels.length,
+        child: GlassSegmentedControl(
+          segments: [
+            for (final label in widget.labels) GlassSegment(label: label),
+          ],
+          selectedIndex: widget.selected,
+          onSegmentSelected: _select,
+          indicatorColor: context.amped.accent.withValues(alpha: 0.35),
+          selectedTextStyle: style.copyWith(fontWeight: FontWeight.w600),
+          unselectedTextStyle: style,
+          useOwnLayer: true,
+        ),
+      ),
+    );
   }
 }
