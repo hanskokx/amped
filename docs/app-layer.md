@@ -136,10 +136,13 @@ destructive question (Clear Library, Remove source), the primary colour for
 an invitation (the Add podcast dialog before its first search).
 
 A podcast has no Item information window: the Media Library's details panel
-says what is known of it. Unsubscribing a server from a podcast it holds opens
-`AmpedDialog.unsubscribe` (`UnsubscribePage`), on a phone as a dialog over the
-page; the page does the removal and stays open with the reason when the server
-refuses.
+says what is known of it. An episode's "View episode information" opens that
+panel too (on a phone, its sheet) through `LibraryViewController.showDetails`,
+and the Item information window only where the view can't show the episode,
+such as in a saved playlist. Unsubscribing a server from a podcast it holds
+opens `AmpedDialog.unsubscribe` (`UnsubscribePage`), on a phone as a dialog
+over the page; the page does the removal and stays open with the reason when
+the server refuses.
 
 The Add podcast dialog (`AmpedDialog.addPodcast`) mounts `AddPodcastFlow`
 from the remote sources feature. The Media Library window never imports that

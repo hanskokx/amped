@@ -69,6 +69,10 @@ abstract interface class LayoutHost {
   /// The table of the episodes, which the arrow keys scroll.
   GlobalKey<TrackTableState> get podcastTable;
 
+  /// The episode whose Details are to open, and called once they have.
+  String? get detailsRequest;
+  void detailsOpened();
+
   /// The widths of the columns, as shown.
   Map<LibraryColumn, double> get widths;
 

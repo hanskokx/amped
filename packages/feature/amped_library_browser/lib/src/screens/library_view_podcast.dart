@@ -88,6 +88,8 @@ class PodcastBrowser extends StatelessWidget {
     this.episodesKey = PanelKeys.podcastEpisodes,
     this.onEpisodesSpaceMenu,
     this.touch = false,
+    this.detailsRequest,
+    this.onDetailsOpened,
   });
 
   final ClassicSkinData? skin;
@@ -189,6 +191,10 @@ class PodcastBrowser extends StatelessWidget {
   final VoidCallback onToggleCover;
   final double detailsExtra;
   final void Function(double more, double most) onGrowDetails;
+
+  /// The episode whose Details are to open, and called once they have.
+  final String? detailsRequest;
+  final VoidCallback? onDetailsOpened;
 
   /// The panel the arrow keys act on, called when one is pressed, how each
   /// scrolls, and told the rows of the list of podcasts or books.
@@ -446,6 +452,8 @@ class PodcastBrowser extends StatelessWidget {
             onToggle: onToggleCover,
             extra: detailsExtra,
             onGrow: onGrowDetails,
+            open: episode != null && episode.path == detailsRequest,
+            onOpened: onDetailsOpened,
             onOpenArtwork: onOpenArtwork == null
                 ? null
                 : (image) => onOpenArtwork!(details.title, image),
@@ -567,6 +575,8 @@ class DetailsPanel extends StatefulWidget {
     this.pages = const [],
     this.page = 0,
     super.key,
+    this.open = false,
+    this.onOpened,
   });
 
   /// What each of several selected rows says, for the Details sheet to page
@@ -609,6 +619,11 @@ class DetailsPanel extends StatefulWidget {
   static const double coverWidth = 160;
   static const double minHeight = 96;
 
+  /// Whether to open now: the sheet on a phone, else the panel unfolded.
+  /// [onOpened] is called as it does.
+  final bool open;
+  final VoidCallback? onOpened;
+
   @override
   State<DetailsPanel> createState() => DetailsPanelState();
 }
@@ -623,6 +638,29 @@ class DetailsPanelState extends State<DetailsPanel> {
   void initState() {
     super.initState();
     unawaited(_load());
+    _openIfAsked();
+  }
+
+  @override
+  void didUpdateWidget(DetailsPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _openIfAsked();
+  }
+
+  /// Opens once the frame is drawn, when the panel was asked to.
+  void _openIfAsked() {
+    if (!widget.open) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.open) return;
+      final onOpened = widget.onOpened;
+      if (onOpened == null) return;
+      onOpened();
+      if (Touch.maybeOf(context)?.compact ?? false) {
+        unawaited(DetailsBar(panel: widget).show(context));
+      } else if (widget.collapsed) {
+        widget.onToggle();
+      }
+    });
   }
 
   /// The picture could not be shown.

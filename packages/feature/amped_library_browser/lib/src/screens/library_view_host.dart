@@ -48,6 +48,12 @@ class StateHost implements LayoutHost {
   FocusNode get queryFocus => _state._queryFocus;
   @override
   GlobalKey<TrackTableState> get podcastTable => _state._podcastTable;
+
+  @override
+  String? get detailsRequest => _state._detailsRequest;
+
+  @override
+  void detailsOpened() => _state._detailsRequest = null;
   @override
   Map<LibraryColumn, double> get widths => _state._widths;
   @override

@@ -929,7 +929,7 @@ class DetailsBar extends StatelessWidget {
       child: GestureDetector(
         key: const ValueKey("library-details"),
         behavior: HitTestBehavior.opaque,
-        onTap: () => unawaited(_show(context)),
+        onTap: () => unawaited(show(context)),
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: colors.normal.withAlpha(90))),
@@ -981,7 +981,8 @@ class DetailsBar extends StatelessWidget {
     );
   }
 
-  Future<void> _show(BuildContext context) {
+  /// Opens the details in a sheet.
+  Future<void> show(BuildContext context) {
     final touch = Touch.maybeOf(context);
     // The app's own look, as its other sheets have: the library's skin colors
     // theme only the library, not what opens above it.

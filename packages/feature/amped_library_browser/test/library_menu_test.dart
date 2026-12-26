@@ -359,6 +359,35 @@ void main() {
     );
   });
 
+  test("an episode's information opens its details where it can", () async {
+    final config = await sources.addAudiobookshelf(
+      name: "Shelf",
+      server: "http://shelf",
+      token: "t",
+    );
+    final location = SourceLocation.build(config.id, "ep1");
+    var shows = true;
+    final asked = <String>[];
+    final entry =
+        LibraryMenu.context(
+          shell,
+          [location],
+          showDetails: (path) {
+            asked.add(path);
+            return shows;
+          },
+        ).firstWhere(
+          (item) => item.label == shell.localizations.viewEpisodeInfo(1),
+        );
+    entry.onSelected!();
+    expect(asked, [location]);
+    expect(shell.calls, isEmpty);
+    // Where the view can't show it, the window does.
+    shows = false;
+    entry.onSelected!();
+    expect(shell.calls, ["info"]);
+  });
+
   test(
     "a subscribed podcast is checked for episodes or unsubscribed",
     () async {
