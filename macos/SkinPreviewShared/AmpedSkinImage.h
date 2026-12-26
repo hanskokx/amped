@@ -13,4 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 NSData* _Nullable AmpedCreateSkinPNG(NSURL* url, int layout, int scale,
                                        CGSize* size);
 
+/// Whether the app's preferences turned skin icons off.
+BOOL AmpedSkinIconsAreOff(void);
+
 NS_ASSUME_NONNULL_END

@@ -22,14 +22,6 @@
 		A1B2C3D4E5F60718290002B1 /* AmpedPreset-ampvis-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290002F1 /* AmpedPreset-ampvis-64@2x.png */; };
 		A1B2C3D4E5F60718290003B1 /* AmpedPreset-ampvis-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290003F1 /* AmpedPreset-ampvis-320.png */; };
 		A1B2C3D4E5F60718290004B1 /* AmpedPreset-ampvis-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290004F1 /* AmpedPreset-ampvis-320@2x.png */; };
-		A1B2C3D4E5F60718290005B1 /* AmpedPreset-avz-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290005F1 /* AmpedPreset-avz-64.png */; };
-		A1B2C3D4E5F60718290006B1 /* AmpedPreset-avz-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290006F1 /* AmpedPreset-avz-64@2x.png */; };
-		A1B2C3D4E5F60718290007B1 /* AmpedPreset-avz-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290007F1 /* AmpedPreset-avz-320.png */; };
-		A1B2C3D4E5F60718290008B1 /* AmpedPreset-avz-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290008F1 /* AmpedPreset-avz-320@2x.png */; };
-		A1B2C3D4E5F60718290009B1 /* AmpedPreset-aviz-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290009F1 /* AmpedPreset-aviz-64.png */; };
-		A1B2C3D4E5F6071829000AB1 /* AmpedPreset-aviz-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829000AF1 /* AmpedPreset-aviz-64@2x.png */; };
-		A1B2C3D4E5F6071829000BB1 /* AmpedPreset-aviz-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829000BF1 /* AmpedPreset-aviz-320.png */; };
-		A1B2C3D4E5F6071829000CB1 /* AmpedPreset-aviz-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829000CF1 /* AmpedPreset-aviz-320@2x.png */; };
 		A1B2C3D4E5F60718290065B1 /* AmpedPlaylist-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290065F1 /* AmpedPlaylist-64.png */; };
 		A1B2C3D4E5F60718290066B1 /* AmpedPlaylist-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */; };
 		A1B2C3D4E5F60718290067B1 /* AmpedPlaylist-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */; };
@@ -83,14 +75,6 @@
 		A1B2C3D4E5F60718290002F1 /* AmpedPreset-ampvis-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-ampvis-64@2x.png"; path = "DocumentIcons/AmpedPreset-ampvis-64@2x.png"; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718290003F1 /* AmpedPreset-ampvis-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-ampvis-320.png"; path = "DocumentIcons/AmpedPreset-ampvis-320.png"; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718290004F1 /* AmpedPreset-ampvis-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-ampvis-320@2x.png"; path = "DocumentIcons/AmpedPreset-ampvis-320@2x.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718290005F1 /* AmpedPreset-avz-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-64.png"; path = "DocumentIcons/AmpedPreset-avz-64.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718290006F1 /* AmpedPreset-avz-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-64@2x.png"; path = "DocumentIcons/AmpedPreset-avz-64@2x.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718290007F1 /* AmpedPreset-avz-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-320.png"; path = "DocumentIcons/AmpedPreset-avz-320.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718290008F1 /* AmpedPreset-avz-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-avz-320@2x.png"; path = "DocumentIcons/AmpedPreset-avz-320@2x.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718290009F1 /* AmpedPreset-aviz-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-64.png"; path = "DocumentIcons/AmpedPreset-aviz-64.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F6071829000AF1 /* AmpedPreset-aviz-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-64@2x.png"; path = "DocumentIcons/AmpedPreset-aviz-64@2x.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F6071829000BF1 /* AmpedPreset-aviz-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-320.png"; path = "DocumentIcons/AmpedPreset-aviz-320.png"; sourceTree = "<group>"; };
-		A1B2C3D4E5F6071829000CF1 /* AmpedPreset-aviz-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPreset-aviz-320@2x.png"; path = "DocumentIcons/AmpedPreset-aviz-320@2x.png"; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718290065F1 /* AmpedPlaylist-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-64.png"; path = "DocumentIcons/AmpedPlaylist-64.png"; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-64@2x.png"; path = "DocumentIcons/AmpedPlaylist-64@2x.png"; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-320.png"; path = "DocumentIcons/AmpedPlaylist-320.png"; sourceTree = "<group>"; };
@@ -165,14 +149,6 @@
 				A1B2C3D4E5F60718290002F1 /* AmpedPreset-ampvis-64@2x.png */,
 				A1B2C3D4E5F60718290003F1 /* AmpedPreset-ampvis-320.png */,
 				A1B2C3D4E5F60718290004F1 /* AmpedPreset-ampvis-320@2x.png */,
-				A1B2C3D4E5F60718290005F1 /* AmpedPreset-avz-64.png */,
-				A1B2C3D4E5F60718290006F1 /* AmpedPreset-avz-64@2x.png */,
-				A1B2C3D4E5F60718290007F1 /* AmpedPreset-avz-320.png */,
-				A1B2C3D4E5F60718290008F1 /* AmpedPreset-avz-320@2x.png */,
-				A1B2C3D4E5F60718290009F1 /* AmpedPreset-aviz-64.png */,
-				A1B2C3D4E5F6071829000AF1 /* AmpedPreset-aviz-64@2x.png */,
-				A1B2C3D4E5F6071829000BF1 /* AmpedPreset-aviz-320.png */,
-				A1B2C3D4E5F6071829000CF1 /* AmpedPreset-aviz-320@2x.png */,
 				A1B2C3D4E5F60718290065F1 /* AmpedPlaylist-64.png */,
 				A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */,
 				A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */,
@@ -287,14 +263,6 @@
 				A1B2C3D4E5F60718290002B1 /* AmpedPreset-ampvis-64@2x.png in Resources */,
 				A1B2C3D4E5F60718290003B1 /* AmpedPreset-ampvis-320.png in Resources */,
 				A1B2C3D4E5F60718290004B1 /* AmpedPreset-ampvis-320@2x.png in Resources */,
-				A1B2C3D4E5F60718290005B1 /* AmpedPreset-avz-64.png in Resources */,
-				A1B2C3D4E5F60718290006B1 /* AmpedPreset-avz-64@2x.png in Resources */,
-				A1B2C3D4E5F60718290007B1 /* AmpedPreset-avz-320.png in Resources */,
-				A1B2C3D4E5F60718290008B1 /* AmpedPreset-avz-320@2x.png in Resources */,
-				A1B2C3D4E5F60718290009B1 /* AmpedPreset-aviz-64.png in Resources */,
-				A1B2C3D4E5F6071829000AB1 /* AmpedPreset-aviz-64@2x.png in Resources */,
-				A1B2C3D4E5F6071829000BB1 /* AmpedPreset-aviz-320.png in Resources */,
-				A1B2C3D4E5F6071829000CB1 /* AmpedPreset-aviz-320@2x.png in Resources */,
 				A1B2C3D4E5F60718290065B1 /* AmpedPlaylist-64.png in Resources */,
 				A1B2C3D4E5F60718290066B1 /* AmpedPlaylist-64@2x.png in Resources */,
 				A1B2C3D4E5F60718290067B1 /* AmpedPlaylist-320.png in Resources */,

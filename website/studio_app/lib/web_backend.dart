@@ -107,7 +107,7 @@ class WebBackend extends StudioBackend {
   }
 
   @override
-  Future<StudioFile?> pickPreset() => _pick(".ampvis,.avz,.aviz,text/plain");
+  Future<StudioFile?> pickPreset() => _pick(".ampvis,text/plain");
 
   @override
   Future<StudioFile?> pickSound() => _pick("audio/*");

@@ -33,6 +33,7 @@
 			<key>QLSupportedContentTypes</key>
 			<array>
 				<string>com.ampedplayer.amped.skin</string>
+				<string>com.ampedplayer.amped.modernskin</string>
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>

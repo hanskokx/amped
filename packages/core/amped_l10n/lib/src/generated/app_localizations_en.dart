@@ -895,7 +895,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportVisPresetTitle => 'Export visualizer preset';
 
   @override
-  String get visPresetFiles => 'Visualizer presets (*.ampvis;*.avz;*.aviz)';
+  String get visPresetFiles => 'Visualizer presets (*.ampvis)';
 
   @override
   String get ampedTagline => 'Crank it up.';
@@ -2107,4 +2107,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String serverPlaylistAddFailed(String name, String reason) {
     return 'Couldn\'t add to $name: $reason';
   }
+
+  @override
+  String get skinFilesGroup => 'Skin files';
+
+  @override
+  String get skinIconsLabel => 'Show skins as their icons';
+
+  @override
+  String get skinIconsHint =>
+      'Your file manager may keep the old icons until you restart it.';
 }

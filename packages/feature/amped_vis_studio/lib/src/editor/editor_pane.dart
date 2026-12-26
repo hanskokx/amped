@@ -1,3 +1,4 @@
+import "package:amped_preset/amped_preset.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
@@ -227,7 +228,7 @@ class _FileBarState extends State<_FileBar> {
                                 ),
                         ),
                         Text(
-                          ".${document.extension}",
+                          ".${Preset.extension}",
                           style: AmpedText.rem(
                             0.95,
                             color: context.amped.muted,

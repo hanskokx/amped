@@ -215,11 +215,17 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ### [all]
 
+- [all] Visualizer presets are `.ampvis` files only. Amped no longer reads
+  `.avz` or `.aviz` files; rename one to `.ampvis` to use it.
 - [all] Adding a Samba share lists the server's shares even when the list is
   long. A failure reading them is no longer blamed on the SMB version.
 
 ### [desktop]
 
+- [desktop] Your file manager now calls a `.wsz` file an Amped Classic Skin and
+  a `.wal` file an Amped Modern Skin.
+- [desktop] A new switch in Preferences, General turns off the pictures of
+  skins that your file manager shows as skin file icons.
 - [desktop] Minimizing the main window now hides the other windows too, and
   restoring it brings them back.
 
@@ -227,6 +233,17 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [linux] Saved passwords and sign-ins are no longer lost on a keyring without
   a password of its own. Sign in again to any that were lost.
+
+### [macos]
+
+- [macos] Finder shows each skin file with a picture of the skin as its icon.
+
+### [windows]
+
+- [windows] Skin previews in Preferences show the whole player, not only the
+  main window's background.
+- [windows] Explorer's preview pane shows a skin's transparent parts in the
+  pane's own color instead of white.
 
 ## 0.7.1
 

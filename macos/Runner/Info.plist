@@ -59,35 +59,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Amped Visualizer Preset (.avz)</string>
-			<key>CFBundleTypeIconFile</key>
-			<string>AmpedPreset-avz</string>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>LSHandlerRank</key>
-			<string>Owner</string>
-			<key>LSItemContentTypes</key>
-			<array>
-				<string>com.ampedplayer.amped.preset.avz</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeName</key>
-			<string>Amped Visualizer Preset (.aviz)</string>
-			<key>CFBundleTypeIconFile</key>
-			<string>AmpedPreset-aviz</string>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>LSHandlerRank</key>
-			<string>Owner</string>
-			<key>LSItemContentTypes</key>
-			<array>
-				<string>com.ampedplayer.amped.preset.aviz</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeName</key>
-			<string>Amped Skin</string>
+			<string>Amped Classic Skin</string>
 			<key>CFBundleTypeIconFile</key>
 			<string>AmpedDocument</string>
 			<key>CFBundleTypeRole</key>
@@ -97,6 +69,20 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>com.ampedplayer.amped.skin</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Amped Modern Skin</string>
+			<key>CFBundleTypeIconFile</key>
+			<string>AmpedDocument</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.ampedplayer.amped.modernskin</string>
 			</array>
 		</dict>
 		<dict>
@@ -181,44 +167,6 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.ampedplayer.amped.preset.avz</string>
-			<key>UTTypeDescription</key>
-			<string>Amped Visualizer Preset (.avz)</string>
-			<key>UTTypeIconFile</key>
-			<string>AmpedPreset-avz</string>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>avz</string>
-				</array>
-			</dict>
-		</dict>
-		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.ampedplayer.amped.preset.aviz</string>
-			<key>UTTypeDescription</key>
-			<string>Amped Visualizer Preset (.aviz)</string>
-			<key>UTTypeIconFile</key>
-			<string>AmpedPreset-aviz</string>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>aviz</string>
-				</array>
-			</dict>
-		</dict>
-		<dict>
-			<key>UTTypeIdentifier</key>
 			<string>com.ampedplayer.amped.skinproject</string>
 			<key>UTTypeDescription</key>
 			<string>Amped Skin Studio Project</string>
@@ -241,7 +189,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.ampedplayer.amped.skin</string>
 			<key>UTTypeDescription</key>
-			<string>Amped Skin</string>
+			<string>Amped Classic Skin</string>
 			<key>UTTypeIconFile</key>
 			<string>AmpedDocument</string>
 			<key>UTTypeConformsTo</key>
@@ -254,6 +202,25 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>wsz</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ampedplayer.amped.modernskin</string>
+			<key>UTTypeDescription</key>
+			<string>Amped Modern Skin</string>
+			<key>UTTypeIconFile</key>
+			<string>AmpedDocument</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
 					<string>wal</string>
 				</array>
 			</dict>

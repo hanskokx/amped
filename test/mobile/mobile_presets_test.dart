@@ -122,7 +122,7 @@ void main() {
     return file.path;
   }
 
-  for (final extension in ["ampvis", "avz", "aviz"]) {
+  for (final extension in ["ampvis"]) {
     test("an opened .$extension file is added and shown", () async {
       final count = shell.vis.plugins.length;
       final path = openedFile(
@@ -133,7 +133,6 @@ void main() {
       await openFilesFromOutside(shell);
       expect(shell.vis.plugins, hasLength(count + 1));
       expect(PresetStore.isUserPreset(shell.vis.plugin!), isTrue);
-      expect(PresetStore.extensionFor(shell.vis.plugin!), extension);
       expect(shell.visOpen, isTrue);
       expect(File(path).existsSync(), isFalse, reason: "the copy is spent");
     });
@@ -143,7 +142,7 @@ void main() {
     final count = shell.vis.plugins.length;
     final paths = [
       openedFile("photo.bin", "not a preset"),
-      openedFile("broken.avz", "nor this"),
+      openedFile("broken.ampvis", "nor this"),
     ];
     opened = paths;
     await openFilesFromOutside(shell);
@@ -232,8 +231,7 @@ void main() {
   });
 
   test("a picked preset keeps its name, even as Android hands it over", () {
-    expect(MobilePresets.pickedName("a.avz"), "a.avz");
-    expect(MobilePresets.pickedName("a.AVIZ"), "a.AVIZ");
+    expect(MobilePresets.pickedName("a.AMPVIS"), "a.AMPVIS");
     expect(MobilePresets.pickedName("a.bin"), "a.ampvis");
     expect(MobilePresets.pickedName("a.wsz"), isNull);
   });

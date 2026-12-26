@@ -38,9 +38,7 @@
           "Amped visualizer preset"
         ],
         "extensions": [
-          ".ampvis",
-          ".avz",
-          ".aviz"
+          ".ampvis"
         ],
         "configuration": "./preset-language-configuration.json"
       }
