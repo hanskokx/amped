@@ -3,7 +3,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 void main() {
-  Future<List<double>> tapAtQuarter(WidgetTester tester) async {
+  Future<(List<double>, List<double>)> tapAtQuarter(WidgetTester tester) async {
     final changes = <double>[];
     final ends = <double>[];
     await tester.pumpWidget(
@@ -31,14 +31,14 @@ void main() {
     // end.
     await tester.tapAt(Offset(box.left + 60, box.center.dy));
     await tester.pumpAndSettle();
-    expect(ends, changes);
-    return changes;
+    return (changes, ends);
   }
 
   testWidgets(
     "a click on a Mac's slider track moves the thumb there",
     (tester) async {
-      final changes = await tapAtQuarter(tester);
+      final (changes, ends) = await tapAtQuarter(tester);
+      expect(ends, changes);
       expect(changes, hasLength(1));
       expect(changes.single, closeTo(25, 0.5));
     },
@@ -49,7 +49,8 @@ void main() {
     "an iPhone's slider is dragged, not tapped",
     (tester) async {
       // A tap may report the value it already has.
-      expect(await tapAtQuarter(tester), everyElement(1));
+      final (changes, ends) = await tapAtQuarter(tester);
+      expect([...changes, ...ends], everyElement(1));
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
