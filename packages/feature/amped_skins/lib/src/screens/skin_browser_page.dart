@@ -1107,7 +1107,8 @@ class _SkinPreviewState extends State<_SkinPreview> {
                                       onTap: widget.fullScreen
                                           ? () => unawaited(
                                               Navigator.of(context).push<void>(
-                                                MaterialPageRoute(
+                                                platformPageRoute<void>(
+                                                  context: context,
                                                   fullscreenDialog: true,
                                                   builder: (_) =>
                                                       _FullScreenSkin(

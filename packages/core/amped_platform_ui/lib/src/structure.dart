@@ -2,7 +2,10 @@
 /// the app asks here and a look that wants its own is given it in one place.
 library;
 
+import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:material_ui/material_ui.dart";
+
+import "platform_look.dart";
 
 /// The app at the root of a window.
 class PlatformApp extends MaterialApp {
@@ -221,3 +224,19 @@ class PlatformAnimatedIcon extends AnimatedIcon {
     super.key,
   });
 }
+
+/// The route to a page, arriving the look's way. Fluent's has its own; the
+/// theme gives Material's route Apple's, Yaru's and Android's.
+PageRoute<T> platformPageRoute<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool fullscreenDialog = false,
+}) => PlatformLookScope.of(context) == PlatformLook.fluent
+    ? fluent.FluentPageRoute<T>(
+        builder: builder,
+        fullscreenDialog: fullscreenDialog,
+      )
+    : MaterialPageRoute<T>(
+        builder: builder,
+        fullscreenDialog: fullscreenDialog,
+      );

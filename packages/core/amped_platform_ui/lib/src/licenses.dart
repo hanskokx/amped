@@ -4,6 +4,8 @@ import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "structure.dart";
+
 bool _registered = false;
 
 /// Lists, with the app's licenses, the one of the Roboto fonts carried here.
@@ -37,7 +39,8 @@ void showPlatformLicensePage({
   String? applicationVersion,
 }) => unawaited(
   Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    platformPageRoute<void>(
+      context: context,
       builder: (context) => PlatformLicensePage(
         applicationName: applicationName,
         applicationVersion: applicationVersion,
