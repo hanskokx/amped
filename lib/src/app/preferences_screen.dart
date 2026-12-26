@@ -1,5 +1,6 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart";
 
 import "../features/preferences/preferences_navigation.dart";
 import "../features/preferences/preferences_registry.dart";
@@ -26,26 +27,47 @@ class PreferencesScreen extends StatelessWidget {
       builder: (context, _) {
         final page = navigation.page;
         return PlatformLookPreview(
-          child: PreferencesLayout(
-            sidebar: PreferencesSidebar(
-              navigation: navigation,
-              registry: registry,
-            ),
-            // Pages are mounted on their first visit, then kept alive by
-            // the IndexedStack, so switching back doesn't rebuild them.
-            page: IndexedStack(
-              index: registry.indexOf(page),
-              children: [
-                for (final spec in registry.pages)
-                  if (navigation.hasVisited(spec.page))
-                    KeyedSubtree(
-                      key: ValueKey(spec.page),
-                      child: spec.builder(context, active: page == spec.page),
+          child: Builder(
+            builder: (context) {
+              // The window has the system's glass behind the sidebar.
+              final look = PlatformLookScope.of(context);
+              final glass =
+                  hasSidebarGlass() &&
+                  (look == PlatformLook.drawnGlass ||
+                      look == PlatformLook.fluent);
+              final layout = PreferencesLayout(
+                divided: !glass,
+                sidebar: PreferencesSidebar(
+                  navigation: navigation,
+                  registry: registry,
+                  windowGlass: glass,
+                ),
+                // Pages are mounted on their first visit, then kept alive by
+                // the IndexedStack, so switching back doesn't rebuild them.
+                page: IndexedStack(
+                  index: registry.indexOf(page),
+                  children: [
+                    for (final spec in registry.pages)
+                      if (navigation.hasVisited(spec.page))
+                        KeyedSubtree(
+                          key: ValueKey(spec.page),
+                          child: spec.builder(
+                            context,
+                            active: page == spec.page,
+                          ),
+                        )
+                      else
+                        const SizedBox.shrink(),
+                  ],
+                ),
+              );
+              return glass
+                  ? PlatformGlassBackdrop(
+                      width: PreferencesSidebar.width,
+                      child: layout,
                     )
-                  else
-                    const SizedBox.shrink(),
-              ],
-            ),
+                  : layout;
+            },
           ),
         );
       },

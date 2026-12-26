@@ -190,6 +190,14 @@ dialog or sheet opened from them still gets the platform's look
 (`PlatformLookScope.ofRoute`). Where a finger works the controls
 (`platformTouch`), every look keeps them a finger's size.
 
+## The Preferences sidebar's glass
+
+Where `hasSidebarGlass` (macOS, and Windows from 11 22H2), `DialogManager` has
+the Preferences window put the system's glass behind its left side
+(`NativeWindow.setSidebarGlass`). The screen paints the window's background with
+a hole there (`PlatformGlassBackdrop`), and nothing under the sidebar may paint
+one of its own. Elsewhere the sidebar sits on the window's background.
+
 ## Store copies
 
 A copy from an app store has no Buy Me a Coffee button and no updater.

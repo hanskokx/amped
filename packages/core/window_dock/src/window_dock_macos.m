@@ -107,6 +107,56 @@ void wd_configure(void* handle, int frameless, int transparent) {
   }
 }
 
+static char WDSidebarGlassKey;
+
+// The system's glass under the Flutter view, down the left side. macOS before
+// 26 has no glass, and gets the sidebar's vibrancy.
+void wd_set_sidebar_glass(void* handle, double width, double inset,
+                          double radius) {
+  NSWindow* window = (__bridge NSWindow*)handle;
+  if (window == nil) return;
+  NSView* content = window.contentView;
+  NSView* frameView = content.superview;
+  if (frameView == nil) return;
+  if (objc_getAssociatedObject(window, &WDSidebarGlassKey) != nil) return;
+
+  NSView* glass = nil;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+  if (@available(macOS 26.0, *)) {
+    NSGlassEffectView* view = [[NSGlassEffectView alloc] init];
+    view.cornerRadius = radius;
+    glass = view;
+  }
+#endif
+  if (glass == nil) {
+    NSVisualEffectView* view = [[NSVisualEffectView alloc] init];
+    view.material = NSVisualEffectMaterialSidebar;
+    view.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+    view.wantsLayer = YES;
+    view.layer.cornerRadius = radius;
+    view.layer.masksToBounds = YES;
+    glass = view;
+  }
+  glass.translatesAutoresizingMaskIntoConstraints = NO;
+  [frameView addSubview:glass positioned:NSWindowBelow relativeTo:content];
+  [NSLayoutConstraint activateConstraints:@[
+    [glass.leadingAnchor constraintEqualToAnchor:content.leadingAnchor
+                                        constant:inset],
+    [glass.topAnchor constraintEqualToAnchor:content.topAnchor constant:inset],
+    [glass.bottomAnchor constraintEqualToAnchor:content.bottomAnchor
+                                       constant:-inset],
+    [glass.widthAnchor constraintEqualToConstant:width - 2 * inset],
+  ]];
+  objc_setAssociatedObject(window, &WDSidebarGlassKey, glass,
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+  // Without this the Flutter view paints over the glass, holes and all.
+  NSViewController* controller = window.contentViewController;
+  if ([controller respondsToSelector:@selector(setBackgroundColor:)]) {
+    [controller setValue:[NSColor clearColor] forKey:@"backgroundColor"];
+  }
+}
+
 void wd_set_frame(void* handle, double x, double y, double w, double h) {
   NSWindow* window = (__bridge NSWindow*)handle;
   if (window == nil) return;

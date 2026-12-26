@@ -17,6 +17,15 @@ class FakeNativeWindow implements NativeWindow {
   bool transparent = false;
   bool fullscreen = false;
 
+  ({double width, double inset, double radius})? sidebarGlass;
+
+  @override
+  void setSidebarGlass({
+    required double width,
+    required double inset,
+    required double radius,
+  }) => sidebarGlass = (width: width, inset: inset, radius: radius);
+
   @override
   void configure({bool frameless = true, bool transparent = false}) {
     this.transparent = transparent;

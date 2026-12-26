@@ -8,6 +8,7 @@ import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
+import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
 import "../dialogs/artwork_page.dart";
@@ -43,6 +44,8 @@ class DialogWindowContent extends StatelessWidget {
           darkTheme: dark,
           themeMode: mode,
           skinned: false,
+          // The window's glass shows through behind the sidebar.
+          seeThrough: dialog == AmpedDialog.preferences && hasSidebarGlass(),
           body: body,
         ),
       );
@@ -91,6 +94,7 @@ class _DialogApp extends StatelessWidget {
     required this.body,
     this.darkTheme,
     this.themeMode,
+    this.seeThrough = false,
   });
 
   final AppLocalizations localizations;
@@ -99,6 +103,7 @@ class _DialogApp extends StatelessWidget {
   final ThemeMode? themeMode;
   final bool skinned;
   final Widget body;
+  final bool seeThrough;
 
   @override
   Widget build(BuildContext context) => PlatformApp(
@@ -110,7 +115,7 @@ class _DialogApp extends StatelessWidget {
     darkTheme: darkTheme,
     themeMode: themeMode,
     home: PlatformScaffold(
-      backgroundColor: skinned ? const Color(0x00000000) : null,
+      backgroundColor: skinned || seeThrough ? const Color(0x00000000) : null,
       body: body,
     ),
   );

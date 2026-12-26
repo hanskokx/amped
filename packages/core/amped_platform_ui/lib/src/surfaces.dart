@@ -1,3 +1,4 @@
+import "package:amped_theme/amped_theme.dart";
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
@@ -37,11 +38,74 @@ class PlatformSidebarEntry {
   final int depth;
 }
 
+/// How far the sidebar's glass sits from the window's edges, and its corners.
+const double platformSidebarInset = 8;
+const double platformSidebarRadius = 18;
+
+/// A window's background with a hole where the system's glass sits behind a
+/// sidebar [width] wide, down the left side of [child].
+class PlatformGlassBackdrop extends StatelessWidget {
+  const PlatformGlassBackdrop({
+    required this.width,
+    required this.child,
+    super.key,
+  });
+
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _Backdrop(width, Theme.of(context).scaffoldBackgroundColor),
+    child: child,
+  );
+}
+
+class _Backdrop extends CustomPainter {
+  const _Backdrop(this.width, this.color);
+
+  final double width;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glass = Rect.fromLTRB(
+      platformSidebarInset,
+      platformSidebarInset,
+      width - platformSidebarInset,
+      size.height - platformSidebarInset,
+    );
+    canvas.drawPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            glass,
+            const Radius.circular(platformSidebarRadius),
+          ),
+        ),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Backdrop old) => old.width != width || old.color != color;
+}
+
 /// A tree of pages down the side of a window.
 class PlatformSidebar extends StatelessWidget {
-  const PlatformSidebar({required this.entries, super.key});
+  const PlatformSidebar({
+    required this.entries,
+    this.windowGlass = false,
+    super.key,
+  });
 
   final List<PlatformSidebarEntry> entries;
+
+  /// Whether the window has the system's glass behind the sidebar, so it
+  /// draws none of its own.
+  final bool windowGlass;
 
   @override
   Widget build(BuildContext context) {
@@ -50,14 +114,23 @@ class PlatformSidebar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       children: [for (final entry in entries) _SidebarRow(entry)],
     );
+    if (look == PlatformLook.fluent && windowGlass) {
+      return Padding(
+        padding: const EdgeInsets.all(platformSidebarInset),
+        child: list,
+      );
+    }
     if (look != PlatformLook.drawnGlass) return list;
+    final rows = Material(type: MaterialType.transparency, child: list);
     return Padding(
-      padding: const EdgeInsets.all(8),
-      child: GlassContainer.card(
-        padding: EdgeInsets.zero,
-        useOwnLayer: true,
-        child: Material(type: MaterialType.transparency, child: list),
-      ),
+      padding: const EdgeInsets.all(platformSidebarInset),
+      child: windowGlass
+          ? rows
+          : GlassContainer.card(
+              padding: EdgeInsets.zero,
+              useOwnLayer: true,
+              child: rows,
+            ),
     );
   }
 }
@@ -77,10 +150,15 @@ class _SidebarRow extends StatelessWidget {
         ? null
         : Icon(platformIconFor(icon, look), size: 18);
     final title = Text(entry.label, maxLines: 1, softWrap: false);
+    // Enough color to stand out, on glass or off it.
+    final chosen = context.amped.accent.withValues(alpha: 0.36);
     return switch (look) {
       PlatformLook.fluent => Padding(
         padding: EdgeInsets.only(left: entry.depth * 8.0),
         child: fluent.ListTile.selectable(
+          tileColor: entry.selected
+              ? WidgetStateColor.resolveWith((_) => chosen)
+              : null,
           selected: entry.selected,
           onSelectionChange: (_) => entry.onTap(),
           leading: leading,
@@ -89,11 +167,19 @@ class _SidebarRow extends StatelessWidget {
       ),
       PlatformLook.yaru => Padding(
         padding: EdgeInsets.only(left: entry.depth * 8.0),
-        child: YaruMasterTile(
-          selected: entry.selected,
-          onTap: entry.onTap,
-          leading: leading,
-          title: title,
+        // Yaru's tile reads the theme itself, not a ListTileTheme above it.
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            listTileTheme: Theme.of(
+              context,
+            ).listTileTheme.copyWith(selectedTileColor: chosen),
+          ),
+          child: YaruMasterTile(
+            selected: entry.selected,
+            onTap: entry.onTap,
+            leading: leading,
+            title: title,
+          ),
         ),
       ),
       PlatformLook.amped ||
@@ -113,6 +199,8 @@ class _SidebarRow extends StatelessWidget {
         selected: entry.selected,
         selectedTileColor: look == PlatformLook.material
             ? colors.secondaryContainer
+            : look == PlatformLook.drawnGlass
+            ? chosen
             : null,
         contentPadding: EdgeInsets.only(left: inset, right: 8),
         leading: leading,

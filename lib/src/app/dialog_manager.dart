@@ -3,6 +3,7 @@ import "dart:math";
 import "dart:ui";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart" show Preset;
@@ -11,6 +12,7 @@ import "package:flutter/rendering.dart" show BoxConstraints;
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
+import "../features/preferences/screens/preferences_sidebar.dart";
 import "../player/player_state.dart";
 import "dialog_registry.dart";
 import "file_actions.dart";
@@ -251,6 +253,13 @@ class DialogManager {
     // A skinned dialog is drawn in the skin, frame and all.
     if (spec.skinned) {
       native.configure(transparent: true);
+    }
+    if (dialog == AmpedDialog.preferences) {
+      native.setSidebarGlass(
+        width: PreferencesSidebar.width,
+        inset: platformSidebarInset,
+        radius: platformSidebarRadius,
+      );
     }
     native.setAlwaysOnTop(player.alwaysOnTop);
     if (!spec.resizable) native.setResizable(false);

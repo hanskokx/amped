@@ -2,8 +2,10 @@ import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/dialog_registry.dart";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
@@ -59,6 +61,14 @@ void main() {
         size: const Size(300, 250),
         skinned: true,
         title: (text) => "Art",
+        body: (shell, dialog) => const SizedBox(),
+      ),
+    )
+    ..register(
+      AmpedDialog.preferences,
+      DialogSpec(
+        size: const Size(860, 560),
+        title: (text) => "Preferences",
         body: (shell, dialog) => const SizedBox(),
       ),
     )
@@ -178,6 +188,18 @@ void main() {
       final window = windowOf(AmpedDialog.fileInfo);
       expect(window.native.transparent, isTrue);
       expect(window.size, DialogManager.minSize * player.uiScale);
+    });
+
+    test("Preferences alone has glass behind its sidebar", () {
+      manager
+        ..open(AmpedDialog.preferences)
+        ..open(AmpedDialog.presets);
+      expect(windowOf(AmpedDialog.preferences).native.sidebarGlass, (
+        width: PreferencesSidebar.width,
+        inset: platformSidebarInset,
+        radius: platformSidebarRadius,
+      ));
+      expect(windowOf(AmpedDialog.presets).native.sidebarGlass, isNull);
     });
 
     test("always on top follows the player", () {
