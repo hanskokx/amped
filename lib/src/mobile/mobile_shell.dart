@@ -1132,6 +1132,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       appBar: PlatformAppBar(title: Text(localizations.downloadsTitle)),
       body: DownloadsPage(
         downloads: downloads!,
+        showHeader: false,
         artwork: sources.artwork,
         listened: (location) => sources.tagsOf(location)?.progress,
       ),

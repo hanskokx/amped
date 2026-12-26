@@ -1,6 +1,7 @@
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -95,6 +96,45 @@ void main() {
     await tester.pump();
     expect(find.text("3.0 MB free of 6.0 MB"), findsOneWidget);
     expect(find.text("Nothing is downloaded."), findsOneWidget);
+  });
+
+  testWidgets("opens with a header, as other Preferences pages do", (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_FakeDownloads([])));
+    await tester.pump();
+    final header = find.byType(PreferencesPageHeader);
+    expect(header, findsOneWidget);
+    expect(
+      find.descendant(of: header, matching: find.text("Downloads")),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("boxes the storage under its own heading", (tester) async {
+    await tester.pumpWidget(_app(_FakeDownloads([])));
+    await tester.pump();
+    final group = find.ancestor(
+      of: find.text("3.0 MB free of 6.0 MB"),
+      matching: find.byType(PreferencesGroup),
+    );
+    expect(group, findsOneWidget);
+    expect(
+      find.descendant(of: group, matching: find.text("Storage")),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("is as wide as the other Preferences pages", (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(_FakeDownloads([])));
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(PreferencesGroup)).width,
+      maxPreferencesWidth - 24,
+    );
   });
 
   testWidgets("music and podcasts are listed apart", (tester) async {

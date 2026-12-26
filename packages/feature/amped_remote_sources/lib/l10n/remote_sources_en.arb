@@ -523,6 +523,10 @@
       }
     }
   },
+  "downloadsStorageHeading": "Storage",
+  "@downloadsStorageHeading": {
+    "description": "Heading over the box showing the device's storage."
+  },
   "downloadsStorageTitle": "{free} free of {total}",
   "@downloadsStorageTitle": {
     "description": "Downloads screen: heading above the storage bar. Sizes look like 12.4 GB.",
