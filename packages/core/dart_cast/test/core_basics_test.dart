@@ -164,6 +164,7 @@ void main() {
       final dur = s.durationStream.first;
       final vol = s.volumeStream.first;
       final st = s.stateStream.first;
+      expect(s.volume, isNull);
       s.updatePosition(const Duration(seconds: 3));
       s.updateDuration(const Duration(seconds: 9));
       s.updateVolume(.5);
@@ -171,6 +172,7 @@ void main() {
       expect(await pos, const Duration(seconds: 3));
       expect(await dur, const Duration(seconds: 9));
       expect(await vol, .5);
+      expect(s.volume, .5);
       expect(await st, SessionState.loading);
       expect(s.position, const Duration(seconds: 3));
       expect(s.duration, const Duration(seconds: 9));

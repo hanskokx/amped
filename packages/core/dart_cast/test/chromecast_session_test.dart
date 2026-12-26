@@ -117,6 +117,23 @@ void main() {
       expect(volumes, [0.5]);
     });
 
+    test("a muted device is at no volume", () async {
+      await connected();
+
+      ch.emit(recvNs, {
+        "type": "RECEIVER_STATUS",
+        "status": {
+          "applications": [
+            {"transportId": "tp-1", "sessionId": "s", "appId": "x"},
+          ],
+          "volume": {"level": 0.7, "muted": true},
+        },
+      });
+      await Future<void>.delayed(Duration.zero);
+
+      expect(session.volume, 0);
+    });
+
     test("optionally subscribes the debug namespaces", () async {
       await connected(debug: true);
       final namespaces = ch.sent.map((m) => m.namespace).toList();
@@ -516,6 +533,8 @@ void main() {
       expect(vol.namespace, recvNs);
       expect(vol.destinationId, "receiver-0");
       expect(vol.json["volume"]["level"], 0.25);
+      // A level set here is meant to be heard.
+      expect(vol.json["volume"]["muted"], isFalse);
       expect(ch.sentOfType("STOP", ns: mediaNs), hasLength(1));
       expect(session.isPositionPollingActive, isFalse);
     });

@@ -19,6 +19,21 @@ IconData platformIconFor(IconData icon, PlatformLook look) {
 }
 
 final Map<IconData, (IconData, IconData, IconData)> _own = {
+  Icons.speaker: (
+    CupertinoIcons.speaker_2_fill,
+    FluentIcons.volume3,
+    YaruIcons.speaker_high,
+  ),
+  Icons.speaker_group: (
+    CupertinoIcons.hifispeaker_fill,
+    FluentIcons.volume3,
+    YaruIcons.speaker_high,
+  ),
+  Icons.computer: (
+    CupertinoIcons.device_desktop,
+    FluentIcons.t_v_monitor,
+    YaruIcons.computer,
+  ),
   Icons.account_circle_outlined: (
     CupertinoIcons.person_crop_circle,
     FluentIcons.contact,

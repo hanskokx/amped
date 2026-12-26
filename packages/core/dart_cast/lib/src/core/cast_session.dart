@@ -120,6 +120,7 @@ abstract class CastSession {
 
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
+  double? _volume;
 
   /// Creates a [CastSession] for the given [device].
   CastSession(this.device);
@@ -144,6 +145,9 @@ abstract class CastSession {
   /// Stream of media duration updates.
   Stream<Duration> get durationStream => _durationController.stream;
 
+  /// The last level the device reported, or null before it has.
+  double? get volume => _volume;
+
   /// Stream of volume changes.
   Stream<double> get volumeStream => _volumeController.stream;
 
@@ -163,6 +167,7 @@ abstract class CastSession {
 
   /// Updates the current volume level.
   void updateVolume(double volume) {
+    _volume = volume;
     _volumeController.add(volume);
   }
 

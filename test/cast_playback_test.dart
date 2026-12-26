@@ -33,7 +33,6 @@ class _Cast implements VideoCastController {
     required String title,
     Uint8List? picture,
     Duration from = Duration.zero,
-    double volume = 1,
     bool paused = false,
   }) async {
     calls.add("cast");

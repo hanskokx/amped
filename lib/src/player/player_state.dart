@@ -191,7 +191,45 @@ class PlayerState extends ArcaneService
   /// The device the video plays on, when it is sent to one (Chromecast).
   /// While it [VideoCast.active], the video here is paused and the
   /// controls act on the device.
-  VideoCast? cast;
+  VideoCast? get cast => _cast;
+  set cast(VideoCast? value) {
+    _cast?.removeListener(_followCastVolume);
+    _cast = value;
+    value?.addListener(_followCastVolume);
+    _followCastVolume();
+  }
+
+  VideoCast? _cast;
+
+  /// The volume from before a cast, while [volume] is the device's.
+  int? _volumeBeforeCast;
+
+  /// While casting, [volume] is the device's level; the volume from before
+  /// comes back when the cast ends.
+  void _followCastVolume() {
+    final cast = _cast;
+    if (cast != null && cast.active) {
+      final level = cast.volume;
+      if (level == null) return;
+      _volumeBeforeCast ??= volume;
+      _applyVolume((level * 255).round());
+    } else if (cast == null || !(cast.connecting || cast.switching)) {
+      final before = _volumeBeforeCast;
+      if (before == null) return;
+      _volumeBeforeCast = null;
+      _applyVolume(before);
+    }
+  }
+
+  /// Takes [value] here and as the system volume, sending the device nothing.
+  void _applyVolume(int value) {
+    if (value == volume) return;
+    volume = value;
+    _engine.setVolume(_localGain);
+    video?.setVolume(_localGain);
+    onVolumeSet?.call(volume / 255);
+    notifyListeners();
+  }
 
   /// Sends the track that started to the device the last one played on.
   VoidCallback? castFollow;
@@ -202,8 +240,8 @@ class PlayerState extends ArcaneService
   /// The device ended the track by itself.
   void castFinished() => _onTrackFinished(_playRequest);
 
-  /// Whether the video plays on a device.
-  bool get casting => cast?.active ?? false;
+  /// Whether the video plays on a device, or is moving between two.
+  bool get casting => (cast?.active ?? false) || (cast?.switching ?? false);
 
   /// Pauses the playback here, as the track went to a device.
   void castStarted() {
@@ -398,6 +436,7 @@ class PlayerState extends ArcaneService
   void systemVolumeChanged(double level) {
     final value = (level.clamp(0.0, 1.0) * 255).round();
     if (value == volume) return;
+    if (casting) _volumeBeforeCast ??= volume;
     volume = value;
     cast?.setVolume(volume / 255);
     notifyListeners();
@@ -1382,6 +1421,7 @@ class PlayerState extends ArcaneService
 
   @override
   void setVolume(int value) {
+    if (casting) _volumeBeforeCast ??= volume;
     volume = value.clamp(0, 255);
     _engine.setVolume(_localGain);
     video?.setVolume(_localGain);
@@ -1925,6 +1965,7 @@ class PlayerState extends ArcaneService
   void dispose() {
     if (playing || paused) _reportProgress();
     _stopTicker();
+    _cast?.removeListener(_followCastVolume);
     _engine.streamInfo.removeListener(_streamInfoChanged);
     _engine.loading.removeListener(_engineLoadingChanged);
     unawaited(_engine.stop());

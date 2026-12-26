@@ -637,7 +637,11 @@ class ChromecastSession extends CastSession {
       namespace: CastReceiverChannel.receiverNamespace,
       sourceId: _senderId,
       destinationId: _receiverId,
-      payload: _receiverChannel.buildSetVolumeWithId(level: volume),
+      // A level set here is meant to be heard, so it unmutes.
+      payload: _receiverChannel.buildSetVolumeWithId(
+        level: volume,
+        muted: false,
+      ),
     );
   }
 
@@ -876,8 +880,10 @@ class ChromecastSession extends CastSession {
         payload["type"] == "RECEIVER_STATUS") {
       final status = CastReceiverChannel.parseReceiverStatus(payload);
       if (status != null) {
-        // Always update volume from device state
-        updateVolume(status.volumeLevel);
+        // Follow the device's level, when it says one. A muted device is at
+        // none, whatever level it keeps.
+        final level = status.isMuted ? 0.0 : status.volumeLevel;
+        if (level != null) updateVolume(level);
 
         // Complete connection if still connecting
         if (!connectCompleter.isCompleted) {

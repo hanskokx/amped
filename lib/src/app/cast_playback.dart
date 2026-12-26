@@ -103,7 +103,6 @@ class CastPlayback {
       from: length > Duration.zero
           ? Duration(seconds: player.elapsedSec)
           : Duration.zero,
-      volume: player.volume / 255,
       paused: player.paused,
     );
   }

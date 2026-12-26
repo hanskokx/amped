@@ -6,10 +6,14 @@ import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_video_cast/src/generated/video_cast_localizations.dart";
 import "package:amped_video_cast/src/widgets/cast_button.dart";
 import "package:dart_cast/dart_cast.dart";
+import "package:fake_async/fake_async.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
 import "fake_cast.dart";
+
+/// The level a device reports as it is connected to.
+double? connectVolume;
 
 /// Holds the next connection back until completed.
 Completer<void>? connectGate;
@@ -22,10 +26,14 @@ class _Session extends CastSession {
   CastMedia? media;
   Completer<void>? loadGate;
 
+  /// Holds the disconnection back until completed.
+  Completer<void>? disconnectGate;
+
   @override
   Future<void> connect() async {
     await connectGate?.future;
     await super.connect();
+    if (connectVolume case final level?) updateVolume(level);
   }
 
   @override
@@ -56,7 +64,10 @@ class _Session extends CastSession {
   Future<void> setSubtitle(CastSubtitle? subtitle) async {}
 
   @override
-  Future<void> disconnect() async => calls.add("disconnect");
+  Future<void> disconnect() async {
+    await disconnectGate?.future;
+    calls.add("disconnect");
+  }
 }
 
 void main() {
@@ -91,6 +102,7 @@ void main() {
     events = [];
     failLoad = false;
     connectGate = null;
+    connectVolume = null;
     cast = build();
   });
 
@@ -112,12 +124,12 @@ void main() {
       location,
       title: "Title",
       from: from,
-      volume: 1.5,
       paused: paused,
     );
   }
 
-  test("a cast loads the media, sets the volume and starts", () async {
+  test("connecting takes the device's level and sends none", () async {
+    connectVolume = 0.3;
     await start();
     final session = sessions.single;
     expect(cast.active, isTrue);
@@ -125,7 +137,8 @@ void main() {
     expect(cast.current!.name, "Living room");
     expect(cast.position, const Duration(seconds: 10));
     expect(session.media!.url, "https://example.com/a.mp4");
-    expect(session.calls, ["load", "volume 1.0"]);
+    expect(session.calls, ["load"]);
+    expect(cast.volume, 0.3);
     expect(events, ["started"]);
   });
 
@@ -147,6 +160,168 @@ void main() {
     sessions.single.updatePosition(const Duration(seconds: 45));
     await pumpEventQueue();
     expect(cast.position, const Duration(seconds: 45));
+  });
+
+  test("a level reported later is followed", () async {
+    await start();
+    expect(cast.volume, isNull);
+    var told = 0;
+    cast.addListener(() => told++);
+
+    sessions.single.updateVolume(0.6);
+    await pumpEventQueue();
+
+    expect(cast.volume, 0.6);
+    expect(told, 1);
+  });
+
+  test("a report just after a change waits for it to settle", () {
+    fakeAsync((async) {
+      connectVolume = 0.3;
+      // Built here, so its streams run on this clock.
+      cast = build();
+      unawaited(start());
+      async.elapse(const Duration(seconds: 1));
+
+      cast.setVolume(0.8);
+      sessions.single.updateVolume(0.5);
+      async.flushMicrotasks();
+      expect(cast.volume, 0.8);
+
+      async.elapse(const Duration(milliseconds: 501));
+      sessions.single.updateVolume(0.5);
+      async.flushMicrotasks();
+      expect(cast.volume, 0.5);
+    });
+  });
+
+  test("the device's answer to the last change is not lost", () {
+    fakeAsync((async) {
+      connectVolume = 0.3;
+      cast = build();
+      unawaited(start());
+      async.elapse(const Duration(seconds: 1));
+
+      // The device limits what it was given, and says so only once.
+      cast.setVolume(0.9);
+      sessions.single.updateVolume(0.6);
+      async.elapse(const Duration(milliseconds: 501));
+
+      expect(cast.volume, 0.6);
+    });
+  });
+
+  test("while the old device is let go, the switch is already on", () async {
+    await start();
+    final gate = sessions.single.disconnectGate = Completer();
+    final second = cast.cast(
+      cast.targets.last,
+      "https://example.com/a.mp4",
+      title: "T",
+      from: Duration.zero,
+      paused: false,
+    );
+    await pumpEventQueue();
+
+    expect(cast.switching, isTrue);
+    expect(cast.current!.name, "Kitchen");
+    cast.hold();
+    expect(cast.holding, isTrue);
+
+    await cast.stop();
+    gate.complete();
+    await second;
+
+    expect(events.where((e) => e.startsWith("ended")), hasLength(1));
+    expect(cast.switching, isFalse);
+  });
+
+  test("a stop is told before the device has answered", () async {
+    await start();
+    final gate = sessions.single.disconnectGate = Completer();
+    final seen = <bool>[];
+    cast.addListener(() => seen.add(cast.active));
+
+    final stopped = cast.stop();
+
+    expect(seen, [false]);
+    gate.complete();
+    await stopped;
+  });
+
+  test("a paused switch that fails comes back paused", () async {
+    await start();
+    connectGate = Completer();
+    final second = cast.cast(
+      cast.targets.last,
+      "https://example.com/a.mp4",
+      title: "T",
+      from: const Duration(seconds: 7),
+      paused: true,
+    );
+    await pumpEventQueue();
+    sessions.last.failLoad = true;
+    connectGate!.complete();
+    await second;
+
+    expect(events.last, "ended 7 true");
+  });
+
+  test("before the device plays, no level is sent", () async {
+    cast.discover();
+    await pumpEventQueue();
+    connectGate = Completer();
+    final casting = cast.cast(
+      cast.targets.first,
+      "https://example.com/a.mp4",
+      title: "T",
+      from: Duration.zero,
+      paused: false,
+    );
+    await pumpEventQueue();
+
+    cast.setVolume(0.5);
+    connectGate!.complete();
+    await casting;
+
+    expect(sessions.single.calls, ["load"]);
+  });
+
+  Future<(Future<void>,)> switching() async {
+    cast = build(pauseWhenLost: true);
+    await start();
+    connectGate = Completer();
+    final second = cast.cast(
+      cast.targets.last,
+      "https://example.com/a.mp4",
+      title: "T",
+      from: const Duration(seconds: 7),
+      paused: false,
+    );
+    await pumpEventQueue();
+    expect(cast.switching, isTrue);
+    return (second,);
+  }
+
+  test("a switch to a device that fails brings the track back", () async {
+    final (second,) = await switching();
+    sessions.last.failLoad = true;
+    connectGate!.complete();
+    await second;
+
+    expect(events.where((e) => e.startsWith("ended")), ["ended 7 true"]);
+    expect(cast.switching, isFalse);
+  });
+
+  test("stopping while switching brings the track back", () async {
+    final (second,) = await switching();
+
+    await cast.stop();
+    connectGate!.complete();
+    await second;
+
+    expect(events.where((e) => e.startsWith("ended")), ["ended 7 false"]);
+    expect(cast.switching, isFalse);
   });
 
   test("stopping ends the session and says where it got to", () async {
@@ -189,7 +364,6 @@ void main() {
       "https://example.com/b.mp4",
       title: "B",
       from: Duration.zero,
-      volume: 1,
       paused: false,
     );
     expect(sessions, hasLength(1));
@@ -208,7 +382,6 @@ void main() {
       "https://example.com/b.mp4",
       title: "B",
       from: Duration.zero,
-      volume: 1,
       paused: false,
     );
     expect(sessions, hasLength(2));
@@ -301,7 +474,6 @@ void main() {
       "https://example.com/b.mp4",
       title: "B",
       from: const Duration(seconds: 3),
-      volume: 1,
       paused: false,
     );
     expect(events.last, "ended 3 true");
@@ -312,7 +484,6 @@ void main() {
     location,
     title: "T",
     from: Duration.zero,
-    volume: 1,
     paused: false,
   );
 
@@ -445,7 +616,6 @@ void main() {
         "https://example.com/b.mp4",
         title: "B",
         from: const Duration(seconds: 3),
-        volume: 1,
         paused: false,
       );
       expect(cast.failure, CastFailure.failed);
@@ -461,7 +631,6 @@ void main() {
       "/files/video.mkv",
       title: "B",
       from: Duration.zero,
-      volume: 1,
       paused: false,
     );
     expect(cast.failure, CastFailure.unsupported);
@@ -489,7 +658,6 @@ void main() {
       "/files/video.mkv",
       title: "B",
       from: Duration.zero,
-      volume: 1,
       paused: false,
     );
     expect(fcast.failure, isNull);
@@ -507,7 +675,6 @@ void main() {
         "https://example.com/a.mp4",
         title: "t",
         from: Duration.zero,
-        volume: 1,
         paused: false,
       );
       expect(cast.failure, CastFailure.unsupported);
@@ -564,11 +731,11 @@ void main() {
                     "https://example.com/a.mp4",
                     title: "T",
                     from: Duration.zero,
-                    volume: 1,
                     paused: false,
                   );
                 },
                 onActivity: () => picked.add("activity"),
+                onVolume: (_) {},
               ),
             ),
           ),
@@ -592,8 +759,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.cast_connected));
       await tester.pump();
-      expect(find.text(l.videoCastingTo("Kitchen")), findsOneWidget);
-      await tester.tap(find.text(l.videoCastStop));
+      await tester.tap(find.text(l.videoCastThisComputer));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(cast.active, isFalse);
@@ -614,6 +780,10 @@ void main() {
             targets: targets,
             searching: searching,
             casting: null,
+            connecting: false,
+            volume: null,
+            onVolume: (_) {},
+            onPhone: false,
             failure: failure,
             onSelected: (_) {},
             onStop: () {},
@@ -628,6 +798,37 @@ void main() {
       expect(find.text(l.videoCastNone), findsOneWidget);
       await tester.pumpWidget(list(failure: CastFailure.failed));
       expect(find.text(l.videoCastFailed), findsOneWidget);
+    });
+
+    testWidgets("a device being connected to says so and has no slider", (
+      tester,
+    ) async {
+      const target = CastTarget(id: "1", name: "Living room");
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: VideoCastLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: CastDeviceList(
+              targets: const [],
+              searching: false,
+              casting: target,
+              connecting: true,
+              volume: 0.5,
+              onVolume: (_) {},
+              onPhone: true,
+              failure: null,
+              onSelected: (_) {},
+              onStop: () {},
+              onSearch: () {},
+            ),
+          ),
+        ),
+      );
+
+      // Listed although discovery no longer is.
+      expect(find.text("Living room"), findsOneWidget);
+      expect(find.text(l.videoCastConnecting), findsOneWidget);
+      expect(find.textContaining("%"), findsNothing);
     });
 
     test("the menu lists devices, then the way back while casting", () async {

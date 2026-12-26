@@ -160,3 +160,6 @@ Third-party material keeps its own terms: see
 
 Contributions are accepted under the
 [contributor terms](CONTRIBUTING.md#contributor-terms).
+
+Amped is an independent implementation of the FCast protocol. It is not
+affiliated with FUTO. FCast is a registered trademark of FUTO.

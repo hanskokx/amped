@@ -227,6 +227,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [android] The Cast sheet matches the app's other sheets, has a handle to
   close it by, shows the device playing with a Stop casting button, and says
   that closing it keeps casting.
+- [android] [desktop] The cast list shows an icon for each device, and you can
+  drag across the one in use to set its volume. Connecting keeps the device's
+  own volume.
 
 ## 0.7.0
 

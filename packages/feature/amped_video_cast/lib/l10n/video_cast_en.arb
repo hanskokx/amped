@@ -51,10 +51,35 @@
   },
   "videoCastConnecting": "Connecting…",
   "@videoCastConnecting": {
-    "description": "Under the device's name in the Cast sheet while the device is being connected to."
+    "description": "Under a cast device's name while it is being connected to."
   },
   "videoCastKeepsGoing": "Closing this keeps casting.",
   "@videoCastKeepsGoing": {
     "description": "Note in the Cast sheet: closing the sheet does not end the cast."
+  },
+  "videoCastThisPhone": "This phone",
+  "@videoCastThisPhone": {
+    "description": "Cast list row for playing on the phone itself."
+  },
+  "videoCastThisComputer": "This computer",
+  "@videoCastThisComputer": {
+    "description": "Cast list row for playing on the computer itself."
+  },
+  "videoCastChromecast": "Chromecast",
+  "@videoCastChromecast": {
+    "description": "Under a cast device's name: the protocol it speaks. A product name."
+  },
+  "videoCastFcast": "FCast",
+  "@videoCastFcast": {
+    "description": "Under a cast device's name: the protocol it speaks. A product name."
+  },
+  "videoCastVolume": "{device} volume",
+  "@videoCastVolume": {
+    "description": "What a screen reader calls the volume slider of a cast device. {device} is its name.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
   }
 }

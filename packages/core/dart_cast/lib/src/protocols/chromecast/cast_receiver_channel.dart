@@ -19,7 +19,8 @@ class ReceiverStatusInfo {
   final String appId;
 
   /// Device volume level (0.0 to 1.0).
-  final double volumeLevel;
+  /// Null when the status says none.
+  final double? volumeLevel;
 
   /// Whether the device is muted.
   final bool isMuted;
@@ -29,8 +30,8 @@ class ReceiverStatusInfo {
     required this.transportId,
     required this.sessionId,
     required this.appId,
-    required this.volumeLevel,
     required this.isMuted,
+    this.volumeLevel,
   });
 }
 
@@ -191,7 +192,7 @@ class CastReceiverChannel {
       transportId: app["transportId"] as String,
       sessionId: app["sessionId"] as String,
       appId: app["appId"] as String,
-      volumeLevel: (volume?["level"] as num?)?.toDouble() ?? 1.0,
+      volumeLevel: (volume?["level"] as num?)?.toDouble(),
       isMuted: (volume?["muted"] as bool?) ?? false,
     );
   }
