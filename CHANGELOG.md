@@ -213,13 +213,17 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [desktop]
+
+- [desktop] Your file manager now calls a `.wsz` file an Amped Classic Skin and
+  a `.wal` file an Amped Modern Skin.
+
 ### [windows]
 
 - [windows] Skin previews in Preferences show the whole player, not only the
   main window's background.
 - [windows] Explorer's preview pane shows a skin's transparent parts in the
   pane's own color instead of white.
-- [windows] Explorer lists skins as Amped Classic Skin and Amped Modern Skin.
 
 ## 0.7.1
 

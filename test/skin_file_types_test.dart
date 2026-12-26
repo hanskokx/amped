@@ -1,12 +1,51 @@
+import "dart:io";
+
 import "package:amped/src/platform/file_types.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
+  String read(String path) => File(path).readAsStringSync();
+
+  const names = {"wsz": "Amped Classic Skin", "wal": "Amped Modern Skin"};
+
+  test("macOS", () {
+    final plist = read("macos/Runner/Info.plist");
+    final preview = read("macos/SkinPreview/Info.plist");
+    for (final (extension, id) in [
+      ("wsz", "com.ampedplayer.amped.skin"),
+      ("wal", "com.ampedplayer.amped.modernskin"),
+    ]) {
+      final declaration = RegExp(
+        "<string>${RegExp.escape(id)}</string>\\s*"
+        "<key>UTTypeDescription</key>\\s*<string>${names[extension]}</string>"
+        "(?:(?!</dict>\\s*</dict>)[\\s\\S])*?<string>$extension</string>",
+      );
+      expect(plist, contains(declaration));
+      expect(plist, contains("<string>${names[extension]}</string>"));
+      expect(preview, contains("<string>$id</string>"));
+    }
+  });
+
+  test("Linux", () {
+    final source = read("lib/src/platform/file_types.dart");
+    for (final MapEntry(key: extension, value: name) in names.entries) {
+      expect(
+        source,
+        contains(
+          RegExp(
+            "<comment>$name</comment>(?:(?!</mime-type>)[\\s\\S])*?"
+            '<glob pattern="\\*\\.$extension"/>',
+          ),
+        ),
+      );
+    }
+  });
+
   test("Windows names each kind of skin, under a type of its own", () {
-    final names = {
+    final windows = {
       for (final type in windowsSkinTypes) type.extension: type.name,
     };
-    expect(names, {"wsz": "Amped Classic Skin", "wal": "Amped Modern Skin"});
+    expect(windows, names);
     expect({for (final type in windowsSkinTypes) type.progId}, hasLength(2));
   });
 

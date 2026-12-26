@@ -347,11 +347,16 @@ final String _mimeInfo =
     """
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="application/x-amped-skin">
-    <comment>skin</comment>
+  <mime-type type="$_classicSkinType">
+    <comment>Amped Classic Skin</comment>
     <sub-class-of type="application/zip"/>
     <icon name="amped-skin"/>
     <glob pattern="*.wsz"/>
+  </mime-type>
+  <mime-type type="$_modernSkinType">
+    <comment>Amped Modern Skin</comment>
+    <sub-class-of type="application/zip"/>
+    <icon name="amped-skin"/>
     <glob pattern="*.wal"/>
   </mime-type>
   <mime-type type="$_projectType">
@@ -384,7 +389,9 @@ const List<String> _playlistTypes = [
   "application/vnd.apple.mpegurl",
   "audio/x-scpls",
 ];
-const String _skinType = "application/x-amped-skin";
+const String _classicSkinType = "application/x-amped-skin";
+const String _modernSkinType = "application/x-amped-modern-skin";
+const List<String> _skinTypes = [_classicSkinType, _modernSkinType];
 const String _projectType = "application/x-amped-skin-project";
 final List<String> _presetMimeTypes = [
   for (final extension in _presetTypes.keys) _presetMimeType(extension),
@@ -443,7 +450,7 @@ Icon=$_desktopId
 StartupWMClass=$_desktopId
 Terminal=false
 Categories=AudioVideo;Audio;Video;Player;
-MimeType=${[..._playlistTypes, _skinType, _projectType, ..._presetMimeTypes, ..._audioTypes, ..._videoTypes].join(";")};
+MimeType=${[..._playlistTypes, ..._skinTypes, _projectType, ..._presetMimeTypes, ..._audioTypes, ..._videoTypes].join(";")};
 Actions=Enqueue;
 
 [Desktop Action Enqueue]
@@ -524,7 +531,7 @@ Future<void> _registerLinux(String executable) async {
 [Thumbnailer Entry]
 TryExec=$command
 Exec=$command -s %s %i %o
-MimeType=$_skinType;application/zip;
+MimeType=${_skinTypes.join(";")};application/zip;
 """);
   }
 
@@ -533,7 +540,7 @@ MimeType=$_skinType;application/zip;
   await run("gtk-update-icon-cache", ["-f", "-t", "$data/icons/hicolor"]);
   // Skins and presets are ours; playlists only when nothing else claims them.
   const desktop = "$_desktopId.desktop";
-  for (final type in [_skinType, _projectType, ..._presetMimeTypes]) {
+  for (final type in [..._skinTypes, _projectType, ..._presetMimeTypes]) {
     await run("xdg-mime", ["default", desktop, type]);
   }
   for (final type in _playlistTypes) {
