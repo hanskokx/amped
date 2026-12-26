@@ -290,7 +290,10 @@ class _SkinDetails extends StatelessWidget {
         if (homepage != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: SelectableText(homepage, style: theme.textTheme.bodySmall),
+            child: PlatformSelectableText(
+              homepage,
+              style: theme.textTheme.bodySmall,
+            ),
           ),
         SkinComments(comment: field("comment"), collapsible: false),
       ],
@@ -515,8 +518,8 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                             PlatformTabBar(
                               controller: _tabs,
                               tabs: [
-                                Tab(text: localizations.skins),
-                                Tab(
+                                PlatformTab(text: localizations.skins),
+                                PlatformTab(
                                   child: Text(
                                     l10n.modernSettings,
                                     style: controller == null
@@ -527,7 +530,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                               ],
                             ),
                             Expanded(
-                              child: TabBarView(
+                              child: PlatformTabView(
                                 controller: _tabs,
                                 physics: const NeverScrollableScrollPhysics(),
                                 children: [
@@ -565,7 +568,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                Tooltip(
+                                PlatformTooltip(
                                   message: l10n.skinInstallHint,
                                   child: PreferencesStudioButton(
                                     label: l10n.skinImport,
@@ -718,7 +721,7 @@ class _SkinListTabState extends State<SkinListTab> {
                   ),
                 ),
               ),
-              const VerticalDivider(width: 1),
+              const PlatformVerticalDivider(width: 1),
               SizedBox(
                 width: 300,
                 child: SkinPreview(
@@ -883,9 +886,9 @@ class _Enlargeable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (onTap == null) return child;
-    return Tooltip(
+    return PlatformTooltip(
       message: label,
-      child: InkWell(
+      child: PlatformInkWell(
         onTap: onTap,
         mouseCursor: SystemMouseCursors.zoomIn,
         child: AbsorbPointer(child: child),
@@ -933,7 +936,7 @@ class _SkinCommentsState extends State<SkinComments> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
+            PlatformInkWell(
               borderRadius: BorderRadius.circular(8),
               onTap: widget.collapsible
                   ? () => setState(() => _expanded = !_expanded)
@@ -965,7 +968,10 @@ class _SkinCommentsState extends State<SkinComments> {
                 constraints: const BoxConstraints(maxHeight: 120),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                  child: SelectableText(text, style: theme.textTheme.bodySmall),
+                  child: PlatformSelectableText(
+                    text,
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
               ),
           ],
@@ -1029,20 +1035,21 @@ class ModernSettingsTab extends StatelessWidget {
         return Row(
           children: [
             Expanded(
-              child: DefaultTabController(
+              child: PlatformTabController(
                 length: windows ? 3 : 2,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PlatformTabBar(
                       tabs: [
-                        Tab(text: l10n.modernSettingsOptions),
-                        Tab(text: l10n.modernSettingsColorThemes),
-                        if (windows) Tab(text: l10n.modernSettingsWindows),
+                        PlatformTab(text: l10n.modernSettingsOptions),
+                        PlatformTab(text: l10n.modernSettingsColorThemes),
+                        if (windows)
+                          PlatformTab(text: l10n.modernSettingsWindows),
                       ],
                     ),
                     Expanded(
-                      child: TabBarView(
+                      child: PlatformTabView(
                         physics: const NeverScrollableScrollPhysics(),
                         children: [
                           ModernOptionsTab(
@@ -1064,7 +1071,7 @@ class ModernSettingsTab extends StatelessWidget {
               ),
             ),
             if (showPreview) ...[
-              const VerticalDivider(width: 1),
+              const PlatformVerticalDivider(width: 1),
               SizedBox(
                 width: 300,
                 child: SkinPreview(
@@ -1103,7 +1110,7 @@ class _FittedSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = SkinsLocalizations.of(context);
-    return DefaultTabController(
+    return PlatformTabController(
       length: windows ? 3 : 2,
       child: Builder(
         builder: (context) {
@@ -1114,9 +1121,9 @@ class _FittedSettings extends StatelessWidget {
             children: [
               PlatformTabBar(
                 tabs: [
-                  Tab(text: l10n.modernSettingsOptions),
-                  Tab(text: l10n.modernSettingsColorThemes),
-                  if (windows) Tab(text: l10n.modernSettingsWindows),
+                  PlatformTab(text: l10n.modernSettingsOptions),
+                  PlatformTab(text: l10n.modernSettingsColorThemes),
+                  if (windows) PlatformTab(text: l10n.modernSettingsWindows),
                 ],
               ),
               ListenableBuilder(
@@ -1633,7 +1640,7 @@ class _ThemeEditorState extends State<ThemeEditor> {
                 ),
               ),
               const SizedBox(width: 16),
-              FilterChip(
+              PlatformFilterChip(
                 label: Text(l10n.colorThemeBoost),
                 selected: _group.boost,
                 onSelected: (value) => _commit(_group.copyWith(boost: value)),
@@ -1669,7 +1676,7 @@ class ThemeChannelSlider extends StatelessWidget {
         children: [
           SizedBox(width: 56, child: Text(label)),
           Expanded(
-            child: SliderTheme(
+            child: PlatformSliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 3,
                 thumbShape: const RoundSliderThumbShape(

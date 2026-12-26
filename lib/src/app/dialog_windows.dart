@@ -3,6 +3,7 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -100,7 +101,7 @@ class _DialogApp extends StatelessWidget {
   final Widget body;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => PlatformApp(
     debugShowCheckedModeBanner: false,
     locale: Locale(localizations.localeName),
     supportedLocales: AppLocalizations.supportedLocales,
@@ -108,7 +109,7 @@ class _DialogApp extends StatelessWidget {
     theme: theme,
     darkTheme: darkTheme,
     themeMode: themeMode,
-    home: Scaffold(
+    home: PlatformScaffold(
       backgroundColor: skinned ? const Color(0x00000000) : null,
       body: body,
     ),

@@ -71,7 +71,7 @@ class SourceChoice extends StatelessWidget {
       button: true,
       child: context.dependOnInheritedWidgetOfExactType<_Grouped>() == null
           ? SourcePanel(onTap: onTap, child: row)
-          : InkWell(onTap: onTap, child: row),
+          : PlatformInkWell(onTap: onTap, child: row),
     );
   }
 }

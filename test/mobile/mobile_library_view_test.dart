@@ -821,7 +821,7 @@ void main() {
     // A long dialog keeps to a readable width, however long its content.
     unawaited(
       showDialog<void>(
-        context: tester.element(find.byType(AppBar).first),
+        context: tester.element(find.byType(PlatformAppBar).first),
         builder: (_) => AlertDialog(content: Text("long " * 200)),
       ),
     );

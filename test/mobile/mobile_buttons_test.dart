@@ -219,12 +219,12 @@ void main() {
       fileInfoText.id3v1Tab,
       fileInfoText.id3v2Tab,
     ]) {
-      await tester.tap(find.widgetWithText(Tab, tab));
+      await tester.tap(find.widgetWithText(PlatformTab, tab));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: tab);
     }
     // There is no "Save As" picker on a phone.
-    await tester.tap(find.widgetWithText(Tab, fileInfoText.artworkTab));
+    await tester.tap(find.widgetWithText(PlatformTab, fileInfoText.artworkTab));
     await tester.pumpAndSettle();
     expect(find.text(fileInfoText.uploadArtwork), findsOneWidget);
   });

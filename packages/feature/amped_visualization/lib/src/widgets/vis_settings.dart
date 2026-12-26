@@ -178,7 +178,7 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return PlatformInkWell(
       onTap: () async {
         // A DialogRoute, not showDialog: with windowing on, showDialog opens
         // a native window that macOS leaves at 0x0, an invisible modal.

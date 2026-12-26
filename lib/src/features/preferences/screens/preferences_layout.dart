@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The page tree beside the page it shows. Tab stays on one side until it has
@@ -22,7 +23,7 @@ class PreferencesLayout extends StatelessWidget {
       return Row(
         children: [
           FocusTraversalGroup(child: sidebar),
-          const VerticalDivider(width: 1),
+          const PlatformVerticalDivider(width: 1),
           Expanded(
             child: FocusTraversalGroup(child: page),
           ),

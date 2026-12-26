@@ -374,7 +374,7 @@ class _EntryButtons extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const SizedBox(height: 32, child: VerticalDivider(width: 9)),
+      const SizedBox(height: 32, child: PlatformVerticalDivider(width: 9)),
       if (detail.share case final share?)
         PlatformIconButton(
           icon: const PlatformGlyph(Icons.share),

@@ -79,9 +79,9 @@ class _MobilePreferencesGroupViewState
                         Positioned.fill(
                           left: -8,
                           right: -8,
-                          child: Material(
+                          child: PlatformMaterial(
                             type: MaterialType.transparency,
-                            child: InkWell(
+                            child: PlatformInkWell(
                               borderRadius: BorderRadius.circular(12),
                               onTap: () => setState(() => _open = !_open),
                             ),

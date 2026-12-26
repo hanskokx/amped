@@ -249,7 +249,7 @@ class _ResultTile extends StatelessWidget {
               child: PlatformProgressRing(strokeWidth: 2),
             )
           : subscribed
-          ? Chip(
+          ? PlatformChip(
               avatar: const PlatformGlyph(Icons.check, size: 16),
               label: Text(l10n.addPodcastSubscribed),
             )

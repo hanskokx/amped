@@ -5,7 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_library/amped_library.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icons, Material;
+import "package:material_ui/material_ui.dart" show Icons;
 
 import "../generated/library_browser_localizations.dart";
 import "library_view_chrome.dart";
@@ -60,7 +60,7 @@ class AddTracksSheet extends StatefulWidget {
       context: context,
       backgroundColor: colors.normalBg,
       shape: Border(top: BorderSide(color: colors.normal, width: 2)),
-      builder: (sheet) => Material(
+      builder: (sheet) => PlatformMaterial(
         color: colors.normalBg,
         textStyle: TextStyle(color: colors.normal, fontFamily: font),
         child: SizedBox(

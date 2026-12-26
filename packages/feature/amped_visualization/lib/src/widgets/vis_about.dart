@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -18,7 +19,7 @@ class VisAbout extends StatelessWidget {
         builder: (context) {
           final localizations = VisualizationLocalizations.of(context);
           final theme = Theme.of(context);
-          return SelectionArea(
+          return PlatformSelectionArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 4,

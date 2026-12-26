@@ -663,7 +663,7 @@ class _SourcesList extends StatelessWidget {
       ),
     );
     if (!floating) return list;
-    return Scaffold(
+    return PlatformScaffold(
       backgroundColor: Colors.transparent,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: PlatformFloatingButton(

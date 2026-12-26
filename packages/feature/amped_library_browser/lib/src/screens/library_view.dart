@@ -5,11 +5,12 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiComponentOptions;
 import "package:flutter/foundation.dart" show ValueListenable;
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icons, RefreshIndicator;
+import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
 import "../classes/bookmark_rows.dart";
@@ -1452,7 +1453,7 @@ class LibraryViewState extends State<LibraryView> {
                                     key: _contentKey,
                                     child: onRefresh == null
                                         ? listed
-                                        : RefreshIndicator(
+                                        : PlatformRefreshIndicator(
                                             color: colors.current,
                                             backgroundColor: colors.normalBg,
                                             notificationPredicate: (note) =>

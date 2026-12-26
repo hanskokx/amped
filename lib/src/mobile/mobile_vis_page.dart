@@ -106,8 +106,8 @@ class _MobileVisPageState extends State<MobileVisPage> {
   Widget build(BuildContext context) {
     final text = widget.shell.localizations;
     final plugin = widget.plugin;
-    return Scaffold(
-      appBar: AppBar(title: Text(plugin.description)),
+    return PlatformScaffold(
+      appBar: PlatformAppBar(title: Text(plugin.description)),
       body: SafeArea(
         child: ContentWidthList(
           builder: (padding) => ListView(

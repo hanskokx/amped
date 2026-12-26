@@ -274,7 +274,7 @@ class _VisPageState extends State<VisPage> {
                                     unawaited(_confirmRemoval(context, plugin)),
                               ),
                             ),
-                            const VerticalDivider(width: 1),
+                            const PlatformVerticalDivider(width: 1),
                             Expanded(
                               child: selected == null
                                   ? const SizedBox.shrink()
@@ -312,7 +312,7 @@ class _VisPageState extends State<VisPage> {
                   if (vis.presetProblem case final problem?)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                      child: SelectableText(
+                      child: PlatformSelectableText(
                         problem,
                         style: TextStyle(color: theme.colorScheme.error),
                       ),
@@ -719,7 +719,7 @@ class _ListHeading extends StatelessWidget {
       header: true,
       button: true,
       expanded: expanded,
-      child: InkWell(
+      child: PlatformInkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),

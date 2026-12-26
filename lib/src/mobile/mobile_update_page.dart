@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:material_ui/material_ui.dart";
 import "package:url_launcher/url_launcher.dart";
@@ -12,8 +13,8 @@ class MobileUpdatePage extends StatelessWidget {
   final UpdatesBloc updates;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
+  Widget build(BuildContext context) => PlatformScaffold(
+    appBar: PlatformAppBar(),
     body: SafeArea(
       child: UpdatesFlow(
         bloc: updates,

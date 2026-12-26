@@ -518,7 +518,7 @@ void main() {
       await pump(tester, width);
 
       // Whatever the page shows ends before the inset.
-      final scope = find.byType(Scaffold).last;
+      final scope = find.byType(PlatformScaffold).last;
       expect(
         tester
             .getTopRight(

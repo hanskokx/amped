@@ -583,7 +583,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     builder: (context, _) {
       final colors = _colors;
       final skin = shell.skin;
-      final Widget content = Theme(
+      final Widget content = PlatformTheme(
         // Over a dark theme of the skin's, whatever the app's is.
         data: _theme(
           dialogTheme(
@@ -592,7 +592,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           ),
           colors,
         ),
-        child: Material(
+        child: PlatformMaterial(
           color: colors.normalBg,
           textStyle: TextStyle(
             color: colors.normal,
@@ -615,7 +615,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                     final denied =
                         music is MusicAppLibrary && music.allowed == false;
                     // One line: the library may have little height.
-                    final allow = InkWell(
+                    final allow = PlatformInkWell(
                       onTap: () => unawaited(shell.bridge.openSettings()),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(

@@ -147,7 +147,7 @@ class OfflineBadge extends StatelessWidget {
     final state = OfflineCopies.of(context, location);
     if (state == null) return const SizedBox.shrink();
     if (state.stage == OfflineStage.done) {
-      return Tooltip(
+      return PlatformTooltip(
         message: l.downloadedBadge,
         child: PlatformGlyph(
           Icons.cloud_download_outlined,
@@ -157,7 +157,7 @@ class OfflineBadge extends StatelessWidget {
       );
     }
     if (state.stage == OfflineStage.failed) {
-      return Tooltip(
+      return PlatformTooltip(
         message: l.downloadsFailed,
         child: GestureDetector(
           key: ValueKey("download-failed:$location"),
@@ -177,7 +177,7 @@ class OfflineBadge extends StatelessWidget {
       );
     }
     final paused = state.stage == OfflineStage.paused;
-    return Tooltip(
+    return PlatformTooltip(
       message: paused ? l.downloadsResume : l.downloadsPause,
       child: GestureDetector(
         key: ValueKey("download-progress:$location"),

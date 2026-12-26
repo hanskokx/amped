@@ -640,7 +640,7 @@ class _SoundCloudIntro extends StatelessWidget {
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SelectableText(
+              PlatformSelectableText(
                 l10n.librarySoundCloudInstructions,
                 style: theme.textTheme.bodySmall,
               ),
@@ -919,7 +919,7 @@ class _SourceFields extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: SelectableText(
+                      child: PlatformSelectableText(
                         l10n.librarySoundCloudRedirectHint(
                           SoundCloudClient.redirectUriText(),
                         ),
@@ -1660,7 +1660,7 @@ class _SettingDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 4),
-    child: InputDecorator(
+    child: PlatformInputDecorator(
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: icon == null ? null : PlatformGlyph(icon),

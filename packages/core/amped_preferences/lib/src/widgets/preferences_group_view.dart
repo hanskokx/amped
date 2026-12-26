@@ -29,7 +29,7 @@ class PreferencesGroupView extends StatelessWidget {
       icon: group.icon,
       title: group.title,
       hint: group.hint,
-      child: Material(
+      child: PlatformMaterial(
         type: MaterialType.transparency,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,7 +207,7 @@ class _Pill extends StatelessWidget {
               Semantics(
                 button: true,
                 selected: value == item.value,
-                child: Material(
+                child: PlatformMaterial(
                   color: value == item.value
                       ? scheme.surface
                       : Colors.transparent,
@@ -216,7 +216,7 @@ class _Pill extends StatelessWidget {
                         ? BorderSide(color: scheme.outline)
                         : BorderSide.none,
                   ),
-                  child: InkWell(
+                  child: PlatformInkWell(
                     customBorder: const StadiumBorder(),
                     onTap: item.canPick ? () => item.pick(value) : null,
                     child: Padding(
@@ -306,7 +306,7 @@ class PreferenceStopSlider extends StatelessWidget {
                 children: [
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: inset),
-                    child: SliderTheme(
+                    child: PlatformSliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         overlayShape: const RoundSliderOverlayShape(
                           overlayRadius: _trackInset,
@@ -329,7 +329,7 @@ class PreferenceStopSlider extends StatelessWidget {
                     children: [
                       for (final (index, stop) in stops.indexed)
                         Expanded(
-                          child: InkWell(
+                          child: PlatformInkWell(
                             onTap: item.onChanged == null
                                 ? null
                                 : () => item.onChanged!(index),
@@ -594,7 +594,7 @@ class _Swatch extends StatelessWidget {
         : ThemeData.estimateBrightnessForColor(color) == Brightness.dark
         ? Colors.white
         : Colors.black;
-    return Tooltip(
+    return PlatformTooltip(
       message: swatch.label,
       child: Semantics(
         button: true,
@@ -602,7 +602,7 @@ class _Swatch extends StatelessWidget {
         label: swatch.label,
         excludeSemantics: true,
         onTap: onTap,
-        child: InkResponse(
+        child: PlatformInkResponse(
           key: ValueKey(("swatch", swatch.id)),
           onTap: onTap,
           radius: 22,

@@ -268,7 +268,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                       _gridWidth =
                                           constraints.maxWidth -
                                           2 * _gridPadding;
-                                      return RefreshIndicator(
+                                      return PlatformRefreshIndicator(
                                         onRefresh: () =>
                                             _model.loadPage(reset: true),
                                         child: CustomScrollView(
@@ -354,7 +354,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                 if (error != null)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
-                                    child: Material(
+                                    child: PlatformMaterial(
                                       color: scheme.errorContainer,
                                       borderRadius: BorderRadius.circular(16),
                                       child: Padding(
@@ -883,7 +883,7 @@ class _SkinTileState extends State<_SkinTile> {
           child: Stack(
             children: [
               Positioned.fill(
-                child: InkWell(
+                child: PlatformInkWell(
                   onTap: widget.onOpen,
                   // A magnifier: clicking opens the larger preview.
                   mouseCursor: SystemMouseCursors.zoomIn,
@@ -1168,10 +1168,10 @@ class _FullScreenSkin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PlatformScaffold(
       // The picture runs under the bar, so it fills the whole window.
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: PlatformAppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,

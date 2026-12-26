@@ -441,7 +441,7 @@ class _Problem extends StatelessWidget {
                 ),
               ),
               if (detail.isNotEmpty)
-                SelectableText(
+                PlatformSelectableText(
                   detail,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

@@ -285,7 +285,7 @@ class _ItemInfoCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SelectableText(
+                      PlatformSelectableText(
                         title == null || title.isEmpty ? item.location : title,
                         style: theme.textTheme.titleLarge?.copyWith(
                           color: colors.onPrimaryContainer,
@@ -294,7 +294,7 @@ class _ItemInfoCard extends StatelessWidget {
                       if (byline.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: SelectableText(
+                          child: PlatformSelectableText(
                             byline,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: colors.onPrimaryContainer,
@@ -355,7 +355,7 @@ class _InfoRow extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                SelectableText(value, style: theme.textTheme.bodyLarge),
+                PlatformSelectableText(value, style: theme.textTheme.bodyLarge),
               ],
             ),
           ),
@@ -454,7 +454,7 @@ class _CoverIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return CircleAvatar(
+    return PlatformCircleAvatar(
       radius: 28,
       backgroundColor: colors.primary,
       foregroundColor: colors.onPrimary,

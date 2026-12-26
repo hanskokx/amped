@@ -38,8 +38,8 @@ class MobilePlaylistsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = shell.localizations;
-    return Scaffold(
-      appBar: AppBar(title: Text(text.mobilePlaylists)),
+    return PlatformScaffold(
+      appBar: PlatformAppBar(title: Text(text.mobilePlaylists)),
       floatingActionButton: PlatformFloatingButton(
         onPressed: () => unawaited(_import(context)),
         icon: Icons.file_open,
@@ -106,7 +106,7 @@ class _PlaylistRow extends StatelessWidget {
       title: Text(playlist.name),
       subtitle: Text(text.mobileTrackCount(playlist.items.length)),
       onTap: () => unawaited(shell.loadPlaylist(playlist)),
-      trailing: PopupMenuButton<void Function()>(
+      trailing: PlatformPopupMenuButton<void Function()>(
         onSelected: (action) => action(),
         itemBuilder: (context) => [
           PlatformPopupMenuItem(
@@ -171,7 +171,7 @@ class _ServerPlaylistRow extends StatelessWidget {
           (items) => shell.loadPlaylist(SavedPlaylist(0, name, items)),
         ),
       ),
-      trailing: PopupMenuButton<void Function()>(
+      trailing: PlatformPopupMenuButton<void Function()>(
         onSelected: (action) => action(),
         itemBuilder: (context) => [
           PlatformPopupMenuItem(

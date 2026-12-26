@@ -3,8 +3,7 @@ import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart"
-    show AnimatedIcon, AnimatedIcons, Icons;
+import "package:material_ui/material_ui.dart" show AnimatedIcons, Icons;
 
 import "../common/amped_dialog.dart";
 import "../player/video_engine.dart";
@@ -870,7 +869,7 @@ class _VideoPlayButtonState extends State<VideoPlayButton>
               shape: BoxShape.circle,
             ),
             child: Center(
-              child: AnimatedIcon(
+              child: PlatformAnimatedIcon(
                 icon: AnimatedIcons.play_pause,
                 progress: _morph,
                 color: _ink,

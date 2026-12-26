@@ -246,10 +246,10 @@ class _LookupMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SelectableText(text, textAlign: TextAlign.center),
+          PlatformSelectableText(text, textAlign: TextAlign.center),
           if (detail != null && detail.isNotEmpty) ...[
             const SizedBox(height: 10),
-            SelectableText(
+            PlatformSelectableText(
               detail,
               textAlign: TextAlign.center,
               style: TextStyle(

@@ -146,7 +146,7 @@ class _CastDeviceRowState extends State<CastDeviceRow> {
     );
     return SizedBox(
       height: height,
-      child: Material(
+      child: PlatformMaterial(
         color: colors.surfaceContainerHighest,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
@@ -154,7 +154,7 @@ class _CastDeviceRowState extends State<CastDeviceRow> {
             ? Semantics(
                 button: widget.onTap != null,
                 selected: widget.selected,
-                child: InkWell(onTap: widget.onTap, child: content),
+                child: PlatformInkWell(onTap: widget.onTap, child: content),
               )
             : Semantics(
                 slider: true,

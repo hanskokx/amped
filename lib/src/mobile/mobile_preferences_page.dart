@@ -193,8 +193,10 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
     }
     _wasWide = isWide;
     if (isWide) {
-      return Scaffold(
-        appBar: AppBar(title: Text(shell.localizations.mobilePreferencesTitle)),
+      return PlatformScaffold(
+        appBar: PlatformAppBar(
+          title: Text(shell.localizations.mobilePreferencesTitle),
+        ),
         // Nothing under the inset at the side. The pages scroll under the one
         // at the bottom, and end clear of it.
         body: SafeArea(
@@ -210,8 +212,10 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
     final localizations = shell.localizations;
     // The controls are the platform's own, as on the wide screen.
     return PlatformLookPreview(
-      child: Scaffold(
-        appBar: AppBar(title: Text(localizations.mobilePreferencesTitle)),
+      child: PlatformScaffold(
+        appBar: PlatformAppBar(
+          title: Text(localizations.mobilePreferencesTitle),
+        ),
         // The sides are kept clear here; the list scrolls under the bottom
         // inset, and ends clear of it, so no strip of the screen is left empty.
         body: SafeArea(
@@ -480,7 +484,7 @@ class _HeaderOverlay extends StatelessWidget {
                     label: title,
                     hint: localizations.mobilePreferencesJumpTo,
                     excludeSemantics: true,
-                    child: Material(
+                    child: PlatformMaterial(
                       color: scheme.secondaryContainer,
                       clipBehavior: Clip.antiAlias,
                       borderRadius: BorderRadius.circular(16),

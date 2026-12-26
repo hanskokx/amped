@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/about_window.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:archive/archive.dart";
@@ -65,7 +66,7 @@ void main() {
     for (var frame = 0; frame < 5; frame++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byType(PlatformLicensePage), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

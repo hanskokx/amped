@@ -40,20 +40,20 @@ class AboutWindow extends StatelessWidget {
       offersCoffee: offersCoffee,
     );
     if (skin == null || !WasabiAboutPanel.isIn(skin)) return page;
-    return DefaultTabController(
+    return PlatformTabController(
       // Another skin starts on the first tab again.
       key: ObjectKey(skin),
       length: 2,
       child: Column(
         children: [
-          TabBar(
+          PlatformTabBar(
             tabs: [
-              Tab(text: localizations.appName),
-              Tab(text: localizations.skinMenu),
+              PlatformTab(text: localizations.appName),
+              PlatformTab(text: localizations.skinMenu),
             ],
           ),
           Expanded(
-            child: TabBarView(
+            child: PlatformTabView(
               children: [
                 page,
                 Center(
@@ -113,7 +113,7 @@ class _AboutPageState extends State<AboutPage> {
     final localizations = AppLocalizations.of(context);
     final info = await _info;
     if (!mounted) return;
-    showLicensePage(
+    showPlatformLicensePage(
       context: context,
       applicationName: localizations.appName,
       applicationVersion: info.version,
@@ -169,7 +169,7 @@ class _AboutBody extends StatelessWidget {
       onLicenses: onLicenses,
     );
     if (!fillHeight) {
-      return SelectionArea(
+      return PlatformSelectionArea(
         child: Center(
           child: Padding(
             padding: _margins,
@@ -181,7 +181,7 @@ class _AboutBody extends StatelessWidget {
         ),
       );
     }
-    return SelectionArea(
+    return PlatformSelectionArea(
       // It scrolls, as a phone on its side is too short for all of it.
       child: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
@@ -338,6 +338,7 @@ class _AmpedLicensesState extends State<AmpedLicenses> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      LicensePage(applicationName: AppLocalizations.of(context).appName);
+  Widget build(BuildContext context) => PlatformLicensePage(
+    applicationName: AppLocalizations.of(context).appName,
+  );
 }

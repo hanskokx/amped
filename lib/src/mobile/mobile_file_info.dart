@@ -52,8 +52,8 @@ class MobileFileInfoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = shell.localizations;
-    return Scaffold(
-      appBar: AppBar(
+    return PlatformScaffold(
+      appBar: PlatformAppBar(
         title: Text(
           total > 1
               ? text.mobileFileInfoProgress(position, total)
@@ -202,8 +202,8 @@ class _MobileTrackDetailsState extends State<MobileTrackDetails> {
       (text.fileInfoAddress, entry.isSource ? null : entry.location),
     ];
     final last = widget.position >= widget.total;
-    return Scaffold(
-      appBar: AppBar(
+    return PlatformScaffold(
+      appBar: PlatformAppBar(
         title: Text(
           widget.total > 1
               ? text.mobileFileInfoProgress(widget.position, widget.total)
@@ -244,7 +244,7 @@ class _MobileTrackDetailsState extends State<MobileTrackDetails> {
                 Text(label, style: Theme.of(context).textTheme.labelSmall),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: SelectableText(value),
+                  child: PlatformSelectableText(value),
                 ),
               ],
             Align(

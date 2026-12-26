@@ -82,7 +82,7 @@ ThemeData ampedTheme({
         textStyle: AmpedText.button,
       ),
     ),
-    inputDecorationTheme: InputDecorationTheme(
+    inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: palette.control,
       border: OutlineInputBorder(

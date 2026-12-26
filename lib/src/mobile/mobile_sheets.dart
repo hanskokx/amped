@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
@@ -108,8 +109,8 @@ class MobileSheets {
     };
     await navigator.push(
       MaterialPageRoute<void>(
-        builder: (context) => Scaffold(
-          appBar: AppBar(title: Text(localizations.itemInfoTitle)),
+        builder: (context) => PlatformScaffold(
+          appBar: PlatformAppBar(title: Text(localizations.itemInfoTitle)),
           body: SafeArea(
             top: false,
             child: ItemInfoList(
@@ -136,8 +137,8 @@ class MobileSheets {
     if (navigator == null) return;
     await navigator.push(
       MaterialPageRoute<void>(
-        builder: (context) => Scaffold(
-          appBar: AppBar(title: Text(localizations.itemInfoTitle)),
+        builder: (context) => PlatformScaffold(
+          appBar: PlatformAppBar(title: Text(localizations.itemInfoTitle)),
           body: SafeArea(
             top: false,
             child: ItemInfoList(

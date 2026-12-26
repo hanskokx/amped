@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -203,7 +204,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
       ),
       child: AppearanceScope(
         appearance: appearance,
-        builder: (context, light, dark, mode) => MaterialApp(
+        builder: (context, light, dark, mode) => PlatformApp(
           title: "Amped",
           debugShowCheckedModeBanner: false,
           navigatorKey: widget.shell.navigatorKey,
@@ -249,7 +250,7 @@ class MobileWidthLimits extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Theme(
+    return PlatformTheme(
       data: theme.copyWith(
         dialogTheme: theme.dialogTheme.copyWith(
           constraints: const BoxConstraints(

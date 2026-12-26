@@ -107,7 +107,7 @@ class _RadioExplorerState extends State<RadioExplorer> {
                   showFavorites: widget.showFavorites,
                 ),
               ),
-              const VerticalDivider(width: 1),
+              const PlatformVerticalDivider(width: 1),
               Expanded(
                 child: StationList(
                   state: widget.state,

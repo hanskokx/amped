@@ -82,8 +82,10 @@ class _MobileSourcesPageState extends State<MobileSourcesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.shell.localizations.mobileMediaSources)),
+  Widget build(BuildContext context) => PlatformScaffold(
+    appBar: PlatformAppBar(
+      title: Text(widget.shell.localizations.mobileMediaSources),
+    ),
     body: SafeArea(
       child: MobileSourcesView(
         shell: widget.shell,

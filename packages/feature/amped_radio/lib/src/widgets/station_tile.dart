@@ -74,7 +74,7 @@ class StationTile extends StatelessWidget {
   ) {
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
-    return showMenu<T>(
+    return showPlatformMenu<T>(
       context: context,
       position: RelativeRect.fromRect(
         position & const Size.square(1),

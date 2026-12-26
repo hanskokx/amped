@@ -14,9 +14,7 @@ import "package:material_ui/material_ui.dart"
     show
         ButtonStyle,
         Icons,
-        MenuAnchor,
         MenuController,
-        MenuItemButton,
         MenuStyle,
         Theme,
         WidgetStatePropertyAll;
@@ -1829,9 +1827,9 @@ class _SourcePickerState extends State<_SourcePicker> {
       Navigator.maybeOf(context, rootNavigator: true)?.context ?? context,
     );
     return LayoutBuilder(
-      builder: (context, constraints) => Theme(
+      builder: (context, constraints) => PlatformTheme(
         data: theme,
-        child: MenuAnchor(
+        child: PlatformMenuAnchor(
           controller: _menu,
           // Over the whole screen: the library's own overlay ends where it
           // does, which would cut the list off.
@@ -1855,7 +1853,7 @@ class _SourcePickerState extends State<_SourcePicker> {
                 },
                 child: SizedBox(
                   width: constraints.maxWidth,
-                  child: MenuItemButton(
+                  child: PlatformMenuItemButton(
                     key: ValueKey("source:${source.id}"),
                     // Plain rows: no outline of the theme's around each.
                     style: const ButtonStyle(

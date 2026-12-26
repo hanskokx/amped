@@ -132,10 +132,10 @@ class _Option extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
+      child: PlatformMaterial(
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(
+        child: PlatformInkWell(
           key: ValueKey("choice:${copy.sourceId}"),
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,

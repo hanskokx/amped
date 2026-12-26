@@ -138,7 +138,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final several = widget.releases.length > 1;
-    return SelectionArea(
+    return PlatformSelectionArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 24,

@@ -1,5 +1,6 @@
 import "dart:math";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -134,7 +135,7 @@ class MobilePlayerScreen extends StatelessWidget {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // The gradient's edges are dark in both of its colorings.
         value: SystemUiOverlayStyle.light,
-        child: Scaffold(
+        child: PlatformScaffold(
           backgroundColor: const Color(0xFF000000),
           // A keyboard must not change the windows' size.
           resizeToAvoidBottomInset: false,

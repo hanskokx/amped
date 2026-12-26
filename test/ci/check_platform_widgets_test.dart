@@ -161,7 +161,7 @@ void main() {
     });
 
     test("asks for a new widget when the package has none", () {
-      final errors = compare({(path: "lib/a.dart", control: "Chip"): 1}, {});
+      final errors = compare({(path: "lib/a.dart", control: "Stepper"): 1}, {});
       expect(errors.single, contains("add one to amped_platform_ui"));
     });
 

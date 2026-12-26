@@ -422,32 +422,34 @@ class _PreferenceTokenFieldState extends State<PreferenceTokenField> {
                             _follow(details);
                             _release(drop: true);
                           },
-                          builder: (context, _, _) => TextSelectionTheme(
-                            // One token selected is shown by its mark alone: the
-                            // highlight would reach into the gap after it.
-                            data: TextSelectionTheme.of(context).copyWith(
-                              selectionColor: picked == null
-                                  ? null
-                                  : Colors.transparent,
-                            ),
-                            child: PlatformTextField(
-                              controller: _controller,
-                              focusNode: _focus,
-                              enabled: enabled,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              // Wraps, so that every token stays in sight.
-                              maxLines: null,
-                              keyboardType: TextInputType.text,
-                              textInputAction: TextInputAction.done,
-                              inputFormatters: [
-                                _WholeTokens(_controller),
-                                FilteringTextInputFormatter.singleLineFormatter,
-                              ],
-                              onChanged: enabled ? _typed : null,
-                              decoration: widget.decoration,
-                            ),
-                          ),
+                          builder: (context, _, _) =>
+                              PlatformTextSelectionTheme(
+                                // One token selected is shown by its mark alone: the
+                                // highlight would reach into the gap after it.
+                                data: TextSelectionTheme.of(context).copyWith(
+                                  selectionColor: picked == null
+                                      ? null
+                                      : Colors.transparent,
+                                ),
+                                child: PlatformTextField(
+                                  controller: _controller,
+                                  focusNode: _focus,
+                                  enabled: enabled,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  // Wraps, so that every token stays in sight.
+                                  maxLines: null,
+                                  keyboardType: TextInputType.text,
+                                  textInputAction: TextInputAction.done,
+                                  inputFormatters: [
+                                    _WholeTokens(_controller),
+                                    FilteringTextInputFormatter
+                                        .singleLineFormatter,
+                                  ],
+                                  onChanged: enabled ? _typed : null,
+                                  decoration: widget.decoration,
+                                ),
+                              ),
                         ),
                         // Each token's rounded mark, over the field: some platforms
                         // fill theirs, which would hide one drawn behind.
@@ -795,11 +797,11 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
+    return PlatformMaterial(
       color: theme.colorScheme.primary.withValues(alpha: 0.25),
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: PlatformInkWell(
         onTap: onTap,
         canRequestFocus: false,
         child: Padding(

@@ -5,6 +5,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_remote_sources/src/screens/share_setup_page.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -457,7 +458,9 @@ void main() {
     final message = tester.widget<Text>(
       find.text(l.shareProblemUnreachableSamba),
     );
-    final detail = tester.widget<SelectableText>(find.byType(SelectableText));
+    final detail = tester.widget<PlatformSelectableText>(
+      find.byType(PlatformSelectableText),
+    );
     expect(detail.style!.fontSize, lessThan(message.style!.fontSize!));
   });
 

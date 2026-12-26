@@ -7,7 +7,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
-    show Icons, Material, MaterialLocalizations, MaterialType, Theme, TimeOfDay;
+    show Icons, MaterialLocalizations, MaterialType, Theme, TimeOfDay;
 import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
@@ -89,11 +89,11 @@ class ViewSpec {
         void close() => Navigator.of(sheet).pop();
         // Looks as the app's other sheets do: the rounded sheet, the handle
         // that closes it, a bold title, and rows as a menu's.
-        final content = Theme(
+        final content = PlatformTheme(
           data: platformSheetLook == PlatformLook.drawnGlass
               ? Theme.of(sheet)
               : appTheme,
-          child: Material(
+          child: PlatformMaterial(
             type: MaterialType.transparency,
             child: SafeArea(
               child: SingleChildScrollView(
@@ -1025,11 +1025,11 @@ class DetailsBar extends StatelessWidget {
                 pages: panels,
                 height: height - 32,
               );
-        final content = Theme(
+        final content = PlatformTheme(
           data: platformSheetLook == PlatformLook.drawnGlass
               ? Theme.of(sheet)
               : appTheme,
-          child: Material(
+          child: PlatformMaterial(
             type: MaterialType.transparency,
             textStyle: appTheme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurface,

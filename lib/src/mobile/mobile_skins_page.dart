@@ -158,21 +158,21 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     final text = widget.shell.localizations;
     // The tabs, the search and the buttons are the platform's own.
     return PlatformLookPreview(
-      child: DefaultTabController(
+      child: PlatformTabController(
         length: 2,
         child: Builder(
           builder: (context) {
             final tabs = DefaultTabController.of(context);
-            return Scaffold(
-              appBar: AppBar(
+            return PlatformScaffold(
+              appBar: PlatformAppBar(
                 title: Text(text.skins),
                 bottom: PreferredSize(
                   preferredSize: const Size.fromHeight(kTextTabBarHeight),
                   child: ContentWidth(
                     child: PlatformTabBar(
                       tabs: [
-                        Tab(text: text.skinsInstalled),
-                        Tab(text: text.skinsOnline),
+                        PlatformTab(text: text.skinsInstalled),
+                        PlatformTab(text: text.skinsOnline),
                       ],
                     ),
                   ),
@@ -192,7 +192,7 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
               body: SafeArea(
                 top: false,
                 // A sideways swipe moves between the tabs, as a tap does.
-                child: TabBarView(
+                child: PlatformTabView(
                   children: [
                     _InstalledSkins(
                       shell: widget.shell,

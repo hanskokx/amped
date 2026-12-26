@@ -94,11 +94,11 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
           label: Text(l10n.ripButton),
         ),
         const SizedBox(width: 1),
-        MenuAnchor(
+        PlatformMenuAnchor(
           menuChildren: [
             _MenuHeading(l10n.ripFormatLabel),
             for (final format in RipFormat.values)
-              RadioMenuButton<RipFormat>(
+              PlatformRadioMenuButton<RipFormat>(
                 value: format,
                 groupValue: options.format,
                 onChanged: (value) => _change(options.copyWith(format: value)),
@@ -108,14 +108,14 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
             if (options.format.lossy) ...[
               const PlatformDivider(height: 1),
               _MenuHeading(l10n.ripModeLabel),
-              RadioMenuButton<bool>(
+              PlatformRadioMenuButton<bool>(
                 value: true,
                 groupValue: options.vbr,
                 onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
                 closeOnActivate: false,
                 child: Text(l10n.ripModeVariable),
               ),
-              RadioMenuButton<bool>(
+              PlatformRadioMenuButton<bool>(
                 value: false,
                 groupValue: options.vbr,
                 onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
@@ -128,7 +128,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
               ),
               if (options.vbr)
                 for (final quality in RipSettings.vbrQualities.reversed)
-                  RadioMenuButton<int>(
+                  PlatformRadioMenuButton<int>(
                     value: quality,
                     groupValue: options.vbrQuality,
                     onChanged: (value) =>
@@ -141,7 +141,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                   )
               else
                 for (final kbps in RipSettings.bitrates)
-                  RadioMenuButton<int>(
+                  PlatformRadioMenuButton<int>(
                     value: kbps,
                     groupValue: options.bitrate,
                     onChanged: (value) =>
@@ -151,14 +151,14 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                   ),
             ],
             const PlatformDivider(height: 1),
-            CheckboxMenuButton(
+            PlatformCheckboxMenuButton(
               value: options.embedCover,
               closeOnActivate: false,
               onChanged: (value) =>
                   _change(options.copyWith(embedCover: value ?? false)),
               child: Text(l10n.ripEmbedCover),
             ),
-            CheckboxMenuButton(
+            PlatformCheckboxMenuButton(
               value: options.addToLibrary,
               closeOnActivate: false,
               onChanged: (value) =>
@@ -190,7 +190,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
             ),
             onPressed: () =>
                 controller.isOpen ? controller.close() : controller.open(),
-            child: Tooltip(
+            child: PlatformTooltip(
               message: l10n.ripButtonOptions,
               child: const PlatformGlyph(Icons.arrow_drop_down, size: 22),
             ),

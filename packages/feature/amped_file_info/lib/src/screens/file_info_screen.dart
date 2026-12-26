@@ -281,7 +281,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
             const SingleActivator(LogicalKeyboardKey.escape): () =>
                 widget.onClose(ok: false),
           },
-          child: DefaultTabController(
+          child: PlatformTabController(
             length:
                 1 +
                 (chapters.isEmpty ? 0 : 1) +
@@ -296,7 +296,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                   if (widget.source case final source?)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
-                      child: SelectableText(
+                      child: PlatformSelectableText(
                         "${AppLocalizations.of(context).fileInfoSource}: $source",
                         style: const TextStyle(fontSize: 12),
                       ),
@@ -310,11 +310,11 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  TabBar(
+                  PlatformTabBar(
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     tabs: [
-                      Tab(
+                      PlatformTab(
                         text: video != null
                             ? l10n.videoTab
                             : book != null
@@ -323,22 +323,24 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                         height: 32,
                       ),
                       if (chapters.isNotEmpty)
-                        Tab(
+                        PlatformTab(
                           text: l10n.chaptersTab(chapters.length),
                           height: 32,
                         ),
-                      if (advanced) Tab(text: l10n.advancedTab, height: 32),
-                      if (artwork) Tab(text: l10n.artworkTab, height: 32),
+                      if (advanced)
+                        PlatformTab(text: l10n.advancedTab, height: 32),
+                      if (artwork)
+                        PlatformTab(text: l10n.artworkTab, height: 32),
                       if (id3Tabs) ...[
-                        Tab(text: l10n.id3v1Tab, height: 32),
-                        Tab(text: l10n.id3v2Tab, height: 32),
+                        PlatformTab(text: l10n.id3v1Tab, height: 32),
+                        PlatformTab(text: l10n.id3v2Tab, height: 32),
                       ],
                     ],
                   ),
                   Expanded(
                     child: tags == null
                         ? const Center(child: PlatformProgressRing())
-                        : TabBarView(
+                        : PlatformTabView(
                             children: [
                               for (final tab in [
                                 if (video != null)
@@ -454,7 +456,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                     builder: (context, constraints) {
                       final lookUp = lookup == null
                           ? null
-                          : Tooltip(
+                          : PlatformTooltip(
                               message: l10n.lookUpTagsTooltip,
                               child: PlatformOutlinedButton(
                                 onPressed: canLookUp
@@ -565,7 +567,7 @@ class _BasicInfoTab extends StatelessWidget {
       children: [
         GroupBox(
           label: l10n.formatInfoGroup,
-          child: SelectableText(
+          child: PlatformSelectableText(
             _FormatInfo.describe(tags, l10n),
             style: const TextStyle(fontSize: 12),
           ),
@@ -573,7 +575,7 @@ class _BasicInfoTab extends StatelessWidget {
         const SizedBox(height: 8),
         GroupBox(
           label: l10n.replayGainGroup,
-          child: SelectableText(
+          child: PlatformSelectableText(
             [
               if (tags.stream.replayGain["track_gain"] case final gain?)
                 l10n.replayGainTrack(gain),
@@ -1048,7 +1050,7 @@ class _TagTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = FileInfoLocalizations.of(context);
     final enabled = canEdit && tags.editable.contains(field);
-    return Tooltip(
+    return PlatformTooltip(
       message: enabled ? "" : l10n.fileInfoNotEditable,
       child: PlatformTextField(
         key: ValueKey(field),
@@ -1168,7 +1170,7 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-    child: SelectableText(
+    child: PlatformSelectableText(
       text,
       style: TextStyle(
         fontSize: 12,

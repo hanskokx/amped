@@ -620,7 +620,7 @@ class _DownloadTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   if (done)
-                    Tooltip(
+                    PlatformTooltip(
                       message: l10n.downloadsListened,
                       child: const PlatformGlyph(
                         Icons.check_circle,

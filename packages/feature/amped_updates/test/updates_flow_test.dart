@@ -2,6 +2,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
@@ -311,7 +312,9 @@ void main() {
 
     // Each level of selectable text signs up a frame after its parent.
     await tester.pumpAndSettle();
-    final region = tester.state<SelectionAreaState>(find.byType(SelectionArea));
+    final region = tester.state<SelectionAreaState>(
+      find.byType(PlatformSelectionArea),
+    );
     region.selectableRegion.selectAll(SelectionChangedCause.keyboard);
     await tester.pump();
     Actions.invoke(
