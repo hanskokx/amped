@@ -14,6 +14,7 @@ import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 
 import "../app/app_injector.dart";
+import "../app/fallback_cover.dart";
 import "../app/now_playing.dart";
 import "../app/skin_tint.dart";
 import "../player/eq_presets.dart";
@@ -134,6 +135,8 @@ Future<void> _startMediaSession(MobileShell shell) async {
             Directory("${(await getTemporaryDirectory()).path}/amped_covers"),
       ),
       readCover: shell.readCover,
+      // An AirPlay receiver takes its picture from here.
+      readFallback: shell.airPlay ? readFallbackCover : null,
     );
     handler.onCommand = nowPlaying.handleCommand;
     await MobileAudioFocus(shell.player, await AudioSession.instance).start();

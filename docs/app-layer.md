@@ -67,11 +67,15 @@ Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 
 The main menu sends what is playing to another device. On iOS it offers
 AirPlay, which opens the system's list (`DeviceBridge.showRoutePicker`); the
-system routes the sound, and the player knows nothing of it.
+system routes the sound, and the player knows nothing of it. A receiver takes
+its picture from Now Playing, so there a track with no cover is given the
+fallback cover (`readFallbackCover`), which the lock screen shows too.
 
 On Android it offers Cast while a cast is on or what is playing could start one.
 `MobileShell` owns what the desktop shell uses, `VideoCastController` and
-`CastPlayback`, and shows `CastSheet`. Devices are found with the system's
+`CastPlayback`, and shows `CastSheet`, which lists the devices and, during a
+cast, has the button that stops it; closing it leaves the cast on. A device is sent the cover, else a frame
+of the video playing, else the fallback cover. Devices are found with the system's
 service discovery (`nsdLookup`), and `CastKeepAwake` holds a wake lock and a
 Wi-Fi lock during a cast (newer Android honors the latter only with the screen
 on). A cast leaves calls, other apps' sound and

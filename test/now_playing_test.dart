@@ -91,6 +91,46 @@ void main() {
     expect(session.artwork.last, [1, 2, 3]);
   });
 
+  group("with a fallback picture", () {
+    final fallback = Uint8List.fromList([9, 9, 9]);
+    Uint8List? cover;
+
+    setUp(() {
+      cover = null;
+      nowPlaying.dispose();
+      nowPlaying = NowPlaying(
+        player,
+        const MethodChannel("test/now_playing"),
+        session: session,
+        readCover: (_) async => cover,
+        readFallback: () async => fallback,
+      );
+    });
+
+    test("a track with no cover is shown with it", () async {
+      await player.playIndex(0);
+      await pumpEventQueue();
+
+      expect(session.artwork.last, fallback);
+    });
+
+    test("a track with a cover keeps its own", () async {
+      cover = Uint8List.fromList([1]);
+      await player.playIndex(0);
+      await pumpEventQueue();
+
+      expect(session.artwork.last, [1]);
+    });
+
+    test("a station is shown with it", () async {
+      await player.playlist.add(["https://example.com/radio"]);
+      await player.playIndex(2);
+      await pumpEventQueue();
+
+      expect(session.artwork.last, fallback);
+    });
+  });
+
   test("pausing and stopping are published once each", () async {
     await player.playIndex(0);
     await pumpEventQueue();

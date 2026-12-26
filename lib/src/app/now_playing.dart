@@ -26,6 +26,7 @@ class NowPlaying {
     MethodChannel channel, {
     MediaSession? session,
     this.readCover = readArtwork,
+    this.readFallback,
   }) {
     _session =
         session ??
@@ -39,6 +40,10 @@ class NowPlaying {
 
   /// Reads the cover of a file.
   final Future<Uint8List?> Function(String path) readCover;
+
+  /// The picture for what has no cover, where the system shows it on another
+  /// device (AirPlay); null elsewhere, where the system's own stands in.
+  final Future<Uint8List?> Function()? readFallback;
   late final MediaSession _session;
 
   PlaylistEntry? _entry;
@@ -99,9 +104,10 @@ class NowPlaying {
   }
 
   Future<void> _sendArtwork(PlaylistEntry? entry) async {
-    final bytes = entry == null || (entry.isUrl && !entry.isSource)
+    var bytes = entry == null || (entry.isUrl && !entry.isSource)
         ? null
         : await readCover(entry.location);
+    if (entry != null) bytes ??= await readFallback?.call();
     // Another track may have started while the picture was being read.
     if (!identical(entry, _entry)) return;
     await _session.setArtwork(bytes);

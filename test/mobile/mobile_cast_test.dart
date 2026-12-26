@@ -3,6 +3,7 @@ import "package:amped_video_cast/amped_video_cast.dart";
 import "package:dart_cast/dart_cast.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart" show BottomSheet;
 
 import "mobile_harness.dart";
 
@@ -91,6 +92,10 @@ void main() {
     await settle(tester);
 
     expect(find.byType(CastSheet), findsOneWidget);
+    expect(
+      tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+      isTrue,
+    );
     expect(find.text("No devices found"), findsOneWidget);
   });
 

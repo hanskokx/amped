@@ -215,10 +215,18 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ### [all]
 
+- [all] A track with no cover now shows an Amped picture on a cast device or an
+  AirPlay speaker or screen, instead of nothing.
 - [all] Fixed an issue that kept some classic skins from loading properly.
 - [all] When a skin you pick can't be loaded, Amped says so, offers to
   report a bug and keeps the skin you have, instead of switching to the default
   skin.
+
+### [android]
+
+- [android] The Cast sheet matches the app's other sheets, has a handle to
+  close it by, shows the device playing with a Stop casting button, and says
+  that closing it keeps casting.
 
 ## 0.7.0
 
