@@ -441,6 +441,9 @@ class LibraryViewState extends State<LibraryView> {
   /// listed, in order, which they move through.
   List<String> _navPaths = const [];
 
+  /// The episode whose Details are to open, until they have.
+  String? _detailsRequest;
+
   /// The tables of tracks, which the arrow keys scroll to keep the track they
   /// reach in view, and the list of a saved playlist.
   final GlobalKey<TrackTableState> _musicTable = GlobalKey();
@@ -479,7 +482,7 @@ class LibraryViewState extends State<LibraryView> {
   @override
   void initState() {
     super.initState();
-    widget.controller?.attach(_renamePlaylist);
+    widget.controller?.attach(_renamePlaylist, _openDetails);
     final saved = widget.settings;
     _sourceId = saved.sourceId;
     _picks.artists = {...saved.artists};
@@ -552,7 +555,7 @@ class LibraryViewState extends State<LibraryView> {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.controller, oldWidget.controller)) {
       oldWidget.controller?.attach(null);
-      widget.controller?.attach(_renamePlaylist);
+      widget.controller?.attach(_renamePlaylist, _openDetails);
     }
     final saved = widget.settings;
     if (identical(saved, oldWidget.settings)) return;
@@ -1133,6 +1136,24 @@ class LibraryViewState extends State<LibraryView> {
     _carryPicks(books: false);
     _remember();
   });
+
+  bool _openDetails(String path) {
+    final source = _source;
+    if (source == null ||
+        !source.podcast ||
+        source.playlistId != null ||
+        source.bookmarks != null ||
+        !_navPaths.contains(path)) {
+      return false;
+    }
+    setState(() {
+      _picks.selected = {path};
+      _picks.trackAnchor = path;
+      _picks.cursor = path;
+      _detailsRequest = path;
+    });
+    return true;
+  }
 
   void _trackMenu(
     String path,

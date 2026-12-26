@@ -87,6 +87,9 @@ abstract interface class SkinMenus implements MenuBase {
   void openSkinBrowser();
   void openOnlineSkinBrowser();
 
+  /// Says that the skin [name], picked from a menu, could not be loaded.
+  void reportSkinLoadFailure(String name);
+
   /// Skins > Skin Studio... and Window > Studio: the studio's window.
   void openSkinStudio();
 

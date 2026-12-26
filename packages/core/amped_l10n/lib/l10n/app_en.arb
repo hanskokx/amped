@@ -1647,6 +1647,15 @@
       }
     }
   },
+  "skinLoadFailed": "{name} could not be loaded, so the skin was not changed. Please report a bug so it can be fixed.",
+  "@skinLoadFailed": {
+    "description": "Error shown when a picked skin fails to load. {name} is the skin's name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "remoteLoginTitle": "Sign in to network share",
   "@remoteLoginTitle": {
     "description": "Title of the window that asks for the name and password of a network share (SMB, FTP or WebDAV server)."

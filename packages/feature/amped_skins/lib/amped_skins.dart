@@ -11,6 +11,7 @@ export "src/preview/skin_preview_store.dart";
 export "src/preview/skin_previewer.dart";
 export "src/screens/skin_browser_page.dart"
     show SkinBrowserPage, skinsOnlinePreferences;
+export "src/screens/skin_load_failed.dart";
 export "src/screens/skins_pages.dart"
     show
         skinsBrowserPageSpec,

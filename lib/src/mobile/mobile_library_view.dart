@@ -683,7 +683,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                           unawaited(shell.addToPlaylist(paths)),
                       onSourceMenu: _sourceMenu,
                       onContextMenu: (paths) => _menu(
-                        _actions.trackMenu(paths),
+                        _actions.trackMenu(
+                          paths,
+                          showDetails: _controller.showDetails,
+                        ),
                         header: _TracksHeading(
                           paths: paths,
                           album: _albumOf(paths),

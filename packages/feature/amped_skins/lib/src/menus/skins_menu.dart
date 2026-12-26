@@ -1,7 +1,7 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
-import "package:flutter/foundation.dart" show VoidCallback;
+import "package:flutter/foundation.dart" show ValueChanged, VoidCallback;
 import "package:window_dock/window_dock.dart";
 
 import "../extensions/skin_views.dart";
@@ -19,6 +19,7 @@ abstract final class SkinsMenu {
     required VoidCallback onOpenBrowser,
     required VoidCallback onOpenOnlineBrowser,
     VoidCallback? onOpenStudio,
+    ValueChanged<String>? onLoadFailed,
   }) {
     final active = skins.active.name;
     return [
@@ -42,7 +43,9 @@ abstract final class SkinsMenu {
         NativeMenuItem(
           label: info.name,
           checked: info.name == active,
-          onSelected: () => skins.apply(info),
+          onSelected: () async {
+            if (!await skins.apply(info)) onLoadFailed?.call(info.name);
+          },
         ),
       ...colorThemes(localizations: localizations, skin: skin, wasabi: wasabi),
     ];

@@ -73,6 +73,9 @@ class TestSkinsHost extends ChangeNotifier implements SkinsPreferencesHost {
   String optionLabel(String label) => label;
 
   @override
+  void reportBug() {}
+
+  @override
   void close() => closed++;
 }
 

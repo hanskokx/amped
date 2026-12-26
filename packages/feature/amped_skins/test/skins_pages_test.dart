@@ -225,6 +225,25 @@ void main() {
     expect(host.closed, 1);
   });
 
+  testWidgets("Apply says which skin could not load", (tester) async {
+    await pumpBrowser(tester, importMine: true);
+    final mine = skinNamed(host, "Mine");
+    mine.directory!.deleteSync(recursive: true);
+    await tester.tap(find.text("Mine"));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(OutlinedButton, l10n.applyAction));
+    await until(
+      tester,
+      () => find.text(l.skinLoadFailed("Mine")).evaluate().isNotEmpty,
+    );
+
+    expect(find.text(l.skinLoadFailed("Mine")), findsOneWidget);
+    expect(host.skins.active.name, "Amped Modern");
+    await tester.tap(find.text(l.ok).last);
+    await tester.pumpAndSettle();
+    expect(find.text(l.skinLoadFailed("Mine")), findsNothing);
+  });
+
   testWidgets("Cancel closes and leaves the skin as it was", (tester) async {
     await pumpBrowser(tester, importMine: true);
     await tester.tap(find.text("Mine"));

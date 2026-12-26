@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -43,6 +45,11 @@ class ShellSkinsHost implements SkinsPreferencesHost {
 
   @override
   String optionLabel(String label) => AmpedMenus.skinOptionLabel(label);
+
+  @override
+  void reportBug() => unawaited(
+    _shell.requests.reportBug(locale: _shell.localizations.localeName),
+  );
 
   @override
   void close() => _shell.navigator.close(AppDestination.preferences);

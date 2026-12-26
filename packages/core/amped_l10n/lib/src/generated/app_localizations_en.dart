@@ -1266,6 +1266,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String skinLoadFailed(String name) {
+    return '$name could not be loaded, so the skin was not changed. Please report a bug so it can be fixed.';
+  }
+
+  @override
   String get remoteLoginTitle => 'Sign in to network share';
 
   @override

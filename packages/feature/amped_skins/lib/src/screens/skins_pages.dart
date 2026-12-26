@@ -13,6 +13,7 @@ import "../contracts/skins_preferences_host.dart";
 import "../extensions/skin_views.dart";
 import "../generated/skins_localizations.dart";
 import "../preview/skin_previewer.dart";
+import "skin_load_failed.dart";
 
 /// The Installed page of the Preferences dialog, under Skins.
 const PreferencesPage skinsInstalledPreferences = PreferencesPage(
@@ -452,7 +453,12 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
   /// Puts [selected] on, with the options and color theme chosen for it.
   Future<void> _apply(SkinInfo selected) async {
     await commitModernChanges(host, _controller);
-    await host.skins.apply(selected);
+    if (await host.skins.apply(selected) || !mounted) return;
+    await showSkinLoadFailed(
+      context,
+      selected.name,
+      onReportBug: host.reportBug,
+    );
   }
 
   void _close() => host.close();

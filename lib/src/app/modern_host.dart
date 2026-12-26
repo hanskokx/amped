@@ -868,7 +868,11 @@ class ShellWasabiHost implements WasabiHost {
     final wanted = name.toLowerCase();
     for (final info in shell.skins.skins) {
       if (info.name.toLowerCase() == wanted) {
-        unawaited(shell.skins.apply(info));
+        unawaited(
+          shell.skins.apply(info).then((applied) {
+            if (!applied) shell.reportSkinLoadFailure(info.name);
+          }),
+        );
         return;
       }
     }

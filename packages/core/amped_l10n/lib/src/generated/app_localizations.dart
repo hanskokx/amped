@@ -2239,6 +2239,12 @@ abstract class AppLocalizations {
   /// **'{name} is not a skin.'**
   String skinNotValid(String name);
 
+  /// Error shown when a picked skin fails to load. {name} is the skin's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not be loaded, so the skin was not changed. Please report a bug so it can be fixed.'**
+  String skinLoadFailed(String name);
+
   /// Title of the window that asks for the name and password of a network share (SMB, FTP or WebDAV server).
   ///
   /// In en, this message translates to:

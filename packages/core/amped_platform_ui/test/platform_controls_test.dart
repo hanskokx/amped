@@ -1,5 +1,6 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Draws [child] in [look], on a screen with room for it.
@@ -346,6 +347,28 @@ void main() {
         expect(find.text("content"), findsNothing);
         await press(tester, find.text("list"));
         expect(find.text("choices"), findsOneWidget);
+      });
+
+      testWidgets("a dialog has one set of corners", (tester) async {
+        await pump(
+          tester,
+          look,
+          const PlatformDialog(child: SizedBox.square(dimension: 100)),
+        );
+        if (look != PlatformLook.drawnGlass) return;
+        final glass = tester.widget<GlassContainer>(
+          find.byType(GlassContainer),
+        );
+        final panel = tester.widget<Material>(
+          find.descendant(
+            of: find.byType(GlassContainer),
+            matching: find.byType(Material),
+          ),
+        );
+        // The glass clips the panel, which has no corners of its own.
+        expect(glass.clipBehavior, Clip.antiAlias);
+        expect(panel.borderRadius, isNull);
+        expect(panel.shape, isNull);
       });
 
       testWidgets("a sidebar picks a page", (tester) async {

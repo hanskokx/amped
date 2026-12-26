@@ -1500,7 +1500,12 @@ class AmpedShell extends ChangeNotifier
     guard: () => startupGuard,
     saveActiveSkin: (name) =>
         PlayerState.saveActiveSkin(injector<KeyValueStore>(), name),
+    reportLoadFailure: reportSkinLoadFailure,
   );
+
+  @override
+  void reportSkinLoadFailure(String name) =>
+      titleNotices.show(localizations.skinLoadFailed(name));
 
   /// Whether anything is saved for the skin a safe start left off.
   bool get skippedSkinHasSettings => startupRecovery.skippedSkinHasSettings;
