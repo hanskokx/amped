@@ -1315,6 +1315,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.stop_solid,
     YaruIcons.media_stop,
   ),
+  Icons.storage: (
+    CupertinoIcons.archivebox,
+    FluentIcons.save,
+    YaruIcons.drive_harddisk,
+  ),
   Icons.straighten: (
     CupertinoIcons.resize_h,
     FluentIcons.line,
