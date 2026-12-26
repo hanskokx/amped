@@ -376,12 +376,12 @@ class _EntryButtons extends StatelessWidget {
     children: [
       const SizedBox(height: 32, child: VerticalDivider(width: 9)),
       if (detail.share case final share?)
-        IconButton(
+        PlatformIconButton(
           icon: const PlatformGlyph(Icons.share),
           tooltip: share.label,
           onPressed: share.onPressed,
         ),
-      IconButton(
+      PlatformIconButton(
         icon: const PlatformGlyph(Icons.settings),
         tooltip: detail.settingsLabel,
         onPressed: detail.onSettings,

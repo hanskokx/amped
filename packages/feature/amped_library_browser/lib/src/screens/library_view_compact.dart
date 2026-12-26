@@ -8,7 +8,6 @@ import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show
-        IconButton,
         Icons,
         Material,
         MaterialLocalizations,
@@ -1478,7 +1477,7 @@ class _DetailsPagesState extends State<_DetailsPages> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              IconButton(
+              PlatformIconButton(
                 onPressed: _page > 0 ? () => _go(_page - 1) : null,
                 color: colors.normal,
                 icon: const PlatformGlyph(Icons.chevron_left),
@@ -1488,7 +1487,7 @@ class _DetailsPagesState extends State<_DetailsPages> {
                 key: const ValueKey("library-details-page"),
                 style: TextStyle(color: colors.normal),
               ),
-              IconButton(
+              PlatformIconButton(
                 onPressed: _page < count - 1 ? () => _go(_page + 1) : null,
                 color: colors.normal,
                 icon: const PlatformGlyph(Icons.chevron_right),

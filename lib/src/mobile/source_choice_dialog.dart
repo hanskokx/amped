@@ -102,7 +102,7 @@ class _SourceChoiceSheetState extends State<SourceChoiceSheet> {
               ),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(
+              child: PlatformTextButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(
                   MaterialLocalizations.of(context).cancelButtonLabel,

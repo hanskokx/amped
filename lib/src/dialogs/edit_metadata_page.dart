@@ -219,19 +219,19 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 if (_finished)
-                  FilledButton(
+                  PlatformFilledButton(
                     onPressed: widget.onClose,
                     child: Text(localizations.close),
                   )
                 else ...[
-                  FilledButton(
+                  PlatformFilledButton(
                     onPressed: files == null || _ticked.isEmpty || updating
                         ? null
                         : () => unawaited(_update()),
                     child: Text(localizations.updateAction),
                   ),
                   const SizedBox(width: 8),
-                  OutlinedButton(
+                  PlatformOutlinedButton(
                     onPressed: updating ? null : widget.onClose,
                     child: Text(localizations.cancel),
                   ),

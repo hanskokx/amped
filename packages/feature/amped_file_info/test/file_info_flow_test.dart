@@ -4,6 +4,7 @@ import "dart:typed_data";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_file_info/src/widgets/fingerprint_image.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:chromaprint_dart/chromaprint_dart.dart";
 import "package:flutter/services.dart";
@@ -121,8 +122,11 @@ void main() {
     );
     expect(find.textContaining("MPEG-4"), findsOneWidget);
     expect(find.text("Book"), findsOneWidget);
-    final lookUp = find.widgetWithText(OutlinedButton, "Look up tags...");
-    expect(tester.widget<OutlinedButton>(lookUp).onPressed, isNull);
+    final lookUp = find.widgetWithText(
+      PlatformOutlinedButton,
+      "Look up tags...",
+    );
+    expect(tester.widget<PlatformOutlinedButton>(lookUp).onPressed, isNull);
   });
 
   testWidgets("no picture type to choose when the file keeps none", (
@@ -461,7 +465,9 @@ void main() {
     expect(find.text("(no image)"), findsOneWidget);
     expect(
       tester
-          .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, "Delete"))
+          .widget<PlatformOutlinedButton>(
+            find.widgetWithText(PlatformOutlinedButton, "Delete"),
+          )
           .onPressed,
       isNull,
     );
@@ -611,7 +617,9 @@ void main() {
     for (final label in ["Choose...", "Change...", "Delete"]) {
       expect(
         tester
-            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, label))
+            .widget<PlatformOutlinedButton>(
+              find.widgetWithText(PlatformOutlinedButton, label),
+            )
             .onPressed,
         isNull,
         reason: label,
@@ -619,8 +627,8 @@ void main() {
     }
     expect(
       tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, "Save As..."),
+          .widget<PlatformOutlinedButton>(
+            find.widgetWithText(PlatformOutlinedButton, "Save As..."),
           )
           .onPressed,
       isNotNull,
@@ -660,7 +668,7 @@ void main() {
     );
     expect(
       tester
-          .widget<OutlinedButton>(
+          .widget<PlatformOutlinedButton>(
             find.byKey(const ValueKey("id3v1.copy")),
           )
           .onPressed,
@@ -679,7 +687,9 @@ void main() {
     for (final label in ["Choose...", "Download", "Change...", "Delete"]) {
       expect(
         tester
-            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, label))
+            .widget<PlatformOutlinedButton>(
+              find.widgetWithText(PlatformOutlinedButton, label),
+            )
             .onPressed,
         isNull,
         reason: label,

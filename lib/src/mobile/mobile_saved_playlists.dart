@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -255,11 +256,11 @@ class _NameDialogState extends State<_NameDialog> {
       onSubmitted: (name) => Navigator.of(context).pop(name),
     ),
     actions: [
-      TextButton(
+      PlatformTextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: Text(widget.text.cancel),
       ),
-      TextButton(
+      PlatformTextButton(
         onPressed: () => Navigator.of(context).pop(_name.text),
         child: Text(widget.text.ok),
       ),

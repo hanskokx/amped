@@ -326,7 +326,20 @@ class PlatformIconButton extends StatelessWidget {
     this.padding,
     this.constraints,
     super.key,
-  });
+  }) : _tonal = false;
+
+  const PlatformIconButton.filledTonal({
+    required this.onPressed,
+    required this.icon,
+    this.tooltip,
+    this.iconSize,
+    this.color,
+    this.style,
+    this.visualDensity,
+    this.padding,
+    this.constraints,
+    super.key,
+  }) : _tonal = true;
 
   final VoidCallback? onPressed;
   final Widget icon;
@@ -337,10 +350,24 @@ class PlatformIconButton extends StatelessWidget {
   final VisualDensity? visualDensity;
   final EdgeInsetsGeometry? padding;
   final BoxConstraints? constraints;
+  final bool _tonal;
 
   @override
   Widget build(BuildContext context) {
     if (PlatformLookScope.of(context) != PlatformLook.fluent) {
+      if (_tonal) {
+        return IconButton.filledTonal(
+          onPressed: onPressed,
+          icon: icon,
+          tooltip: tooltip,
+          iconSize: iconSize,
+          color: color,
+          style: style,
+          visualDensity: visualDensity,
+          padding: padding,
+          constraints: constraints,
+        );
+      }
       return IconButton(
         onPressed: onPressed,
         icon: icon,
@@ -353,13 +380,14 @@ class PlatformIconButton extends StatelessWidget {
         constraints: constraints,
       );
     }
-    final button = fluent.IconButton(
-      onPressed: onPressed,
-      icon: IconTheme.merge(
-        data: IconThemeData(size: iconSize ?? 16, color: color),
-        child: icon,
-      ),
+    final drawn = IconTheme.merge(
+      data: IconThemeData(size: iconSize ?? 16, color: color),
+      child: icon,
     );
+    // Fluent's standard button has a fill of its own.
+    final button = _tonal
+        ? fluent.Button(onPressed: onPressed, child: drawn)
+        : fluent.IconButton(onPressed: onPressed, icon: drawn);
     return tooltip == null
         ? button
         : fluent.Tooltip(message: tooltip, child: button);

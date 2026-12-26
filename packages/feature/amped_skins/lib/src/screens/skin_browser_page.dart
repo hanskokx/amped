@@ -805,7 +805,7 @@ class _DownloadButton extends StatelessWidget {
             ),
           );
         }
-        return IconButton.filledTonal(
+        return PlatformIconButton.filledTonal(
           style: compact
               ? IconButton.styleFrom(
                   minimumSize: const Size.square(32),
@@ -904,7 +904,7 @@ class _SkinTileState extends State<_SkinTile> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 spacing: 12,
                                 children: [
-                                  IconButton.filledTonal(
+                                  PlatformIconButton.filledTonal(
                                     tooltip: localizations.skinBrowserPreview,
                                     icon: const PlatformGlyph(
                                       Icons.visibility_outlined,

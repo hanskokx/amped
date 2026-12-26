@@ -499,11 +499,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       builder: (context) => AlertDialog(
         content: Text(question),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(text.cancel),
           ),
-          FilledButton(
+          PlatformFilledButton(
             key: const ValueKey("source-remove-confirm"),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(text.libraryRemoveSource),
@@ -653,7 +653,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                           if (denied) allow,
                           Expanded(
                             child: Center(
-                              child: FilledButton.icon(
+                              child: PlatformFilledButton.icon(
                                 onPressed: _manage,
                                 icon: const PlatformGlyph(Icons.add),
                                 label: Text(text.mobileAddMediaSource),

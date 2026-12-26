@@ -144,7 +144,7 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
         title: Text(text.mobileSkinNeedsDesktopTitle),
         content: Text(text.mobileSkinNeedsDesktop),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(text.ok),
           ),
@@ -278,7 +278,7 @@ class _InstalledSkins extends StatelessWidget {
                       ),
                       trailing: info.isBundled
                           ? (active ? const PlatformGlyph(Icons.check) : null)
-                          : IconButton(
+                          : PlatformIconButton(
                               tooltip: text.delete,
                               icon: const PlatformGlyph(Icons.delete_outline),
                               onPressed: () => unawaited(

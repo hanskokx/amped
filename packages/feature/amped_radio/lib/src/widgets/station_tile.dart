@@ -127,17 +127,17 @@ class StationTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
+            PlatformIconButton(
               tooltip: l10n.radioPlay,
               icon: const PlatformGlyph(Icons.play_arrow),
               onPressed: () => onPlay(station),
             ),
-            IconButton(
+            PlatformIconButton(
               tooltip: l10n.radioAddToPlaylist,
               icon: const PlatformGlyph(Icons.playlist_add),
               onPressed: () => onAdd(station),
             ),
-            IconButton(
+            PlatformIconButton(
               tooltip: favorite
                   ? l10n.radioRemoveFavorite
                   : l10n.radioAddFavorite,

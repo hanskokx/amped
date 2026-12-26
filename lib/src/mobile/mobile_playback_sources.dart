@@ -4,6 +4,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
@@ -270,11 +271,11 @@ class MobilePlaybackSources {
           localizations.resumePrompt(title, ResumePage.clock(position)),
         ),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(localizations.resumeStartOver),
           ),
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(localizations.resumeContinue),
           ),

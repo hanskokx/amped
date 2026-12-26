@@ -121,11 +121,11 @@ class OfflineBadge extends StatelessWidget {
           l.downloadsFailedBody(state.title ?? location, state.error ?? "—"),
         ),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(dialog).pop(false),
             child: Text(l.downloadsRemove),
           ),
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
             child: Text(l.downloadsRetry),
           ),

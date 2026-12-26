@@ -170,7 +170,7 @@ class MobileSourcesView extends StatelessWidget {
                         : text.mobileAllowMusic,
                   ),
                   // Where access is given and taken back.
-                  trailing: IconButton(
+                  trailing: PlatformIconButton(
                     tooltip: text.mobileSettings,
                     icon: const PlatformGlyph(Icons.settings_outlined),
                     onPressed: () => unawaited(shell.bridge.openSettings()),
@@ -188,7 +188,7 @@ class MobileSourcesView extends StatelessWidget {
                     title: Text(folderName(folder)),
                     subtitle: Text(folder),
                     onTap: () => unawaited(_changeKind(context, music, folder)),
-                    trailing: IconButton(
+                    trailing: PlatformIconButton(
                       tooltip: text.delete,
                       icon: const PlatformGlyph(Icons.delete_outline),
                       onPressed: () => unawaited(
@@ -243,11 +243,11 @@ class MobileSourcesView extends StatelessWidget {
       builder: (context) => AlertDialog(
         content: Text(question),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(text.cancel),
           ),
-          FilledButton(
+          PlatformFilledButton(
             key: const ValueKey("source-remove-confirm"),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(text.libraryRemoveSource),

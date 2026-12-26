@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:file_selector/file_selector.dart" as picker;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
@@ -209,11 +210,11 @@ class MobileFilePicker {
           onSubmitted: (value) => Navigator.of(context).pop(value),
         ),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(localizations.cancel),
           ),
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(entered),
             child: Text(localizations.ok),
           ),

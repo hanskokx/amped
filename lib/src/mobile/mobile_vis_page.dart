@@ -66,11 +66,11 @@ class _MobileVisPageState extends State<MobileVisPage> {
       builder: (context) => AlertDialog(
         content: Text(text.removeVisPresetQuestion(plugin.description)),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(text.cancel),
           ),
-          TextButton(
+          PlatformTextButton(
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
@@ -123,7 +123,7 @@ class _MobileVisPageState extends State<MobileVisPage> {
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+                child: PlatformTextButton.icon(
                   onPressed: () {
                     // With nothing to load, every setting is its default.
                     plugin.loadConfig(const <String, Object?>{});
@@ -138,7 +138,7 @@ class _MobileVisPageState extends State<MobileVisPage> {
                 const PlatformDivider(height: 24),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
+                  child: PlatformTextButton.icon(
                     style: TextButton.styleFrom(
                       foregroundColor: Theme.of(context).colorScheme.error,
                     ),

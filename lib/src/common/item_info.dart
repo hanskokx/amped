@@ -191,7 +191,7 @@ class _ItemInfoListState extends State<ItemInfoList> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconButton(
+                PlatformIconButton(
                   tooltip: text.itemInfoPrevious,
                   icon: const PlatformGlyph(Icons.chevron_left),
                   onPressed: _page > 0 ? () => _go(_page - 1) : null,
@@ -200,7 +200,7 @@ class _ItemInfoListState extends State<ItemInfoList> {
                   text.itemInfoPosition(_page + 1, items.length),
                   style: theme.textTheme.labelLarge,
                 ),
-                IconButton(
+                PlatformIconButton(
                   tooltip: text.itemInfoNext,
                   icon: const PlatformGlyph(Icons.chevron_right),
                   onPressed: _page < items.length - 1
@@ -359,7 +359,7 @@ class _InfoRow extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
+          PlatformIconButton(
             tooltip: text.itemInfoCopy,
             icon: const PlatformGlyph(Icons.copy, size: 18),
             onPressed: () {

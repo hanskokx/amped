@@ -6,6 +6,7 @@ import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart" show FolderKind, MediaFiles;
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:file_selector/file_selector.dart";
@@ -248,7 +249,7 @@ class _MobileTrackDetailsState extends State<MobileTrackDetails> {
               ],
             Align(
               alignment: Alignment.centerRight,
-              child: FilledButton(
+              child: PlatformFilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(last ? text.close : text.mobileFileInfoNext),
               ),

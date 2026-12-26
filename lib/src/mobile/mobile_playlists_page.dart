@@ -40,10 +40,10 @@ class MobilePlaylistsPage extends StatelessWidget {
     final text = shell.localizations;
     return Scaffold(
       appBar: AppBar(title: Text(text.mobilePlaylists)),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: PlatformFloatingButton(
         onPressed: () => unawaited(_import(context)),
-        icon: const PlatformGlyph(Icons.file_open),
-        label: Text(text.mobileImportPlaylist),
+        icon: Icons.file_open,
+        label: text.mobileImportPlaylist,
       ),
       body: SafeArea(
         child: ListenableBuilder(

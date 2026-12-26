@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../classes/audio_disc.dart";
@@ -204,12 +205,15 @@ class _DiscMetadataEditorState extends State<DiscMetadataEditor> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              PlatformTextButton(
                 onPressed: widget.onCancel,
                 child: Text(l10n.editCancel),
               ),
               const SizedBox(width: 8),
-              FilledButton(onPressed: _save, child: Text(l10n.editSave)),
+              PlatformFilledButton(
+                onPressed: _save,
+                child: Text(l10n.editSave),
+              ),
             ],
           ),
         ],

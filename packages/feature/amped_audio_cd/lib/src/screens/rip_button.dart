@@ -81,7 +81,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FilledButton.icon(
+        PlatformFilledButton.icon(
           style: FilledButton.styleFrom(
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadiusDirectional.horizontal(
@@ -178,7 +178,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
               ),
             ),
           ],
-          builder: (context, controller, _) => FilledButton(
+          builder: (context, controller, _) => PlatformFilledButton(
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(32, 40),

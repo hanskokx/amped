@@ -1,4 +1,5 @@
 import "package:amped_core/amped_core.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -41,7 +42,7 @@ class StationList extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            OutlinedButton(
+            PlatformOutlinedButton(
               onPressed: () => context.read<RadioBloc>().add(
                 const RadioRefreshed(),
               ),

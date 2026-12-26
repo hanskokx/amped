@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -149,19 +150,19 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         if (error?.failure == TagLookupFailure.network) ...[
-                          FilledButton(
+                          PlatformFilledButton(
                             onPressed: _retry,
                             child: Text(l10n.tagLookupRetry),
                           ),
                           const SizedBox(width: 8),
                         ],
-                        OutlinedButton(
+                        PlatformOutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
                           child: Text(localizations.cancel),
                         ),
                         if (canPick) ...[
                           const SizedBox(width: 8),
-                          FilledButton(
+                          PlatformFilledButton(
                             onPressed: () => Navigator.of(context).pop(
                               TagLookupPick(
                                 candidates[_selected],

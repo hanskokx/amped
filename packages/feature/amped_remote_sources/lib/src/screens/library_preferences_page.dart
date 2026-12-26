@@ -666,10 +666,10 @@ class _SourcesList extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: PlatformFloatingButton(
         onPressed: onAdd,
-        icon: const PlatformGlyph(Icons.add),
-        label: Text(l10n.libraryAddSource),
+        icon: Icons.add,
+        label: l10n.libraryAddSource,
       ),
       body: list,
     );

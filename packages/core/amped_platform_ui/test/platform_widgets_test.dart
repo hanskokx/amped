@@ -252,6 +252,21 @@ void main() {
         }
       });
 
+      testWidgets("a tonal icon button presses", (tester) async {
+        var presses = 0;
+        await pump(
+          tester,
+          look,
+          PlatformIconButton.filledTonal(
+            tooltip: "go",
+            onPressed: () => presses++,
+            icon: const PlatformGlyph(Icons.play_arrow),
+          ),
+        );
+        await press(tester, find.byType(PlatformIconButton));
+        expect(presses, 1);
+      });
+
       testWidgets("a search field is cleared", (tester) async {
         final search = TextEditingController();
         addTearDown(search.dispose);

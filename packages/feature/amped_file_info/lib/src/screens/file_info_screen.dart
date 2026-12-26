@@ -456,7 +456,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                           ? null
                           : Tooltip(
                               message: l10n.lookUpTagsTooltip,
-                              child: OutlinedButton(
+                              child: PlatformOutlinedButton(
                                 onPressed: canLookUp
                                     ? () => unawaited(_lookUp(lookup))
                                     : null,
@@ -481,11 +481,11 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                               style: const TextStyle(fontSize: 12),
                             )
                           : null;
-                      final ok = FilledButton(
+                      final ok = PlatformFilledButton(
                         onPressed: tags == null || state.saving ? null : _ok,
                         child: Text(localizations.ok),
                       );
-                      final cancel = OutlinedButton(
+                      final cancel = PlatformOutlinedButton(
                         onPressed: state.saving
                             ? null
                             : () => widget.onClose(ok: false),
@@ -734,7 +734,7 @@ class _Id3Tab extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: OutlinedButton(
+                    child: PlatformOutlinedButton(
                       key: ValueKey("id3v$version.copy"),
                       onPressed: include && canEdit ? onCopy : null,
                       child: Text(
@@ -1262,7 +1262,7 @@ class _ArtworkTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OutlinedButton(
+                PlatformOutlinedButton(
                   style: button,
                   onPressed: picture != null && editable ? onChange : null,
                   child: Text(
@@ -1271,7 +1271,7 @@ class _ArtworkTab extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                OutlinedButton(
+                PlatformOutlinedButton(
                   style: button,
                   onPressed: picture != null ? onSaveAs : null,
                   child: Text(
@@ -1280,7 +1280,7 @@ class _ArtworkTab extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                OutlinedButton(
+                PlatformOutlinedButton(
                   style: button,
                   onPressed: picture != null && editable ? onDelete : null,
                   child: Text(
@@ -1428,14 +1428,14 @@ class _ArtworkChooser extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        OutlinedButton.icon(
+        PlatformOutlinedButton.icon(
           style: button,
           onPressed: editable ? onLoad : null,
           icon: const PlatformGlyph(Icons.upload, size: 16),
           label: Text(l10n.uploadArtwork, maxLines: 1),
         ),
         const SizedBox(height: 4),
-        OutlinedButton.icon(
+        PlatformOutlinedButton.icon(
           style: button,
           onPressed: (editable || (canStore && error == null)) && !downloading
               ? onDownload

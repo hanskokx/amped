@@ -13,7 +13,6 @@ import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show
         ButtonStyle,
-        IconButton,
         Icons,
         MenuAnchor,
         MenuController,
@@ -1874,7 +1873,7 @@ class _SourcePickerState extends State<_SourcePicker> {
                         if (source.id == picked?.id)
                           const PlatformGlyph(Icons.check),
                         if (widget.sourceMenu(source) case final menu?)
-                          IconButton(
+                          PlatformIconButton(
                             key: ValueKey("source-more:${source.id}"),
                             tooltip: l10n.mlRowMore,
                             icon: const PlatformGlyph(Icons.more_horiz),

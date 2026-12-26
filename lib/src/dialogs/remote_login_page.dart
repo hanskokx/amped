@@ -1,5 +1,6 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Asks for the name and password of a network share. The ones saved for
@@ -102,12 +103,12 @@ class _RemoteLoginPageState extends State<RemoteLoginPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              PlatformTextButton(
                 onPressed: () => widget.onAnswer(null),
                 child: Text(localizations.cancel),
               ),
               const SizedBox(width: 8),
-              FilledButton(
+              PlatformFilledButton(
                 onPressed: _submit,
                 child: Text(localizations.remoteLoginSignIn),
               ),
