@@ -5,6 +5,7 @@ import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 
 import "../player/player_state.dart";
+import "fallback_cover.dart";
 
 /// Hands what is playing to a cast device: finds an address the device can
 /// fetch, and the picture that goes with it, and then plays it from where it
@@ -15,6 +16,7 @@ class CastPlayback {
     required this.chromecast,
     required this._readCover,
     this._resolve = SourceLocation.resolve,
+    this._readFallback = readFallbackCover,
   });
 
   final PlayerState player;
@@ -22,6 +24,9 @@ class CastPlayback {
 
   /// The cover of a track, or the picture beside a video; null when none.
   final Future<Uint8List?> Function(String location) _readCover;
+
+  /// The picture for what has none of its own.
+  final Future<Uint8List?> Function() _readFallback;
 
   /// The address of a media server's track, by its signed address.
   final Future<String?> Function(String location) _resolve;
@@ -45,7 +50,8 @@ class CastPlayback {
   }
 
   /// The picture that goes with [location] to a device: the cover of a track
-  /// or the one beside a video, else a frame of the video playing.
+  /// or the one beside a video, else a frame of the video playing, else the
+  /// fallback cover.
   Future<Uint8List?> _pictureFor(String location) async {
     try {
       final cover = await _readCover(location);
@@ -53,12 +59,13 @@ class CastPlayback {
       // A frame is only worth it from where the video plays, not from the
       // first frame of a track that follows.
       if (player.videoPlaying && !chromecast.holding) {
-        return await player.video?.screenshot();
+        final frame = await player.video?.screenshot();
+        if (frame != null) return frame;
       }
     } on Object {
-      // No picture, then.
+      // Nothing of its own to show, then.
     }
-    return null;
+    return _readFallback();
   }
 
   /// Plays what is playing on [target], from where it is.

@@ -36,5 +36,25 @@
   "videoCastFailed": "Couldn't cast to the device",
   "@videoCastFailed": {
     "description": "Cast list message when the video could not be played on the chosen device."
+  },
+  "videoCastSheetCasting": "Casting",
+  "@videoCastSheetCasting": {
+    "description": "Title of the phone's Cast sheet while something is cast."
+  },
+  "videoCastPlaying": "Playing now",
+  "@videoCastPlaying": {
+    "description": "Under the device's name in the Cast sheet while it plays."
+  },
+  "videoCastPaused": "Paused",
+  "@videoCastPaused": {
+    "description": "Under the device's name in the Cast sheet while the cast is paused."
+  },
+  "videoCastConnecting": "Connecting…",
+  "@videoCastConnecting": {
+    "description": "Under the device's name in the Cast sheet while the device is being connected to."
+  },
+  "videoCastKeepsGoing": "Closing this keeps casting.",
+  "@videoCastKeepsGoing": {
+    "description": "Note in the Cast sheet: closing the sheet does not end the cast."
   }
 }

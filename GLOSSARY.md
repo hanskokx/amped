@@ -212,6 +212,10 @@ An offline copy of a track from a Source, stored on this machine. Playback uses
 the copy when one exists, and falls back to it when the stream fails. A
 download that is playing is not removed until it is no longer playing.
 
+**Fallback cover**:
+The Amped picture sent to a cast device, or through Now Playing to an AirPlay
+receiver, for what has no cover of its own.
+
 **AirPlay**:
 Apple's way of playing on other speakers and screens. An iPhone or iPad routes
 the app's sound to one itself; Amped only opens the system's list of them.
