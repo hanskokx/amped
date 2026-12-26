@@ -10,6 +10,7 @@ import "package:amped_skins/amped_skins.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../dialogs/bug_report.dart";
 import "mobile_files.dart";
 import "mobile_shell.dart";
 
@@ -74,11 +75,27 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     } on DesktopOnlySkinException {
       unawaited(_explainDesktopOnly());
       rethrow;
+    } on SkinLoadException {
+      // The browser says so itself.
+      rethrow;
     } on Object {
       widget.shell.showMessage(widget.shell.localizations.mobileNotASkin);
       rethrow;
     }
   }
+
+  Future<void> _reportBug() async {
+    final text = widget.shell.localizations;
+    if (!await BugReport.openForApp(locale: text.localeName)) {
+      widget.shell.showMessage(text.aboutReportBugFailed);
+    }
+  }
+
+  Future<void> _loadFailed(String name) => showSkinLoadFailed(
+    context,
+    name,
+    onReportBug: () => unawaited(_reportBug()),
+  );
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -103,6 +120,8 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     } on DesktopOnlySkinException {
       // Not waited for: the import is over.
       unawaited(_explainDesktopOnly());
+    } on SkinLoadException catch (error) {
+      if (mounted) unawaited(_loadFailed(error.name));
     } on FormatException {
       widget.shell.showMessage(text.mobileNotASkin);
     } on Object catch (error) {
@@ -179,6 +198,7 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
                       shell: widget.shell,
                       busy: _busy,
                       run: _run,
+                      loadFailed: _loadFailed,
                     ),
                     // Wider than a list: it is a grid of previews.
                     Center(
@@ -187,6 +207,7 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
                         child: SkinBrowserPage(
                           library: _library,
                           install: _download,
+                          onReportBug: () => unawaited(_reportBug()),
                           handheld: true,
                         ),
                       ),
@@ -208,7 +229,11 @@ class _InstalledSkins extends StatelessWidget {
     required this.shell,
     required this.busy,
     required this.run,
+    required this.loadFailed,
   });
+
+  /// Says that the skin [name] could not be loaded.
+  final Future<void> Function(String name) loadFailed;
 
   final MobileShell shell;
   final bool busy;
@@ -244,7 +269,13 @@ class _InstalledSkins extends StatelessWidget {
                       leading: _SkinThumbnail(info: info, skins: manager),
                       title: Text(info.name),
                       selected: active,
-                      onTap: () => unawaited(run(() => manager.apply(info))),
+                      onTap: () => unawaited(
+                        run(() async {
+                          if (!await manager.apply(info)) {
+                            await loadFailed(info.name);
+                          }
+                        }),
+                      ),
                       trailing: info.isBundled
                           ? (active ? const Icon(Icons.check) : null)
                           : IconButton(

@@ -31,6 +31,9 @@ abstract interface class SkinsPreferencesHost implements Listenable {
   /// A skin option's label as the app shows it.
   String optionLabel(String label);
 
+  /// Opens a bug report with the log, for a skin that does not load.
+  void reportBug();
+
   /// Closes Preferences.
   void close();
 }

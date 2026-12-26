@@ -36,10 +36,11 @@ class _Skins extends ChangeNotifier implements SkinManager {
   List<SkinInfo> get sortedSkins => [_bundled, _mine];
 
   @override
-  Future<void> apply(SkinInfo info) async {
+  Future<bool> apply(SkinInfo info) async {
     calls.add("apply ${info.name}");
     active = info;
     notifyListeners();
+    return true;
   }
 
   @override

@@ -62,7 +62,8 @@ class ShellMenuBar {
       case "selectSkin":
         final name = call.arguments as String;
         for (final info in shell.skins.skins) {
-          if (info.name == name) await shell.skins.apply(info);
+          if (info.name != name) continue;
+          if (!await shell.skins.apply(info)) shell.reportSkinLoadFailure(name);
         }
       case "skinBrowser":
         shell.openSkinBrowser();

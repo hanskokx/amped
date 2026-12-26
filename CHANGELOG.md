@@ -216,6 +216,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [all]
 
 - [all] Fixed an issue that kept some classic skins from loading properly.
+- [all] When a skin you pick can't be loaded, Amped says so, offers to
+  report a bug and keeps the skin you have, instead of switching to the default
+  skin.
 
 ## 0.7.0
 

@@ -70,6 +70,9 @@ class _Host extends ChangeNotifier implements SkinsPreferencesHost {
   }
 
   @override
+  void reportBug() {}
+
+  @override
   void close() => closed++;
 
   @override
