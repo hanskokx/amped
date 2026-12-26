@@ -20,6 +20,7 @@ import "../app/skin_tint.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "background_refresh.dart";
+import "cast_dimmer.dart";
 import "mobile_audio_focus.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
@@ -213,7 +214,19 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
           theme: light,
           darkTheme: dark,
           themeMode: mode,
-          builder: (context, child) => MobileWidthLimits(child: child!),
+          builder: (context, child) {
+            final app = MobileWidthLimits(child: child!);
+            final shell = widget.shell;
+            // Only an iPhone keeps its screen on for a cast.
+            if (!shell.airPlay) return app;
+            return CastDimmer(
+              casting: shell.casting,
+              player: shell.player,
+              art: shell.albumArt,
+              bridge: shell.bridge,
+              child: app,
+            );
+          },
           home: MobileMenuGuide(
             onOpenMenu: widget.shell.showMainMenu,
             replay: widget.shell.guideReplays,

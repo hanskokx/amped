@@ -132,12 +132,12 @@ void main() {
     for (final entry in menus.mainMenu()) entry.label,
   ];
 
-  test("an iPhone's main menu offers AirPlay and no Cast", () {
+  test("an iPhone's main menu offers AirPlay beside Cast", () {
     offersCast = true;
     final apple = build(airPlay: true);
 
     expect(labels(apple), contains("AirPlay"));
-    expect(labels(apple), isNot(contains("Cast")));
+    expect(labels(apple), contains("Cast"));
     item(apple.mainMenu(), "AirPlay").onSelected!();
     expect(shown, ["airplay"]);
     expect(apple.mainIcons, contains("AirPlay"));

@@ -57,9 +57,9 @@
   "@videoCastKeepsGoing": {
     "description": "Note in the Cast sheet: closing the sheet does not end the cast."
   },
-  "videoCastThisPhone": "This phone",
+  "videoCastThisPhone": "This device",
   "@videoCastThisPhone": {
-    "description": "Cast list row for playing on the phone itself."
+    "description": "Cast list row for playing on the phone or tablet itself."
   },
   "videoCastThisComputer": "This computer",
   "@videoCastThisComputer": {

@@ -172,10 +172,10 @@ abstract class VideoCastLocalizations {
   /// **'Closing this keeps casting.'**
   String get videoCastKeepsGoing;
 
-  /// Cast list row for playing on the phone itself.
+  /// Cast list row for playing on the phone or tablet itself.
   ///
   /// In en, this message translates to:
-  /// **'This phone'**
+  /// **'This device'**
   String get videoCastThisPhone;
 
   /// Cast list row for playing on the computer itself.

@@ -133,10 +133,12 @@ void main() {
   bool selected(WidgetTester tester, String name) =>
       tester.widget<CastDeviceRow>(row(name)).selected;
 
-  testWidgets("This phone is selected until something is cast", (tester) async {
+  testWidgets("This device is selected until something is cast", (
+    tester,
+  ) async {
     await open(tester);
 
-    expect(selected(tester, "This phone"), isTrue);
+    expect(selected(tester, "This device"), isTrue);
     expect(selected(tester, "Living room"), isFalse);
   });
 
@@ -243,10 +245,10 @@ void main() {
     expect(picked, ["Kitchen"]);
   });
 
-  testWidgets("choosing This phone stops the cast", (tester) async {
+  testWidgets("choosing This device stops the cast", (tester) async {
     await openCasting(tester);
 
-    await tester.tap(row("This phone"));
+    await tester.tap(row("This device"));
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(cast.active, isFalse);

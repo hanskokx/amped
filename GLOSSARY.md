@@ -212,6 +212,11 @@ An offline copy of a track from a Source, stored on this machine. Playback uses
 the copy when one exists, and falls back to it when the stream fails. A
 download that is playing is not removed until it is no longer playing.
 
+**Cast dimming**:
+What an iPhone or iPad shows while a cast keeps its screen on and nobody
+touches it: the cover, title and artist on black, at very low brightness,
+until a tap.
+
 **Fallback cover**:
 The Amped picture sent to a cast device, or through Now Playing to an AirPlay
 receiver, for what has no cover of its own.

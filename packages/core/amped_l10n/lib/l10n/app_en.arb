@@ -2178,6 +2178,10 @@
   "@mobileCast": {
     "description": "Android app: main menu entry that lists the devices to cast what is playing to."
   },
+  "mobileCastDimmed": "Show Amped",
+  "@mobileCastDimmed": {
+    "description": "iPhone and iPad app: what a screen reader calls the dimmed screen with the cover, shown during a cast; tapping it brings the app back."
+  },
   "mobileAirPlayUnavailable": "AirPlay isn't available on this device.",
   "@mobileAirPlayUnavailable": {
     "description": "iPhone and iPad app: message shown when the system's list of AirPlay speakers didn't open. AirPlay is Apple's name and is not translated."
