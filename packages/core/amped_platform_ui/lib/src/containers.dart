@@ -419,13 +419,18 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
       PlatformLook.yaru => YaruExpandable(
         isExpanded: widget.initiallyExpanded,
         onChange: widget.onExpansionChanged,
-        header: Row(
-          spacing: 8,
-          children: [
-            ?widget.leading,
-            Expanded(child: widget.title),
-            ?widget.trailing,
-          ],
+        // Yaru's row has no inset of its own, so it would touch a card's edge.
+        header: Padding(
+          padding:
+              widget.tilePadding ?? const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            spacing: 8,
+            children: [
+              ?widget.leading,
+              Expanded(child: widget.title),
+              ?widget.trailing,
+            ],
+          ),
         ),
         child: body,
       ),

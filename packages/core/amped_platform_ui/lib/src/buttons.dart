@@ -154,6 +154,11 @@ class _Button extends StatelessWidget {
       : switch (PlatformLookScope.of(context)) {
           PlatformLook.drawnGlass => _GlassButton(this),
           PlatformLook.fluent => _FluentButton(this),
+          // Yaru fills its main button with the accent under this name: its
+          // filled button is a faint gray one.
+          PlatformLook.yaru when emphasis == _Emphasis.filled => _YaruButton(
+            this,
+          ),
           _ => _MaterialButton(this),
         };
 }
@@ -220,6 +225,31 @@ class _MaterialButton extends StatelessWidget {
         label: child,
       ),
     };
+  }
+}
+
+class _YaruButton extends StatelessWidget {
+  const _YaruButton(this.button);
+
+  final _Button button;
+
+  @override
+  Widget build(BuildContext context) {
+    final _Button(:onPressed, :child, :icon, :style, :autofocus) = button;
+    return icon == null
+        ? ElevatedButton(
+            onPressed: onPressed,
+            style: style,
+            autofocus: autofocus,
+            child: child,
+          )
+        : ElevatedButton.icon(
+            onPressed: onPressed,
+            style: style,
+            autofocus: autofocus,
+            icon: icon,
+            label: child,
+          );
   }
 }
 
