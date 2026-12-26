@@ -35,7 +35,7 @@ class PreferencesGroupView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < items.length; i++) ...[
-              if (dividerBefore(items, i)) const Divider(height: 1),
+              if (dividerBefore(items, i)) const PlatformDivider(height: 1),
               _ItemRow(items[i]),
             ],
           ],
@@ -62,7 +62,7 @@ class _ItemRow extends StatelessWidget {
     final PreferenceSwatches item => PreferenceSwatchRow(item),
     final PreferenceThemeModes item => PreferenceThemeModesRow(item),
     final PreferenceCustom item => Builder(builder: item.builder),
-    final PreferenceAction item => ListTile(
+    final PreferenceAction item => PlatformListTile(
       enabled: item.onPressed != null,
       leading: item.icon == null ? null : PlatformGlyph(item.icon),
       title: Text(item.label),
@@ -110,7 +110,7 @@ class _SegmentedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!item.pill) {
-      return ListTile(
+      return PlatformListTile(
         dense: true,
         leading: item.icon == null ? null : PlatformGlyph(item.icon),
         title: Text(item.label),

@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -160,7 +161,7 @@ class MobileSourcesView extends StatelessWidget {
                       ? shell.bridge.openSettings()
                       : _allow(music),
                 ),
-                child: ListTile(
+                child: PlatformListTile(
                   leading: const Icon(Icons.smartphone),
                   title: Text(text.mobileMusicLibrary),
                   subtitle: Text(
@@ -180,7 +181,7 @@ class MobileSourcesView extends StatelessWidget {
               for (final folder in music.folders)
                 SourcePanel(
                   key: ValueKey(folder),
-                  child: ListTile(
+                  child: PlatformListTile(
                     leading: Icon(
                       folderKindIcon(music.watched.kindFor(folder)),
                     ),

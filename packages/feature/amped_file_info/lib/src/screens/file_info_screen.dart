@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
@@ -1386,7 +1387,7 @@ class _ArtworkChooser extends StatelessWidget {
             ),
             child: ListView.builder(
               itemCount: pictures.length,
-              itemBuilder: (context, i) => ListTile(
+              itemBuilder: (context, i) => PlatformListTile(
                 key: ValueKey(("picture", i)),
                 dense: true,
                 visualDensity: VisualDensity.compact,

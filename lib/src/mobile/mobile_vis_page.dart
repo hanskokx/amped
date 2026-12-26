@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_visualization/amped_visualization.dart";
@@ -113,7 +114,7 @@ class _MobileVisPageState extends State<MobileVisPage> {
             padding: padding + const EdgeInsets.all(16),
             children: [
               VisAbout(preset: plugin.preset),
-              const Divider(height: 24),
+              const PlatformDivider(height: 24),
               VisSettings(
                 key: ValueKey(_resets),
                 module: plugin.modules.single,
@@ -134,7 +135,7 @@ class _MobileVisPageState extends State<MobileVisPage> {
                 ),
               ),
               if (PresetStore.isUserPreset(plugin)) ...[
-                const Divider(height: 24),
+                const PlatformDivider(height: 24),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(

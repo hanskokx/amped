@@ -135,7 +135,11 @@ class _MobilePreferencesGroupViewState
                             index,
                             togglesRunOn: false,
                           ))
-                            const Divider(height: 1, indent: 16, endIndent: 16),
+                            const PlatformDivider(
+                              height: 1,
+                              indent: 16,
+                              endIndent: 16,
+                            ),
                           switch (item) {
                             final PreferenceToggle item => Padding(
                               padding: EdgeInsetsDirectional.only(
@@ -190,7 +194,7 @@ class _MobilePreferencesGroupViewState
                             final PreferenceCustom item => Builder(
                               builder: item.builder,
                             ),
-                            final PreferenceAction item => ListTile(
+                            final PreferenceAction item => PlatformListTile(
                               enabled: item.onPressed != null,
                               title: Text(item.label),
                               subtitle: item.subtitle == null

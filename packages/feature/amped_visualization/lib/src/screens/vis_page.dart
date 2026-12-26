@@ -505,7 +505,7 @@ class _PresetTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final l10n = VisualizationLocalizations.of(context);
-    return ListTile(
+    return PlatformListTile(
       dense: true,
       selected: selected,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

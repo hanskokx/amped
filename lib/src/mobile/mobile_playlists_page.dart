@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
@@ -99,7 +100,7 @@ class _PlaylistRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = shell.localizations;
-    return ListTile(
+    return PlatformListTile(
       key: ValueKey(playlist.id),
       leading: const Icon(Icons.queue_music),
       title: Text(playlist.name),
@@ -156,7 +157,7 @@ class _ServerPlaylistRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = shell.localizations;
     final name = source.serverPlaylist!.name;
-    return ListTile(
+    return PlatformListTile(
       key: ValueKey(source.id),
       leading: SourceTypeLogo(
         source.type!,

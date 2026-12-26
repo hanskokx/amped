@@ -1,5 +1,6 @@
 import "dart:math";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
 import "package:markdown/markdown.dart" as md;
@@ -302,7 +303,7 @@ class _NoteBlock extends StatelessWidget {
           ],
         );
       case "hr":
-        return const Divider();
+        return const PlatformDivider();
       case "table":
         return _NoteTable(table: element, spans: spans);
       case "h1" || "h2" || "h3" || "h4" || "h5" || "h6":

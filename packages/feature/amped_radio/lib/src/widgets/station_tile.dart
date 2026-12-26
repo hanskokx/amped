@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
@@ -108,7 +109,7 @@ class StationTile extends StatelessWidget {
           unawaited(_openMenu(context, details.globalPosition)),
       onLongPressStart: (details) =>
           unawaited(_openMenu(context, details.globalPosition)),
-      child: ListTile(
+      child: PlatformListTile(
         leading: SizedBox.square(
           dimension: 44,
           child: station.logo == null

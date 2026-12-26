@@ -8,10 +8,8 @@ import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show
-        Divider,
         IconButton,
         Icons,
-        ListTile,
         Material,
         MaterialLocalizations,
         MaterialType,
@@ -130,7 +128,7 @@ class ViewSpec {
                       ),
                     ),
                     _SheetTitle(l10n.mlTouchView),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    const PlatformDivider(height: 1, indent: 16, endIndent: 16),
                     if (layouts case final layouts?) ...[
                       _SheetHeading(l10n.mlTouchViewLayout),
                       LayoutButtons.forSheet(layouts, close),
@@ -295,7 +293,7 @@ class SheetSwitchState extends State<SheetSwitch> {
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
-      child: ListTile(
+      child: PlatformListTile(
         dense: true,
         title: Text(widget.toggle.label, maxLines: 2),
         trailing: Switch(
@@ -330,7 +328,7 @@ class SheetRow extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: on,
-    child: ListTile(
+    child: PlatformListTile(
       dense: true,
       // The tick leads, as in the menus without icons; an icon goes to the end.
       leading: on ? const Icon(Icons.check) : const SizedBox(width: 24),

@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
@@ -362,7 +363,7 @@ class _ErrorList extends StatelessWidget {
         Text(localizations.filesNotUpdated(errors.length)),
         const SizedBox(height: 8),
         for (final (path, message) in errors)
-          ListTile(
+          PlatformListTile(
             dense: true,
             title: Text(path, style: const TextStyle(fontSize: 12)),
             subtitle: Text(

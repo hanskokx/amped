@@ -838,10 +838,10 @@ class _PodcastSearch extends StatelessWidget {
                   shrinkWrap: true,
                   itemCount: results.length,
                   separatorBuilder: (context, index) =>
-                      const Divider(height: 1, indent: 64),
+                      const PlatformDivider(height: 1, indent: 64),
                   itemBuilder: (context, index) {
                     final result = results[index];
-                    return ListTile(
+                    return PlatformListTile(
                       leading: PodcastCover(result.image),
                       title: Text(
                         result.name,

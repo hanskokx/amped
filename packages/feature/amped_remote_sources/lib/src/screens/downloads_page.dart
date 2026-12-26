@@ -581,7 +581,7 @@ class _DownloadTile extends StatelessWidget {
         record.status == DownloadStatus.paused;
     final heard = listened;
     final done = heard != null && heard >= listenedFraction;
-    final tile = ListTile(
+    final tile = PlatformListTile(
       selected: selected,
       onTap: selecting ? onTap : null,
       onLongPress: onLongPress,

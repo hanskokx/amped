@@ -196,7 +196,7 @@ class _AddPodcastView extends StatelessWidget {
                 : ListView.separated(
                     itemCount: results.length,
                     separatorBuilder: (context, index) =>
-                        const Divider(height: 1, indent: 64),
+                        const PlatformDivider(height: 1, indent: 64),
                     itemBuilder: (context, index) => _ResultTile(
                       result: results[index],
                       subscribed: state.subscribed.contains(
@@ -239,7 +239,7 @@ class _ResultTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = RemoteSourcesLocalizations.of(context);
-    return ListTile(
+    return PlatformListTile(
       key: ValueKey("podcast-result:${result.feed}"),
       leading: PodcastCover(result.image),
       title: Text(result.name, maxLines: 2, overflow: TextOverflow.ellipsis),

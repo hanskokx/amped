@@ -148,7 +148,7 @@ class _SkinsOverviewPageState extends State<SkinsOverviewPage> {
                             showPreview: false,
                             fit: true,
                           ),
-                          const Divider(height: 1),
+                          const PlatformDivider(height: 1),
                           ListenableBuilder(
                             listenable: controller,
                             builder: (context, _) => Padding(
@@ -553,7 +553,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                       ),
                     ),
                   ),
-                  const Divider(height: 1),
+                  const PlatformDivider(height: 1),
                   ListenableBuilder(
                     listenable: controller ?? _noChanges,
                     builder: (context, _) => Padding(
@@ -678,7 +678,7 @@ class _SkinListTabState extends State<SkinListTab> {
                   child: ListView(
                     children: [
                       for (final info in host.skins.sortedSkins)
-                        ListTile(
+                        PlatformListTile(
                           dense: true,
                           selected: info.name == widget.selected.name,
                           title: Text(info.name),
@@ -1197,7 +1197,8 @@ class ModernOptionsTab extends StatelessWidget {
                   onToggle: controller.toggleOption,
                   optionLabel: optionLabel,
                 ),
-              if (options.isNotEmpty && switches.isNotEmpty) const Divider(),
+              if (options.isNotEmpty && switches.isNotEmpty)
+                const PlatformDivider(),
               if (switches.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -1272,7 +1273,7 @@ class ModernWindowsTab extends StatelessWidget {
                   )
               else
                 for (final name in names.values)
-                  ListTile(
+                  PlatformListTile(
                     dense: true,
                     enabled: false,
                     title: Text(name.trim().isEmpty ? "—" : name.trim()),
@@ -1300,7 +1301,7 @@ class SkinOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (option.separator) return const Divider();
+    if (option.separator) return const PlatformDivider();
     // Skins name their pages after the player; this one is Amped.
     final label = optionLabel(
       option.label.split("\t").first,
@@ -1408,7 +1409,7 @@ class _ColorThemesTabState extends State<ColorThemesTab> {
               ),
             ),
             if (current != null && current.custom) ...[
-              const Divider(height: 1),
+              const PlatformDivider(height: 1),
               ThemeEditor(
                 key: ValueKey(current.name),
                 set: current,
@@ -1462,7 +1463,7 @@ class _ColorThemeTileState extends State<ColorThemeTile> {
       // that is still opening) they would fill it, which a ListTile
       // refuses.
       child: LayoutBuilder(
-        builder: (context, constraints) => ListTile(
+        builder: (context, constraints) => PlatformListTile(
           dense: true,
           selected: widget.selected,
           title: Text(widget.name),

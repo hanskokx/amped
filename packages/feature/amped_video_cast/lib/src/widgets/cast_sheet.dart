@@ -89,7 +89,7 @@ class _CastSheetState extends State<CastSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: header,
                   ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
+                const PlatformDivider(height: 1, indent: 16, endIndent: 16),
                 Flexible(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(12),

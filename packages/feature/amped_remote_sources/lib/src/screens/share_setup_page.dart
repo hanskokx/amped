@@ -893,7 +893,7 @@ class _FinishStep extends StatelessWidget {
         SourcePanel(
           key: const ValueKey("folder-kind"),
           onTap: state.busy ? null : onKind,
-          child: ListTile(
+          child: PlatformListTile(
             leading: PlatformGlyph(folderKindIcon(kind)),
             title: Text(l10n.libraryFolderKind),
             subtitle: Text(folderKindName(l10n, kind)),

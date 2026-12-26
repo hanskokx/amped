@@ -126,6 +126,9 @@ jobs:
       # `flutter pub get`.
       - name: Localization rules
         run: dart run tool/ci/check_localizations.dart
+      # Analyzes the sources, so it needs `flutter pub get` too.
+      - name: Platform widget rules
+        run: dart run tool/ci/check_platform_widgets.dart
       - name: Analyze
         run: |
           flutter analyze

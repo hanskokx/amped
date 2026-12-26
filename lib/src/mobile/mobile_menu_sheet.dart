@@ -133,7 +133,7 @@ Future<void> showTouchMenu(
                 ),
               ),
             if (header != null || title != null)
-              const Divider(height: 1, indent: 16, endIndent: 16),
+              const PlatformDivider(height: 1, indent: 16, endIndent: 16),
             Flexible(
               child: ListenableBuilder(
                 listenable: changes ?? const AlwaysStoppedAnimation<double>(0),
@@ -164,7 +164,7 @@ Future<void> showTouchMenu(
                           if (_folded(content.sections, closed, item))
                             const SizedBox.shrink()
                           else if (item.separator)
-                            const Divider(height: 8)
+                            const PlatformDivider(height: 8)
                           else if (faces[item.label] case final face?)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -175,7 +175,7 @@ Future<void> showTouchMenu(
                               ),
                             )
                           else
-                            ListTile(
+                            PlatformListTile(
                               dense: true,
                               leading: icons[item.label] != null
                                   ? Icon(
@@ -291,7 +291,7 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     expanded: !folded,
-    child: ListTile(
+    child: PlatformListTile(
       dense: true,
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
       trailing: Icon(folded ? Icons.expand_more : Icons.expand_less),

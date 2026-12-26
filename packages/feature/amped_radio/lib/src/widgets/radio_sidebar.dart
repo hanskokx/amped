@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -27,7 +28,7 @@ class RadioSidebar extends StatelessWidget {
     final bloc = context.read<RadioBloc>();
     return ListView(
       children: [
-        ListTile(
+        PlatformListTile(
           dense: true,
           leading: const Icon(Icons.trending_up),
           title: Text(l10n.radioTopStations),
@@ -38,7 +39,7 @@ class RadioSidebar extends StatelessWidget {
           },
         ),
         if (showFavorites)
-          ListTile(
+          PlatformListTile(
             dense: true,
             leading: const Icon(Icons.favorite_border),
             title: Text(l10n.radioFavorites),
@@ -57,7 +58,7 @@ class RadioSidebar extends StatelessWidget {
             ),
           ),
         for (final genre in state.genres)
-          ListTile(
+          PlatformListTile(
             dense: true,
             title: Text(genre),
             selected: state.list == RadioList.genre && state.genre == genre,

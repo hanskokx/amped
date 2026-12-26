@@ -112,7 +112,7 @@ class SourceChoiceGroup extends StatelessWidget {
             children: [
               for (final (index, choice) in choices.indexed) ...[
                 // It starts where the names do.
-                if (index > 0) const Divider(height: 1, indent: 64),
+                if (index > 0) const PlatformDivider(height: 1, indent: 64),
                 choice,
               ],
             ],

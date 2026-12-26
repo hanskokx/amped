@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/audio_cd_localizations.dart";
@@ -105,7 +106,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                 child: Text(formatName(l10n, format)),
               ),
             if (options.format.lossy) ...[
-              const Divider(height: 1),
+              const PlatformDivider(height: 1),
               _MenuHeading(l10n.ripModeLabel),
               RadioMenuButton<bool>(
                 value: true,
@@ -121,7 +122,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                 closeOnActivate: false,
                 child: Text(l10n.ripModeConstant),
               ),
-              const Divider(height: 1),
+              const PlatformDivider(height: 1),
               _MenuHeading(
                 options.vbr ? l10n.ripQualityLabel : l10n.ripConstantLabel,
               ),
@@ -149,7 +150,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                     child: Text(l10n.ripBitrate(kbps)),
                   ),
             ],
-            const Divider(height: 1),
+            const PlatformDivider(height: 1),
             CheckboxMenuButton(
               value: options.embedCover,
               closeOnActivate: false,

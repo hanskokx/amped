@@ -571,7 +571,7 @@ class _SourcesList extends StatelessWidget {
           SourcePanel(
             key: ValueKey(path),
             onTap: () => onFolder(path),
-            child: ListTile(
+            child: PlatformListTile(
               leading: PlatformGlyph(
                 folderKindIcon(folders.kindOf(path)),
                 size: 32,
@@ -790,7 +790,7 @@ class _LocalFolderView extends StatelessWidget {
                   SourcePanel(
                     key: const ValueKey("folder-kind"),
                     onTap: onKind,
-                    child: ListTile(
+                    child: PlatformListTile(
                       leading: PlatformGlyph(folderKindIcon(kind)),
                       title: Text(l10n.libraryFolderKind),
                       subtitle: Text(folderKindName(l10n, kind)),

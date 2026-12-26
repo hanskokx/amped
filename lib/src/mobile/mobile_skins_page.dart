@@ -264,7 +264,7 @@ class _InstalledSkins extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final info = skins[index];
                     final active = info.name == manager.active.name;
-                    return ListTile(
+                    return PlatformListTile(
                       key: ValueKey(info.name),
                       leading: _SkinThumbnail(info: info, skins: manager),
                       title: Text(info.name),

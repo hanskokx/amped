@@ -15,6 +15,7 @@ export "src/licenses.dart";
 export "src/menus.dart";
 export "src/messages.dart";
 export "src/platform_look.dart";
+export "src/rows.dart";
 export "src/sheets.dart";
 export "src/surfaces.dart";
 export "src/theme.dart";
