@@ -6,6 +6,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:ffi/ffi.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 
 import "legacy_data.dart";
@@ -32,10 +33,22 @@ import "legacy_data.dart";
 // Windows ones, and guitar_*.png in assets/icons.
 
 /// Bumped when what [registerFileTypes] writes changes.
-const int _registrationVersion = 13;
+const int _registrationVersion = 14;
 
 const List<String> _playlistExtensions = ["m3u", "m3u8", "pls"];
 const List<String> _skinExtensions = ["wsz", "wal"];
+
+/// The Windows file type of each skin extension, which Explorer lists by name.
+@visibleForTesting
+const windowsSkinTypes = [
+  (extension: "wsz", progId: "Amped.Skin", name: "Amped Classic Skin"),
+  (extension: "wal", progId: "Amped.ModernSkin", name: "Amped Modern Skin"),
+];
+
+/// Whether [progId] is a skin type Amped registered, which it may write over.
+@visibleForTesting
+bool isOwnSkinProgId(String progId) =>
+    windowsSkinTypes.any((type) => type.progId == progId);
 const String _projectExtension = "ampskin";
 
 /// What each of [Preset.extensions] is called, and the resource ID of its
@@ -228,13 +241,14 @@ void _registerWindows(String executable) {
   _setValue("$playlist\\shell\\Enqueue", null, "&Enqueue in Amped");
   _setValue("$playlist\\shell\\Enqueue\\command", null, '$exe /ADD "%1"');
 
-  const skin = "Amped.Skin";
-  _setValue(skin, null, "skin file");
-  _setValue("$skin\\DefaultIcon", null, icon);
-  _setValue("$skin\\shell", null, "Install");
-  _setValue("$skin\\shell\\open\\command", null, '$exe "%1"');
-  _setValue("$skin\\shell\\Install", null, "&Install in Amped");
-  _setValue("$skin\\shell\\Install\\command", null, '$exe "%1"');
+  for (final (extension: _, progId: skin, :name) in windowsSkinTypes) {
+    _setValue(skin, null, name);
+    _setValue("$skin\\DefaultIcon", null, icon);
+    _setValue("$skin\\shell", null, "Install");
+    _setValue("$skin\\shell\\open\\command", null, '$exe "%1"');
+    _setValue("$skin\\shell\\Install", null, "&Install in Amped");
+    _setValue("$skin\\shell\\Install\\command", null, '$exe "%1"');
+  }
 
   for (final MapEntry(key: extension, value: (name, iconId))
       in _presetTypes.entries) {
@@ -256,7 +270,7 @@ void _registerWindows(String executable) {
 
   for (final (extensions, progId) in [
     (_playlistExtensions, playlist),
-    (_skinExtensions, skin),
+    for (final type in windowsSkinTypes) ([type.extension], type.progId),
     ([_projectExtension], project),
     for (final extension in _presetTypes.keys)
       ([extension], _presetProgId(extension)),
@@ -270,6 +284,7 @@ void _registerWindows(String executable) {
       if (current == null ||
           current.isEmpty ||
           current == progId ||
+          isOwnSkinProgId(current) ||
           !_progIdExists(current)) {
         _setValue(".$extension", null, progId);
       }
