@@ -63,10 +63,26 @@ class GeneralPreferencesLocalizationsEn
   String get tintGraphite => 'Graphite';
 
   @override
-  String get tintSkin => 'Match skin';
+  String get tintColors => 'Color';
+
+  @override
+  String get tintSkin => 'Match the skin';
 
   @override
   String get tintSkinHint => 'Takes the tint from the skin that is on.';
+
+  @override
+  String get tintSystem => 'Match the system';
+
+  @override
+  String get tintSystemHint =>
+      'Takes the accent color from your system\'s settings.';
+
+  @override
+  String get tintOwn => 'Choose my own';
+
+  @override
+  String get tintOwnHint => 'Pick one of Amped\'s colors, or any other.';
 
   @override
   String get tintCustom => 'Custom color';

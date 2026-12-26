@@ -18,6 +18,7 @@ import "../app/app_injector.dart";
 import "../app/fallback_cover.dart";
 import "../app/now_playing.dart";
 import "../app/skin_tint.dart";
+import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "background_refresh.dart";
@@ -46,6 +47,7 @@ Future<void> runAmpedMobile() async {
   await AppLogging.init();
   await AppInjector.init(migrations: mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
+  unawaited(followSystemAccent(injector<AppearanceService>()));
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
     AppLocalizations.supportedLocales,

@@ -102,7 +102,8 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester, double width) async {
-    tester.view.physicalSize = Size(width, 900);
+    // Tall enough that Audio's section starts within reach of General's.
+    tester.view.physicalSize = Size(width, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

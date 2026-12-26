@@ -421,7 +421,8 @@ void main() {
   testWidgets("skins and windows are reached from the main menu only", (
     tester,
   ) async {
-    await pump(tester);
+    // Tall enough to reach past General to Audio.
+    await pump(tester, screen: const Size(400, 1100));
     shell.showPreferences();
     await tester.pumpAndSettle();
     expect(find.text(text.crossfade), findsOneWidget);

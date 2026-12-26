@@ -9,6 +9,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   gtk
   media_kit_libs_linux
   screen_retriever_linux
+  system_theme
   url_launcher_linux
   volume_controller
   media_kit_video

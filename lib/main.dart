@@ -30,6 +30,7 @@ import "src/app/notification_view.dart";
 import "src/app/skin_tint.dart";
 import "src/app/skinned_window.dart";
 import "src/app/startup_guard.dart";
+import "src/app/system_appearance.dart";
 import "src/app/tray_popup.dart";
 import "src/app/video_view.dart";
 import "src/mobile/mobile_app.dart";
@@ -66,6 +67,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   await AppLogging.init();
   await AppInjector.init(migrations: desktopSettingsMigrations);
   AmpedFeature.configure();
+  unawaited(followSystemAccent(injector<AppearanceService>()));
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,

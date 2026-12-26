@@ -66,6 +66,14 @@ class PreferencesScreen extends StatelessWidget {
                       width: PreferencesSidebar.width,
                       child: layout,
                     )
+                  // The window is see-through where it can have glass, so a
+                  // style without any paints all of it.
+                  : hasSidebarGlass()
+                  ? ColoredBox(
+                      key: const Key("preferences-background"),
+                      color: Theme.of(context).scaffoldBackgroundColor,
+                      child: layout,
+                    )
                   : layout;
             },
           ),
