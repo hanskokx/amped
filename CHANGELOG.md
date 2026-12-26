@@ -211,6 +211,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
 
+## Unreleased
+
+### [all]
+
+- [all] Fixed an issue that kept some classic skins from loading properly.
+
 ## 0.7.0
 
 ### [all]

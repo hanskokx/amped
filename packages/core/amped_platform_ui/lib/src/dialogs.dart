@@ -30,6 +30,9 @@ Future<T?> showPlatformDialog<T>({
   builder: platformDialogBuilder(context, builder),
 );
 
+/// The corners of a glass dialog.
+const double _radius = 22;
+
 /// A dialog: a title, content and actions, or a list of choices, or a [child]
 /// that is all of it.
 class PlatformDialog extends StatelessWidget {
@@ -65,13 +68,15 @@ class PlatformDialog extends StatelessWidget {
       PlatformLook.drawnGlass => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: insetPadding,
+        // The glass and the panel on it share one shape, or both edges
+        // show, as two dialogs stacked.
         child: GlassContainer.card(
           useOwnLayer: true,
           padding: EdgeInsets.zero,
+          shape: const LiquidRoundedSuperellipse(borderRadius: _radius),
+          clipBehavior: Clip.antiAlias,
           child: Material(
             color: context.amped.dialog.withValues(alpha: 0.82),
-            borderRadius: BorderRadius.circular(22),
-            clipBehavior: Clip.antiAlias,
             child: child ?? _GlassBody(title, body, actions),
           ),
         ),

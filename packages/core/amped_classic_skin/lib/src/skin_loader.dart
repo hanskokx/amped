@@ -1,5 +1,4 @@
 import "dart:async";
-import "dart:convert";
 import "dart:io";
 import "dart:typed_data";
 import "dart:ui" as ui;
@@ -14,6 +13,7 @@ import "classic_skin_data.dart";
 import "gen_frame.dart";
 import "skin_cursors.dart";
 import "skin_formats.dart";
+import "skin_text.dart";
 import "text_font.dart";
 
 /// Names of the bitmaps that make up a classic skin, mirroring the file
@@ -313,20 +313,20 @@ Future<ClassicSkinData> _buildSkin(
       pledit: images["pledit.bmp"]!,
       colors: pleditTxt == null
           ? base.pledit
-          : parsePlEditConfig(utf8.decode(pleditTxt)),
+          : parsePlEditConfig(decodeSkinText(pleditTxt)),
     );
   }
 
   var regions = base.regions;
   final regionTxt = files["region.txt"];
   if (regionTxt != null) {
-    regions = parseRegions(utf8.decode(regionTxt));
+    regions = parseRegions(decodeSkinText(regionTxt));
   }
 
   var pledit = base.pledit;
   final pleditTxt = files["pledit.txt"];
   if (pleditTxt != null) {
-    pledit = parsePlEditConfig(utf8.decode(pleditTxt));
+    pledit = parsePlEditConfig(decodeSkinText(pleditTxt));
   }
   if (overlay && pledit.normalBg.toARGB32() == _overlayArgb) {
     pledit = pledit.copyWith(normalBg: const ui.Color(0x00000000));
@@ -340,7 +340,7 @@ Future<ClassicSkinData> _buildSkin(
   final viscolorTxt = files["viscolor.txt"];
   if (viscolorTxt != null) {
     final parsed = parseVisColors(
-      utf8.decode(viscolorTxt, allowMalformed: true),
+      decodeSkinText(viscolorTxt),
     );
     // A skin may list fewer than 24 colours; the rest keep their defaults.
     if (parsed != null) {
@@ -544,7 +544,7 @@ bool isSkinArchive(
 String? skinDisplayName(Archive archive) {
   final xml = archive.files.where((f) => f.name.toLowerCase() == "skin.xml");
   if (xml.isNotEmpty) {
-    final content = utf8.decode(xml.first.content as List<int>);
+    final content = decodeSkinText(xml.first.content as List<int>);
     final m = RegExp(r'id\s*=\s*"([^"]+)"').firstMatch(content);
     if (m != null) return m.group(1)!;
   }
