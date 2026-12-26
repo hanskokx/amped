@@ -218,6 +218,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [mobile] Menus, pages and dialogs look like the rest of your phone: Apple's
   style on iPhone and iPad, Material on Android. Skins look as before.
 
+### [windows]
+
+- [windows] Dialogs in Preferences have Windows' Acrylic blur behind them.
+
 ## 0.7.1
 
 ### [all]

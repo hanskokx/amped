@@ -1,3 +1,4 @@
+import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:flutter/foundation.dart";
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
@@ -10,12 +11,13 @@ PlatformLook get platformSheetLook =>
     platformLookOverride.value ??
     PlatformLook.forPlatform(defaultTargetPlatform);
 
-/// A bottom sheet in the platform's look: drawn glass where
-/// [platformSheetLook] is, and Material's sheet anywhere else.
+/// A bottom sheet in the platform's look: drawn glass or Acrylic where
+/// [platformSheetLook] is Apple's or Windows', and Material's sheet anywhere
+/// else.
 ///
 /// The content draws its own drag handle with [showDragHandle] false. A
-/// [backgroundColor] and a [shape] are Material's alone, as glass has a shape
-/// of its own and no fill.
+/// [backgroundColor] and a [shape] are Material's alone, as glass and Acrylic
+/// have a surface of their own.
 Future<T?> showPlatformSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -23,6 +25,34 @@ Future<T?> showPlatformSheet<T>({
   bool showDragHandle = false,
   ShapeBorder? shape,
 }) {
+  if (platformSheetLook == PlatformLook.fluent) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (context) => PlatformLookScope(
+        look: PlatformLook.fluent,
+        child: fluent.Acrylic(
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showDragHandle) const _Handle(),
+                Flexible(child: Builder(builder: builder)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   if (platformSheetLook != PlatformLook.drawnGlass) {
     final look = PlatformLookScope.ofRoute(context);
     return showModalBottomSheet<T>(

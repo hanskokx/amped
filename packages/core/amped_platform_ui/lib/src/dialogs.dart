@@ -82,26 +82,102 @@ class PlatformDialog extends StatelessWidget {
           ),
         ),
       ),
-      PlatformLook.fluent =>
-        child != null
-            ? Dialog(insetPadding: insetPadding, child: child)
-            : fluent.ContentDialog(
-                // Fluent's title takes the height it likes: a long one in
-                // large print scrolls, to leave room for the rest.
-                title: title == null
-                    ? null
-                    : ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.sizeOf(context).height * 0.3,
-                        ),
-                        child: SingleChildScrollView(child: title),
-                      ),
-                content: body == null
-                    ? null
-                    : Material(type: MaterialType.transparency, child: body),
-                actions: actions,
-              ),
+      PlatformLook.fluent => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: insetPadding,
+        child: _Acrylic(child: child ?? _FluentBody(title, body, actions)),
+      ),
     };
+  }
+}
+
+/// The surface of a Windows dialog.
+class _Acrylic extends StatelessWidget {
+  const _Acrylic({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => fluent.Acrylic(
+    elevation: 6,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    child: Material(type: MaterialType.transparency, child: child),
+  );
+}
+
+/// Laid out as Fluent's ContentDialog, which can't be given a surface of
+/// another kind: it takes all the room around its box.
+class _FluentBody extends StatelessWidget {
+  const _FluentBody(this.title, this.body, this.actions);
+
+  final Widget? title;
+  final Widget? body;
+  final List<Widget>? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = fluent.FluentTheme.of(context);
+    final actions = this.actions;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 368),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  // Fluent's title takes the height it likes: a long one in
+                  // large print scrolls, to leave room for the rest.
+                  if (title != null)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * 0.3,
+                      ),
+                      child: SingleChildScrollView(
+                        child: DefaultTextStyle.merge(
+                          style: theme.typography.title,
+                          child: title!,
+                        ),
+                      ),
+                    ),
+                  if (body != null)
+                    Flexible(
+                      child: DefaultTextStyle.merge(
+                        style: theme.typography.body,
+                        child: body!,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (actions != null)
+            ColoredBox(
+              color: theme.micaBackgroundColor.withValues(alpha: 0.5),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: actions.length == 1
+                    ? Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: actions.single,
+                      )
+                    : Row(
+                        spacing: 10,
+                        children: [
+                          for (final action in actions) Expanded(child: action),
+                        ],
+                      ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
