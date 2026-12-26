@@ -70,3 +70,18 @@ class PlatformDivider extends StatelessWidget {
         : null,
   );
 }
+
+/// A rule between two things side by side, in the look's weight.
+class PlatformVerticalDivider extends StatelessWidget {
+  const PlatformVerticalDivider({this.width, super.key});
+
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) => VerticalDivider(
+    width: width,
+    thickness: PlatformLookScope.of(context) == PlatformLook.drawnGlass
+        ? 0
+        : null,
+  );
+}

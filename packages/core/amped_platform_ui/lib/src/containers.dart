@@ -161,12 +161,16 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
     required this.tabs,
     this.controller,
     this.isScrollable = false,
+    this.tabAlignment,
     super.key,
   });
 
   final List<Widget> tabs;
   final TabController? controller;
   final bool isScrollable;
+
+  /// Where Material puts tabs that don't fill the bar.
+  final TabAlignment? tabAlignment;
 
   @override
   Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
@@ -186,6 +190,7 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
         tabs: tabs,
         controller: controller,
         isScrollable: isScrollable,
+        tabAlignment: tabAlignment,
       );
     }
     final tabController = controller ?? DefaultTabController.of(context);

@@ -1,5 +1,8 @@
+import "dart:async";
+
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
 
 bool _registered = false;
 
@@ -17,3 +20,28 @@ void registerPlatformLicenses({AssetBundle? bundle}) {
     );
   });
 }
+
+/// The page that lists the licenses.
+class PlatformLicensePage extends LicensePage {
+  const PlatformLicensePage({
+    super.applicationName,
+    super.applicationVersion,
+    super.key,
+  });
+}
+
+/// Opens a [PlatformLicensePage].
+void showPlatformLicensePage({
+  required BuildContext context,
+  String? applicationName,
+  String? applicationVersion,
+}) => unawaited(
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (context) => PlatformLicensePage(
+        applicationName: applicationName,
+        applicationVersion: applicationVersion,
+      ),
+    ),
+  ),
+);

@@ -192,3 +192,104 @@ class _Check extends StatelessWidget {
     child: checked ? const Icon(Icons.check, size: 18) : null,
   );
 }
+
+/// A button or other anchor with a menu of its own.
+class PlatformMenuAnchor extends MenuAnchor {
+  const PlatformMenuAnchor({
+    required super.menuChildren,
+    super.builder,
+    super.controller,
+    super.style,
+    super.useRootOverlay,
+    super.consumeOutsideTap,
+    super.key,
+  });
+}
+
+/// One action in a [PlatformMenuAnchor].
+class PlatformMenuItemButton extends MenuItemButton {
+  const PlatformMenuItemButton({
+    required super.child,
+    super.onPressed,
+    super.style,
+    super.leadingIcon,
+    super.trailingIcon,
+    super.key,
+  });
+}
+
+/// A menu's label, held to the screen so a long one wraps.
+class _MenuLabel extends StatelessWidget {
+  const _MenuLabel(this.child);
+
+  final Widget child;
+
+  /// What the menu's tick and padding take.
+  static const double _around = 112;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: MediaQuery.sizeOf(context).width - _around,
+    ),
+    child: child,
+  );
+}
+
+/// A choice to tick in a [PlatformMenuAnchor].
+class PlatformCheckboxMenuButton extends StatelessWidget {
+  const PlatformCheckboxMenuButton({
+    required this.value,
+    required this.onChanged,
+    required this.child,
+    this.closeOnActivate = true,
+    super.key,
+  });
+
+  final bool? value;
+  final ValueChanged<bool?>? onChanged;
+  final Widget child;
+  final bool closeOnActivate;
+
+  @override
+  Widget build(BuildContext context) => CheckboxMenuButton(
+    value: value,
+    onChanged: onChanged,
+    closeOnActivate: closeOnActivate,
+    child: _MenuLabel(child),
+  );
+}
+
+/// One choice of several in a [PlatformMenuAnchor].
+class PlatformRadioMenuButton<T> extends StatelessWidget {
+  const PlatformRadioMenuButton({
+    required this.value,
+    required this.groupValue,
+    required this.onChanged,
+    required this.child,
+    this.closeOnActivate = true,
+    super.key,
+  });
+
+  final T value;
+  final T? groupValue;
+  final ValueChanged<T?>? onChanged;
+  final Widget child;
+  final bool closeOnActivate;
+
+  @override
+  Widget build(BuildContext context) => RadioMenuButton<T>(
+    value: value,
+    groupValue: groupValue,
+    onChanged: onChanged,
+    closeOnActivate: closeOnActivate,
+    child: _MenuLabel(child),
+  );
+}
+
+/// A menu of [items] at [position], as for a long press or a right click.
+Future<T?> showPlatformMenu<T>({
+  required BuildContext context,
+  required RelativeRect position,
+  required List<PopupMenuEntry<T>> items,
+}) => showMenu<T>(context: context, position: position, items: items);

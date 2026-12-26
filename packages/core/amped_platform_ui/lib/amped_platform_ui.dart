@@ -17,6 +17,8 @@ export "src/messages.dart";
 export "src/platform_look.dart";
 export "src/rows.dart";
 export "src/sheets.dart";
+export "src/structure.dart";
 export "src/surfaces.dart";
+export "src/tabs.dart";
 export "src/theme.dart";
 export "src/toggles.dart";

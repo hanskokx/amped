@@ -183,6 +183,34 @@ final Map<String, Widget Function()> widgets = {
       ),
     ],
   ),
+  "app bar": () => SizedBox(
+    height: 100,
+    child: PlatformScaffold(
+      appBar: PlatformAppBar(title: const Text(long)),
+    ),
+  ),
+  "chip": () => const PlatformChip(label: Text(long)),
+  "filter chip": () => const PlatformFilterChip(
+    label: Text(long),
+    selected: true,
+    onSelected: _ignore,
+  ),
+  "selectable text": () => const PlatformSelectableText(long),
+  "input decorator": () => const PlatformInputDecorator(
+    decoration: InputDecoration(labelText: long),
+    child: Text(long),
+  ),
+  "checkbox menu button": () => const PlatformCheckboxMenuButton(
+    value: true,
+    onChanged: _ignore,
+    child: Text(long),
+  ),
+  "radio menu button": () => const PlatformRadioMenuButton<int>(
+    value: 0,
+    groupValue: 0,
+    onChanged: _ignore,
+    child: Text(long),
+  ),
   "sidebar": () => const SizedBox(
     height: 400,
     child: PlatformSidebar(

@@ -127,3 +127,12 @@ class _FloatingMessage extends StatelessWidget {
     );
   }
 }
+
+/// The button on a message.
+class PlatformSnackBarAction extends SnackBarAction {
+  const PlatformSnackBarAction({
+    required super.label,
+    required super.onPressed,
+    super.key,
+  });
+}
