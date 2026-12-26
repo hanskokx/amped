@@ -213,10 +213,20 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [all]
+
+- [all] Adding a Samba share lists the server's shares even when the list is
+  long. A failure reading them is no longer blamed on the SMB version.
+
 ### [desktop]
 
 - [desktop] Minimizing the main window now hides the other windows too, and
   restoring it brings them back.
+
+### [linux]
+
+- [linux] Saved passwords and sign-ins are no longer lost on a keyring without
+  a password of its own. Sign in again to any that were lost.
 
 ## 0.7.1
 

@@ -1,3 +1,6 @@
+import "dart:convert";
+
+import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
@@ -81,8 +84,26 @@ class SystemSecureStore implements SecureStore {
     }
   }
 
+  /// Marks a secret kept as base64.
+  static const _encoded = "amped:base64:";
+
+  // The Linux plugin keeps every secret in one JSON text, and GNOME Keyring
+  // loses a secret with a backslash in it when the keyring has no password, as
+  // one set to unlock by itself has none. Base64 gives JSON nothing to escape.
+  static String _toKeep(String value) =>
+      defaultTargetPlatform == TargetPlatform.linux
+      ? "$_encoded${base64Encode(utf8.encode(value))}"
+      : value;
+
+  static String? _fromKept(String? value) =>
+      value != null && value.startsWith(_encoded)
+      ? utf8.decode(base64Decode(value.substring(_encoded.length)))
+      : value;
+
   @override
-  Future<String?> read(String key) async {
+  Future<String?> read(String key) async => _fromKept(await _read(key));
+
+  Future<String?> _read(String key) async {
     try {
       final value = await _run((s) => s.read(key: key));
       if (value != null) return value;
@@ -102,7 +123,7 @@ class SystemSecureStore implements SecureStore {
 
   @override
   Future<void> write(String key, String value) =>
-      _run((s) => s.write(key: key, value: value));
+      _run((s) => s.write(key: key, value: _toKeep(value)));
 
   @override
   Future<void> delete(String key) async {
