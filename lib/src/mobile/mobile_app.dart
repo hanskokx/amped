@@ -47,7 +47,6 @@ Future<void> runAmpedMobile() async {
   await AppLogging.init();
   await AppInjector.init(migrations: mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
-  unawaited(followSystemAccent(injector<AppearanceService>()));
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
     AppLocalizations.supportedLocales,
@@ -74,6 +73,7 @@ Future<void> runAmpedMobile() async {
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);
+  unawaited(followSystemAccent(injector<AppearanceService>()));
   final MobileShell shell = MobileShell(
     player: player,
     skins: await SkinManager.load(

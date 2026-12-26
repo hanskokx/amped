@@ -67,7 +67,6 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   await AppLogging.init();
   await AppInjector.init(migrations: desktopSettingsMigrations);
   AmpedFeature.configure();
-  unawaited(followSystemAccent(injector<AppearanceService>()));
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -121,6 +120,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     safeStart: await startupGuard.begin(),
   );
   DesktopServices.register(player: player, skins: skins);
+  unawaited(followSystemAccent(injector<AppearanceService>()));
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,
