@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/video_cast_localizations.dart";
@@ -82,6 +83,12 @@ class _CastSheetState extends State<CastSheet> {
                     ),
                   ),
                 ),
+                // What plays heads the list with the title.
+                if (widget.header case final header?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: header,
+                  ),
                 const Divider(height: 1, indent: 16, endIndent: 16),
                 Flexible(
                   child: SingleChildScrollView(
@@ -91,9 +98,10 @@ class _CastSheetState extends State<CastSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 8,
                       children: [
-                        ?widget.header,
                         CastDeviceList(
                           width: double.infinity,
+                          // The sheet is the surface.
+                          boxed: false,
                           targets: cast.targets,
                           searching: cast.discovering,
                           casting: device,
@@ -110,7 +118,14 @@ class _CastSheetState extends State<CastSheet> {
                           onSearch: cast.discover,
                         ),
                         if (device != null) ...[
-                          FilledButton.tonal(
+                          PlatformFilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              textStyle: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             onPressed: () => unawaited(cast.stop()),
                             child: Text(l.videoCastStop),
                           ),

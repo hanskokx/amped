@@ -1,5 +1,6 @@
 import "dart:math" as math;
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -235,7 +236,7 @@ class _RowContent extends StatelessWidget {
               ),
               if (percent != null)
                 Text(percent!, style: const TextStyle(fontSize: 12)),
-              if (row.selected) const Icon(Icons.check),
+              if (row.selected) const PlatformGlyph(Icons.check),
             ],
           ),
         ),

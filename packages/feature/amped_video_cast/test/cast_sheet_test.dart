@@ -1,5 +1,7 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_video_cast/src/widgets/cast_device_row.dart";
+import "package:cupertino_ui/cupertino_ui.dart" show CupertinoIcons;
 import "package:dart_cast/dart_cast.dart";
 import "package:flutter/services.dart";
 import "package:flutter_svg/flutter_svg.dart";
@@ -289,6 +291,62 @@ void main() {
     // One color, the row's, so it reads in either theme.
     expect(logo.colorFilter, isNotNull);
     expect(find.text("FCast"), findsOneWidget);
+  });
+
+  testWidgets("what plays is above the divider", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CastSheet(
+            cast: cast,
+            onCast: (target) async {},
+            onVolume: levels.add,
+            header: const Text("Some song"),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 7));
+
+    expect(
+      tester.getBottomLeft(find.text("Some song")).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.byType(Divider)).dy),
+    );
+  });
+
+  testWidgets("Stop casting is a button easy to hit", (tester) async {
+    await openCasting(tester);
+
+    expect(
+      tester.getSize(find.byType(FilledButton)).height,
+      greaterThanOrEqualTo(52),
+    );
+  });
+
+  testWidgets("it is drawn in the platform's look", (tester) async {
+    await castToFirst(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PlatformLookScope(
+          look: PlatformLook.drawnGlass,
+          child: Scaffold(
+            body: CastSheet(
+              cast: cast,
+              onCast: (target) async {},
+              onVolume: levels.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 7));
+
+    expect(find.byType(PlatformFilledButton), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.tv), findsWidgets);
+    expect(
+      find.widgetWithText(PlatformTextButton, "Search again"),
+      findsOneWidget,
+    );
   });
 
   testWidgets("a paused cast says so", (tester) async {

@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:dart_cast/dart_cast.dart" show CastProtocol;
 import "package:flutter_svg/flutter_svg.dart";
@@ -136,11 +137,15 @@ class CastDeviceList extends StatelessWidget {
     required this.onSearch,
     this.onActivity,
     this.status,
+    this.boxed = true,
     this.width = 260,
     super.key,
   });
 
   final double width;
+
+  /// Whether the list draws a surface of its own, as a dropdown needs.
+  final bool boxed;
   final List<CastTarget> targets;
   final bool searching;
 
@@ -183,17 +188,20 @@ class CastDeviceList extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
+        type: boxed ? MaterialType.canvas : MaterialType.transparency,
+        color: boxed ? Theme.of(context).colorScheme.surfaceContainer : null,
+        borderRadius: boxed ? BorderRadius.circular(16) : null,
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: boxed ? const EdgeInsets.all(8) : EdgeInsets.zero,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
               CastDeviceRow(
-                icon: Icon(onPhone ? Icons.smartphone : Icons.computer),
+                icon: PlatformGlyph(
+                  onPhone ? Icons.smartphone : Icons.computer,
+                ),
                 name: onPhone ? l.videoCastThisPhone : l.videoCastThisComputer,
                 selected: current == null,
                 level: current == null ? 1 : null,
@@ -252,9 +260,9 @@ class _CastDeviceIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (kind) {
-    CastDeviceKind.tv => const Icon(Icons.tv),
-    CastDeviceKind.speaker => const Icon(Icons.speaker),
-    CastDeviceKind.group => const Icon(Icons.speaker_group),
+    CastDeviceKind.tv => const PlatformGlyph(Icons.tv),
+    CastDeviceKind.speaker => const PlatformGlyph(Icons.speaker),
+    CastDeviceKind.group => const PlatformGlyph(Icons.speaker_group),
     CastDeviceKind.receiver => SvgPicture.asset(
       "assets/fcast_logo.svg",
       package: "amped_video_cast",
@@ -274,21 +282,19 @@ class _CastNote extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 13,
-            color: onTap == null ? colors.onSurfaceVariant : colors.primary,
+  Widget build(BuildContext context) => onTap == null
+      ? Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ),
-    );
-  }
+        )
+      : Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: PlatformTextButton(onPressed: onTap, child: Text(text)),
+        );
 }
