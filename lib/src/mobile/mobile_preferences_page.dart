@@ -570,7 +570,7 @@ class _HeaderOverlay extends StatelessWidget {
                 top: _gap,
                 height: _pill,
                 child: IgnorePointer(
-                  child: Icon(
+                  child: PlatformGlyph(
                     Icons.unfold_more,
                     color: scheme.onSecondaryContainer,
                   ),
@@ -616,7 +616,7 @@ class _HeaderName extends StatelessWidget {
       height: _HeaderOverlay._pill,
       child: Row(
         children: [
-          Icon(page.spec.icon ?? Icons.tune, color: icon),
+          PlatformGlyph(page.spec.icon ?? Icons.tune, color: icon),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -644,7 +644,7 @@ class _MenuEntry extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Icon(icon, color: theme.colorScheme.primary),
+        PlatformGlyph(icon, color: theme.colorScheme.primary),
         const SizedBox(width: 16),
         Expanded(
           child: Column(

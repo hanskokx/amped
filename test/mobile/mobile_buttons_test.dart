@@ -11,6 +11,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -115,7 +116,9 @@ void main() {
     await tester.pumpAndSettle();
     final rows = tester.widgetList<ListTile>(find.byType(ListTile));
     expect(rows, hasLength(8));
-    expect({for (final row in rows) (row.leading! as Icon).icon}, hasLength(8));
+    expect({
+      for (final row in rows) (row.leading! as PlatformGlyph).icon,
+    }, hasLength(8));
   });
 
   testWidgets("File info shows what is known of a stream", (tester) async {

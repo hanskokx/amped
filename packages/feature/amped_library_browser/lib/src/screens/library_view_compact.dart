@@ -331,9 +331,11 @@ class SheetRow extends StatelessWidget {
     child: PlatformListTile(
       dense: true,
       // The tick leads, as in the menus without icons; an icon goes to the end.
-      leading: on ? const Icon(Icons.check) : const SizedBox(width: 24),
+      leading: on
+          ? const PlatformGlyph(Icons.check)
+          : const SizedBox(width: 24),
       title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: icon != null ? Icon(icon) : null,
+      trailing: icon != null ? PlatformGlyph(icon) : null,
       onTap: onTap,
     ),
   );
@@ -445,7 +447,7 @@ class SortArrow extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Icon(
+  Widget build(BuildContext context) => PlatformGlyph(
     ascending ? Icons.arrow_upward : Icons.arrow_downward,
     key: ValueKey(ascending ? "sort-arrow:up" : "sort-arrow:down"),
     size: size,
@@ -481,7 +483,11 @@ class ViewButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ExcludeSemantics(
-                  child: Icon(Icons.tune, size: 18, color: colors.normal),
+                  child: PlatformGlyph(
+                    Icons.tune,
+                    size: 18,
+                    color: colors.normal,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -659,7 +665,7 @@ class RowCoverState extends State<RowCover> {
           child: image == null
               ? ColoredBox(
                   color: widget.colors.normal.withAlpha(30),
-                  child: Icon(
+                  child: PlatformGlyph(
                     widget.icon,
                     size: widget.size / 2,
                     color: widget.colors.normal.withAlpha(140),
@@ -764,7 +770,7 @@ class CompactTrackRow extends StatelessWidget {
                           width: 22,
                           height: 22,
                           child: selected
-                              ? Icon(
+                              ? PlatformGlyph(
                                   Icons.check,
                                   size: 16,
                                   color: colors.selectedBg,
@@ -939,7 +945,7 @@ class DetailsBar extends StatelessWidget {
               child: Row(
                 children: [
                   ExcludeSemantics(
-                    child: Icon(
+                    child: PlatformGlyph(
                       Icons.info_outline,
                       size: 18,
                       color: colors.normal,
@@ -964,7 +970,7 @@ class DetailsBar extends StatelessWidget {
                     ),
                   ),
                   ExcludeSemantics(
-                    child: Icon(
+                    child: PlatformGlyph(
                       Icons.expand_less,
                       size: 22,
                       color: colors.normal,
@@ -1174,7 +1180,7 @@ class DetailsSheetBody extends StatelessWidget {
                     key: const ValueKey("library-details-close"),
                     width: compactTarget,
                     child: Center(
-                      child: Icon(
+                      child: PlatformGlyph(
                         Icons.keyboard_arrow_down,
                         size: 32,
                         color: colors.normal,
@@ -1475,7 +1481,7 @@ class _DetailsPagesState extends State<_DetailsPages> {
               IconButton(
                 onPressed: _page > 0 ? () => _go(_page - 1) : null,
                 color: colors.normal,
-                icon: const Icon(Icons.chevron_left),
+                icon: const PlatformGlyph(Icons.chevron_left),
               ),
               Text(
                 l10n.mlDetailsPage(_page + 1, count),
@@ -1485,7 +1491,7 @@ class _DetailsPagesState extends State<_DetailsPages> {
               IconButton(
                 onPressed: _page < count - 1 ? () => _go(_page + 1) : null,
                 color: colors.normal,
-                icon: const Icon(Icons.chevron_right),
+                icon: const PlatformGlyph(Icons.chevron_right),
               ),
             ],
           ),
@@ -1507,7 +1513,9 @@ class _SheetTitle extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
     child: Row(
       children: [
-        Icon(platformIconFor(Icons.tune, PlatformLookScope.of(context))),
+        PlatformGlyph(
+          platformIconFor(Icons.tune, PlatformLookScope.of(context)),
+        ),
         const SizedBox(width: 16),
         Expanded(
           child: Semantics(

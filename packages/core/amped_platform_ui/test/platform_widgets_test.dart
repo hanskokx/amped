@@ -233,6 +233,25 @@ void main() {
         expect((icon.size, icon.semanticLabel), (30, "set"));
       });
 
+      testWidgets("a field's icon is the look's, given either way", (
+        tester,
+      ) async {
+        for (final icon in <Widget>[
+          const Icon(Icons.search),
+          const PlatformGlyph(Icons.search),
+        ]) {
+          await pump(
+            tester,
+            look,
+            PlatformTextField(decoration: InputDecoration(prefixIcon: icon)),
+          );
+          final drawn = tester.widget<Icon>(find.byType(Icon));
+          expect(drawn.icon, platformIconFor(Icons.search, look));
+          // Windows' fields have small icons of their own.
+          if (look == PlatformLook.fluent) expect(drawn.size, 14);
+        }
+      });
+
       testWidgets("a search field is cleared", (tester) async {
         final search = TextEditingController();
         addTearDown(search.dispose);

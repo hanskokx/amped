@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
@@ -286,7 +287,7 @@ class _Card extends StatelessWidget {
                       ? Image.memory(cover, fit: BoxFit.cover)
                       : ColoredBox(
                           color: text.withAlpha(26),
-                          child: Icon(
+                          child: PlatformGlyph(
                             Icons.music_note,
                             color: muted,
                             size: 28,
@@ -462,7 +463,7 @@ class _Button extends StatelessWidget {
         onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.all(2),
-          child: Icon(
+          child: PlatformGlyph(
             icon,
             size: size,
             color: enabled ? color : color.withAlpha(90),

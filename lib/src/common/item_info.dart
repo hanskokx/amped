@@ -193,7 +193,7 @@ class _ItemInfoListState extends State<ItemInfoList> {
               children: [
                 IconButton(
                   tooltip: text.itemInfoPrevious,
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const PlatformGlyph(Icons.chevron_left),
                   onPressed: _page > 0 ? () => _go(_page - 1) : null,
                 ),
                 Text(
@@ -202,7 +202,7 @@ class _ItemInfoListState extends State<ItemInfoList> {
                 ),
                 IconButton(
                   tooltip: text.itemInfoNext,
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const PlatformGlyph(Icons.chevron_right),
                   onPressed: _page < items.length - 1
                       ? () => _go(_page + 1)
                       : null,
@@ -339,7 +339,11 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+          PlatformGlyph(
+            icon,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -357,7 +361,7 @@ class _InfoRow extends StatelessWidget {
           ),
           IconButton(
             tooltip: text.itemInfoCopy,
-            icon: const Icon(Icons.copy, size: 18),
+            icon: const PlatformGlyph(Icons.copy, size: 18),
             onPressed: () {
               unawaited(Clipboard.setData(ClipboardData(text: value)));
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -454,7 +458,7 @@ class _CoverIcon extends StatelessWidget {
       radius: 28,
       backgroundColor: colors.primary,
       foregroundColor: colors.onPrimary,
-      child: Icon(icon, size: 28),
+      child: PlatformGlyph(icon, size: 28),
     );
   }
 }

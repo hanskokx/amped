@@ -5,6 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
@@ -622,7 +623,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.lock_open, size: 16),
+                            const PlatformGlyph(Icons.lock_open, size: 16),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -631,7 +632,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            const Icon(Icons.chevron_right, size: 16),
+                            const PlatformGlyph(Icons.chevron_right, size: 16),
                           ],
                         ),
                       ),
@@ -654,7 +655,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                             child: Center(
                               child: FilledButton.icon(
                                 onPressed: _manage,
-                                icon: const Icon(Icons.add),
+                                icon: const PlatformGlyph(Icons.add),
                                 label: Text(text.mobileAddMediaSource),
                               ),
                             ),

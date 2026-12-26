@@ -178,17 +178,12 @@ Future<void> showTouchMenu(
                             PlatformListTile(
                               dense: true,
                               leading: icons[item.label] != null
-                                  ? Icon(
-                                      platformIconFor(
-                                        icons[item.label]!,
-                                        PlatformLookScope.of(context),
-                                      ),
-                                    )
+                                  ? PlatformGlyph(icons[item.label])
                                   : item.checked
-                                  ? const Icon(Icons.check)
+                                  ? const PlatformGlyph(Icons.check)
                                   // Some of what is picked has it.
                                   : item.mixed
-                                  ? const Icon(Icons.remove)
+                                  ? const PlatformGlyph(Icons.remove)
                                   : const SizedBox(width: 24),
                               title: switch (content.details[item]?.chip) {
                                 final chip? => Column(
@@ -223,9 +218,9 @@ Future<void> showTouchMenu(
                               trailing:
                                   item.children.isNotEmpty ||
                                       pages.contains(item.label)
-                                  ? const Icon(Icons.chevron_right)
+                                  ? const PlatformGlyph(Icons.chevron_right)
                                   : item.checked && icons[item.label] != null
-                                  ? const Icon(Icons.check)
+                                  ? const PlatformGlyph(Icons.check)
                                   : switch (content.details[item]) {
                                       final detail? => _EntryButtons(detail),
                                       null => previews[item],
@@ -294,7 +289,7 @@ class _SectionHeading extends StatelessWidget {
     child: PlatformListTile(
       dense: true,
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      trailing: Icon(folded ? Icons.expand_more : Icons.expand_less),
+      trailing: PlatformGlyph(folded ? Icons.expand_more : Icons.expand_less),
       onTap: onTap,
     ),
   );
@@ -382,12 +377,12 @@ class _EntryButtons extends StatelessWidget {
       const SizedBox(height: 32, child: VerticalDivider(width: 9)),
       if (detail.share case final share?)
         IconButton(
-          icon: const Icon(Icons.share),
+          icon: const PlatformGlyph(Icons.share),
           tooltip: share.label,
           onPressed: share.onPressed,
         ),
       IconButton(
-        icon: const Icon(Icons.settings),
+        icon: const PlatformGlyph(Icons.settings),
         tooltip: detail.settingsLabel,
         onPressed: detail.onSettings,
       ),

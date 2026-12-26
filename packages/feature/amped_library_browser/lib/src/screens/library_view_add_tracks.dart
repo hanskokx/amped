@@ -3,6 +3,7 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart"
     show Icons, Material, showModalBottomSheet;
@@ -227,7 +228,7 @@ class AddTracksSheetState extends State<AddTracksSheet> {
                                   width: 22,
                                   height: 22,
                                   child: picked
-                                      ? Icon(
+                                      ? PlatformGlyph(
                                           Icons.check,
                                           size: 16,
                                           color: colors.selectedBg,

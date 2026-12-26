@@ -5,6 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show maxRating;
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/semantics.dart" show CustomSemanticsAction;
 import "package:flutter/services.dart"
     show HapticFeedback, TextCapitalization, TextInputAction;
@@ -600,7 +601,7 @@ class SourceTabsState extends State<SourceTabs> {
                 textColor: color,
                 iconColor: color,
               ),
-              null => Icon(
+              null => PlatformGlyph(
                 sourceIcon(source, open.kind),
                 size: SourceTabs.logoWidth - 2,
                 color: color,
@@ -619,7 +620,7 @@ class SourceTabsState extends State<SourceTabs> {
             colors: colors,
             compact: compact,
             label: action.label,
-            leading: (color) => Icon(
+            leading: (color) => PlatformGlyph(
               action.icon ?? Icons.add,
               size: SourceTabs.logoWidth - 2,
               color: color,
@@ -881,7 +882,7 @@ class _SectionTab extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
+                      PlatformGlyph(
                         sectionIcon(section.kind),
                         size: short ? 14 : (compact ? 20 : 17),
                         color: color,
@@ -1216,7 +1217,7 @@ class _PlaylistRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      null => Icon(icon, size: 16, color: color),
+                      null => PlatformGlyph(icon, size: 16, color: color),
                     },
                   ),
                   const SizedBox(width: 8),
@@ -1316,7 +1317,9 @@ class OutlinedIconButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+                  ExcludeSemantics(
+                    child: PlatformGlyph(icon, size: 16, color: color),
+                  ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: ExcludeSemantics(
@@ -1441,7 +1444,11 @@ class _NewPlaylistRowState extends State<NewPlaylistRow> {
             child: Row(
               children: [
                 ExcludeSemantics(
-                  child: Icon(widget.icon, size: 16, color: colors.normal),
+                  child: PlatformGlyph(
+                    widget.icon,
+                    size: 16,
+                    color: colors.normal,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1611,7 +1618,7 @@ class _RowIconButton extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: Icon(icon, size: 18, color: color),
+        child: PlatformGlyph(icon, size: 18, color: color),
       ),
     ),
   );
@@ -1635,7 +1642,7 @@ class RowMenuButton extends StatelessWidget {
       child: SizedBox(
         width: 40,
         height: 44,
-        child: Icon(Icons.more_horiz, size: 20, color: color),
+        child: PlatformGlyph(Icons.more_horiz, size: 20, color: color),
       ),
     ),
   );
@@ -1864,12 +1871,13 @@ class _SourcePickerState extends State<_SourcePicker> {
                     trailingIcon: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (source.id == picked?.id) const Icon(Icons.check),
+                        if (source.id == picked?.id)
+                          const PlatformGlyph(Icons.check),
                         if (widget.sourceMenu(source) case final menu?)
                           IconButton(
                             key: ValueKey("source-more:${source.id}"),
                             tooltip: l10n.mlRowMore,
-                            icon: const Icon(Icons.more_horiz),
+                            icon: const PlatformGlyph(Icons.more_horiz),
                             onPressed: () {
                               _menu.close();
                               menu();
@@ -1932,7 +1940,7 @@ class _SourcePickerState extends State<_SourcePicker> {
                           ),
                         ),
                       ),
-                      Icon(
+                      PlatformGlyph(
                         Icons.arrow_drop_down,
                         size: 22,
                         color: colors.current,
@@ -1973,7 +1981,7 @@ class _SourceIcon extends StatelessWidget {
             textColor: color,
             iconColor: color,
           ),
-          null => Icon(
+          null => PlatformGlyph(
             sourceIcon(source, kind),
             size: SourceTabs.logoWidth,
             color: color,
@@ -2016,7 +2024,7 @@ class _AddButton extends StatelessWidget {
         ),
         child: SizedBox(
           width: compactTarget,
-          child: Icon(
+          child: PlatformGlyph(
             icon,
             size: 20,
             color: colors.normal.withAlpha(onTap == null ? 90 : 255),

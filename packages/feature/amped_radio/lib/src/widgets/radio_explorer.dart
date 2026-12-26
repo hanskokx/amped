@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -86,7 +87,7 @@ class _RadioExplorerState extends State<RadioExplorer> {
             controller: widget.search,
             decoration: InputDecoration(
               hintText: l10n.radioSearchHint,
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const PlatformGlyph(Icons.search),
               isDense: true,
               border: const OutlineInputBorder(),
             ),

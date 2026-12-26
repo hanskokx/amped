@@ -9,6 +9,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -392,7 +393,7 @@ void main() {
     expect(entries, isNotEmpty);
     for (final entry in entries) {
       final label = (entry.title! as Text).data!;
-      expect((entry.leading! as Icon).icon, shell.menuIcons[label]);
+      expect((entry.leading! as PlatformGlyph).icon, shell.menuIcons[label]);
     }
     // The open equalizer and playlist are ticked, past their icons.
     expect(find.byIcon(Icons.check), findsNWidgets(2));
@@ -404,7 +405,7 @@ void main() {
     await tester.pumpAndSettle();
     final chevrons = [
       for (final entry in tester.widgetList<ListTile>(find.byType(ListTile)))
-        if (entry.trailing case Icon(icon: Icons.chevron_right))
+        if (entry.trailing case PlatformGlyph(icon: Icons.chevron_right))
           (entry.title! as Text).data,
     ];
     expect(chevrons, [text.bookmarks, text.skins, text.preferences]);

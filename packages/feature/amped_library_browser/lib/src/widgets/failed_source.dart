@@ -3,6 +3,7 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
@@ -186,12 +187,12 @@ class RainyCloud extends StatelessWidget {
       height: 61,
       child: Stack(
         children: [
-          Icon(Icons.cloud, size: 56, color: color),
+          PlatformGlyph(Icons.cloud, size: 56, color: color),
           for (final (left, top) in [(12.0, 48.0), (23.0, 51.0), (34.0, 48.0)])
             Positioned(
               left: left,
               top: top,
-              child: Icon(Icons.water_drop, size: 10, color: color),
+              child: PlatformGlyph(Icons.water_drop, size: 10, color: color),
             ),
         ],
       ),

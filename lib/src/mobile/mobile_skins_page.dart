@@ -277,10 +277,10 @@ class _InstalledSkins extends StatelessWidget {
                         }),
                       ),
                       trailing: info.isBundled
-                          ? (active ? const Icon(Icons.check) : null)
+                          ? (active ? const PlatformGlyph(Icons.check) : null)
                           : IconButton(
                               tooltip: text.delete,
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const PlatformGlyph(Icons.delete_outline),
                               onPressed: () => unawaited(
                                 run(() => manager.remove(info)),
                               ),
@@ -328,7 +328,7 @@ class _SkinThumbnailState extends State<_SkinThumbnail> {
       child: FutureBuilder<ui.Image?>(
         future: _preview,
         builder: (context, snapshot) => snapshot.data == null
-            ? const Icon(Icons.palette_outlined)
+            ? const PlatformGlyph(Icons.palette_outlined)
             : RawImage(image: snapshot.data, fit: BoxFit.contain),
       ),
     );

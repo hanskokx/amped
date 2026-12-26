@@ -42,7 +42,7 @@ class MobilePlaylistsPage extends StatelessWidget {
       appBar: AppBar(title: Text(text.mobilePlaylists)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(_import(context)),
-        icon: const Icon(Icons.file_open),
+        icon: const PlatformGlyph(Icons.file_open),
         label: Text(text.mobileImportPlaylist),
       ),
       body: SafeArea(
@@ -102,7 +102,7 @@ class _PlaylistRow extends StatelessWidget {
     final text = shell.localizations;
     return PlatformListTile(
       key: ValueKey(playlist.id),
-      leading: const Icon(Icons.queue_music),
+      leading: const PlatformGlyph(Icons.queue_music),
       title: Text(playlist.name),
       subtitle: Text(text.mobileTrackCount(playlist.items.length)),
       onTap: () => unawaited(shell.loadPlaylist(playlist)),

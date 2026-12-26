@@ -1095,7 +1095,7 @@ class _GenreField extends StatelessWidget {
       suffixIcon: PopupMenuButton<String>(
         enabled: enabled,
         tooltip: FileInfoLocalizations.of(context).genreListTooltip,
-        icon: const Icon(Icons.arrow_drop_down, size: 18),
+        icon: const PlatformGlyph(Icons.arrow_drop_down, size: 18),
         padding: EdgeInsets.zero,
         onSelected: (genre) => controller.text = genre,
         itemBuilder: (context) => [
@@ -1431,7 +1431,7 @@ class _ArtworkChooser extends StatelessWidget {
         OutlinedButton.icon(
           style: button,
           onPressed: editable ? onLoad : null,
-          icon: const Icon(Icons.upload, size: 16),
+          icon: const PlatformGlyph(Icons.upload, size: 16),
           label: Text(l10n.uploadArtwork, maxLines: 1),
         ),
         const SizedBox(height: 4),
@@ -1440,7 +1440,7 @@ class _ArtworkChooser extends StatelessWidget {
           onPressed: (editable || (canStore && error == null)) && !downloading
               ? onDownload
               : null,
-          icon: const Icon(Icons.download, size: 16),
+          icon: const PlatformGlyph(Icons.download, size: 16),
           label: Text(l10n.downloadArtwork, maxLines: 1),
         ),
         if (noDownload)

@@ -4,6 +4,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "forms.dart";
+import "glyph.dart";
 import "icons.dart";
 import "platform_look.dart";
 
@@ -79,12 +80,10 @@ class PlatformTextField extends StatelessWidget {
 
   InputDecoration? _decoration(BuildContext context, PlatformLook look) {
     final base = decoration ?? const InputDecoration();
-    final prefix = base.prefixIcon;
-    final own = prefix is Icon && prefix.icon != null
-        ? base.copyWith(
-            prefixIcon: Icon(platformIconFor(prefix.icon!, look)),
-          )
-        : base;
+    final named = _iconOf(base.prefixIcon);
+    final own = named == null
+        ? base
+        : base.copyWith(prefixIcon: Icon(platformIconFor(named, look)));
     switch (look) {
       case PlatformLook.amped || PlatformLook.yaru || PlatformLook.fluent:
         return decoration == null ? decoration : own;
@@ -122,6 +121,13 @@ class PlatformTextField extends StatelessWidget {
   }
 }
 
+/// The icon [widget] names, if it is one.
+IconData? _iconOf(Widget? widget) => switch (widget) {
+  Icon(:final icon) => icon,
+  PlatformGlyph(:final icon) => icon,
+  _ => null,
+};
+
 class _FluentField extends StatelessWidget {
   const _FluentField(this.field);
 
@@ -136,11 +142,11 @@ class _FluentField extends StatelessWidget {
       controller: field.controller,
       focusNode: field.focusNode,
       placeholder: field.decoration?.hintText,
-      prefix: prefix is Icon && prefix.icon != null
+      prefix: _iconOf(prefix) != null
           ? Padding(
               padding: const EdgeInsets.only(left: 8),
               child: Icon(
-                platformIconFor(prefix.icon!, PlatformLook.fluent),
+                platformIconFor(_iconOf(prefix)!, PlatformLook.fluent),
                 size: 14,
               ),
             )

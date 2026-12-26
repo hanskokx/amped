@@ -90,7 +90,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
             ),
           ),
           onPressed: _rip,
-          icon: const Icon(Icons.album, size: 18),
+          icon: const PlatformGlyph(Icons.album, size: 18),
           label: Text(l10n.ripButton),
         ),
         const SizedBox(width: 1),
@@ -192,7 +192,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                 controller.isOpen ? controller.close() : controller.open(),
             child: Tooltip(
               message: l10n.ripButtonOptions,
-              child: const Icon(Icons.arrow_drop_down, size: 22),
+              child: const PlatformGlyph(Icons.arrow_drop_down, size: 22),
             ),
           ),
         ),

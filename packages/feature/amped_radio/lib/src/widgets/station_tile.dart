@@ -90,7 +90,7 @@ class StationTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(item.label),
-              const Icon(Icons.chevron_right, size: 18),
+              const PlatformGlyph(Icons.chevron_right, size: 18),
             ],
           ),
   );
@@ -113,12 +113,12 @@ class StationTile extends StatelessWidget {
         leading: SizedBox.square(
           dimension: 44,
           child: station.logo == null
-              ? const Icon(Icons.radio)
+              ? const PlatformGlyph(Icons.radio)
               : Image.network(
                   station.logo!,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stack) =>
-                      const Icon(Icons.radio),
+                      const PlatformGlyph(Icons.radio),
                 ),
         ),
         title: Text(station.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -129,19 +129,21 @@ class StationTile extends StatelessWidget {
           children: [
             IconButton(
               tooltip: l10n.radioPlay,
-              icon: const Icon(Icons.play_arrow),
+              icon: const PlatformGlyph(Icons.play_arrow),
               onPressed: () => onPlay(station),
             ),
             IconButton(
               tooltip: l10n.radioAddToPlaylist,
-              icon: const Icon(Icons.playlist_add),
+              icon: const PlatformGlyph(Icons.playlist_add),
               onPressed: () => onAdd(station),
             ),
             IconButton(
               tooltip: favorite
                   ? l10n.radioRemoveFavorite
                   : l10n.radioAddFavorite,
-              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border),
+              icon: PlatformGlyph(
+                favorite ? Icons.favorite : Icons.favorite_border,
+              ),
               onPressed: () => onFavorite(station),
             ),
           ],

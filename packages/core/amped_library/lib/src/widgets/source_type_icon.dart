@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 import "package:svg_flutter/svg.dart";
 
@@ -72,19 +73,19 @@ class SourceTypeLogo extends StatelessWidget {
     ),
     RemoteSourceType.jellyfin => _Logo("jellyfin", width: width),
     // Podcasts are no one product, so they have no logo.
-    RemoteSourceType.podcast => Icon(
+    RemoteSourceType.podcast => PlatformGlyph(
       Icons.podcasts,
       size: width,
       color: iconColor,
     ),
     RemoteSourceType.audiobookshelf => _Logo("audiobookshelf", width: width),
     // A share is served by many products.
-    RemoteSourceType.smb => Icon(
+    RemoteSourceType.smb => PlatformGlyph(
       Icons.folder_shared_outlined,
       size: width,
       color: iconColor,
     ),
-    RemoteSourceType.webdav => Icon(
+    RemoteSourceType.webdav => PlatformGlyph(
       Icons.cloud_queue,
       size: width,
       color: iconColor,

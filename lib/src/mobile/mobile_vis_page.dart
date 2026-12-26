@@ -130,7 +130,7 @@ class _MobileVisPageState extends State<MobileVisPage> {
                     setState(() => _resets++);
                     _changed();
                   },
-                  icon: const Icon(Icons.restart_alt, size: 18),
+                  icon: const PlatformGlyph(Icons.restart_alt, size: 18),
                   label: Text(text.visResetSettings),
                 ),
               ),
@@ -143,7 +143,7 @@ class _MobileVisPageState extends State<MobileVisPage> {
                       foregroundColor: Theme.of(context).colorScheme.error,
                     ),
                     onPressed: () => unawaited(_remove()),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    icon: const PlatformGlyph(Icons.delete_outline, size: 18),
                     label: Text(text.removeVisPreset),
                   ),
                 ),

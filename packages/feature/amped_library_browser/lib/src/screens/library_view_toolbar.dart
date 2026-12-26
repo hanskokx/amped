@@ -4,6 +4,7 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
@@ -11,7 +12,6 @@ import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
 import "../widgets/cover_grid.dart";
-
 import "library_view_columns.dart";
 import "library_view_compact.dart";
 import "library_view_controls.dart";
@@ -493,7 +493,7 @@ class CoverSizeButtonState extends State<CoverSizeButton> {
                     width: barButtonWidth,
                     height: barButtonHeight,
                     child: Center(
-                      child: Icon(
+                      child: PlatformGlyph(
                         Icons.photo_size_select_large,
                         size: barIconSize,
                         color: on ? colors.current : colors.normal,
@@ -793,7 +793,7 @@ class _LayoutButton extends StatelessWidget {
               width: barButtonWidth,
               height: barButtonHeight,
               child: Center(
-                child: Icon(
+                child: PlatformGlyph(
                   layoutIcons[own],
                   size: barIconSize,
                   color: on ? colors.current : colors.normal,

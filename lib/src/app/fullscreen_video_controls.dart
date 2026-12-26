@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter/widgets.dart";
@@ -632,7 +633,7 @@ class VideoVolume extends StatelessWidget {
             onTap: onMute,
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: Icon(
+              child: PlatformGlyph(
                 value <= 0 ? Icons.volume_off : Icons.volume_up,
                 color: _ink,
                 size: size,

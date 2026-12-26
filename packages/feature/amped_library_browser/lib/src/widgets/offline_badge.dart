@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/library_browser_localizations.dart";
@@ -148,7 +149,11 @@ class OfflineBadge extends StatelessWidget {
     if (state.stage == OfflineStage.done) {
       return Tooltip(
         message: l.downloadedBadge,
-        child: Icon(Icons.cloud_download_outlined, size: 14, color: color),
+        child: PlatformGlyph(
+          Icons.cloud_download_outlined,
+          size: 14,
+          color: color,
+        ),
       );
     }
     if (state.stage == OfflineStage.failed) {
@@ -161,7 +166,7 @@ class OfflineBadge extends StatelessWidget {
           child: SizedBox.square(
             dimension: 28,
             child: Center(
-              child: Icon(
+              child: PlatformGlyph(
                 Icons.error_outline,
                 size: 16,
                 color: Theme.of(context).colorScheme.error,
@@ -195,7 +200,7 @@ class OfflineBadge extends StatelessWidget {
                     color: color,
                     backgroundColor: color.withAlpha(60),
                   ),
-                  Icon(
+                  PlatformGlyph(
                     paused ? Icons.play_arrow : Icons.pause,
                     size: 8,
                     color: color,

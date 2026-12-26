@@ -30,7 +30,7 @@ class RadioSidebar extends StatelessWidget {
       children: [
         PlatformListTile(
           dense: true,
-          leading: const Icon(Icons.trending_up),
+          leading: const PlatformGlyph(Icons.trending_up),
           title: Text(l10n.radioTopStations),
           selected: state.list == RadioList.top,
           onTap: () {
@@ -41,7 +41,7 @@ class RadioSidebar extends StatelessWidget {
         if (showFavorites)
           PlatformListTile(
             dense: true,
-            leading: const Icon(Icons.favorite_border),
+            leading: const PlatformGlyph(Icons.favorite_border),
             title: Text(l10n.radioFavorites),
             selected: state.list == RadioList.favorites,
             onTap: () {
