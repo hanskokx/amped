@@ -237,7 +237,8 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
         else if (tab case Tab(child: Text(:final String data)))
           data,
     ];
-    if (PlatformLookScope.of(context) != PlatformLook.drawnGlass ||
+    final look = PlatformLookScope.of(context);
+    if ((look != PlatformLook.drawnGlass && look != PlatformLook.fluent) ||
         labels.length != tabs.length) {
       return TabBar(
         tabs: tabs,
@@ -247,6 +248,26 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
       );
     }
     final tabController = controller ?? DefaultTabController.of(context);
+    if (look == PlatformLook.fluent) {
+      return Padding(
+        padding: const EdgeInsets.all(8),
+        child: ListenableBuilder(
+          listenable: tabController,
+          builder: (context, _) => Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final (index, label) in labels.indexed)
+                fluent.ToggleButton(
+                  checked: tabController.index == index,
+                  onChanged: (_) => tabController.animateTo(index),
+                  child: Text(label),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     final style = TextStyle(
       fontFamily: PlatformLook.drawnGlass.fontFamily,
       fontSize: 13,

@@ -2,6 +2,7 @@
 /// the app asks here and a look that wants its own is given it in one place.
 library;
 
+import "package:cupertino_ui/cupertino_ui.dart";
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:material_ui/material_ui.dart";
 
@@ -112,8 +113,36 @@ class PlatformInkResponse extends InkResponse {
   });
 }
 
-class PlatformTooltip extends Tooltip {
-  const PlatformTooltip({super.message, super.child, super.key});
+class PlatformTooltip extends StatelessWidget {
+  const PlatformTooltip({required this.message, this.child, super.key});
+
+  /// Nothing shows when this is empty.
+  final String message;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = PlatformLookScope.of(context);
+    if (look == PlatformLook.fluent) {
+      return message.isEmpty
+          ? child ?? const SizedBox.shrink()
+          : fluent.Tooltip(message: message, child: child);
+    }
+    if (look != PlatformLook.drawnGlass) {
+      return Tooltip(message: message, child: child);
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: message,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: scheme.outlineVariant, width: 0.5),
+      ),
+      textStyle: TextStyle(fontSize: 11, color: scheme.onSurface),
+      child: child,
+    );
+  }
 }
 
 class PlatformSelectableText extends SelectableText {
@@ -129,13 +158,36 @@ class PlatformSelectionArea extends SelectionArea {
   const PlatformSelectionArea({required super.child, super.key});
 }
 
-class PlatformScrollbar extends Scrollbar {
+class PlatformScrollbar extends StatelessWidget {
   const PlatformScrollbar({
-    required super.child,
-    super.controller,
-    super.thumbVisibility,
+    required this.child,
+    this.controller,
+    this.thumbVisibility,
     super.key,
   });
+
+  final Widget child;
+  final ScrollController? controller;
+  final bool? thumbVisibility;
+
+  @override
+  Widget build(BuildContext context) => switch (PlatformLookScope.of(context)) {
+    PlatformLook.fluent => fluent.Scrollbar(
+      controller: controller,
+      thumbVisibility: thumbVisibility,
+      child: child,
+    ),
+    PlatformLook.drawnGlass => CupertinoScrollbar(
+      controller: controller,
+      thumbVisibility: thumbVisibility,
+      child: child,
+    ),
+    _ => Scrollbar(
+      controller: controller,
+      thumbVisibility: thumbVisibility,
+      child: child,
+    ),
+  };
 }
 
 class PlatformRefreshIndicator extends RefreshIndicator {
@@ -184,17 +236,81 @@ class PlatformTextSelectionTheme extends StatelessWidget {
       TextSelectionTheme(data: data, child: child);
 }
 
-class PlatformChip extends Chip {
-  const PlatformChip({required super.label, super.avatar, super.key});
+/// A label that states something.
+class PlatformChip extends StatelessWidget {
+  const PlatformChip({required this.label, this.avatar, super.key});
+
+  final Widget label;
+  final Widget? avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = PlatformLookScope.of(context);
+    if (look != PlatformLook.fluent && look != PlatformLook.drawnGlass) {
+      return Chip(label: label, avatar: avatar);
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(
+          look == PlatformLook.fluent ? 4 : 100,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            ?avatar,
+            Flexible(child: label),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class PlatformFilterChip extends FilterChip {
+/// A choice that is on or off.
+class PlatformFilterChip extends StatelessWidget {
   const PlatformFilterChip({
-    required super.label,
-    required super.onSelected,
-    super.selected,
+    required this.label,
+    required this.onSelected,
+    this.selected = false,
     super.key,
   });
+
+  final Widget label;
+  final ValueChanged<bool>? onSelected;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final changed = onSelected;
+    switch (PlatformLookScope.of(context)) {
+      case PlatformLook.fluent:
+        return fluent.ToggleButton(
+          checked: selected,
+          onChanged: changed,
+          child: label,
+        );
+      case PlatformLook.drawnGlass:
+        final accent = Theme.of(context).colorScheme.primary;
+        return CupertinoButton(
+          sizeStyle: CupertinoButtonSize.small,
+          color: accent.withValues(alpha: selected ? 0.35 : 0.1),
+          onPressed: changed == null ? null : () => changed(!selected),
+          child: label,
+        );
+      case _:
+        return FilterChip(
+          label: label,
+          selected: selected,
+          onSelected: changed,
+        );
+    }
+  }
 }
 
 class PlatformCircleAvatar extends CircleAvatar {
