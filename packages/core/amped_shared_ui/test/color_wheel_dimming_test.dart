@@ -45,8 +45,7 @@ void main() {
     final none = await redAt(0);
     expect(almost, lessThan(full));
     expect((none - almost).abs(), lessThan(8));
-    // Dark, yet its hues can still be told apart and picked.
-    expect(none, greaterThan(32));
+    expect(none, 0);
   });
 
   testWidgets("a dark wheel has no bright pixels at its edge", (tester) async {

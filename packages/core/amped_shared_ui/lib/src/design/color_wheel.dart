@@ -10,12 +10,17 @@ class ColorWheel extends StatelessWidget {
     required this.color,
     required this.onChanged,
     required this.label,
+    this.litAtBlack = false,
     super.key,
   });
 
   final HSVColor color;
   final ValueChanged<HSVColor> onChanged;
   final String label;
+
+  /// Whether black is shown as the wheel at full brightness, for a picker where
+  /// choosing on it then gives a color.
+  final bool litAtBlack;
 
   void _at(Offset position, double size) {
     final from = position - Offset(size / 2, size / 2);
@@ -63,7 +68,10 @@ class ColorWheel extends StatelessWidget {
                 onPanUpdate: (d) => _at(d.localPosition, size),
                 child: CustomPaint(
                   size: Size.square(size),
-                  painter: _WheelPainter(color),
+                  painter: _WheelPainter(
+                    color,
+                    light: litAtBlack && color.value == 0 ? 1 : color.value,
+                  ),
                 ),
               ),
             ),
@@ -75,12 +83,12 @@ class ColorWheel extends StatelessWidget {
 }
 
 class _WheelPainter extends CustomPainter {
-  const _WheelPainter(this.color);
+  const _WheelPainter(this.color, {required this.light});
 
   final HSVColor color;
 
-  /// How much of the wheel a brightness of nothing takes away.
-  static const double _dimmest = 0.75;
+  /// How bright the wheel itself is drawn.
+  final double light;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -88,9 +96,7 @@ class _WheelPainter extends CustomPainter {
     final radius = size.width / 2;
     final circle = Rect.fromCircle(center: center, radius: radius);
     // The brightness goes into the colors themselves: black laid over them
-    // would leave their soft edges showing as a bright rim. It stops short of
-    // black, so that the hues can still be picked from.
-    final light = 1 - (1 - color.value) * _dimmest;
+    // would leave their soft edges showing as a bright rim.
     final middle = HSVColor.fromAHSV(1, 0, 0, light).toColor();
     canvas
       ..drawCircle(
@@ -131,5 +137,6 @@ class _WheelPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WheelPainter old) => old.color != color;
+  bool shouldRepaint(_WheelPainter old) =>
+      old.color != color || old.light != light;
 }

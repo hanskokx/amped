@@ -169,14 +169,15 @@ class _AboutBody extends StatelessWidget {
       onLicenses: onLicenses,
     );
     if (!fillHeight) {
+      // What Amped is centers in the room above the buttons.
       return PlatformSelectionArea(
-        child: Center(
-          child: Padding(
-            padding: _margins,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [identity, const SizedBox(height: 8), actions],
-            ),
+        child: Padding(
+          padding: _margins,
+          child: Column(
+            children: [
+              Expanded(child: Center(child: identity)),
+              actions,
+            ],
           ),
         ),
       );
@@ -275,14 +276,17 @@ class _Actions extends StatelessWidget {
     final localizations = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
-      spacing: 12,
+      spacing: 20,
       children: [
         if (offersCoffee)
-          BuyMeACoffeeButton(
-            height: 40,
-            onPressed: () => launchUrl(
-              buyMeACoffeeUrl,
-              mode: LaunchMode.externalApplication,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: BuyMeACoffeeButton(
+              height: 40,
+              onPressed: () => launchUrl(
+                buyMeACoffeeUrl,
+                mode: LaunchMode.externalApplication,
+              ),
             ),
           ),
         ConstrainedBox(

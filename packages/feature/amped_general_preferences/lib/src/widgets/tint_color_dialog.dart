@@ -86,9 +86,7 @@ class _TintColorDialogState extends State<TintColorDialog> {
               dimension: 180,
               child: ColorWheel(
                 color: _hsv,
-                // A color chosen on the wheel is not left as good as black.
-                onChanged: (hsv) =>
-                    _choose(hsv.value < 0.1 ? hsv.withValue(1) : hsv),
+                onChanged: _choose,
                 label: l10n.tintWheel,
               ),
             ),

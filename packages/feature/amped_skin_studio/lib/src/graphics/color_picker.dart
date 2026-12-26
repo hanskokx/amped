@@ -189,6 +189,7 @@ class _ColorPickerState extends State<ColorPicker> {
                 onChanged: (hsv) =>
                     _choose(hsv.value == 0 ? hsv.withValue(1) : hsv),
                 label: l10n.skinStudioColorWheel,
+                litAtBlack: true,
               ),
             ),
           ),
