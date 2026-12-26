@@ -129,9 +129,7 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets("an iPhone casts nothing itself and asks for AirPlay's list", (
-    tester,
-  ) async {
+  testWidgets("an iPhone offers AirPlay and Cast", (tester) async {
     await start(tester, airPlay: true);
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -143,8 +141,8 @@ void main() {
     );
     await play(tester, "a.mp3");
 
-    expect(h.player.cast, isNull);
-    expect(labels(), isNot(contains("Cast")));
+    expect(identical(h.player.cast, cast), isTrue);
+    expect(labels(), containsAll(["AirPlay", "Cast"]));
     select("AirPlay");
     await settle(tester);
 

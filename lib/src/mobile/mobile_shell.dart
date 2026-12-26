@@ -27,7 +27,7 @@ import "package:amped_storage/amped_storage.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_visualization/amped_visualization.dart";
-import "package:flutter/foundation.dart" show Uint8List;
+import "package:flutter/foundation.dart" show Uint8List, ValueListenable;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 import "package:url_launcher/url_launcher.dart";
@@ -113,17 +113,21 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.addListener(notifyListeners);
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
-    if (!this.airPlay) _startCasting(cast);
+    _startCasting(cast);
   }
 
-  /// Whether the phone plays elsewhere through AirPlay, which the system does
-  /// by itself. A phone without it casts, and [chromecast] is set.
+  /// Whether this is an iPhone or iPad. It plays elsewhere through AirPlay
+  /// too, which the system does by itself, and suspends the app when it locks,
+  /// so a cast keeps its screen on.
   final bool airPlay;
 
-  /// The cast to a Chromecast or FCast device; null with [airPlay].
+  /// The cast to a Chromecast or FCast device.
   VideoCastController? chromecast;
   CastPlayback? _casting;
   CastKeepAwake? _castAwake;
+
+  /// Whether a cast is keeping the phone awake.
+  ValueListenable<bool> get castAwake => _castAwake!.awake;
 
   /// Whether the list of cast devices is showing, which says what failed.
   bool _castSheetOpen = false;
@@ -150,7 +154,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       final target = cast.current;
       if (target != null) unawaited(casting.castTo(target));
     };
-    _castAwake = CastKeepAwake(cast, bridge);
+    _castAwake = CastKeepAwake(
+      cast,
+      bridge,
+      // An iPhone's screen is on for as long, not only its processor.
+      pausedLimit: airPlay ? const Duration(minutes: 5) : null,
+    );
     cast.addListener(_sayCastFailure);
   }
 

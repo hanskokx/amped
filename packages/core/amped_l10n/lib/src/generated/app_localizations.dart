@@ -2820,6 +2820,12 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get mobileCast;
 
+  /// iPhone and iPad app: what a screen reader calls the dimmed screen with the cover, shown during a cast; tapping it brings the app back.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Amped'**
+  String get mobileCastDimmed;
+
   /// iPhone and iPad app: message shown when the system's list of AirPlay speakers didn't open. AirPlay is Apple's name and is not translated.
   ///
   /// In en, this message translates to:

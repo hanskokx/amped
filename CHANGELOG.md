@@ -227,6 +227,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   drag across the one in use to set its volume. Connecting keeps the device's
   own volume.
 
+### [ios]
+
+- [ios] The main menu casts to FCast and Chromecast devices, beside AirPlay.
+  The screen stays on during a cast and dims to the cover; a tap brings it
+  back.
+
 ## 0.7.0
 
 ### [all]

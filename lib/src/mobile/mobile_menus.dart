@@ -52,8 +52,8 @@ class MobileMenus {
   final MobileSavedPlaylists saving;
   final BookmarkActions bookmarkActions;
 
-  /// Whether the phone plays elsewhere through AirPlay, as an iPhone does,
-  /// rather than by casting.
+  /// Whether the phone plays elsewhere through AirPlay too, as an iPhone
+  /// does.
   final bool _airPlay;
 
   /// Whether the main menu offers Cast: a cast is on, or could start.
@@ -198,8 +198,8 @@ class MobileMenus {
       ),
       bookmarksMenuItem(text, bookmarkActions, onEdit: _editBookmarks),
       if (_airPlay)
-        NativeMenuItem(label: text.mobileAirPlay, onSelected: _showAirPlay)
-      else if (_offersCast())
+        NativeMenuItem(label: text.mobileAirPlay, onSelected: _showAirPlay),
+      if (_offersCast())
         NativeMenuItem(label: text.mobileCast, onSelected: _showCast),
       const NativeMenuItem.separator(),
       NativeMenuItem(label: text.skins, onSelected: _showSkins),

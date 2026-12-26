@@ -1,6 +1,7 @@
 import "package:amped/src/mobile/cast_keep_awake.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
+import "package:fake_async/fake_async.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -9,6 +10,8 @@ class _Cast extends ChangeNotifier implements VideoCastController {
   bool active = false;
   @override
   bool connecting = false;
+  @override
+  bool paused = false;
 
   void changed() => notifyListeners();
 
@@ -64,6 +67,35 @@ void main() {
     cast.changed();
 
     expect(bridge.calls, [true, false]);
+  });
+
+  test("a cast left paused lets the phone sleep, until it plays", () {
+    fakeAsync((async) {
+      awake.dispose();
+      awake = CastKeepAwake(
+        cast,
+        bridge,
+        pausedLimit: const Duration(minutes: 5),
+      );
+      bridge.calls.clear();
+      cast
+        ..active = true
+        ..paused = true
+        ..changed();
+      async.elapse(const Duration(minutes: 4));
+      cast.changed();
+      expect(awake.awake.value, isTrue);
+
+      async.elapse(const Duration(minutes: 1));
+      cast.changed();
+      expect(awake.awake.value, isFalse);
+
+      cast
+        ..paused = false
+        ..changed();
+      expect(awake.awake.value, isTrue);
+      expect(bridge.calls, [true, false, true]);
+    });
   });
 
   test("a phone that does not answer breaks nothing", () async {

@@ -71,7 +71,7 @@ system routes the sound, and the player knows nothing of it. A receiver takes
 its picture from Now Playing, so there a track with no cover is given the
 fallback cover (`readFallbackCover`), which the lock screen shows too.
 
-On Android it offers Cast while a cast is on or what is playing could start one.
+On both it offers Cast while a cast is on or what is playing could start one.
 `MobileShell` owns what the desktop shell uses, `VideoCastController` and
 `CastPlayback`, and shows `CastSheet`, which lists the devices and, during a
 cast, has the button that stops it; closing it leaves the cast on. A device is sent the cover, else a frame
@@ -81,6 +81,14 @@ Wi-Fi lock during a cast (newer Android honors the latter only with the screen
 on). A cast leaves calls, other apps' sound and
 unplugged headphones alone (`MobileAudioFocus`), and one that ends without
 being asked to leaves the phone paused.
+
+iOS suspends a locked app, so on an iPhone or iPad `castAwake` keeps the screen
+on instead, for up to 5 minutes of a paused cast. `CastDimmer` covers the app
+after 30 seconds without a touch, showing the cover, title and artist at very
+low brightness, and gives the
+brightness back on a tap, when the cast ends and when Amped leaves the front.
+Locking the phone or leaving Amped still suspends it. The cast devices it may
+look for are listed in `NSBonjourServices`.
 
 The cast list (`CastDeviceList`, the same on the desktop's video) starts with
 this phone or computer, and choosing that row ends the cast. The row of the

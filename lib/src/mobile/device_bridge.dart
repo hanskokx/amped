@@ -56,9 +56,14 @@ class DeviceBridge {
   Future<bool> installApk(String path) async =>
       await channel.invokeMethod<bool>("installApk", {"path": path}) ?? false;
 
-  /// Android: holds the Wi-Fi and the processor awake, or lets them sleep.
+  /// Holds the phone awake for a cast, or lets it sleep: on Android the Wi-Fi
+  /// and the processor, on iOS the screen.
   Future<void> setCastAwake(bool awake) =>
       channel.invokeMethod<void>("castAwake", {"awake": awake});
+
+  /// iOS: turns the screen down as far as is useful, or back to where it was.
+  Future<void> setScreenDim(bool dim) =>
+      channel.invokeMethod<void>("screenDim", {"dim": dim});
 
   /// iOS: shows the system's list of the outputs to play on, AirPlay among
   /// them; whether it opened.

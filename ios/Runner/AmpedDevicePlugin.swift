@@ -19,6 +19,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   private var libraryObserver: NSObjectProtocol?
   private var routePicker: AVRoutePickerView?
   private var routePickerResult: FlutterResult?
+  /// The screen's brightness before it was dimmed; nil while it is not.
+  private var brightnessBefore: CGFloat?
 
   /// Copies of the files other apps asked Amped to open, until Dart takes
   /// them. They can come before the engine does.
@@ -57,6 +59,13 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       result(nil)
     case "showRoutePicker":
       showRoutePicker(result)
+    case "castAwake":
+      // A locked iPhone suspends the app, which ends the cast's files.
+      UIApplication.shared.isIdleTimerDisabled = arguments["awake"] as? Bool ?? false
+      result(nil)
+    case "screenDim":
+      screenDim(arguments["dim"] as? Bool ?? false)
+      result(nil)
     case "isMetered":
       isMetered(result)
     case "fromStore":
@@ -75,6 +84,16 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
         extensions: arguments["extensions"] as? [String] ?? [], result)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func screenDim(_ dim: Bool) {
+    if dim {
+      if brightnessBefore == nil { brightnessBefore = UIScreen.main.brightness }
+      UIScreen.main.brightness = 0.01
+    } else if let before = brightnessBefore {
+      UIScreen.main.brightness = before
+      brightnessBefore = nil
     }
   }
 

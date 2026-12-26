@@ -51,7 +51,7 @@ class VideoCastLocalizationsEn extends VideoCastLocalizations {
   String get videoCastKeepsGoing => 'Closing this keeps casting.';
 
   @override
-  String get videoCastThisPhone => 'This phone';
+  String get videoCastThisPhone => 'This device';
 
   @override
   String get videoCastThisComputer => 'This computer';

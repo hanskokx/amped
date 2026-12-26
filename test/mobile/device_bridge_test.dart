@@ -37,6 +37,19 @@ void main() {
     expect(calls.single.arguments, {"awake": true});
   });
 
+  test("asks the phone to dim its screen", () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+
+    await DeviceBridge(channel).setScreenDim(true);
+
+    expect(calls.single.method, "screenDim");
+    expect(calls.single.arguments, {"dim": true});
+  });
+
   test("stages, commits and discards an Android tag write", () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
