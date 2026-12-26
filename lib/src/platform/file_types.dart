@@ -8,6 +8,7 @@ import "package:amped_vis/amped_vis.dart";
 import "package:ffi/ffi.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
+import "package:path_provider/path_provider.dart";
 
 import "legacy_data.dart";
 
@@ -63,6 +64,86 @@ String _presetProgId(String extension) => "Amped.VisualizerPreset.$extension";
 
 String _presetMimeType(String extension) =>
     "application/x-amped-preset-$extension";
+
+/// Where the choice of picture icons for skins is kept (`SkinIcons`).
+const String skinIconsKey = "amped.skin_icons";
+
+bool get _skinIconsOn =>
+    injector<KeyValueStore>().getBool(skinIconsKey) ?? true;
+
+/// The folder the running program is in.
+String get _bundle => File(Platform.resolvedExecutable).parent.path;
+
+/// Whether this copy can draw skin icons, and so has something to turn off.
+/// An AppImage cannot: its thumbnailer is gone with the mount. Nor can a
+/// Flatpak, whose thumbnailer the host does not see.
+bool get canShowSkinIcons {
+  if (kIsWeb) return false;
+  if (Platform.isMacOS) return true;
+  if (Platform.isWindows) {
+    return File("$_bundle\\$_skinPreviewDll").existsSync();
+  }
+  return Platform.isLinux &&
+      !Platform.environment.containsKey("FLATPAK_ID") &&
+      linuxLaunchPath(Platform.resolvedExecutable, Platform.environment) ==
+          Platform.resolvedExecutable &&
+      File("$_bundle/$_linuxThumbnailer").existsSync();
+}
+
+/// Makes the file manager draw skin icons, or stop drawing them.
+Future<void> applySkinIcons(bool enabled) async {
+  if (Platform.isMacOS) {
+    final support = await getApplicationSupportDirectory();
+    await writeMacSkinIconSetting(support.path, enabled: enabled);
+  } else if (Platform.isWindows) {
+    _registerSkinThumbnails(enabled: enabled);
+    _shChangeNotify(_shcneAssocChanged, 0, nullptr, nullptr);
+  } else if (Platform.isLinux) {
+    await writeLinuxThumbnailer(
+      _linuxDataHome,
+      "$_bundle/$_linuxThumbnailer",
+      enabled: enabled,
+    );
+  }
+}
+
+/// The Finder extension draws no icon while this file is there
+/// (`AmpedSkinImage.m`). [support] is the app's support folder.
+@visibleForTesting
+Future<void> writeMacSkinIconSetting(
+  String support, {
+  required bool enabled,
+}) async {
+  final off = File("$support/amped/previews/no-icons");
+  if (!enabled) {
+    await off.create(recursive: true);
+  } else if (await off.exists()) {
+    await off.delete();
+  }
+}
+
+/// Writes the freedesktop entry that has [thumbnailer] draw skin icons, or
+/// removes it. [data] is the user's data folder.
+@visibleForTesting
+Future<void> writeLinuxThumbnailer(
+  String data,
+  String thumbnailer, {
+  required bool enabled,
+}) async {
+  final entry = File("$data/thumbnailers/amped.thumbnailer");
+  if (!enabled) {
+    if (await entry.exists()) await entry.delete();
+    return;
+  }
+  await entry.parent.create(recursive: true);
+  final command = '"${thumbnailer.replaceAll('"', r'\"')}"';
+  await entry.writeAsString("""
+[Thumbnailer Entry]
+TryExec=$command
+Exec=$command -s %s %i %o
+MimeType=${_skinTypes.join(";")};application/zip;
+""");
+}
 
 /// Registers the file types once per executable location.
 Future<void> registerFileTypes() async {
@@ -154,6 +235,12 @@ _regGetValue = _advapi32
       )
     >("RegGetValueW");
 
+final int Function(Pointer<Void>, Pointer<Utf16>) _regDeleteTree = _advapi32
+    .lookupFunction<
+      Int32 Function(Pointer<Void>, Pointer<Utf16>),
+      int Function(Pointer<Void>, Pointer<Utf16>)
+    >("RegDeleteTreeW");
+
 final void Function(int, int, Pointer<Void>, Pointer<Void>) _shChangeNotify =
     _shell32.lookupFunction<
       Void Function(Int32, Uint32, Pointer<Void>, Pointer<Void>),
@@ -173,6 +260,33 @@ const int _regNone = 0;
 const int _regSz = 1;
 const int _rrfRtRegSz = 0x00000002;
 const int _shcneAssocChanged = 0x08000000;
+const int _errorFileNotFound = 2;
+const String _skinPreviewDll = "amped_skin_preview.dll";
+const String _thumbnailProvider = "{BCFF163F-3A50-41F1-BB4A-15B2298A603B}";
+
+/// Gives Explorer the thumbnail provider for each skin extension, or takes it
+/// away.
+void _registerSkinThumbnails({required bool enabled}) {
+  for (final extension in _skinExtensions) {
+    final key = ".$extension\\ShellEx\\{e357fccd-a995-4576-b01f-234630154e96}";
+    if (enabled) {
+      _setValue(key, null, _thumbnailProvider);
+    } else if (_defaultValue(key) == _thumbnailProvider) {
+      _deleteKey(key);
+    }
+  }
+}
+
+/// Removes `HKCU\Software\Classes\[key]` and what is under it.
+void _deleteKey(String key) => using((arena) {
+  final result = _regDeleteTree(
+    _hkeyCurrentUser,
+    "Software\\Classes\\$key".toNativeUtf16(allocator: arena),
+  );
+  if (result != 0 && result != _errorFileNotFound) {
+    throw StateError("RegDeleteTree($key) failed: $result");
+  }
+});
 
 /// Sets [value] (`null`: the default value) of `HKCU\Software\Classes\[key]`
 /// to [data], or to an empty `REG_NONE` value when [data] is `null` (an
@@ -298,14 +412,13 @@ void _registerWindows(String executable) {
 /// skins, `amped_skin_preview.dll` next to the executable
 /// (`windows/skin_preview`).
 void _registerSkinPreviews(String executable) {
-  final dll = "${File(executable).parent.path}\\amped_skin_preview.dll";
+  final dll = "${File(executable).parent.path}\\$_skinPreviewDll";
   if (!File(dll).existsSync()) return;
   const previewHandler = "{F0885A9F-81E6-456B-9A0A-CD4927BF4538}";
-  const thumbnailProvider = "{BCFF163F-3A50-41F1-BB4A-15B2298A603B}";
   const previewHandlerName = "Amped skin preview handler";
   for (final (clsid, name) in [
     (previewHandler, previewHandlerName),
-    (thumbnailProvider, "Amped skin thumbnail provider"),
+    (_thumbnailProvider, "Amped skin thumbnail provider"),
   ]) {
     _setValue("CLSID\\$clsid", null, name);
     _setValue("CLSID\\$clsid\\InprocServer32", null, dll);
@@ -330,12 +443,8 @@ void _registerSkinPreviews(String executable) {
       null,
       previewHandler,
     );
-    _setValue(
-      ".$extension\\ShellEx\\{e357fccd-a995-4576-b01f-234630154e96}",
-      null,
-      thumbnailProvider,
-    );
   }
+  _registerSkinThumbnails(enabled: _skinIconsOn);
 }
 
 // --- Linux -------------------------------------------------------------------
@@ -459,10 +568,14 @@ Exec=$quoted /ADD %F
 """;
 }
 
+const String _linuxThumbnailer = "amped-skin-thumbnailer";
+
+String get _linuxDataHome =>
+    Platform.environment["XDG_DATA_HOME"] ??
+    "${Platform.environment["HOME"]}/.local/share";
+
 Future<void> _registerLinux(String executable) async {
-  final data =
-      Platform.environment["XDG_DATA_HOME"] ??
-      "${Platform.environment["HOME"]}/.local/share";
+  final data = _linuxDataHome;
 
   for (final size in ["48", "256"]) {
     final folder = Directory("$data/icons/hicolor/${size}x$size/mimetypes");
@@ -522,17 +635,9 @@ Future<void> _registerLinux(String executable) async {
   // Skin thumbnails, from the thumbnailer next to the executable
   // (native/skin_preview/skin_thumbnailer.c).
   // Not from an AppImage: it would be gone with the mount.
-  final thumbnailer = File("$bundle/amped-skin-thumbnailer");
+  final thumbnailer = File("$bundle/$_linuxThumbnailer");
   if (executable == Platform.resolvedExecutable && await thumbnailer.exists()) {
-    final thumbnailers = Directory("$data/thumbnailers");
-    await thumbnailers.create(recursive: true);
-    final command = '"${thumbnailer.path.replaceAll('"', r'\"')}"';
-    await File("${thumbnailers.path}/amped.thumbnailer").writeAsString("""
-[Thumbnailer Entry]
-TryExec=$command
-Exec=$command -s %s %i %o
-MimeType=${_skinTypes.join(";")};application/zip;
-""");
+    await writeLinuxThumbnailer(data, thumbnailer.path, enabled: _skinIconsOn);
   }
 
   await run("update-mime-database", ["$data/mime"]);

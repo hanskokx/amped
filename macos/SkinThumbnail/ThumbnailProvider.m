@@ -10,6 +10,11 @@
                      completionHandler:
                          (void (^)(QLThumbnailReply* _Nullable reply,
                                    NSError* _Nullable error))handler {
+  if (AmpedSkinIconsAreOff()) {
+    // No reply and no error: Finder keeps the file type's own icon.
+    handler(nil, nil);
+    return;
+  }
   CGSize size;
   NSData* png =
       AmpedCreateSkinPNG(request.fileURL, SKIN_PREVIEW_ICON, 1, &size);
