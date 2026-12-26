@@ -10,11 +10,11 @@ import "../player/album_art.dart";
 import "../player/player_state.dart";
 import "device_bridge.dart";
 
-/// Turns an iPhone's screen down to the cover and what plays while a cast keeps it on: after
+/// Turns an iPhone's screen down to the cover and what plays during a cast: after
 /// [idle] without a touch, until it is tapped. The tap reaches nothing else.
 class CastDimmer extends StatefulWidget {
   const CastDimmer({
-    required this.awake,
+    required this.casting,
     required this.player,
     required this.art,
     required this.bridge,
@@ -22,8 +22,8 @@ class CastDimmer extends StatefulWidget {
     super.key,
   });
 
-  /// Whether a cast is keeping the phone awake.
-  final ValueListenable<bool> awake;
+  /// Whether a cast is on.
+  final ValueListenable<bool> casting;
   final PlayerState player;
   final NowPlayingArt art;
   final DeviceBridge bridge;
@@ -45,7 +45,7 @@ class _CastDimmerState extends State<CastDimmer> {
   @override
   void initState() {
     super.initState();
-    widget.awake.addListener(_restart);
+    widget.casting.addListener(_restart);
     _lifecycle = AppLifecycleListener(
       // The brightness is the whole phone's, so it goes back on leaving.
       onInactive: () {
@@ -63,7 +63,7 @@ class _CastDimmerState extends State<CastDimmer> {
   @override
   void dispose() {
     _idle?.cancel();
-    widget.awake.removeListener(_restart);
+    widget.casting.removeListener(_restart);
     _lifecycle.dispose();
     if (_dimmed) unawaited(_tell(false));
     super.dispose();
@@ -73,7 +73,7 @@ class _CastDimmerState extends State<CastDimmer> {
   void _restart() {
     _idle?.cancel();
     _setDimmed(false);
-    if (widget.awake.value && _front) _idle = Timer(CastDimmer.idle, _dim);
+    if (widget.casting.value && _front) _idle = Timer(CastDimmer.idle, _dim);
   }
 
   void _dim() {

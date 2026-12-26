@@ -220,7 +220,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
             // Only an iPhone keeps its screen on for a cast.
             if (!shell.airPlay) return app;
             return CastDimmer(
-              awake: shell.castAwake,
+              casting: shell.casting,
               player: shell.player,
               art: shell.albumArt,
               bridge: shell.bridge,

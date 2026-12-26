@@ -126,8 +126,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   CastPlayback? _casting;
   CastKeepAwake? _castAwake;
 
-  /// Whether a cast is keeping the phone awake.
-  ValueListenable<bool> get castAwake => _castAwake!.awake;
+  /// Whether a cast is on or being started.
+  ValueListenable<bool> get casting => _castAwake!.casting;
 
   /// Whether the list of cast devices is showing, which says what failed.
   bool _castSheetOpen = false;

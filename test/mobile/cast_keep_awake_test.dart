@@ -89,6 +89,8 @@ void main() {
       async.elapse(const Duration(minutes: 1));
       cast.changed();
       expect(awake.awake.value, isFalse);
+      // Still a cast: a dimmed screen stays dim until it locks.
+      expect(awake.casting.value, isTrue);
 
       cast
         ..paused = false

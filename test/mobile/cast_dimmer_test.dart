@@ -16,13 +16,13 @@ class _Bridge extends Fake implements DeviceBridge {
 
 void main() {
   late _Bridge bridge;
-  late ValueNotifier<bool> awake;
+  late ValueNotifier<bool> casting;
   late int presses;
   late PlayerState player;
 
   setUp(() {
     bridge = _Bridge();
-    awake = ValueNotifier(true);
+    casting = ValueNotifier(true);
     presses = 0;
     player = PlayerState(store: MemoryKeyValueStore());
   });
@@ -35,7 +35,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => CastDimmer(
-          awake: awake,
+          casting: casting,
           player: player,
           art: art,
           bridge: bridge,
@@ -93,15 +93,15 @@ void main() {
   testWidgets("with no cast it never dims, and one ending undims", (
     tester,
   ) async {
-    awake.value = false;
+    casting.value = false;
     await start(tester);
     await wait(tester, 60);
     expect(cover, findsNothing);
 
-    awake.value = true;
+    casting.value = true;
     await wait(tester, 30);
     expect(cover, findsOneWidget);
-    awake.value = false;
+    casting.value = false;
     await wait(tester, 1);
 
     expect(cover, findsNothing);

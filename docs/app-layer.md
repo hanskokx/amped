@@ -82,7 +82,7 @@ on). A cast leaves calls, other apps' sound and
 unplugged headphones alone (`MobileAudioFocus`), and one that ends without
 being asked to leaves the phone paused.
 
-iOS suspends a locked app, so on an iPhone or iPad `castAwake` keeps the screen
+iOS suspends a locked app, so on an iPhone or iPad `CastKeepAwake` keeps the screen
 on instead, for up to 5 minutes of a paused cast. `CastDimmer` covers the app
 after 30 seconds without a touch, showing the cover, title and artist at very
 low brightness, and gives the

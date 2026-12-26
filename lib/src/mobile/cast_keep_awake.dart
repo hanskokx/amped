@@ -25,12 +25,17 @@ class CastKeepAwake {
   ValueListenable<bool> get awake => _awake;
   final ValueNotifier<bool> _awake = ValueNotifier(false);
 
+  /// Whether a cast is on or being started, held awake or not.
+  ValueListenable<bool> get casting => _casting;
+  final ValueNotifier<bool> _casting = ValueNotifier(false);
+
   Timer? _paused;
   bool _pausedTooLong = false;
 
   void _changed() {
     final on = _cast.active || _cast.connecting;
     final limit = pausedLimit;
+    _casting.value = on;
     if (!on || limit == null || !_cast.paused) {
       _paused?.cancel();
       _paused = null;
