@@ -217,6 +217,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [all] Visualizer presets are `.ampvis` files only. Amped no longer reads
   `.avz` or `.aviz` files; rename one to `.ampvis` to use it.
+- [all] Adding a Samba share lists the server's shares even when the list is
+  long. A failure reading them is no longer blamed on the SMB version.
 
 ### [desktop]
 
@@ -226,6 +228,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   skins that your file manager shows as skin file icons.
 - [desktop] Minimizing the main window now hides the other windows too, and
   restoring it brings them back.
+
+### [linux]
+
+- [linux] Saved passwords and sign-ins are no longer lost on a keyring without
+  a password of its own. Sign in again to any that were lost.
 
 ### [macos]
 

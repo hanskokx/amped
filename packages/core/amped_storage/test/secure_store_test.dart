@@ -1,4 +1,7 @@
+import "dart:convert";
+
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -36,6 +39,51 @@ void main() {
 
       await store.delete("k");
       expect(await store.read("k"), isNull);
+    });
+
+    for (final secret in [
+      '{"user":"ann","password":"p@ss"}',
+      r"back\slash",
+      "two\nlines",
+    ]) {
+      // GNOME Keyring loses a secret with a backslash in it when its keyring
+      // has no password. The plugin keeps every secret in one JSON text, which
+      // writes a quote, a backslash or a line break with one.
+      test(
+        "keeps ${jsonEncode(secret)} without backslashes on Linux",
+        () async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          final storage = _MemoryFlutterSecureStorage();
+          final store = SystemSecureStore(storage: storage);
+
+          await store.write("k", secret);
+
+          final kept = await storage.read(key: "k");
+          expect(jsonEncode({"k": kept}), isNot(contains(r"\")));
+          expect(await store.read("k"), secret);
+        },
+      );
+    }
+
+    test("reads a secret Linux kept as it was", () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final store = SystemSecureStore(
+        storage: _MemoryFlutterSecureStorage({"k": '{"user":"ann"}'}),
+      );
+
+      expect(await store.read("k"), '{"user":"ann"}');
+    });
+
+    test("keeps secrets as they are on other systems", () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final storage = _MemoryFlutterSecureStorage();
+
+      await SystemSecureStore(storage: storage).write("k", '{"user":"ann"}');
+
+      expect(await storage.read(key: "k"), '{"user":"ann"}');
     });
 
     test("falls back when the keychain group is missing", () async {

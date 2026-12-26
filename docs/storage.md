@@ -7,6 +7,10 @@ Settings go through `KeyValueStore` and credentials through `SecureStore`
 fakes. Code reaches stored values only through these two: the settings plugin
 and the secure storage plugin stay behind them.
 
+On Linux `SystemSecureStore` keeps each secret as base64. The plugin puts them
+all in one JSON text, and GNOME Keyring loses a secret with a backslash in it
+when its keyring has no password.
+
 ## Settings migrations
 
 When a release changes how a setting is kept (a key renamed, a value reshaped,

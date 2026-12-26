@@ -255,6 +255,35 @@ void main() {
       );
     });
 
+    test("has no list of shares to go back up to, as at sign-in", () async {
+      share.failures["/"] = StateError("no share list");
+      expect(await probe().folders(_at("smb://nas")), isNull);
+    });
+
+    test("still fails for a folder that cannot be listed", () async {
+      share.failures["/music"] = StateError("odd");
+      await expectLater(
+        probe().folders(_at("smb://nas/music")),
+        failsWith(ShareStep.folder, ShareProblem.other),
+      );
+    });
+
+    test("blames no version once it has signed in", () async {
+      share.failures["/music"] = SmbConnectException("a broken answer");
+      await expectLater(
+        probe().folders(_at("smb://nas/music")),
+        failsWith(ShareStep.folder, ShareProblem.other),
+      );
+    });
+
+    test("says so when the server is gone while listing shares", () async {
+      share.failures["/"] = const SocketException("Connection reset");
+      await expectLater(
+        probe().folders(_at("smb://nas")),
+        failsWith(ShareStep.folder, ShareProblem.unreachable),
+      );
+    });
+
     test("says a WebDAV folder is not there", () async {
       share.failures["/dav"] = const HttpException("HTTP 404");
       await expectLater(
