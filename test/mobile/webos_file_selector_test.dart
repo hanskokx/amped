@@ -48,6 +48,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  test("starts where webOS says the user's files are", () {
+    expect(webOSMediaFolder(const {}), "/media/internal");
+    expect(
+      webOSMediaFolder(const {"FLUTTER_WEBOS_MEDIA": "/elsewhere"}),
+      "/elsewhere",
+    );
+  });
+
   testWidgets("picks sounds out of the folders, in name order", (tester) async {
     await pump(tester);
     final picked = selector.openFiles(acceptedTypeGroups: audio);

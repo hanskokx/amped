@@ -7,16 +7,16 @@ import "package:material_ui/material_ui.dart";
 
 import "mobile_files.dart";
 
-/// Where webOS keeps the user's files, the ones a computer sees over USB.
-const String webOSMediaFolder = "/media/internal";
+/// Where the user's files are, the ones a computer sees over USB.
+/// `flutter_webos_ce` says when that is not `/media/internal`, as in Lunacy.
+String webOSMediaFolder(Map<String, String> environment) =>
+    environment["FLUTTER_WEBOS_MEDIA"] ?? "/media/internal";
 
 /// The file chooser of the handheld app on webOS, which has none of its own:
 /// a page that walks the folders under [root].
 class WebOSFileSelector extends FileSelectorPlatform {
-  WebOSFileSelector({
-    required this.context,
-    this.root = webOSMediaFolder,
-  });
+  WebOSFileSelector({required this.context, String? root})
+    : root = root ?? webOSMediaFolder(Platform.environment);
 
   /// The screen to ask on, if there is one.
   final BuildContext? Function() context;
