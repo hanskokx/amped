@@ -148,7 +148,7 @@ The window has, from the edges in:
   deletes the focused file. Renaming does not rewrite the XML that names the
   file; the problems list shows what is then missing.
 - In the middle the tabs, a line of what can be done with the shown file
-  (Compile and Format for a script) with what was last said about it, and the
+  (Compile for a script, Format for a script or XML) with what was last said about it, and the
   editor. A tab dragged near a side of the editor shows its file in that half
   and leaves the tab bar; the pane's header, dragged back to the bar or closed,
   ends the split. Shift, Ctrl or Cmd click marks a second tab, which the
@@ -383,6 +383,10 @@ A script longer than its pane has a minimap where
 there is room: the code in its colors, a frame round the part on screen that can
 be dragged, and errors and warnings marked along its edge. "Compare with saved" in the command palette marks the lines
 added and removed since the last save.
+
+"Format" sets out a skin's XML (`formatXml`): it indents each line by the
+elements around it and tidies blank lines and trailing space, changing nothing
+else and moving nothing to another line.
 
 A modern skin's XML is colored and completed (`completeSkinXml`): element
 names, the closing tag, attribute names, and inside quotes the ids of bitmaps,

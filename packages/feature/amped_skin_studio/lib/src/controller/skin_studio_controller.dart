@@ -12,6 +12,7 @@ import "package:flutter/painting.dart" show Axis, AxisDirection;
 import "../debug/skin_debug_session.dart";
 import "../editor/code_editor.dart";
 import "../editor/edits.dart";
+import "../editor/xml_format.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/cursor_document.dart";
 import "../graphics/edited_file.dart";
@@ -1195,10 +1196,16 @@ System.onScriptLoaded() {
     notifyListeners();
   }
 
-  /// Sets out the script [path] the way `formatMaki` does.
+  /// Whether [format] sets out the file at [path].
+  static bool canFormat(String path) =>
+      isScript(path) || path.toLowerCase().endsWith(".xml");
+
+  /// Sets out the script or XML file [path] the way `formatMaki` or
+  /// `formatXml` does.
   void format(String path) {
-    if (!isScript(path)) return;
-    setText(path, formatMaki(textOf(path)));
+    if (!canFormat(path)) return;
+    final text = textOf(path);
+    setText(path, isScript(path) ? formatMaki(text) : formatXml(text));
   }
 
   /// How many lines the console keeps; the oldest go first.

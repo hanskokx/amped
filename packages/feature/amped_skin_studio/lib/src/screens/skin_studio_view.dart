@@ -131,7 +131,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           () => _toggleRun(l10n),
         ),
       StudioCommand(l10n.skinStudioCompile, () => _compile(l10n)),
-      if (script)
+      if (SkinStudioController.canFormat(_c.activePath ?? ""))
         StudioCommand(l10n.skinStudioFormat, () => _c.format(_c.activePath!)),
       StudioCommand(
         _c.previewing ? l10n.skinStudioStopPreview : l10n.skinStudioPreview,
@@ -1008,7 +1008,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                               onCompile: script
                                                   ? () => _compile(l10n)
                                                   : null,
-                                              onFormat: script
+                                              onFormat:
+                                                  SkinStudioController.canFormat(
+                                                    _c.activePath ?? "",
+                                                  )
                                                   ? () => _c.format(
                                                       _c.activePath!,
                                                     )
