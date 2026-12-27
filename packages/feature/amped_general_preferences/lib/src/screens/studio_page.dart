@@ -202,20 +202,17 @@ class _ThemePreview extends StatelessWidget {
           ),
           // Someone else's theme says whose, right under it.
           if (chosen != null && chosen.credit != null)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: PlatformTextButton(
                 onPressed: () => open(Uri.parse(chosen.link!)),
-                // A link, not one more button on the page.
                 style: TextButton.styleFrom(
-                  side: BorderSide.none,
-                  backgroundColor: Colors.transparent,
+                  shape: const StadiumBorder(),
                   foregroundColor: context.amped.muted,
                   textStyle: Theme.of(context).textTheme.bodySmall,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
                 ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   spacing: 6,
                   children: [
                     Flexible(child: Text(creditOf(chosen))),

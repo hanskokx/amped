@@ -1,5 +1,6 @@
 import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -67,6 +68,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened.single.toString(), contains("kabukicho-vscode"));
     await pick(Brightness.light, "Solarized Light");
+    // The credit is a pill as wide as the preview over it.
+    expect(
+      tester
+          .getSize(
+            find.ancestor(
+              of: find.textContaining("Ethan Schoonover"),
+              matching: find.byType(PlatformTextButton),
+            ),
+          )
+          .width,
+      tester
+          .getSize(
+            find.byKey(const ValueKey(("themePreview", Brightness.light))),
+          )
+          .width,
+    );
     // Each credit is with its own theme, not listed after both.
     expect(
       tester.getTopLeft(find.textContaining("Ethan Schoonover")).dy,
