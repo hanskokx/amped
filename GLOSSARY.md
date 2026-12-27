@@ -133,7 +133,8 @@ Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a
 device.
 _Avoid_: remote, server — as a name for the thing itself.
 A source in the Media Library's list has a menu — Refresh, Edit, Remove —
-on a right click or a long press.
+on a right click or a long press. On the desktop, a right click on a heading of
+the list offers to add a source to it.
 
 **Folder kind**:
 What a watched folder or a share source is said to hold (`FolderKind`): music,
@@ -310,6 +311,11 @@ keeps showing its address.
 
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
+
+**Share link**:
+A link to the website's visualizer studio that carries a whole preset and its
+settings in its fragment (`ShareLink`), so no server keeps or sees it. It is
+handed to the app's studio where that answers.
 
 **Skin studio**:
 The desktop window, opened from Skins > Skin Studio..., Window > Studio or a

@@ -97,4 +97,45 @@ here.
       findsOneWidget,
     );
   });
+
+  testWidgets("quotes and angle brackets read as they are written", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: SingleChildScrollView(
+          child: MarkdownView(
+            markdown: """
+as in "Artist - Song", <2 s & **"bold"** [a "link"](x.md) `"code" &amp;`
+
+```
+"fenced" <b>
+```
+""",
+            onLink: (_) {},
+            style: MarkdownStyle(
+              body: const TextStyle(fontSize: 14),
+              code: const TextStyle(fontSize: 12),
+              link: const TextStyle(),
+              line: const Color(0xFF000000),
+              codeBackground: const Color(0xFF000000),
+              heading: (rem) => TextStyle(fontSize: 14 * rem),
+              highlight: (code) => [TextSpan(text: code)],
+              fitTables: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    final shown = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .map((text) => text.text.toPlainText())
+        .join("\n");
+    expect(
+      shown,
+      contains('as in "Artist - Song", <2 s & "bold" a "link" "code" &amp;'),
+    );
+    expect(shown, contains('"fenced" <b>'));
+  });
 }

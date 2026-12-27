@@ -245,6 +245,14 @@ class _FileBarState extends State<_FileBar> {
                       onPressed: () => controller.download(session),
                     ),
                   ],
+                  if (controller.features.share) ...[
+                    const SizedBox(width: 8),
+                    ToolButton(
+                      label: "Copy share link",
+                      icon: StudioIcon.share,
+                      onPressed: () => controller.share(session),
+                    ),
+                  ],
                   if (controller.features.openInApp) ...[
                     const SizedBox(width: 8),
                     ToolButton(

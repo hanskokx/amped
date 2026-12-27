@@ -26,7 +26,6 @@ class VisStudio {
     required this.requests,
     required this.dialogs,
     required this._localizations,
-    required this._showVisualizers,
     required this._changed,
   });
 
@@ -37,8 +36,6 @@ class VisStudio {
   final DialogManager dialogs;
   final AppLocalizations Function() _localizations;
 
-  /// Shows Preferences on the Visualizers page.
-  final VoidCallback _showVisualizers;
   final VoidCallback _changed;
 
   /// The studio, while its window is open: a tab for each preset being
@@ -73,14 +70,18 @@ class VisStudio {
 
   /// An `amped://` link: `studio` opens the studio, with the preset in its
   /// `z` (gzipped) or `source` (plain), URL-safe base64, called `name`, in a
-  /// tab when it has one.
+  /// tab when it has one, with the settings in its `c`.
   Future<void> openLink(Uri link) async {
     if (link.host != "studio") return;
     final source = AppStudioBackend.sourceOfLink(link);
     open(null, source != null);
     final backend = controller?.backend;
     if (source != null && backend is AppStudioBackend) {
-      backend.openSource(link.queryParameters["name"] ?? "preset", source);
+      backend.openSource(
+        link.queryParameters["name"] ?? "preset",
+        source,
+        values: AppStudioBackend.settingsOfLink(link),
+      );
     }
   }
 
@@ -133,10 +134,15 @@ class VisStudio {
     await vis.removePreset(preset);
   }
 
-  /// Adds the preset at [path], showing the visualization's preferences when
-  /// it has errors.
+  /// A preset file opened in the app: it is added to the presets, and the
+  /// studio shows it. One with mistakes opens there as it is, to be put right.
   Future<void> addPreset(String path) async {
-    if (!await vis.addPreset(path)) _showVisualizers();
+    if (await vis.addPreset(path)) {
+      open(vis.plugin);
+    } else {
+      open(null, true);
+      dropped(path);
+    }
   }
 
   /// Lets the user pick preset files to add.

@@ -1552,7 +1552,6 @@ class AmpedShell extends ChangeNotifier
     requests: requests,
     dialogs: dialogManager,
     localizations: () => localizations,
-    showVisualizers: selectVisPlugin,
     changed: notifyListeners,
   );
 
@@ -1617,6 +1616,13 @@ class AmpedShell extends ChangeNotifier
   /// login is given again.
   void editSource(RemoteSourceConfig source) {
     preferences.editSource(source);
+    navigator.open(AppDestination.preferences);
+  }
+
+  /// Opens Preferences on adding a source to the [kind] of section of the
+  /// Media Library.
+  void addSource(LibrarySourceKind kind) {
+    preferences.addSource(kind);
     navigator.open(AppDestination.preferences);
   }
 

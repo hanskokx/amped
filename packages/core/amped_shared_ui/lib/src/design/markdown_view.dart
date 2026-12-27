@@ -48,11 +48,22 @@ class MarkdownView extends StatefulWidget {
     required this.style,
     required this.onLink,
     this.anchor,
+    this.terms = const {},
+    this.onTerm,
+    this.onTermHover,
     super.key,
   });
 
   /// The heading to be at once shown, by its id.
   final String? anchor;
+
+  /// Names that, written as inline code, can be tapped and hovered.
+  final Set<String> terms;
+  final ValueChanged<String>? onTerm;
+
+  /// Told of the name the pointer came over and where, and of null once it
+  /// left.
+  final void Function(String? term, Offset at)? onTermHover;
 
   final String markdown;
   final MarkdownStyle style;
@@ -67,10 +78,36 @@ class MarkdownView extends StatefulWidget {
 String? _id(md.Element element) =>
     element.generatedId ?? element.attributes["id"];
 
+/// The anchor of the table row that defines [term].
+String termAnchor(String term) => "term:$term";
+
+/// The names [cell] defines: those written as code in it. A function's is the
+/// part before its parentheses.
+List<String> definedTerms(md.Element cell) => [
+  for (final node in cell.children ?? const <md.Node>[])
+    if (node is md.Element && node.tag == "code")
+      for (final word
+          in node.textContent.contains("(")
+              ? [node.textContent.split("(").first]
+              : node.textContent.split(" "))
+        if (_name.hasMatch(word)) word,
+];
+
+final RegExp _name = RegExp(r"^[a-z_][a-z0-9_]*$");
+
 /// What the reference's links and headings share: the keys of the headings
 /// and the recognizers of the links, which the view disposes.
 class _Refs {
-  _Refs(this._onLink, this._style);
+  _Refs(this._onLink, this._style, this._view);
+
+  final ValueGetter<MarkdownView> _view;
+  Set<String> get terms => _view().terms;
+  ValueChanged<String>? get onTerm => _view().onTerm;
+  void Function(String? term, Offset at)? get onTermHover =>
+      _view().onTermHover;
+
+  /// The row each term's anchor is at: the first that defines it.
+  final Map<String, md.Element> termRows = {};
 
   final ValueGetter<ValueChanged<String>> _onLink;
   final ValueGetter<MarkdownStyle> _style;
@@ -104,7 +141,14 @@ class _Refs {
       },
   );
 
+  /// The recognizer of [term], made once.
+  TapGestureRecognizer tapTerm(String term) => _taps.putIfAbsent(
+    termAnchor(term),
+    () => TapGestureRecognizer()..onTap = () => onTerm?.call(term),
+  );
+
   void clear() {
+    termRows.clear();
     for (final tap in _taps.values) {
       tap.dispose();
     }
@@ -114,7 +158,11 @@ class _Refs {
 }
 
 class _MarkdownViewState extends State<MarkdownView> {
-  late final _Refs _refs = _Refs(() => widget.onLink, () => widget.style);
+  late final _Refs _refs = _Refs(
+    () => widget.onLink,
+    () => widget.style,
+    () => widget,
+  );
   late List<md.Element> _nodes = _parse();
 
   @override
@@ -145,6 +193,8 @@ class _MarkdownViewState extends State<MarkdownView> {
   List<md.Element> _parse() => [
     ...md.Document(
       extensionSet: md.ExtensionSet.gitHubWeb,
+      // The text is drawn, not put in a page: it stays as it was written.
+      encodeHtml: false,
     ).parseLines(widget.markdown.split("\n")).whereType<md.Element>(),
   ];
 
@@ -192,10 +242,28 @@ List<InlineSpan> _inline(
             style: const TextStyle(fontStyle: FontStyle.italic),
           ),
         );
+      case "code"
+          when refs.onTerm != null && refs.terms.contains(node.textContent):
+        final term = node.textContent;
+        spans.add(
+          // The recognizer and the hover answer for the span's own text.
+          TextSpan(
+            text: term,
+            style: refs.style.code.copyWith(
+              fontSize: (style.fontSize ?? refs.style.size) * 0.92,
+              color: refs.style.link.color,
+              fontWeight: style.fontWeight,
+            ),
+            recognizer: refs.tapTerm(term),
+            mouseCursor: SystemMouseCursors.click,
+            onEnter: (event) => refs.onTermHover?.call(term, event.position),
+            onExit: (event) => refs.onTermHover?.call(null, event.position),
+          ),
+        );
       case "code":
         spans.add(
           TextSpan(
-            children: refs.style.highlight(_unescaped(node.textContent)),
+            children: refs.style.highlight(node.textContent),
             style: refs.style.code.copyWith(
               fontSize: (style.fontSize ?? refs.style.size) * 0.92,
               color: style.color,
@@ -209,7 +277,7 @@ List<InlineSpan> _inline(
           // A recognizer answers only for its span's own text, so the link's
           // words are one span.
           TextSpan(
-            text: _unescaped(node.textContent.replaceAll("\n", " ")),
+            text: node.textContent.replaceAll("\n", " "),
             style: refs.style.link,
             recognizer: refs.tap(href),
             mouseCursor: SystemMouseCursors.click,
@@ -223,14 +291,6 @@ List<InlineSpan> _inline(
   }
   return spans;
 }
-
-/// Code as the Markdown parser leaves it, HTML-escaped, as it was written.
-String _unescaped(String code) => code
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&amp;", "&");
 
 /// Text made of Markdown inline nodes.
 class _Rich extends StatelessWidget {
@@ -296,7 +356,7 @@ class _Block extends StatelessWidget {
       case "pre":
         return Padding(
           padding: const EdgeInsets.only(top: 14),
-          child: _CodeBlock(_unescaped(element.textContent), refs: refs),
+          child: _CodeBlock(element.textContent, refs: refs),
         );
       case "ul":
       case "ol":
@@ -480,7 +540,7 @@ class _ItemBlock extends StatelessWidget {
               refs: refs,
             ),
             "ul" || "ol" => _ListBlock(child, depth + 1, refs: refs),
-            "pre" => _CodeBlock(_unescaped(child.textContent), refs: refs),
+            "pre" => _CodeBlock(child.textContent, refs: refs),
             "table" => _TableBlock(child, refs: refs),
             _ => _Block(child, refs: refs),
           },
@@ -503,6 +563,27 @@ class _ItemBlock extends StatelessWidget {
   }
 }
 
+/// A table cell that the anchors of the [terms] it defines are on.
+class _Anchored extends StatelessWidget {
+  const _Anchored(this.terms, {required this.refs, required this.child});
+
+  final List<String> terms;
+  final _Refs refs;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    var anchored = child;
+    for (final term in terms) {
+      anchored = KeyedSubtree(
+        key: refs.anchors.putIfAbsent(termAnchor(term), GlobalKey.new),
+        child: anchored,
+      );
+    }
+    return anchored;
+  }
+}
+
 class _TableBlock extends StatelessWidget {
   const _TableBlock(this.table, {required this.refs});
 
@@ -521,22 +602,38 @@ class _TableBlock extends StatelessWidget {
           for (final cell in row.children ?? const <md.Node>[])
             if (cell is md.Element) cell,
         ];
+        final terms = head || cells.isEmpty
+            ? const <String>[]
+            : [
+                for (final term in definedTerms(cells.first))
+                  if (identical(
+                    refs.termRows.putIfAbsent(term, () => row),
+                    row,
+                  ))
+                    term,
+              ];
         columns = columns < cells.length ? cells.length : columns;
         rows.add(
           TableRow(
             children: [
-              for (final cell in cells)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 5,
-                    horizontal: 10,
-                  ),
-                  child: _Rich(
-                    cell.children ?? const [],
-                    head || cell.tag == "th"
-                        ? refs.style.body.copyWith(fontWeight: FontWeight.w700)
-                        : refs.style.body,
-                    refs: refs,
+              for (final (i, cell) in cells.indexed)
+                _Anchored(
+                  i == 0 ? terms : const [],
+                  refs: refs,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 5,
+                      horizontal: 10,
+                    ),
+                    child: _Rich(
+                      cell.children ?? const [],
+                      head || cell.tag == "th"
+                          ? refs.style.body.copyWith(
+                              fontWeight: FontWeight.w700,
+                            )
+                          : refs.style.body,
+                      refs: refs,
+                    ),
                   ),
                 ),
             ],

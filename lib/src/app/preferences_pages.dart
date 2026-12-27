@@ -99,6 +99,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onAddFolder: shell.libraryActions.addWatchFolder,
         startEditing: () => navigation.sourceToEdit,
         edits: () => navigation.sourceEdits,
+        startAdding: navigation.takeSourceKindToAdd,
       ),
       under: mediaLibraryPage,
     )

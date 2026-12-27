@@ -9,6 +9,7 @@ import "../audio/audio.dart";
 import "backend.dart";
 import "document.dart";
 import "session.dart";
+import "share_link.dart";
 import "toast.dart";
 
 /// The studio: its documents, one in front, and what is around them (the
@@ -20,8 +21,7 @@ class StudioController extends ChangeNotifier {
     expanded = features.startExpanded;
     backend.attach(this);
     _listen();
-    final first = backend.initialDocument();
-    if (first != null) _add(first);
+    _start(backend.initialDocument(), backend.initialLink);
     final notice = backend.startNotice;
     if (notice != null) {
       toast(ToastKind.info, "Draft restored", notice);
@@ -121,6 +121,16 @@ class StudioController extends ChangeNotifier {
   void _listen() {
     _subscriptions
       ..add(
+        backend.links.listen(
+          (shared) => unawaited(openShared(shared)),
+          onError: (Object _) => toast(
+            ToastKind.error,
+            "Can’t open that link",
+            "It is damaged or cut short. Ask for it again.",
+          ),
+        ),
+      )
+      ..add(
         backend.drops.listen((file) => unawaited(dropped(file))),
       )
       ..add(
@@ -146,6 +156,30 @@ class StudioController extends ChangeNotifier {
   }
 
   // Documents.
+
+  /// Opens what the studio starts with. A link's preset is shown straight
+  /// away, unless that would drop unsaved work.
+  void _start(StudioDocument? kept, SharedPreset? link) {
+    if (link == null) {
+      if (kept != null) _add(kept);
+      return;
+    }
+    if (kept != null && kept.unsaved) {
+      _add(kept);
+      unawaited(openShared(link));
+      return;
+    }
+    final document = _documentOfLink(link);
+    if (kept != null) {
+      document.sampleTitle = kept.sampleTitle;
+      kept.dispose();
+    }
+    final session = _add(document);
+    // What is opened takes the place of what the browser had kept.
+    unawaited(save(session, quiet: true));
+    _sharedOpened(document);
+    unawaited(_handToApp(document));
+  }
 
   StudioSession _add(StudioDocument document, {int? at}) {
     final session = StudioSession(this, document);
@@ -187,6 +221,71 @@ class StudioController extends ChangeNotifier {
     final document = await backend.open(item);
     if (document == null || _disposed) return;
     await openDocument(document);
+  }
+
+  static StudioDocument _documentOfLink(SharedPreset shared) {
+    final document = StudioDocument(
+      source: shared.source,
+      label: "Shared preset",
+      values: Map.of(shared.values),
+    );
+    // Its name is cleaned as a typed one is.
+    final file = shared.file;
+    if (file == null || !document.rename(file)) {
+      document.label = "${document.stem}.${Preset.extension}";
+    }
+    return document;
+  }
+
+  /// Opens the preset a link brought, here and, where it answers, in the app.
+  Future<void> openShared(SharedPreset shared) async {
+    final document = _documentOfLink(shared);
+    final handed = _handToApp(document);
+    await openDocument(document);
+    if (active?.document == document) _sharedOpened(document);
+    await handed;
+  }
+
+  void _sharedOpened(StudioDocument document) => toast(
+    ToastKind.info,
+    "Shared preset opened",
+    "${document.title} came with the link.",
+  );
+
+  /// Sends [document] to the app, where there may be one to take it.
+  Future<void> _handToApp(StudioDocument document) async {
+    if (!features.openInApp) return;
+    if (await backend.openInApp(document) != StudioAppOpen.opened) return;
+    if (_disposed) return;
+    toast(
+      ToastKind.info,
+      "Also opened in Amped",
+      "${document.title} is in Amped’s studio too.",
+    );
+  }
+
+  /// Makes a link to [session]'s document, and says where it is.
+  Future<void> share(StudioSession session) async {
+    switch (await backend.share(session.document)) {
+      case StudioShare.copied:
+        toast(
+          ToastKind.success,
+          "Link copied",
+          "Anyone with it can open this preset.",
+        );
+      case StudioShare.inAddressBar:
+        toast(
+          ToastKind.info,
+          "Link ready",
+          "This browser wouldn’t copy it. Copy it from the address bar.",
+        );
+      case StudioShare.failed:
+        toast(
+          ToastKind.error,
+          "Can’t make a link",
+          "Download the preset and share the file instead.",
+        );
+    }
   }
 
   /// Lets the user pick a preset file, and opens it.

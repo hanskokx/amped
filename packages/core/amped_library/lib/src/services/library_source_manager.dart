@@ -110,8 +110,16 @@ class RemoteSourceConfig {
   /// shares of another kind.
   bool get holdsMusic => !holdsPodcasts && (!type.isShare || kind.isMusic);
 
-  /// Whether it can have videos.
-  bool get holdsVideos => !holdsPodcasts && (!type.isShare || kind.takesVideo);
+  /// Whether it can have videos: a Plex or Jellyfin server, or a share of a
+  /// kind that takes them.
+  bool get holdsVideos => switch (type) {
+    RemoteSourceType.plex || RemoteSourceType.jellyfin => true,
+    RemoteSourceType.smb || RemoteSourceType.webdav => kind.takesVideo,
+    RemoteSourceType.navidrome ||
+    RemoteSourceType.soundcloud ||
+    RemoteSourceType.audiobookshelf ||
+    RemoteSourceType.podcast => false,
+  };
 
   /// Whether it is a share of nothing but books, or nothing but videos: what
   /// is read of it first is then not its tracks.
@@ -3246,8 +3254,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       remote.booksLoaded = false;
       await openBooks(id);
     }
-    // A share's videos are files among the rest, so they are read again too.
-    if (config.type.isShare && !config.onlyVideos && remote.videosLoaded) {
+    if (!config.onlyVideos && remote.videosLoaded) {
       remote.videosLoaded = false;
       await openVideos(id);
     }

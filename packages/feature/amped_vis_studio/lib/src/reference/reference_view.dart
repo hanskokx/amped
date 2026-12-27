@@ -33,6 +33,7 @@ class ReferenceView extends StatelessWidget {
     searchLabel: "Search the reference",
     noMatches: "Nothing in the reference matches.",
     actions: actions,
+    linkTerms: true,
     highlight: (code) => _colored(code, context.amped),
     onLink: (href) => onLink(referenceBase.resolve(href)),
     sections: [

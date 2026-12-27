@@ -37,7 +37,14 @@ class WebBackend extends StudioBackend {
       )).replaceAll("\r\n", "\n");
       bundled.add(_Bundled(file, Preset.parse(source).name, source));
     }
-    return WebBackend._(host, bundled, readDraft());
+    final backend = WebBackend._(host, bundled, readDraft());
+    // Read before the studio starts, so that it starts on the link's preset.
+    try {
+      backend._initialLink = await _takeLink();
+    } on FormatException catch (error) {
+      backend._links.addError(error);
+    }
+    return backend;
   }
 
   final web.HTMLElement _host;
@@ -46,7 +53,8 @@ class WebBackend extends StudioBackend {
   StudioController? _controller;
 
   @override
-  StudioFeatures get features => const StudioFeatures(openInApp: true);
+  StudioFeatures get features =>
+      const StudioFeatures(openInApp: true, share: true);
 
   // The document.
 
@@ -173,6 +181,110 @@ class WebBackend extends StudioBackend {
     return stored;
   }
 
+  // Links.
+
+  /// Holds what arrives until the studio listens.
+  final _links = StreamController<SharedPreset>();
+
+  SharedPreset? _initialLink;
+
+  @override
+  SharedPreset? get initialLink => _initialLink;
+
+  @override
+  Stream<SharedPreset> get links => _links.stream;
+
+  /// The preset the page's address carries, if any. It is taken out of the
+  /// address, so that a reload doesn't open it again.
+  static Future<SharedPreset?> _takeLink() async {
+    final hash = web.window.location.hash;
+    if (hash.isEmpty) return null;
+    final reading = ShareLink.read(hash.substring(1), _gunzip);
+    try {
+      return await reading;
+    } finally {
+      _setFragment("");
+    }
+  }
+
+  Future<void> _followLink() async {
+    try {
+      final shared = await _takeLink();
+      if (shared != null) _links.add(shared);
+    } on FormatException catch (error) {
+      _links.addError(error);
+    }
+  }
+
+  static void _setFragment(String fragment) {
+    final location = web.window.location;
+    web.window.history.replaceState(
+      web.window.history.state,
+      "",
+      "${location.pathname}${location.search}$fragment",
+    );
+  }
+
+  static Stream<List<int>> _gunzip(List<int> bytes) async* {
+    final blob = web.Blob([Uint8List.fromList(bytes).toJS].toJS);
+    final reader =
+        blob
+                .stream()
+                .pipeThrough(
+                  web.DecompressionStream("gzip") as web.ReadableWritablePair,
+                )
+                .getReader()
+            as web.ReadableStreamDefaultReader;
+    var done = false;
+    try {
+      while (true) {
+        final next = await reader.read().toDart;
+        if (next.done) break;
+        yield (next.value! as JSUint8Array).toDart;
+      }
+      done = true;
+    } finally {
+      if (!done) unawaited(reader.cancel().toDart);
+    }
+  }
+
+  @override
+  Future<StudioShare> share(StudioDocument document) async {
+    final String fragment;
+    try {
+      fragment = await ShareLink.fragment(
+        SharedPreset(
+          source: document.text,
+          file: document.file,
+          values: document.values,
+        ),
+        _gzip,
+      );
+    } on Object {
+      return StudioShare.failed;
+    }
+    final location = web.window.location;
+    final link =
+        "${location.origin}${location.pathname}${location.search}#$fragment";
+    try {
+      await web.window.navigator.clipboard.writeText(link).toDart;
+      return StudioShare.copied;
+    } on Object {
+      _setFragment("#$fragment");
+      return StudioShare.inAddressBar;
+    }
+  }
+
+  /// Phones and tablets have no studio in Amped to open, and some say so
+  /// loudly of a link they don't know.
+  static bool get _handheld {
+    final navigator = web.window.navigator;
+    return RegExp("Android|iPhone|iPad|iPod").hasMatch(navigator.userAgent) ||
+        // An iPad that says it is a Mac.
+        (navigator.userAgent.contains("Macintosh") &&
+            navigator.maxTouchPoints > 1);
+  }
+
   /// The longest the preset's text may be, as it goes in the link.
   static const int _linkLimit = 24000;
 
@@ -188,6 +300,7 @@ class WebBackend extends StudioBackend {
 
   @override
   Future<StudioAppOpen> openInApp(StudioDocument document) async {
+    if (_handheld) return StudioAppOpen.unavailable;
     // Gzipped where the browser can, and as it is where it can't.
     var key = "z";
     String encoded;
@@ -204,7 +317,8 @@ class WebBackend extends StudioBackend {
     final fits = encoded.length <= _linkLimit;
     final link =
         "amped://studio?name=${Uri.encodeQueryComponent(document.stem)}"
-        "${fits ? "&$key=$encoded" : ""}";
+        "${fits ? "&$key=$encoded" : ""}"
+        "${fits && document.values.isNotEmpty ? _settings(document) : ""}";
     // A page that hands a link to an app is left, or loses the focus, while
     // one that nothing answers is not.
     var handled = false;
@@ -223,6 +337,11 @@ class WebBackend extends StudioBackend {
     web.document.removeEventListener("visibilitychange", hidden);
     if (!handled) return StudioAppOpen.unavailable;
     return fits ? StudioAppOpen.opened : StudioAppOpen.openedWithoutDocument;
+  }
+
+  static String _settings(StudioDocument document) {
+    final json = utf8.encode(jsonEncode(document.values));
+    return "&c=${base64Url.encode(json).replaceAll("=", "")}";
   }
 
   @override
@@ -371,6 +490,8 @@ class WebBackend extends StudioBackend {
   void _listen() {
     void on(web.EventTarget target, String type, void Function(web.Event) f) =>
         target.addEventListener(type, f.toJS);
+    // A link followed or pasted while the studio is open.
+    on(web.window, "hashchange", (_) => unawaited(_followLink()));
     on(web.window, "scroll", (_) => _measure());
     on(web.window, "resize", (_) => _measure());
     on(web.document, "fullscreenchange", (_) {
@@ -431,6 +552,7 @@ class WebBackend extends StudioBackend {
 
   @override
   void dispose() {
+    unawaited(_links.close());
     unawaited(_fullscreen.close());
     unawaited(_drops.close());
     unawaited(_dragging.close());

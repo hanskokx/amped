@@ -30,6 +30,7 @@ PreferencesPageSpec libraryPreferencesPageSpec({
   required ValueChanged<FolderKind> onAddFolder,
   required RemoteSourceConfig? Function() startEditing,
   required int Function() edits,
+  required LibrarySourceKind? Function() startAdding,
 }) => PreferencesPageSpec(
   page: mediaSourcesPreferences,
   title: (localizations) => localizations.libraryMediaSources,
@@ -37,6 +38,7 @@ PreferencesPageSpec libraryPreferencesPageSpec({
   builder: (context, {required active}) => LibraryPreferencesPage(
     key: ValueKey(edits()),
     startEditing: startEditing(),
+    startAdding: startAdding(),
     sources: sources,
     watchFolders: watchFolders,
     onAddFolder: onAddFolder,
@@ -51,11 +53,15 @@ class LibraryPreferencesPage extends StatelessWidget {
     required this.watchFolders,
     required this.onAddFolder,
     this.startEditing,
+    this.startAdding,
     super.key,
   });
 
   /// The source it opens editing, or null.
   final RemoteSourceConfig? startEditing;
+
+  /// The section of the Media Library it opens adding a source to, or null.
+  final LibrarySourceKind? startAdding;
 
   final LibrarySourceManager sources;
   final WatchFolders watchFolders;
@@ -69,6 +75,7 @@ class LibraryPreferencesPage extends StatelessWidget {
     builder: (context, _) => RemoteSourcesView(
       sources: sources,
       startEditing: startEditing,
+      startAdding: startAdding,
       folders: LocalFolders(
         paths: watchFolders.folders,
         onAdd: onAddFolder,
@@ -119,6 +126,7 @@ class RemoteSourcesView extends StatefulWidget {
     this.pickInSheet = false,
     this.onSheet,
     this.startEditing,
+    this.startAdding,
     this.onClose,
     super.key,
   });
@@ -138,6 +146,11 @@ class RemoteSourcesView extends StatefulWidget {
 
   /// The source it opens editing, or null.
   final RemoteSourceConfig? startEditing;
+
+  /// The section of the Media Library it opens adding a source to: only what
+  /// feeds it is offered until the list is shown again. For the local section
+  /// that is a folder, so it asks what the folder holds.
+  final LibrarySourceKind? startAdding;
 
   /// Where leaving a view goes; the list of sources when null.
   final VoidCallback? onClose;
@@ -168,7 +181,12 @@ class RemoteSourcesView extends StatefulWidget {
 class _RemoteSourcesViewState extends State<RemoteSourcesView> {
   /// Whether the kinds of source are shown to pick from. With no sources they
   /// are part of the list instead.
-  late bool _picking = widget.startPicking && !widget.pickInSheet;
+  late bool _picking =
+      (widget.startPicking && !widget.pickInSheet) ||
+      (_addingTo != null && _addingTo != LibrarySourceKind.local);
+
+  /// The section a source is being added to, which narrows what is offered.
+  late LibrarySourceKind? _addingTo = widget.startAdding;
 
   @override
   void initState() {
@@ -176,6 +194,13 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     if (widget.startPicking && widget.pickInSheet) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_showSheet());
+      });
+    }
+    if (_addingTo == LibrarySourceKind.local && widget.folders != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _addingTo = null;
+        unawaited(_addFolder());
       });
     }
   }
@@ -267,6 +292,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
     if (widget.onClose case final close?) return close();
     setState(() {
       _picking = false;
+      _addingTo = null;
       _adding = null;
       _editing = null;
       _folder = null;
@@ -374,6 +400,7 @@ class _RemoteSourcesViewState extends State<RemoteSourcesView> {
               listenable: _sources,
               builder: (context, _) => _picking
                   ? _SourceTypeStep(
+                      addingTo: _addingTo,
                       width: _width,
                       handheld: widget.handheld,
                       localChoices: widget.localChoices,
@@ -431,9 +458,11 @@ class _SourcePicker extends StatelessWidget {
     required this.folders,
     required this.onPicked,
     required this.onFolderAdd,
+    this.addingTo,
   });
 
   final bool handheld;
+  final LibrarySourceKind? addingTo;
   final List<Widget> localChoices;
   final LocalFolders? folders;
   final ValueChanged<RemoteSourceType> onPicked;
@@ -450,9 +479,14 @@ class _SourcePicker extends StatelessWidget {
           return SourceTypePicker(
             onPicked: onPicked,
             handheld: handheld,
+            types: switch (addingTo) {
+              final kind? => sourceTypesFor(kind),
+              null => null,
+            },
             first: [
-              ...localChoices,
-              if (folders != null)
+              if (addingTo == null) ...localChoices,
+              // A folder holds anything but what only a server serves.
+              if (folders != null && addingTo != LibrarySourceKind.remote)
                 SourceChoice.icon(
                   key: const ValueKey("local-folder"),
                   icon: Icons.folder,
@@ -473,6 +507,7 @@ class _SourceTypeStep extends StatelessWidget {
   const _SourceTypeStep({
     required this.width,
     required this.handheld,
+    required this.addingTo,
     required this.localChoices,
     required this.folders,
     required this.onBack,
@@ -482,6 +517,7 @@ class _SourceTypeStep extends StatelessWidget {
 
   final double width;
   final bool handheld;
+  final LibrarySourceKind? addingTo;
   final List<Widget> localChoices;
   final LocalFolders? folders;
   final VoidCallback onBack;
@@ -509,6 +545,7 @@ class _SourceTypeStep extends StatelessWidget {
               _SourcePicker(
                 onPicked: onPicked,
                 handheld: handheld,
+                addingTo: addingTo,
                 localChoices: localChoices,
                 folders: folders,
                 onFolderAdd: onFolderAdd,

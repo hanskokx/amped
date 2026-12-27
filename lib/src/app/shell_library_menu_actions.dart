@@ -70,6 +70,8 @@ class ShellLibraryMenuActions implements LibraryMenuActions {
   @override
   void editSource(RemoteSourceConfig source) => _shell.editSource(source);
   @override
+  void addSource(LibrarySourceKind kind) => _shell.addSource(kind);
+  @override
   void unsubscribeServerPodcast(ServerPodcast podcast) =>
       _shell.requests.showUnsubscribe(podcast);
 
