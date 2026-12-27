@@ -206,17 +206,26 @@ class _ThemePreview extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: PlatformTextButton(
                 onPressed: () => open(Uri.parse(chosen.link!)),
+                // As quiet as the card's own lines, under the preview.
                 style: TextButton.styleFrom(
-                  shape: const StadiumBorder(),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  side: BorderSide(color: context.amped.line),
+                  backgroundColor: Colors.transparent,
                   foregroundColor: context.amped.muted,
                   textStyle: Theme.of(context).textTheme.bodySmall,
+                  minimumSize: const Size.fromHeight(28),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.standard,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   spacing: 6,
                   children: [
                     Flexible(child: Text(creditOf(chosen))),
-                    const PlatformGlyph(Icons.open_in_new, size: 14),
+                    const PlatformGlyph(Icons.open_in_new, size: 12),
                   ],
                 ),
               ),

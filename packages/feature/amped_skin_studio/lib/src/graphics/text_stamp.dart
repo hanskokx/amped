@@ -3,6 +3,7 @@ import "dart:ui" as ui;
 
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
+import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The words drawn in [color] on a picture of [width] by [height], with their
@@ -51,12 +52,14 @@ Future<(String, int)?> askText(
   context: context,
   barrierColor: const Color(0x00000000),
   transitionDuration: Duration.zero,
-  pageBuilder: (context, _, _) => _TextDialog(
-    title: title,
-    body: body,
-    sizeLabel: sizeLabel,
-    confirm: confirm,
-    cancel: cancel,
+  pageBuilder: (context, _, _) => StudioBrightness(
+    child: _TextDialog(
+      title: title,
+      body: body,
+      sizeLabel: sizeLabel,
+      confirm: confirm,
+      cancel: cancel,
+    ),
   ),
 );
 
