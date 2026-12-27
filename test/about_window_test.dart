@@ -148,4 +148,16 @@ void main() {
     await pump(tester, AboutWindow(skin: null, host: FakeHost()));
     expect(find.byType(TabBar), findsNothing);
   });
+
+  testWidgets("the licenses open with no window around them", (tester) async {
+    await pump(tester, const AmpedLicenses());
+    for (var frame = 0; frame < 5; frame++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final page = tester.widget<PlatformLicensePage>(
+      find.byType(PlatformLicensePage),
+    );
+    expect(page.applicationName, localizations.appName);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

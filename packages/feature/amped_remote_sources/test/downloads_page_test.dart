@@ -1,7 +1,8 @@
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -47,6 +48,7 @@ DownloadRecord _record(String id, int bytes, {bool podcast = true}) =>
 Widget _app(
   DownloadService downloads, {
   double? Function(String)? listened,
+  DownloadSettings? settings,
   int? free = 3 * 1024 * 1024,
 }) => MaterialApp(
   localizationsDelegates: const [
@@ -58,6 +60,7 @@ Widget _app(
     body: DownloadsPage(
       downloads: downloads,
       listened: listened,
+      settings: settings,
       space: () async => free == null ? null : (total: free * 2, free: free),
     ),
   ),
@@ -234,5 +237,28 @@ void main() {
   testWidgets("shows an empty message", (tester) async {
     await tester.pumpWidget(_app(_FakeDownloads([])));
     expect(find.text("Nothing is downloaded."), findsOneWidget);
+  });
+
+  testWidgets("its settings follow the list, until items are picked", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        _FakeDownloads([_record("a", 1024)]),
+        settings: DownloadSettings(MemoryKeyValueStore()),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(PreferencesGroupView), findsWidgets);
+
+    await tester.longPress(find.text("Episode a"));
+    await tester.pump();
+    expect(find.byType(PreferencesGroupView), findsNothing);
+    await tester.tap(find.byTooltip("Cancel"));
+    await tester.pump();
+    expect(find.byType(PreferencesGroupView), findsWidgets);
   });
 }
