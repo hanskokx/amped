@@ -52,6 +52,22 @@ void main() {
     expect(await painter.paint(ring), isNull);
   });
 
+  test("with the queue full, another is turned away at once", () async {
+    final painter = Painter(atOnce: 1, queue: 1);
+    final first = painter.paint(ring);
+    final second = painter.paint(ring);
+    expect(await painter.paint(ring), isNull);
+    expect(painter.drawing, 1, reason: "turned away without waiting for a turn");
+    expect(await Future.wait([first, second]), everyElement(isNotNull));
+  });
+
+  test("each drawing's time, and giving one up, is logged", () async {
+    final lines = <String>[];
+    await Painter(log: lines.add).paint(ring);
+    await Painter(limit: const Duration(milliseconds: 1), log: lines.add).paint(ring);
+    expect(lines, [matches(r"^drew a picture in \d+ ms$"), matches(r"^gave up a picture after \d+ ms$")]);
+  });
+
   test("a preset that does not parse has no picture", () async {
     expect(await Painter().paint(const SharedPreset(source: "nonsense")), isNull);
   });

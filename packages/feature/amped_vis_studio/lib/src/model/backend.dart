@@ -25,7 +25,8 @@ class StudioFeatures {
     this.presetsLabel = "Built-in presets",
     this.openLabel = "Open file…",
     this.soundHint =
-        "Your files and sound stay in your browser. Nothing is uploaded.",
+        "Your files and sound stay in your browser. A share link sends its "
+        "preset to this website.",
     this.dropHint = "A preset (.ampvis) to edit, or an audio file to play it.",
     this.dropTitle = "Drop to open",
     this.askBeforeReplacing = true,

@@ -1,5 +1,6 @@
 import "dart:convert";
 import "dart:io";
+import "dart:typed_data";
 
 import "package:amped_preset/amped_preset.dart";
 import "package:amped_preview_server/picture.dart";
@@ -30,6 +31,11 @@ String source({String name = "Seraph", String extra = "author: Hans Kokx\ndescri
 
 Future<String> payload(SharedPreset shared) async =>
     (await ShareLink.fragment(shared, (bytes) async => gzip.encode(bytes))).substring(2);
+
+class _Broken extends Painter {
+  @override
+  Future<Uint8List?> paint(SharedPreset shared) async => throw StateError("broken");
+}
 
 void main() {
   late HttpServer server;
@@ -147,6 +153,22 @@ void main() {
       expect(response.statusCode, 302);
       expect(response.headers.value("location"), "/images/amped-square.png");
     }
+  });
+
+  test("an error nothing expected is answered, and the server stays up", () async {
+    final broken = await serve(page: page, painter: _Broken(), port: 0);
+    addTearDown(() => broken.close(force: true));
+    final p = await payload(SharedPreset(source: source()));
+    Future<int> status(String path) async {
+      final request = await client.openUrl("GET", Uri.parse("http://localhost:${broken.port}$path"));
+      request.followRedirects = false;
+      final response = await request.close();
+      await response.drain<void>();
+      return response.statusCode;
+    }
+
+    expect(await status("/s.png?p=$p"), 302);
+    expect(await status("/s?p=$p"), 200);
   });
 
   test("nothing else is served", () async {

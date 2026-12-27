@@ -93,8 +93,9 @@ jobs:
       # A share link is the one thing the site runs code for, so ask it for one.
       - name: Check share links
         run: |
-          preset=$'{"v":1,"s":"amped-preset 1\\nname: Deploy check\\n[shape dot]\\npoints: 2\\nx = i\\ny = 0\\n"}'
-          p=$(printf '%s' "$preset" | gzip -n | base64 -w0 | tr '+/' '-_' | tr -d '=')
+          # A heavy preset, so that a runtime too slow to draw one shows here.
+          p=$(jq -cRs '{v: 1, s: .}' ../packages/core/amped_preset/assets/visualizers/milkdrop.ampvis |
+            gzip -n | base64 -w0 | tr '+/' '-_' | tr -d '=')
           site=https://www.amped-player.com
-          curl -fsS --retry 5 --retry-all-errors "$site/s?p=$p" | grep -q 'og:title" content="Deploy check"'
+          curl -fsS --retry 5 --retry-all-errors "$site/s?p=$p" | grep -q 'og:title" content="MilkDrop'
           test "$(curl -fsS -o /dev/null -w '%{content_type}' "$site/s.png?p=$p")" = image/png

@@ -1,4 +1,5 @@
-# Only app.yaml and the built site (build/jaspr) are uploaded.
+# Only app.yaml, the built site (build/jaspr), the preview server and its page
+# (build/server) and a few tool files are uploaded.
 .gcloudignore
 .git
 .gitignore

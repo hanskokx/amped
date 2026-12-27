@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:collection";
+import "dart:io";
 import "dart:isolate";
 import "dart:math";
 import "dart:typed_data";
@@ -59,10 +60,17 @@ class _Silent implements VisContext {
 /// Draws pictures apart from the server's own isolate, a few at a time, and
 /// gives up on one that takes too long. A preset is a stranger's program.
 class Painter {
-  Painter({this.limit = const Duration(seconds: 8), this.atOnce = 2});
+  Painter({this.limit = const Duration(seconds: 8), this.atOnce = 2, this.queue = 4, void Function(String line)? log})
+    : _log = log ?? stdout.writeln;
 
   final Duration limit;
   final int atOnce;
+
+  /// How many may wait for a turn. A turn is kept for a drawing whose asker
+  /// has left, so an endless line would keep every later one waiting.
+  final int queue;
+
+  final void Function(String line) _log;
 
   final Queue<Completer<void>> _waiting = Queue();
 
@@ -70,10 +78,14 @@ class Painter {
   int get drawing => _drawing;
   int _drawing = 0;
 
-  /// The picture of [shared], or null when it can't be drawn in time.
+  /// The picture of [shared], or null when it can't be drawn in time or too
+  /// many are already waiting.
   Future<Uint8List?> paint(SharedPreset shared) async {
     if (_drawing < atOnce) {
       _drawing++;
+    } else if (_waiting.length >= queue) {
+      _log("turned a picture away: ${_waiting.length} are waiting");
+      return null;
     } else {
       final turn = Completer<void>();
       _waiting.add(turn);
@@ -94,12 +106,16 @@ class Painter {
   Future<Uint8List?> _apart(SharedPreset shared) async {
     final port = ReceivePort();
     Isolate? isolate;
+    final watch = Stopwatch()..start();
     try {
       // An error, or an exit with nothing sent, arrives on the same port.
       isolate = await Isolate.spawn(_draw, (shared, port.sendPort), onError: port.sendPort, onExit: port.sendPort);
       final answer = await port.first.timeout(limit);
-      return answer is Uint8List ? answer : null;
+      if (answer is! Uint8List) return null;
+      _log("drew a picture in ${watch.elapsedMilliseconds} ms");
+      return answer;
     } on TimeoutException {
+      _log("gave up a picture after ${watch.elapsedMilliseconds} ms");
       return null;
     } finally {
       isolate?.kill(priority: Isolate.immediate);

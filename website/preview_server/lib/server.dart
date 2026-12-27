@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:convert";
 import "dart:io";
+import "dart:typed_data";
 
 import "package:amped_preset/amped_preset.dart";
 
@@ -37,7 +38,7 @@ Future<void> _answer(HttpRequest request, String page, Painter painter) async {
         if (!head) response.add(body);
       } else {
         // A HEAD only asks whether there is a picture, so none is drawn.
-        final picture = shared == null || head ? null : await painter.paint(shared);
+        final picture = shared == null || head ? null : await _paint(painter, shared);
         if (shared != null && (head || picture != null)) {
           response.headers
             ..contentType = ContentType("image", "png")
@@ -53,6 +54,20 @@ Future<void> _answer(HttpRequest request, String page, Painter painter) async {
     await response.close();
   } on IOException {
     // The one asking went away.
+  } on Object catch (error, stack) {
+    // Nothing above should get here, and if it does the other requests in
+    // flight must not go down with this one.
+    stderr.writeln("$error\n$stack");
+    unawaited(response.close().catchError((_) {}));
+  }
+}
+
+Future<Uint8List?> _paint(Painter painter, SharedPreset shared) async {
+  try {
+    return await painter.paint(shared);
+  } on Object catch (error, stack) {
+    stderr.writeln("$error\n$stack");
+    return null;
   }
 }
 
@@ -64,10 +79,8 @@ Future<(String?, SharedPreset?)> _shared(Uri uri) async {
     if (payload == null) return (null, null);
     final shared = await ShareLink.read("p=$payload", (bytes) => gzip.decoder.bind(Stream.value(bytes)));
     return (payload, shared);
-  } on FormatException {
-    return (null, null);
-  } on ArgumentError {
-    // A query that is not valid percent-encoding.
+  } on Object {
+    // A link cut short, or a query that is not valid percent-encoding.
     return (null, null);
   }
 }
@@ -79,7 +92,7 @@ String cardPage(String page, {SharedPreset? shared, String? payload}) {
   final Preset preset;
   try {
     preset = Preset.parse(shared.source);
-  } on PresetError {
+  } on Object {
     return page;
   }
 
