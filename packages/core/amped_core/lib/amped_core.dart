@@ -10,3 +10,4 @@ export "src/app_error.dart";
 export "src/app_navigator.dart";
 export "src/injector.dart";
 export "src/logical_compare.dart";
+export "src/webos.dart";

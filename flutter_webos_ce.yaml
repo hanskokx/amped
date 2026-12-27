@@ -1,0 +1,7 @@
+id: com.ampedplayer.amped
+title: Amped
+vendor: Amped
+icon: webos/icon.png
+splash_icon: webos/splashicon.png
+# Sound isn't built for webOS yet, and cnativeapi needs a desktop's GTK.
+skip_native: [flutter_soloud, cnativeapi]
