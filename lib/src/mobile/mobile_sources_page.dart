@@ -24,7 +24,7 @@ class MobileSourcesPage extends StatefulWidget {
 
   final MobileShell shell;
 
-  /// Whether it is only for adding a server: it opens on the kinds there
+  /// Whether it is only for adding a source: it opens on the kinds there
   /// are, and closes when done.
   final bool adding;
 
@@ -119,7 +119,7 @@ class MobileSourcesView extends StatelessWidget {
   /// Told what it shows, as [RemoteSourcesView.onStep] is.
   final ValueChanged<SourcesStep>? onStep;
 
-  /// Whether it is only for adding a server: it opens on the kinds there
+  /// Whether it is only for adding a source: it opens on the kinds there
   /// are, and closes when done.
   final bool adding;
 
@@ -205,17 +205,27 @@ class MobileSourcesView extends StatelessWidget {
                 ),
           ],
           localChoices: [
-            if (!direct && music is FolderMusic)
+            // Also when only adding: with no source yet, this is the way in.
+            if (editing == null && music is FolderMusic)
               SourceChoice.icon(
                 icon: Icons.folder,
                 title: text.mobileFolderSource,
                 description: text.mobileFolderSourceHint,
-                onTap: () => unawaited(shell.addMusicFolder(context)),
+                onTap: () => unawaited(_addFolder(context, music)),
               ),
           ],
         );
       },
     );
+  }
+
+  /// Adds a folder. A page that is only for adding closes once it has one.
+  Future<void> _addFolder(BuildContext context, FolderMusic music) async {
+    final before = music.folders.length;
+    await shell.addMusicFolder(context);
+    if (adding && context.mounted && music.folders.length > before) {
+      Navigator.of(context).pop();
+    }
   }
 
   /// Asks what [folder] holds now.
