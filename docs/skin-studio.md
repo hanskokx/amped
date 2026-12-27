@@ -403,6 +403,14 @@ the member or the class (`members.json`, `classes.json`), and the file it is
 declared in. Hovering over a link in XML shows the declaring tag and the comment
 above it, or the comment the linked file opens with.
 
+A classic skin's `pledit.txt` and `viscolor.txt` are colored too
+(`CodeLanguage.ini`, `CodeLanguage.visColors`). A line that sets a color has a
+swatch beside it: `skinColorsIn` reads the two files by the player's rules, and
+`withSkinColor` writes a color back in the spelling the file had. A swatch
+opens the color picker beside it, with a paint state of its own, so the color
+drawn with stays. Hovering over a `[Text]` or `[misc]` header, or a color of
+`viscolor.txt`, says what it is used for (`skinSectionAt`).
+
 ## Compile, preview and debug
 
 Compile writes the script's `.maki` beside it. Preview puts the skin on in the

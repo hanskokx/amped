@@ -210,6 +210,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] In the Skin Studio a picture's canvas can be resized with the
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
+- [desktop] The Skin Studio colors a classic skin's `pledit.txt` and
+  `viscolor.txt`, shows a swatch beside each color that opens a color picker,
+  and explains each part when you point at it.
 
 ## Unreleased
 

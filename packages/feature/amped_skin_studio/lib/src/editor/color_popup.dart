@@ -1,5 +1,6 @@
 import "dart:math";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -95,7 +96,7 @@ class _PopupState extends State<_Popup> {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return PlatformMaterial(
       elevation: 8,
       color: context.amped.panel,
       shape: RoundedRectangleBorder(
