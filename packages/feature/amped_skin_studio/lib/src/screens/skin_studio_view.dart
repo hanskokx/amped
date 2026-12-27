@@ -1340,6 +1340,7 @@ class _DockBody extends StatelessWidget {
       DockPanel.reference => ReferencePanel(
         kind: controller.project.kind,
         onOpenInTab: onReferenceTab,
+        request: controller.referenceRequest,
       ),
       DockPanel.outline => OutlinePanel(
         symbols: controller.outlineOf(path),
@@ -1634,7 +1635,10 @@ class _FileArea extends StatelessWidget {
           onClear: controller.clearConsole,
         );
       case StudioPanel.reference:
-        return ReferencePanel(kind: controller.project.kind);
+        return ReferencePanel(
+          kind: controller.project.kind,
+          request: controller.referenceRequest,
+        );
       case null:
     }
     if (SkinStudioController.isText(path)) {
@@ -1671,6 +1675,7 @@ class _FileArea extends StatelessWidget {
         onCompile: onCompile,
         onFormat: () => controller.format(path),
         onGoTo: controller.revealAt,
+        onShowReference: controller.showReference,
         linkAt: controller.isSkinXml(path)
             ? (offset) => skinXmlLinkAt(controller.project.files, path, offset)
             : null,

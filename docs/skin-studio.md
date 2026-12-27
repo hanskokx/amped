@@ -404,7 +404,9 @@ scripts.
 Hovering over a name in a script shows a card: the declaration or signature in
 color, the comments written above it or beside it, what the reference says of
 the member or the class (`members.json`, `classes.json`), and the file it is
-declared in. Hovering over a link in XML shows the declaring tag and the comment
+declared in. A function of `System` called without naming it has its card too.
+Go to definition on what the scripts don't declare, a member or a class of the
+language, opens that class in the Reference. Hovering over a link in XML shows the declaring tag and the comment
 above it, or the comment the linked file opens with.
 
 A classic skin's `pledit.txt` and `viscolor.txt` are colored too

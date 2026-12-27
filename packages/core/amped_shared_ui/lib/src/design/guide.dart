@@ -116,6 +116,15 @@ Map<String, List<GuideTerm>> guideTerms(
 
 /// The reference a studio shows while its user works: topics to pick from,
 /// searched by what they say, and the article of the one picked.
+/// A topic to show. Each new one is shown, even when it names the same topic
+/// as the last.
+class GuideRequest {
+  GuideRequest(this.topic, {this.section = 0});
+
+  final String topic;
+  final int section;
+}
+
 class StudioGuide extends StatefulWidget {
   const StudioGuide({
     required this.title,
@@ -126,8 +135,12 @@ class StudioGuide extends StatefulWidget {
     required this.onLink,
     this.actions = const [],
     this.linkTerms = false,
+    this.request,
     super.key,
   });
+
+  /// The topic asked for, shown when it is new.
+  final GuideRequest? request;
 
   /// Whether the names the tables define are links to their rows, with the
   /// row shown under the pointer, wherever they are written as code.
@@ -195,8 +208,20 @@ class _StudioGuideState extends State<StudioGuide> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.request case final asked?) {
+      _topic = asked.topic;
+      _section = asked.section;
+    }
+  }
+
+  @override
   void didUpdateWidget(StudioGuide old) {
     super.didUpdateWidget(old);
+    if (widget.request case final asked? when !identical(asked, old.request)) {
+      _open(asked.topic, section: asked.section);
+    }
     final same =
         old.linkTerms == widget.linkTerms &&
         listEquals(

@@ -69,6 +69,7 @@ class MakiCodeEditor extends StatefulWidget {
     this.onToggleBreakpoint,
     this.currentLine,
     this.onGoTo,
+    this.onShowReference,
     this.linkAt,
     this.onFollow,
     this.describeLink,
@@ -120,6 +121,9 @@ class MakiCodeEditor extends StatefulWidget {
 
   /// Says a place was asked for: where a name is declared.
   final void Function(String path, int line, int column)? onGoTo;
+
+  /// Shows a class of the language in the reference.
+  final ValueChanged<String>? onShowReference;
 
   /// What an attribute at an offset of a skin's XML leads to.
   final SkinXmlLink? Function(int offset)? linkAt;
@@ -388,7 +392,10 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
 
   // The name or `#include` of a script that has somewhere to go.
   TextRange? _scriptLink(int offset) {
-    if (widget.service()?.definitionAt(widget.path, offset) == null) {
+    final service = widget.service();
+    if (service?.definitionAt(widget.path, offset) == null &&
+        (widget.onShowReference == null ||
+            service?.hoverAt(widget.path, offset)?.className == null)) {
       return null;
     }
     for (final token in tokenizeMaki(_controller.text)) {
@@ -478,9 +485,14 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
           : _xmlHover,
       goToDefinition: script
           ? (offset) {
-              final at = widget.service()?.definitionAt(widget.path, offset);
-              if (at == null) return;
-              widget.onGoTo?.call(at.path, at.line, at.column);
+              final service = widget.service();
+              final at = service?.definitionAt(widget.path, offset);
+              if (at != null) {
+                return widget.onGoTo?.call(at.path, at.line, at.column);
+              }
+              // What the language has of its own is told of in the reference.
+              final name = service?.hoverAt(widget.path, offset)?.className;
+              if (name != null) widget.onShowReference?.call(name);
             }
           : widget.linkAt == null
           ? null

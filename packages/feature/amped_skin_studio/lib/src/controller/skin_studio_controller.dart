@@ -4,6 +4,7 @@ import "dart:convert";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlEditConfig, parsePlEditConfig;
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_shared_ui/design.dart" show GuideRequest;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
@@ -1035,6 +1036,19 @@ System.onScriptLoaded() {
 
   /// A request, made by the problems list, to put the caret at a place of an
   /// open file. The editor takes it when it shows that file.
+  /// The class the reference was last asked to show.
+  GuideRequest? get referenceRequest => _referenceRequest;
+  GuideRequest? _referenceRequest;
+
+  /// Shows the class [className] of the language in the reference.
+  void showReference(String className) {
+    final klass = makiClasses[className.toLowerCase()];
+    if (klass == null) return;
+    // The classes are the reference's second section, after the guides.
+    _referenceRequest = GuideRequest(klass.name, section: 1);
+    openPanel(StudioPanel.reference);
+  }
+
   EditorReveal? get reveal => _reveal;
   EditorReveal? _reveal;
 

@@ -273,6 +273,20 @@ play.onLeftClick() {
       expect(hover.className, "guiobject");
     });
 
+    test("a function of System called without naming it", () {
+      const source =
+          "#include <lib/std.mi>\n"
+          "System.onScriptLoaded() { int len = getPlayItemLength(); }\n";
+      final s = MakiLanguageService(
+        MakiMemorySources({"a.m": source}),
+        "a.m",
+      );
+      final hover = s.hoverAt("a.m", source.indexOf("getPlay") + 1)!;
+      expect(hover.text, "System.getPlayItemLength(): int");
+      expect(hover.className, "system");
+      expect(hover.member, "getPlayItemLength");
+    });
+
     test("a class of the language", () {
       final s = _service();
       expect(
