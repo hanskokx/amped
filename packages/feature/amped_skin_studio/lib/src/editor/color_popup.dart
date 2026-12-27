@@ -128,20 +128,16 @@ class _PopupState extends State<_Popup> {
     return Listener(
       onPointerUp: settle,
       onPointerCancel: settle,
-      child: _picker(context),
-    );
-  }
-
-  Widget _picker(BuildContext context) {
-    return PlatformMaterial(
-      elevation: 8,
-      color: context.amped.panel,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: context.amped.line),
+      child: PlatformMaterial(
+        elevation: 8,
+        color: context.amped.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: context.amped.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ColorPicker(paint: _paint, before: widget.color),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: ColorPicker(paint: _paint, before: widget.color),
     );
   }
 }
