@@ -33,7 +33,9 @@ import "mobile_player_screen.dart";
 import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
+import "webos_bus.dart";
 import "webos_file_selector.dart";
+import "webos_volume_controller.dart";
 
 /// What the features of the phone and tablet app say about the saved settings
 /// of their earlier releases.
@@ -98,7 +100,12 @@ Future<void> runAmpedMobile() async {
   await shell.vis.load();
   await shell.loadWindows();
   shell.visualizer.attach();
-  await _startMediaSession(shell);
+  if (isWebOS) {
+    // The app does not wait for webOS's services to draw.
+    unawaited(_startWebOSServices(shell));
+  } else {
+    await _startMediaSession(shell);
+  }
   runApp(
     ArcaneApp(
       services: MobileServices.services,
@@ -118,6 +125,23 @@ Future<void> runAmpedMobile() async {
   shell.bridge.onFilesOpened = openFiles;
   // After the frame, so there is a screen to say how it went on.
   WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());
+}
+
+/// Where there is no media session: the slider moves webOS's media volume.
+Future<void> _startWebOSServices(MobileShell shell) async {
+  try {
+    await MobileSystemVolume(
+      shell.player,
+      controller: WebOSVolumeController(WebOSBus()),
+    ).start();
+  } on Object catch (error) {
+    Arcane.log(
+      "Could not reach webOS's volume",
+      metadata: {"error": "$error"},
+      level: Level.warning,
+      module: "MobileApp",
+    );
+  }
 }
 
 /// Hands the player to the system, which lets it play in the background with
