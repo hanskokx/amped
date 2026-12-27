@@ -117,7 +117,7 @@ void main() {
   test("a signed-in server is listed once, by name and user", () async {
     await accounts().sync();
     await accounts().sync();
-    expect(service.shown, ["Home | sam@music.example.com"]);
+    expect(service.shown, ["Home | sam"]);
   });
 
   test("a sign-in by token is listed by its server alone", () async {
@@ -156,7 +156,7 @@ void main() {
     remotes = [_server("a", type: RemoteSourceType.plex, user: "token")];
     names = {"a": "Sam"};
     await accounts().sync();
-    expect(service.shown, ["Home | Sam@music.example.com"]);
+    expect(service.shown, ["Home | Sam"]);
   });
 
   test("a name that could not be asked for is asked for again", () async {
@@ -169,7 +169,7 @@ void main() {
     expect(service.accounts.keys.single, first);
     names = {"a": "Sam"};
     await accounts().sync();
-    expect(service.shown, ["Home | Sam@music.example.com"]);
+    expect(service.shown, ["Home | Sam"]);
   });
 
   test("a server with no password is not listed", () async {
@@ -183,8 +183,8 @@ void main() {
     signedIn = {"a", "b"};
     await accounts().sync();
     expect(service.shown, [
-      "Home | sam@music.example.com",
-      "Books | sam@music.example.com (2)",
+      "Home | sam",
+      "Books | sam (2)",
     ]);
   });
 
@@ -192,7 +192,7 @@ void main() {
     await accounts().sync();
     remotes = [_server("a", name: "Attic")];
     await accounts().sync();
-    expect(service.shown, ["Attic | sam@music.example.com"]);
+    expect(service.shown, ["Attic | sam"]);
     remotes = [];
     await accounts().sync();
     expect(service.shown, isEmpty);

@@ -141,12 +141,13 @@ class WebOSAccounts {
   /// What [remote] is listed as; the number changes with how that is written,
   /// so accounts already listed are made again.
   static String _label(RemoteSourceConfig remote) =>
-      "4\n${remote.name}\n${remote.user}\n${remote.server}";
+      "5\n${remote.name}\n${remote.user}\n${remote.server}";
 
   Future<String?> _create(RemoteSourceConfig remote, String? name) async {
     final host = Uri.tryParse(remote.server)?.host;
     final server = host == null || host.isEmpty ? remote.server : host;
-    final username = name == null ? server : "$name@$server";
+    // As webOS's own accounts do, the user alone; the server where there is none.
+    final username = name ?? server;
     // webOS takes one account of a name, and two sources may share a sign-in.
     for (var copy = 1; copy <= 5; copy++) {
       final answer = await _bus.call("$_service/createAccount", {
