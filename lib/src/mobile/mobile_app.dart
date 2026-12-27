@@ -10,6 +10,7 @@ import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:audio_service/audio_service.dart";
 import "package:audio_session/audio_session.dart";
+import "package:file_selector_platform_interface/file_selector_platform_interface.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
@@ -32,6 +33,7 @@ import "mobile_player_screen.dart";
 import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
+import "webos_file_selector.dart";
 
 /// What the features of the phone and tablet app say about the saved settings
 /// of their earlier releases.
@@ -86,6 +88,11 @@ Future<void> runAmpedMobile() async {
     localizations: localizations,
   );
   shell.attachSources();
+  if (isWebOS) {
+    FileSelectorPlatform.instance = WebOSFileSelector(
+      context: () => shell.navigatorKey.currentContext,
+    );
+  }
   shell.bridge.listen();
   await shell.loadInstallSource();
   await shell.vis.load();

@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
@@ -28,10 +29,15 @@ class MobileFilePicker {
     required this._context,
     required this._play,
     bool? ios,
-  }) : _ios = ios ?? Platform.isIOS;
+    bool? webOS,
+  }) : _ios = ios ?? Platform.isIOS,
+       _webOS = webOS ?? isWebOS;
 
   /// Whether this is iOS, which only lends a folder for a moment.
   final bool _ios;
+
+  /// On webOS the app reads the user's files where they are.
+  final bool _webOS;
 
   final PlayerState player;
   final DeviceBridge bridge;
@@ -51,7 +57,7 @@ class MobileFilePicker {
 
   /// Android's folder picker, once the app may read audio files.
   Future<String?> _pickAndroidFolder() async {
-    if (!await bridge.audioAccess()) {
+    if (!_webOS && !await bridge.audioAccess()) {
       _accessNeeded();
       return null;
     }
@@ -117,7 +123,8 @@ class MobileFilePicker {
     if (folder != null) await folders.add(folder, kind: kind);
   }
 
-  /// Picks tracks, keeps copies of them and returns the copies' paths.
+  /// Picks tracks and returns their paths: of copies the app keeps, except on
+  /// webOS, where they are the files themselves.
   Future<List<String>> pickTracks() async {
     try {
       final picked = await picker.openFiles(
@@ -130,6 +137,12 @@ class MobileFilePicker {
         ],
       );
       if (picked.isEmpty) return const [];
+      if (_webOS) {
+        return [
+          for (final file in picked)
+            if (isHandheldPlayable(file.path)) file.path,
+        ];
+      }
       final support = await getApplicationSupportDirectory();
       final store = ImportedTracks(Directory("${support.path}/amped/Music"));
       final kept = <String>[];
