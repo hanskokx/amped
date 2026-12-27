@@ -1620,6 +1620,13 @@ class AmpedShell extends ChangeNotifier
     navigator.open(AppDestination.preferences);
   }
 
+  /// Opens Preferences on adding a source to the [kind] of section of the
+  /// Media Library.
+  void addSource(LibrarySourceKind kind) {
+    preferences.addSource(kind);
+    navigator.open(AppDestination.preferences);
+  }
+
   // --- Dialogs ----------------------------------------------------------------
 
   /// Opens the playlist search (J, "Jump to file"), or brings it forward.

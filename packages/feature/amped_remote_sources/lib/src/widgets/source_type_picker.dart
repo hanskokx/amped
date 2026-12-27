@@ -5,6 +5,40 @@ import "package:material_ui/material_ui.dart";
 import "../generated/remote_sources_localizations.dart";
 import "source_choice.dart";
 
+/// The kinds of source that feed the [kind] of section of the Media Library.
+Set<RemoteSourceType> sourceTypesFor(LibrarySourceKind kind) => switch (kind) {
+  LibrarySourceKind.videos => const {
+    RemoteSourceType.plex,
+    RemoteSourceType.jellyfin,
+    RemoteSourceType.smb,
+    RemoteSourceType.webdav,
+  },
+  LibrarySourceKind.remote => const {
+    RemoteSourceType.navidrome,
+    RemoteSourceType.plex,
+    RemoteSourceType.jellyfin,
+    RemoteSourceType.smb,
+    RemoteSourceType.webdav,
+    RemoteSourceType.soundcloud,
+  },
+  LibrarySourceKind.podcasts => const {
+    RemoteSourceType.audiobookshelf,
+    RemoteSourceType.smb,
+    RemoteSourceType.webdav,
+    RemoteSourceType.podcast,
+  },
+  LibrarySourceKind.audiobooks => const {
+    RemoteSourceType.audiobookshelf,
+    RemoteSourceType.smb,
+    RemoteSourceType.webdav,
+  },
+  LibrarySourceKind.local ||
+  LibrarySourceKind.playlists ||
+  LibrarySourceKind.statistics ||
+  LibrarySourceKind.discs ||
+  LibrarySourceKind.radio => const {},
+};
+
 /// The kinds of source that can be added, each with what it brings, grouped
 /// by what the person has.
 class SourceTypePicker extends StatelessWidget {
@@ -12,6 +46,7 @@ class SourceTypePicker extends StatelessWidget {
     required this.onPicked,
     this.handheld = false,
     this.first = const [],
+    this.types,
     super.key,
   });
 
@@ -22,6 +57,9 @@ class SourceTypePicker extends StatelessWidget {
 
   /// Choices of its own, for what is on this device.
   final List<Widget> first;
+
+  /// The only kinds to offer, or null for all of them.
+  final Set<RemoteSourceType>? types;
 
   @override
   Widget build(BuildContext context) {
@@ -38,16 +76,17 @@ class SourceTypePicker extends StatelessWidget {
           },
           [
             for (final type in group.types)
-              SourceChoice(
-                key: ValueKey(type),
-                leading: SourceTypeIcon(type),
-                title: type.title(localizations),
-                description: type.description(
-                  localizations,
-                  handheld: handheld,
+              if (types?.contains(type) ?? true)
+                SourceChoice(
+                  key: ValueKey(type),
+                  leading: SourceTypeIcon(type),
+                  title: type.title(localizations),
+                  description: type.description(
+                    localizations,
+                    handheld: handheld,
+                  ),
+                  onTap: () => onPicked(type),
                 ),
-                onTap: () => onPicked(type),
-              ),
           ],
         ),
     ];

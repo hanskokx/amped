@@ -24,6 +24,7 @@ class SourceTree extends StatelessWidget {
     required this.onSource,
     required this.sourceMenu,
     required this.onDrop,
+    this.onSectionMenu,
   });
 
   final ClassicSkinData? skin;
@@ -38,6 +39,9 @@ class SourceTree extends StatelessWidget {
   final String selectedId;
   final ValueChanged<String> onSection;
   final ValueChanged<String> onSource;
+
+  /// A right click on a section's heading.
+  final ValueChanged<LibrarySourceKind>? onSectionMenu;
 
   /// What opens a source's menu, if it has one.
   final VoidCallback? Function(LibrarySource source) sourceMenu;
@@ -70,6 +74,10 @@ class SourceTree extends StatelessWidget {
           0,
           false,
           () => onSection(section.id),
+          onSecondaryTap: switch (onSectionMenu) {
+            final menu? => () => menu(section.kind),
+            null => null,
+          },
           expanded: !collapsed.contains(section.id),
           icon: sectionIcon(section.kind),
         ),

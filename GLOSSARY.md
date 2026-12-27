@@ -133,7 +133,8 @@ Subsonic/Navidrome, SoundCloud, Audiobookshelf, podcasts) or the files on a
 device.
 _Avoid_: remote, server — as a name for the thing itself.
 A source in the Media Library's list has a menu — Refresh, Edit, Remove —
-on a right click or a long press.
+on a right click or a long press. On the desktop, a right click on a heading of
+the list offers to add a source to it.
 
 **Folder kind**:
 What a watched folder or a share source is said to hold (`FolderKind`): music,
