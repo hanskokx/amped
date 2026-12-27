@@ -157,6 +157,9 @@ class _Actions implements LibraryMenuActions {
 
   @override
   Future<void> deleteSavedPlaylist(int id) async => calls.add("delete");
+
+  @override
+  void addSource(LibrarySourceKind kind) => calls.add("addSource ${kind.name}");
 }
 
 /// Every item with an action, depth first.
@@ -209,6 +212,27 @@ void main() {
       );
     });
 
+    test("is the same for the movies and shows of a server", () async {
+      final plex = await sources.addPlex(
+        name: "Films",
+        server: "http://127.0.0.1:1",
+        token: "t",
+      );
+      for (final kind in ["movies", "shows"]) {
+        final items = LibraryMenu.sourceContext(
+          shell,
+          "$videoSourcePrefix${plex.id}:$kind",
+        );
+        expect(_leaves(items), hasLength(3), reason: kind);
+      }
+      final items = LibraryMenu.sourceContext(
+        shell,
+        "$videoSourcePrefix${plex.id}:movies",
+      );
+      _leaves(items).last.onSelected!();
+      expect(shell.calls, ["removeSource ${plex.id}"]);
+    });
+
     test("offers only the played marks that would change something", () async {
       String at(String item) => SourceLocation.build(config.id, item);
       _Remote.tracks = [
@@ -258,6 +282,29 @@ void main() {
     test("is empty for a source that is no server", () {
       expect(LibraryMenu.sourceContext(shell, localSourceId), isEmpty);
     });
+  });
+
+  test("a category's heading offers to add a source to it", () {
+    for (final kind in [
+      LibrarySourceKind.local,
+      LibrarySourceKind.videos,
+      LibrarySourceKind.remote,
+      LibrarySourceKind.podcasts,
+      LibrarySourceKind.audiobooks,
+    ]) {
+      final item = LibraryMenu.sectionContext(shell, kind).single;
+      expect(item.label, "Add source...");
+      item.onSelected!();
+      expect(shell.calls.last, "addSource ${kind.name}");
+    }
+    for (final kind in [
+      LibrarySourceKind.playlists,
+      LibrarySourceKind.statistics,
+      LibrarySourceKind.discs,
+      LibrarySourceKind.radio,
+    ]) {
+      expect(LibraryMenu.sectionContext(shell, kind), isEmpty);
+    }
   });
 
   test("a local track's menu offers everything and runs it", () {

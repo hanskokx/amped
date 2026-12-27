@@ -385,6 +385,13 @@ class LibraryContent extends StatelessWidget {
                   ),
                   onImportPlaylists: () =>
                       unawaited(shell.libraryActions.importPlaylists()),
+                  onSectionMenu: (kind) {
+                    final items = LibraryMenu.sectionContext(
+                      shell.libraryMenus,
+                      kind,
+                    );
+                    if (items.isNotEmpty) shell.showMenu(items, null);
+                  },
                   onPlaylistMenu: (id, [artwork]) => shell.showMenu(
                     LibraryMenu.savedPlaylistContext(
                       shell.libraryMenus,

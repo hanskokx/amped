@@ -228,6 +228,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   skins that your file manager shows as skin file icons.
 - [desktop] Minimizing the main window now hides the other windows too, and
   restoring it brings them back.
+- [desktop] Right click Local, Videos, Remote, Podcasts or Audiobooks in the
+  Media Library to add a source to it.
+- [desktop] Navidrome and SoundCloud sources no longer show up under Videos,
+  and a server's movies and TV shows have a menu to refresh, edit or remove it.
 - [desktop] Opening a visualizer preset file shows it in the Visualizer Studio.
 - [desktop] Renaming a preset's file in the Visualizer Studio renames its tab.
 - [desktop] [web] In the Visualizer Studio's reference, names such as `fade` show

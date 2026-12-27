@@ -235,6 +235,29 @@ void main() {
     });
   }
 
+  for (final type in [
+    RemoteSourceType.navidrome,
+    RemoteSourceType.soundcloud,
+  ]) {
+    test("${type.name} has no videos, so none are listed while it can't be "
+        "reached", () async {
+      await start(type);
+      server.down = refused;
+      await manager.open("home");
+      expect(listed(remoteSectionId)!.error, isNotNull);
+      expect(listed(videosSectionId), isNull);
+    });
+  }
+
+  test("a refresh reads a server's videos again", () async {
+    await start(RemoteSourceType.plex);
+    await manager.open("home");
+    await manager.openVideos("home");
+    server.reads = 0;
+    await manager.reload("home");
+    expect(server.reads, 2);
+  });
+
   test("a read that breaks off each time never shows its part", () async {
     await start(RemoteSourceType.navidrome);
     server

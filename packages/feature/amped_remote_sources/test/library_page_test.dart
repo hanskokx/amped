@@ -79,6 +79,105 @@ void main() {
     }
   });
 
+  for (final (kind, types, folder) in const [
+    (
+      LibrarySourceKind.videos,
+      {
+        RemoteSourceType.plex,
+        RemoteSourceType.jellyfin,
+        RemoteSourceType.smb,
+        RemoteSourceType.webdav,
+      },
+      true,
+    ),
+    (
+      LibrarySourceKind.remote,
+      {
+        RemoteSourceType.navidrome,
+        RemoteSourceType.plex,
+        RemoteSourceType.jellyfin,
+        RemoteSourceType.smb,
+        RemoteSourceType.webdav,
+        RemoteSourceType.soundcloud,
+      },
+      false,
+    ),
+    (
+      LibrarySourceKind.podcasts,
+      {
+        RemoteSourceType.audiobookshelf,
+        RemoteSourceType.smb,
+        RemoteSourceType.webdav,
+        RemoteSourceType.podcast,
+      },
+      true,
+    ),
+    (
+      LibrarySourceKind.audiobooks,
+      {
+        RemoteSourceType.audiobookshelf,
+        RemoteSourceType.smb,
+        RemoteSourceType.webdav,
+      },
+      true,
+    ),
+  ]) {
+    testWidgets("adding to ${kind.name} offers only what feeds it, until the "
+        "list is back", (tester) async {
+      await addTwo();
+      await show(
+        tester,
+        RemoteSourcesView(
+          sources: manager,
+          startAdding: kind,
+          folders: LocalFolders(
+            paths: const [],
+            onAdd: (_) {},
+            onRemove: (_) {},
+            kindOf: (_) => FolderKind.mixed,
+            onSetKind: (_, _) {},
+          ),
+        ),
+      );
+      Set<RemoteSourceType> offered() => {
+        for (final type in RemoteSourceType.values)
+          if (find.byKey(ValueKey(type)).evaluate().isNotEmpty) type,
+      };
+      expect(offered(), types);
+      expect(
+        find.byKey(const ValueKey("local-folder")),
+        folder ? findsOneWidget : findsNothing,
+      );
+      await tester.tap(find.byTooltip(l10n.libraryBack));
+      await tester.pump();
+      await tester.tap(find.text(l10n.libraryAddSource));
+      await tester.pump();
+      expect(offered(), RemoteSourceType.values.toSet());
+    });
+  }
+
+  testWidgets("adding to local asks what the folder holds", (tester) async {
+    final added = <FolderKind>[];
+    await show(
+      tester,
+      RemoteSourcesView(
+        sources: manager,
+        startAdding: LibrarySourceKind.local,
+        folders: LocalFolders(
+          paths: const [],
+          onAdd: added.add,
+          onRemove: (_) {},
+          kindOf: (_) => FolderKind.mixed,
+          onSetKind: (_, _) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey("folder-kind-music")));
+    await tester.pumpAndSettle();
+    expect(added, [FolderKind.music]);
+  });
+
   testWidgets("sources are listed, edited and added to", (tester) async {
     await addTwo();
     await show(tester, RemoteSourcesView(sources: manager));
@@ -379,6 +478,7 @@ void main() {
       watchFolders: folders,
       onAddFolder: (_) {},
       startEditing: () => null,
+      startAdding: () => null,
       edits: () => 0,
     );
     expect(spec.page, mediaSourcesPreferences);
