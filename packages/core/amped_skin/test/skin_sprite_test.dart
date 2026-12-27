@@ -123,6 +123,28 @@ void main() {
     });
   });
 
+  testWidgets("sprites meeting partway across a pixel leave no line", (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final sheet = await _sheet();
+      // As the playlist's bottom corners meet on a screen 480 pixels wide.
+      const scale = 480 / 275;
+      final pixels = await _pixels(64, 8, scale, (canvas) {
+        for (var x = 0; x < 2; x++) {
+          drawSkinSprite(
+            canvas,
+            sheet,
+            const ui.Rect.fromLTWH(21, 21, 17, 10),
+            ui.Rect.fromLTWH(x * 17, 0, 17, 10),
+            ui.Paint()..filterQuality = ui.FilterQuality.none,
+          );
+        }
+      });
+      expect({for (final p in pixels[2].take(59)) p}, {_grey});
+    });
+  });
+
   testWidgets("a sprite is copied pixel for pixel", (tester) async {
     await tester.runAsync(() async {
       final sheet = await _sheet();
