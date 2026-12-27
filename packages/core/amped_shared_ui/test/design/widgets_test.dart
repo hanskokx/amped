@@ -165,6 +165,27 @@ void main() {
     expect(find.text("One"), findsNothing);
   });
 
+  testWidgets("a disabled dropdown does not open", (tester) async {
+    await _pump(
+      tester,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 200,
+          child: StudioDropdown<int>(
+            label: "Pick",
+            enabled: false,
+            entries: _entries,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text("Pick"));
+    await tester.pumpAndSettle();
+    expect(find.text("One"), findsNothing);
+  });
+
   testWidgets("a field is typed in, up to its length", (tester) async {
     final text = TextEditingController();
     addTearDown(text.dispose);
