@@ -143,56 +143,63 @@ class _BrowserState extends State<_Browser> {
   Widget build(BuildContext context) {
     final text = AppLocalizations.of(context);
     final atRoot = _folder.path == widget.root.path;
-    return Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: atRoot
-              ? null
-              : BackButton(onPressed: () => _show(_folder.parent)),
-          title: Text(_name(_folder)),
-        ),
-        body: ListView.builder(
-          itemCount: _entries.length,
-          itemBuilder: (context, index) {
-            final entry = _entries[index];
-            final title = Text(_name(entry));
-            if (entry is Directory) {
-              return ListTile(
-                leading: const Icon(Icons.folder),
+    // Back, the button's or the system's gesture, goes up before it closes.
+    return PopScope(
+      canPop: atRoot,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _show(_folder.parent);
+      },
+      child: Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            leading: atRoot
+                ? null
+                : BackButton(onPressed: () => _show(_folder.parent)),
+            title: Text(_name(_folder)),
+          ),
+          body: ListView.builder(
+            itemCount: _entries.length,
+            itemBuilder: (context, index) {
+              final entry = _entries[index];
+              final title = Text(_name(entry));
+              if (entry is Directory) {
+                return ListTile(
+                  leading: const Icon(Icons.folder),
+                  title: title,
+                  onTap: () => _show(entry),
+                );
+              }
+              if (widget.picking == _Picking.file) {
+                return ListTile(title: title, onTap: () => _done([entry.path]));
+              }
+              return CheckboxListTile(
                 title: title,
-                onTap: () => _show(entry),
+                value: _ticked.contains(entry.path),
+                onChanged: (_) => _tick(entry.path),
               );
-            }
-            if (widget.picking == _Picking.file) {
-              return ListTile(title: title, onTap: () => _done([entry.path]));
-            }
-            return CheckboxListTile(
-              title: title,
-              value: _ticked.contains(entry.path),
-              onChanged: (_) => _tick(entry.path),
-            );
-          },
-        ),
-        bottomNavigationBar: SafeArea(
-          child: OverflowBar(
-            alignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => _done(null),
-                child: Text(text.cancel),
-              ),
-              if (widget.picking == _Picking.folder)
+            },
+          ),
+          bottomNavigationBar: SafeArea(
+            child: OverflowBar(
+              alignment: MainAxisAlignment.end,
+              children: [
                 TextButton(
-                  onPressed: () => _done([_folder.path]),
-                  child: Text(text.addFolder),
+                  onPressed: () => _done(null),
+                  child: Text(text.cancel),
                 ),
-              if (widget.picking == _Picking.files)
-                TextButton(
-                  onPressed: () => _done(_ticked.toList()..sort()),
-                  child: Text(text.ok),
-                ),
-            ],
+                if (widget.picking == _Picking.folder)
+                  TextButton(
+                    onPressed: () => _done([_folder.path]),
+                    child: Text(text.addFolder),
+                  ),
+                if (widget.picking == _Picking.files)
+                  TextButton(
+                    onPressed: () => _done(_ticked.toList()..sort()),
+                    child: Text(text.ok),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

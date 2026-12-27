@@ -100,6 +100,21 @@ void main() {
     expect(await picked, isNull);
   });
 
+  testWidgets("the back gesture goes up a folder, then closes", (tester) async {
+    await pump(tester);
+    final picked = selector.getDirectoryPath();
+    await tester.pumpAndSettle();
+    await tap(tester, "music");
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text("music"), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(await picked, isNull);
+  });
+
   testWidgets("a folder that can't be read shows as empty", (tester) async {
     await pump(tester);
     final picked = selector.openFiles();
