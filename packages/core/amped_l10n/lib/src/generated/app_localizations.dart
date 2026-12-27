@@ -1570,7 +1570,7 @@ abstract class AppLocalizations {
   /// Asks before deleting a visualizer preset.
   ///
   /// In en, this message translates to:
-  /// **'Remove the preset \"{name}\"? Its file is deleted.'**
+  /// **'Remove the preset \"{name}\"? Its file will be deleted.'**
   String removeVisPresetQuestion(String name);
 
   /// Title of the dialog that chooses visualizer preset files.

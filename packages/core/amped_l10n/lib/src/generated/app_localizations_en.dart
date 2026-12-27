@@ -885,7 +885,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String removeVisPresetQuestion(String name) {
-    return 'Remove the preset \"$name\"? Its file is deleted.';
+    return 'Remove the preset \"$name\"? Its file will be deleted.';
   }
 
   @override

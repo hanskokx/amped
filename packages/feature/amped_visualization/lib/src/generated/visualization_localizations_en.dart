@@ -32,7 +32,7 @@ class VisualizationLocalizationsEn extends VisualizationLocalizations {
   }
 
   @override
-  String get editVisPreset => 'Edit in the studio';
+  String get editVisPreset => 'Edit';
 
   @override
   String get importVisPreset => 'Import preset...';

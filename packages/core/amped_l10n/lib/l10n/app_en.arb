@@ -1140,7 +1140,7 @@
   "@removeVisPreset": {
     "description": "Button that deletes a visualizer preset the user added, after asking."
   },
-  "removeVisPresetQuestion": "Remove the preset \"{name}\"? Its file is deleted.",
+  "removeVisPresetQuestion": "Remove the preset \"{name}\"? Its file will be deleted.",
   "@removeVisPresetQuestion": {
     "description": "Asks before deleting a visualizer preset.",
     "placeholders": {

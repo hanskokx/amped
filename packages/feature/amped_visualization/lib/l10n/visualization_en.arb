@@ -34,7 +34,7 @@
       }
     }
   },
-  "editVisPreset": "Edit in the studio",
+  "editVisPreset": "Edit",
   "@editVisPreset": {
     "description": "Tooltip of the button, by a visualizer in the list, that opens it in the studio window."
   },
