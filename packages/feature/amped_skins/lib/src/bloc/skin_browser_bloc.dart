@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
@@ -46,9 +47,23 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
   /// Bumped per new search so a slow, superseded reply is dropped.
   int _generation = 0;
 
-  /// A picture of [skin], fetched once.
+  /// A picture of [skin], fetched once. One that does not arrive is asked for
+  /// again, and a failure is not kept: the next look at it tries afresh.
   Future<Uint8List> screenshot(ArchiveSkin skin) =>
-      _shots.putIfAbsent(skin.id, () => _api.screenshot(skin));
+      _shots[skin.id] ??= _fetchShot(skin);
+
+  Future<Uint8List> _fetchShot(ArchiveSkin skin) async {
+    try {
+      return await _api.screenshot(skin);
+    } on Object {
+      try {
+        return await _api.screenshot(skin);
+      } on Object {
+        unawaited(_shots.remove(skin.id));
+        rethrow;
+      }
+    }
+  }
 
   /// Asks for a page, and completes when it is here (at once when a page is
   /// being fetched already and [reset] is false).
