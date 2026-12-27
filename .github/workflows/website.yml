@@ -13,6 +13,7 @@ on:
     paths:
       - website/**
       - packages/core/amped_preset/**
+      - packages/core/amped_lsp/**
       - packages/core/amped_vis_api/**
       - packages/feature/amped_vis_studio/**
       - packages/core/amped_theme/**
@@ -60,6 +61,15 @@ jobs:
       - name: Build static site
         run: dart pub global run jaspr_cli:jaspr build
 
+      # The server of the studio's share links, and its copy of their page.
+      - name: Build the preview server
+        run: |
+          mkdir -p build/server
+          cp build/jaspr/studio/index.html build/server/studio.html
+          cd preview_server
+          dart pub get
+          dart compile exe bin/main.dart -o ../build/server/preview_server
+
       - name: Check the deploy secret is available
         env:
           KEY: ${{ secrets.APP_ENGINE_SERVICE_ACCOUNT_JSON }}
@@ -79,3 +89,12 @@ jobs:
 
       - name: Deploy to App Engine
         run: gcloud app deploy app.yaml --quiet
+
+      # A share link is the one thing the site runs code for, so ask it for one.
+      - name: Check share links
+        run: |
+          preset=$'{"v":1,"s":"amped-preset 1\\nname: Deploy check\\n[shape dot]\\npoints: 2\\nx = i\\ny = 0\\n"}'
+          p=$(printf '%s' "$preset" | gzip -n | base64 -w0 | tr '+/' '-_' | tr -d '=')
+          site=https://www.amped-player.com
+          curl -fsS --retry 5 --retry-all-errors "$site/s?p=$p" | grep -q 'og:title" content="Deploy check"'
+          test "$(curl -fsS -o /dev/null -w '%{content_type}' "$site/s.png?p=$p")" = image/png

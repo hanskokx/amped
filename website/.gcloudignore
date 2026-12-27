@@ -6,6 +6,8 @@
 .claude
 .dart_tool
 lib
+/preview_server
+/studio_app
 web
 test
 pubspec.*

@@ -14,7 +14,7 @@ typedef _Section = (String, List<String>);
 class LegalPage extends StatelessComponent {
   const LegalPage._(this.title, this._updated, this._sections);
 
-  static const privacy = LegalPage._("Privacy Policy", "December 24, 2026", _privacy);
+  static const privacy = LegalPage._("Privacy Policy", "December 27, 2026", _privacy);
   static const terms = LegalPage._("Terms and Conditions", "November 30, 2026", _terms);
 
   static const _privacy = <_Section>[
@@ -90,8 +90,11 @@ class LegalPage extends StatelessComponent {
       "The Visualizer Studio",
       [
         "The studio on this website runs in your browser. There are no "
-            "accounts, and nothing you write or open there is uploaded. It "
-            "keeps your work, your settings for it and your sample song title "
+            "accounts, and nothing you write or open there is uploaded unless "
+            "you open or post a share link. Such a link holds the preset, and "
+            "the website reads it to draw the link's preview. It stores "
+            "nothing, though standard server logs may hold the address.",
+        "The studio keeps your work, your settings for it and your sample song title "
             "in your browser's local storage, so that it is still there when "
             "you come back. Clearing this site's data in your browser removes "
             "it.",
