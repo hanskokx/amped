@@ -226,8 +226,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
   style on iPhone and iPad, Material on Android. Skins look as before.
 - [mobile] On tablets and phones held sideways, the equalizer or playlist can
   sit beside the main window, above a widened visualizer or media library.
-- [mobile] A sheet or dialog left open in Preferences, Skins, About or
-  Licenses changes with the system between light and dark.
 
 ## 0.7.1
 
