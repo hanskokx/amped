@@ -1674,6 +1674,34 @@
   "@skinStudioFold": {
     "description": "Button beside a line number: hides the lines under it."
   },
+  "skinStudioSectionText": "Colors and font of the playlist. Normal is a track, Current the one playing, NormalBG the background, SelectedBG a selected row. MbFG and MbBG color the text in the video window.",
+  "@skinStudioSectionText": {
+    "description": "Explains the [Text] section of pledit.txt. The key names stay as they are."
+  },
+  "skinStudioSectionMisc": "Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.",
+  "@skinStudioSectionMisc": {
+    "description": "Explains the [misc] section of pledit.txt."
+  },
+  "skinStudioSectionVisBackground": "Background of the visualization.",
+  "@skinStudioSectionVisBackground": {
+    "description": "Explains color 0 of viscolor.txt."
+  },
+  "skinStudioSectionVisDots": "The grid of dots behind the visualization.",
+  "@skinStudioSectionVisDots": {
+    "description": "Explains color 1 of viscolor.txt."
+  },
+  "skinStudioSectionVisSpectrum": "Spectrum analyzer bars, from the top of a bar (color 2) to the bottom (color 17).",
+  "@skinStudioSectionVisSpectrum": {
+    "description": "Explains colors 2 to 17 of viscolor.txt, numbered from 0."
+  },
+  "skinStudioSectionVisScope": "Oscilloscope line, from the center (color 18) to the edges (color 22).",
+  "@skinStudioSectionVisScope": {
+    "description": "Explains colors 18 to 22 of viscolor.txt, numbered from 0."
+  },
+  "skinStudioSectionVisPeaks": "The peak marks that fall above the spectrum bars.",
+  "@skinStudioSectionVisPeaks": {
+    "description": "Explains color 23 of viscolor.txt."
+  },
   "skinStudioEditColor": "Edit color",
   "@skinStudioEditColor": {
     "description": "A color swatch beside a line number: opens a color picker."

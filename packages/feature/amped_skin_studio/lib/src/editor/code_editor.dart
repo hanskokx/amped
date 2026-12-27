@@ -414,6 +414,30 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     );
   }
 
+  // What the section of a skin's text file pointed at is for.
+  CodeHover? _sectionHover(int offset) {
+    final text = _controller.text;
+    final section = skinSectionAt(widget.path, text, offset);
+    if (section == null) return null;
+    final l10n = SkinStudioLocalizations.of(context);
+    final start = offset == 0 ? 0 : text.lastIndexOf("\n", offset - 1) + 1;
+    final end = text.indexOf("\n", offset);
+    return CodeHover(
+      code: text.substring(start, end < 0 ? text.length : end).trim(),
+      docs: switch (section) {
+        SkinSection.text => l10n.skinStudioSectionText,
+        SkinSection.misc => l10n.skinStudioSectionMisc,
+        SkinSection.visBackground => l10n.skinStudioSectionVisBackground,
+        SkinSection.visDots => l10n.skinStudioSectionVisDots,
+        SkinSection.visSpectrum => l10n.skinStudioSectionVisSpectrum,
+        SkinSection.visScope => l10n.skinStudioSectionVisScope,
+        SkinSection.visPeaks => l10n.skinStudioSectionVisPeaks,
+      },
+      footnote: widget.path,
+      language: _controller.language,
+    );
+  }
+
   CodeAssist _assist() {
     final script = widget.isScript;
     return CodeAssist(
@@ -421,6 +445,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       signature: script ? _signature : null,
       hover: script
           ? _scriptHover
+          : _controller.file != null
+          ? _sectionHover
           : widget.linkAt == null
           ? null
           : _xmlHover,

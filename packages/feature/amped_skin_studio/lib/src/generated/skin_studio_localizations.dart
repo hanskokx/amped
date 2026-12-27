@@ -2170,6 +2170,48 @@ abstract class SkinStudioLocalizations {
   /// **'Fold block'**
   String get skinStudioFold;
 
+  /// Explains the [Text] section of pledit.txt. The key names stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors and font of the playlist. Normal is a track, Current the one playing, NormalBG the background, SelectedBG a selected row. MbFG and MbBG color the text in the video window.'**
+  String get skinStudioSectionText;
+
+  /// Explains the [misc] section of pledit.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.'**
+  String get skinStudioSectionMisc;
+
+  /// Explains color 0 of viscolor.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'Background of the visualization.'**
+  String get skinStudioSectionVisBackground;
+
+  /// Explains color 1 of viscolor.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'The grid of dots behind the visualization.'**
+  String get skinStudioSectionVisDots;
+
+  /// Explains colors 2 to 17 of viscolor.txt, numbered from 0.
+  ///
+  /// In en, this message translates to:
+  /// **'Spectrum analyzer bars, from the top of a bar (color 2) to the bottom (color 17).'**
+  String get skinStudioSectionVisSpectrum;
+
+  /// Explains colors 18 to 22 of viscolor.txt, numbered from 0.
+  ///
+  /// In en, this message translates to:
+  /// **'Oscilloscope line, from the center (color 18) to the edges (color 22).'**
+  String get skinStudioSectionVisScope;
+
+  /// Explains color 23 of viscolor.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'The peak marks that fall above the spectrum bars.'**
+  String get skinStudioSectionVisPeaks;
+
   /// A color swatch beside a line number: opens a color picker.
   ///
   /// In en, this message translates to:

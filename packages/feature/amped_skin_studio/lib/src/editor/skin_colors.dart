@@ -13,6 +13,49 @@ class SkinColor {
   final int color;
 }
 
+/// What a part of a skin's text file is for.
+enum SkinSection {
+  text,
+  misc,
+  visBackground,
+  visDots,
+  visSpectrum,
+  visScope,
+  visPeaks,
+}
+
+/// The section of the file at [path] to explain at [offset] of [text]: a
+/// header of `pledit.txt`, or a color line of `viscolor.txt`, which has no
+/// headers and is read by the number of its colors.
+SkinSection? skinSectionAt(String path, String text, int offset) {
+  for (final (number, at, line) in _lines(text)) {
+    if (offset < at || offset > at + line.length) continue;
+    switch (path.split("/").last.toLowerCase()) {
+      case "pledit.txt":
+        final header = RegExp(r"^\s*\[([^\]]+)\]").firstMatch(line);
+        return switch (header?[1]?.trim().toLowerCase()) {
+          "text" => SkinSection.text,
+          "misc" => SkinSection.misc,
+          _ => null,
+        };
+      case "viscolor.txt":
+        final index = _visualization(
+          text,
+        ).indexWhere((c) => c.line == number);
+        return switch (index) {
+          < 0 => null,
+          0 => SkinSection.visBackground,
+          1 => SkinSection.visDots,
+          < 18 => SkinSection.visSpectrum,
+          < 23 => SkinSection.visScope,
+          _ => SkinSection.visPeaks,
+        };
+    }
+    return null;
+  }
+  return null;
+}
+
 // A color with the stretches of the text that spell it: one of hex digits, or
 // one for each of red, green and blue.
 typedef _Written = ({int line, int color, List<(int, int)> parts});

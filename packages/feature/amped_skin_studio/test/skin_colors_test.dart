@@ -50,6 +50,36 @@ void main() {
     expect(many.last.$1, 24);
   });
 
+  test("each line knows the section it belongs to", () {
+    SkinSection? at(String path, String text, String part) =>
+        skinSectionAt(path, text, text.indexOf(part));
+    expect(at("pledit.txt", "[Text]\nNormal=#000000", "Te"), SkinSection.text);
+    expect(at("pledit.txt", "[ misc ]\n", "misc"), SkinSection.misc);
+    expect(at("pledit.txt", "[other]\n", "other"), isNull);
+    expect(at("pledit.txt", "[Text]\nNormal=#000000", "Normal"), isNull);
+    expect(at("readme.txt", "[Text]", "Te"), isNull);
+
+    final colors = [for (var i = 0; i < 25; i++) "$i,0,0"].join("\n");
+    for (final (number, section) in const [
+      (0, SkinSection.visBackground),
+      (1, SkinSection.visDots),
+      (2, SkinSection.visSpectrum),
+      (17, SkinSection.visSpectrum),
+      (18, SkinSection.visScope),
+      (22, SkinSection.visScope),
+      (23, SkinSection.visPeaks),
+      (24, null),
+    ]) {
+      expect(
+        at("viscolor.txt", colors, "$number,0,0"),
+        section,
+        reason: "color $number",
+      );
+    }
+    expect(at("viscolor.txt", "// hi\n1,2,3", "hi"), isNull);
+    expect(skinSectionAt("viscolor.txt", "1,2,3", 99), isNull);
+  });
+
   test("a written color keeps the file's spelling", () {
     expect(
       withSkinColor("viscolor.txt", "24, 33, 41, // bg 7", 1, 0xFF010203),

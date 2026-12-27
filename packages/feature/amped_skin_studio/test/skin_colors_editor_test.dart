@@ -2,6 +2,7 @@ import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/color_picker.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -103,6 +104,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(shown(tester).text, pledit);
     expect(c.textOf("pledit.txt"), pledit);
+  });
+
+  testWidgets("pointing at a section says what it is for", (tester) async {
+    await openText(tester, "pledit.txt", pledit);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(
+      tester.getTopLeft(find.byType(EditableText)) + const Offset(8, 8),
+    );
+    await tester.pump();
+    expect(find.textContaining("font of the playlist"), findsOneWidget);
   });
 
   testWidgets("a pick goes nowhere once its line sets no color", (
