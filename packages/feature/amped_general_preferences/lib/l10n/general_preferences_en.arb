@@ -73,5 +73,34 @@
         "type": "String"
       }
     }
+  },
+  "studioImportTheme": "Import theme…",
+  "@studioImportTheme": {
+    "description": "Picks a VS Code theme file."
+  },
+  "studioImportHint": "A VS Code color theme, as a .json file",
+  "@studioImportHint": {
+    "description": "Under the import button."
+  },
+  "studioImportUnreadable": "That file couldn't be read as a theme.",
+  "@studioImportUnreadable": {
+    "description": "An import failed."
+  },
+  "studioImportNoColors": "That file holds no colors.",
+  "@studioImportNoColors": {
+    "description": "An import failed."
+  },
+  "studioImportInclude": "That theme builds on another file, which can't be imported.",
+  "@studioImportInclude": {
+    "description": "An import failed."
+  },
+  "studioRemoveTheme": "Remove {theme}",
+  "@studioRemoveTheme": {
+    "description": "Removes an imported theme.",
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -24,9 +24,9 @@ abstract final class MobileServices {
   }) {
     _replace<PlayerState>(player);
     _replace<AppearanceService>(AppearanceService(injector<KeyValueStore>()));
-    _replace<StudioSettings>(
-      StudioSettings.shared = StudioSettings(injector<KeyValueStore>()),
-    );
+    _replace<StudioSettings>(StudioSettings(injector<KeyValueStore>()));
+    // The studios in a browser keep Amped's own look.
+    if (!kIsWeb) StudioSettings.shared = injector<StudioSettings>();
     final MediaLibrary library = MediaLibrary();
     _replace<MediaLibrary>(library);
     _replace<SavedPlaylists>(SavedPlaylists());

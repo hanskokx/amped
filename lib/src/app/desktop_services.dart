@@ -4,6 +4,7 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:amped_visualization/amped_visualization.dart";
+import "package:flutter/foundation.dart";
 
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
@@ -58,9 +59,7 @@ abstract final class DesktopServices {
 
     injector
       ..registerSingleton<AppearanceService>(AppearanceService(store))
-      ..registerSingleton<StudioSettings>(
-        StudioSettings.shared = StudioSettings(store),
-      )
+      ..registerSingleton<StudioSettings>(StudioSettings(store))
       ..registerSingleton<PlayerState>(player)
       ..registerSingleton<SkinManager>(skins)
       ..registerSingleton<MediaLibrary>(library)
@@ -92,6 +91,8 @@ abstract final class DesktopServices {
           store: injector<KeyValueStore>(),
         ),
       );
+    // The studios in a browser keep Amped's own look.
+    if (!kIsWeb) StudioSettings.shared = injector<StudioSettings>();
   }
 
   /// The services widgets read from the context, in `ArcaneApp`.

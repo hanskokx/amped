@@ -1,9 +1,12 @@
+import "dart:convert";
+
 import "package:amped_storage/amped_storage.dart";
 import "package:material_ui/material_ui.dart";
 
 import "app_theme.dart";
 import "editor_theme.dart";
 import "palette.dart";
+import "theme_import.dart";
 
 /// How the studios look: their brightness, and the code editor's theme for
 /// each brightness.
@@ -30,9 +33,72 @@ class StudioSettings extends ChangeNotifier {
       ThemeMode.values.asNameMap()[_store.getString(brightnessKey)] ??
       ThemeMode.system;
 
+  static const String importedKey = "amped.studio.themes";
+
+  /// Why the last import did not work, until the next one.
+  ThemeImportProblem? get importProblem => _importProblem;
+  ThemeImportProblem? _importProblem;
+
+  /// The themes brought in from files.
+  List<EditorTheme> get imported => _imported ??= [
+    for (final saved in _saved)
+      parseEditorTheme(
+        saved["source"]!,
+        id: saved["id"]!,
+        fallbackName: saved["name"]!,
+      ),
+  ];
+  List<EditorTheme>? _imported;
+
+  List<Map<String, String>> get _saved => [
+    for (final entry in _store.getStringList(importedKey) ?? const <String>[])
+      (jsonDecode(entry) as Map).cast<String, String>(),
+  ];
+
+  /// Keeps the theme in [source], and chooses it for its brightness.
+  Future<void> importTheme(
+    String source, {
+    required String fallbackName,
+  }) async {
+    final saved = _saved;
+    var number = 1;
+    while (saved.any((entry) => entry["id"] == "imported-$number")) {
+      number++;
+    }
+    final id = "imported-$number";
+    final EditorTheme theme;
+    try {
+      theme = parseEditorTheme(source, id: id, fallbackName: fallbackName);
+    } on ThemeImportException catch (error) {
+      _importProblem = error.problem;
+      return notifyListeners();
+    }
+    _importProblem = null;
+    await _keep([
+      ...saved,
+      {"id": id, "name": fallbackName, "source": source},
+    ]);
+    await setTheme(theme.brightness, id);
+  }
+
+  Future<void> removeTheme(String id) async {
+    await _keep([
+      for (final entry in _saved)
+        if (entry["id"] != id) entry,
+    ]);
+    notifyListeners();
+  }
+
+  Future<void> _keep(List<Map<String, String>> themes) async {
+    await _store.setStringList(importedKey, [
+      for (final theme in themes) jsonEncode(theme),
+    ]);
+    _imported = null;
+  }
+
   /// The themes there are of [brightness], besides Amped's own.
   List<EditorTheme> themes(Brightness brightness) => [
-    for (final theme in EditorTheme.builtIn)
+    for (final theme in [...EditorTheme.builtIn, ...imported])
       if (theme.brightness == brightness) theme,
   ];
 

@@ -13,6 +13,7 @@ import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_visualization/amped_visualization.dart";
+import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../features/preferences/preferences_registry.dart";
@@ -145,7 +146,6 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onRemove: shell.removeVisPreset,
       ),
     )
-    ..add(studioPageSpec(settings: injector<StudioSettings>()))
     ..add(
       notificationPreferencesPageSpec(
         notifications: shell.notifications,
@@ -153,6 +153,10 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       ),
     )
     ..add(videoPageSpec(settings: shell.player));
+  // The studios in a browser keep Amped's own look.
+  if (!kIsWeb) {
+    registry.add(studioPageSpec(settings: injector<StudioSettings>()));
+  }
   // Only where discs can be read is there anything to rip.
   if (shell.audioCd != null) {
     registry.add(

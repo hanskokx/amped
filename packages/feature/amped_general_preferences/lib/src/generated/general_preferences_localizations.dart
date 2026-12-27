@@ -327,6 +327,42 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'{theme} is after {author}\'s theme'**
   String studioThemeCredit(String theme, String author);
+
+  /// Picks a VS Code theme file.
+  ///
+  /// In en, this message translates to:
+  /// **'Import theme…'**
+  String get studioImportTheme;
+
+  /// Under the import button.
+  ///
+  /// In en, this message translates to:
+  /// **'A VS Code color theme, as a .json file'**
+  String get studioImportHint;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file couldn\'t be read as a theme.'**
+  String get studioImportUnreadable;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file holds no colors.'**
+  String get studioImportNoColors;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That theme builds on another file, which can\'t be imported.'**
+  String get studioImportInclude;
+
+  /// Removes an imported theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {theme}'**
+  String studioRemoveTheme(String theme);
 }
 
 class _GeneralPreferencesLocalizationsDelegate

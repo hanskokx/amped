@@ -11,3 +11,4 @@ export "src/palette.dart";
 export "src/studio_settings.dart";
 export "src/text.dart";
 export "src/theme.dart";
+export "src/theme_import.dart";

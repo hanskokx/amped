@@ -14,7 +14,14 @@ void main() {
     addTearDown(tester.view.reset);
     final settings = StudioSettings(MemoryKeyValueStore());
     final opened = <Uri>[];
-    final spec = studioPageSpec(settings: settings, open: opened.add);
+    var picked =
+        '{"name": "Mine", "type": "dark", '
+        '"colors": {"editor.background": "#000000"}}';
+    final spec = studioPageSpec(
+      settings: settings,
+      open: opened.add,
+      pick: () async => (name: "file", text: picked),
+    );
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -41,5 +48,16 @@ void main() {
     await tester.tap(find.text("Solarized Light"));
     await tester.pumpAndSettle();
     expect(settings.themeId(Brightness.light), "solarized-light");
+
+    await tester.tap(find.text("Import theme…"));
+    await tester.pumpAndSettle();
+    expect(settings.themeFor(Brightness.dark)?.name, "Mine");
+    await tester.tap(find.text("Remove Mine"));
+    await tester.pumpAndSettle();
+    expect(settings.imported, isEmpty);
+    picked = "nonsense";
+    await tester.tap(find.text("Import theme…"));
+    await tester.pumpAndSettle();
+    expect(find.text("That file couldn't be read as a theme."), findsOneWidget);
   });
 }

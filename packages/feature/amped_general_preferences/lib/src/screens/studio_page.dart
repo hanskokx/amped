@@ -1,8 +1,10 @@
 import "dart:async";
+import "dart:convert";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_theme/amped_theme.dart";
+import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
 import "package:url_launcher/url_launcher.dart";
 
@@ -17,6 +19,7 @@ List<PreferenceGroup> studioPreferences({
   required StudioSettings settings,
   required AppLocalizations localizations,
   ValueChanged<Uri>? open,
+  ThemePicker? pick,
 }) {
   final l10n = _lookup(localizations);
   PreferenceChoice<String> themes(Brightness brightness) {
@@ -74,9 +77,50 @@ List<PreferenceGroup> studioPreferences({
             icon: Icons.open_in_new,
             onPressed: () => (open ?? _launch)(Uri.parse(theme.link!)),
           ),
+        PreferenceAction(
+          id: "studioImport",
+          label: l10n.studioImportTheme,
+          subtitle: switch (settings.importProblem) {
+            null => l10n.studioImportHint,
+            ThemeImportProblem.unreadable => l10n.studioImportUnreadable,
+            ThemeImportProblem.noColors => l10n.studioImportNoColors,
+            ThemeImportProblem.include => l10n.studioImportInclude,
+          },
+          icon: Icons.file_open_outlined,
+          onPressed: () => unawaited(_import(settings, pick ?? _pickFile)),
+        ),
+        for (final theme in settings.imported)
+          PreferenceAction(
+            id: "remove-${theme.id}",
+            label: l10n.studioRemoveTheme(theme.name),
+            icon: Icons.delete_outline,
+            onPressed: () => unawaited(settings.removeTheme(theme.id)),
+          ),
       ],
     ),
   ];
+}
+
+/// Asks for a theme's file: its name and its text, or null when none was
+/// picked.
+typedef ThemePicker = Future<({String name, String text})?> Function();
+
+Future<({String name, String text})?> _pickFile() async {
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(label: "JSON", extensions: ["json", "jsonc"]),
+    ],
+  );
+  if (file == null) return null;
+  // Bytes that are no text are no theme, which the reading says.
+  final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+  return (name: file.name.split(".").first, text: text);
+}
+
+Future<void> _import(StudioSettings settings, ThemePicker pick) async {
+  final picked = await pick();
+  if (picked == null) return;
+  await settings.importTheme(picked.text, fallbackName: picked.name);
 }
 
 void _launch(Uri uri) =>
@@ -91,6 +135,7 @@ GeneralPreferencesLocalizations _lookup(AppLocalizations localizations) =>
 PreferencesPageSpec studioPageSpec({
   required StudioSettings settings,
   ValueChanged<Uri>? open,
+  ThemePicker? pick,
 }) => PreferencesPageSpec(
   page: studioPage,
   title: (localizations) => _lookup(localizations).studioPreferencesTitle,
@@ -108,6 +153,7 @@ PreferencesPageSpec studioPageSpec({
           settings: settings,
           localizations: localizations,
           open: open,
+          pick: pick,
         ),
       ),
     );
