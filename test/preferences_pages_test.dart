@@ -35,6 +35,7 @@ void main() {
       "visualization",
       "notifications",
       "video",
+      "studio",
     ]);
 
     h.shell.preferences.select(generalPage);

@@ -75,6 +75,7 @@ class StudioTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final styled = theme.extension<AmpedPalette>() == null ? _fallback : theme;
+    // platform-widget: allowed (only the palette is swapped, below the platform look)
     return Theme(
       data: styled,
       child: StudioBrightness(

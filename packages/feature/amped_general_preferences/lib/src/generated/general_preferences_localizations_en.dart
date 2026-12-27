@@ -153,4 +153,7 @@ class GeneralPreferencesLocalizationsEn
   String studioRemoveTheme(String theme) {
     return 'Remove $theme';
   }
+
+  @override
+  String get studioThemePreview => 'Theme preview';
 }

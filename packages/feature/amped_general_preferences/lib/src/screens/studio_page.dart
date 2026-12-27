@@ -1,7 +1,9 @@
 import "dart:async";
 import "dart:convert";
 
+import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:file_selector/file_selector.dart";
@@ -22,9 +24,9 @@ List<PreferenceGroup> studioPreferences({
   ThemePicker? pick,
 }) {
   final l10n = _lookup(localizations);
-  PreferenceChoice<String> themes(Brightness brightness) {
+  PreferenceSelect<String> themes(Brightness brightness) {
     final found = settings.themes(brightness);
-    return PreferenceChoice<String>(
+    return PreferenceSelect<String>(
       id: "${brightness.name}Theme",
       label: brightness == Brightness.light
           ? l10n.studioLightTheme
@@ -38,22 +40,17 @@ List<PreferenceGroup> studioPreferences({
     );
   }
 
-  // The themes in use that someone else made.
-  final credited = {
-    for (final brightness in Brightness.values) ?settings.themeFor(brightness),
-  }.where((theme) => theme.credit != null);
-
   return [
     PreferenceGroup(
       id: "studioAppearance",
       title: l10n.appearanceGroup,
       icon: Icons.brightness_6_outlined,
       items: [
-        PreferenceSegmented<ThemeMode>(
+        PreferenceThemeModes(
           id: "studioBrightness",
           label: l10n.studioBrightness,
+          drawing: ThemeModeDrawing.code,
           value: settings.brightness,
-          values: ThemeMode.values,
           labelOf: (mode) => switch (mode) {
             ThemeMode.system => l10n.studioMatchAmped,
             ThemeMode.light => l10n.themeLight,
@@ -68,15 +65,21 @@ List<PreferenceGroup> studioPreferences({
       title: l10n.studioEditorThemes,
       icon: Icons.code,
       items: [
-        themes(Brightness.light),
-        themes(Brightness.dark),
-        for (final theme in credited)
-          PreferenceAction(
-            id: "credit-${theme.id}",
-            label: l10n.studioThemeCredit(theme.name, theme.credit!),
-            icon: Icons.open_in_new,
-            onPressed: () => (open ?? _launch)(Uri.parse(theme.link!)),
+        for (final brightness in Brightness.values.reversed) ...[
+          themes(brightness),
+          PreferenceCustom(
+            id: "${brightness.name}ThemePreview",
+            label: l10n.studioThemePreview,
+            builder: (context) => _ThemePreview(
+              brightness: brightness,
+              theme: settings.themeFor(brightness),
+              label: l10n.studioThemePreview,
+              creditOf: (theme) =>
+                  l10n.studioThemeCredit(theme.name, theme.credit!),
+              open: open ?? _launch,
+            ),
           ),
+        ],
         PreferenceAction(
           id: "studioImport",
           label: l10n.studioImportTheme,
@@ -121,6 +124,110 @@ Future<void> _import(StudioSettings settings, ThemePicker pick) async {
   final picked = await pick();
   if (picked == null) return;
   await settings.importTheme(picked.text, fallbackName: picked.name);
+}
+
+/// A few lines of script as [theme] colors them; Amped's own when null.
+class _ThemePreview extends StatelessWidget {
+  const _ThemePreview({
+    required this.brightness,
+    required this.theme,
+    required this.label,
+    required this.creditOf,
+    required this.open,
+  });
+
+  final Brightness brightness;
+  final EditorTheme? theme;
+  final String label;
+  final String Function(EditorTheme theme) creditOf;
+  final ValueChanged<Uri> open;
+
+  static const String _sample =
+      "// Scrolls the song title.\n"
+      "Function scroll(int step);\n"
+      'Global String title = "Amped";\n'
+      "scroll(step) { if (step > 0) offset = step * 2; }";
+
+  @override
+  Widget build(BuildContext context) {
+    final own = ampedThemeData(
+      brightness: brightness,
+      tint: context.amped.accent,
+    ).extension<AmpedPalette>()!;
+    final palette = theme?.apply(own) ?? own;
+    final spans = <TextSpan>[];
+    var done = 0;
+    for (final span in CodeLanguage.maki.highlight(_sample)) {
+      spans
+        ..add(TextSpan(text: _sample.substring(done, span.start)))
+        ..add(
+          TextSpan(
+            text: _sample.substring(span.start, span.end),
+            style: palette.syntaxStyle(span.kind),
+          ),
+        );
+      done = span.end;
+    }
+    spans.add(TextSpan(text: _sample.substring(done)));
+    final chosen = theme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            label: label,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: ColoredBox(
+                key: ValueKey(("themePreview", brightness)),
+                color: palette.code,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  // Long lines scroll rather than wrap, as in the editor.
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ExcludeSemantics(
+                      child: Text.rich(
+                        TextSpan(
+                          style: AmpedText.code(size: 12, color: palette.text),
+                          children: spans,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Someone else's theme says whose, right under it.
+          if (chosen != null && chosen.credit != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: PlatformTextButton(
+                onPressed: () => open(Uri.parse(chosen.link!)),
+                // A link, not one more button on the page.
+                style: TextButton.styleFrom(
+                  side: BorderSide.none,
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: context.amped.muted,
+                  textStyle: Theme.of(context).textTheme.bodySmall,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Flexible(child: Text(creditOf(chosen))),
+                    const PlatformGlyph(Icons.open_in_new, size: 14),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 void _launch(Uri uri) =>

@@ -11,6 +11,14 @@ On Linux `SystemSecureStore` keeps each secret as base64. The plugin puts them
 all in one JSON text, and GNOME Keyring loses a secret with a backslash in it
 when its keyring has no password.
 
+## The studios' look
+
+`StudioSettings` (`amped_theme`) keeps the studios' brightness and the code
+editor's theme for each brightness under `amped.studio.*`. An imported theme is
+kept as the file's own text in `amped.studio.themes`, and read again from it.
+The studios read them from `StudioSettings.shared`, which the app sets except
+in a browser, where they keep Amped's own look.
+
 ## Settings migrations
 
 When a release changes how a setting is kept (a key renamed, a value reshaped,

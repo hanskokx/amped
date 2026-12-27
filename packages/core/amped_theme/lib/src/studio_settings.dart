@@ -146,6 +146,7 @@ class EditorThemeScope extends StatelessWidget {
         final chosen = settings.themeFor(base.brightness);
         // The same widgets with and without a theme, so the editor keeps
         // what it holds when one is picked.
+        // platform-widget: allowed (only the palette is swapped, below the platform look)
         return Theme(
           data: theme.copyWith(
             extensions: [
@@ -181,6 +182,7 @@ class StudioBrightness extends StatelessWidget {
           ThemeMode.light => Brightness.light,
           ThemeMode.dark => Brightness.dark,
         };
+        // platform-widget: allowed (only the palette is swapped, below the platform look)
         return Theme(
           data: wanted == palette.brightness
               ? theme

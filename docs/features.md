@@ -148,7 +148,7 @@ the groups: `generalPreferences` (`amped_general_preferences`, reading
 (`amped_library_browser`, reading `LibraryViewSettings`) and
 `trayPreferences` (`amped_system_tray`). It also exposes a top-level spec
 factory — `generalPageSpec`, `audioPageSpec`, `videoPageSpec`, `mediaLibraryPageSpec`,
-`notificationPreferencesPageSpec`,
+`notificationPreferencesPageSpec`, `studioPageSpec` (`amped_general_preferences`),
 `libraryPreferencesPageSpec`,
 `skinsOverviewPageSpec`, `skinsBrowserPageSpec` and `visPageSpec` — that
 renders the page through `PreferencesGroupsPage` or its own content, so the
@@ -167,7 +167,8 @@ another skin stays on Installed.
   the order of the tree, the most used first, and says which pages sit under
   which: General, Media Library with Media Sources and Downloads under it,
   Audio, Skins with Installed and Browser under it, Visualizers,
-  Notifications, Video, and Optical Discs where discs can be read. General
+  Notifications, Video, Studio (not in a browser), and Optical Discs where
+  discs can be read. General
   ends with the system tray's settings (`trayPreferences`) and the update
   settings from `amped_updates` (`updatePreferences`), which the app hands to
   `generalPageSpec`; a store's copy has no update settings. `PreferencesRegistry`

@@ -36,6 +36,7 @@ class PreferenceThemeModesRow extends StatelessWidget {
               for (final mode in _modes)
                 _Mode(
                   mode,
+                  drawing: item.drawing,
                   label: item.labelOf(mode),
                   picked: mode == item.value,
                   onTap: item.onChanged == null
@@ -53,12 +54,14 @@ class PreferenceThemeModesRow extends StatelessWidget {
 class _Mode extends StatelessWidget {
   const _Mode(
     this.mode, {
+    required this.drawing,
     required this.label,
     required this.picked,
     required this.onTap,
   });
 
   final ThemeMode mode;
+  final ThemeModeDrawing drawing;
   final String label;
   final bool picked;
   final VoidCallback? onTap;
@@ -97,7 +100,7 @@ class _Mode extends StatelessWidget {
                   borderRadius: BorderRadius.circular(ampedRadius - 4),
                   child: CustomPaint(
                     size: const Size(80, 50),
-                    painter: _ModePainter(mode, palette.accent),
+                    painter: _ModePainter(mode, palette.accent, drawing),
                   ),
                 ),
                 Text(
@@ -120,10 +123,11 @@ class _Mode extends StatelessWidget {
 /// over a transport. [ThemeMode.system] is split corner to corner, light and
 /// dark.
 class _ModePainter extends CustomPainter {
-  const _ModePainter(this.mode, this.tint);
+  const _ModePainter(this.mode, this.tint, this.drawing);
 
   final ThemeMode mode;
   final Color tint;
+  final ThemeModeDrawing drawing;
 
   /// The heights of the spectrum's bars, of the panel's.
   static const List<double> _bars = [
@@ -167,6 +171,10 @@ class _ModePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..color = palette.line,
       );
+    if (drawing == ThemeModeDrawing.code) {
+      _code(canvas, size, palette);
+      return;
+    }
     final inside = panel.deflate(4);
     final step = inside.width / _bars.length;
     final spectrum = Paint()
@@ -213,6 +221,36 @@ class _ModePainter extends CustomPainter {
       );
   }
 
+  /// A `< />` in the panel, over two lines of code.
+  void _code(Canvas canvas, Size size, AmpedPalette palette) {
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = palette.accent;
+    final middle = Offset(size.width / 2, (size.height - 9) / 2);
+    Offset at(double x, double y) => middle.translate(x, y);
+    canvas
+      ..drawPath(
+        Path()..addPolygon([at(-13, -7), at(-21, 0), at(-13, 7)], false),
+        pen,
+      )
+      ..drawPath(
+        Path()..addPolygon([at(13, -7), at(21, 0), at(13, 7)], false),
+        pen,
+      )
+      ..drawLine(at(4, -9), at(-4, 9), pen..color = palette.accentSoft);
+    void line(double left, double right, double y, Color color) =>
+        canvas.drawRRect(
+          RRect.fromLTRBR(left, y - 1.5, right, y + 1.5, const .circular(1.5)),
+          Paint()..color = color,
+        );
+    line(6, size.width * 0.45, size.height - 9, palette.controlLine);
+    line(14, size.width * 0.75, size.height - 3.5, palette.accentSoft);
+  }
+
   @override
-  bool shouldRepaint(_ModePainter old) => mode != old.mode || tint != old.tint;
+  bool shouldRepaint(_ModePainter old) =>
+      mode != old.mode || tint != old.tint || drawing != old.drawing;
 }

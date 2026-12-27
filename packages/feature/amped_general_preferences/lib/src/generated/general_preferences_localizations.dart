@@ -363,6 +363,12 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'Remove {theme}'**
   String studioRemoveTheme(String theme);
+
+  /// A sample of code in the chosen theme's colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme preview'**
+  String get studioThemePreview;
 }
 
 class _GeneralPreferencesLocalizationsDelegate

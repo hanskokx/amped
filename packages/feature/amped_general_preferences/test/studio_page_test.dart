@@ -34,19 +34,48 @@ void main() {
       ),
     );
     expect(find.text("Match Amped"), findsOneWidget);
-    await tester.tap(find.text("Light"));
+    // The same picker as the app's theme, drawn as code.
+    await tester.tap(find.byKey(const ValueKey(("themeMode", "light"))));
     await tester.pumpAndSettle();
     expect(settings.brightness, ThemeMode.light);
 
     expect(find.textContaining("Victoria Drake"), findsNothing);
-    await tester.tap(find.text("Kabukichō"));
-    await tester.pumpAndSettle();
+    Future<void> pick(Brightness brightness, String name) async {
+      await tester.tap(
+        find.byKey(ValueKey(("select", "${brightness.name}Theme"))),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    // Each theme shows a sample in its own colors.
+    Color? sample(Brightness brightness) => tester
+        .widget<ColoredBox>(
+          find.byKey(ValueKey(("themePreview", brightness))),
+        )
+        .color;
+    expect(sample(Brightness.light), AmpedPalette.light.code);
+
+    await pick(Brightness.dark, "Kabukichō");
+    expect(
+      sample(Brightness.dark),
+      EditorTheme.builtIn.singleWhere((t) => t.id == "kabukicho").background,
+    );
     expect(settings.themeId(Brightness.dark), "kabukicho");
     await tester.tap(find.textContaining("Victoria Drake"));
     await tester.pumpAndSettle();
     expect(opened.single.toString(), contains("kabukicho-vscode"));
-    await tester.tap(find.text("Solarized Light"));
-    await tester.pumpAndSettle();
+    await pick(Brightness.light, "Solarized Light");
+    // Each credit is with its own theme, not listed after both.
+    expect(
+      tester.getTopLeft(find.textContaining("Ethan Schoonover")).dy,
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(const ValueKey(("select", "darkTheme"))))
+            .dy,
+      ),
+    );
     expect(settings.themeId(Brightness.light), "solarized-light");
 
     await tester.tap(find.text("Import theme…"));
