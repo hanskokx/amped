@@ -221,6 +221,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   long. A failure reading them is no longer blamed on the SMB version.
 - [all] Adding a skin whose name is only dots no longer deletes Amped's settings
   and other skins.
+- [all] Some MP3s no longer show a length longer than they are, often twice
+  as long, before they play.
 
 ### [desktop]
 

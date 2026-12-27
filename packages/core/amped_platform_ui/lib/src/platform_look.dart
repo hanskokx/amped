@@ -49,7 +49,10 @@ bool get platformTouch =>
 final ValueNotifier<bool> platformSystemColors = ValueNotifier(false);
 
 /// Draws what is below it in the platform's look, or the one picked in
-/// [platformLookOverride].
+/// [platformLookOverride]. Below a scope that already draws that look it adds
+/// nothing: a sheet or dialog takes a copy of every theme between the widget
+/// that opens it and the navigator, and a theme of its own here would keep the
+/// open one light or dark as it was.
 class PlatformLookPreview extends StatelessWidget {
   const PlatformLookPreview({required this.child, super.key});
 
@@ -58,12 +61,13 @@ class PlatformLookPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([platformLookOverride, platformSystemColors]),
-    builder: (context, _) => PlatformLookScope(
-      look:
+    builder: (context, _) {
+      final look =
           platformLookOverride.value ??
-          PlatformLook.forPlatform(defaultTargetPlatform),
-      child: child,
-    ),
+          PlatformLook.forPlatform(defaultTargetPlatform);
+      if (PlatformLookScope.of(context) == look) return child;
+      return PlatformLookScope(look: look, child: child);
+    },
   );
 }
 
