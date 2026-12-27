@@ -6,9 +6,9 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
+import "package:webos_bus/webos_bus.dart";
 
 import "../app/media_session.dart";
-import "webos_bus.dart";
 
 /// webOS's banners. Only a JavaScript app may post one, so
 /// `flutter_webos_ce` puts a hidden one beside Amped, which is launched with

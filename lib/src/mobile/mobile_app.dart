@@ -15,6 +15,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:path_provider/path_provider.dart";
+import "package:webos_bus/webos_bus.dart";
 
 import "../app/app_injector.dart";
 import "../app/fallback_cover.dart";
@@ -33,7 +34,6 @@ import "mobile_player_screen.dart";
 import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
-import "webos_bus.dart";
 import "webos_file_selector.dart";
 import "webos_notifications.dart";
 import "webos_volume_controller.dart";

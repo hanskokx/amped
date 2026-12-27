@@ -1,11 +1,11 @@
 import "dart:convert";
 
-import "package:amped/src/mobile/webos_bus.dart";
 import "package:amped/src/mobile/webos_notifications.dart";
 import "package:amped/src/mobile/webos_volume_controller.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:webos_bus/webos_bus.dart";
 
 const _channel = "flutter_webos/bus";
 
@@ -50,39 +50,6 @@ class _Bus {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  test("a call gets its own answer", () async {
-    final bus = _Bus()..install();
-
-    final answer = await WebOSBus().call("palm://a/b", {"x": 1});
-
-    expect(answer["volume"], 47);
-    expect(bus.asked.single.subscribe, isFalse);
-    expect(bus.asked.single.args, {"x": 1});
-  });
-
-  test("without a bus, a call says nothing is there", () {
-    expect(
-      WebOSBus().call("palm://a/b"),
-      throwsA(isA<MissingPluginException>()),
-    );
-  });
-
-  test("a subscription keeps hearing", () async {
-    final bus = _Bus()..install();
-    final heard = <Object?>[];
-    final subscription = WebOSBus()
-        .subscribe("palm://a/b")
-        .listen((answer) => heard.add(answer["volume"]));
-    addTearDown(subscription.cancel);
-    await pumpEventQueue();
-
-    await bus.reply(bus.asked.single.id, {"volume": 12});
-    await pumpEventQueue();
-
-    expect(heard, [47, 12]);
-    expect(bus.asked.single.args, {"subscribe": true});
-  });
 
   test("the volume is webOS's media volume, 0 to 100", () async {
     final bus = _Bus()..install();

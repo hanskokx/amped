@@ -2,8 +2,7 @@ import "dart:async";
 
 import "package:flutter/services.dart";
 import "package:volume_controller/volume_controller.dart";
-
-import "webos_bus.dart";
+import "package:webos_bus/webos_bus.dart";
 
 /// webOS's media volume, in the shape the phones' volume has: what
 /// `MobileSystemVolume` drives. While it is listened to, the device's volume

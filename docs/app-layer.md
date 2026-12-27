@@ -74,7 +74,7 @@ Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 so it starts the phone shell; `kIsWebOS` (`amped_core`) tells them apart. It has
 no runner of Amped's own: what the phone shell asks of `amped/device` goes
 without. webOS's own services are reached over its service bus (`WebOSBus`,
-carried by `flutter_webos_ce`): the volume slider moves the media volume
+from the `webos_bus` package, carried by `flutter_webos_ce`): the volume slider moves the media volume
 (`WebOSVolumeController`). There is no media session: each track that starts,
 and the notice that a share needs a login, is a webOS banner
 (`WebOSNotifications`, posted by the hidden app `flutter_webos_ce` puts beside
