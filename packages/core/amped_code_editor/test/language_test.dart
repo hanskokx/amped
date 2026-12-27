@@ -108,9 +108,9 @@ void main() {
 
   test("Amped's colors cover every kind a language gives", () {
     const sources = {
-      CodeLanguage.maki: "/** d */ int a = b(c.d) + E_F; // x\n#include \"a\"",
+      CodeLanguage.maki: '/** d */ int a = b(c.d) + E_F; // x\n#include "a"',
       CodeLanguage.xml: '<!-- c --><a b="c"/>',
-      CodeLanguage.preset: 'amped-preset 1\nname: x\n[init]\na = sin(#000000)',
+      CodeLanguage.preset: "amped-preset 1\nname: x\n[init]\na = sin(#000000)",
       CodeLanguage.ini: "[a]\nb=c\nd=#000000",
       CodeLanguage.visColors: "1,2,3",
     };
