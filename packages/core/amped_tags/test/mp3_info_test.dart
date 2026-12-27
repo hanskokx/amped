@@ -120,6 +120,26 @@ List<int> _utf16(String text) => [
 ];
 
 void main() {
+  test("a file's tags give the length its Info frame states", () {
+    // As ffmpeg writes it: the Info frame at 64 kbps, the audio at 128.
+    final info = Uint8List(208)..setAll(0, [0xff, 0xfb, 0x50, 0x00]);
+    info.setAll(36, ascii.encode("Info"));
+    ByteData.sublistView(info)
+      ..setUint32(40, 3) // frames and bytes present
+      ..setUint32(44, 1000)
+      ..setUint32(48, 208 + 1000 * _frameLength);
+    final directory = Directory.systemTemp.createTempSync("mp3");
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File("${directory.path}/a.mp3")
+      ..writeAsBytesSync([...info, ..._frames(1000)]);
+
+    final stream = readFileTags(file.path).stream;
+
+    // 1000 frames of 1152 samples at 44.1 kHz.
+    expect(stream.duration!.inMilliseconds, 26122);
+    expect(stream.bitrate, 128);
+  });
+
   late Directory dir;
 
   String write(String name, List<List<int>> parts) {
