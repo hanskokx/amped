@@ -175,6 +175,11 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _controller.problems = widget.problems;
     _controller.highlight = widget.isScript;
     _controller.xml = widget.xml != null;
+    _controller.file = switch (widget.path.split("/").last.toLowerCase()) {
+      "pledit.txt" => CodeLanguage.ini,
+      "viscolor.txt" => CodeLanguage.visColors,
+      _ => null,
+    };
   }
 
   void _obey() {

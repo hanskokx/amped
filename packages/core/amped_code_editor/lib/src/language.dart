@@ -51,9 +51,88 @@ class CodeLanguage {
     highlight: _preset,
     comments: CodeComments(line: "//"),
   );
+
+  /// A file of settings: `[sections]` of `key=value` lines.
+  static const CodeLanguage ini = CodeLanguage(
+    highlight: _ini,
+    comments: CodeComments(line: ";"),
+  );
+
+  /// A classic skin's `viscolor.txt`: a color of `r,g,b` on each line.
+  static const CodeLanguage visColors = CodeLanguage(
+    highlight: _visColors,
+    comments: CodeComments(line: "//"),
+  );
 }
 
 List<CodeSpan> _none(String source) => const [];
+
+// Each line of a text, with the offset it starts at.
+Iterable<(int, String)> _lines(String source) sync* {
+  var at = 0;
+  for (final line in source.split("\n")) {
+    yield (at, line);
+    at += line.length + 1;
+  }
+}
+
+List<CodeSpan> _ini(String source) {
+  final spans = <CodeSpan>[];
+  for (final (at, line) in _lines(source)) {
+    // The stretch of the line from [start] to [end], without its blanks.
+    void add(int start, int end, String kind) {
+      final part = line.substring(start, end);
+      final from = start + part.length - part.trimLeft().length;
+      final to = start + part.trimRight().length;
+      if (from < to) spans.add(CodeSpan(at + from, at + to, kind));
+    }
+
+    final trimmed = line.trim();
+    if (trimmed.startsWith(";") || trimmed.startsWith("#")) {
+      add(0, line.length, "comment");
+    } else if (trimmed.startsWith("[")) {
+      add(0, line.length, "header");
+    } else {
+      final equals = line.indexOf("=");
+      if (equals < 0) continue;
+      add(0, equals, "property");
+      add(equals, equals + 1, "operator");
+      final value = line.substring(equals + 1).trim();
+      add(
+        equals + 1,
+        line.length,
+        _hexColor.hasMatch(value) ? "color" : "value",
+      );
+    }
+  }
+  return spans;
+}
+
+final RegExp _hexColor = RegExp(r"^#?[0-9a-fA-F]{6}$");
+final RegExp _visPart = RegExp(r"\d+|,");
+
+List<CodeSpan> _visColors(String source) {
+  final spans = <CodeSpan>[];
+  for (final (at, line) in _lines(source)) {
+    final comment = line.indexOf("//");
+    final code = comment < 0 ? line : line.substring(0, comment);
+    for (final match in _visPart.allMatches(code)) {
+      spans.add(
+        CodeSpan(
+          at + match.start,
+          at + match.end,
+          match[0] == "," ? "operator" : "number",
+        ),
+      );
+    }
+    if (comment >= 0) {
+      spans.add(
+        CodeSpan(at + comment, at + line.trimRight().length, "comment"),
+      );
+    }
+  }
+  return spans;
+}
 
 List<CodeSpan> _preset(String source) => [
   for (final span in highlightPreset(source))

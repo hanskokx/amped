@@ -81,9 +81,21 @@ class MakiCodeController extends CodeController {
     _choose();
   }
 
-  void _choose() => language = _xml
-      ? CodeLanguage.xml
-      : (_highlight ? CodeLanguage.maki : CodeLanguage.plain);
+  CodeLanguage? _file;
+
+  /// The language of a file that is neither a script nor XML, or null.
+  CodeLanguage? get file => _file;
+
+  set file(CodeLanguage? value) {
+    _file = value;
+    _choose();
+  }
+
+  void _choose() => language =
+      _file ??
+      (_xml
+          ? CodeLanguage.xml
+          : (_highlight ? CodeLanguage.maki : CodeLanguage.plain));
 
   List<MakiDiagnostic> _problems = const [];
 
