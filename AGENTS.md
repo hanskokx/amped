@@ -32,6 +32,7 @@ dart run tool/ci/check_dependencies.dart    # the layer rules
 dart run tool/ci/check_localizations.dart   # every key used, no hardcoded string
 dart tool/ci/check_widget_methods.dart      # no method returns a widget
 dart run tool/ci/check_platform_widgets.dart  # controls come from amped_platform_ui
+dart tool/ci/check_changelog.dart           # CHANGELOG.md follows its rules
 dart format lib test tool && dart fix --apply   # before every commit
 flutter analyze                          # the app; must be clean before every commit
 for p in packages/*/*/; do (cd "$p" && flutter analyze) || echo "FAILED $p"; done
@@ -65,7 +66,7 @@ workflow.
   key nothing reads and on a user-facing string that is a literal; its
   `allowedStrings` and `unlocalizedPackages` lists only shrink.
 - Every changelog entry starts with the platforms it affects, and the
-  Unreleased entries sit in their platform's group; `test/changelog_test.dart`
+  Unreleased entries sit in their platform's group; `tool/ci/check_changelog.dart`
   fails otherwise (see the Changelog section of CONTRIBUTING.md).
 - Test coverage never drops below `tool/ci/coverage_threshold.txt`; when tests
   raise coverage, the floor rises to match.

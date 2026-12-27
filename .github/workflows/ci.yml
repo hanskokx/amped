@@ -22,7 +22,8 @@ concurrency:
 
 jobs:
   # Decides which of the jobs below have anything to check. Skipped jobs count
-  # as passing, so they never block a required check.
+  # as passing, so they never block a required check. It also checks the
+  # changelog, which needs nothing built and must run on every pull request.
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -37,6 +38,9 @@ jobs:
       vscode: ${{ steps.filter.outputs.vscode }}
     steps:
       - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - name: Changelog rules
+        run: dart tool/ci/check_changelog.dart
       - uses: dorny/paths-filter@v3
         id: filter
         with:
@@ -85,9 +89,10 @@ jobs:
               - native/**
               - tool/release/retry.sh
             # Only the cursor previewer's Objective-C has its own tests, and
-            # only the Mac code can affect them.
+            # only the Mac code can affect them. This file is left out: most
+            # edits to it have nothing to do with them, and macOS runners are
+            # slow to come by.
             macos:
-              - .github/workflows/ci.yml
               - macos/**
               - tool/dev/test_cursor_preview.sh
             vscode:

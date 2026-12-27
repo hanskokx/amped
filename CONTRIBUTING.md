@@ -50,6 +50,7 @@ dart run build_runner build --workspace  # the generated code; see below
 dart run tool/ci/check_dependencies.dart  # the layer rules
 dart tool/ci/check_widget_methods.dart  # no method returns a widget; under a second
 dart run tool/ci/check_platform_widgets.dart  # controls come from amped_platform_ui
+dart tool/ci/check_changelog.dart  # CHANGELOG.md follows its rules
 dart format lib test tool && dart fix --apply  # before every commit
 flutter analyze  # clean before every commit
 flutter test
@@ -131,11 +132,13 @@ like any other.
 
 Two things depend on the tags:
 
-- [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,
-  unknown or repeated tag, on tags that a single one could replace, and on an
-  Unreleased entry that is not in its platform's group, on a group out of
-  alphabetical order or on an empty one. It can't tell whether a tag is the
-  right one.
+- [tool/ci/check_changelog.dart](tool/ci/check_changelog.dart), which CI runs
+  on every pull request, fails on a missing, unknown or repeated tag, on tags
+  that a single one could replace, and on an Unreleased entry that is not in its
+  platform's group or on an empty group. It also fails on a repeated heading, on
+  a group out of alphabetical order and on a section out of place: Future,
+  Unreleased, then the versions, newest first. It can't tell whether a tag is
+  the right one.
 - [tool/release/play_notes.py](tool/release/play_notes.py) writes Google Play's release notes
   from the entries tagged `[android]`, `[mobile]` or `[all]`, and removes the
   tags. The first sentence of each should make sense on its own to an Android
@@ -145,7 +148,7 @@ Two things depend on the tags:
   track being published to, so a version that never went to Google Play is
   rolled into the next one that does.
 
-To add or change a tag, update the changelog's table, the test and, if it
+To add or change a tag, update the changelog's table, the check and, if it
 affects Android, `play_notes.py` together.
 
 ## Test coverage
