@@ -36,9 +36,30 @@ class PreferencesNavigation extends ChangeNotifier {
   /// Shows Media Sources on the form of [source].
   void editSource(RemoteSourceConfig source) {
     _sourceToEdit = source;
+    _sourceKindToAdd = null;
     _sourceEdits++;
     select(mediaSourcesPreferences);
     notifyListeners();
+  }
+
+  LibrarySourceKind? _sourceKindToAdd;
+
+  /// Shows Media Sources on adding a source to the [kind] of section of the
+  /// Media Library.
+  void addSource(LibrarySourceKind kind) {
+    _sourceKindToAdd = kind;
+    _sourceToEdit = null;
+    _sourceEdits++;
+    select(mediaSourcesPreferences);
+    notifyListeners();
+  }
+
+  /// The section Media Sources is to add to, or null. It is handed out once,
+  /// so that going back to the page asks for nothing again.
+  LibrarySourceKind? takeSourceKindToAdd() {
+    final kind = _sourceKindToAdd;
+    _sourceKindToAdd = null;
+    return kind;
   }
 
   /// Shows [page], remembering it for later rebuilds and dialog openings.

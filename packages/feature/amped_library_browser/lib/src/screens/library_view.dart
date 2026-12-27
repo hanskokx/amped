@@ -131,6 +131,7 @@ class LibraryView extends StatefulWidget {
     super.key,
     this.onAddMedia = _addNothing,
     this.onSourceMenu,
+    this.onSectionMenu,
     this.searchTrailing,
     this.trackWork,
     this.podcasts,
@@ -339,6 +340,9 @@ class LibraryView extends StatefulWidget {
   /// [LibrarySource.hasMenu] (a long press on it in the list of sources);
   /// without it such a source has none.
   final ValueChanged<LibrarySource>? onSourceMenu;
+
+  /// Opens the menu of a section's heading (a right click on it).
+  final ValueChanged<LibrarySourceKind>? onSectionMenu;
 
   /// A control to show to the right of the search field, for the source that
   /// is picked in the tree (null with none); null for none. Features the
@@ -1006,7 +1010,9 @@ class LibraryViewState extends State<LibraryView> {
       };
     }
     final menu = widget.onSourceMenu;
-    if (menu == null || (source.type == null && !source.hasMenu)) return null;
+    // A server's playlist has no menu of its server's.
+    if (menu == null || source.serverPlaylist != null) return null;
+    if (source.type == null && !source.hasMenu) return null;
     return () => menu(source);
   }
 
@@ -1309,6 +1315,7 @@ class LibraryViewState extends State<LibraryView> {
                                     collapsed: _collapsed,
                                     selectedId: _sourceId,
                                     onSection: _toggleSection,
+                                    onSectionMenu: widget.onSectionMenu,
                                     onSource: _pickSource,
                                     onDrop: (source, drag) {
                                       final served = source.serverPlaylist;

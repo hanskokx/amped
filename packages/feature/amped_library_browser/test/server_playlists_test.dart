@@ -3,6 +3,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -18,6 +19,8 @@ void main() {
   late List<List<String>> played;
   late List<String> calls;
   late List<(String, String, List<String>)> added;
+  final sourceMenus = <String>[];
+  final sectionMenus = <LibrarySourceKind>[];
 
   Future<void> show(
     WidgetTester tester, {
@@ -29,6 +32,8 @@ void main() {
     played = [];
     calls = [];
     added = [];
+    sourceMenus.clear();
+    sectionMenus.clear();
     final saved = SavedPlaylists();
     addTearDown(saved.dispose);
     await saved.open(MemoryTagCache());
@@ -94,6 +99,8 @@ void main() {
               onPlay: played.add,
               onEnqueue: (p) => calls.add("enqueue ${p.length}"),
               onAddMedia: () {},
+              onSourceMenu: (source) => sourceMenus.add(source.id),
+              onSectionMenu: sectionMenus.add,
               onContextMenu: (p) => calls.add("menu ${p.length}"),
               onNewPlaylist: () {},
               onDropOnServerPlaylist: (source, playlist, paths) =>
@@ -175,6 +182,20 @@ void main() {
     expect(added.single.$1, "p");
     expect(added.single.$2, "91");
     expect(added.single.$3, ["amped-source://p/2"]);
+  });
+
+  testWidgets("a right click on a server playlist opens no source menu, and "
+      "one on a heading asks for its menu", (tester) async {
+    await show(tester, touch: false);
+    await tester.tap(find.text("Sea"), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(sourceMenus, isEmpty);
+    await tester.tap(
+      find.text(l10n.mlSectionPlaylists),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    expect(sectionMenus, [LibrarySourceKind.playlists]);
   });
 
   testWidgets("its pictures can be hidden", (tester) async {

@@ -90,11 +90,10 @@ void main() {
         remoteFactory: (config, password) => _VideoRemote(),
       );
       addTearDown(manager.dispose);
-      final remote = await manager.addNavidrome(
+      final remote = await manager.addPlex(
         name: "Server",
         server: "http://x",
-        user: "u",
-        password: "p",
+        token: "t",
       );
       LibrarySourceSection? videosSection() => manager
           .sections(localLabel: "Local")

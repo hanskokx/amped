@@ -399,7 +399,14 @@ list of sources — a right click on the desktop, a long press on a phone: Refre
 Edit and Remove, the same for every kind of server. The app answers its edit
 and remove through `LibraryMenuActions`; the desktop confirms a removal in
 the `removeSource` dialog, the phone in its own alert, both with the
-question `removeConfirmation` gives.
+question `removeConfirmation` gives. A server's Movies and TV shows have the
+same menu, and its playlists have none. Only Plex, Jellyfin and the shares that
+take video have videos (`RemoteSourceConfig.holdsVideos`).
+
+`LibraryMenu.sectionContext` is the desktop's menu of a section's heading (a
+right click): "Add source..." on Local, Videos, Remote, Podcasts and
+Audiobooks. It opens Media Sources with only what feeds that section
+(`sourceTypesFor`); for Local it asks what the folder holds.
 
 **The empty space of a library view.** The Media Library's body wraps what it
 lists in `EmptySpaceMenu`: a right-click (a long press by touch) where no row,

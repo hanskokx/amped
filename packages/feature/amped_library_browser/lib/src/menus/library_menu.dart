@@ -78,6 +78,9 @@ abstract interface class LibraryMenuActions implements BookmarkMenuActions {
   /// Opens the form where [source] is edited.
   void editSource(RemoteSourceConfig source);
 
+  /// Opens the choice of sources to add to the [kind] of section.
+  void addSource(LibrarySourceKind kind);
+
   /// Asks whether to remove [source], and removes it when confirmed.
   Future<void> removeSource(RemoteSourceConfig source);
 
@@ -345,14 +348,37 @@ abstract final class LibraryMenu {
     ];
   }
 
+  /// The menu of the heading of a [kind] of section: adding a source to it.
+  /// Empty for a section that sources can't be added to.
+  static List<NativeMenuItem> sectionContext(
+    LibraryMenuActions shell,
+    LibrarySourceKind kind,
+  ) => switch (kind) {
+    LibrarySourceKind.local ||
+    LibrarySourceKind.videos ||
+    LibrarySourceKind.remote ||
+    LibrarySourceKind.podcasts ||
+    LibrarySourceKind.audiobooks => [
+      NativeMenuItem(
+        label: shell.localizations.mobileAddSourceRow,
+        onSelected: () => shell.addSource(kind),
+      ),
+    ],
+    LibrarySourceKind.playlists ||
+    LibrarySourceKind.statistics ||
+    LibrarySourceKind.discs ||
+    LibrarySourceKind.radio => const [],
+  };
+
   /// The menu of a remote source in the list of sources (a right click or a
-  /// long press): load it again, edit it, remove it. The same for every kind
-  /// of server. Empty when [id] is no remote source.
+  /// long press), its movies and shows included: load it again, edit it,
+  /// remove it. The same for every kind of server. Empty when [id] is of no
+  /// remote source.
   static List<NativeMenuItem> sourceContext(
     LibraryMenuActions shell,
     String id,
   ) {
-    final server = shell.sources.remoteOf(id);
+    final server = shell.sources.serverOf(id);
     if (server == null) return const [];
     final localizations = shell.localizations;
     return [
