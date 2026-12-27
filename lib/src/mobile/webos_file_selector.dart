@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:file_selector_platform_interface/file_selector_platform_interface.dart";
 import "package:material_ui/material_ui.dart";
@@ -26,7 +27,7 @@ class WebOSFileSelector extends FileSelectorPlatform {
   Future<List<String>?> _ask(_Picking picking, [List<XTypeGroup>? groups]) {
     final context = this.context();
     if (context == null) return Future.value();
-    return showDialog<List<String>>(
+    return showPlatformDialog<List<String>>(
       context: context,
       builder: (context) => _Browser(
         root: Directory(root),
@@ -149,57 +150,62 @@ class _BrowserState extends State<_Browser> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _show(_folder.parent);
       },
-      child: Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            leading: atRoot
-                ? null
-                : BackButton(onPressed: () => _show(_folder.parent)),
-            title: Text(_name(_folder)),
-          ),
-          body: ListView.builder(
-            itemCount: _entries.length,
-            itemBuilder: (context, index) {
-              final entry = _entries[index];
-              final title = Text(_name(entry));
-              if (entry is Directory) {
-                return ListTile(
-                  leading: const Icon(Icons.folder),
-                  title: title,
-                  onTap: () => _show(entry),
-                );
-              }
-              if (widget.picking == _Picking.file) {
-                return ListTile(title: title, onTap: () => _done([entry.path]));
-              }
-              return CheckboxListTile(
-                title: title,
-                value: _ticked.contains(entry.path),
-                onChanged: (_) => _tick(entry.path),
-              );
-            },
-          ),
-          bottomNavigationBar: SafeArea(
-            child: OverflowBar(
-              alignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => _done(null),
-                  child: Text(text.cancel),
+      child: PlatformScaffold(
+        appBar: PlatformAppBar(
+          automaticallyImplyLeading: false,
+          leading: atRoot
+              ? null
+              : PlatformIconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const PlatformGlyph(Icons.arrow_back),
+                  onPressed: () => _show(_folder.parent),
                 ),
-                if (widget.picking == _Picking.folder)
-                  TextButton(
-                    onPressed: () => _done([_folder.path]),
-                    child: Text(text.addFolder),
-                  ),
-                if (widget.picking == _Picking.files)
-                  TextButton(
-                    onPressed: () => _done(_ticked.toList()..sort()),
-                    child: Text(text.ok),
-                  ),
-              ],
-            ),
+          title: Text(_name(_folder)),
+        ),
+        body: ListView.builder(
+          itemCount: _entries.length,
+          itemBuilder: (context, index) {
+            final entry = _entries[index];
+            final title = Text(_name(entry));
+            if (entry is Directory) {
+              return PlatformListTile(
+                leading: const PlatformGlyph(Icons.folder),
+                title: title,
+                onTap: () => _show(entry),
+              );
+            }
+            if (widget.picking == _Picking.file) {
+              return PlatformListTile(
+                title: title,
+                onTap: () => _done([entry.path]),
+              );
+            }
+            return PlatformCheckboxListTile(
+              title: title,
+              value: _ticked.contains(entry.path),
+              onChanged: (_) => _tick(entry.path),
+            );
+          },
+        ),
+        bottomNavigationBar: SafeArea(
+          child: OverflowBar(
+            alignment: MainAxisAlignment.end,
+            children: [
+              PlatformTextButton(
+                onPressed: () => _done(null),
+                child: Text(text.cancel),
+              ),
+              if (widget.picking == _Picking.folder)
+                PlatformTextButton(
+                  onPressed: () => _done([_folder.path]),
+                  child: Text(text.addFolder),
+                ),
+              if (widget.picking == _Picking.files)
+                PlatformTextButton(
+                  onPressed: () => _done(_ticked.toList()..sort()),
+                  child: Text(text.ok),
+                ),
+            ],
           ),
         ),
       ),

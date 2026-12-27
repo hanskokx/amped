@@ -5,6 +5,7 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:flutter/services.dart";
+import "package:flutter/widgets.dart";
 
 import "../app/media_session.dart";
 import "webos_bus.dart";
@@ -61,7 +62,7 @@ class WebOSNotifications implements PhoneNotificationsApi {
 }
 
 /// What a phone's media notification tells, as a banner: each track that
-/// starts to play.
+/// starts to play while Amped is not in front.
 class WebOSMediaSession implements MediaSession {
   WebOSMediaSession(this._notifications);
 
@@ -74,6 +75,8 @@ class WebOSMediaSession implements MediaSession {
     if (info["state"] != "playing" || title == null) return;
     if (info["track"] == _announced) return;
     _announced = info["track"];
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle == null || lifecycle == AppLifecycleState.resumed) return;
     await _notifications.show(title, body: info["artist"] as String?);
   }
 

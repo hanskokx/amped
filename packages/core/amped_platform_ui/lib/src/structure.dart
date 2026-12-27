@@ -34,6 +34,7 @@ class PlatformScaffold extends Scaffold {
     super.body,
     super.floatingActionButton,
     super.floatingActionButtonLocation,
+    super.bottomNavigationBar,
     super.backgroundColor,
     super.resizeToAvoidBottomInset,
     super.extendBodyBehindAppBar,
@@ -44,6 +45,8 @@ class PlatformScaffold extends Scaffold {
 /// The bar at the top of a screen.
 class PlatformAppBar extends AppBar {
   PlatformAppBar({
+    super.leading,
+    super.automaticallyImplyLeading,
     super.title,
     super.bottom,
     super.backgroundColor,
