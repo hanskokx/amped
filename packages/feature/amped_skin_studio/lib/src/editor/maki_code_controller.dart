@@ -5,55 +5,6 @@ import "package:material_ui/material_ui.dart";
 
 import "edits.dart";
 
-/// The colors a script's parts are shown in.
-class MakiSyntaxColors {
-  const MakiSyntaxColors({
-    required this.keyword,
-    required this.type,
-    required this.className,
-    required this.number,
-    required this.string,
-    required this.comment,
-    required this.preprocessor,
-    required this.error,
-    required this.warning,
-  });
-
-  /// The studios' colors for code, in [palette].
-  factory MakiSyntaxColors.of(AmpedPalette palette) => MakiSyntaxColors(
-    keyword: palette.syntax["keyword"]!,
-    type: palette.syntax["property"]!,
-    className: palette.syntax["function"]!,
-    number: palette.syntax["number"]!,
-    string: palette.syntax["string"]!,
-    comment: palette.syntax["comment"]!,
-    preprocessor: palette.syntax["header"]!,
-    error: palette.bad,
-    warning: palette.hot,
-  );
-
-  final Color keyword;
-  final Color type;
-  final Color className;
-  final Color number;
-  final Color string;
-  final Color comment;
-  final Color preprocessor;
-  final Color error;
-  final Color warning;
-
-  Color? forKind(MakiTokenKind kind) => switch (kind) {
-    MakiTokenKind.keyword => keyword,
-    MakiTokenKind.type => type,
-    MakiTokenKind.className => className,
-    MakiTokenKind.number => number,
-    MakiTokenKind.string => string,
-    MakiTokenKind.comment => comment,
-    MakiTokenKind.preprocessor => preprocessor,
-    MakiTokenKind.identifier || MakiTokenKind.operator => null,
-  };
-}
-
 /// A text controller that shows a script or a skin's XML in color, with its
 /// problems underlined where the compiler put them.
 class MakiCodeController extends CodeController {
@@ -115,7 +66,7 @@ class MakiCodeController extends CodeController {
   @override
   List<(int, int, TextStyle)> marks(BuildContext context, String source) {
     final scheme = Theme.of(context).colorScheme;
-    final colors = MakiSyntaxColors.of(context.amped);
+    final palette = context.amped;
     final marks = super.marks(context, source);
     if (highlight && !xml && selection.isValid && selection.isCollapsed) {
       final pair = matchingBrackets(
@@ -146,8 +97,8 @@ class MakiCodeController extends CodeController {
           decoration: TextDecoration.underline,
           decorationStyle: TextDecorationStyle.wavy,
           decorationColor: d.severity == MakiSeverity.error
-              ? colors.error
-              : colors.warning,
+              ? palette.bad
+              : palette.hot,
         ),
       ));
     }
