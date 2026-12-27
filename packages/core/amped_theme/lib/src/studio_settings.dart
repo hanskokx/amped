@@ -8,7 +8,12 @@ import "palette.dart";
 /// How the studios look: their brightness, and the code editor's theme for
 /// each brightness.
 class StudioSettings extends ChangeNotifier {
-  StudioSettings(this._store);
+  StudioSettings(this._store) {
+    if (!_licensed) EditorTheme.addLicenses();
+    _licensed = true;
+  }
+
+  static bool _licensed = false;
 
   /// The app's settings, which the studios read; null where there are none,
   /// which is Amped's look.

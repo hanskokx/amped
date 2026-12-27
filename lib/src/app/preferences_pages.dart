@@ -145,6 +145,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onRemove: shell.removeVisPreset,
       ),
     )
+    ..add(studioPageSpec(settings: injector<StudioSettings>()))
     ..add(
       notificationPreferencesPageSpec(
         notifications: shell.notifications,

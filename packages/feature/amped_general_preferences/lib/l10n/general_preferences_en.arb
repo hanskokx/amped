@@ -29,5 +29,49 @@
   "tintBrightness": "Brightness",
   "tintHex": "HEX",
   "tintRgb": "RGB",
-  "tintHsl": "HSL"
+  "tintHsl": "HSL",
+  "studioPreferencesTitle": "Studio",
+  "@studioPreferencesTitle": {
+    "description": "The Preferences page of the skin and visualizer studios."
+  },
+  "studioPreferencesHint": "How the skin and visualizer studios look.",
+  "@studioPreferencesHint": {
+    "description": "Under the page's title."
+  },
+  "studioBrightness": "Brightness",
+  "@studioBrightness": {
+    "description": "Label: light or dark studios."
+  },
+  "studioMatchAmped": "Match Amped",
+  "@studioMatchAmped": {
+    "description": "The studios are light or dark as the app is."
+  },
+  "studioEditorThemes": "Code editor",
+  "@studioEditorThemes": {
+    "description": "The group of the editor's theme choices."
+  },
+  "studioLightTheme": "Light theme",
+  "@studioLightTheme": {
+    "description": "Label: the editor's theme when light."
+  },
+  "studioDarkTheme": "Dark theme",
+  "@studioDarkTheme": {
+    "description": "Label: the editor's theme when dark."
+  },
+  "studioAmpedTheme": "Amped",
+  "@studioAmpedTheme": {
+    "description": "Amped's own editor theme."
+  },
+  "studioThemeCredit": "{theme} is after {author}'s theme",
+  "@studioThemeCredit": {
+    "description": "Credit for a theme; tapping opens its page.",
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  }
 }

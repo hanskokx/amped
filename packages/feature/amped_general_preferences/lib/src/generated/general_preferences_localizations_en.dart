@@ -101,4 +101,34 @@ class GeneralPreferencesLocalizationsEn
 
   @override
   String get tintHsl => 'HSL';
+
+  @override
+  String get studioPreferencesTitle => 'Studio';
+
+  @override
+  String get studioPreferencesHint =>
+      'How the skin and visualizer studios look.';
+
+  @override
+  String get studioBrightness => 'Brightness';
+
+  @override
+  String get studioMatchAmped => 'Match Amped';
+
+  @override
+  String get studioEditorThemes => 'Code editor';
+
+  @override
+  String get studioLightTheme => 'Light theme';
+
+  @override
+  String get studioDarkTheme => 'Dark theme';
+
+  @override
+  String get studioAmpedTheme => 'Amped';
+
+  @override
+  String studioThemeCredit(String theme, String author) {
+    return '$theme is after $author\'s theme';
+  }
 }

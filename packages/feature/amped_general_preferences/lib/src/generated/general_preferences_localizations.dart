@@ -273,6 +273,60 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'HSL'**
   String get tintHsl;
+
+  /// The Preferences page of the skin and visualizer studios.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get studioPreferencesTitle;
+
+  /// Under the page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'How the skin and visualizer studios look.'**
+  String get studioPreferencesHint;
+
+  /// Label: light or dark studios.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get studioBrightness;
+
+  /// The studios are light or dark as the app is.
+  ///
+  /// In en, this message translates to:
+  /// **'Match Amped'**
+  String get studioMatchAmped;
+
+  /// The group of the editor's theme choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Code editor'**
+  String get studioEditorThemes;
+
+  /// Label: the editor's theme when light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light theme'**
+  String get studioLightTheme;
+
+  /// Label: the editor's theme when dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark theme'**
+  String get studioDarkTheme;
+
+  /// Amped's own editor theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped'**
+  String get studioAmpedTheme;
+
+  /// Credit for a theme; tapping opens its page.
+  ///
+  /// In en, this message translates to:
+  /// **'{theme} is after {author}\'s theme'**
+  String studioThemeCredit(String theme, String author);
 }
 
 class _GeneralPreferencesLocalizationsDelegate
