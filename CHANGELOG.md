@@ -223,6 +223,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   and other skins.
 - [all] Some MP3s no longer show a length longer than they are, often twice
   as long, before they play.
+- [all] A skin preview in the online skin browser is tried again when it fails
+  to load, instead of staying a broken image.
 
 ### [android]
 
