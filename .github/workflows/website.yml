@@ -13,6 +13,7 @@ on:
     paths:
       - website/**
       - packages/core/amped_preset/**
+      - packages/core/amped_lsp/**
       - packages/core/amped_vis_api/**
       - packages/feature/amped_vis_studio/**
       - packages/core/amped_theme/**
@@ -60,6 +61,15 @@ jobs:
       - name: Build static site
         run: dart pub global run jaspr_cli:jaspr build
 
+      # The server of the studio's share links, and its copy of their page.
+      - name: Build the preview server
+        run: |
+          mkdir -p build/server
+          cp build/jaspr/studio/index.html build/server/studio.html
+          cd preview_server
+          dart pub get
+          dart compile exe bin/main.dart -o ../build/server/preview_server
+
       - name: Check the deploy secret is available
         env:
           KEY: ${{ secrets.APP_ENGINE_SERVICE_ACCOUNT_JSON }}
@@ -77,5 +87,22 @@ jobs:
         with:
           project_id: amped-515719
 
+      # Deployed beside the live version, which keeps serving until the new one
+      # has passed the check below.
       - name: Deploy to App Engine
-        run: gcloud app deploy app.yaml --quiet
+        run: |
+          echo "VERSION=v$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_ENV"
+          gcloud app deploy app.yaml --quiet --no-promote --version="v$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+
+      # A share link is the one thing the site runs code for, so ask it for one.
+      - name: Check share links
+        run: |
+          site=$(gcloud app versions describe "$VERSION" --service=default --format='value(versionUrl)')
+          # A heavy preset, so that a runtime too slow to draw one shows here.
+          p=$(jq -cRs '{v: 1, s: .}' ../packages/core/amped_preset/assets/visualizers/milkdrop.ampvis |
+            gzip -n | base64 -w0 | tr '+/' '-_' | tr -d '=')
+          curl -fsS --retry 5 --retry-all-errors "$site/s?p=$p" | grep -q 'og:title" content="MilkDrop'
+          test "$(curl -fsS -o /dev/null -w '%{content_type}' "$site/s.webp?p=$p")" = image/webp
+
+      - name: Send visitors to the new version
+        run: gcloud app services set-traffic default --splits="$VERSION=1" --quiet

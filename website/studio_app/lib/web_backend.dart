@@ -10,6 +10,7 @@ import "package:flutter/services.dart";
 import "package:web/web.dart" as web;
 
 import "draft.dart";
+import "share_address.dart";
 import "web_audio.dart";
 
 /// A preset that comes with Amped.
@@ -197,13 +198,14 @@ class WebBackend extends StudioBackend {
   /// The preset the page's address carries, if any. It is taken out of the
   /// address, so that a reload doesn't open it again.
   static Future<SharedPreset?> _takeLink() async {
-    final hash = web.window.location.hash;
-    if (hash.isEmpty) return null;
-    final reading = ShareLink.read(hash.substring(1), _gunzip);
+    final location = web.window.location;
+    final link = linkIn(location.search, location.hash);
+    if (link == null) return null;
+    final reading = ShareLink.read(link, _gunzip);
     try {
       return await reading;
     } finally {
-      _setFragment("");
+      _setAddress("${location.pathname}${withoutLink(location.search)}");
     }
   }
 
@@ -216,14 +218,8 @@ class WebBackend extends StudioBackend {
     }
   }
 
-  static void _setFragment(String fragment) {
-    final location = web.window.location;
-    web.window.history.replaceState(
-      web.window.history.state,
-      "",
-      "${location.pathname}${location.search}$fragment",
-    );
-  }
+  static void _setAddress(String address) =>
+      web.window.history.replaceState(web.window.history.state, "", address);
 
   static Stream<List<int>> _gunzip(List<int> bytes) async* {
     final blob = web.Blob([Uint8List.fromList(bytes).toJS].toJS);
@@ -263,14 +259,12 @@ class WebBackend extends StudioBackend {
     } on Object {
       return StudioShare.failed;
     }
-    final location = web.window.location;
-    final link =
-        "${location.origin}${location.pathname}${location.search}#$fragment";
+    final link = shareAddress(web.window.location.origin, fragment);
     try {
       await web.window.navigator.clipboard.writeText(link).toDart;
       return StudioShare.copied;
     } on Object {
-      _setFragment("#$fragment");
+      _setAddress(link);
       return StudioShare.inAddressBar;
     }
   }

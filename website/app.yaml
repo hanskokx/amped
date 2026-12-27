@@ -1,8 +1,27 @@
-# Static site served by App Engine (standard environment). All handlers are
-# static, so no application code runs; the runtime is only a formality.
+# The site, on App Engine (standard environment). It is static but for /s and
+# /s.webp, the studio's share links, which preview_server answers: a compiled
+# Dart program, which any runtime can start, so the Python one does.
 runtime: python312
 
+# The upload may not keep the binary's execute bit, and only /tmp is writable.
+entrypoint: sh -c 'cp build/server/preview_server /tmp/preview_server && chmod +x /tmp/preview_server && exec /tmp/preview_server'
+
+env_variables:
+  # A copy of the built studio page: the server can't read the static files.
+  STUDIO_PAGE: build/server/studio.html
+
+# Drawing a picture is a second or two of one processor. The cap on instances
+# keeps a flood of requests from running up the bill.
+instance_class: F4
+automatic_scaling:
+  max_instances: 2
+  max_concurrent_requests: 8
+
 handlers:
+  - url: /s(\.webp)?
+    script: auto
+    secure: always
+
   # release.json changes with every Amped release, so it must not be cached.
   - url: /release\.json
     static_files: build/jaspr/release.json

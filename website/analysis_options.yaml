@@ -18,6 +18,7 @@ analyzer:
     # A Flutter app of its own.
     - studio_app/**
     - web/studio_app/**
+    - preview_server/**
 
 # Jaspr has a custom analyzer plugin 'jaspr_lints', which is enabled here.
 #

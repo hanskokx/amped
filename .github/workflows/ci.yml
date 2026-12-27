@@ -60,6 +60,7 @@ jobs:
               - .github/workflows/ci.yml
               - website/**
               - packages/core/amped_preset/**
+              - packages/core/amped_lsp/**
               - packages/core/amped_vis_api/**
               - packages/feature/amped_vis_studio/**
               - packages/core/amped_theme/**
@@ -164,6 +165,15 @@ jobs:
       # which the analyzer needs, so it comes after the build.
       - run: dart pub global run jaspr_cli:jaspr build
       - run: dart analyze lib web
+      - name: Preview server
+        working-directory: website/preview_server
+        run: |
+          dart pub get
+          dart analyze
+          dart test
+      - name: Studio app tests
+        working-directory: website/studio_app
+        run: flutter test
 
   # The tests build neither phone app, and the Release workflow can only be
   # tried by publishing, so each is built here as it builds them.

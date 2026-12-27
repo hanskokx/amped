@@ -270,8 +270,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [web]
 
 - [web] Share a preset from the Visualizer Studio with a link that holds the
-  preset itself, so nothing is uploaded. The link opens in Amped's studio where
-  it's installed, and otherwise in the browser.
+  preset itself. Posted, it shows the preset's picture, name and author. The
+  link opens in Amped's studio where it's installed, and otherwise in the
+  browser.
 
 ### [windows]
 

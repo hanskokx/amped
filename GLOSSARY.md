@@ -314,8 +314,10 @@ The modern skin format (`.wal`), with its own options and color themes.
 
 **Share link**:
 A link to the website's visualizer studio that carries a whole preset and its
-settings in its fragment (`ShareLink`), so no server keeps or sees it. It is
-handed to the app's studio where that answers.
+settings (`ShareLink`), in the query of `/s`. The website's preview server
+reads it to give the link its own card, with a picture it draws, and stores
+nothing. A link too long for that carries the preset in its fragment instead,
+which no server sees. It is handed to the app's studio where that answers.
 
 **Skin studio**:
 The desktop window, opened from Skins > Skin Studio..., Window > Studio or a

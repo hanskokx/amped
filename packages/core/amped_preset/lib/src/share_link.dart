@@ -1,6 +1,6 @@
 import "dart:convert";
 
-import "package:amped_preset/amped_preset.dart";
+import "preset.dart";
 
 /// A preset as a link carries it.
 class SharedPreset {
@@ -15,9 +15,9 @@ class SharedPreset {
   final Map<String, int> values;
 }
 
-/// A preset packed into the fragment of a link, the part after `#`, which a
-/// browser doesn't send to the server: `p=` and then, as base64url, the
-/// gzipped JSON of it.
+/// A preset packed into a link: `p=` and then, as base64url, the gzipped JSON
+/// of it. In a link's query the server receives it; in its fragment, the part
+/// after `#`, it stays in the browser.
 abstract final class ShareLink {
   static const String _prefix = "p=";
   static const int _version = 1;
