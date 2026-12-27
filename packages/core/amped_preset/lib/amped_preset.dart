@@ -15,5 +15,6 @@ export "src/preset_highlight.dart";
 export "src/preset_language_service.dart";
 export "src/preset_source.dart" show presetCommentStart;
 export "src/preset_vis.dart";
+export "src/share_link.dart";
 export "src/vis_size.dart";
 export "src/vis_title.dart";

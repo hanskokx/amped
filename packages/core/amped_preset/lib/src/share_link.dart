@@ -1,6 +1,6 @@
 import "dart:convert";
 
-import "package:amped_preset/amped_preset.dart";
+import "preset.dart";
 
 /// A preset as a link carries it.
 class SharedPreset {

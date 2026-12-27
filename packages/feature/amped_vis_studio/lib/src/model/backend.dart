@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_preset/amped_preset.dart" show SharedPreset;
 import "package:amped_shared_ui/design.dart" show StudioCheck;
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
@@ -8,7 +9,6 @@ import "../audio/audio.dart";
 import "../preview/renderer.dart";
 import "controller.dart";
 import "document.dart";
-import "share_link.dart";
 
 export "package:amped_shared_ui/design.dart" show StudioCheck;
 

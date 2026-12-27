@@ -2,8 +2,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped_preset/amped_preset.dart";
-import "package:amped_vis_studio/amped_vis_studio.dart";
-import "package:flutter_test/flutter_test.dart";
+import "package:test/test.dart";
 
 Future<List<int>> pack(List<int> bytes) async => gzip.encode(bytes);
 
