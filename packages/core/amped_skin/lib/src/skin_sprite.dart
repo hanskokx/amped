@@ -22,6 +22,10 @@ final Expando<Map<ui.Rect, ui.Image>> _crops = Expando();
 /// those neighbours show as seams. So each sprite is drawn from an image of
 /// its own, which has nothing around it. Where a screen pixel falls between
 /// two of the sprite's, the later one is always the one drawn.
+///
+/// The edges are not smoothed, which [paint] is set to here: of two sprites
+/// meeting partway across a screen pixel, each would cover only part of it and
+/// leave a line between them.
 void drawSkinSprite(
   ui.Canvas canvas,
   ui.Image sheet,
@@ -59,6 +63,7 @@ void drawSkinSprite(
       ? sheet
       : (_crops[sheet] ??= {})[pixels] ??= _crop(sheet, pixels);
   final from = whole ? inside : inside.shift(-pixels.topLeft);
+  paint.isAntiAlias = false;
   canvas.drawImageRect(
     image,
     ui.Rect.fromLTRB(
