@@ -5,3 +5,5 @@ icon: webos/icon.png
 splash_icon: webos/splashicon.png
 # cnativeapi needs a desktop's GTK.
 skip_native: [cnativeapi]
+# The hidden app that posts Amped's banners.
+notifications: true

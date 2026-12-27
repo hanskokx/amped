@@ -1,6 +1,7 @@
 import "dart:convert";
 
 import "package:amped/src/mobile/webos_bus.dart";
+import "package:amped/src/mobile/webos_notifications.dart";
 import "package:amped/src/mobile/webos_volume_controller.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -121,5 +122,66 @@ void main() {
       WebOSVolumeController(WebOSBus()).getVolume(),
       throwsA(isA<MissingPluginException>()),
     );
+  });
+
+  test("a notification is a banner of the helper app", () async {
+    final bus = _Bus()..install();
+    final notices = WebOSNotifications(WebOSBus(), appId: "com.example.app");
+
+    await notices.show("Sign in");
+    await notices.withdraw();
+
+    expect(bus.asked.map((a) => a.uri).toSet(), {
+      "palm://com.palm.applicationManager/launch",
+    });
+    expect(bus.asked.map((a) => a.args), [
+      {
+        "id": "com.example.app.notify",
+        "params": {"title": "Sign in"},
+      },
+      {
+        "id": "com.example.app.notify",
+        "params": {"clear": true},
+      },
+    ]);
+  });
+
+  test("a refused banner is reported", () async {
+    _Bus()
+      ..install()
+      ..refuses = true;
+
+    final shown = await WebOSNotifications(
+      WebOSBus(),
+      appId: "com.example.app",
+    ).show("Sign in");
+
+    expect(shown.isFailure, isTrue);
+  });
+
+  test("each new track that plays is announced once", () async {
+    final bus = _Bus()..install();
+    final session = WebOSMediaSession(
+      WebOSNotifications(WebOSBus(), appId: "com.example.app"),
+    );
+    Future<void> now(int track, String state, [String? artist]) =>
+        session.setNowPlaying({
+          "track": track,
+          "state": state,
+          "title": "Song $track",
+          "artist": artist,
+        });
+
+    await now(1, "stopped");
+    await now(1, "playing", "Band");
+    await now(1, "paused", "Band");
+    await now(1, "playing", "Band");
+    await now(2, "playing");
+    await pumpEventQueue();
+
+    expect(bus.asked.map((a) => (a.args! as Map)["params"]), [
+      {"title": "Song 1", "body": "Band"},
+      {"title": "Song 2"},
+    ]);
   });
 }

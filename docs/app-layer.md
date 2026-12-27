@@ -75,7 +75,10 @@ so it starts the phone shell; `isWebOS` (`amped_core`) tells them apart. It has
 no runner of Amped's own: what the phone shell asks of `amped/device` goes
 without. webOS's own services are reached over its service bus (`WebOSBus`,
 carried by `flutter_webos_ce`): the volume slider moves the media volume
-(`WebOSVolumeController`). It has no file chooser either, so
+(`WebOSVolumeController`). There is no media session: each track that starts,
+and the notice that a share needs a login, is a webOS banner
+(`WebOSNotifications`, posted by the hidden app `flutter_webos_ce` puts beside
+Amped). It has no file chooser either, so
 `WebOSFileSelector` is registered as `file_selector`'s platform: a page that
 walks the user's folders, and picked music is played where it is.
 

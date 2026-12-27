@@ -35,6 +35,7 @@ import "mobile_shell.dart";
 import "mobile_system_volume.dart";
 import "webos_bus.dart";
 import "webos_file_selector.dart";
+import "webos_notifications.dart";
 import "webos_volume_controller.dart";
 
 /// What the features of the phone and tablet app say about the saved settings
@@ -81,8 +82,12 @@ Future<void> runAmpedMobile() async {
 
   MobileServices.register(player: player);
   unawaited(followSystemAccent(injector<AppearanceService>()));
+  // One bus for the whole app: it takes the channel its answers come on.
+  final bus = isWebOS ? WebOSBus() : null;
+  final webOSNotifications = bus == null ? null : WebOSNotifications(bus);
   final MobileShell shell = MobileShell(
     player: player,
+    notices: webOSNotifications,
     skins: await SkinManager.load(
       store: injector<KeyValueStore>(),
       classicOnly: true,
@@ -100,9 +105,9 @@ Future<void> runAmpedMobile() async {
   await shell.vis.load();
   await shell.loadWindows();
   shell.visualizer.attach();
-  if (isWebOS) {
+  if (bus != null && webOSNotifications != null) {
     // The app does not wait for webOS's services to draw.
-    unawaited(_startWebOSServices(shell));
+    unawaited(_startWebOSServices(shell, bus, webOSNotifications));
   } else {
     await _startMediaSession(shell);
   }
@@ -127,16 +132,27 @@ Future<void> runAmpedMobile() async {
   WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());
 }
 
-/// Where there is no media session: the slider moves webOS's media volume.
-Future<void> _startWebOSServices(MobileShell shell) async {
+/// Where there is no media session: each new track is a banner, and the slider
+/// moves webOS's media volume.
+Future<void> _startWebOSServices(
+  MobileShell shell,
+  WebOSBus bus,
+  WebOSNotifications notifications,
+) async {
   try {
+    NowPlaying(
+      shell.player,
+      const MethodChannel("amped"),
+      session: WebOSMediaSession(notifications),
+      readCover: shell.readCover,
+    );
     await MobileSystemVolume(
       shell.player,
-      controller: WebOSVolumeController(WebOSBus()),
+      controller: WebOSVolumeController(bus),
     ).start();
   } on Object catch (error) {
     Arcane.log(
-      "Could not reach webOS's volume",
+      "Could not reach webOS's services",
       metadata: {"error": "$error"},
       level: Level.warning,
       module: "MobileApp",
