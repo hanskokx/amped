@@ -131,7 +131,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           () => _toggleRun(l10n),
         ),
       StudioCommand(l10n.skinStudioCompile, () => _compile(l10n)),
-      if (script)
+      if (SkinStudioController.canFormat(_c.activePath ?? ""))
         StudioCommand(l10n.skinStudioFormat, () => _c.format(_c.activePath!)),
       StudioCommand(
         _c.previewing ? l10n.skinStudioStopPreview : l10n.skinStudioPreview,
@@ -1008,7 +1008,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                               onCompile: script
                                                   ? () => _compile(l10n)
                                                   : null,
-                                              onFormat: script
+                                              onFormat:
+                                                  SkinStudioController.canFormat(
+                                                    _c.activePath ?? "",
+                                                  )
                                                   ? () => _c.format(
                                                       _c.activePath!,
                                                     )
@@ -1337,6 +1340,7 @@ class _DockBody extends StatelessWidget {
       DockPanel.reference => ReferencePanel(
         kind: controller.project.kind,
         onOpenInTab: onReferenceTab,
+        request: controller.referenceRequest,
       ),
       DockPanel.outline => OutlinePanel(
         symbols: controller.outlineOf(path),
@@ -1631,7 +1635,10 @@ class _FileArea extends StatelessWidget {
           onClear: controller.clearConsole,
         );
       case StudioPanel.reference:
-        return ReferencePanel(kind: controller.project.kind);
+        return ReferencePanel(
+          kind: controller.project.kind,
+          request: controller.referenceRequest,
+        );
       case null:
     }
     if (SkinStudioController.isText(path)) {
@@ -1640,6 +1647,7 @@ class _FileArea extends StatelessWidget {
       final stopped = debug.stop?.position;
       return MakiCodeEditor(
         key: ValueKey(path),
+        paint: controller.paint,
         breakpoints: {
           for (final b in debug.breakpoints)
             if (b.file == path) b.line,
@@ -1667,6 +1675,7 @@ class _FileArea extends StatelessWidget {
         onCompile: onCompile,
         onFormat: () => controller.format(path),
         onGoTo: controller.revealAt,
+        onShowReference: controller.showReference,
         linkAt: controller.isSkinXml(path)
             ? (offset) => skinXmlLinkAt(controller.project.files, path, offset)
             : null,

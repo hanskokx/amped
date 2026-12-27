@@ -145,8 +145,15 @@ class _CodeBoxState extends State<CodeBox> implements EditorHandle {
         completions: _completions,
         signature: _signature,
         hover: (offset) {
-          final text = _service.hoverAt(offset)?.text;
-          return text == null ? null : CodeHover(docs: text);
+          final said = _service.hoverAt(offset);
+          if (said == null) return null;
+          if (said.comment.isEmpty) return CodeHover(docs: said.text);
+          // The declaration as code, and what was written of it under it.
+          return CodeHover(
+            code: said.text,
+            docs: said.comment,
+            language: CodeLanguage.preset,
+          );
         },
         goToDefinition: _goToDefinition,
       ),

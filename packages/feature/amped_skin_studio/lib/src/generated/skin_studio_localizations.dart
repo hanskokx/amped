@@ -2170,6 +2170,54 @@ abstract class SkinStudioLocalizations {
   /// **'Fold block'**
   String get skinStudioFold;
 
+  /// Explains the [Text] section of pledit.txt. The key names stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors and font of the playlist. Normal is a track, Current the one playing, NormalBG the background, SelectedBG a selected row. MbFG and MbBG color the text in the video window.'**
+  String get skinStudioSectionText;
+
+  /// Explains the [misc] section of pledit.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.'**
+  String get skinStudioSectionMisc;
+
+  /// Explains the first color of viscolor.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {n}: the background of the visualization.'**
+  String skinStudioSectionVisBackground(int n);
+
+  /// Explains the second color of viscolor.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {n}: the grid of dots behind the visualization.'**
+  String skinStudioSectionVisDots(int n);
+
+  /// Explains colors 3 to 18 of viscolor.txt, numbered from 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {n}: spectrum analyzer bars, row {row} of 16 from the top.'**
+  String skinStudioSectionVisSpectrum(int n, int row);
+
+  /// Explains colors 19 to 23 of viscolor.txt, numbered from 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {n}: oscilloscope line, step {step} of 5 out from the center.'**
+  String skinStudioSectionVisScope(int n, int step);
+
+  /// Explains color 24 of viscolor.txt.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {n}: the peak marks that fall above the spectrum bars.'**
+  String skinStudioSectionVisPeaks(int n);
+
+  /// A color swatch beside a line number: opens a color picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit color, line {line}'**
+  String skinStudioEditColor(int line);
+
   /// Button beside a line number: shows the hidden lines.
   ///
   /// In en, this message translates to:

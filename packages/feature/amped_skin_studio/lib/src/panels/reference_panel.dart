@@ -19,11 +19,15 @@ class ReferencePanel extends StatefulWidget {
     this.kind = SkinKind.modern,
     this.bundle,
     this.onOpenInTab,
+    this.request,
     super.key,
   });
 
   /// The kind of skin being made, which decides what is shown.
   final SkinKind kind;
+
+  /// The class asked for.
+  final GuideRequest? request;
 
   /// Puts the reference in a tab; null where it is in one.
   final VoidCallback? onOpenInTab;
@@ -68,6 +72,7 @@ class _ReferencePanelState extends State<ReferencePanel> {
       // A guide of one kind of skin is left when the project changes.
       key: ValueKey(widget.kind),
       title: l10n.skinStudioReference,
+      request: widget.request,
       searchLabel: l10n.skinStudioSearchReference,
       noMatches: l10n.skinStudioNoReferenceMatches,
       highlight: (code) => _colored(code, context.amped),

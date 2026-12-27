@@ -91,6 +91,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip("Expand Color"), findsOneWidget);
     expect(find.byType(StudioIconView), findsNWidgets(2));
+    // A collapsed panel shows the chevron that collapsed it, on its side.
+    final open = find.descendant(
+      of: find.byTooltip("Expand Color"),
+      matching: find.byType(StudioIconView),
+    );
+    expect(tester.widget<StudioIconView>(open).icon, StudioIcon.chevronDown);
+    expect(
+      tester
+          .widget<RotatedBox>(
+            find.ancestor(of: open, matching: find.byType(RotatedBox)).first,
+          )
+          .quarterTurns,
+      3,
+    );
   });
 
   testWidgets("a document tab shows a dot until the pointer is over it", (

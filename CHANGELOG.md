@@ -210,6 +210,17 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] In the Skin Studio a picture's canvas can be resized with the
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
+- [desktop] The Skin Studio colors a classic skin's `pledit.txt` and
+  `viscolor.txt`, shows a swatch beside each color that opens a color picker,
+  and explains each part when you point at it.
+- [desktop] The Skin Studio's Format button also sets out a skin's XML.
+- [desktop] The Skin Studio's blend mode and onion skin lists are as compact as
+  its menus, and a collapsed panel's button is a chevron turned on its side.
+- [desktop] In the Skin Studio's scripts, a function called without an object
+  has a hover card, and Ctrl or Cmd and a click on a built-in function opens its
+  class in the reference.
+- [desktop] [web] The Visualizer Studio's hover card shows the comments written
+  at a declaration.
 
 ## Unreleased
 

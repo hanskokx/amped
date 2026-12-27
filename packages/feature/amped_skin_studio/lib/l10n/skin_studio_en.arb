@@ -1674,6 +1674,74 @@
   "@skinStudioFold": {
     "description": "Button beside a line number: hides the lines under it."
   },
+  "skinStudioSectionText": "Colors and font of the playlist. Normal is a track, Current the one playing, NormalBG the background, SelectedBG a selected row. MbFG and MbBG color the text in the video window.",
+  "@skinStudioSectionText": {
+    "description": "Explains the [Text] section of pledit.txt. The key names stay as they are."
+  },
+  "skinStudioSectionMisc": "Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.",
+  "@skinStudioSectionMisc": {
+    "description": "Explains the [misc] section of pledit.txt."
+  },
+  "skinStudioSectionVisBackground": "Color {n}: the background of the visualization.",
+  "@skinStudioSectionVisBackground": {
+    "description": "Explains the first color of viscolor.txt.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioSectionVisDots": "Color {n}: the grid of dots behind the visualization.",
+  "@skinStudioSectionVisDots": {
+    "description": "Explains the second color of viscolor.txt.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioSectionVisSpectrum": "Color {n}: spectrum analyzer bars, row {row} of 16 from the top.",
+  "@skinStudioSectionVisSpectrum": {
+    "description": "Explains colors 3 to 18 of viscolor.txt, numbered from 1.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioSectionVisScope": "Color {n}: oscilloscope line, step {step} of 5 out from the center.",
+  "@skinStudioSectionVisScope": {
+    "description": "Explains colors 19 to 23 of viscolor.txt, numbered from 1.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioSectionVisPeaks": "Color {n}: the peak marks that fall above the spectrum bars.",
+  "@skinStudioSectionVisPeaks": {
+    "description": "Explains color 24 of viscolor.txt.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioEditColor": "Edit color, line {line}",
+  "@skinStudioEditColor": {
+    "description": "A color swatch beside a line number: opens a color picker.",
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
   "skinStudioUnfold": "Unfold block",
   "@skinStudioUnfold": {
     "description": "Button beside a line number: shows the hidden lines."

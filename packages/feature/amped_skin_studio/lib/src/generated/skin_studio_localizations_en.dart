@@ -1217,6 +1217,44 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioFold => 'Fold block';
 
   @override
+  String get skinStudioSectionText =>
+      'Colors and font of the playlist. Normal is a track, Current the one playing, NormalBG the background, SelectedBG a selected row. MbFG and MbBG color the text in the video window.';
+
+  @override
+  String get skinStudioSectionMisc =>
+      'Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.';
+
+  @override
+  String skinStudioSectionVisBackground(int n) {
+    return 'Color $n: the background of the visualization.';
+  }
+
+  @override
+  String skinStudioSectionVisDots(int n) {
+    return 'Color $n: the grid of dots behind the visualization.';
+  }
+
+  @override
+  String skinStudioSectionVisSpectrum(int n, int row) {
+    return 'Color $n: spectrum analyzer bars, row $row of 16 from the top.';
+  }
+
+  @override
+  String skinStudioSectionVisScope(int n, int step) {
+    return 'Color $n: oscilloscope line, step $step of 5 out from the center.';
+  }
+
+  @override
+  String skinStudioSectionVisPeaks(int n) {
+    return 'Color $n: the peak marks that fall above the spectrum bars.';
+  }
+
+  @override
+  String skinStudioEditColor(int line) {
+    return 'Edit color, line $line';
+  }
+
+  @override
   String get skinStudioUnfold => 'Unfold block';
 
   @override

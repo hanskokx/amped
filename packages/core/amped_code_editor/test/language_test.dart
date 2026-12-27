@@ -19,6 +19,38 @@ void main() {
     expect(kinds(CodeLanguage.plain, "int a"), isEmpty);
   });
 
+  List<(String, String)> parts(CodeLanguage language, String source) => [
+    for (final span in language.highlight(source))
+      (source.substring(span.start, span.end), span.kind),
+  ];
+
+  test("settings show sections, keys, values and comments apart", () {
+    expect(
+      parts(CodeLanguage.ini, "[Text]\r\nNormal=#4FD1C5\nFont=Arial\n; note\n"),
+      [
+        ("[Text]", "header"),
+        ("Normal", "property"),
+        ("=", "operator"),
+        ("#4FD1C5", "color"),
+        ("Font", "property"),
+        ("=", "operator"),
+        ("Arial", "value"),
+        ("; note", "comment"),
+      ],
+    );
+  });
+
+  test("visualization colors show numbers, commas and comments", () {
+    expect(parts(CodeLanguage.visColors, "24,33,41 // bg\n"), [
+      ("24", "number"),
+      (",", "operator"),
+      ("33", "number"),
+      (",", "operator"),
+      ("41", "number"),
+      ("// bg", "comment"),
+    ]);
+  });
+
   test("comments follow the language", () {
     const value = TextEditingValue(
       text: "  <a/>",
