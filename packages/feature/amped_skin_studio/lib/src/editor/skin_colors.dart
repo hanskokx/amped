@@ -155,7 +155,8 @@ List<_Written> _visualization(String text) {
     final numbers = RegExp(r"\d+").allMatches(line).take(3).toList();
     if (numbers.length < 3) continue;
     final [r, g, b] = [
-      for (final n in numbers) int.parse(n[0]!).clamp(0, 255),
+      // One too long to be read is as full as any over 255.
+      for (final n in numbers) (int.tryParse(n[0]!) ?? 255).clamp(0, 255),
     ];
     colors.add((
       line: number,

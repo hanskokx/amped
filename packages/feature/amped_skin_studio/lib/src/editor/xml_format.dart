@@ -3,7 +3,7 @@
 ///
 /// Only the indentation, trailing space, runs of blank lines (at most one is
 /// kept) and line ends (they become `\n`) change. Lines stay where they are,
-/// and the later lines of a comment are kept as they are.
+/// and the later lines of a comment and of a quoted value are kept as they are.
 String formatXml(String source) {
   final text = source.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
   final tokens = _markup.allMatches(text).toList();
@@ -11,6 +11,24 @@ String formatXml(String source) {
   var depth = 0;
   var at = 0;
   var next = 0;
+  // Whether [offset] is inside a quoted value of a tag.
+  bool quoted(int offset) {
+    for (var i = next; i < tokens.length && tokens[i].start < offset; i++) {
+      final tag = tokens[i][0]!;
+      if (tokens[i].end <= offset || tag.startsWith("<!")) continue;
+      String? quote;
+      for (var j = 0; j < offset - tokens[i].start; j++) {
+        if (quote == null) {
+          if (tag[j] == '"' || tag[j] == "'") quote = tag[j];
+        } else if (tag[j] == quote) {
+          quote = null;
+        }
+      }
+      return quote != null;
+    }
+    return false;
+  }
+
   for (final line in text.split("\n")) {
     // What the line starts inside of: a tag or comment opened on a line above.
     while (next < tokens.length && tokens[next].end <= at) {
@@ -19,8 +37,12 @@ String formatXml(String source) {
     final inside = next < tokens.length && tokens[next].start < at
         ? tokens[next][0]!
         : null;
-    final trimmed = line.trim();
-    if (inside != null && inside.startsWith("<!")) {
+    // A value that goes on past the line keeps the blanks at its end.
+    final open = quoted(at + line.length);
+    final trimmed = open ? line.trimLeft() : line.trim();
+    if (quoted(at)) {
+      lines.add(open ? line : line.trimRight());
+    } else if (inside != null && inside.startsWith("<!")) {
       lines.add(line.trimRight());
     } else if (trimmed.isEmpty) {
       if (lines.isNotEmpty && lines.last.isNotEmpty) lines.add("");

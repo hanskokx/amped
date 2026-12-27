@@ -80,8 +80,8 @@ void main() {
       "be undone", (tester) async {
     final c = await openText(tester, "pledit.txt", pledit);
     final brush = c.paint.color;
-    // A caret in the text, as when the person has been editing.
-    await tester.tap(codeField);
+    // Straight to the swatch, with the text never clicked, once it has been
+    // open long enough for the undo history to have taken it.
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(swatch(2));
     await tester.pumpAndSettle();
@@ -140,6 +140,22 @@ void main() {
       await tester.pump();
       expect(find.textContaining(said), findsOneWidget, reason: "line $line");
     }
+  });
+
+  testWidgets("the popup has the kept swatches, and keeps what is added", (
+    tester,
+  ) async {
+    final c = await openText(tester, "pledit.txt", pledit);
+    c.paint.addSwatch(0xFF123456);
+    await tester.tap(swatch(2));
+    await tester.pumpAndSettle();
+    final popup = tester.widget<ColorPicker>(find.byType(ColorPicker)).paint;
+    expect(popup.swatches, [0xFF123456]);
+    popup.addSwatch(0xFF654321);
+    await tester.pumpAndSettle();
+    expect(c.paint.swatches, [0xFF123456, 0xFF654321]);
+    // Keeping a color is no pick: the file's spelling stays.
+    expect(c.textOf("pledit.txt"), pledit);
   });
 
   testWidgets("a pick goes nowhere once its line sets no color", (

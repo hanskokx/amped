@@ -1643,6 +1643,7 @@ class _FileArea extends StatelessWidget {
       final stopped = debug.stop?.position;
       return MakiCodeEditor(
         key: ValueKey(path),
+        paint: controller.paint,
         breakpoints: {
           for (final b in debug.breakpoints)
             if (b.file == path) b.line,

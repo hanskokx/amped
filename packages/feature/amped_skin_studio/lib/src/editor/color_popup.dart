@@ -15,6 +15,7 @@ Future<void> showColorPopup(
   required Rect anchor,
   required int color,
   required ValueChanged<int> onChanged,
+  PaintState? kept,
 }) {
   final navigator = Navigator.of(context);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
@@ -31,7 +32,7 @@ Future<void> showColorPopup(
           delegates: const [SkinStudioLocalizations.delegate],
           child: CustomSingleChildLayout(
             delegate: _Beside(anchor.shift(-box.localToGlobal(Offset.zero))),
-            child: _Popup(color: color, onChanged: onChanged),
+            child: _Popup(color: color, onChanged: onChanged, kept: kept),
           ),
         ),
       ),
@@ -68,7 +69,9 @@ class _Beside extends SingleChildLayoutDelegate {
 
 // The picker over a paint state of its own, so that the color drawn with stays.
 class _Popup extends StatefulWidget {
-  const _Popup({required this.color, required this.onChanged});
+  const _Popup({required this.color, required this.onChanged, this.kept});
+
+  final PaintState? kept;
 
   final int color;
   final ValueChanged<int> onChanged;
@@ -78,7 +81,9 @@ class _Popup extends StatefulWidget {
 }
 
 class _PopupState extends State<_Popup> {
-  late final PaintState _paint = PaintState()..color = widget.color;
+  late final PaintState _paint = PaintState(kept: widget.kept)
+    ..color = widget.color;
+  late int _said = widget.color;
 
   @override
   void initState() {
@@ -86,7 +91,12 @@ class _PopupState extends State<_Popup> {
     _paint.addListener(_changed);
   }
 
-  void _changed() => widget.onChanged(_paint.color);
+  // Keeping a swatch tells of a change too, with the same color.
+  void _changed() {
+    if (_paint.color == _said) return;
+    _said = _paint.color;
+    widget.onChanged(_said);
+  }
 
   @override
   void dispose() {

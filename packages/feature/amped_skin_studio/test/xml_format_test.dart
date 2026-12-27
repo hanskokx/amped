@@ -35,6 +35,30 @@ void main() {
     expect(formatXml("</a>\n<b/>\n"), "</a>\n<b/>\n");
   });
 
+  test("what a quoted value holds is left as it is", () {
+    const source =
+        "<a>\n"
+        '<b t="one  \n'
+        "   two  \n"
+        "\n"
+        "\n"
+        'three"\n'
+        "u='x\n"
+        "  y'/>\n"
+        "</a>\n";
+    const set =
+        "<a>\n"
+        '  <b t="one  \n'
+        "   two  \n"
+        "\n"
+        "\n"
+        'three"\n'
+        "    u='x\n"
+        "  y'/>\n"
+        "</a>\n";
+    expect(formatXml(source), set);
+  });
+
   test("the studio formats a skin's XML", () {
     final project = sampleProject()
       ..files.writeText("extra.xml", "<a>\n<b/>\n</a>\n");

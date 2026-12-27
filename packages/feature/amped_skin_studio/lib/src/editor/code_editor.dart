@@ -7,6 +7,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "../graphics/paint_state.dart";
 import "../panels/file_dialogs.dart";
 import "color_popup.dart";
 import "edits.dart";
@@ -79,6 +80,7 @@ class MakiCodeEditor extends StatefulWidget {
     this.request,
     this.xml,
     this.onCaret,
+    this.paint,
     super.key,
   });
 
@@ -152,14 +154,19 @@ class MakiCodeEditor extends StatefulWidget {
   /// Told where the caret is after it moves.
   final ValueChanged<int>? onCaret;
 
+  /// Where the swatches the person keeps are, for the color popup.
+  final PaintState? paint;
+
   @override
   State<MakiCodeEditor> createState() => _MakiCodeEditorState();
 }
 
 class _MakiCodeEditorState extends State<MakiCodeEditor> {
+  // With a caret from the start: the undo history keeps no text without one,
+  // and a color may be picked or the file formatted before it is clicked.
   late final MakiCodeController _controller = MakiCodeController(
     text: widget.text,
-  );
+  )..selection = const TextSelection.collapsed(offset: 0);
   final GlobalKey<CodeEditorState> _editor = GlobalKey<CodeEditorState>();
 
   @override
@@ -267,6 +274,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         context,
         anchor: anchor,
         color: found.color,
+        kept: widget.paint,
         onChanged: (color) => _writeColor(line, color),
       ),
     );

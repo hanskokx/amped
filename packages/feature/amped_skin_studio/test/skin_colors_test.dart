@@ -50,6 +50,12 @@ void main() {
     expect(many.last.$1, 24);
   });
 
+  test("a number too long to read counts as full", () {
+    expect(found("viscolor.txt", "1,2,99999999999999999999"), [
+      (1, 0xFF0102FF),
+    ]);
+  });
+
   test("each line knows the section it belongs to", () {
     SkinSection? at(String path, String text, String part) =>
         skinSectionAt(path, text, text.indexOf(part))?.section;

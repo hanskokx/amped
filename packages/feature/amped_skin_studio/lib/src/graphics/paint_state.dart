@@ -38,6 +38,12 @@ enum ShapeKind { rectangle, roundedRectangle, ellipse, triangle, hexagon }
 /// What is drawn with: the tool, the color and the colors used before. One is
 /// shared by the drawing editors and the color picker.
 class PaintState extends ChangeNotifier {
+  /// [kept] is the state whose kept swatches this one shows and adds to, for a
+  /// color chosen apart from what is drawn with.
+  PaintState({this.kept});
+
+  final PaintState? kept;
+
   /// How the color is being chosen, kept while the picker is away.
   ColorMode mode = ColorMode.wheel;
 
@@ -227,7 +233,7 @@ class PaintState extends ChangeNotifier {
   final List<int> _swatches = [];
 
   /// The colors the person keeps, in the order they were added.
-  List<int> get swatches => List.unmodifiable(_swatches);
+  List<int> get swatches => kept?.swatches ?? List.unmodifiable(_swatches);
 
   /// Reads the kept colors from [store], and writes them there from now on.
   void keepIn(KeyValueStore store) {
@@ -240,12 +246,22 @@ class PaintState extends ChangeNotifier {
   }
 
   void addSwatch(int color) {
+    if (kept case final kept?) {
+      kept.addSwatch(color);
+      notifyListeners();
+      return;
+    }
     if (_swatches.contains(color)) return;
     _swatches.add(color);
     _keep();
   }
 
   void removeSwatch(int color) {
+    if (kept case final kept?) {
+      kept.removeSwatch(color);
+      notifyListeners();
+      return;
+    }
     if (_swatches.remove(color)) _keep();
   }
 
