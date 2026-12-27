@@ -31,7 +31,7 @@ class MobileFilePicker {
     bool? ios,
     bool? webOS,
   }) : _ios = ios ?? Platform.isIOS,
-       _webOS = webOS ?? isWebOS;
+       _webOS = webOS ?? kIsWebOS;
 
   /// Whether this is iOS, which only lends a folder for a moment.
   final bool _ios;

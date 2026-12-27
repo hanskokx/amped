@@ -71,7 +71,7 @@ Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 
 `flutter_webos_ce` builds Amped for webOS (`flutter_webos_ce.yaml`, icons in
 `webos/`). webOS is Linux to `Platform`, with one touch screen and no windows,
-so it starts the phone shell; `isWebOS` (`amped_core`) tells them apart. It has
+so it starts the phone shell; `kIsWebOS` (`amped_core`) tells them apart. It has
 no runner of Amped's own: what the phone shell asks of `amped/device` goes
 without. webOS's own services are reached over its service bus (`WebOSBus`,
 carried by `flutter_webos_ce`): the volume slider moves the media volume

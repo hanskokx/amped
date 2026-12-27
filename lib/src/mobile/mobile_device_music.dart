@@ -24,7 +24,7 @@ class MobileDeviceMusic {
     required DeviceMusic? music,
     required Future<void> Function(List<TrackTags> tracks) keepTags,
     required this._accessNeeded,
-    bool webOS = isWebOS,
+    bool webOS = kIsWebOS,
   }) {
     this.music = music ?? _make(keepTags, webOS: webOS);
     if (this.music case final FolderMusic folders) {

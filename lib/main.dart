@@ -55,7 +55,7 @@ Future<void> main(List<String> arguments) => runAmped(arguments);
 /// window a native window created through Flutter's windowing API.
 Future<void> runAmped([List<String> arguments = const []]) async {
   // webOS has one touch screen and no windows: it takes the phone's app.
-  if (Platform.isAndroid || Platform.isIOS || isWebOS) return runAmpedMobile();
+  if (Platform.isAndroid || Platform.isIOS || kIsWebOS) return runAmpedMobile();
   enableFlutterWindowing();
   DesktopScaledBinding.ensureInitialized();
   // For checking another platform's controls on this one: a debug build takes

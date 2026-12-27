@@ -51,7 +51,7 @@ const List<SettingsMigrations> mobileSettingsMigrations = [
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   // webOS keeps what the app prints as its log.
-  await AppLogging.init(consoleInRelease: isWebOS);
+  await AppLogging.init(consoleInRelease: kIsWebOS);
   await AppInjector.init(migrations: mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
@@ -83,7 +83,7 @@ Future<void> runAmpedMobile() async {
   MobileServices.register(player: player);
   unawaited(followSystemAccent(injector<AppearanceService>()));
   // One bus for the whole app: it takes the channel its answers come on.
-  final bus = isWebOS ? WebOSBus() : null;
+  final bus = kIsWebOS ? WebOSBus() : null;
   final webOSNotifications = bus == null ? null : WebOSNotifications(bus);
   final MobileShell shell = MobileShell(
     player: player,
@@ -95,7 +95,7 @@ Future<void> runAmpedMobile() async {
     localizations: localizations,
   );
   shell.attachSources();
-  if (isWebOS) {
+  if (kIsWebOS) {
     FileSelectorPlatform.instance = WebOSFileSelector(
       context: () => shell.navigatorKey.currentContext,
     );
