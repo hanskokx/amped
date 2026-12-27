@@ -114,7 +114,8 @@ class ShellWasabiHost implements WasabiHost {
 
   @override
   String get trackTitle =>
-      shell.player.playlist.currentEntry?.playingTitle ?? "Amped";
+      shell.player.playlist.currentEntry?.playingTitle ??
+      shell.player.idleTitle;
 
   @override
   String get songInfoText {

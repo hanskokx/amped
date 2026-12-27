@@ -474,12 +474,18 @@ class PlayerState extends ArcaneService
   @override
   int get mixrate => (playlist.currentEntry?.sampleRate ?? 0) ~/ 1000;
 
+  /// The app's version, shown after the program name; empty until read.
+  String version = "";
+
+  /// The program name and version, shown when there is no track.
+  String get idleTitle => version.isEmpty ? "Amped" : "Amped $version";
+
   /// The song title shown in the main window: "N. Title (m:ss)" for the
-  /// current entry, or the program name when the playlist is empty.
+  /// current entry, or [idleTitle] when the playlist is empty.
   @override
   String get title {
     final entry = playlist.currentEntry;
-    if (entry == null) return "Amped";
+    if (entry == null) return idleTitle;
     final duration = entry.duration;
     final length = duration == null ? "" : " (${formatTrackLength(duration)})";
     return "${playlist.current + 1}. ${entry.playingTitle}$length";

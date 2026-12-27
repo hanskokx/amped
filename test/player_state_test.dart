@@ -475,6 +475,14 @@ void main() {
     expect((player.repeat, player.manualAdvance), (false, false));
   });
 
+  test("an empty playlist's title is the program name and version", () {
+    final player = PlayerState(store: settings, engine: engine);
+    expect(player.title, "Amped");
+
+    player.version = "1.2.3";
+    expect(player.title, "Amped 1.2.3");
+  });
+
   test("a station's song titles show while its entry keeps its own", () async {
     const url = "http://45.85.191.114:8012/OldMenRock";
     final station = _StationEngine();
