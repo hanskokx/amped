@@ -1217,6 +1217,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioFold => 'Fold block';
 
   @override
+  String get skinStudioEditColor => 'Edit color';
+
+  @override
   String get skinStudioUnfold => 'Unfold block';
 
   @override

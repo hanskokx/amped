@@ -2170,6 +2170,12 @@ abstract class SkinStudioLocalizations {
   /// **'Fold block'**
   String get skinStudioFold;
 
+  /// A color swatch beside a line number: opens a color picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit color'**
+  String get skinStudioEditColor;
+
   /// Button beside a line number: shows the hidden lines.
   ///
   /// In en, this message translates to:

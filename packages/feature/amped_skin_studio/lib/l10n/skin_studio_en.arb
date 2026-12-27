@@ -1674,6 +1674,10 @@
   "@skinStudioFold": {
     "description": "Button beside a line number: hides the lines under it."
   },
+  "skinStudioEditColor": "Edit color",
+  "@skinStudioEditColor": {
+    "description": "A color swatch beside a line number: opens a color picker."
+  },
   "skinStudioUnfold": "Unfold block",
   "@skinStudioUnfold": {
     "description": "Button beside a line number: shows the hidden lines."

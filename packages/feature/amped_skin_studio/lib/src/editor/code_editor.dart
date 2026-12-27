@@ -8,8 +8,10 @@ import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 import "../panels/file_dialogs.dart";
+import "color_popup.dart";
 import "edits.dart";
 import "maki_code_controller.dart";
+import "skin_colors.dart";
 
 /// A request to put the caret at a line and column (both from 1).
 class EditorReveal {
@@ -250,6 +252,39 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     super.dispose();
   }
 
+  Map<int, Color> _swatches(String text) => {
+    for (final c in skinColorsIn(widget.path, text)) c.line: Color(c.color),
+  };
+
+  void _editColor(int line, Rect anchor) {
+    final found = skinColorsIn(
+      widget.path,
+      _controller.text,
+    ).where((c) => c.line == line).firstOrNull;
+    if (found == null) return;
+    unawaited(
+      showColorPopup(
+        context,
+        anchor: anchor,
+        color: found.color,
+        onChanged: (color) => _writeColor(line, color),
+      ),
+    );
+  }
+
+  void _writeColor(int line, int color) {
+    if (!mounted) return;
+    final before = _controller.text;
+    final text = withSkinColor(widget.path, before, line, color);
+    if (text == before) return;
+    final caret = _controller.selection.baseOffset;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: caret.clamp(0, text.length)),
+    );
+    widget.onChanged(text);
+  }
+
   CodeCompletions? _completions(int offset, {required bool asked}) {
     final text = _controller.text;
     final xml = widget.xml;
@@ -452,11 +487,14 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         copy: material.copyButtonLabel,
         paste: material.pasteButtonLabel,
         selectAll: material.selectAllButtonLabel,
+        editColor: l10n.skinStudioEditColor,
         rename: l10n.skinStudioRenameSymbol,
         goToDefinition: l10n.skinStudioGoToDefinition,
         findReferences: l10n.skinStudioFindReferences,
       ),
       assist: _assist(),
+      swatches: _swatches,
+      onTapSwatch: _editColor,
       wrap: widget.wrap,
       ruler: 80,
       typing: MakiTyping(pairs: widget.isScript),

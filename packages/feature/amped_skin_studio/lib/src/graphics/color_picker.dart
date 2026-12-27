@@ -19,9 +19,18 @@ class ColorPicker extends StatefulWidget {
   /// The least room the picker is laid out in.
   static const Size minSize = Size(232, 440);
 
-  const ColorPicker({required this.paint, this.palette = const [], super.key});
+  const ColorPicker({
+    required this.paint,
+    this.palette = const [],
+    this.before,
+    super.key,
+  });
 
   final PaintState paint;
+
+  /// The color there was, when one color is being chosen rather than what to
+  /// draw with: there is then no background or transparent to choose.
+  final int? before;
 
   /// The colors of the picture shown.
   final List<int> palette;
@@ -225,18 +234,19 @@ class _ColorPickerState extends State<ColorPicker> {
         Row(
           spacing: 6,
           children: [
-            ColorWells(paint: paint),
+            if (widget.before == null) ColorWells(paint: paint),
             PaintSwatch(
-              color: paint.previous,
+              color: widget.before ?? paint.previous,
               label: l10n.skinStudioPreviousColor,
-              onTap: () => paint.edited = paint.previous,
+              onTap: () => paint.edited = widget.before ?? paint.previous,
             ),
-            PaintSwatch(
-              color: 0,
-              label: l10n.skinStudioTransparent,
-              selected: paint.edited == 0,
-              onTap: () => paint.edited = 0,
-            ),
+            if (widget.before == null)
+              PaintSwatch(
+                color: 0,
+                label: l10n.skinStudioTransparent,
+                selected: paint.edited == 0,
+                onTap: () => paint.edited = 0,
+              ),
           ],
         ),
         Row(
