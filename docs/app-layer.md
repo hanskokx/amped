@@ -81,6 +81,10 @@ and the notice that a share needs a login, is a webOS banner
 Amped). It has no file chooser either, so
 `WebOSFileSelector` is registered as `file_selector`'s platform: a page that
 walks the user's folders, and picked music is played where it is.
+Lunacy keeps Android's own folders elsewhere and names them in
+`LUNACY_PDK_MEDIA`; the chooser lists those beside webOS's. The Media Library
+watches folders there as on Android (`FolderMusic`), with no permission to ask,
+and looks again when Amped returns to the front.
 
 ### Playing elsewhere from a phone
 

@@ -140,19 +140,26 @@ class MusicAppLibrary extends DeviceMusic {
   }
 }
 
-/// Android: the folders added to the Media Library, watched for changes.
+/// Android and webOS: the folders added to the Media Library, watched for
+/// changes.
 class FolderMusic extends DeviceMusic {
   FolderMusic(
     this.bridge, {
     required KeyValueStore store,
     MediaLibrary? library,
-  }) : library = library ?? MediaLibrary(accepts: isHandheldName) {
+    Future<bool> Function()? access,
+  }) : _access = access ?? bridge.audioAccess,
+       library = library ?? MediaLibrary(accepts: isHandheldName) {
     watched = WatchFolders(library: this.library, store: store);
     this.library.addListener(_split);
     watched.addListener(_split);
   }
 
   final DeviceBridge bridge;
+
+  /// Whether the folders' files may be read, asking where the system wants
+  /// one asked.
+  final Future<bool> Function() _access;
 
   /// The tracks of all the folders.
   final MediaLibrary library;
@@ -188,7 +195,7 @@ class FolderMusic extends DeviceMusic {
       // folders outlive the permission: it is revoked by the system for an
       // app left unused, or by the user, and reading a file then fails with
       // "permission denied". Ask again, and read the folders once it's back.
-      if (folders.isNotEmpty && await bridge.audioAccess()) {
+      if (folders.isNotEmpty && await _access()) {
         await watched.rescan();
       }
     } on Object catch (error) {

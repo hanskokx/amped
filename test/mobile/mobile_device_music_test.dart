@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/mobile/device_bridge.dart";
+import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_device_music.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
@@ -23,6 +24,12 @@ class _Bridge implements DeviceBridge {
 }
 
 class _Sources implements LibrarySourceManager {
+  @override
+  final KeyValueStore store = MemoryKeyValueStore();
+
+  @override
+  void attachFolders(WatchFolders folders, {required MediaLibrary library}) {}
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -99,4 +106,32 @@ void main() {
     expect(bridge.asked, 1);
     expect(needed, 2);
   }, skip: Platform.isWindows ? "no file modes" : false);
+
+  test(
+    "on webOS folders are watched, and nobody is asked for access",
+    () async {
+      final dir = Directory.systemTemp.createTempSync("webos_music");
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final webOS = MobileDeviceMusic(
+        bridge: bridge,
+        player: PlayerState(
+          store: MemoryKeyValueStore(),
+          engine: AudioEngine(),
+        ),
+        sources: _Sources(),
+        music: null,
+        keepTags: (_) async {},
+        accessNeeded: () => needed++,
+        webOS: true,
+      );
+      final music = webOS.music! as FolderMusic;
+      addTearDown(music.dispose);
+
+      await music.add(dir.path);
+      await music.load();
+
+      expect(music.folders, [dir.path]);
+      expect(bridge.asked, 0);
+    },
+  );
 }
