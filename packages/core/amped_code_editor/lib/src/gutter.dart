@@ -80,7 +80,7 @@ class CodeGutter extends StatelessWidget {
 
   /// Says a line's swatch was tapped, and where it is on screen.
   final void Function(int line, Rect rect)? onTapSwatch;
-  final String? swatchLabel;
+  final String Function(int line)? swatchLabel;
 
   static const double _arrows = 16;
 
@@ -144,7 +144,7 @@ class CodeGutter extends StatelessWidget {
                           child: _Swatch(
                             key: ValueKey(("swatch", line)),
                             color: color,
-                            label: swatchLabel,
+                            label: swatchLabel?.call(line),
                             onTap: onTapSwatch == null
                                 ? null
                                 : (rect) => onTapSwatch!(line, rect),
@@ -206,27 +206,26 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap == null
-            ? null
-            : () {
-                final box = context.findRenderObject()! as RenderBox;
-                onTap!(box.localToGlobal(Offset.zero) & box.size);
-              },
-        child: Semantics(
-          button: onTap != null,
-          label: label,
-          child: Center(
-            child: Container(
-              width: 11,
-              height: 11,
-              decoration: BoxDecoration(
-                color: color,
-                border: Border.all(color: context.amped.lineNumber),
-              ),
+    final tap = onTap;
+    return Pressable(
+      semanticLabel: label,
+      onPressed: tap == null
+          ? null
+          : () {
+              final box = context.findRenderObject()! as RenderBox;
+              tap(box.localToGlobal(Offset.zero) & box.size);
+            },
+      builder: (context, state) => Center(
+        child: Container(
+          width: 11,
+          height: 11,
+          decoration: BoxDecoration(
+            color: color,
+            border: Border.all(
+              color: state.focused
+                  ? context.amped.accentSoft
+                  : context.amped.lineNumber,
+              width: state.focused ? 2 : 1,
             ),
           ),
         ),

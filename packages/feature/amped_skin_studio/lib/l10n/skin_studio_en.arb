@@ -1733,9 +1733,14 @@
       }
     }
   },
-  "skinStudioEditColor": "Edit color",
+  "skinStudioEditColor": "Edit color, line {line}",
   "@skinStudioEditColor": {
-    "description": "A color swatch beside a line number: opens a color picker."
+    "description": "A color swatch beside a line number: opens a color picker.",
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
   },
   "skinStudioUnfold": "Unfold block",
   "@skinStudioUnfold": {

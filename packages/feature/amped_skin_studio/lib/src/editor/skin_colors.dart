@@ -100,6 +100,17 @@ String withSkinColor(String path, String text, int line, int color) {
   return result;
 }
 
+/// [text] of the file at [path] with a carriage return that stands alone, as
+/// old computers ended a line, made the `\r\n` of a skin's text files; other
+/// files as they are.
+String withSkinLineEnds(String path, String text) =>
+    switch (path.split("/").last.toLowerCase()) {
+      "pledit.txt" || "viscolor.txt" => text.replaceAll(_loneReturn, "\r\n"),
+      _ => text,
+    };
+
+final RegExp _loneReturn = RegExp(r"\r(?!\n)");
+
 List<_Written> _read(String path, String text) =>
     switch (path.split("/").last.toLowerCase()) {
       "pledit.txt" => _playlist(text),

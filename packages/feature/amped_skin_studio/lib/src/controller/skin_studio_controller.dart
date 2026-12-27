@@ -12,6 +12,7 @@ import "package:flutter/painting.dart" show Axis, AxisDirection;
 import "../debug/skin_debug_session.dart";
 import "../editor/code_editor.dart";
 import "../editor/edits.dart";
+import "../editor/skin_colors.dart";
 import "../editor/xml_format.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/cursor_document.dart";
@@ -1070,6 +1071,9 @@ System.onScriptLoaded() {
     if (!_open.contains(kept)) _open.add(kept);
     keep(kept);
     _show(kept);
+    final text = textOf(kept);
+    final ended = withSkinLineEnds(kept, text);
+    if (ended != text) setText(kept, ended);
   }
 
   /// Opens [panel] in a tab and shows it.

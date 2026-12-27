@@ -269,6 +269,7 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       _controller.text,
     ).where((c) => c.line == line).firstOrNull;
     if (found == null) return;
+    final caret = _controller.selection.baseOffset;
     unawaited(
       showColorPopup(
         context,
@@ -276,7 +277,8 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
         color: found.color,
         kept: widget.paint,
         onChanged: (color) => _writeColor(line, color),
-      ),
+        onSettled: () => _settleColor(caret),
+      ).whenComplete(() => _settleColor(caret)),
     );
   }
 
@@ -285,12 +287,19 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     final before = _controller.text;
     final text = withSkinColor(widget.path, before, line, color);
     if (text == before) return;
-    final caret = _controller.selection.baseOffset;
-    _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: caret.clamp(0, text.length)),
-    );
+    // Without a caret, the undo history passes the text by: the colors gone
+    // through in a drag are not steps to undo.
+    _controller.value = TextEditingValue(text: text);
     widget.onChanged(text);
+  }
+
+  // Gives the caret back after a color is picked, which makes the text as it
+  // then is one step of the undo history.
+  void _settleColor(int caret) {
+    if (!mounted || _controller.selection.isValid) return;
+    _controller.selection = TextSelection.collapsed(
+      offset: caret.clamp(0, _controller.text.length),
+    );
   }
 
   CodeCompletions? _completions(int offset, {required bool asked}) {

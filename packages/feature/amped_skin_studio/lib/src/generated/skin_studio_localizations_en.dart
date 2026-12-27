@@ -1250,7 +1250,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
-  String get skinStudioEditColor => 'Edit color';
+  String skinStudioEditColor(int line) {
+    return 'Edit color, line $line';
+  }
 
   @override
   String get skinStudioUnfold => 'Unfold block';

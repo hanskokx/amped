@@ -412,7 +412,9 @@ A classic skin's `pledit.txt` and `viscolor.txt` are colored too
 swatch beside it: `skinColorsIn` reads the two files by the player's rules, and
 `withSkinColor` writes a color back in the spelling the file had. A swatch
 opens the color picker beside it, with a paint state of its own, so the color
-drawn with stays. Hovering over a `[Text]` or `[misc]` header, or a color of
+drawn with stays. A drag in the picker is one step to undo. A file of the two
+with a bare carriage return for a line end is given `\r\n` when opened
+(`withSkinLineEnds`), as a change to save. Hovering over a `[Text]` or `[misc]` header, or a color of
 `viscolor.txt`, says what it is used for (`skinSectionAt`).
 
 ## Compile, preview and debug

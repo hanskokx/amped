@@ -213,6 +213,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] The Skin Studio colors a classic skin's `pledit.txt` and
   `viscolor.txt`, shows a swatch beside each color that opens a color picker,
   and explains each part when you point at it.
+- [desktop] The Skin Studio's Format button also sets out a skin's XML.
+- [desktop] The Skin Studio's blend mode and onion skin lists are as compact as
+  its menus, and a collapsed panel's button is a chevron turned on its side.
 
 ## Unreleased
 

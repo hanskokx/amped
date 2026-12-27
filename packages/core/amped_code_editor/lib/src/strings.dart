@@ -49,8 +49,8 @@ class CodeEditorStrings {
   final String paste;
   final String selectAll;
 
-  /// The name of a color swatch beside a line.
-  final String? editColor;
+  /// The name of the color swatch beside a line.
+  final String Function(int line)? editColor;
 
   /// What the menu calls what can be done with a name; null leaves it out.
   final String? rename;

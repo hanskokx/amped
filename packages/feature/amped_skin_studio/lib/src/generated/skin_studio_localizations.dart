@@ -2215,8 +2215,8 @@ abstract class SkinStudioLocalizations {
   /// A color swatch beside a line number: opens a color picker.
   ///
   /// In en, this message translates to:
-  /// **'Edit color'**
-  String get skinStudioEditColor;
+  /// **'Edit color, line {line}'**
+  String skinStudioEditColor(int line);
 
   /// Button beside a line number: shows the hidden lines.
   ///

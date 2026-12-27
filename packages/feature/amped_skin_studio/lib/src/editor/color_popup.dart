@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:math";
 
 import "package:amped_platform_ui/amped_platform_ui.dart";
@@ -15,6 +16,7 @@ Future<void> showColorPopup(
   required Rect anchor,
   required int color,
   required ValueChanged<int> onChanged,
+  VoidCallback? onSettled,
   PaintState? kept,
 }) {
   final navigator = Navigator.of(context);
@@ -32,7 +34,12 @@ Future<void> showColorPopup(
           delegates: const [SkinStudioLocalizations.delegate],
           child: CustomSingleChildLayout(
             delegate: _Beside(anchor.shift(-box.localToGlobal(Offset.zero))),
-            child: _Popup(color: color, onChanged: onChanged, kept: kept),
+            child: _Popup(
+              color: color,
+              onChanged: onChanged,
+              onSettled: onSettled,
+              kept: kept,
+            ),
           ),
         ),
       ),
@@ -69,7 +76,15 @@ class _Beside extends SingleChildLayoutDelegate {
 
 // The picker over a paint state of its own, so that the color drawn with stays.
 class _Popup extends StatefulWidget {
-  const _Popup({required this.color, required this.onChanged, this.kept});
+  const _Popup({
+    required this.color,
+    required this.onChanged,
+    this.onSettled,
+    this.kept,
+  });
+
+  /// Told when a press or drag on the picker ends.
+  final VoidCallback? onSettled;
 
   final PaintState? kept;
 
@@ -106,6 +121,18 @@ class _PopupState extends State<_Popup> {
 
   @override
   Widget build(BuildContext context) {
+    // After the tap that ends with the pointer has had its say.
+    void settle(PointerEvent _) => scheduleMicrotask(() {
+      if (mounted) widget.onSettled?.call();
+    });
+    return Listener(
+      onPointerUp: settle,
+      onPointerCancel: settle,
+      child: _picker(context),
+    );
+  }
+
+  Widget _picker(BuildContext context) {
     return PlatformMaterial(
       elevation: 8,
       color: context.amped.panel,

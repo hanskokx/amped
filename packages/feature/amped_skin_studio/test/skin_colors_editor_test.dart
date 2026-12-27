@@ -158,6 +158,74 @@ void main() {
     expect(c.textOf("pledit.txt"), pledit);
   });
 
+  testWidgets("a file with old line ends is given proper ones when opened", (
+    tester,
+  ) async {
+    final c = await openText(
+      tester,
+      "viscolor.txt",
+      "1,2,3\r4,5,6\r\n7,8,9\r",
+    );
+    expect(c.textOf("viscolor.txt"), "1,2,3\r\n4,5,6\r\n7,8,9\r\n");
+    expect(swatch(2), findsOneWidget);
+    expect(c.isDirty("viscolor.txt"), isTrue);
+  });
+
+  testWidgets("each drag in the picker is undone in one step", (tester) async {
+    final c = await openText(tester, "pledit.txt", pledit);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(swatch(2));
+    await tester.pumpAndSettle();
+
+    // Slowly, so that the undo history would have taken colors on the way.
+    Future<String> drag(Offset by) async {
+      final slider = find.byType(StudioSlider);
+      final gesture = await tester.startGesture(tester.getCenter(slider));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 600));
+        await gesture.moveBy(by);
+      }
+      await gesture.up();
+      await tester.pump(const Duration(seconds: 1));
+      return c.textOf("pledit.txt");
+    }
+
+    final first = await drag(const Offset(-15, 0));
+    final second = await drag(const Offset(8, 0));
+    expect({pledit, first, second}, hasLength(3));
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pumpAndSettle();
+    await tester.tap(codeField);
+    await tester.pump(const Duration(seconds: 1));
+    for (final before in [first, pledit]) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(c.textOf("pledit.txt"), before);
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
+
+  testWidgets("a swatch is named by its line and opens from the keyboard", (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await openText(tester, "pledit.txt", pledit);
+    expect(find.bySemanticsLabel("Edit color, line 2"), findsOneWidget);
+    expect(find.bySemanticsLabel("Edit color, line 5"), findsOneWidget);
+    Focus.of(
+      tester.element(
+        find.descendant(of: swatch(3), matching: find.byType(Container)),
+      ),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(ColorPicker), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets("a pick goes nowhere once its line sets no color", (
     tester,
   ) async {
