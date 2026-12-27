@@ -96,13 +96,22 @@ class WebOSAccounts {
     }
   });
 
+  /// What [remote] is listed as; the number changes with how that is written,
+  /// so accounts already listed are made again.
   static String _label(RemoteSourceConfig remote) =>
-      "${remote.name}\n${remote.user}\n${remote.server}";
+      "2\n${remote.name}\n${remote.user}\n${remote.server}";
 
   Future<String?> _create(RemoteSourceConfig remote) async {
     final host = Uri.tryParse(remote.server)?.host;
     final server = host == null || host.isEmpty ? remote.server : host;
-    final username = remote.user.isEmpty ? server : "${remote.user}@$server";
+    // Some sources keep a token's name or an app's id where a user's goes.
+    final named = switch (remote.type) {
+      RemoteSourceType.plex || RemoteSourceType.soundcloud => false,
+      _ => remote.user != LibrarySourceManager.podcastUser,
+    };
+    final username = named && remote.user.isNotEmpty
+        ? "${remote.user}@$server"
+        : server;
     // webOS takes one account of a name, and two sources may share a sign-in.
     for (var copy = 1; copy <= 5; copy++) {
       final answer = await _bus.call("$_service/createAccount", {

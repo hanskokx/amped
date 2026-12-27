@@ -71,9 +71,10 @@ RemoteSourceConfig _server(
   String name = "Home",
   String server = "https://music.example.com:4533",
   String user = "sam",
+  RemoteSourceType type = RemoteSourceType.navidrome,
 }) => RemoteSourceConfig(
   id: id,
-  type: RemoteSourceType.navidrome,
+  type: type,
   name: name,
   server: server,
   user: user,
@@ -105,6 +106,22 @@ void main() {
     await accounts().sync();
     await accounts().sync();
     expect(service.shown, ["Home | sam@music.example.com"]);
+  });
+
+  test("a sign-in by token is listed by its server alone", () async {
+    remotes = [
+      _server("a", type: RemoteSourceType.plex, user: "token"),
+      _server("b", name: "Shows", user: LibrarySourceManager.podcastUser),
+      // SoundCloud's is the app's client id.
+      _server("c", type: RemoteSourceType.soundcloud, user: "4f1c9a"),
+    ];
+    signedIn = {"a", "b", "c"};
+    await accounts().sync();
+    expect(service.shown, [
+      "Home | music.example.com",
+      "Shows | music.example.com (2)",
+      "Home | music.example.com (3)",
+    ]);
   });
 
   test("a server with no password is not listed", () async {
