@@ -11,6 +11,7 @@ import "package:yaru/widgets.dart";
 import "package:yaru/yaru.dart";
 
 import "platform_look.dart";
+import "tabs.dart";
 
 /// A [Card] in the platform's look. On Apple platforms it is a plain grouped
 /// box: glass there is for controls and what floats over the content.
@@ -209,6 +210,10 @@ class PlatformProgressBar extends StatelessWidget {
 }
 
 /// A [TabBar] in the platform's look: a segmented control on Apple platforms.
+///
+/// A [PlatformTab] that is not enabled is faded and cannot be picked here. A
+/// page view that swipes can still reach it, so give one with a disabled tab
+/// [NeverScrollableScrollPhysics].
 class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
   const PlatformTabBar({
     required this.tabs,
@@ -237,14 +242,23 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
         else if (tab case Tab(child: Text(:final String data)))
           data,
     ];
+    final enabled = [
+      for (final tab in tabs) tab is! PlatformTab || tab.enabled,
+    ];
     final look = PlatformLookScope.of(context);
     if ((look != PlatformLook.drawnGlass && look != PlatformLook.fluent) ||
         labels.length != tabs.length) {
+      final tabController = controller ?? DefaultTabController.maybeOf(context);
       return TabBar(
         tabs: tabs,
         controller: controller,
         isScrollable: isScrollable,
         tabAlignment: tabAlignment,
+        // TabBar cannot turn a tap down, so a tap on a disabled tab is undone.
+        onTap: (index) {
+          if (enabled[index] || tabController == null) return;
+          tabController.index = tabController.previousIndex;
+        },
       );
     }
     final tabController = controller ?? DefaultTabController.of(context);
@@ -260,7 +274,9 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
               for (final (index, label) in labels.indexed)
                 fluent.ToggleButton(
                   checked: tabController.index == index,
-                  onChanged: (_) => tabController.animateTo(index),
+                  onChanged: enabled[index]
+                      ? (_) => tabController.animateTo(index)
+                      : null,
                   child: Text(label),
                 ),
             ],
@@ -278,9 +294,15 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
       child: ListenableBuilder(
         listenable: tabController,
         builder: (context, _) => GlassSegmentedControl(
-          segments: [for (final label in labels) GlassSegment(label: label)],
+          segments: [
+            for (final (index, label) in labels.indexed)
+              GlassSegment(label: label, enabled: enabled[index]),
+          ],
           selectedIndex: tabController.index,
-          onSegmentSelected: tabController.animateTo,
+          // A drag of the indicator can end on a disabled segment.
+          onSegmentSelected: (index) {
+            if (enabled[index]) tabController.animateTo(index);
+          },
           indicatorColor: context.amped.accent.withValues(alpha: 0.35),
           selectedTextStyle: style.copyWith(fontWeight: FontWeight.w600),
           unselectedTextStyle: style,

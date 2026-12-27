@@ -399,18 +399,7 @@ final ValueNotifier<int> _noChanges = ValueNotifier(0);
 class _SkinsBrowserPageState extends State<SkinsBrowserPage>
     with SingleTickerProviderStateMixin {
   /// The Skins and Skin Settings tabs.
-  late final TabController _tabs = TabController(length: 2, vsync: this)
-    ..addListener(_keepToEnabledTab);
-
-  /// Whether the selected skin is modern, which is what Skin Settings is
-  /// for.
-  bool _selectedIsModern = false;
-
-  /// Skin Settings is greyed out for a skin that has none: its tab cannot be
-  /// shown.
-  void _keepToEnabledTab() {
-    if (_tabs.index == 1 && !_selectedIsModern) _tabs.index = 0;
-  }
+  late final TabController _tabs = TabController(length: 2, vsync: this);
 
   /// The name of the skin picked in the list, or null for the active one.
   String? _picked;
@@ -475,7 +464,6 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
         builder: (context) {
           final localizations = AppLocalizations.of(context);
           final l10n = SkinsLocalizations.of(context);
-          final theme = Theme.of(context);
           return ListenableBuilder(
             listenable: host.skins,
             builder: (context, _) {
@@ -490,8 +478,7 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                       .firstOrNull ??
                   active;
               final controller = _controllerFor(selected);
-              _selectedIsModern = controller != null;
-              if (!_selectedIsModern && _tabs.index == 1) {
+              if (controller == null && _tabs.index == 1) {
                 // Back to the skins, from the settings of the skin before.
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted) _tabs.index = 0;
@@ -519,13 +506,10 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                               controller: _tabs,
                               tabs: [
                                 PlatformTab(text: localizations.skins),
+                                // Only a modern skin has settings.
                                 PlatformTab(
-                                  child: Text(
-                                    l10n.modernSettings,
-                                    style: controller == null
-                                        ? TextStyle(color: theme.disabledColor)
-                                        : null,
-                                  ),
+                                  text: l10n.modernSettings,
+                                  enabled: controller != null,
                                 ),
                               ],
                             ),
