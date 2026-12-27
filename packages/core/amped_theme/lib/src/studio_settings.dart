@@ -1,0 +1,122 @@
+import "package:amped_storage/amped_storage.dart";
+import "package:material_ui/material_ui.dart";
+
+import "app_theme.dart";
+import "editor_theme.dart";
+import "palette.dart";
+
+/// How the studios look: their brightness, and the code editor's theme for
+/// each brightness.
+class StudioSettings extends ChangeNotifier {
+  StudioSettings(this._store);
+
+  /// The app's settings, which the studios read; null where there are none,
+  /// which is Amped's look.
+  static StudioSettings? shared;
+
+  static const String brightnessKey = "amped.studio.brightness";
+  static const String lightThemeKey = "amped.studio.lightTheme";
+  static const String darkThemeKey = "amped.studio.darkTheme";
+
+  final KeyValueStore _store;
+
+  /// [ThemeMode.system] is the app's own.
+  ThemeMode get brightness =>
+      ThemeMode.values.asNameMap()[_store.getString(brightnessKey)] ??
+      ThemeMode.system;
+
+  /// The themes there are of [brightness], besides Amped's own.
+  List<EditorTheme> themes(Brightness brightness) => [
+    for (final theme in EditorTheme.builtIn)
+      if (theme.brightness == brightness) theme,
+  ];
+
+  /// The id of the theme chosen for [brightness].
+  String themeId(Brightness brightness) =>
+      themeFor(brightness)?.id ?? EditorTheme.amped;
+
+  /// The theme for [brightness], or null for Amped's own.
+  EditorTheme? themeFor(Brightness brightness) {
+    final id = _store.getString(_key(brightness));
+    return themes(brightness).where((theme) => theme.id == id).firstOrNull;
+  }
+
+  Future<void> setBrightness(ThemeMode mode) => _set(brightnessKey, mode.name);
+
+  Future<void> setTheme(Brightness brightness, String id) =>
+      _set(_key(brightness), id);
+
+  static String _key(Brightness brightness) =>
+      brightness == Brightness.dark ? darkThemeKey : lightThemeKey;
+
+  Future<void> _set(String key, String value) async {
+    await _store.setString(key, value);
+    notifyListeners();
+  }
+}
+
+/// Gives what is under it the editor's chosen theme, by the brightness around
+/// it.
+class EditorThemeScope extends StatelessWidget {
+  const EditorThemeScope({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = StudioSettings.shared;
+    if (settings == null) return child;
+    return ListenableBuilder(
+      listenable: settings,
+      child: child,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        final base = AmpedPalette.of(context);
+        final chosen = settings.themeFor(base.brightness);
+        // The same widgets with and without a theme, so the editor keeps
+        // what it holds when one is picked.
+        return Theme(
+          data: theme.copyWith(
+            extensions: [
+              ...theme.extensions.values.where((e) => e is! AmpedPalette),
+              chosen?.apply(base) ?? base,
+            ],
+          ),
+          child: child!,
+        );
+      },
+    );
+  }
+}
+
+/// Gives what is under it the studios' brightness, in the app's tint.
+class StudioBrightness extends StatelessWidget {
+  const StudioBrightness({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = StudioSettings.shared;
+    if (settings == null) return child;
+    return ListenableBuilder(
+      listenable: settings,
+      child: child,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        final palette = AmpedPalette.of(context);
+        final wanted = switch (settings.brightness) {
+          ThemeMode.system => palette.brightness,
+          ThemeMode.light => Brightness.light,
+          ThemeMode.dark => Brightness.dark,
+        };
+        return Theme(
+          data: wanted == palette.brightness
+              ? theme
+              : ampedThemeData(brightness: wanted, tint: palette.accent),
+          child: child!,
+        );
+      },
+    );
+  }
+}

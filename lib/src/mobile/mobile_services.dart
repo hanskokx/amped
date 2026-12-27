@@ -24,6 +24,9 @@ abstract final class MobileServices {
   }) {
     _replace<PlayerState>(player);
     _replace<AppearanceService>(AppearanceService(injector<KeyValueStore>()));
+    _replace<StudioSettings>(
+      StudioSettings.shared = StudioSettings(injector<KeyValueStore>()),
+    );
     final MediaLibrary library = MediaLibrary();
     _replace<MediaLibrary>(library);
     _replace<SavedPlaylists>(SavedPlaylists());

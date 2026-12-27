@@ -3,6 +3,7 @@ import "dart:async";
 import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -526,84 +527,86 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
-    return CodeEditor(
-      key: _editor,
-      controller: _controller,
-      documentKey: widget.path,
-      strings: CodeEditorStrings(
-        editor: l10n.skinStudioEditor,
-        find: l10n.skinStudioFind,
-        replaceWith: l10n.skinStudioReplaceWith,
-        noMatches: l10n.skinStudioNoMatches,
-        matchCount: l10n.skinStudioMatchCount,
-        matchCase: l10n.skinStudioMatchCase,
-        previousMatch: l10n.skinStudioFindPrevious,
-        nextMatch: l10n.skinStudioFindNext,
-        replace: l10n.skinStudioReplace,
-        replaceAll: l10n.skinStudioReplaceAll,
-        close: l10n.skinStudioClose,
-        goToLine: l10n.skinStudioGoToLine,
-        fold: l10n.skinStudioFold,
-        unfold: l10n.skinStudioUnfold,
-        suggestions: l10n.skinStudioSuggestions,
-        parameterHints: l10n.skinStudioParameterHints,
-        cut: material.cutButtonLabel,
-        copy: material.copyButtonLabel,
-        paste: material.pasteButtonLabel,
-        selectAll: material.selectAllButtonLabel,
-        editColor: l10n.skinStudioEditColor,
-        rename: l10n.skinStudioRenameSymbol,
-        goToDefinition: l10n.skinStudioGoToDefinition,
-        findReferences: l10n.skinStudioFindReferences,
-      ),
-      assist: _assist(),
-      swatches: _swatches,
-      onTapSwatch: _editColor,
-      wrap: widget.wrap,
-      ruler: 80,
-      typing: MakiTyping(pairs: widget.isScript),
-      onChanged: widget.onChanged,
-      onCaret: widget.onCaret,
-      breakpoints: widget.breakpoints,
-      onToggleBreakpoint: widget.onToggleBreakpoint,
-      currentLine: widget.currentLine,
-      problemPlaces: [
-        for (final d in widget.problems)
-          if (d.line != null && d.column != null) (d.line!, d.column!),
-      ],
-      warningLines: {
-        for (final d in widget.problems)
-          if (d.severity == MakiSeverity.warning) ?d.line,
-      },
-      bindings: {
-        const SingleActivator(
-          LogicalKeyboardKey.keyF,
-          shift: true,
-          alt: true,
-        ): () =>
-            widget.onFormat?.call(),
-        for (final meta in const [false, true]) ...{
-          SingleActivator(
-            LogicalKeyboardKey.keyS,
-            control: !meta,
-            meta: meta,
-          ): () =>
-              widget.onSave?.call(),
-          SingleActivator(
-            LogicalKeyboardKey.keyB,
-            control: !meta,
-            meta: meta,
-          ): () =>
-              widget.onCompile?.call(),
-          SingleActivator(
-            LogicalKeyboardKey.keyB,
-            control: !meta,
-            meta: meta,
-            shift: true,
-          ): () =>
-              widget.onCompile?.call(),
+    return EditorThemeScope(
+      child: CodeEditor(
+        key: _editor,
+        controller: _controller,
+        documentKey: widget.path,
+        strings: CodeEditorStrings(
+          editor: l10n.skinStudioEditor,
+          find: l10n.skinStudioFind,
+          replaceWith: l10n.skinStudioReplaceWith,
+          noMatches: l10n.skinStudioNoMatches,
+          matchCount: l10n.skinStudioMatchCount,
+          matchCase: l10n.skinStudioMatchCase,
+          previousMatch: l10n.skinStudioFindPrevious,
+          nextMatch: l10n.skinStudioFindNext,
+          replace: l10n.skinStudioReplace,
+          replaceAll: l10n.skinStudioReplaceAll,
+          close: l10n.skinStudioClose,
+          goToLine: l10n.skinStudioGoToLine,
+          fold: l10n.skinStudioFold,
+          unfold: l10n.skinStudioUnfold,
+          suggestions: l10n.skinStudioSuggestions,
+          parameterHints: l10n.skinStudioParameterHints,
+          cut: material.cutButtonLabel,
+          copy: material.copyButtonLabel,
+          paste: material.pasteButtonLabel,
+          selectAll: material.selectAllButtonLabel,
+          editColor: l10n.skinStudioEditColor,
+          rename: l10n.skinStudioRenameSymbol,
+          goToDefinition: l10n.skinStudioGoToDefinition,
+          findReferences: l10n.skinStudioFindReferences,
+        ),
+        assist: _assist(),
+        swatches: _swatches,
+        onTapSwatch: _editColor,
+        wrap: widget.wrap,
+        ruler: 80,
+        typing: MakiTyping(pairs: widget.isScript),
+        onChanged: widget.onChanged,
+        onCaret: widget.onCaret,
+        breakpoints: widget.breakpoints,
+        onToggleBreakpoint: widget.onToggleBreakpoint,
+        currentLine: widget.currentLine,
+        problemPlaces: [
+          for (final d in widget.problems)
+            if (d.line != null && d.column != null) (d.line!, d.column!),
+        ],
+        warningLines: {
+          for (final d in widget.problems)
+            if (d.severity == MakiSeverity.warning) ?d.line,
         },
-      },
+        bindings: {
+          const SingleActivator(
+            LogicalKeyboardKey.keyF,
+            shift: true,
+            alt: true,
+          ): () =>
+              widget.onFormat?.call(),
+          for (final meta in const [false, true]) ...{
+            SingleActivator(
+              LogicalKeyboardKey.keyS,
+              control: !meta,
+              meta: meta,
+            ): () =>
+                widget.onSave?.call(),
+            SingleActivator(
+              LogicalKeyboardKey.keyB,
+              control: !meta,
+              meta: meta,
+            ): () =>
+                widget.onCompile?.call(),
+            SingleActivator(
+              LogicalKeyboardKey.keyB,
+              control: !meta,
+              meta: meta,
+              shift: true,
+            ): () =>
+                widget.onCompile?.call(),
+          },
+        },
+      ),
     );
   }
 }

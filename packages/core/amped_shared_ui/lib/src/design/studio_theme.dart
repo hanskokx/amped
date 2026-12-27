@@ -75,11 +75,21 @@ class StudioTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final styled = theme.extension<AmpedPalette>() == null ? _fallback : theme;
-    return PlatformTheme(
+    return Theme(
       data: styled,
-      child: DockableToolbarTheme(
-        data: toolbarsOf(styled.extension<AmpedPalette>()!),
-        child: child,
+      child: StudioBrightness(
+        child: Builder(
+          builder: (context) {
+            final own = Theme.of(context);
+            return PlatformTheme(
+              data: own,
+              child: DockableToolbarTheme(
+                data: toolbarsOf(own.extension<AmpedPalette>()!),
+                child: child,
+              ),
+            );
+          },
+        ),
       ),
     );
   }
