@@ -133,9 +133,10 @@ Two things depend on the tags:
 
 - [test/changelog_test.dart](test/changelog_test.dart) fails on a missing,
   unknown or repeated tag, on tags that a single one could replace, and on an
-  Unreleased entry that is not in its platform's group, on a group out of
-  alphabetical order or on an empty one. It can't tell whether a tag is the
-  right one.
+  Unreleased entry that is not in its platform's group or on an empty group.
+  It also fails on a repeated heading, on a group out of alphabetical order and
+  on a section out of place: Future, Unreleased, then the versions, newest
+  first. It can't tell whether a tag is the right one.
 - [tool/release/play_notes.py](tool/release/play_notes.py) writes Google Play's release notes
   from the entries tagged `[android]`, `[mobile]` or `[all]`, and removes the
   tags. The first sentence of each should make sense on its own to an Android

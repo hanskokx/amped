@@ -26,6 +26,55 @@ void main() {
     }
   });
 
+  test("Future, Unreleased and then the versions, newest first, once each", () {
+    final titles = [
+      for (final line in File("CHANGELOG.md").readAsLinesSync())
+        if (line.startsWith("## ")) line.substring(3),
+    ];
+    expect(titles.toSet(), hasLength(titles.length), reason: "twice: $titles");
+
+    final unversioned = [
+      for (final title in const ["Future", "Unreleased"])
+        if (titles.contains(title)) title,
+    ];
+    expect(titles.take(unversioned.length), equals(unversioned));
+
+    List<int>? newer;
+    for (final title in titles.skip(unversioned.length)) {
+      expect(
+        RegExp(r"^\d+\.\d+\.\d+$").hasMatch(title),
+        isTrue,
+        reason: "not a version: $title",
+      );
+      final version = [for (final part in title.split(".")) int.parse(part)];
+      if (newer != null) {
+        final difference = [
+          for (var i = 0; i < 3; i++) newer[i] - version[i],
+        ].firstWhere((part) => part != 0, orElse: () => 0);
+        expect(difference, isPositive, reason: "out of order: $title");
+      }
+      newer = version;
+    }
+  });
+
+  test("a section's platform groups are in order, once each", () {
+    var section = "";
+    final groups = <String, List<String>>{};
+    for (final line in File("CHANGELOG.md").readAsLinesSync()) {
+      if (line.startsWith("## ")) section = line.substring(3);
+      if (line.startsWith("### ")) {
+        (groups[section] ??= []).add(line.substring(4));
+      }
+    }
+    for (final MapEntry(:key, :value) in groups.entries) {
+      expect(
+        value,
+        equals(value.toSet().toList()..sort()),
+        reason: "groups of $key: $value",
+      );
+    }
+  });
+
   test("the Unreleased section groups entries by platform, in order", () {
     final lines = File("CHANGELOG.md").readAsLinesSync();
     final start = lines.indexOf("## Unreleased");
@@ -71,11 +120,6 @@ void main() {
       }
     }
     expect(groups, isNotEmpty);
-    expect(
-      groups,
-      equals((List.of(groups))..sort()),
-      reason: "groups out of order",
-    );
     for (final entry in perGroup.entries) {
       expect(entry.value, isPositive, reason: "group [${entry.key}] is empty");
     }
