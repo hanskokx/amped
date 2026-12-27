@@ -8,6 +8,7 @@ import "ape_tags.dart";
 import "flac_tags.dart";
 import "id3v1.dart";
 import "id3v2.dart";
+import "mp3_info.dart";
 import "mp4_tags.dart";
 import "mp4_writer.dart";
 import "ogg_tags.dart";
@@ -447,9 +448,14 @@ StreamInfo _streamInfo(String path) {
     return const StreamInfo();
   }
   final flac = readFlacStreamInfo(path);
-  Duration? duration = flac?.duration;
-  int? bitrate = flac?.bitrate;
-  int? sampleRate = flac?.sampleRate;
+  // `readMetadata` takes an MP3's length from the bitrate of its first frame,
+  // which in an Info frame need not be the audio's.
+  final mp3 = path.toLowerCase().endsWith(".mp3")
+      ? readMp3StreamInfo(path)
+      : null;
+  Duration? duration = flac?.duration ?? mp3?.duration;
+  int? bitrate = flac?.bitrate ?? mp3?.bitrate;
+  int? sampleRate = flac?.sampleRate ?? mp3?.sampleRate;
   try {
     final metadata = readMetadata(File(path));
     duration ??= metadata.duration;

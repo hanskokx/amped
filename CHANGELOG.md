@@ -213,6 +213,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [all]
+
+- [all] Some MP3s no longer show a length longer than they are, often twice
+  as long, before they play.
+
 ### [desktop]
 
 - [desktop] Native windows are styled consistently across macOS, Windows and
