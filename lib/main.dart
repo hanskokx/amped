@@ -15,6 +15,7 @@ import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
+import "package:package_info_plus/package_info_plus.dart";
 import "package:window_dock/window_dock.dart";
 
 import "src/app/album_art_view.dart";
@@ -105,6 +106,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     uiScale: PlayerState.loadUiScale(store),
     video: MediaKitVideoEngine(),
   );
+  player.version = (await PackageInfo.fromPlatform()).version;
   await player.loadVideoOptions();
   await player.loadEqualizer();
   await player.loadClassicVis();

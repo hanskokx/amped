@@ -12,6 +12,7 @@ import "package:audio_service/audio_service.dart";
 import "package:audio_session/audio_session.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:package_info_plus/package_info_plus.dart";
 import "package:path_provider/path_provider.dart";
 
 import "../app/app_injector.dart";
@@ -66,6 +67,7 @@ Future<void> runAmpedMobile() async {
     eqShade: PlayerState.loadEqShade(store),
     plShade: PlayerState.loadPlShade(store),
   );
+  player.version = (await PackageInfo.fromPlatform()).version;
   await player.loadEqualizer();
   await player.loadCrossfade();
   await player.loadAutoResume();
