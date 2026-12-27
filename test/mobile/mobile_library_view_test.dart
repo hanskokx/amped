@@ -710,12 +710,12 @@ void main() {
     // jumps to it, and its action opens the sources page the navigator pushes.
     await tap(
       tester,
-      find.byType(PopupMenuButton<PreferencesPage>).first,
+      find.byType(PlatformPopupMenuButton<PreferencesPage>).first,
     );
     await tap(
       tester,
       find.widgetWithText(
-        PopupMenuItem<PreferencesPage>,
+        PlatformPopupMenuItem<PreferencesPage>,
         text.libraryMediaSources,
       ),
     );
@@ -821,7 +821,7 @@ void main() {
     // A long dialog keeps to a readable width, however long its content.
     unawaited(
       showDialog<void>(
-        context: tester.element(find.byType(AppBar).first),
+        context: tester.element(find.byType(PlatformAppBar).first),
         builder: (_) => AlertDialog(content: Text("long " * 200)),
       ),
     );

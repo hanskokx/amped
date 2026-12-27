@@ -288,7 +288,7 @@ class NotificationPositionPicker extends StatelessWidget {
                 for (final position in NotificationPosition.values.where(
                   (position) => position.isTop == top,
                 ))
-                  Tooltip(
+                  PlatformTooltip(
                     message: positionLabel(l10n, position),
                     child: GestureDetector(
                       key: ValueKey(position),

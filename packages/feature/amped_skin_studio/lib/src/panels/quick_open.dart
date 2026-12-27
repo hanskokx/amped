@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -128,7 +129,7 @@ class _QuickPickState<T> extends State<QuickPick<T>> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: TextField(
+              child: PlatformTextField(
                 autofocus: true,
                 decoration: InputDecoration(
                   isDense: true,
@@ -149,7 +150,7 @@ class _QuickPickState<T> extends State<QuickPick<T>> {
                 shrinkWrap: true,
                 itemCount: found.length,
                 itemExtent: 24,
-                itemBuilder: (context, i) => InkWell(
+                itemBuilder: (context, i) => PlatformInkWell(
                   onTap: () => widget.onPick(found[i]),
                   child: Container(
                     color: i == _selected

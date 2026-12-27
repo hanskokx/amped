@@ -752,6 +752,12 @@ abstract class RemoteSourcesLocalizations {
   /// **'Delete {count, plural, =1{the downloaded episode} other{all {count} downloaded episodes}} and free {size}? The podcast stays subscribed.'**
   String sourceDeleteDownloadsConfirm(int count, String size);
 
+  /// Heading over the box showing the device's storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get downloadsStorageHeading;
+
   /// Downloads screen: heading above the storage bar. Sizes look like 12.4 GB.
   ///
   /// In en, this message translates to:

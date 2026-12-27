@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../player/album_art.dart";
@@ -31,7 +32,7 @@ class CastSheetHeader extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: 52,
                   child: image == null
-                      ? const Icon(Icons.music_note)
+                      ? const PlatformGlyph(Icons.music_note)
                       : RawImage(image: image, fit: BoxFit.cover),
                 ),
               ),

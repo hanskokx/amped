@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:math";
 import "dart:typed_data";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
@@ -260,7 +261,7 @@ class _LayerPanelState extends State<LayerPanel> {
       TargetPlatform.macOS || TargetPlatform.iOS => true,
       _ => false,
     };
-    final list = ReorderableListView.builder(
+    final list = PlatformReorderableListView.builder(
       buildDefaultDragHandles: false,
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -329,18 +330,18 @@ class _LayerPanelState extends State<LayerPanel> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: DropdownButtonHideUnderline(
+            child: PlatformDropdownButtonHideUnderline(
               child: Row(
                 children: [
                   Text("${l10n.skinStudioBlend}: "),
                   Expanded(
-                    child: DropdownButton<LayerBlend>(
+                    child: PlatformDropdownButton<LayerBlend>(
                       isExpanded: true,
                       value: layer.blend,
                       isDense: true,
                       items: [
                         for (final blend in LayerBlend.values)
-                          DropdownMenuItem(
+                          PlatformDropdownMenuItem(
                             value: blend,
                             child: Text(switch (blend) {
                               LayerBlend.normal => l10n.skinStudioBlendNormal,
@@ -543,7 +544,7 @@ class _NameFieldState extends State<_NameField> {
       onFocusChange: (focused) {
         if (!focused) _finish(_text.text);
       },
-      child: TextField(
+      child: PlatformTextField(
         controller: _text,
         autofocus: true,
         decoration: const InputDecoration(isDense: true),
@@ -566,10 +567,10 @@ class _LayerButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton(
+  Widget build(BuildContext context) => PlatformIconButton(
     tooltip: tooltip,
     visualDensity: VisualDensity.compact,
-    icon: Icon(icon, size: 16),
+    icon: PlatformGlyph(icon, size: 16),
     onPressed: onPressed,
   );
 }
@@ -601,15 +602,15 @@ class _GroupTile extends StatelessWidget {
     final l10n = SkinStudioLocalizations.of(context);
     return GestureDetector(
       onSecondaryTapUp: (details) => onMenu(details.globalPosition),
-      child: Material(
+      child: PlatformMaterial(
         type: MaterialType.transparency,
-        child: ListTile(
+        child: PlatformListTile(
           dense: true,
-          leading: IconButton(
+          leading: PlatformIconButton(
             tooltip: group.visible
                 ? l10n.skinStudioHideGroup
                 : l10n.skinStudioShowGroup,
-            icon: Icon(
+            icon: PlatformGlyph(
               group.visible
                   ? Icons.visibility_outlined
                   : Icons.visibility_off_outlined,
@@ -618,11 +619,11 @@ class _GroupTile extends StatelessWidget {
             onPressed: onShow,
           ),
           title: name ?? Text(group.name),
-          trailing: IconButton(
+          trailing: PlatformIconButton(
             tooltip: closed
                 ? l10n.skinStudioExpandGroup
                 : l10n.skinStudioCollapseGroup,
-            icon: Icon(
+            icon: PlatformGlyph(
               closed ? Icons.chevron_right : Icons.expand_more,
               size: 18,
             ),
@@ -666,9 +667,9 @@ class _LayerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
+    return PlatformMaterial(
       type: MaterialType.transparency,
-      child: ListTile(
+      child: PlatformListTile(
         dense: true,
         contentPadding: EdgeInsets.only(
           left: layer.group == null ? 16 : 32,
@@ -676,11 +677,11 @@ class _LayerTile extends StatelessWidget {
         ),
         selected: selected,
         selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.14),
-        leading: IconButton(
+        leading: PlatformIconButton(
           tooltip: layer.visible
               ? l10n.skinStudioHideLayer
               : l10n.skinStudioShowLayer,
-          icon: Icon(
+          icon: PlatformGlyph(
             layer.visible
                 ? Icons.visibility_outlined
                 : Icons.visibility_off_outlined,
@@ -693,13 +694,13 @@ class _LayerTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (layer.mask case final mask?)
-              Tooltip(
+              PlatformTooltip(
                 message: l10n.skinStudioEditMask,
                 child: Semantics(
                   button: true,
                   selected: editingMask,
                   label: l10n.skinStudioEditMask,
-                  child: InkWell(
+                  child: PlatformInkWell(
                     onTap: onPickMask,
                     child: Container(
                       width: 30,
@@ -720,18 +721,18 @@ class _LayerTile extends StatelessWidget {
                   ),
                 ),
               ),
-            IconButton(
+            PlatformIconButton(
               tooltip: layer.locked
                   ? l10n.skinStudioUnlockLayer
                   : l10n.skinStudioLockLayer,
               visualDensity: VisualDensity.compact,
-              icon: Icon(
+              icon: PlatformGlyph(
                 layer.locked ? Icons.lock : Icons.lock_open_outlined,
                 size: 14,
               ),
               onPressed: onLock,
             ),
-            const Icon(Icons.drag_indicator, size: 16),
+            const PlatformGlyph(Icons.drag_indicator, size: 16),
           ],
         ),
         onTap: onPick,

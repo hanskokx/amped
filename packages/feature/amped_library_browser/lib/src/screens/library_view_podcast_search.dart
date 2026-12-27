@@ -3,6 +3,7 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
@@ -124,7 +125,7 @@ class AddPodcastButton extends StatelessWidget {
                 width: height,
                 height: height,
                 child: Center(
-                  child: Icon(
+                  child: PlatformGlyph(
                     Icons.add,
                     size: barIconSize,
                     color: colors.normal,

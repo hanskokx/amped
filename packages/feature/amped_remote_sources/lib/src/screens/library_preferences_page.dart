@@ -608,7 +608,7 @@ class _SourcesList extends StatelessWidget {
           SourcePanel(
             key: ValueKey(path),
             onTap: () => onFolder(path),
-            child: ListTile(
+            child: PlatformListTile(
               leading: PlatformGlyph(
                 folderKindIcon(folders.kindOf(path)),
                 size: 32,
@@ -700,13 +700,13 @@ class _SourcesList extends StatelessWidget {
       ),
     );
     if (!floating) return list;
-    return Scaffold(
+    return PlatformScaffold(
       backgroundColor: Colors.transparent,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: PlatformFloatingButton(
         onPressed: onAdd,
-        icon: const PlatformGlyph(Icons.add),
-        label: Text(l10n.libraryAddSource),
+        icon: Icons.add,
+        label: l10n.libraryAddSource,
       ),
       body: list,
     );
@@ -827,7 +827,7 @@ class _LocalFolderView extends StatelessWidget {
                   SourcePanel(
                     key: const ValueKey("folder-kind"),
                     onTap: onKind,
-                    child: ListTile(
+                    child: PlatformListTile(
                       leading: PlatformGlyph(folderKindIcon(kind)),
                       title: Text(l10n.libraryFolderKind),
                       subtitle: Text(folderKindName(l10n, kind)),

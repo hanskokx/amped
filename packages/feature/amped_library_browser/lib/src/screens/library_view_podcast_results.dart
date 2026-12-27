@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_podcast/amped_podcast.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
@@ -173,7 +174,7 @@ class _Art extends StatelessWidget {
     final provider = coverProvider;
     final placeholder = ColoredBox(
       color: colors.normal.withAlpha(30),
-      child: Icon(
+      child: PlatformGlyph(
         Icons.podcasts,
         size: size / 2,
         color: colors.normal.withAlpha(120),
@@ -276,7 +277,11 @@ class _ResultRow extends StatelessWidget {
                     onTap: onPick,
                     child: Padding(
                       padding: const EdgeInsets.all(6),
-                      child: Icon(Icons.info_outline, size: 18, color: color),
+                      child: PlatformGlyph(
+                        Icons.info_outline,
+                        size: 18,
+                        color: color,
+                      ),
                     ),
                   ),
                 ),

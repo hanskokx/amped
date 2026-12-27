@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -82,11 +83,11 @@ class _RadioExplorerState extends State<RadioExplorer> {
       children: [
         Padding(
           padding: const EdgeInsets.all(12),
-          child: TextField(
+          child: PlatformTextField(
             controller: widget.search,
             decoration: InputDecoration(
               hintText: l10n.radioSearchHint,
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const PlatformGlyph(Icons.search),
               isDense: true,
               border: const OutlineInputBorder(),
             ),
@@ -106,7 +107,7 @@ class _RadioExplorerState extends State<RadioExplorer> {
                   showFavorites: widget.showFavorites,
                 ),
               ),
-              const VerticalDivider(width: 1),
+              const PlatformVerticalDivider(width: 1),
               Expanded(
                 child: StationList(
                   state: widget.state,

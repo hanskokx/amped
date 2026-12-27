@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
@@ -107,7 +108,7 @@ class _SheetFigureState extends State<SheetFigure> {
             },
           ),
           for (final sprite in sprites)
-            InkWell(
+            PlatformInkWell(
               key: _rows.putIfAbsent(sprite.id, GlobalKey.new),
               onTap: () => _pick(sprite.id),
               child: ColoredBox(

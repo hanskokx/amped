@@ -30,6 +30,7 @@ import "src/app/notification_view.dart";
 import "src/app/skin_tint.dart";
 import "src/app/skinned_window.dart";
 import "src/app/startup_guard.dart";
+import "src/app/system_appearance.dart";
 import "src/app/tray_popup.dart";
 import "src/app/video_view.dart";
 import "src/mobile/mobile_app.dart";
@@ -119,6 +120,8 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     safeStart: await startupGuard.begin(),
   );
   DesktopServices.register(player: player, skins: skins);
+  unawaited(followSystemAccent(injector<AppearanceService>()));
+  followMenuBrightness(injector<AppearanceService>());
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,

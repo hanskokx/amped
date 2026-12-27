@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
@@ -179,7 +180,7 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
             const SizedBox(height: 8),
             Expanded(
               child: files == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: PlatformProgressRing())
                   : _finished
                   ? _ErrorList(errors: _errors)
                   : ListView(
@@ -203,7 +204,7 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    LinearProgressIndicator(
+                    PlatformProgressBar(
                       value: files!.isEmpty ? null : done / files.length,
                     ),
                     const SizedBox(height: 4),
@@ -218,19 +219,19 @@ class _EditMetadataPageState extends State<EditMetadataPage> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 if (_finished)
-                  FilledButton(
+                  PlatformFilledButton(
                     onPressed: widget.onClose,
                     child: Text(localizations.close),
                   )
                 else ...[
-                  FilledButton(
+                  PlatformFilledButton(
                     onPressed: files == null || _ticked.isEmpty || updating
                         ? null
                         : () => unawaited(_update()),
                     child: Text(localizations.updateAction),
                   ),
                   const SizedBox(width: 8),
-                  OutlinedButton(
+                  PlatformOutlinedButton(
                     onPressed: updating ? null : widget.onClose,
                     child: Text(localizations.cancel),
                   ),
@@ -285,7 +286,7 @@ class _SharedFieldRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 130,
-            child: CheckboxListTile(
+            child: PlatformCheckboxListTile(
               key: ValueKey(("tick", field)),
               dense: true,
               contentPadding: EdgeInsets.zero,
@@ -300,7 +301,7 @@ class _SharedFieldRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: TextField(
+            child: PlatformTextField(
               key: ValueKey(field),
               controller: controller,
               enabled: usable,
@@ -362,7 +363,7 @@ class _ErrorList extends StatelessWidget {
         Text(localizations.filesNotUpdated(errors.length)),
         const SizedBox(height: 8),
         for (final (path, message) in errors)
-          ListTile(
+          PlatformListTile(
             dense: true,
             title: Text(path, style: const TextStyle(fontSize: 12)),
             subtitle: Text(

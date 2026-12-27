@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/library_browser_localizations.dart";
@@ -112,19 +113,19 @@ class OfflineBadge extends StatelessWidget {
   Future<void> _explain(BuildContext context, OfflineState state) async {
     final copies = context.getInheritedWidgetOfExactType<OfflineCopies>();
     final l = LibraryBrowserLocalizations.of(context);
-    final retry = await showDialog<bool>(
+    final retry = await showPlatformDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => PlatformDialog(
         title: Text(l.downloadsFailedTitle),
         content: Text(
           l.downloadsFailedBody(state.title ?? location, state.error ?? "—"),
         ),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(dialog).pop(false),
             child: Text(l.downloadsRemove),
           ),
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
             child: Text(l.downloadsRetry),
           ),
@@ -146,13 +147,17 @@ class OfflineBadge extends StatelessWidget {
     final state = OfflineCopies.of(context, location);
     if (state == null) return const SizedBox.shrink();
     if (state.stage == OfflineStage.done) {
-      return Tooltip(
+      return PlatformTooltip(
         message: l.downloadedBadge,
-        child: Icon(Icons.cloud_download_outlined, size: 14, color: color),
+        child: PlatformGlyph(
+          Icons.cloud_download_outlined,
+          size: 14,
+          color: color,
+        ),
       );
     }
     if (state.stage == OfflineStage.failed) {
-      return Tooltip(
+      return PlatformTooltip(
         message: l.downloadsFailed,
         child: GestureDetector(
           key: ValueKey("download-failed:$location"),
@@ -161,7 +166,7 @@ class OfflineBadge extends StatelessWidget {
           child: SizedBox.square(
             dimension: 28,
             child: Center(
-              child: Icon(
+              child: PlatformGlyph(
                 Icons.error_outline,
                 size: 16,
                 color: Theme.of(context).colorScheme.error,
@@ -172,7 +177,7 @@ class OfflineBadge extends StatelessWidget {
       );
     }
     final paused = state.stage == OfflineStage.paused;
-    return Tooltip(
+    return PlatformTooltip(
       message: paused ? l.downloadsResume : l.downloadsPause,
       child: GestureDetector(
         key: ValueKey("download-progress:$location"),
@@ -187,7 +192,7 @@ class OfflineBadge extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  CircularProgressIndicator(
+                  PlatformProgressRing(
                     // A ring that goes round while the size is unknown, and
                     // stands still when paused.
                     value: state.progress ?? (paused ? 0 : null),
@@ -195,7 +200,7 @@ class OfflineBadge extends StatelessWidget {
                     color: color,
                     backgroundColor: color.withAlpha(60),
                   ),
-                  Icon(
+                  PlatformGlyph(
                     paused ? Icons.play_arrow : Icons.pause,
                     size: 8,
                     color: color,

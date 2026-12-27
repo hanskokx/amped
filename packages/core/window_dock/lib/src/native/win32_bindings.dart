@@ -358,6 +358,14 @@ final _setWindowRgn = _user32
       int Function(Pointer<Void>, Pointer<Void>, int)
     >("SetWindowRgn");
 
+final _dwmSetWindowAttribute = _dwmapi
+    .lookupFunction<
+      Int32 Function(Pointer<Void>, Uint32, Pointer<Int32>, Uint32),
+      int Function(Pointer<Void>, int, Pointer<Int32>, int)
+    >("DwmSetWindowAttribute");
+
+const int _dwmwaSystemBackdropType = 38;
+const int _dwmsbtTransientWindow = 3;
 const int _wcaAccentPolicy = 19;
 const int _accentEnableTransparentGradient = 2;
 const int _polyFillWinding = 2;
@@ -383,6 +391,17 @@ void makeTransparent(Pointer<Void> hwnd) => using((arena) {
     ..ref.data = accent.cast()
     ..ref.size = sizeOf<_AccentPolicy>();
   _setWindowCompositionAttribute(hwnd, data);
+});
+
+/// Puts Acrylic under what the window's content leaves transparent in its
+/// left [width] (logical pixels): the frame is extended that far in and DWM is
+/// asked for the backdrop it gives transient windows. A frame extended over the
+/// whole window would also lose the title bar its color.
+void setAcrylic(Pointer<Void> hwnd, double width) => using((arena) {
+  final margins = arena<_Margins>()..ref.left = (width * _scale).round();
+  _dwmExtendFrameIntoClientArea(hwnd, margins);
+  final type = arena<Int32>()..value = _dwmsbtTransientWindow;
+  _dwmSetWindowAttribute(hwnd, _dwmwaSystemBackdropType, type, sizeOf<Int32>());
 });
 
 /// Cuts the window to [polygons] (logical pixels from its top-left corner,

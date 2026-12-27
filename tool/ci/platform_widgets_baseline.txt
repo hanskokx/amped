@@ -1,0 +1,3 @@
+# Design-library controls still to move to amped_platform_ui, as
+# `file control count`. Counts only fall: see
+# tool/ci/check_platform_widgets.dart.

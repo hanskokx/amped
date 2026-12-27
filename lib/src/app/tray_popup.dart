@@ -1,8 +1,8 @@
 import "dart:async";
 import "dart:io";
 
-import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icons;
+import "package:amped_platform_ui/amped_platform_ui.dart";
+import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart";
 
 import "amped_menus.dart";
@@ -213,30 +213,57 @@ class TrayPopupView extends StatelessWidget {
       builder: (context, _) {
         final card = AmpedMenus.miniPlayerCard(shell);
         if (card == null) return const SizedBox.shrink();
-        final scheme = DialogWindowContent.skinThemeOf(shell).colorScheme;
-        return Padding(
-          padding: const EdgeInsets.all(4),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: scheme.onSurface.withAlpha(36)),
-              boxShadow: const [
-                BoxShadow(color: Color(0x66000000), blurRadius: 8),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: _Card(
-                card: card,
-                accent: scheme.primary,
-                text: scheme.onSurface,
-                muted: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
+        // The popup is a window of its own, with no theme or look above it.
+        return PlatformTheme(
+          data: DialogWindowContent.skinThemeOf(shell),
+          child: PlatformLookPreview(child: TrayPopupCard(card: card)),
         );
       },
+    );
+  }
+}
+
+/// The tray player's panel and controls, in the platform's look and the
+/// theme's colors.
+@visibleForTesting
+class TrayPopupCard extends StatelessWidget {
+  const TrayPopupCard({required this.card, super.key});
+
+  final NativePlayerCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // The corners of each platform's own flyouts.
+    final radius = switch (PlatformLookScope.of(context)) {
+      PlatformLook.fluent => 8.0,
+      PlatformLook.yaru => 12.0,
+      _ => 14.0,
+    };
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: scheme.onSurface.withAlpha(36)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x66000000), blurRadius: 8),
+          ],
+        ),
+        child: PlatformMaterial(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: _Card(
+              card: card,
+              accent: scheme.primary,
+              text: scheme.onSurface,
+              muted: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -278,7 +305,9 @@ class _Card extends StatelessWidget {
           children: [
             if (card.showArtwork) ...[
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(
+                  PlatformLookScope.of(context) == PlatformLook.fluent ? 4 : 8,
+                ),
                 child: SizedBox(
                   width: 64,
                   height: 64,
@@ -286,7 +315,7 @@ class _Card extends StatelessWidget {
                       ? Image.memory(cover, fit: BoxFit.cover)
                       : ColoredBox(
                           color: text.withAlpha(26),
-                          child: Icon(
+                          child: PlatformGlyph(
                             Icons.music_note,
                             color: muted,
                             size: 28,
@@ -330,7 +359,12 @@ class _Card extends StatelessWidget {
         ),
         if (card.showProgress) ...[
           const SizedBox(height: 12),
-          _Bar(fraction: fraction, fill: accent, track: text.withAlpha(46)),
+          PlatformProgressBar(
+            value: fraction,
+            minHeight: 4,
+            color: accent,
+            backgroundColor: text.withAlpha(46),
+          ),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -349,14 +383,14 @@ class _Card extends StatelessWidget {
           children: [
             _Button(
               icon: Icons.shuffle,
-              size: 18,
+              size: 16,
               color: card.shuffle ? accent : muted,
               onTap: card.onShuffle,
             ),
             const SizedBox(width: 14),
             _Button(
               icon: Icons.skip_previous,
-              size: 26,
+              size: 22,
               color: text,
               enabled: card.hasTracks,
               onTap: card.onPrevious,
@@ -366,7 +400,7 @@ class _Card extends StatelessWidget {
               icon: card.playing
                   ? Icons.pause_circle_filled
                   : Icons.play_circle_filled,
-              size: 42,
+              size: 30,
               color: accent,
               enabled: card.hasTracks,
               onTap: card.onTogglePlay,
@@ -374,7 +408,7 @@ class _Card extends StatelessWidget {
             const SizedBox(width: 8),
             _Button(
               icon: Icons.skip_next,
-              size: 26,
+              size: 22,
               color: text,
               enabled: card.hasTracks,
               onTap: card.onNext,
@@ -382,7 +416,7 @@ class _Card extends StatelessWidget {
             const SizedBox(width: 14),
             _Button(
               icon: card.repeatMode < 0 ? Icons.repeat_one : Icons.repeat,
-              size: 18,
+              size: 16,
               color: card.repeatMode != 0 ? accent : muted,
               onTap: card.onRepeat,
             ),
@@ -411,33 +445,6 @@ class _Time extends StatelessWidget {
   );
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar({required this.fraction, required this.fill, required this.track});
-
-  final double fraction;
-  final Color fill;
-  final Color track;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 4,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(2),
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: track)),
-            FractionallySizedBox(
-              widthFactor: fraction,
-              child: ColoredBox(color: fill),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _Button extends StatelessWidget {
   const _Button({
     required this.icon,
@@ -455,19 +462,20 @@ class _Button extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.all(2),
-          child: Icon(
-            icon,
-            size: size,
-            color: enabled ? color : color.withAlpha(90),
-          ),
+    final drawn = enabled ? color : color.withAlpha(90);
+    // Room for the glyph and the padding Fluent's button adds around it.
+    return SizedBox.square(
+      dimension: size + 16,
+      child: PlatformIconButton(
+        onPressed: enabled ? onTap : null,
+        iconSize: size,
+        color: drawn,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(),
+        style: const ButtonStyle(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
+        icon: PlatformGlyph(icon, size: size, color: drawn),
       ),
     );
   }

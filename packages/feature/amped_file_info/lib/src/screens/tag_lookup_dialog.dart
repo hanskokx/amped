@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -77,7 +78,7 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
           final candidates = result?.candidates;
           final error = _error;
           final canPick = candidates != null && candidates.isNotEmpty;
-          return Dialog(
+          return PlatformDialog(
             insetPadding: const EdgeInsets.all(16),
             // A definite size, not just a maximum, so the box lays out even where
             // nothing above gives it a height to fill: most of the window it is
@@ -149,19 +150,19 @@ class _TagLookupDialogState extends State<TagLookupDialog> {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         if (error?.failure == TagLookupFailure.network) ...[
-                          FilledButton(
+                          PlatformFilledButton(
                             onPressed: _retry,
                             child: Text(l10n.tagLookupRetry),
                           ),
                           const SizedBox(width: 8),
                         ],
-                        OutlinedButton(
+                        PlatformOutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
                           child: Text(localizations.cancel),
                         ),
                         if (canPick) ...[
                           const SizedBox(width: 8),
-                          FilledButton(
+                          PlatformFilledButton(
                             onPressed: () => Navigator.of(context).pop(
                               TagLookupPick(
                                 candidates[_selected],
@@ -223,7 +224,7 @@ class _LookupProgress extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(),
+        const PlatformProgressRing(),
         const SizedBox(height: 12),
         Text(text, textAlign: TextAlign.center),
       ],
@@ -245,10 +246,10 @@ class _LookupMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SelectableText(text, textAlign: TextAlign.center),
+          PlatformSelectableText(text, textAlign: TextAlign.center),
           if (detail != null && detail.isNotEmpty) ...[
             const SizedBox(height: 10),
-            SelectableText(
+            PlatformSelectableText(
               detail,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -333,7 +334,7 @@ class _CandidateTile extends StatelessWidget {
     final track = _trackOf(candidate, l10n);
     final released = _released(candidate.date, l10n);
     final percent = (candidate.score * 100).round();
-    return RadioListTile<int>(
+    return PlatformRadioListTile<int>(
       dense: true,
       value: index,
       // The match, large, at the far side.

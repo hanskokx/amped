@@ -213,6 +213,20 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [desktop]
+
+- [desktop] Native windows are styled consistently across macOS, Windows and
+  Linux.
+- [desktop] Preferences lists the most used pages first, and the system tray
+  settings are on the General page. Disc ripping is on an Optical Discs page.
+
+### [mobile]
+
+- [mobile] Menus, pages and dialogs look like the rest of your phone: Apple's
+  style on iPhone and iPad, Material on Android. Skins look as before.
+
+## 0.7.1
+
 ### [all]
 
 - [all] Visualizer presets are `.ampvis` files only. Amped no longer reads

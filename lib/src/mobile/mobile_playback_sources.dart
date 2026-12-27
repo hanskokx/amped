@@ -4,6 +4,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter/foundation.dart" show Uint8List;
 import "package:material_ui/material_ui.dart";
@@ -211,7 +212,7 @@ class MobilePlaybackSources {
       context: context,
       // A tap beside it must not lose what was typed.
       barrierDismissible: false,
-      builder: (context) => Dialog(
+      builder: (context) => PlatformDialog(
         child: SizedBox(
           width: 440,
           height: 340,
@@ -262,19 +263,19 @@ class MobilePlaybackSources {
     final context = _dialogContext;
     if (context == null || !context.mounted) return position;
     final title = entry.title.isEmpty ? entry.location : entry.title;
-    final resume = await showDialog<bool>(
+    final resume = await showPlatformDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         title: Text(localizations.resumeTitle),
         content: Text(
           localizations.resumePrompt(title, ResumePage.clock(position)),
         ),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(localizations.resumeStartOver),
           ),
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(localizations.resumeContinue),
           ),

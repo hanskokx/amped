@@ -185,6 +185,39 @@ app's dialogs. A feature adds a dialog by making a key
 editing a shared enum. A skinned dialog is a function that builds a
 `SkinnedDialog` with its own title and contents.
 
+## The phone's look
+
+`AmpedMobileApp` puts a `PlatformLookPreview` above the navigator, so every
+page, sheet and dialog is in the platform's look. The skinned windows are under
+a `PlatformLookScope` of `PlatformLook.amped`, which keeps the app's theme. A
+dialog or sheet opened from them still gets the platform's look
+(`PlatformLookScope.ofRoute`). Where a finger works the controls
+(`platformTouch`), every look keeps them a finger's size.
+
+## The Preferences sidebar's glass
+
+Where `hasSidebarGlass` (macOS, and Windows from 11 22H2), `DialogManager` has
+the Preferences window put the system's glass behind its left side
+(`NativeWindow.setSidebarGlass`). The screen paints the window's background with
+a hole there (`PlatformGlassBackdrop`), and nothing under the sidebar may paint
+one of its own. Elsewhere the sidebar sits on the window's background.
+
+## Native menus
+
+The right-click menus and the tray's are the system's own. They are light or
+dark as Preferences says (`followMenuBrightness`,
+`lib/src/app/system_appearance.dart`), except a Linux tray menu, which the
+desktop's panel draws. On macOS the setting is the whole app's appearance, so
+title bars follow it too.
+
+## Known gaps in the look
+
+- **Apple's transparency slider.** Glass that Amped draws itself (drawn glass,
+  on macOS and iPhone) ignores the system's Liquid Glass transparency setting,
+  as no public way to read it has been found. Check again when the
+  `cupertino_ui` library matures, and flag it to the maintainer when changing
+  the glass.
+
 ## Store copies
 
 A copy from an app store has no Buy Me a Coffee button and no updater.

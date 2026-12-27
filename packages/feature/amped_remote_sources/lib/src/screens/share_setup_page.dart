@@ -441,7 +441,7 @@ class _Problem extends StatelessWidget {
                 ),
               ),
               if (detail.isNotEmpty)
-                SelectableText(
+                PlatformSelectableText(
                   detail,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -765,11 +765,14 @@ class _SignInStep extends StatelessWidget {
                     helper: l10n.shareSmbVersionHelp,
                   ),
                   items: [
-                    DropdownMenuItem(
+                    PlatformDropdownMenuItem(
                       value: false,
                       child: Text(l10n.shareSmbAutomatic),
                     ),
-                    DropdownMenuItem(value: true, child: Text(l10n.shareSmb1)),
+                    PlatformDropdownMenuItem(
+                      value: true,
+                      child: Text(l10n.shareSmb1),
+                    ),
                   ],
                   onChanged: busy
                       ? null
@@ -893,7 +896,7 @@ class _FinishStep extends StatelessWidget {
         SourcePanel(
           key: const ValueKey("folder-kind"),
           onTap: state.busy ? null : onKind,
-          child: ListTile(
+          child: PlatformListTile(
             leading: PlatformGlyph(folderKindIcon(kind)),
             title: Text(l10n.libraryFolderKind),
             subtitle: Text(folderKindName(l10n, kind)),

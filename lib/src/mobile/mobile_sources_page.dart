@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -81,8 +82,10 @@ class _MobileSourcesPageState extends State<MobileSourcesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.shell.localizations.mobileMediaSources)),
+  Widget build(BuildContext context) => PlatformScaffold(
+    appBar: PlatformAppBar(
+      title: Text(widget.shell.localizations.mobileMediaSources),
+    ),
     body: SafeArea(
       child: MobileSourcesView(
         shell: widget.shell,
@@ -160,8 +163,8 @@ class MobileSourcesView extends StatelessWidget {
                       ? shell.bridge.openSettings()
                       : _allow(music),
                 ),
-                child: ListTile(
-                  leading: const Icon(Icons.smartphone),
+                child: PlatformListTile(
+                  leading: const PlatformGlyph(Icons.smartphone),
                   title: Text(text.mobileMusicLibrary),
                   subtitle: Text(
                     music.allowed ?? false
@@ -169,9 +172,9 @@ class MobileSourcesView extends StatelessWidget {
                         : text.mobileAllowMusic,
                   ),
                   // Where access is given and taken back.
-                  trailing: IconButton(
+                  trailing: PlatformIconButton(
                     tooltip: text.mobileSettings,
-                    icon: const Icon(Icons.settings_outlined),
+                    icon: const PlatformGlyph(Icons.settings_outlined),
                     onPressed: () => unawaited(shell.bridge.openSettings()),
                   ),
                 ),
@@ -180,16 +183,16 @@ class MobileSourcesView extends StatelessWidget {
               for (final folder in music.folders)
                 SourcePanel(
                   key: ValueKey(folder),
-                  child: ListTile(
-                    leading: Icon(
+                  child: PlatformListTile(
+                    leading: PlatformGlyph(
                       folderKindIcon(music.watched.kindFor(folder)),
                     ),
                     title: Text(folderName(folder)),
                     subtitle: Text(folder),
                     onTap: () => unawaited(_changeKind(context, music, folder)),
-                    trailing: IconButton(
+                    trailing: PlatformIconButton(
                       tooltip: text.delete,
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const PlatformGlyph(Icons.delete_outline),
                       onPressed: () => unawaited(
                         _confirmRemove(
                           context,
@@ -237,16 +240,16 @@ class MobileSourcesView extends StatelessWidget {
     Future<void> Function() remove,
   ) async {
     final text = shell.localizations;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPlatformDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         content: Text(question),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(text.cancel),
           ),
-          FilledButton(
+          PlatformFilledButton(
             key: const ValueKey("source-remove-confirm"),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(text.libraryRemoveSource),

@@ -54,9 +54,9 @@ List<PreferenceGroup> skinFileGroups(
         ),
       ];
 
-/// Registers the pages of the Preferences dialog, in the order of its tree.
-/// Each feature says what its page is; this says where it goes and gives it
-/// what it shows.
+/// Registers the pages of the Preferences dialog, in the order of its tree:
+/// the ones used most first. Each feature says what its page is; this says
+/// where it goes and gives it what it shows.
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
   final openSkinStudio = AmpedFeature.skinStudio.isAvailable
@@ -70,15 +70,21 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       generalPageSpec(
         appearance: injector<AppearanceService>(),
         more: (localizations) => [
+          ...trayPreferences(
+            state: shell.systemTray.state,
+            onModeChanged: shell.setTrayMode,
+            onMiniPlayerChanged: shell.setTrayMiniPlayer,
+            localizations: localizations,
+          ),
           ...skinFileGroups(skinIcons, localizations),
           ...generalUpdateGroups(shell, localizations),
         ],
         moreListenable: skinIcons,
-        moreChanges: shell.storeCopy ? null : shell.updates.stream,
+        moreChanges: shell.storeCopy
+            ? shell.systemTray.stream
+            : _either(shell.systemTray.stream, shell.updates.stream),
       ),
     )
-    ..add(audioPageSpec(settings: shell.player))
-    ..add(videoPageSpec(settings: shell.player))
     ..add(
       mediaLibraryPageSpec(
         changes: shell.libraryPreferencesChanged,
@@ -106,19 +112,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       ),
       under: mediaLibraryPage,
     )
-    ..add(
-      notificationPreferencesPageSpec(
-        notifications: shell.notifications,
-        sources: shell.sources,
-      ),
-    )
-    ..add(
-      systemTrayPageSpec(
-        tray: shell.systemTray,
-        onModeChanged: shell.setTrayMode,
-        onMiniPlayerChanged: shell.setTrayMiniPlayer,
-      ),
-    )
+    ..add(audioPageSpec(settings: shell.player))
     ..add(
       skinsOverviewPageSpec(
         host: shell.skinsHost,
@@ -150,11 +144,18 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
         onExport: shell.exportVisPreset,
         onRemove: shell.removeVisPreset,
       ),
-    );
+    )
+    ..add(
+      notificationPreferencesPageSpec(
+        notifications: shell.notifications,
+        sources: shell.sources,
+      ),
+    )
+    ..add(videoPageSpec(settings: shell.player));
   // Only where discs can be read is there anything to rip.
   if (shell.audioCd != null) {
     registry.add(
-      ripPageSpec(
+      opticalDiscsPageSpec(
         settings: shell.ripSettings,
         chooseFolder: shell.chooseRipFolder,
       ),
@@ -162,3 +163,17 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   }
   return registry;
 }
+
+/// Fires whenever [first] or [second] does.
+Stream<Object?> _either(Stream<Object?> first, Stream<Object?> second) =>
+    Stream.multi((listener) {
+      final subscriptions = [
+        first.listen(listener.add),
+        second.listen(listener.add),
+      ];
+      listener.onCancel = () async {
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+      };
+    });

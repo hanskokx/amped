@@ -84,7 +84,7 @@ class _CastButtonState extends State<CastButton> {
                   ),
                   if (_open)
                     // Over the video, so dark whatever the app's theme.
-                    Theme(
+                    PlatformTheme(
                       data: ThemeData.dark(),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
@@ -187,7 +187,7 @@ class CastDeviceList extends StatelessWidget {
     ];
     return SizedBox(
       width: width,
-      child: Material(
+      child: PlatformMaterial(
         type: boxed ? MaterialType.canvas : MaterialType.transparency,
         color: boxed ? Theme.of(context).colorScheme.surfaceContainer : null,
         borderRadius: boxed ? BorderRadius.circular(16) : null,

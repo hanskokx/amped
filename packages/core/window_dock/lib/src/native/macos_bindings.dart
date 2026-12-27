@@ -20,6 +20,16 @@ final class WDRect extends Struct {
 @Native<Void Function(Pointer<Void>, Int32, Int32)>(symbol: "wd_configure")
 external void wdConfigure(Pointer<Void> handle, int frameless, int transparent);
 
+@Native<Void Function(Pointer<Void>, Double, Double, Double)>(
+  symbol: "wd_set_sidebar_glass",
+)
+external void wdSetSidebarGlass(
+  Pointer<Void> handle,
+  double width,
+  double inset,
+  double radius,
+);
+
 @Native<Void Function(Pointer<Void>, Double, Double, Double, Double)>(
   symbol: "wd_set_frame",
 )
@@ -88,6 +98,9 @@ external int wdGetWorkAreas(Pointer<WDRect> out, int max);
   symbol: "wd_get_cursor_position",
 )
 external void wdGetCursorPosition(Pointer<Double> x, Pointer<Double> y);
+
+@Native<Void Function(Int32)>(symbol: "wd_set_appearance")
+external void wdSetAppearance(int mode);
 
 @Native<Int64 Function(Pointer<Utf8>, Double, Double, Double)>(
   symbol: "wd_popup_menu",

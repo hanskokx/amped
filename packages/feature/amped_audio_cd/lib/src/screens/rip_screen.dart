@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
@@ -62,7 +63,7 @@ class RipScreen extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  TextButton(
+                  PlatformTextButton(
                     onPressed: ripping
                         ? null
                         : () async {
@@ -79,7 +80,7 @@ class RipScreen extends StatelessWidget {
               Expanded(child: _Names(locked: ripping)),
               const SizedBox(height: 8),
               if (ripping) ...[
-                LinearProgressIndicator(value: rip.overall),
+                PlatformProgressBar(value: rip.overall),
                 const SizedBox(height: 8),
                 Text(l10n.ripProgress(rip.track, rip.total)),
               ] else if (rip.phase == RipPhase.done)
@@ -105,16 +106,16 @@ class RipScreen extends StatelessWidget {
                 spacing: 8,
                 children: [
                   if (ripping)
-                    TextButton(
+                    PlatformTextButton(
                       onPressed: () => bloc.add(const RipStopped()),
                       child: Text(l10n.ripStop),
                     )
                   else ...[
-                    TextButton(
+                    PlatformTextButton(
                       onPressed: onClose,
                       child: Text(l10n.ripClose),
                     ),
-                    FilledButton(
+                    PlatformFilledButton(
                       onPressed: rip.folder == null
                           ? null
                           : () => bloc.add(const RipStarted()),

@@ -42,6 +42,7 @@ class DownloadsPage extends StatefulWidget {
     this.listened,
     this.space,
     this.settings,
+    this.showHeader = true,
     super.key,
   });
 
@@ -60,6 +61,10 @@ class DownloadsPage extends StatefulWidget {
   /// The download settings to show under the list; none are shown without
   /// them.
   final DownloadSettings? settings;
+
+  /// Whether the page names itself; a phone's screen has its title bar for
+  /// that.
+  final bool showHeader;
 
   /// The page as the Preferences dialog lists it.
   static PreferencesPageSpec spec({
@@ -152,111 +157,117 @@ class _DownloadsPageState extends State<DownloadsPage> {
                 for (final record in records)
                   if (!record.podcast) record,
               ];
-              // A readable column on a wide screen, not edge to edge.
-              return Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (picked == null)
-                        _StorageSummary(records: records, space: _space)
-                      else
-                        _SelectionBar(
-                          count: picked.length,
-                          onSelectAll: () => setState(
-                            () => _picked = {
-                              for (final record in records) record.location,
-                            },
-                          ),
-                          onSelectListened: widget.listened == null
-                              ? null
-                              : () => setState(
-                                  () => _picked = {
-                                    for (final record in records)
-                                      if (_isListened(record)) record.location,
-                                  },
-                                ),
-                          onCancel: () => setState(() => _picked = null),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (picked != null)
+                    _Centered(
+                      child: _SelectionBar(
+                        count: picked.length,
+                        onSelectAll: () => setState(
+                          () => _picked = {
+                            for (final record in records) record.location,
+                          },
                         ),
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.only(bottom: 88),
-                          children: [
-                            if (records.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.all(32),
-                                child: Center(child: Text(l10n.downloadsEmpty)),
+                        onSelectListened: widget.listened == null
+                            ? null
+                            : () => setState(
+                                () => _picked = {
+                                  for (final record in records)
+                                    if (_isListened(record)) record.location,
+                                },
                               ),
-                            if (podcasts.isNotEmpty)
-                              _DownloadSection(
-                                title: l10n.downloadsSectionPodcasts,
-                                records: podcasts,
-                                downloads: widget.downloads,
-                                artwork: widget.artwork,
-                                listened: widget.listened,
-                                picked: picked,
-                                onToggle: _toggle,
-                                onLongPress: _longPress,
-                              ),
-                            if (music.isNotEmpty)
-                              _DownloadSection(
-                                title: l10n.downloadsSectionMusic,
-                                records: music,
-                                downloads: widget.downloads,
-                                artwork: widget.artwork,
-                                listened: widget.listened,
-                                picked: picked,
-                                onToggle: _toggle,
-                                onLongPress: _longPress,
-                              ),
-                            // Not while picking, when the list is all.
-                            if (settings != null && picked == null)
-                              for (final group in downloadPreferences(
-                                settings: settings,
-                                localizations: l10n,
-                                wifiOnly:
-                                    defaultTargetPlatform ==
-                                        TargetPlatform.iOS ||
-                                    defaultTargetPlatform ==
-                                        TargetPlatform.android,
-                              ))
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    16,
-                                    16,
-                                    0,
-                                  ),
-                                  child: PreferencesGroupView(group: group),
-                                ),
-                          ],
-                        ),
+                        onCancel: () => setState(() => _picked = null),
                       ),
-                      if (picked != null)
-                        SafeArea(
-                          top: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                            child: PlatformFilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .error,
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.onError,
-                              ),
-                              onPressed: picked.isEmpty ? null : _deletePicked,
-                              icon: const PlatformGlyph(Icons.delete_outline),
-                              label: Text(l10n.downloadsDeleteSelected),
+                    ),
+                  Expanded(
+                    child: PreferencesList(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                      children: [
+                        if (picked == null) ...[
+                          if (widget.showHeader) ...[
+                            PreferencesPageHeader(
+                              icon: Icons.download_for_offline_outlined,
+                              text: AppLocalizations.of(context).downloadsTitle,
+                              hint: AppLocalizations.of(context).downloadsHint,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          PreferencesGroup(
+                            icon: Icons.storage,
+                            title: l10n.downloadsStorageHeading,
+                            child: _StorageSummary(
+                              records: records,
+                              space: _space,
                             ),
                           ),
-                        ),
-                    ],
+                        ],
+                        if (records.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Center(child: Text(l10n.downloadsEmpty)),
+                          ),
+                        if (podcasts.isNotEmpty)
+                          _DownloadSection(
+                            title: l10n.downloadsSectionPodcasts,
+                            records: podcasts,
+                            downloads: widget.downloads,
+                            artwork: widget.artwork,
+                            listened: widget.listened,
+                            picked: picked,
+                            onToggle: _toggle,
+                            onLongPress: _longPress,
+                          ),
+                        if (music.isNotEmpty)
+                          _DownloadSection(
+                            title: l10n.downloadsSectionMusic,
+                            records: music,
+                            downloads: widget.downloads,
+                            artwork: widget.artwork,
+                            listened: widget.listened,
+                            picked: picked,
+                            onToggle: _toggle,
+                            onLongPress: _longPress,
+                          ),
+                        // Not while picking, when the list is all.
+                        if (settings != null && picked == null)
+                          for (final group in downloadPreferences(
+                            settings: settings,
+                            localizations: l10n,
+                            wifiOnly:
+                                defaultTargetPlatform == TargetPlatform.iOS ||
+                                defaultTargetPlatform == TargetPlatform.android,
+                          ))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: PreferencesGroupView(group: group),
+                            ),
+                      ],
+                    ),
                   ),
-                ),
+                  if (picked != null)
+                    _Centered(
+                      child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          child: PlatformFilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .error,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onError,
+                            ),
+                            onPressed: picked.isEmpty ? null : _deletePicked,
+                            icon: const PlatformGlyph(Icons.delete_outline),
+                            label: Text(l10n.downloadsDeleteSelected),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               );
             },
           );
@@ -374,7 +385,7 @@ class _StorageSummary extends StatelessWidget {
     if (space == null) {
       // With no size to fill, only what the downloads take can be said.
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        padding: const EdgeInsets.all(16),
         child: Text(
           l10n.downloadsTotal(formatBytes(podcasts + music)),
           style: theme.textTheme.titleSmall,
@@ -400,7 +411,7 @@ class _StorageSummary extends StatelessWidget {
       ),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
@@ -465,6 +476,21 @@ class _StorageSummary extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps what is outside the list to the list's width.
+class _Centered extends StatelessWidget {
+  const _Centered({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: maxPreferencesWidth),
+      child: child,
+    ),
+  );
 }
 
 /// The bar that replaces the summary while picking downloads.
@@ -581,7 +607,7 @@ class _DownloadTile extends StatelessWidget {
         record.status == DownloadStatus.paused;
     final heard = listened;
     final done = heard != null && heard >= listenedFraction;
-    final tile = ListTile(
+    final tile = PlatformListTile(
       selected: selected,
       onTap: selecting ? onTap : null,
       onLongPress: onLongPress,
@@ -620,7 +646,7 @@ class _DownloadTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   if (done)
-                    Tooltip(
+                    PlatformTooltip(
                       message: l10n.downloadsListened,
                       child: const PlatformGlyph(
                         Icons.check_circle,

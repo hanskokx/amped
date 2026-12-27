@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -444,13 +445,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       BottomTab(
         label: l10n.skinStudioConsole,
         actions: [
-          IconButton(
+          PlatformIconButton(
             tooltip: l10n.skinStudioOpenInTab,
-            icon: const Icon(Icons.open_in_new, size: 16),
+            icon: const PlatformGlyph(Icons.open_in_new, size: 16),
             visualDensity: VisualDensity.compact,
             onPressed: () => _c.openPanel(StudioPanel.console),
           ),
-          TextButton(
+          PlatformTextButton(
             onPressed: _c.consoleLines.isEmpty ? null : _c.clearConsole,
             child: Text(l10n.skinStudioClearConsole),
           ),
@@ -830,7 +831,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                     final script = SkinStudioController.isScript(
                       _c.activePath ?? "",
                     );
-                    return Material(
+                    return PlatformMaterial(
                       color: context.amped.background,
                       child: Stack(
                         children: [
@@ -867,7 +868,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                   count: _c.unsavedCount,
                                   onAnswer: _c.answerLeave,
                                 ),
-                              const Divider(height: 1),
+                              const PlatformDivider(height: 1),
                               Expanded(
                                 child: Row(
                                   children: [
@@ -903,9 +904,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                     if (!_filesOpen)
                                       Align(
                                         alignment: Alignment.topCenter,
-                                        child: IconButton(
+                                        child: PlatformIconButton(
                                           tooltip: l10n.skinStudioShowFiles,
-                                          icon: const Icon(
+                                          icon: const PlatformGlyph(
                                             Icons.chevron_right,
                                             size: 18,
                                           ),
@@ -914,7 +915,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                               setState(() => _filesOpen = true),
                                         ),
                                       ),
-                                    const VerticalDivider(width: 1),
+                                    const PlatformVerticalDivider(width: 1),
                                     Expanded(
                                       child: Column(
                                         children: [
@@ -1208,10 +1209,10 @@ class _PicturePanel extends StatelessWidget {
         if (windows.isNotEmpty)
           Align(
             alignment: Alignment.centerRight,
-            child: IconButton(
+            child: PlatformIconButton(
               tooltip: l10n.skinStudioShowWindow,
               isSelected: whole,
-              icon: const Icon(Icons.web_asset, size: 18),
+              icon: const PlatformGlyph(Icons.web_asset, size: 18),
               visualDensity: VisualDensity.compact,
               onPressed: controller.toggleWindow,
             ),
@@ -1301,7 +1302,7 @@ class _Palette extends StatelessWidget {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: Material(
+              child: PlatformMaterial(
                 elevation: 12,
                 borderRadius: BorderRadius.circular(8),
                 clipBehavior: Clip.antiAlias,
@@ -1372,15 +1373,15 @@ class _LeaveBanner extends StatelessWidget {
           Text(l10n.skinStudioLeaveTitle, style: theme.textTheme.titleSmall),
           const SizedBox(width: 12),
           Expanded(child: Text(l10n.skinStudioLeaveBody(count))),
-          TextButton(
+          PlatformTextButton(
             onPressed: () => onAnswer(LeaveAnswer.save),
             child: Text(l10n.skinStudioSave),
           ),
-          TextButton(
+          PlatformTextButton(
             onPressed: () => onAnswer(LeaveAnswer.discard),
             child: Text(l10n.skinStudioDontSave),
           ),
-          TextButton(
+          PlatformTextButton(
             autofocus: true,
             onPressed: () => onAnswer(LeaveAnswer.cancel),
             child: Text(l10n.skinStudioCancel),

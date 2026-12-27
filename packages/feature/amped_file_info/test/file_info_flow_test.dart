@@ -4,6 +4,7 @@ import "dart:typed_data";
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_file_info/src/widgets/fingerprint_image.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:chromaprint_dart/chromaprint_dart.dart";
 import "package:flutter/services.dart";
@@ -103,8 +104,8 @@ void main() {
     return (saved, closed);
   }
 
-  TextField field(WidgetTester tester, TagField f) =>
-      tester.widget<TextField>(find.byKey(ValueKey(f)));
+  PlatformTextField field(WidgetTester tester, TagField f) =>
+      tester.widget<PlatformTextField>(find.byKey(ValueKey(f)));
 
   testWidgets("tags that cannot be written offer no lookup", (tester) async {
     await pump(
@@ -121,8 +122,11 @@ void main() {
     );
     expect(find.textContaining("MPEG-4"), findsOneWidget);
     expect(find.text("Book"), findsOneWidget);
-    final lookUp = find.widgetWithText(OutlinedButton, "Look up tags...");
-    expect(tester.widget<OutlinedButton>(lookUp).onPressed, isNull);
+    final lookUp = find.widgetWithText(
+      PlatformOutlinedButton,
+      "Look up tags...",
+    );
+    expect(tester.widget<PlatformOutlinedButton>(lookUp).onPressed, isNull);
   });
 
   testWidgets("no picture type to choose when the file keeps none", (
@@ -134,7 +138,7 @@ void main() {
     );
     await tester.tap(find.text("Artwork"));
     await tester.pumpAndSettle();
-    final types = tester.widget<DropdownButton<ArtworkType>>(
+    final types = tester.widget<PlatformDropdownButton<ArtworkType>>(
       find.byKey(const ValueKey("artworkType")),
     );
     expect(types.onChanged, isNull);
@@ -461,7 +465,9 @@ void main() {
     expect(find.text("(no image)"), findsOneWidget);
     expect(
       tester
-          .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, "Delete"))
+          .widget<PlatformOutlinedButton>(
+            find.widgetWithText(PlatformOutlinedButton, "Delete"),
+          )
           .onPressed,
       isNull,
     );
@@ -611,7 +617,9 @@ void main() {
     for (final label in ["Choose...", "Change...", "Delete"]) {
       expect(
         tester
-            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, label))
+            .widget<PlatformOutlinedButton>(
+              find.widgetWithText(PlatformOutlinedButton, label),
+            )
             .onPressed,
         isNull,
         reason: label,
@@ -619,8 +627,8 @@ void main() {
     }
     expect(
       tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, "Save As..."),
+          .widget<PlatformOutlinedButton>(
+            find.widgetWithText(PlatformOutlinedButton, "Save As..."),
           )
           .onPressed,
       isNotNull,
@@ -652,7 +660,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<CheckboxListTile>(
+          .widget<PlatformCheckboxListTile>(
             find.byKey(const ValueKey("id3v1.include")),
           )
           .onChanged,
@@ -660,7 +668,7 @@ void main() {
     );
     expect(
       tester
-          .widget<OutlinedButton>(
+          .widget<PlatformOutlinedButton>(
             find.byKey(const ValueKey("id3v1.copy")),
           )
           .onPressed,
@@ -668,7 +676,7 @@ void main() {
     );
     expect(
       tester
-          .widget<TextField>(
+          .widget<PlatformTextField>(
             find.byKey(const ValueKey("id3v1.title")),
           )
           .enabled,
@@ -679,7 +687,9 @@ void main() {
     for (final label in ["Choose...", "Download", "Change...", "Delete"]) {
       expect(
         tester
-            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, label))
+            .widget<PlatformOutlinedButton>(
+              find.widgetWithText(PlatformOutlinedButton, label),
+            )
             .onPressed,
         isNull,
         reason: label,
@@ -698,8 +708,8 @@ void main() {
     final (saved, _) = await pump(tester, fileTags: mp3);
     await tester.tap(find.text("ID3v1"));
     await tester.pumpAndSettle();
-    TextField v1(String name) =>
-        tester.widget<TextField>(find.byKey(ValueKey("id3v1.$name")));
+    PlatformTextField v1(String name) =>
+        tester.widget<PlatformTextField>(find.byKey(ValueKey("id3v1.$name")));
     expect(v1("title").controller!.text, "Short");
 
     await tester.enterText(find.byKey(const ValueKey("id3v1.title")), "Tiny");
@@ -707,7 +717,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextField>(find.byKey(const ValueKey("id3v2.title")))
+          .widget<PlatformTextField>(find.byKey(const ValueKey("id3v2.title")))
           .controller!
           .text,
       "Long title",
@@ -737,7 +747,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextField>(find.byKey(const ValueKey("id3v2.title")))
+          .widget<PlatformTextField>(find.byKey(const ValueKey("id3v2.title")))
           .controller!
           .text,
       "Short",

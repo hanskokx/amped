@@ -1,5 +1,6 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
@@ -170,7 +171,7 @@ class _FolderRow extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: large ? 8 : 3),
         child: Row(
           children: [
-            Icon(
+            PlatformGlyph(
               Icons.folder_outlined,
               size: large ? 20 : sourceIconSize,
               color: colors.normal,
@@ -328,7 +329,7 @@ class _TwoLines extends StatelessWidget {
         children: [
           if (checked case final checked?) ...[
             ExcludeSemantics(
-              child: Icon(
+              child: PlatformGlyph(
                 checked ? Icons.check_box : Icons.check_box_outline_blank,
                 size: 24,
                 color: color,

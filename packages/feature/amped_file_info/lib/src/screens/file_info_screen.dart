@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter/services.dart" show LogicalKeyboardKey;
@@ -280,7 +281,7 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
             const SingleActivator(LogicalKeyboardKey.escape): () =>
                 widget.onClose(ok: false),
           },
-          child: DefaultTabController(
+          child: PlatformTabController(
             length:
                 1 +
                 (chapters.isEmpty ? 0 : 1) +
@@ -295,12 +296,12 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                   if (widget.source case final source?)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
-                      child: SelectableText(
+                      child: PlatformSelectableText(
                         "${AppLocalizations.of(context).fileInfoSource}: $source",
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
-                  TextField(
+                  PlatformTextField(
                     controller: _path,
                     readOnly: true,
                     style: const TextStyle(fontSize: 12),
@@ -309,11 +310,11 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  TabBar(
+                  PlatformTabBar(
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     tabs: [
-                      Tab(
+                      PlatformTab(
                         text: video != null
                             ? l10n.videoTab
                             : book != null
@@ -322,22 +323,24 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                         height: 32,
                       ),
                       if (chapters.isNotEmpty)
-                        Tab(
+                        PlatformTab(
                           text: l10n.chaptersTab(chapters.length),
                           height: 32,
                         ),
-                      if (advanced) Tab(text: l10n.advancedTab, height: 32),
-                      if (artwork) Tab(text: l10n.artworkTab, height: 32),
+                      if (advanced)
+                        PlatformTab(text: l10n.advancedTab, height: 32),
+                      if (artwork)
+                        PlatformTab(text: l10n.artworkTab, height: 32),
                       if (id3Tabs) ...[
-                        Tab(text: l10n.id3v1Tab, height: 32),
-                        Tab(text: l10n.id3v2Tab, height: 32),
+                        PlatformTab(text: l10n.id3v1Tab, height: 32),
+                        PlatformTab(text: l10n.id3v2Tab, height: 32),
                       ],
                     ],
                   ),
                   Expanded(
                     child: tags == null
-                        ? const Center(child: CircularProgressIndicator())
-                        : TabBarView(
+                        ? const Center(child: PlatformProgressRing())
+                        : PlatformTabView(
                             children: [
                               for (final tab in [
                                 if (video != null)
@@ -453,9 +456,9 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                     builder: (context, constraints) {
                       final lookUp = lookup == null
                           ? null
-                          : Tooltip(
+                          : PlatformTooltip(
                               message: l10n.lookUpTagsTooltip,
-                              child: OutlinedButton(
+                              child: PlatformOutlinedButton(
                                 onPressed: canLookUp
                                     ? () => unawaited(_lookUp(lookup))
                                     : null,
@@ -480,11 +483,11 @@ class _FileInfoScreenState extends State<FileInfoScreen> {
                               style: const TextStyle(fontSize: 12),
                             )
                           : null;
-                      final ok = FilledButton(
+                      final ok = PlatformFilledButton(
                         onPressed: tags == null || state.saving ? null : _ok,
                         child: Text(localizations.ok),
                       );
-                      final cancel = OutlinedButton(
+                      final cancel = PlatformOutlinedButton(
                         onPressed: state.saving
                             ? null
                             : () => widget.onClose(ok: false),
@@ -564,7 +567,7 @@ class _BasicInfoTab extends StatelessWidget {
       children: [
         GroupBox(
           label: l10n.formatInfoGroup,
-          child: SelectableText(
+          child: PlatformSelectableText(
             _FormatInfo.describe(tags, l10n),
             style: const TextStyle(fontSize: 12),
           ),
@@ -572,7 +575,7 @@ class _BasicInfoTab extends StatelessWidget {
         const SizedBox(height: 8),
         GroupBox(
           label: l10n.replayGainGroup,
-          child: SelectableText(
+          child: PlatformSelectableText(
             [
               if (tags.stream.replayGain["track_gain"] case final gain?)
                 l10n.replayGainTrack(gain),
@@ -670,7 +673,7 @@ class _Id3Tab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CheckboxListTile(
+                PlatformCheckboxListTile(
                   key: ValueKey("id3v$version.include"),
                   dense: true,
                   contentPadding: EdgeInsets.zero,
@@ -733,7 +736,7 @@ class _Id3Tab extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: OutlinedButton(
+                    child: PlatformOutlinedButton(
                       key: ValueKey("id3v$version.copy"),
                       onPressed: include && canEdit ? onCopy : null,
                       child: Text(
@@ -760,7 +763,7 @@ class _Id3Field extends StatelessWidget {
   final int lines;
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => PlatformTextField(
     key: ValueKey("id3v${tab.version}.${field.name}"),
     controller: tab.controllers[field],
     enabled: tab.include && tab.canEdit,
@@ -1047,9 +1050,9 @@ class _TagTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = FileInfoLocalizations.of(context);
     final enabled = canEdit && tags.editable.contains(field);
-    return Tooltip(
+    return PlatformTooltip(
       message: enabled ? "" : l10n.fileInfoNotEditable,
-      child: TextField(
+      child: PlatformTextField(
         key: ValueKey(field),
         controller: controllers[field],
         enabled: enabled,
@@ -1081,7 +1084,7 @@ class _GenreField extends StatelessWidget {
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => PlatformTextField(
     key: key ?? const ValueKey(TagField.genre),
     controller: controller,
     enabled: enabled,
@@ -1091,15 +1094,15 @@ class _GenreField extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       border: const OutlineInputBorder(),
       suffixIconConstraints: const BoxConstraints(maxHeight: 32),
-      suffixIcon: PopupMenuButton<String>(
+      suffixIcon: PlatformPopupMenuButton<String>(
         enabled: enabled,
         tooltip: FileInfoLocalizations.of(context).genreListTooltip,
-        icon: const Icon(Icons.arrow_drop_down, size: 18),
+        icon: const PlatformGlyph(Icons.arrow_drop_down, size: 18),
         padding: EdgeInsets.zero,
         onSelected: (genre) => controller.text = genre,
         itemBuilder: (context) => [
           for (final genre in _sorted)
-            PopupMenuItem(value: genre, height: 28, child: Text(genre)),
+            PlatformPopupMenuItem(value: genre, height: 28, child: Text(genre)),
         ],
       ),
     ),
@@ -1167,7 +1170,7 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-    child: SelectableText(
+    child: PlatformSelectableText(
       text,
       style: TextStyle(
         fontSize: 12,
@@ -1226,7 +1229,7 @@ class _ArtworkTab extends StatelessWidget {
     final localizations = AppLocalizations.of(context);
     final l10n = FileInfoLocalizations.of(context);
     final file = this.file;
-    if (file == null) return const Center(child: CircularProgressIndicator());
+    if (file == null) return const Center(child: PlatformProgressRing());
     final editable = canEdit && file.editable;
     final index = selected;
     final picture = index == null ? null : pictures[index];
@@ -1261,7 +1264,7 @@ class _ArtworkTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OutlinedButton(
+                PlatformOutlinedButton(
                   style: button,
                   onPressed: picture != null && editable ? onChange : null,
                   child: Text(
@@ -1270,7 +1273,7 @@ class _ArtworkTab extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                OutlinedButton(
+                PlatformOutlinedButton(
                   style: button,
                   onPressed: picture != null ? onSaveAs : null,
                   child: Text(
@@ -1279,7 +1282,7 @@ class _ArtworkTab extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                OutlinedButton(
+                PlatformOutlinedButton(
                   style: button,
                   onPressed: picture != null && editable ? onDelete : null,
                   child: Text(
@@ -1386,7 +1389,7 @@ class _ArtworkChooser extends StatelessWidget {
             ),
             child: ListView.builder(
               itemCount: pictures.length,
-              itemBuilder: (context, i) => ListTile(
+              itemBuilder: (context, i) => PlatformListTile(
                 key: ValueKey(("picture", i)),
                 dense: true,
                 visualDensity: VisualDensity.compact,
@@ -1402,7 +1405,7 @@ class _ArtworkChooser extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(l10n.artworkTypeLabel, style: style),
-        DropdownButton<ArtworkType>(
+        PlatformDropdownButton<ArtworkType>(
           key: const ValueKey("artworkType"),
           value: newType,
           isDense: true,
@@ -1417,7 +1420,7 @@ class _ArtworkChooser extends StatelessWidget {
               : null,
           items: [
             for (final type in ArtworkType.values)
-              DropdownMenuItem(
+              PlatformDropdownMenuItem(
                 value: type,
                 child: Text(
                   artworkTypeName(l10n, type),
@@ -1427,19 +1430,19 @@ class _ArtworkChooser extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        OutlinedButton.icon(
+        PlatformOutlinedButton.icon(
           style: button,
           onPressed: editable ? onLoad : null,
-          icon: const Icon(Icons.upload, size: 16),
+          icon: const PlatformGlyph(Icons.upload, size: 16),
           label: Text(l10n.uploadArtwork, maxLines: 1),
         ),
         const SizedBox(height: 4),
-        OutlinedButton.icon(
+        PlatformOutlinedButton.icon(
           style: button,
           onPressed: (editable || (canStore && error == null)) && !downloading
               ? onDownload
               : null,
-          icon: const Icon(Icons.download, size: 16),
+          icon: const PlatformGlyph(Icons.download, size: 16),
           label: Text(l10n.downloadArtwork, maxLines: 1),
         ),
         if (noDownload)

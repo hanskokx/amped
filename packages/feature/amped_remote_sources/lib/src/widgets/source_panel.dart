@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The outlined box that holds a source, or a kind of source to add. It is
@@ -11,14 +12,14 @@ class SourcePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
+    return PlatformMaterial(
       color: scheme.onSurface.withValues(alpha: 0.05),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: scheme.onSurface.withValues(alpha: 0.12)),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: child),
+      child: PlatformInkWell(onTap: onTap, child: child),
     );
   }
 }

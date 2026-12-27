@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../controller/skin_studio_controller.dart";
@@ -33,10 +34,10 @@ class ReferencesPanel extends StatelessWidget {
                   style: theme.textTheme.labelLarge,
                 ),
               ),
-              IconButton(
+              PlatformIconButton(
                 tooltip: l10n.skinStudioCloseReferences,
                 iconSize: 16,
-                icon: const Icon(Icons.close),
+                icon: const PlatformGlyph(Icons.close),
                 onPressed: onClose,
               ),
             ],
@@ -48,7 +49,7 @@ class ReferencesPanel extends StatelessWidget {
             itemExtent: 22,
             itemBuilder: (context, i) {
               final at = references[i];
-              return InkWell(
+              return PlatformInkWell(
                 onTap: () => onGoTo(at.path, at.line, at.column),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),

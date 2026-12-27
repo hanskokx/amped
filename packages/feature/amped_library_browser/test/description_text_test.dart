@@ -1,5 +1,7 @@
 import "package:amped_library_browser/src/widgets/description_text.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 
 List<String> links(String text) => [
   for (final part in parseDescription(text))
@@ -58,5 +60,38 @@ void main() {
 
   test("a link's own numbers are not times", () {
     expect(times("see http://x.org/12:30"), isEmpty);
+  });
+
+  testWidgets("a time seeks, and is plain text where nothing can", (
+    tester,
+  ) async {
+    final sought = <Duration>[];
+    Future<void> show(ValueChanged<Duration>? onSeek) => tester.pumpWidget(
+      MaterialApp(
+        home: DescriptionText(
+          text: "(1:30) and write to us@example.com",
+          style: const TextStyle(fontSize: 14),
+          linkColor: const Color(0xff0000ff),
+          onSeek: onSeek,
+        ),
+      ),
+    );
+    List<TapGestureRecognizer> taps() {
+      final found = <TapGestureRecognizer>[];
+      tester.widget<RichText>(find.byType(RichText)).text.visitChildren((span) {
+        if (span case TextSpan(:final TapGestureRecognizer recognizer)) {
+          found.add(recognizer);
+        }
+        return true;
+      });
+      return found;
+    }
+
+    await show(null);
+    expect(taps(), hasLength(1), reason: "only the address");
+    await show(sought.add);
+    expect(taps(), hasLength(2));
+    taps().first.onTap!();
+    expect(sought, [const Duration(seconds: 90)]);
   });
 }

@@ -1,10 +1,14 @@
 import "package:amped_theme/amped_theme.dart";
 import "package:cupertino_ui/cupertino_ui.dart"
-    show CupertinoActivityIndicator, CupertinoIcons;
+    show
+        CupertinoActivityIndicator,
+        CupertinoIcons,
+        CupertinoLinearActivityIndicator;
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
+import "package:yaru/yaru.dart";
 
 import "platform_look.dart";
 
@@ -89,33 +93,57 @@ class PlatformProgressRing extends StatelessWidget {
     this.value,
     this.strokeWidth,
     this.color,
+    this.backgroundColor,
     super.key,
   });
 
   final double? value;
   final double? strokeWidth;
   final Color? color;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
-    if (look == PlatformLook.fluent) {
-      return fluent.ProgressRing(
+    return switch (look) {
+      PlatformLook.fluent => fluent.ProgressRing(
         value: value == null ? null : value! * 100,
         strokeWidth: strokeWidth ?? 4,
         activeColor: color,
-      );
-    }
-    if (look == PlatformLook.drawnGlass && value == null) {
-      return CupertinoActivityIndicator(color: color);
-    }
-    return CircularProgressIndicator(
-      value: value,
-      strokeWidth: strokeWidth,
-      color: color,
-    );
+        backgroundColor: backgroundColor,
+      ),
+      PlatformLook.drawnGlass when value == null => CupertinoActivityIndicator(
+        color: color,
+      ),
+      PlatformLook.drawnGlass => GlassProgressIndicator.circular(
+        value: value,
+        strokeWidth: strokeWidth ?? 2.5,
+        color: color ?? Theme.of(context).colorScheme.primary,
+        backgroundColor: backgroundColor ?? _track(context),
+        useOwnLayer: true,
+      ),
+      PlatformLook.yaru => YaruCircularProgressIndicator(
+        value: value,
+        strokeWidth: strokeWidth,
+        color: color,
+        trackColor: backgroundColor,
+      ),
+      PlatformLook.material || PlatformLook.amped => CircularProgressIndicator(
+        value: value,
+        strokeWidth: strokeWidth,
+        color: color,
+        backgroundColor: backgroundColor,
+        // The newest Material ring; the skinned windows keep their own.
+        // ignore: deprecated_member_use
+        year2023: look == PlatformLook.material ? false : null,
+      ),
+    };
   }
 }
+
+/// The unfilled part of Apple's indicators, which show on light and dark.
+Color _track(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24);
 
 /// A [LinearProgressIndicator] in the platform's look.
 class PlatformProgressBar extends StatelessWidget {
@@ -123,28 +151,61 @@ class PlatformProgressBar extends StatelessWidget {
     this.value,
     this.minHeight,
     this.color,
+    this.backgroundColor,
     super.key,
   });
 
   final double? value;
   final double? minHeight;
   final Color? color;
+  final Color? backgroundColor;
 
   @override
-  Widget build(BuildContext context) =>
-      PlatformLookScope.of(context) == PlatformLook.fluent
-      ? SizedBox(
-          width: double.infinity,
-          child: fluent.ProgressBar(
-            value: value == null ? null : value! * 100,
-            activeColor: color,
-          ),
-        )
-      : LinearProgressIndicator(
-          value: value,
-          minHeight: minHeight,
-          color: color,
-        );
+  Widget build(BuildContext context) {
+    final look = PlatformLookScope.of(context);
+    return switch (look) {
+      PlatformLook.fluent => SizedBox(
+        width: double.infinity,
+        child: fluent.ProgressBar(
+          value: value == null ? null : value! * 100,
+          activeColor: color,
+          backgroundColor: backgroundColor,
+        ),
+      ),
+      // Apple's own bar shows how far; with no end to it, the glass one.
+      PlatformLook.drawnGlass when value != null =>
+        CupertinoLinearActivityIndicator(
+          progress: value!.clamp(0, 1),
+          height: minHeight ?? 4.5,
+          color: color ?? Theme.of(context).colorScheme.primary,
+        ),
+      PlatformLook.drawnGlass => SizedBox(
+        width: double.infinity,
+        child: GlassProgressIndicator.linear(
+          height: minHeight ?? 4.5,
+          // It asks for 200 wide on its own, more than a row may have.
+          minWidth: 0,
+          color: color ?? Theme.of(context).colorScheme.primary,
+          backgroundColor: backgroundColor ?? _track(context),
+          useOwnLayer: true,
+        ),
+      ),
+      PlatformLook.yaru => YaruLinearProgressIndicator(
+        value: value,
+        strokeWidth: minHeight,
+        color: color,
+        trackColor: backgroundColor,
+      ),
+      PlatformLook.material || PlatformLook.amped => LinearProgressIndicator(
+        value: value,
+        minHeight: minHeight,
+        color: color,
+        backgroundColor: backgroundColor,
+        // ignore: deprecated_member_use
+        year2023: look == PlatformLook.material ? false : null,
+      ),
+    };
+  }
 }
 
 /// A [TabBar] in the platform's look: a segmented control on Apple platforms.
@@ -153,12 +214,16 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
     required this.tabs,
     this.controller,
     this.isScrollable = false,
+    this.tabAlignment,
     super.key,
   });
 
   final List<Widget> tabs;
   final TabController? controller;
   final bool isScrollable;
+
+  /// Where Material puts tabs that don't fill the bar.
+  final TabAlignment? tabAlignment;
 
   @override
   Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
@@ -172,15 +237,37 @@ class PlatformTabBar extends StatelessWidget implements PreferredSizeWidget {
         else if (tab case Tab(child: Text(:final String data)))
           data,
     ];
-    if (PlatformLookScope.of(context) != PlatformLook.drawnGlass ||
+    final look = PlatformLookScope.of(context);
+    if ((look != PlatformLook.drawnGlass && look != PlatformLook.fluent) ||
         labels.length != tabs.length) {
       return TabBar(
         tabs: tabs,
         controller: controller,
         isScrollable: isScrollable,
+        tabAlignment: tabAlignment,
       );
     }
     final tabController = controller ?? DefaultTabController.of(context);
+    if (look == PlatformLook.fluent) {
+      return Padding(
+        padding: const EdgeInsets.all(8),
+        child: ListenableBuilder(
+          listenable: tabController,
+          builder: (context, _) => Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final (index, label) in labels.indexed)
+                fluent.ToggleButton(
+                  checked: tabController.index == index,
+                  onChanged: (_) => tabController.animateTo(index),
+                  child: Text(label),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     final style = TextStyle(
       fontFamily: PlatformLook.drawnGlass.fontFamily,
       fontSize: 13,
@@ -217,6 +304,7 @@ class PlatformExpansionTile extends StatefulWidget {
     this.tilePadding,
     this.childrenPadding,
     this.dense,
+    this.visualDensity,
     this.shape,
     this.collapsedShape,
     this.expandedCrossAxisAlignment,
@@ -233,6 +321,7 @@ class PlatformExpansionTile extends StatefulWidget {
   final EdgeInsetsGeometry? tilePadding;
   final EdgeInsetsGeometry? childrenPadding;
   final bool? dense;
+  final VisualDensity? visualDensity;
   final ShapeBorder? shape;
   final ShapeBorder? collapsedShape;
   final CrossAxisAlignment? expandedCrossAxisAlignment;
@@ -263,6 +352,7 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
     final header = ListTile(
       contentPadding: widget.tilePadding,
       dense: widget.dense,
+      visualDensity: widget.visualDensity,
       title: widget.title,
       subtitle: widget.subtitle,
       leading: look == PlatformLook.drawnGlass
@@ -292,6 +382,7 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
         tilePadding: widget.tilePadding,
         childrenPadding: widget.childrenPadding,
         dense: widget.dense,
+        visualDensity: widget.visualDensity,
         shape: widget.shape,
         collapsedShape: widget.collapsedShape,
         expandedCrossAxisAlignment: widget.expandedCrossAxisAlignment,
@@ -328,13 +419,18 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
       PlatformLook.yaru => YaruExpandable(
         isExpanded: widget.initiallyExpanded,
         onChange: widget.onExpansionChanged,
-        header: Row(
-          spacing: 8,
-          children: [
-            ?widget.leading,
-            Expanded(child: widget.title),
-            ?widget.trailing,
-          ],
+        // Yaru's row has no inset of its own, so it would touch a card's edge.
+        header: Padding(
+          padding:
+              widget.tilePadding ?? const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            spacing: 8,
+            children: [
+              ?widget.leading,
+              Expanded(child: widget.title),
+              ?widget.trailing,
+            ],
+          ),
         ),
         child: body,
       ),

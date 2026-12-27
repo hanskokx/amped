@@ -103,7 +103,7 @@ abstract class GeneralPreferencesLocalizations {
   /// No description provided for @generalPreferencesHint.
   ///
   /// In en, this message translates to:
-  /// **'How Amped\'s windows look. Skinned windows follow their skin.'**
+  /// **'How Amped looks and behaves. Skinned windows follow their skin.'**
   String get generalPreferencesHint;
 
   /// No description provided for @appearanceGroup.
@@ -196,10 +196,16 @@ abstract class GeneralPreferencesLocalizations {
   /// **'Graphite'**
   String get tintGraphite;
 
+  /// No description provided for @tintColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get tintColors;
+
   /// No description provided for @tintSkin.
   ///
   /// In en, this message translates to:
-  /// **'Match skin'**
+  /// **'Match the skin'**
   String get tintSkin;
 
   /// No description provided for @tintSkinHint.
@@ -207,6 +213,30 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'Takes the tint from the skin that is on.'**
   String get tintSkinHint;
+
+  /// No description provided for @tintSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the system'**
+  String get tintSystem;
+
+  /// No description provided for @tintSystemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes the accent color from your system\'s settings.'**
+  String get tintSystemHint;
+
+  /// No description provided for @tintOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose my own'**
+  String get tintOwn;
+
+  /// No description provided for @tintOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one of Amped\'s colors, or any other.'**
+  String get tintOwnHint;
 
   /// No description provided for @tintCustom.
   ///

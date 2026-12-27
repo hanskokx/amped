@@ -2,12 +2,24 @@ import "dart:async";
 import "dart:convert";
 import "dart:io";
 import "dart:typed_data";
-import "dart:ui" show VoidCallback;
+import "dart:ui" show Brightness, VoidCallback;
 
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_tray/amped_tray.dart";
+import "package:nativeapi/nativeapi.dart" as nativeapi;
 import "package:tray_manager/tray_manager.dart" as tray;
 import "package:window_dock/window_dock.dart";
+
+/// Draws the tray icon's menu light or dark, or as the system is when
+/// [brightness] is null. Only Windows needs telling.
+void setTrayMenuBrightness(Brightness? brightness) {
+  if (!Platform.isWindows) return;
+  nativeapi.Application.instance.setBrightness(switch (brightness) {
+    null => nativeapi.Brightness.system,
+    Brightness.light => nativeapi.Brightness.light,
+    Brightness.dark => nativeapi.Brightness.dark,
+  });
+}
 
 /// The tray on Windows and Linux, over the `tray_manager` package. macOS has
 /// its own host in `amped_tray`; this one goes when those two do.
@@ -51,7 +63,10 @@ class TrayManagerHost implements TrayHost {
       _log("The tray menu could not be created", level: Level.warning);
       return false;
     }
-    icon.setContextMenuTrigger(tray.ContextMenuTrigger.rightClicked);
+    // On Windows the menu is opened from here, to round it.
+    if (!Platform.isWindows) {
+      icon.setContextMenuTrigger(tray.ContextMenuTrigger.rightClicked);
+    }
     // On Windows this is false when the taskbar did not accept the icon, and
     // the bounds are all zero when it cannot say where the icon is. Linux
     // registers with the panel later and never reports bounds.
@@ -68,6 +83,9 @@ class TrayManagerHost implements TrayHost {
     );
     _trayListenerId = icon.addListener((event) {
       if (event is tray.TrayIconClickedEvent) onActivate?.call();
+      if (event is tray.TrayIconRightClickedEvent && Platform.isWindows) {
+        NativeMenu.rounded(icon.openContextMenu);
+      }
     });
     return true;
   }

@@ -429,6 +429,9 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   }
 
   @override
+  String get downloadsStorageHeading => 'Storage';
+
+  @override
   String downloadsStorageTitle(String free, String total) {
     return '$free free of $total';
   }

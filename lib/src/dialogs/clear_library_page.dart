@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -48,12 +49,12 @@ class ClearLibraryPage extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              PlatformTextButton(
                 onPressed: () => onAnswer(false),
                 child: Text(localizations.cancel),
               ),
               const SizedBox(width: 8),
-              FilledButton(
+              PlatformFilledButton(
                 autofocus: true,
                 style: FilledButton.styleFrom(
                   backgroundColor: scheme.error,

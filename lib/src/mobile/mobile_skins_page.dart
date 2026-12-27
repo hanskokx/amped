@@ -138,13 +138,13 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
   Future<void> _explainDesktopOnly() async {
     if (!mounted) return;
     final text = widget.shell.localizations;
-    await showDialog<void>(
+    await showPlatformDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         title: Text(text.mobileSkinNeedsDesktopTitle),
         content: Text(text.mobileSkinNeedsDesktop),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(text.ok),
           ),
@@ -158,21 +158,21 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     final text = widget.shell.localizations;
     // The tabs, the search and the buttons are the platform's own.
     return PlatformLookPreview(
-      child: DefaultTabController(
+      child: PlatformTabController(
         length: 2,
         child: Builder(
           builder: (context) {
             final tabs = DefaultTabController.of(context);
-            return Scaffold(
-              appBar: AppBar(
+            return PlatformScaffold(
+              appBar: PlatformAppBar(
                 title: Text(text.skins),
                 bottom: PreferredSize(
                   preferredSize: const Size.fromHeight(kTextTabBarHeight),
                   child: ContentWidth(
                     child: PlatformTabBar(
                       tabs: [
-                        Tab(text: text.skinsInstalled),
-                        Tab(text: text.skinsOnline),
+                        PlatformTab(text: text.skinsInstalled),
+                        PlatformTab(text: text.skinsOnline),
                       ],
                     ),
                   ),
@@ -192,7 +192,7 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
               body: SafeArea(
                 top: false,
                 // A sideways swipe moves between the tabs, as a tap does.
-                child: TabBarView(
+                child: PlatformTabView(
                   children: [
                     _InstalledSkins(
                       shell: widget.shell,
@@ -251,7 +251,7 @@ class _InstalledSkins extends StatelessWidget {
         final skins = manager.sortedSkins;
         return Column(
           children: [
-            if (busy) const LinearProgressIndicator(),
+            if (busy) const PlatformProgressBar(),
             Expanded(
               child: ContentWidthList(
                 padding: const EdgeInsets.only(top: 12, bottom: 88),
@@ -264,7 +264,7 @@ class _InstalledSkins extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final info = skins[index];
                     final active = info.name == manager.active.name;
-                    return ListTile(
+                    return PlatformListTile(
                       key: ValueKey(info.name),
                       leading: _SkinThumbnail(info: info, skins: manager),
                       title: Text(info.name),
@@ -277,10 +277,10 @@ class _InstalledSkins extends StatelessWidget {
                         }),
                       ),
                       trailing: info.isBundled
-                          ? (active ? const Icon(Icons.check) : null)
-                          : IconButton(
+                          ? (active ? const PlatformGlyph(Icons.check) : null)
+                          : PlatformIconButton(
                               tooltip: text.delete,
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const PlatformGlyph(Icons.delete_outline),
                               onPressed: () => unawaited(
                                 run(() => manager.remove(info)),
                               ),
@@ -328,7 +328,7 @@ class _SkinThumbnailState extends State<_SkinThumbnail> {
       child: FutureBuilder<ui.Image?>(
         future: _preview,
         builder: (context, snapshot) => snapshot.data == null
-            ? const Icon(Icons.palette_outlined)
+            ? const PlatformGlyph(Icons.palette_outlined)
             : RawImage(image: snapshot.data, fit: BoxFit.contain),
       ),
     );

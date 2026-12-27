@@ -15,6 +15,7 @@ import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
@@ -101,7 +102,8 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester, double width) async {
-    tester.view.physicalSize = Size(width, 900);
+    // Tall enough that the second section starts within reach of General's.
+    tester.view.physicalSize = Size(width, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -116,16 +118,16 @@ void main() {
     await tester.pump();
   }
 
-  test("the phone's pages are General, Audio, Media Sources, Downloads and "
-      "Media Library, with no video, notifications, tray or updates", () {
+  test("the phone's pages are General, Media Sources, Media Library, Audio "
+      "and Downloads, with no video, notifications, tray or updates", () {
     final pages = [for (final spec in shell.preferencePages.pages) spec.page];
 
     expect(pages, [
       generalPage,
-      audioPage,
       mediaSourcesPreferences,
-      downloadsPreferences,
       mediaLibraryPage,
+      audioPage,
+      downloadsPreferences,
     ]);
     expect(shell.preferences.page, generalPage);
   });
@@ -187,7 +189,7 @@ void main() {
   });
 
   Finder entry(String title) => find.widgetWithText(
-    PopupMenuItem<PreferencesPage>,
+    PlatformPopupMenuItem<PreferencesPage>,
     title,
   );
 
@@ -195,20 +197,20 @@ void main() {
       "sections' names are plain", (tester) async {
     await pump(tester, 400);
 
-    // General's, over the list. Audio's is further down, in the flow.
+    // General's, over the list. Media Sources' is further down, in the flow.
     expect(button, findsOneWidget);
     expect(header(generalText.generalPreferencesTitle), findsOneWidget);
-    expect(header(playbackText.audio), findsNothing);
-    expect(find.text(playbackText.audio), findsOneWidget);
+    expect(header(text.libraryMediaSources), findsNothing);
+    expect(find.text(text.libraryMediaSources), findsOneWidget);
     expect(find.byIcon(Icons.unfold_more), findsOneWidget);
 
     await tester.tap(button);
     await tester.pumpAndSettle();
-    await tester.tap(entry(text.libraryMediaSources));
+    await tester.tap(entry(playbackText.audio));
     await tester.pumpAndSettle();
-    // Still the one button, now for Media Sources.
+    // Still the one button, now for Audio.
     expect(button, findsOneWidget);
-    expect(header(text.libraryMediaSources), findsOneWidget);
+    expect(header(playbackText.audio), findsOneWidget);
     expect(find.byIcon(Icons.unfold_more), findsOneWidget);
   });
 
@@ -218,7 +220,7 @@ void main() {
 
     // Scroll until Media Sources' name is just under the header.
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(playbackText.audio));
+    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -228,11 +230,11 @@ void main() {
     // Both names are in the header while the change is made, and the old
     // one has gone up and out as far as the new one has come up.
     expect(header(generalText.generalPreferencesTitle), findsOneWidget);
-    expect(header(playbackText.audio), findsOneWidget);
+    expect(header(text.libraryMediaSources), findsOneWidget);
     final old = tester
         .getTopLeft(header(generalText.generalPreferencesTitle))
         .dy;
-    final arriving = tester.getTopLeft(header(playbackText.audio)).dy;
+    final arriving = tester.getTopLeft(header(text.libraryMediaSources)).dy;
     expect(old, lessThan(arriving));
     expect(arriving - old, closeTo(56, 1));
     // The name in the list steps aside: there is one, not two.
@@ -243,7 +245,7 @@ void main() {
           find
               .descendant(
                 of: find.byWidget(widget),
-                matching: find.text(playbackText.audio),
+                matching: find.text(text.libraryMediaSources),
               )
               .evaluate()
               .isNotEmpty,
@@ -257,7 +259,7 @@ void main() {
     await pump(tester, 400);
 
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(playbackText.audio));
+    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
     final rest = tester.getTopLeft(header(generalText.generalPreferencesTitle));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
@@ -266,7 +268,7 @@ void main() {
     position.jumpTo(ahead.dy - top - 60 - 20);
     await tester.pump();
     await tester.pump();
-    expect(header(playbackText.audio), findsOneWidget);
+    expect(header(text.libraryMediaSources), findsOneWidget);
     expect(
       tester.getTopLeft(header(generalText.generalPreferencesTitle)),
       rest,
@@ -278,7 +280,7 @@ void main() {
     await pump(tester, 400);
 
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(playbackText.audio));
+    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -287,7 +289,7 @@ void main() {
       position.jumpTo(ahead.dy - top - distance);
       await tester.pump();
       await tester.pump();
-      final both = find.text(playbackText.audio);
+      final both = find.text(text.libraryMediaSources);
       expect(both, findsNWidgets(2));
       final inList = tester.getTopLeft(both.first);
       final inHeader = tester.getTopLeft(both.last);
@@ -386,7 +388,7 @@ void main() {
     shell.sources.downloadSettings = settings;
     await pump(tester, 500);
     final tile = find.widgetWithText(
-      SwitchListTile,
+      PlatformSwitchListTile,
       "Download on Wi-Fi only",
       skipOffstage: false,
     );
@@ -401,7 +403,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settings.wifiOnly, isTrue);
-    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    expect(tester.widget<PlatformSwitchListTile>(tile).value, isTrue);
   });
 
   testWidgets("on iOS the narrow list's menus aren't Material's", (
@@ -517,7 +519,7 @@ void main() {
       await pump(tester, width);
 
       // Whatever the page shows ends before the inset.
-      final scope = find.byType(Scaffold).last;
+      final scope = find.byType(PlatformScaffold).last;
       expect(
         tester
             .getTopRight(

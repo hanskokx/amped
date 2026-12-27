@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_visualization/amped_visualization.dart";
@@ -60,16 +61,16 @@ class _MobileVisPageState extends State<MobileVisPage> {
   Future<void> _remove() async {
     final text = widget.shell.localizations;
     final plugin = widget.plugin;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPlatformDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         content: Text(text.removeVisPresetQuestion(plugin.description)),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(text.cancel),
           ),
-          TextButton(
+          PlatformTextButton(
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
@@ -105,15 +106,15 @@ class _MobileVisPageState extends State<MobileVisPage> {
   Widget build(BuildContext context) {
     final text = widget.shell.localizations;
     final plugin = widget.plugin;
-    return Scaffold(
-      appBar: AppBar(title: Text(plugin.description)),
+    return PlatformScaffold(
+      appBar: PlatformAppBar(title: Text(plugin.description)),
       body: SafeArea(
         child: ContentWidthList(
           builder: (padding) => ListView(
             padding: padding + const EdgeInsets.all(16),
             children: [
               VisAbout(preset: plugin.preset),
-              const Divider(height: 24),
+              const PlatformDivider(height: 24),
               VisSettings(
                 key: ValueKey(_resets),
                 module: plugin.modules.single,
@@ -122,27 +123,27 @@ class _MobileVisPageState extends State<MobileVisPage> {
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+                child: PlatformTextButton.icon(
                   onPressed: () {
                     // With nothing to load, every setting is its default.
                     plugin.loadConfig(const <String, Object?>{});
                     setState(() => _resets++);
                     _changed();
                   },
-                  icon: const Icon(Icons.restart_alt, size: 18),
+                  icon: const PlatformGlyph(Icons.restart_alt, size: 18),
                   label: Text(text.visResetSettings),
                 ),
               ),
               if (PresetStore.isUserPreset(plugin)) ...[
-                const Divider(height: 24),
+                const PlatformDivider(height: 24),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
+                  child: PlatformTextButton.icon(
                     style: TextButton.styleFrom(
                       foregroundColor: Theme.of(context).colorScheme.error,
                     ),
                     onPressed: () => unawaited(_remove()),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    icon: const PlatformGlyph(Icons.delete_outline, size: 18),
                     label: Text(text.removeVisPreset),
                   ),
                 ),

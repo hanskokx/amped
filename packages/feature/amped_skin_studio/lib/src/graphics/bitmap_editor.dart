@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -1284,7 +1285,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   List<FlyoutItem> _shapeItems(SkinStudioLocalizations l10n) => [
     for (final kind in ShapeKind.values)
       FlyoutItem(
-        icon: Icon(_shapeIcon(kind), size: 22),
+        icon: PlatformGlyph(_shapeIcon(kind), size: 22),
         label: _shapeName(l10n, kind),
         selected: kind == _paint.shape,
         pictureOnly: true,
@@ -1293,7 +1294,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
           ..tool = PaintTool.rectangle,
       ),
     FlyoutItem(
-      icon: const Icon(Icons.horizontal_rule, size: 22),
+      icon: const PlatformGlyph(Icons.horizontal_rule, size: 22),
       label: l10n.skinStudioToolLine,
       shortcut: _keyOf(PaintTool.line),
       selected: _paint.shapeTool == PaintTool.line,
@@ -1346,7 +1347,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       (PaintTool.fill, Icons.format_color_fill, l10n.skinStudioToolFill),
     ])
       FlyoutItem(
-        icon: Icon(icon, size: 18),
+        icon: PlatformGlyph(icon, size: 18),
         label: label,
         shortcut: _keyOf(tool),
         selected: tool == _paint.fillTool,
@@ -1948,45 +1949,45 @@ class _BitmapEditorState extends State<BitmapEditor> {
                 direction: axis,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.skinStudioUndo,
-                    icon: const Icon(Icons.undo, size: 18),
+                    icon: const PlatformGlyph(Icons.undo, size: 18),
                     onPressed: _doc.canUndo ? _undo : null,
                   ),
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.skinStudioRedo,
-                    icon: const Icon(Icons.redo, size: 18),
+                    icon: const PlatformGlyph(Icons.redo, size: 18),
                     onPressed: _doc.canRedo ? _redo : null,
                   ),
                   _Divider(axis),
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.skinStudioCopy,
-                    icon: const Icon(Icons.copy, size: 18),
+                    icon: const PlatformGlyph(Icons.copy, size: 18),
                     onPressed: _selection == null ? null : _copy,
                   ),
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: l10n.skinStudioPaste,
-                    icon: const Icon(Icons.paste, size: 18),
+                    icon: const PlatformGlyph(Icons.paste, size: 18),
                     onPressed: widget.clipboard == null ? null : _paste,
                   ),
                   if (widget.onShowSource != null && _sprite != null)
-                    IconButton(
+                    PlatformIconButton(
                       tooltip: l10n.skinStudioShowInXml,
-                      icon: const Icon(Icons.code, size: 18),
+                      icon: const PlatformGlyph(Icons.code, size: 18),
                       onPressed: () => widget.onShowSource!(_sprite!),
                     ),
                   _Divider(axis),
                   // A cursor's frames are all of one size.
                   if (widget.onHotspot == null)
-                    IconButton(
+                    PlatformIconButton(
                       tooltip: l10n.skinStudioCanvasSize,
-                      icon: const Icon(Icons.aspect_ratio, size: 18),
+                      icon: const PlatformGlyph(Icons.aspect_ratio, size: 18),
                       onPressed: () => unawaited(_resizeCanvas()),
                     ),
                   Builder(
-                    builder: (context) => IconButton(
+                    builder: (context) => PlatformIconButton(
                       tooltip: l10n.skinStudioAdjustments,
-                      icon: const Icon(Icons.tune, size: 18),
+                      icon: const PlatformGlyph(Icons.tune, size: 18),
                       onPressed: _doc.locked
                           ? null
                           : () {
@@ -2001,9 +2002,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     ),
                   ),
                   Builder(
-                    builder: (context) => IconButton(
+                    builder: (context) => PlatformIconButton(
                       tooltip: l10n.skinStudioViewMenu,
-                      icon: const Icon(Icons.visibility_outlined, size: 18),
+                      icon: const PlatformGlyph(
+                        Icons.visibility_outlined,
+                        size: 18,
+                      ),
                       onPressed: () {
                         final box = context.findRenderObject()! as RenderBox;
                         unawaited(
@@ -2059,22 +2063,22 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         l10n.skinStudioImageSize(_doc.width, _doc.height),
                         style: AmpedText.rem(0.8, color: context.amped.muted),
                       ),
-                    IconButton(
+                    PlatformIconButton(
                       tooltip: l10n.skinStudioZoomOut,
-                      icon: const Icon(Icons.zoom_out, size: 18),
+                      icon: const PlatformGlyph(Icons.zoom_out, size: 18),
                       onPressed: _zoom > 1 ? () => _zoomBy(-1) : null,
                     ),
                     Text(l10n.skinStudioZoom(_zoom)),
-                    IconButton(
+                    PlatformIconButton(
                       tooltip: l10n.skinStudioZoomIn,
-                      icon: const Icon(Icons.zoom_in, size: 18),
+                      icon: const PlatformGlyph(Icons.zoom_in, size: 18),
                       onPressed: _zoom < BitmapEditor.maxZoom
                           ? () => _zoomBy(1)
                           : null,
                     ),
-                    IconButton(
+                    PlatformIconButton(
                       tooltip: l10n.skinStudioZoomFit,
-                      icon: const Icon(Icons.fit_screen, size: 18),
+                      icon: const PlatformGlyph(Icons.fit_screen, size: 18),
                       onPressed: _fit,
                     ),
                   ],

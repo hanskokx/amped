@@ -39,6 +39,15 @@ enum PlatformLook {
 /// A look picked over the platform's own, to preview another one.
 final ValueNotifier<PlatformLook?> platformLookOverride = ValueNotifier(null);
 
+/// Whether a finger works the controls, so they need its room.
+bool get platformTouch =>
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.android;
+
+/// Whether the Linux look takes the desktop's own colors, where it has a
+/// theme file to read them from (KDE and COSMIC).
+final ValueNotifier<bool> platformSystemColors = ValueNotifier(false);
+
 /// Draws what is below it in the platform's look, or the one picked in
 /// [platformLookOverride].
 class PlatformLookPreview extends StatelessWidget {
@@ -47,10 +56,12 @@ class PlatformLookPreview extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: platformLookOverride,
-    builder: (context, look, _) => PlatformLookScope(
-      look: look ?? PlatformLook.forPlatform(defaultTargetPlatform),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([platformLookOverride, platformSystemColors]),
+    builder: (context, _) => PlatformLookScope(
+      look:
+          platformLookOverride.value ??
+          PlatformLook.forPlatform(defaultTargetPlatform),
       child: child,
     ),
   );
@@ -72,6 +83,13 @@ class PlatformLookScope extends StatelessWidget {
       context.dependOnInheritedWidgetOfExactType<_Look>()?.look ??
       PlatformLook.amped;
 
+  /// The look of a route opened from [context]. A screen that keeps the app's
+  /// look inside the platform's, such as a skinned one, opens its dialogs and
+  /// sheets in the platform's.
+  static PlatformLook ofRoute(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Look>()?.route ??
+      PlatformLook.amped;
+
   @override
   Widget build(BuildContext context) {
     final outer = context.dependOnInheritedWidgetOfExactType<_Look>();
@@ -80,6 +98,7 @@ class PlatformLookScope extends StatelessWidget {
     if (look == PlatformLook.amped) {
       return _Look(
         look: look,
+        route: outer?.route ?? look,
         app: app,
         child: outer == null ? child : Theme(data: app, child: child),
       );
@@ -96,6 +115,8 @@ class PlatformLookScope extends StatelessWidget {
     if (look == PlatformLook.drawnGlass) {
       // Without this the glass follows the system's light or dark, not the
       // app's.
+      // TODO(hanskokx): Follow Apple's transparency slider, see "Known gaps in
+      // the look" in docs/app-layer.md.
       themed = GlassTheme(
         data: GlassThemeData(brightness: app.brightness),
         child: themed,
@@ -116,16 +137,23 @@ class PlatformLookScope extends StatelessWidget {
         ),
       );
     }
-    return _Look(look: look, app: app, child: themed);
+    return _Look(look: look, route: look, app: app, child: themed);
   }
 }
 
 class _Look extends InheritedWidget {
-  const _Look({required this.look, required this.app, required super.child});
+  const _Look({
+    required this.look,
+    required this.route,
+    required this.app,
+    required super.child,
+  });
 
   final PlatformLook look;
+  final PlatformLook route;
   final ThemeData app;
 
   @override
-  bool updateShouldNotify(_Look old) => look != old.look || app != old.app;
+  bool updateShouldNotify(_Look old) =>
+      look != old.look || route != old.route || app != old.app;
 }

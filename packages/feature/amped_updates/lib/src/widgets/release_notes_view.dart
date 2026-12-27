@@ -1,5 +1,6 @@
 import "dart:math";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/rendering.dart";
 import "package:markdown/markdown.dart" as md;
@@ -137,7 +138,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final several = widget.releases.length > 1;
-    return SelectionArea(
+    return PlatformSelectionArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 24,
@@ -302,7 +303,7 @@ class _NoteBlock extends StatelessWidget {
           ],
         );
       case "hr":
-        return const Divider();
+        return const PlatformDivider();
       case "table":
         return _NoteTable(table: element, spans: spans);
       case "h1" || "h2" || "h3" || "h4" || "h5" || "h6":

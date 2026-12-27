@@ -86,13 +86,13 @@ class _TintColorDialogState extends State<TintColorDialog> {
               dimension: 180,
               child: ColorWheel(
                 color: _hsv,
-                // A color chosen on the wheel is not left black.
-                onChanged: (hsv) =>
-                    _choose(hsv.value == 0 ? hsv.withValue(1) : hsv),
+                onChanged: _choose,
                 label: l10n.tintWheel,
               ),
             ),
             Row(
+              // The glass slider's thumb reaches past the start of its track.
+              spacing: 16,
               children: [
                 Text(l10n.tintBrightness),
                 Expanded(
@@ -128,7 +128,7 @@ class _TintColorDialogState extends State<TintColorDialog> {
                   value: _format,
                   items: [
                     for (final format in ColorFormat.values)
-                      DropdownMenuItem(
+                      PlatformDropdownMenuItem(
                         value: format,
                         child: Text(switch (format) {
                           ColorFormat.hex => l10n.tintHex,

@@ -4,6 +4,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_theme/amped_theme.dart";
+import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/general_preferences_localizations.dart";
@@ -35,47 +36,64 @@ List<PreferenceGroup> generalPreferences({
           },
           onChanged: appearance.setMode,
         ),
-        PreferenceSwatches(
-          id: "themeTint",
+        PreferenceChoice<TintSource>(
+          id: "tintSource",
           label: l10n.tintLabel,
-          value: appearance.tint.name,
-          swatches: [
-            for (final tint in AmpedTint.values.where((t) => t.color != null))
-              PreferenceSwatch(
-                id: tint.name,
-                color: tint.color,
-                label: switch (tint) {
-                  AmpedTint.violet => l10n.tintViolet,
-                  AmpedTint.blue => l10n.tintBlue,
-                  AmpedTint.teal => l10n.tintTeal,
-                  AmpedTint.green => l10n.tintGreen,
-                  AmpedTint.amber => l10n.tintAmber,
-                  AmpedTint.orange => l10n.tintOrange,
-                  AmpedTint.red => l10n.tintRed,
-                  AmpedTint.pink => l10n.tintPink,
-                  AmpedTint.graphite => l10n.tintGraphite,
-                  AmpedTint.custom => l10n.tintCustom,
-                  AmpedTint.skin => l10n.tintSkin,
-                },
-              ),
-            PreferenceSwatch(
-              id: AmpedTint.custom.name,
-              label: l10n.tintCustom,
-              color: appearance.customColor,
-              onPick: (context) =>
-                  unawaited(_chooseColor(context, appearance, l10n)),
-            ),
+          value: appearance.source,
+          values: [
+            TintSource.skin,
+            // iOS has no accent color of the system's to match.
+            if (defaultTargetPlatform != TargetPlatform.iOS) TintSource.system,
+            TintSource.own,
           ],
-          onChanged: (name) =>
-              appearance.setTint(AmpedTint.values.byName(name)),
+          labelOf: (source) => switch (source) {
+            TintSource.skin => l10n.tintSkin,
+            TintSource.system => l10n.tintSystem,
+            TintSource.own => l10n.tintOwn,
+          },
+          subtitleOf: (source) => switch (source) {
+            TintSource.skin => l10n.tintSkinHint,
+            TintSource.system => l10n.tintSystemHint,
+            TintSource.own => l10n.tintOwnHint,
+          },
+          onChanged: appearance.setSource,
         ),
-        PreferenceToggle(
-          id: "themeMatchSkin",
-          label: l10n.tintSkin,
-          subtitle: l10n.tintSkinHint,
-          value: appearance.tint == AmpedTint.skin,
-          onChanged: appearance.setMatchSkin,
-        ),
+        if (appearance.source == TintSource.own)
+          PreferenceSwatches(
+            id: "themeTint",
+            label: l10n.tintColors,
+            value: appearance.tint.name,
+            swatches: [
+              for (final tint in AmpedTint.values.where((t) => t.color != null))
+                PreferenceSwatch(
+                  id: tint.name,
+                  color: tint.color,
+                  label: switch (tint) {
+                    AmpedTint.violet => l10n.tintViolet,
+                    AmpedTint.blue => l10n.tintBlue,
+                    AmpedTint.teal => l10n.tintTeal,
+                    AmpedTint.green => l10n.tintGreen,
+                    AmpedTint.amber => l10n.tintAmber,
+                    AmpedTint.orange => l10n.tintOrange,
+                    AmpedTint.red => l10n.tintRed,
+                    AmpedTint.pink => l10n.tintPink,
+                    AmpedTint.graphite => l10n.tintGraphite,
+                    AmpedTint.custom => l10n.tintCustom,
+                    AmpedTint.skin => l10n.tintSkin,
+                    AmpedTint.system => l10n.tintSystem,
+                  },
+                ),
+              PreferenceSwatch(
+                id: AmpedTint.custom.name,
+                label: l10n.tintCustom,
+                color: appearance.customColor,
+                onPick: (context) =>
+                    unawaited(_chooseColor(context, appearance, l10n)),
+              ),
+            ],
+            onChanged: (name) =>
+                appearance.setTint(AmpedTint.values.byName(name)),
+          ),
       ],
     ),
   ];

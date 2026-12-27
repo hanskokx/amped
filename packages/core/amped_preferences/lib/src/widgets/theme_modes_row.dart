@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -74,7 +75,7 @@ class _Mode extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       onTap: onTap,
-      child: Material(
+      child: PlatformMaterial(
         color: picked ? palette.controlOn : palette.control,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
@@ -82,7 +83,7 @@ class _Mode extends StatelessWidget {
             color: picked ? palette.accentSoft : palette.controlLine,
           ),
         ),
-        child: InkWell(
+        child: PlatformInkWell(
           key: ValueKey(("themeMode", mode.name)),
           borderRadius: radius,
           onTap: onTap,
@@ -172,7 +173,7 @@ class _ModePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.bottomCenter,
         end: Alignment.topCenter,
-        colors: [palette.accent, palette.hot],
+        colors: [palette.accent, palette.accentSoft],
       ).createShader(inside);
     for (var i = 0; i < _bars.length; i++) {
       final height = inside.height * _bars[i];

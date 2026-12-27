@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// What to go on with after a start that didn't finish: the built-in skin
@@ -49,16 +50,16 @@ class StartupRecoveryPage extends StatelessWidget {
             overflowSpacing: 8,
             children: [
               if (canReset)
-                TextButton(
+                PlatformTextButton(
                   onPressed: () =>
                       onAnswer(StartupRecoveryChoice.resetAndRetry),
                   child: Text(localizations.startupRecoveryReset),
                 ),
-              TextButton(
+              PlatformTextButton(
                 onPressed: () => onAnswer(StartupRecoveryChoice.retry),
                 child: Text(localizations.startupRecoveryRetry),
               ),
-              FilledButton(
+              PlatformFilledButton(
                 autofocus: true,
                 onPressed: () => onAnswer(StartupRecoveryChoice.keep),
                 child: Text(localizations.startupRecoveryKeep),

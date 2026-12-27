@@ -94,7 +94,7 @@ class _SourceChoiceSheetState extends State<SourceChoiceSheet> {
                 ).pop(ChosenSource(option.sourceId, remember: _remember)),
               ),
             if (request.remaining > 0)
-              SwitchListTile(
+              PlatformSwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 value: _remember,
                 title: Text(text.sourceChoiceRemember(request.remaining)),
@@ -102,7 +102,7 @@ class _SourceChoiceSheetState extends State<SourceChoiceSheet> {
               ),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(
+              child: PlatformTextButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(
                   MaterialLocalizations.of(context).cancelButtonLabel,
@@ -132,10 +132,10 @@ class _Option extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
+      child: PlatformMaterial(
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(
+        child: PlatformInkWell(
           key: ValueKey("choice:${copy.sourceId}"),
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
@@ -153,7 +153,7 @@ class _Option extends StatelessWidget {
                       color: theme.colorScheme.primary.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(
+                    child: PlatformGlyph(
                       Icons.smartphone,
                       color: theme.colorScheme.primary,
                     ),

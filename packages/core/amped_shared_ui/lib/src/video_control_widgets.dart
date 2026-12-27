@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
@@ -57,7 +58,7 @@ class VideoButton extends StatelessWidget {
                 children: [
                   Transform.flip(
                     flipX: mirrored,
-                    child: Icon(icon, color: _ink, size: size),
+                    child: PlatformGlyph(icon, color: _ink, size: size),
                   ),
                   if (badge != null)
                     Text(
@@ -115,7 +116,7 @@ class TrackChoice extends StatelessWidget {
                 SizedBox(
                   width: 22,
                   child: selected
-                      ? const Icon(Icons.check, color: _ink, size: 16)
+                      ? const PlatformGlyph(Icons.check, color: _ink, size: 16)
                       : null,
                 ),
                 Expanded(

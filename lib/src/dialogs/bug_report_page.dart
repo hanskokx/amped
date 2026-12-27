@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Tells where the log went after Report a bug in the Help menu: [opened]
@@ -33,7 +34,7 @@ class BugReportPage extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
-            child: FilledButton(
+            child: PlatformFilledButton(
               autofocus: true,
               onPressed: onClose,
               child: Text(localizations.ok),

@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// An outlined box with its name on the frame, as the classic dialog groups
@@ -9,7 +10,7 @@ class GroupBox extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => InputDecorator(
+  Widget build(BuildContext context) => PlatformInputDecorator(
     decoration: InputDecoration(
       labelText: label,
       border: const OutlineInputBorder(),

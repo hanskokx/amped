@@ -3,10 +3,10 @@ import "dart:async";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/gestures.dart" show kDoubleTapTimeout;
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart"
-    show CircularProgressIndicator, Icons, LinearProgressIndicator;
+import "package:material_ui/material_ui.dart" show Icons;
 import "package:window_dock/window_dock.dart";
 
 import "../generated/library_browser_localizations.dart";
@@ -308,7 +308,7 @@ class LibraryLoading extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(
+                      PlatformProgressRing(
                         key: const ValueKey("library-loading-spinner"),
                         color: colors.current,
                       ),
@@ -327,7 +327,7 @@ class LibraryLoading extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 0,
-                child: LinearProgressIndicator(
+                child: PlatformProgressBar(
                   key: const ValueKey("library-loading"),
                   minHeight: 3,
                   color: colors.current,
@@ -350,7 +350,7 @@ class Disclosure extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Icon(
+  Widget build(BuildContext context) => PlatformGlyph(
     open ? Icons.arrow_drop_down : Icons.arrow_right,
     key: ValueKey(open ? "disclosure:open" : "disclosure:closed"),
     size: 14,
@@ -561,7 +561,7 @@ class CompactMenuState extends State<CompactMenu> {
                 width: barButtonWidth,
                 height: barButtonHeight,
                 child: Center(
-                  child: Icon(
+                  child: PlatformGlyph(
                     Icons.menu,
                     key: const ValueKey("compact-menu-icon"),
                     size: barIconSize,
@@ -737,7 +737,7 @@ class _BarToggle extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    PlatformGlyph(
                       checked ? Icons.check_box : Icons.check_box_outline_blank,
                       key: ValueKey("hide-checkbox:$checked"),
                       size: barIconSize,
@@ -888,8 +888,12 @@ class DropdownButtonState extends State<LibraryDropdownButton> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(widget.icon, size: barIconSize, color: tint),
-                          Icon(
+                          PlatformGlyph(
+                            widget.icon,
+                            size: barIconSize,
+                            color: tint,
+                          ),
+                          PlatformGlyph(
                             Icons.arrow_drop_down,
                             size: barIconSize,
                             color: tint,

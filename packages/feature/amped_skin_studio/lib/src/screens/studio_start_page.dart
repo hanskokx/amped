@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -74,7 +75,7 @@ class _SkinStudioStartPageState extends State<SkinStudioStartPage> {
               onForget: _forget,
             );
             return SizedBox.expand(
-              child: Material(
+              child: PlatformMaterial(
                 color: context.amped.background,
                 child: LayoutBuilder(
                   builder: (context, box) => SingleChildScrollView(
@@ -202,7 +203,7 @@ class _Start extends StatelessWidget {
             ),
           ],
         ),
-        Divider(height: 16, color: context.amped.line),
+        PlatformDivider(height: 16, color: context.amped.line),
         Text(
           l10n.skinStudioWelcomeConversionNote,
           style: AmpedText.rem(0.85, color: context.amped.muted),
@@ -224,9 +225,9 @@ class _OpenButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
+  Widget build(BuildContext context) => PlatformTextButton.icon(
     onPressed: onPressed,
-    icon: Icon(icon, size: 18),
+    icon: PlatformGlyph(icon, size: 18),
     label: Text(label),
     style: TextButton.styleFrom(foregroundColor: context.amped.accentSoft),
   );
@@ -260,7 +261,11 @@ class _KindIcon extends StatelessWidget {
       color: kind.colorIn(context).withValues(alpha: 0.16),
       borderRadius: BorderRadius.circular(size / 4),
     ),
-    child: Icon(kind.icon, color: kind.colorIn(context), size: size * 0.55),
+    child: PlatformGlyph(
+      kind.icon,
+      color: kind.colorIn(context),
+      size: size * 0.55,
+    ),
   );
 }
 
@@ -301,7 +306,7 @@ class _NewSkin extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => PlatformCard(
     margin: EdgeInsets.zero,
     color: context.amped.card,
     shape: RoundedRectangleBorder(
@@ -311,7 +316,7 @@ class _NewSkin extends StatelessWidget {
           : BorderSide(color: context.amped.line),
     ),
     clipBehavior: Clip.antiAlias,
-    child: InkWell(
+    child: PlatformInkWell(
       onTap: onPressed,
       hoverColor: kind.colorIn(context).withValues(alpha: 0.08),
       child: Padding(
@@ -410,7 +415,7 @@ class _Recent extends StatelessWidget {
             child: Column(
               spacing: 8,
               children: [
-                Icon(
+                PlatformGlyph(
                   Icons.history,
                   size: 32,
                   color: context.amped.accentSoftest,
@@ -424,7 +429,7 @@ class _Recent extends StatelessWidget {
             ),
           ),
         for (final skin in skins)
-          ListTile(
+          PlatformListTile(
             key: ValueKey(skin.path),
             dense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -445,9 +450,9 @@ class _Recent extends StatelessWidget {
             ),
             textColor: gone.contains(skin.path) ? context.amped.muted : null,
             onTap: () => onOpen(skin),
-            trailing: IconButton(
+            trailing: PlatformIconButton(
               tooltip: l10n.skinStudioWelcomeForget(skin.name),
-              icon: const Icon(Icons.close, size: 16),
+              icon: const PlatformGlyph(Icons.close, size: 16),
               onPressed: () => onForget(skin),
             ),
           ),

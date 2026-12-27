@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Keeps what a list's tiles paint (the hover and selection highlights, which
@@ -10,7 +11,7 @@ class InkClip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return PlatformMaterial(
       type: MaterialType.transparency,
       clipBehavior: Clip.hardEdge,
       child: child,

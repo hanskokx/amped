@@ -4,6 +4,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "forms.dart";
+import "glyph.dart";
 import "icons.dart";
 import "platform_look.dart";
 
@@ -14,6 +15,7 @@ class PlatformTextField extends StatelessWidget {
     this.controller,
     this.focusNode,
     this.decoration,
+    this.style,
     this.keyboardType,
     this.textInputAction,
     this.inputFormatters,
@@ -21,6 +23,8 @@ class PlatformTextField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.onChanged,
     this.onSubmitted,
+    this.onEditingComplete,
+    this.onTapOutside,
     this.autofocus = false,
     this.obscureText = false,
     this.autocorrect = true,
@@ -35,6 +39,7 @@ class PlatformTextField extends StatelessWidget {
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final InputDecoration? decoration;
+  final TextStyle? style;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final List<TextInputFormatter>? inputFormatters;
@@ -42,6 +47,8 @@ class PlatformTextField extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onEditingComplete;
+  final TapRegionCallback? onTapOutside;
   final bool autofocus;
   final bool obscureText;
   final bool autocorrect;
@@ -59,6 +66,7 @@ class PlatformTextField extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       decoration: _decoration(context, look),
+      style: style,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       inputFormatters: inputFormatters,
@@ -66,6 +74,8 @@ class PlatformTextField extends StatelessWidget {
       textCapitalization: textCapitalization,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
+      onEditingComplete: onEditingComplete,
+      onTapOutside: onTapOutside,
       autofocus: autofocus,
       obscureText: obscureText,
       autocorrect: autocorrect,
@@ -79,12 +89,10 @@ class PlatformTextField extends StatelessWidget {
 
   InputDecoration? _decoration(BuildContext context, PlatformLook look) {
     final base = decoration ?? const InputDecoration();
-    final prefix = base.prefixIcon;
-    final own = prefix is Icon && prefix.icon != null
-        ? base.copyWith(
-            prefixIcon: Icon(platformIconFor(prefix.icon!, look)),
-          )
-        : base;
+    final named = _iconOf(base.prefixIcon);
+    final own = named == null
+        ? base
+        : base.copyWith(prefixIcon: Icon(platformIconFor(named, look)));
     switch (look) {
       case PlatformLook.amped || PlatformLook.yaru || PlatformLook.fluent:
         return decoration == null ? decoration : own;
@@ -122,6 +130,51 @@ class PlatformTextField extends StatelessWidget {
   }
 }
 
+/// A [PlatformTextField] that keeps its own text, started from
+/// [initialValue].
+class PlatformTextFormField extends StatefulWidget {
+  const PlatformTextFormField({
+    this.initialValue = "",
+    this.decoration,
+    this.inputFormatters,
+    this.onFieldSubmitted,
+    super.key,
+  });
+
+  final String initialValue;
+  final InputDecoration? decoration;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onFieldSubmitted;
+
+  @override
+  State<PlatformTextFormField> createState() => _PlatformTextFormFieldState();
+}
+
+class _PlatformTextFormFieldState extends State<PlatformTextFormField> {
+  late final _text = TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PlatformTextField(
+    controller: _text,
+    decoration: widget.decoration,
+    inputFormatters: widget.inputFormatters,
+    onSubmitted: widget.onFieldSubmitted,
+  );
+}
+
+/// The icon [widget] names, if it is one.
+IconData? _iconOf(Widget? widget) => switch (widget) {
+  Icon(:final icon) => icon,
+  PlatformGlyph(:final icon) => icon,
+  _ => null,
+};
+
 class _FluentField extends StatelessWidget {
   const _FluentField(this.field);
 
@@ -136,16 +189,24 @@ class _FluentField extends StatelessWidget {
       controller: field.controller,
       focusNode: field.focusNode,
       placeholder: field.decoration?.hintText,
-      prefix: prefix is Icon && prefix.icon != null
+      style: field.style,
+      prefix: _iconOf(prefix) != null
           ? Padding(
               padding: const EdgeInsets.only(left: 8),
               child: Icon(
-                platformIconFor(prefix.icon!, PlatformLook.fluent),
+                platformIconFor(_iconOf(prefix)!, PlatformLook.fluent),
                 size: 14,
               ),
             )
           : prefix,
-      suffix: field.decoration?.suffixIcon,
+      suffix: switch (field.decoration) {
+        InputDecoration(:final suffixIcon?) => suffixIcon,
+        InputDecoration(:final suffixText?) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Text(suffixText),
+        ),
+        _ => null,
+      },
       keyboardType: field.keyboardType,
       textInputAction: field.textInputAction,
       inputFormatters: field.inputFormatters,
@@ -153,6 +214,8 @@ class _FluentField extends StatelessWidget {
       textCapitalization: field.textCapitalization,
       onChanged: field.onChanged,
       onSubmitted: field.onSubmitted,
+      onEditingComplete: field.onEditingComplete,
+      onTapOutside: field.onTapOutside,
       autofocus: field.autofocus,
       obscureText: field.obscureText,
       autocorrect: field.autocorrect,

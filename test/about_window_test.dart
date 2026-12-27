@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/dialogs/about_window.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:archive/archive.dart";
@@ -65,7 +66,7 @@ void main() {
     for (var frame = 0; frame < 5; frame++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byType(PlatformLicensePage), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -111,8 +112,52 @@ void main() {
     expect(find.byType(BuyMeACoffeeButton), findsNothing);
   });
 
+  testWidgets("its links are rows of one card", (tester) async {
+    await pump(tester, AboutWindow(skin: null, host: FakeHost()));
+    for (final label in [
+      "www.amped-player.com",
+      localizations.aboutReportBug,
+      localizations.aboutLicenses,
+    ]) {
+      expect(
+        find.ancestor(
+          of: find.widgetWithText(PlatformListTile, label),
+          matching: find.byType(PlatformCard),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.byType(PlatformCard), findsOneWidget);
+  });
+
+  testWidgets("the buttons sit at the bottom, clear of what Amped is", (
+    tester,
+  ) async {
+    await pump(tester, AboutWindow(skin: null, host: FakeHost()));
+    final window = specOf(AmpedDialog.about).size;
+    final card = tester.getRect(find.byType(PlatformCard));
+    final coffee = tester.getRect(find.byType(BuyMeACoffeeButton));
+    final tagline = tester.getRect(find.text(localizations.ampedTagline));
+    expect(window.height - card.bottom, lessThanOrEqualTo(32));
+    expect(coffee.top - tagline.bottom, greaterThanOrEqualTo(32));
+    expect(card.top - coffee.bottom, greaterThanOrEqualTo(28));
+  });
+
   testWidgets("without a modern skin there are no tabs", (tester) async {
     await pump(tester, AboutWindow(skin: null, host: FakeHost()));
     expect(find.byType(TabBar), findsNothing);
+  });
+
+  testWidgets("the licenses open with no window around them", (tester) async {
+    await pump(tester, const AmpedLicenses());
+    for (var frame = 0; frame < 5; frame++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final page = tester.widget<PlatformLicensePage>(
+      find.byType(PlatformLicensePage),
+    );
+    expect(page.applicationName, localizations.appName);
+    await tester.pumpWidget(const SizedBox());
   });
 }

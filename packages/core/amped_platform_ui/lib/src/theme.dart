@@ -1,4 +1,5 @@
 import "package:amped_theme/amped_theme.dart";
+import "package:dynamic_yaru/dynamic_yaru.dart";
 import "package:material_ui/material_ui.dart";
 import "package:yaru/theme.dart";
 
@@ -35,30 +36,52 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
       );
   final family = look.fontFamily;
   if (look == PlatformLook.yaru) {
-    final yaru = app.brightness == Brightness.dark
-        ? createYaruDarkTheme(primaryColor: palette.accent, fontFamily: family)
-        : createYaruLightTheme(
-            primaryColor: palette.accent,
-            fontFamily: family,
+    // A KDE or COSMIC desktop's own colors, where they are wanted and are as
+    // light or dark as the app is.
+    final system = platformSystemColors.value
+        ? DynamicYaru.getTheme(fontFamily: family)
+        : null;
+    final desktop = system?.brightness == app.brightness ? system : null;
+    final shown = desktop == null
+        ? palette
+        : palette.copyWith(
+            background: desktop.scaffoldBackgroundColor,
+            text: desktop.colorScheme.onSurface,
+            dialog: desktop.scaffoldBackgroundColor,
+            line: desktop.dividerColor,
           );
+    final yaru =
+        desktop ??
+        (app.brightness == Brightness.dark
+            ? createYaruDarkTheme(
+                primaryColor: palette.accent,
+                fontFamily: family,
+              )
+            : createYaruLightTheme(
+                primaryColor: palette.accent,
+                fontFamily: family,
+              ));
     // Yaru's own menus are grays of its own: these are the app's, so that
     // they sit on it like its other surfaces.
     final menu = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
-      side: BorderSide(color: palette.line),
+      side: BorderSide(color: shown.line),
     );
     return yaru.copyWith(
-      extensions: [palette],
-      scaffoldBackgroundColor: palette.background,
+      extensions: [shown],
+      scaffoldBackgroundColor: shown.background,
+      dialogTheme: yaru.dialogTheme.copyWith(
+        constraints: app.dialogTheme.constraints,
+      ),
       popupMenuTheme: yaru.popupMenuTheme.copyWith(
-        color: palette.dialog,
+        color: shown.dialog,
         surfaceTintColor: Colors.transparent,
         shape: menu,
         menuPadding: const EdgeInsets.symmetric(vertical: 4),
       ),
       menuTheme: MenuThemeData(
         style: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(palette.dialog),
+          backgroundColor: WidgetStatePropertyAll(shown.dialog),
           surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
           shape: WidgetStatePropertyAll(menu),
         ),
@@ -73,6 +96,8 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
     scaffoldBackgroundColor: palette.background,
     dividerColor: palette.line,
     dividerTheme: DividerThemeData(color: palette.line, space: 1),
+    // The app's limits on how wide a dialog gets.
+    dialogTheme: DialogThemeData(constraints: app.dialogTheme.constraints),
     listTileTheme: ListTileThemeData(selectedColor: palette.text),
   );
   if (look == PlatformLook.material) return base;
@@ -93,14 +118,26 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
   final button = ButtonStyle(
     shape: WidgetStatePropertyAll(apple ? const StadiumBorder() : shape),
     textStyle: WidgetStatePropertyAll(text),
-    minimumSize: const WidgetStatePropertyAll(Size(64, 30)),
+    minimumSize: WidgetStatePropertyAll(Size(64, platformTouch ? 44 : 30)),
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: 14),
     ),
   );
   return base.copyWith(
     splashFactory: NoSplash.splashFactory,
-    visualDensity: VisualDensity.compact,
+    // A flat bar: Apple's centers its title over a hairline.
+    appBarTheme: base.appBarTheme.copyWith(
+      centerTitle: apple,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: apple
+          ? Border(bottom: BorderSide(color: palette.line, width: 0))
+          : null,
+    ),
+    visualDensity: platformTouch
+        ? VisualDensity.standard
+        : VisualDensity.compact,
     hoverColor: palette.text.withValues(alpha: 0.05),
     highlightColor: Colors.transparent,
     filledButtonTheme: FilledButtonThemeData(style: button),
@@ -111,7 +148,7 @@ ThemeData platformTheme(PlatformLook look, ThemeData app) {
       shape: apple ? const CircleBorder() : shape,
     ),
     listTileTheme: ListTileThemeData(
-      dense: true,
+      dense: !platformTouch,
       shape: shape,
       selectedColor: palette.text,
       selectedTileColor: palette.accent.withValues(alpha: 0.18),

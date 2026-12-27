@@ -1,6 +1,7 @@
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -51,7 +52,7 @@ class DetailsTab extends StatelessWidget {
       if (heading case final heading?)
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: SelectableText(
+          child: PlatformSelectableText(
             heading,
             style: _text.copyWith(fontSize: 15, fontWeight: FontWeight.bold),
           ),
@@ -62,7 +63,7 @@ class DetailsTab extends StatelessWidget {
         const SizedBox(height: 12),
         GroupBox(
           label: aboutLabel,
-          child: SelectableText(about, style: _text),
+          child: PlatformSelectableText(about, style: _text),
         ),
         const SizedBox(height: 8),
       ],
@@ -80,7 +81,7 @@ class DetailsTab extends StatelessWidget {
           );
     final formatBox = GroupBox(
       label: l10n.formatInfoGroup,
-      child: SelectableText(format, style: _text),
+      child: PlatformSelectableText(format, style: _text),
     );
     // Room for the first box's label, which sticks out above it.
     const padding = EdgeInsets.only(top: 8);
@@ -215,7 +216,7 @@ class _ScrollingState extends State<_Scrolling> {
   }
 
   @override
-  Widget build(BuildContext context) => Scrollbar(
+  Widget build(BuildContext context) => PlatformScrollbar(
     controller: _controller,
     thumbVisibility: true,
     child: SingleChildScrollView(
@@ -250,7 +251,7 @@ class _Row extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(child: SelectableText(value, style: _text)),
+        Expanded(child: PlatformSelectableText(value, style: _text)),
       ],
     ),
   );

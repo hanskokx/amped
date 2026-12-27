@@ -6,6 +6,7 @@ import "package:material_ui/material_ui.dart";
 import "../classes/library_view_settings.dart";
 import "../generated/library_browser_localizations.dart";
 import "library_view.dart";
+import "panel_look_row.dart";
 
 /// The Media Library page of the Preferences dialog.
 const PreferencesPage mediaLibraryPage = PreferencesPage("mediaLibrary");
@@ -309,18 +310,21 @@ List<PreferenceGroup> mediaLibraryPreferences({
               Icons.menu_book,
             ),
           ])
-            PreferenceChoice<PanelLook>(
+            PreferenceCustom(
               id: "panelLook.$key",
               label: label,
-              icon: icon,
-              value: current.lookOf(key),
-              values: PanelLook.values,
-              labelOf: (look) => switch (look) {
-                PanelLook.list => l10n.mediaLibraryPrefsLookList,
-                PanelLook.listCovers => l10n.mediaLibraryPrefsLookListCovers,
-                PanelLook.covers => l10n.mediaLibraryPrefsLookCovers,
-              },
-              onChanged: (look) => change((s) => s.withPanelLook(key, look)),
+              builder: (context) => PanelLookRow(
+                panel: key,
+                label: label,
+                icon: icon,
+                value: current.lookOf(key),
+                nameOf: (look) => switch (look) {
+                  PanelLook.list => l10n.mediaLibraryPrefsLookList,
+                  PanelLook.listCovers => l10n.mediaLibraryPrefsLookListCovers,
+                  PanelLook.covers => l10n.mediaLibraryPrefsLookCovers,
+                },
+                onChanged: (look) => change((s) => s.withPanelLook(key, look)),
+              ),
             ),
         ],
       ),

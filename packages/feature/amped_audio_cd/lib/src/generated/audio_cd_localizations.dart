@@ -139,7 +139,7 @@ abstract class AudioCdLocalizations {
   /// What the rip window makes of a disc. The format is one of the summary strings.
   ///
   /// In en, this message translates to:
-  /// **'Each track becomes {format}, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.'**
+  /// **'Each track becomes {format}, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Optical Discs.'**
   String ripFormat(String format);
 
   /// Label of the folder the ripped tracks are put in.
@@ -208,29 +208,23 @@ abstract class AudioCdLocalizations {
   /// **'Amped could not write to that folder. Choose another one.'**
   String get ripFolderFailed;
 
-  /// The Preferences page about copying audio CDs to files.
+  /// The Preferences page about CDs and other optical discs.
+  ///
+  /// In en, this message translates to:
+  /// **'Optical Discs'**
+  String get opticalDiscsTitle;
+
+  /// Explains the Optical Discs preferences page.
+  ///
+  /// In en, this message translates to:
+  /// **'What Amped does with audio CDs.'**
+  String get opticalDiscsHint;
+
+  /// Heading of the disc ripping section on the Optical Discs page.
   ///
   /// In en, this message translates to:
   /// **'Disc ripping'**
   String get ripPrefsTitle;
-
-  /// Explains the Disc ripping preferences page.
-  ///
-  /// In en, this message translates to:
-  /// **'How audio CDs are copied to files.'**
-  String get ripPrefsHint;
-
-  /// Heading of the quality options on the Disc ripping page.
-  ///
-  /// In en, this message translates to:
-  /// **'MP3 quality'**
-  String get ripQualityGroup;
-
-  /// Explains the quality options.
-  ///
-  /// In en, this message translates to:
-  /// **'Better quality makes bigger files. All of these sound good on most music.'**
-  String get ripQualityGroupHint;
 
   /// Label of the choice between a variable and a constant bitrate.
   ///
@@ -249,12 +243,6 @@ abstract class AudioCdLocalizations {
   /// In en, this message translates to:
   /// **'Constant'**
   String get ripModeConstant;
-
-  /// Heading of the file options on the Disc ripping page.
-  ///
-  /// In en, this message translates to:
-  /// **'Files'**
-  String get ripFilesGroup;
 
   /// Whether ripped files carry the album cover.
   ///
@@ -541,14 +529,8 @@ abstract class AudioCdLocalizations {
   /// Explains the options of the Rip Disc button.
   ///
   /// In en, this message translates to:
-  /// **'Only for this rip; Preferences > Disc ripping keeps your usual settings.'**
+  /// **'Only for this rip; Preferences > Optical Discs keeps your usual settings.'**
   String get ripOptionsNote;
-
-  /// Heading of the file format choice on the Disc ripping page.
-  ///
-  /// In en, this message translates to:
-  /// **'File format'**
-  String get ripFormatGroup;
 
   /// Label of the choice between MP3, FLAC and WAV.
   ///
@@ -706,7 +688,7 @@ abstract class AudioCdLocalizations {
   /// **'The folder could not be written to. Pick another one and try again.'**
   String get ripNoticeFolderBody;
 
-  /// Disc ripping preference: the folder discs are ripped to.
+  /// Optical Discs preference: the folder discs are ripped to.
   ///
   /// In en, this message translates to:
   /// **'Default folder'**
@@ -718,13 +700,13 @@ abstract class AudioCdLocalizations {
   /// **'Ask for each rip'**
   String get ripDefaultFolderAsk;
 
-  /// Disc ripping preference: forgets the default folder.
+  /// Optical Discs preference: forgets the default folder.
   ///
   /// In en, this message translates to:
   /// **'Clear the default folder'**
   String get ripDefaultFolderClear;
 
-  /// Disc ripping preference: the template naming ripped files.
+  /// Optical Discs preference: the template naming ripped files.
   ///
   /// In en, this message translates to:
   /// **'Folder and file names'**

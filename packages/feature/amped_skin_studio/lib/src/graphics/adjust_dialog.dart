@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:material_ui/material_ui.dart";
 
@@ -71,7 +72,7 @@ class _AdjustDialogState extends State<_AdjustDialog> {
       alignment: Alignment.topRight,
       child: Padding(
         padding: const EdgeInsets.all(48),
-        child: Material(
+        child: PlatformMaterial(
           elevation: 8,
           borderRadius: BorderRadius.circular(8),
           color: theme.colorScheme.surfaceContainerHighest,
@@ -89,7 +90,7 @@ class _AdjustDialogState extends State<_AdjustDialog> {
                     Text("${setting.label}: ${_values[i]}"),
                     Semantics(
                       label: setting.label,
-                      child: Slider(
+                      child: PlatformSlider(
                         key: ValueKey(("adjust", i)),
                         value: _values[i].toDouble(),
                         min: setting.min.toDouble(),

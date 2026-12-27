@@ -1,6 +1,7 @@
 import "dart:typed_data";
 import "dart:ui" as ui;
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:material_ui/material_ui.dart";
 
@@ -115,11 +116,11 @@ class _TextDialogState extends State<_TextDialog> {
           semanticLabel: widget.body,
           onSubmitted: (_) => _done(),
         ),
-        Material(
+        PlatformMaterial(
           type: MaterialType.transparency,
           child: Semantics(
             label: widget.sizeLabel,
-            child: Slider(
+            child: PlatformSlider(
               value: _size.toDouble(),
               min: 6,
               max: 72,

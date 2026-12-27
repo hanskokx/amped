@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
@@ -34,15 +35,18 @@ class StationTile extends StatelessWidget {
     final l10n = RadioLocalizations.of(context);
     final extra = stationItems?.call(station) ?? const <NativeMenuItem>[];
     final choice = await _show<Object>(context, position, [
-      PopupMenuItem(value: _Choice.play, child: Text(l10n.radioPlay)),
-      PopupMenuItem(value: _Choice.add, child: Text(l10n.radioAddToPlaylist)),
-      PopupMenuItem(
+      PlatformPopupMenuItem(value: _Choice.play, child: Text(l10n.radioPlay)),
+      PlatformPopupMenuItem(
+        value: _Choice.add,
+        child: Text(l10n.radioAddToPlaylist),
+      ),
+      PlatformPopupMenuItem(
         value: _Choice.favorite,
         child: Text(
           favorite ? l10n.radioRemoveFavorite : l10n.radioAddFavorite,
         ),
       ),
-      if (extra.isNotEmpty) const PopupMenuDivider(),
+      if (extra.isNotEmpty) const PlatformPopupMenuDivider(),
       for (final item in extra) _entry(item),
     ]);
     switch (choice) {
@@ -70,7 +74,7 @@ class StationTile extends StatelessWidget {
   ) {
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
-    return showMenu<T>(
+    return showPlatformMenu<T>(
       context: context,
       position: RelativeRect.fromRect(
         position & const Size.square(1),
@@ -81,18 +85,19 @@ class StationTile extends StatelessWidget {
   }
 
   /// [item] of the host's, which opens a menu of its own if it has children.
-  PopupMenuItem<NativeMenuItem> _entry(NativeMenuItem item) => PopupMenuItem(
-    value: item,
-    child: item.children.isEmpty
-        ? Text(item.label)
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(item.label),
-              const Icon(Icons.chevron_right, size: 18),
-            ],
-          ),
-  );
+  PopupMenuItem<NativeMenuItem> _entry(NativeMenuItem item) =>
+      PlatformPopupMenuItem(
+        value: item,
+        child: item.children.isEmpty
+            ? Text(item.label)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(item.label),
+                  const PlatformGlyph(Icons.chevron_right, size: 18),
+                ],
+              ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -108,16 +113,16 @@ class StationTile extends StatelessWidget {
           unawaited(_openMenu(context, details.globalPosition)),
       onLongPressStart: (details) =>
           unawaited(_openMenu(context, details.globalPosition)),
-      child: ListTile(
+      child: PlatformListTile(
         leading: SizedBox.square(
           dimension: 44,
           child: station.logo == null
-              ? const Icon(Icons.radio)
+              ? const PlatformGlyph(Icons.radio)
               : Image.network(
                   station.logo!,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stack) =>
-                      const Icon(Icons.radio),
+                      const PlatformGlyph(Icons.radio),
                 ),
         ),
         title: Text(station.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -126,21 +131,23 @@ class StationTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
+            PlatformIconButton(
               tooltip: l10n.radioPlay,
-              icon: const Icon(Icons.play_arrow),
+              icon: const PlatformGlyph(Icons.play_arrow),
               onPressed: () => onPlay(station),
             ),
-            IconButton(
+            PlatformIconButton(
               tooltip: l10n.radioAddToPlaylist,
-              icon: const Icon(Icons.playlist_add),
+              icon: const PlatformGlyph(Icons.playlist_add),
               onPressed: () => onAdd(station),
             ),
-            IconButton(
+            PlatformIconButton(
               tooltip: favorite
                   ? l10n.radioRemoveFavorite
                   : l10n.radioAddFavorite,
-              icon: Icon(favorite ? Icons.favorite : Icons.favorite_border),
+              icon: PlatformGlyph(
+                favorite ? Icons.favorite : Icons.favorite_border,
+              ),
               onPressed: () => onFavorite(station),
             ),
           ],

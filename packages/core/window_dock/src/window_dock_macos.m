@@ -107,6 +107,74 @@ void wd_configure(void* handle, int frameless, int transparent) {
   }
 }
 
+static char WDSidebarGlassKey;
+
+// What lies under the sidebar is only looked at: clicks there are the Flutter
+// view's.
+@interface WDSidebarBackdrop : NSView
+@end
+
+@implementation WDSidebarBackdrop
+- (NSView*)hitTest:(NSPoint)point {
+  return nil;
+}
+@end
+
+static void WDFill(NSView* child, NSView* parent) {
+  child.frame = parent.bounds;
+  child.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  [parent addSubview:child];
+}
+
+// The system's glass under the Flutter view, down the left side. macOS before
+// 26 has no glass, and gets the sidebar's vibrancy.
+void wd_set_sidebar_glass(void* handle, double width, double inset,
+                          double radius) {
+  NSWindow* window = (__bridge NSWindow*)handle;
+  if (window == nil) return;
+  NSView* content = window.contentView;
+  NSView* frameView = content.superview;
+  if (frameView == nil) return;
+  if (objc_getAssociatedObject(window, &WDSidebarGlassKey) != nil) return;
+
+  NSView* glass = [[WDSidebarBackdrop alloc] init];
+  glass.wantsLayer = YES;
+  glass.layer.cornerRadius = radius;
+  glass.layer.masksToBounds = YES;
+
+  // Glass shows what is behind it in the window, where there is nothing: the
+  // vibrancy under it brings in what is behind the window.
+  NSVisualEffectView* vibrancy = [[NSVisualEffectView alloc] init];
+  vibrancy.material = NSVisualEffectMaterialSidebar;
+  vibrancy.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+  WDFill(vibrancy, glass);
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+  if (@available(macOS 26.0, *)) {
+    NSGlassEffectView* view = [[NSGlassEffectView alloc] init];
+    view.cornerRadius = radius;
+    WDFill(view, glass);
+  }
+#endif
+  glass.translatesAutoresizingMaskIntoConstraints = NO;
+  [frameView addSubview:glass positioned:NSWindowBelow relativeTo:content];
+  [NSLayoutConstraint activateConstraints:@[
+    [glass.leadingAnchor constraintEqualToAnchor:content.leadingAnchor
+                                        constant:inset],
+    [glass.topAnchor constraintEqualToAnchor:content.topAnchor constant:inset],
+    [glass.bottomAnchor constraintEqualToAnchor:content.bottomAnchor
+                                       constant:-inset],
+    [glass.widthAnchor constraintEqualToConstant:width - 2 * inset],
+  ]];
+  objc_setAssociatedObject(window, &WDSidebarGlassKey, glass,
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+  // Without this the Flutter view paints over the glass, holes and all.
+  NSViewController* controller = window.contentViewController;
+  if ([controller respondsToSelector:@selector(setBackgroundColor:)]) {
+    [controller setValue:[NSColor clearColor] forKey:@"backgroundColor"];
+  }
+}
+
 void wd_set_frame(void* handle, double x, double y, double w, double h) {
   NSWindow* window = (__bridge NSWindow*)handle;
   if (window == nil) return;
@@ -430,6 +498,17 @@ static NSMenu* WDBuildMenu(NSArray* items, WDMenuTarget* target) {
     [menu addItem:item];
   }
   return menu;
+}
+
+// Draws the app light (1) or dark (2), its menus and title bars with it, or as
+// the system is (0).
+void wd_set_appearance(int32_t mode) {
+  if (mode == 0) {
+    NSApp.appearance = nil;
+    return;
+  }
+  NSApp.appearance = [NSAppearance
+      appearanceNamed:mode == 2 ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
 }
 
 // Shows a popup menu described by [json] at the global top-left point (x, y)

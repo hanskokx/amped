@@ -118,31 +118,25 @@ abstract class SystemTrayLocalizations {
   /// **'Show playback progress'**
   String get trayMiniPlayerProgress;
 
-  /// Name of the Preferences page with the system tray options.
-  ///
-  /// In en, this message translates to:
-  /// **'System Tray'**
-  String get systemTrayPreferences;
-
-  /// Explanation at the top of the System Tray preferences page.
+  /// Explanation under the system tray heading.
   ///
   /// In en, this message translates to:
   /// **'Choose what happens when you close the main window. Amped can stay in the tray, playing, and come back from its menu.'**
   String get systemTrayHint;
 
-  /// System Tray preference, macOS: show a tray icon and keep the Dock icon.
+  /// System tray preference, macOS: show a tray icon and keep the Dock icon.
   ///
   /// In en, this message translates to:
   /// **'Use system tray (keep Dock icon)'**
   String get trayModeKeepDock;
 
-  /// System Tray preference, Windows and Linux: show a tray icon and keep the taskbar entry while the windows are showing.
+  /// System tray preference, Windows and Linux: show a tray icon and keep the taskbar entry while the windows are showing.
   ///
   /// In en, this message translates to:
   /// **'Use system tray (keep taskbar entry)'**
   String get trayModeKeepTaskbar;
 
-  /// System Tray preference, Windows and Linux: show a tray icon and keep the windows off the taskbar.
+  /// System tray preference, Windows and Linux: show a tray icon and keep the windows off the taskbar.
   ///
   /// In en, this message translates to:
   /// **'Use system tray (hide taskbar entry)'**
@@ -184,35 +178,29 @@ abstract class SystemTrayLocalizations {
   /// **'Tray menu'**
   String get trayMenuSection;
 
-  /// Heading above the tray mode options on the System Tray preferences page.
-  ///
-  /// In en, this message translates to:
-  /// **'Behavior'**
-  String get trayBehaviorSection;
-
-  /// Shown on the System Tray preferences page when the desktop has no tray to put an icon in.
+  /// Shown with the system tray options when the desktop has no tray to put an icon in.
   ///
   /// In en, this message translates to:
   /// **'No system tray was found on this desktop, so Amped is not using one. Closing the main window quits.'**
   String get trayMissing;
 
-  /// System Tray preference: no tray icon, and closing the main window quits.
+  /// System tray preference: no tray icon, and closing the main window quits.
   ///
   /// In en, this message translates to:
   /// **'Do not use system tray'**
   String get trayModeOff;
 
-  /// System Tray preference, macOS: show a tray icon and remove the Dock icon.
+  /// System tray preference, macOS: show a tray icon and remove the Dock icon.
   ///
   /// In en, this message translates to:
   /// **'Use system tray (hide Dock icon)'**
   String get trayModeHideDock;
 
-  /// Line under the System Tray page title.
+  /// Heading above the system tray options on the General preferences page.
   ///
   /// In en, this message translates to:
-  /// **'How Amped sits in the menu bar or tray, and what its mini player shows.'**
-  String get systemTrayPreferencesHint;
+  /// **'System tray'**
+  String get systemTray;
 }
 
 class _SystemTrayLocalizationsDelegate

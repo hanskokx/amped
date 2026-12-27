@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -186,7 +187,7 @@ class MobileSavedPlaylists {
   }) async {
     final context = _context();
     if (context == null) return null;
-    final name = await showDialog<String>(
+    final name = await showPlatformDialog<String>(
       context: context,
       builder: (_) =>
           _NameDialog(title: title, value: value, text: localizations),
@@ -246,20 +247,20 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PlatformDialog(
     title: Text(widget.title),
-    content: TextField(
+    content: PlatformTextField(
       controller: _name,
       focusNode: _focus,
       autofocus: true,
       onSubmitted: (name) => Navigator.of(context).pop(name),
     ),
     actions: [
-      TextButton(
+      PlatformTextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: Text(widget.text.cancel),
       ),
-      TextButton(
+      PlatformTextButton(
         onPressed: () => Navigator.of(context).pop(_name.text),
         child: Text(widget.text.ok),
       ),

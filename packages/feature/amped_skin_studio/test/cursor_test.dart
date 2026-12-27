@@ -1,12 +1,12 @@
 import "dart:typed_data";
 
 import "package:amped_cursor/amped_cursor.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/cursor_editor.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:image/image.dart" as img;
-import "package:material_ui/material_ui.dart";
 
 import "support.dart";
 
@@ -163,7 +163,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip("Move frame later"));
     await tester.pump();
-    await tester.enterText(find.widgetWithText(TextFormField, "6"), "30");
+    await tester.enterText(
+      find.widgetWithText(PlatformTextFormField, "6"),
+      "30",
+    );
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump(const Duration(seconds: 1));
     expect(c.cursorFor("normal.ani")!.jiffiesAt(1), 30);

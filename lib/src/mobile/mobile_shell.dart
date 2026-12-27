@@ -512,7 +512,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   void _accessNeeded() => _showBar(
     localizations.mobileNeedsAccess,
-    action: SnackBarAction(
+    action: PlatformSnackBarAction(
       label: localizations.mobileSettings,
       onPressed: () => unawaited(bridge.openSettings()),
     ),
@@ -1128,10 +1128,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Opens the downloads: what is saved for offline listening.
   void showDownloads() => _push(
-    (context) => Scaffold(
-      appBar: AppBar(title: Text(localizations.downloadsTitle)),
+    (context) => PlatformScaffold(
+      appBar: PlatformAppBar(title: Text(localizations.downloadsTitle)),
       body: DownloadsPage(
         downloads: downloads!,
+        showHeader: false,
         artwork: sources.artwork,
         listened: (location) => sources.tagsOf(location)?.progress,
       ),

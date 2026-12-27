@@ -5,6 +5,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
@@ -456,9 +457,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   /// Opens the dialog that searches for podcasts and subscribes to them, or
   /// that subscribes to [initial], a podcast the library's search found.
   void _addPodcast([PodcastSearchResult? initial]) => unawaited(
-    showDialog<void>(
+    showPlatformDialog<void>(
       context: shell.dialogContext(context),
-      builder: (dialog) => Dialog(
+      builder: (dialog) => PlatformDialog(
         child: SizedBox(
           width: 480,
           height: 520,
@@ -473,36 +474,37 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   );
 
   /// Asks [question], and calls [remove] once it is confirmed.
-  Future<void> _unsubscribeServer(ServerPodcast podcast) => showDialog<void>(
-    context: shell.dialogContext(context),
-    builder: (dialog) => Dialog(
-      child: SizedBox(
-        width: 440,
-        height: 360,
-        child: UnsubscribePage(
-          sources: shell.sources,
-          podcast: podcast,
-          onClose: () => Navigator.of(dialog).pop(),
+  Future<void> _unsubscribeServer(ServerPodcast podcast) =>
+      showPlatformDialog<void>(
+        context: shell.dialogContext(context),
+        builder: (dialog) => PlatformDialog(
+          child: SizedBox(
+            width: 440,
+            height: 360,
+            child: UnsubscribePage(
+              sources: shell.sources,
+              podcast: podcast,
+              onClose: () => Navigator.of(dialog).pop(),
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   Future<void> _confirmRemove(
     String question,
     Future<void> Function() remove,
   ) async {
     final text = shell.localizations;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPlatformDialog<bool>(
       context: shell.dialogContext(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => PlatformDialog(
         content: Text(question),
         actions: [
-          TextButton(
+          PlatformTextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(text.cancel),
           ),
-          FilledButton(
+          PlatformFilledButton(
             key: const ValueKey("source-remove-confirm"),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(text.libraryRemoveSource),
@@ -549,7 +551,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   }
 
   void _showArtwork(String title, ImageProvider image) => unawaited(
-    showDialog<void>(
+    showPlatformDialog<void>(
       context: shell.dialogContext(context),
       builder: (context) => GestureDetector(
         onTap: () => Navigator.of(context).pop(),
@@ -581,7 +583,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     builder: (context, _) {
       final colors = _colors;
       final skin = shell.skin;
-      final Widget content = Theme(
+      final Widget content = PlatformTheme(
         // Over a dark theme of the skin's, whatever the app's is.
         data: _theme(
           dialogTheme(
@@ -590,7 +592,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
           ),
           colors,
         ),
-        child: Material(
+        child: PlatformMaterial(
           color: colors.normalBg,
           textStyle: TextStyle(
             color: colors.normal,
@@ -613,7 +615,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                     final denied =
                         music is MusicAppLibrary && music.allowed == false;
                     // One line: the library may have little height.
-                    final allow = InkWell(
+                    final allow = PlatformInkWell(
                       onTap: () => unawaited(shell.bridge.openSettings()),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -622,7 +624,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.lock_open, size: 16),
+                            const PlatformGlyph(Icons.lock_open, size: 16),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -631,7 +633,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            const Icon(Icons.chevron_right, size: 16),
+                            const PlatformGlyph(Icons.chevron_right, size: 16),
                           ],
                         ),
                       ),
@@ -652,9 +654,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                           if (denied) allow,
                           Expanded(
                             child: Center(
-                              child: FilledButton.icon(
+                              child: PlatformFilledButton.icon(
                                 onPressed: _manage,
-                                icon: const Icon(Icons.add),
+                                icon: const PlatformGlyph(Icons.add),
                                 label: Text(text.mobileAddMediaSource),
                               ),
                             ),
@@ -809,7 +811,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (music is MusicAppLibrary && music.reading)
-                          const LinearProgressIndicator(minHeight: 2),
+                          const PlatformProgressBar(minHeight: 2),
                         Expanded(
                           // Android's folders say which of them can't be reached now.
                           child: OfflineCopies(

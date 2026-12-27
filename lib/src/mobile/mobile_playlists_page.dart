@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:file_selector/file_selector.dart";
 import "package:material_ui/material_ui.dart";
@@ -37,12 +38,12 @@ class MobilePlaylistsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = shell.localizations;
-    return Scaffold(
-      appBar: AppBar(title: Text(text.mobilePlaylists)),
-      floatingActionButton: FloatingActionButton.extended(
+    return PlatformScaffold(
+      appBar: PlatformAppBar(title: Text(text.mobilePlaylists)),
+      floatingActionButton: PlatformFloatingButton(
         onPressed: () => unawaited(_import(context)),
-        icon: const Icon(Icons.file_open),
-        label: Text(text.mobileImportPlaylist),
+        icon: Icons.file_open,
+        label: text.mobileImportPlaylist,
       ),
       body: SafeArea(
         child: ListenableBuilder(
@@ -99,16 +100,16 @@ class _PlaylistRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = shell.localizations;
-    return ListTile(
+    return PlatformListTile(
       key: ValueKey(playlist.id),
-      leading: const Icon(Icons.queue_music),
+      leading: const PlatformGlyph(Icons.queue_music),
       title: Text(playlist.name),
       subtitle: Text(text.mobileTrackCount(playlist.items.length)),
       onTap: () => unawaited(shell.loadPlaylist(playlist)),
-      trailing: PopupMenuButton<void Function()>(
+      trailing: PlatformPopupMenuButton<void Function()>(
         onSelected: (action) => action(),
         itemBuilder: (context) => [
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(
               shell.addToPlaylist([
                 for (final item in playlist.items) item.location,
@@ -116,11 +117,11 @@ class _PlaylistRow extends StatelessWidget {
             ),
             child: Text(text.mobileAddToPlaylist),
           ),
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(shell.renamePlaylist(playlist)),
             child: Text(text.mlRenamePlaylistTitle),
           ),
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () {
               unawaited(shell.ratings.rate([playlist.ratingKey], 0));
               unawaited(shell.savedPlaylists.delete(playlist.id));
@@ -156,7 +157,7 @@ class _ServerPlaylistRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = shell.localizations;
     final name = source.serverPlaylist!.name;
-    return ListTile(
+    return PlatformListTile(
       key: ValueKey(source.id),
       leading: SourceTypeLogo(
         source.type!,
@@ -170,10 +171,10 @@ class _ServerPlaylistRow extends StatelessWidget {
           (items) => shell.loadPlaylist(SavedPlaylist(0, name, items)),
         ),
       ),
-      trailing: PopupMenuButton<void Function()>(
+      trailing: PlatformPopupMenuButton<void Function()>(
         onSelected: (action) => action(),
         itemBuilder: (context) => [
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(
               _withTracks(
                 (items) => shell.addToPlaylist([
@@ -183,7 +184,7 @@ class _ServerPlaylistRow extends StatelessWidget {
             ),
             child: Text(text.mobileAddToPlaylist),
           ),
-          PopupMenuItem(
+          PlatformPopupMenuItem(
             value: () => unawaited(
               _withTracks((items) => shell.copyPlaylist(name, items)),
             ),

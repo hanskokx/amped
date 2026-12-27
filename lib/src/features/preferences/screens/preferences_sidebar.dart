@@ -10,8 +10,14 @@ class PreferencesSidebar extends StatelessWidget {
   const PreferencesSidebar({
     required this.navigation,
     required this.registry,
+    this.windowGlass = false,
     super.key,
   });
+
+  static const double width = 220;
+
+  /// See [PlatformSidebar.windowGlass].
+  final bool windowGlass;
 
   final PreferencesNavigation navigation;
   final PreferencesRegistry registry;
@@ -20,10 +26,11 @@ class PreferencesSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
     return SizedBox(
-      width: 220,
+      width: width,
       child: ListenableBuilder(
         listenable: navigation,
         builder: (context, _) => PlatformSidebar(
+          windowGlass: windowGlass,
           entries: [
             for (final spec in registry.pages)
               PlatformSidebarEntry(

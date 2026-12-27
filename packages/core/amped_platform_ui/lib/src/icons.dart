@@ -779,6 +779,626 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.streaming,
     YaruIcons.screen,
   ),
+  Icons.add_photo_alternate_outlined: (
+    CupertinoIcons.photo_on_rectangle,
+    FluentIcons.photo2_add,
+    YaruIcons.insert_image,
+  ),
+  Icons.add_to_photos_outlined: (
+    CupertinoIcons.plus_rectangle_on_rectangle,
+    FluentIcons.photo_collection,
+    YaruIcons.insert_image,
+  ),
+  Icons.ads_click: (
+    CupertinoIcons.hand_point_right,
+    FluentIcons.touch_pointer,
+    YaruIcons.cursor,
+  ),
+  Icons.airplay: (
+    CupertinoIcons.tv,
+    FluentIcons.t_v_monitor,
+    YaruIcons.television,
+  ),
+  Icons.aspect_ratio: (
+    Icons.aspect_ratio,
+    FluentIcons.size_legacy,
+    YaruIcons.zoom_fit_best,
+  ),
+  Icons.audiotrack: (
+    CupertinoIcons.music_note,
+    FluentIcons.music_note,
+    YaruIcons.music_note,
+  ),
+  Icons.auto_awesome: (
+    CupertinoIcons.sparkles,
+    FluentIcons.auto_enhance_on,
+    Icons.auto_awesome,
+  ),
+  Icons.auto_awesome_motion_outlined: (
+    CupertinoIcons.square_stack_3d_up,
+    FluentIcons.play_resume,
+    Icons.auto_awesome_motion_outlined,
+  ),
+  Icons.auto_awesome_outlined: (
+    CupertinoIcons.sparkles,
+    FluentIcons.auto_enhance_on,
+    Icons.auto_awesome_outlined,
+  ),
+  Icons.auto_fix_high: (
+    CupertinoIcons.wand_stars,
+    FluentIcons.auto_enhance_on,
+    Icons.auto_fix_high,
+  ),
+  Icons.auto_fix_normal: (
+    CupertinoIcons.wand_stars_inverse,
+    FluentIcons.auto_enhance_off,
+    Icons.auto_fix_normal,
+  ),
+  Icons.blur_circular: (
+    CupertinoIcons.circle_grid_hex,
+    FluentIcons.blob_storage,
+    Icons.blur_circular,
+  ),
+  Icons.bolt_outlined: (
+    CupertinoIcons.bolt,
+    FluentIcons.lightning_bolt,
+    YaruIcons.thunderbolt,
+  ),
+  Icons.bookmark: (
+    CupertinoIcons.bookmark_fill,
+    FluentIcons.single_bookmark_solid,
+    YaruIcons.bookmark_filled,
+  ),
+  Icons.bookmark_add_outlined: (
+    CupertinoIcons.bookmark,
+    FluentIcons.add_bookmark,
+    YaruIcons.bookmark,
+  ),
+  Icons.bookmarks: (
+    CupertinoIcons.bookmark_fill,
+    FluentIcons.bookmarks,
+    YaruIcons.bookmark_filled,
+  ),
+  Icons.bookmarks_outlined: (
+    CupertinoIcons.bookmark,
+    FluentIcons.bookmarks,
+    YaruIcons.bookmark,
+  ),
+  Icons.border_clear: (
+    CupertinoIcons.square_split_2x2,
+    FluentIcons.quad_column,
+    Icons.border_clear,
+  ),
+  Icons.category_outlined: (
+    CupertinoIcons.square_on_circle,
+    FluentIcons.product_variant,
+    Icons.category_outlined,
+  ),
+  Icons.change_history: (
+    CupertinoIcons.triangle,
+    FluentIcons.triangle_shape,
+    Icons.change_history,
+  ),
+  Icons.circle: (
+    CupertinoIcons.circle_fill,
+    FluentIcons.circle_fill,
+    YaruIcons.radiobox_filled,
+  ),
+  Icons.circle_outlined: (
+    CupertinoIcons.circle,
+    FluentIcons.circle_ring,
+    YaruIcons.radiobox,
+  ),
+  Icons.cloud_queue: (CupertinoIcons.cloud, FluentIcons.cloud, YaruIcons.cloud),
+  Icons.colorize: (
+    CupertinoIcons.eyedropper,
+    FluentIcons.eyedropper,
+    YaruIcons.color_select,
+  ),
+  Icons.content_paste: (
+    CupertinoIcons.doc_on_clipboard,
+    FluentIcons.paste,
+    YaruIcons.paste,
+  ),
+  Icons.control_point_duplicate: (
+    CupertinoIcons.plus_square_on_square,
+    FluentIcons.duplicate_row,
+    Icons.control_point_duplicate,
+  ),
+  Icons.create_new_folder_outlined: (
+    CupertinoIcons.folder_badge_plus,
+    FluentIcons.new_folder,
+    YaruIcons.folder_new,
+  ),
+  Icons.crop_square: (
+    CupertinoIcons.square,
+    FluentIcons.square_shape,
+    YaruIcons.checkbox,
+  ),
+  Icons.data_object: (
+    CupertinoIcons.chevron_left_slash_chevron_right,
+    FluentIcons.code,
+    YaruIcons.script,
+  ),
+  Icons.delete_sweep_outlined: (
+    CupertinoIcons.trash,
+    FluentIcons.delete,
+    YaruIcons.trash,
+  ),
+  Icons.description: (
+    CupertinoIcons.doc_text_fill,
+    FluentIcons.page_solid,
+    YaruIcons.document_filled,
+  ),
+  Icons.description_outlined: (
+    CupertinoIcons.doc_text,
+    FluentIcons.page,
+    YaruIcons.document,
+  ),
+  Icons.download_outlined: (
+    CupertinoIcons.arrow_down_to_line,
+    FluentIcons.download,
+    YaruIcons.download,
+  ),
+  Icons.drag_indicator: (
+    CupertinoIcons.line_horizontal_3,
+    FluentIcons.gripper_dots_vertical,
+    YaruIcons.drag_handle,
+  ),
+  Icons.drive_file_move_outline: (
+    CupertinoIcons.folder_badge_plus,
+    FluentIcons.move_to_folder,
+    YaruIcons.folder,
+  ),
+  Icons.drive_file_rename_outline: (
+    CupertinoIcons.pencil_ellipsis_rectangle,
+    FluentIcons.rename,
+    YaruIcons.pen,
+  ),
+  Icons.edit: (CupertinoIcons.pencil, FluentIcons.edit, YaruIcons.pen),
+  Icons.emergency: (
+    CupertinoIcons.staroflife_fill,
+    FluentIcons.asterisk,
+    Icons.emergency,
+  ),
+  Icons.equalizer: (
+    CupertinoIcons.chart_bar,
+    FluentIcons.equalizer,
+    Icons.equalizer,
+  ),
+  Icons.error: (
+    CupertinoIcons.exclamationmark_circle_fill,
+    FluentIcons.error_badge,
+    YaruIcons.error_filled,
+  ),
+  Icons.file_open_outlined: (
+    CupertinoIcons.doc_text_viewfinder,
+    FluentIcons.open_file,
+    YaruIcons.document_open,
+  ),
+  Icons.filter_b_and_w_outlined: (
+    CupertinoIcons.circle_lefthalf_fill,
+    FluentIcons.contrast,
+    Icons.filter_b_and_w_outlined,
+  ),
+  Icons.filter_none: (
+    CupertinoIcons.square_on_square,
+    FluentIcons.chrome_restore,
+    YaruIcons.window_restore,
+  ),
+  Icons.find_replace: (
+    CupertinoIcons.arrow_2_squarepath,
+    FluentIcons.switch_widget,
+    YaruIcons.find_replace,
+  ),
+  Icons.fit_screen: (
+    CupertinoIcons.arrow_up_left_arrow_down_right,
+    FluentIcons.fit_page,
+    YaruIcons.zoom_fit_best,
+  ),
+  Icons.flip: (
+    CupertinoIcons.arrow_left_right,
+    FluentIcons.switch_widget,
+    YaruIcons.flip_horizontal,
+  ),
+  Icons.folder_shared_outlined: (
+    CupertinoIcons.folder_badge_person_crop,
+    FluentIcons.fabric_network_folder,
+    YaruIcons.folder_remote,
+  ),
+  Icons.format_color_fill: (
+    CupertinoIcons.drop,
+    FluentIcons.bucket_color,
+    Icons.format_color_fill,
+  ),
+  Icons.format_list_numbered: (
+    CupertinoIcons.list_number,
+    FluentIcons.numbered_list,
+    YaruIcons.ordered_list,
+  ),
+  Icons.forward_10: (
+    CupertinoIcons.goforward_10,
+    FluentIcons.skip_forward30,
+    Icons.forward_10,
+  ),
+  Icons.fullscreen: (
+    CupertinoIcons.fullscreen,
+    FluentIcons.full_screen,
+    YaruIcons.fullscreen,
+  ),
+  Icons.fullscreen_exit: (
+    CupertinoIcons.fullscreen_exit,
+    FluentIcons.back_to_window,
+    YaruIcons.fullscreen_exit,
+  ),
+  Icons.functions: (
+    CupertinoIcons.function,
+    FluentIcons.calculator_addition,
+    YaruIcons.calculator,
+  ),
+  Icons.gesture: (
+    CupertinoIcons.scribble,
+    FluentIcons.pen_workspace,
+    YaruIcons.pen,
+  ),
+  Icons.gradient: (
+    CupertinoIcons.circle_lefthalf_fill,
+    FluentIcons.color_solid,
+    Icons.gradient,
+  ),
+  Icons.hexagon_outlined: (
+    CupertinoIcons.hexagon,
+    FluentIcons.hexagon,
+    Icons.hexagon_outlined,
+  ),
+  Icons.highlight_alt: (
+    CupertinoIcons.selection_pin_in_out,
+    FluentIcons.select_all,
+    YaruIcons.selection,
+  ),
+  Icons.home_outlined: (CupertinoIcons.house, FluentIcons.home, YaruIcons.home),
+  Icons.horizontal_rule: (
+    CupertinoIcons.minus,
+    FluentIcons.calculator_subtract,
+    YaruIcons.minus,
+  ),
+  Icons.hub_outlined: (
+    CupertinoIcons.dot_radiowaves_left_right,
+    FluentIcons.org,
+    YaruIcons.network,
+  ),
+  Icons.input: (
+    CupertinoIcons.square_arrow_right,
+    FluentIcons.sign_out,
+    YaruIcons.log_in,
+  ),
+  Icons.insert_drive_file_outlined: (
+    CupertinoIcons.doc,
+    FluentIcons.page,
+    YaruIcons.document,
+  ),
+  Icons.join_inner: (
+    CupertinoIcons.circle_grid_hex,
+    FluentIcons.group_object,
+    Icons.join_inner,
+  ),
+  Icons.keyboard_command_key: (
+    CupertinoIcons.command,
+    FluentIcons.keyboard_classic,
+    YaruIcons.keyboard,
+  ),
+  Icons.layers_clear: (
+    CupertinoIcons.square_stack_3d_up_slash,
+    FluentIcons.delete,
+    Icons.layers_clear,
+  ),
+  Icons.layers_clear_outlined: (
+    CupertinoIcons.square_stack_3d_up_slash,
+    FluentIcons.delete,
+    Icons.layers_clear_outlined,
+  ),
+  Icons.layers_outlined: (
+    CupertinoIcons.square_stack_3d_up,
+    FluentIcons.map_layers,
+    Icons.layers_outlined,
+  ),
+  Icons.lens_outlined: (
+    CupertinoIcons.circle,
+    FluentIcons.circle_ring,
+    YaruIcons.radiobox,
+  ),
+  Icons.link_off: (
+    CupertinoIcons.link,
+    FluentIcons.remove_link,
+    Icons.link_off,
+  ),
+  Icons.lock: (
+    CupertinoIcons.lock_fill,
+    FluentIcons.lock_solid,
+    YaruIcons.lock_filled,
+  ),
+  Icons.lock_open_outlined: (
+    CupertinoIcons.lock_open,
+    FluentIcons.unlock,
+    Icons.lock_open_outlined,
+  ),
+  Icons.memory: (
+    CupertinoIcons.memories,
+    FluentIcons.processing,
+    YaruIcons.chip,
+  ),
+  Icons.more_horiz: (
+    CupertinoIcons.ellipsis,
+    FluentIcons.more,
+    YaruIcons.view_more_horizontal,
+  ),
+  Icons.more_time: (
+    CupertinoIcons.clock,
+    FluentIcons.date_time,
+    YaruIcons.clock,
+  ),
+  Icons.more_vert: (
+    CupertinoIcons.ellipsis_vertical,
+    FluentIcons.more_vertical,
+    YaruIcons.view_more,
+  ),
+  Icons.mouse_outlined: (
+    CupertinoIcons.cursor_rays,
+    FluentIcons.touch_pointer,
+    YaruIcons.mouse,
+  ),
+  Icons.movie_creation_outlined: (
+    CupertinoIcons.film,
+    FluentIcons.my_movies_t_v,
+    YaruIcons.video,
+  ),
+  Icons.my_location: (
+    CupertinoIcons.location_fill,
+    FluentIcons.bullseye,
+    YaruIcons.location,
+  ),
+  Icons.navigate_before: (
+    CupertinoIcons.chevron_left,
+    FluentIcons.chevron_left,
+    YaruIcons.pan_start,
+  ),
+  Icons.navigate_next: (
+    CupertinoIcons.chevron_right,
+    FluentIcons.chevron_right,
+    YaruIcons.pan_end,
+  ),
+  Icons.near_me: (
+    CupertinoIcons.location_north_fill,
+    FluentIcons.location_fill,
+    YaruIcons.location,
+  ),
+  Icons.near_me_outlined: (
+    CupertinoIcons.location_north,
+    FluentIcons.location,
+    YaruIcons.location,
+  ),
+  Icons.north_east: (
+    CupertinoIcons.arrow_up_right,
+    FluentIcons.arrow_up_right,
+    Icons.north_east,
+  ),
+  Icons.note_add_outlined: (
+    CupertinoIcons.doc_append,
+    FluentIcons.page_add,
+    YaruIcons.document_new,
+  ),
+  Icons.notes: (
+    CupertinoIcons.text_alignleft,
+    FluentIcons.align_left,
+    YaruIcons.justify_left,
+  ),
+  Icons.palette: (
+    CupertinoIcons.paintbrush,
+    FluentIcons.color,
+    YaruIcons.colors,
+  ),
+  Icons.pause_circle_filled: (
+    CupertinoIcons.pause_circle_fill,
+    FluentIcons.circle_pause_solid,
+    YaruIcons.media_pause,
+  ),
+  Icons.play_circle_filled: (
+    CupertinoIcons.play_circle_fill,
+    FluentIcons.box_play_solid,
+    YaruIcons.media_play,
+  ),
+  Icons.playlist_play: (
+    CupertinoIcons.music_note_list,
+    FluentIcons.playlist_music,
+    YaruIcons.playlist_play,
+  ),
+  Icons.preview_outlined: (
+    CupertinoIcons.eye,
+    FluentIcons.red_eye,
+    YaruIcons.eye,
+  ),
+  Icons.radio_button_unchecked: (
+    CupertinoIcons.circle,
+    FluentIcons.circle_ring,
+    YaruIcons.radiobox,
+  ),
+  Icons.recent_actors: (
+    CupertinoIcons.person_2,
+    FluentIcons.people,
+    YaruIcons.users,
+  ),
+  Icons.redo: (
+    CupertinoIcons.arrow_uturn_right,
+    FluentIcons.redo,
+    YaruIcons.redo,
+  ),
+  Icons.remove: (CupertinoIcons.minus, FluentIcons.remove, YaruIcons.minus),
+  Icons.repeat: (
+    CupertinoIcons.repeat,
+    FluentIcons.repeat_all,
+    YaruIcons.repeat,
+  ),
+  Icons.repeat_one: (
+    CupertinoIcons.repeat_1,
+    FluentIcons.repeat_one,
+    YaruIcons.repeat_single,
+  ),
+  Icons.replay: (
+    CupertinoIcons.arrow_counterclockwise,
+    FluentIcons.refresh,
+    YaruIcons.refresh,
+  ),
+  Icons.replay_10: (
+    CupertinoIcons.gobackward_10,
+    FluentIcons.skip_back10,
+    Icons.replay_10,
+  ),
+  Icons.rounded_corner: (
+    CupertinoIcons.app,
+    FluentIcons.rectangle_shape,
+    Icons.rounded_corner,
+  ),
+  Icons.save_alt: (
+    CupertinoIcons.square_arrow_down,
+    FluentIcons.download,
+    YaruIcons.save,
+  ),
+  Icons.schedule: (CupertinoIcons.clock, FluentIcons.clock, YaruIcons.clock),
+  Icons.segment: (
+    CupertinoIcons.line_horizontal_3_decrease,
+    FluentIcons.align_left,
+    Icons.segment,
+  ),
+  Icons.settings_outlined: (
+    CupertinoIcons.gear,
+    FluentIcons.settings,
+    YaruIcons.settings,
+  ),
+  Icons.share: (CupertinoIcons.share, FluentIcons.share, YaruIcons.share),
+  Icons.shuffle: (
+    CupertinoIcons.shuffle,
+    FluentIcons.repeat_all,
+    YaruIcons.shuffle,
+  ),
+  Icons.shuffle_on: (
+    CupertinoIcons.shuffle,
+    FluentIcons.repeat_all,
+    YaruIcons.shuffle,
+  ),
+  Icons.skip_next: (
+    CupertinoIcons.forward_end_fill,
+    FluentIcons.next,
+    YaruIcons.skip_forward,
+  ),
+  Icons.skip_previous: (
+    CupertinoIcons.backward_end_fill,
+    FluentIcons.previous,
+    YaruIcons.skip_backward,
+  ),
+  Icons.south_east: (
+    CupertinoIcons.arrow_down_right,
+    FluentIcons.arrow_down_right8,
+    Icons.south_east,
+  ),
+  Icons.square: (
+    CupertinoIcons.square_fill,
+    FluentIcons.stop_solid,
+    YaruIcons.checkbox_filled,
+  ),
+  Icons.star_outline: (
+    CupertinoIcons.star,
+    FluentIcons.favorite_star,
+    YaruIcons.star,
+  ),
+  Icons.stop: (
+    CupertinoIcons.stop_fill,
+    FluentIcons.stop_solid,
+    YaruIcons.media_stop,
+  ),
+  Icons.storage: (
+    CupertinoIcons.archivebox,
+    FluentIcons.save,
+    YaruIcons.drive_harddisk,
+  ),
+  Icons.straighten: (
+    CupertinoIcons.resize_h,
+    FluentIcons.line,
+    Icons.straighten,
+  ),
+  Icons.subtitles: (
+    CupertinoIcons.captions_bubble_fill,
+    FluentIcons.cc,
+    YaruIcons.subtitles,
+  ),
+  Icons.subtitles_off_outlined: (
+    CupertinoIcons.captions_bubble,
+    FluentIcons.cc,
+    YaruIcons.subtitles,
+  ),
+  Icons.swap_calls: (
+    CupertinoIcons.arrow_up_arrow_down,
+    FluentIcons.switch_widget,
+    YaruIcons.send_receive,
+  ),
+  Icons.tag: (CupertinoIcons.number, FluentIcons.number_symbol, YaruIcons.tag),
+  Icons.title: (CupertinoIcons.textformat, FluentIcons.title, YaruIcons.font),
+  Icons.tour_outlined: (CupertinoIcons.flag, FluentIcons.flag, YaruIcons.flag),
+  Icons.travel_explore: (
+    CupertinoIcons.globe,
+    FluentIcons.globe,
+    YaruIcons.globe,
+  ),
+  Icons.undo: (
+    CupertinoIcons.arrow_uturn_left,
+    FluentIcons.undo,
+    YaruIcons.undo,
+  ),
+  Icons.upload: (
+    CupertinoIcons.square_arrow_up,
+    FluentIcons.upload,
+    Icons.upload,
+  ),
+  Icons.upload_file_outlined: (
+    CupertinoIcons.doc_append,
+    FluentIcons.bulk_upload,
+    YaruIcons.document_open,
+  ),
+  Icons.view_column_outlined: (
+    CupertinoIcons.rectangle_split_3x1,
+    FluentIcons.triple_column,
+    Icons.view_column_outlined,
+  ),
+  Icons.visibility_outlined: (
+    CupertinoIcons.eye,
+    FluentIcons.red_eye,
+    YaruIcons.eye,
+  ),
+  Icons.volume_off: (
+    CupertinoIcons.volume_off,
+    FluentIcons.volume_disabled,
+    YaruIcons.speaker_muted,
+  ),
+  Icons.volume_up: (
+    CupertinoIcons.volume_up,
+    FluentIcons.volume3,
+    YaruIcons.speaker_high,
+  ),
+  Icons.web_asset: (
+    CupertinoIcons.macwindow,
+    FluentIcons.document_management,
+    YaruIcons.window,
+  ),
+  Icons.wifi: (
+    CupertinoIcons.wifi,
+    FluentIcons.wifi,
+    YaruIcons.network_wireless,
+  ),
+  Icons.zoom_in: (CupertinoIcons.zoom_in, FluentIcons.add, YaruIcons.zoom_in),
+  Icons.zoom_out: (
+    CupertinoIcons.zoom_out,
+    FluentIcons.remove,
+    YaruIcons.zoom_out,
+  ),
 };
 
 /// What an icon stands for; each platform draws it from its own set.

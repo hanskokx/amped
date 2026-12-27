@@ -281,7 +281,8 @@ until it is removed on the server too.
 
 **Platform look** (`PlatformLook`):
 The design library and font the controls are drawn with, chosen by the
-platform. `amped_platform_ui` draws them; the colors stay the theme's.
+platform. `amped_platform_ui` draws them; the colors stay the theme's. The
+skinned windows keep the app's own look.
 
 **Radio explorer**:
 The window, in the `amped_radio` feature, that browses and searches an
@@ -356,8 +357,11 @@ The design's colors, carried by the Material theme. There is a dark and a light
 one, each in the hue of the tint.
 
 **Tint** (`AmpedTint`):
-The hue of the theme's accent and surfaces: a preset color, a custom color
-the user chooses, or **Match skin**, which takes the current skin's color.
+The hue of the theme's accent and surfaces. It comes from one of three places
+(`TintSource`): **Match the skin**, the current skin's color; **Match the
+system**, the accent color in the system's settings, not offered on iOS (on
+KDE and COSMIC, Preferences also takes the desktop's own colors); or
+**Choose my own**, a preset color or a custom one.
 
 **Dock** (skin studio):
 The one panel at the right of the window, picked by the icons at its edge:

@@ -1,5 +1,6 @@
 import "dart:typed_data";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -77,12 +78,12 @@ class _CursorPanelState extends State<CursorPanel> {
             ),
           ),
         if (!classic)
-          TextButton(
+          PlatformTextButton(
             onPressed: _import,
             child: Text(l10n.skinStudioImportCursor),
           ),
         if (!classic)
-          TextButton(
+          PlatformTextButton(
             onPressed: () {
               var n = 1;
               while (files.resolve("cursors/cursor$n.cur") != null) {
@@ -135,7 +136,7 @@ class _CursorPanelState extends State<CursorPanel> {
           ),
         ),
         if (!classic && _assigning != null) ...[
-          const Divider(height: 1),
+          const PlatformDivider(height: 1),
           Padding(
             padding: const EdgeInsets.all(8),
             child: Text(l10n.skinStudioUsedBy(_assigning!)),
@@ -174,19 +175,19 @@ class _CursorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
-    return ListTile(
+    return PlatformListTile(
       dense: true,
       title: Text(path ?? name),
       trailing: classic
-          ? IconButton(
+          ? PlatformIconButton(
               tooltip: l10n.skinStudioImportCursor,
-              icon: const Icon(Icons.upload_file_outlined, size: 16),
+              icon: const PlatformGlyph(Icons.upload_file_outlined, size: 16),
               onPressed: onImport,
             )
-          : IconButton(
+          : PlatformIconButton(
               tooltip: l10n.skinStudioAssignCursor,
               isSelected: assigning,
-              icon: const Icon(Icons.ads_click, size: 16),
+              icon: const PlatformGlyph(Icons.ads_click, size: 16),
               onPressed: onAssign,
             ),
       onTap: onTap,
@@ -217,7 +218,7 @@ class _Targets extends StatelessWidget {
       itemBuilder: (context, i) {
         final target = targets[i];
         final used = id != null && target.cursor?.toLowerCase() == id;
-        return CheckboxListTile(
+        return PlatformCheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: used,

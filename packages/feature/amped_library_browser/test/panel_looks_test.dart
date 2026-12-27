@@ -3,6 +3,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
 import "package:amped_library_browser/src/screens/library_view_toolbar.dart";
+import "package:amped_library_browser/src/screens/panel_look_row.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
@@ -204,7 +205,7 @@ void main() {
   });
 
   group("the preferences", () {
-    test("choose a look for each panel", () {
+    testWidgets("choose a look for each panel", (tester) async {
       LibraryViewSettings current = const LibraryViewSettings();
       final groups = mediaLibraryPreferences(
         settings: () => current,
@@ -214,9 +215,19 @@ void main() {
       );
       final covers = groups.firstWhere((g) => g.id == "covers");
       expect(covers.items, hasLength(PanelKeys.all.length));
-      final movies = covers.items.first as PreferenceChoice<PanelLook>;
+      late PanelLookRow movies;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            movies = (covers.items.first as PreferenceCustom).builder(
+              context,
+            ) as PanelLookRow;
+            return const SizedBox();
+          },
+        ),
+      );
       expect(movies.value, PanelLook.list);
-      movies.pick(PanelLook.covers);
+      movies.onChanged(PanelLook.covers);
       expect(current.lookOf(PanelKeys.movies), PanelLook.covers);
     });
   });

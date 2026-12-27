@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The emblem at the top of the app's dialogs: [icon] on a soft round plate
@@ -30,7 +31,7 @@ class DialogHero extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.all(dimension * 0.25),
-          child: Icon(icon, size: dimension * 0.5, color: foreground),
+          child: PlatformGlyph(icon, size: dimension * 0.5, color: foreground),
         ),
       ),
     );

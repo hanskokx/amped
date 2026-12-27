@@ -3,9 +3,9 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart"
-    show Icons, Material, showModalBottomSheet;
+import "package:material_ui/material_ui.dart" show Icons, MaterialType, Theme;
 
 import "../generated/library_browser_localizations.dart";
 import "library_view_chrome.dart";
@@ -55,37 +55,59 @@ class AddTracksSheet extends StatefulWidget {
     required ValueChanged<List<String>> onAdd,
     VoidCallback? onAddQueue,
   }) {
-    final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
+    // On glass the sheet takes the app's own look, as the library's other
+    // sheets do: the skin's fill would cover the glass.
+    final glass = platformSheetLook == PlatformLook.drawnGlass;
+    return showPlatformSheet<void>(
+      // The library's skin colors theme only the library, not what opens
+      // above it.
+      context: glass
+          ? Navigator.of(context, rootNavigator: true).context
+          : context,
       backgroundColor: colors.normalBg,
       shape: Border(top: BorderSide(color: colors.normal, width: 2)),
-      builder: (sheet) => Material(
-        color: colors.normalBg,
-        textStyle: TextStyle(color: colors.normal, fontFamily: font),
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheet).height * 0.9,
-          child: AddTracksSheet(
-            colors: colors,
-            localizations: localizations,
-            playlistName: playlistName,
-            sources: sources,
-            inPlaylist: inPlaylist,
-            onAdd: (paths) {
-              Navigator.of(sheet).pop();
-              onAdd(paths);
-            },
-            onAddQueue: onAddQueue == null
-                ? null
-                : () {
-                    Navigator.of(sheet).pop();
-                    onAddQueue();
-                  },
+      builder: (sheet) {
+        final scheme = Theme.of(sheet).colorScheme;
+        final shown = glass
+            ? colors.copyWith(
+                normal: scheme.onSurface,
+                current: scheme.onSurface,
+                normalBg: scheme.surfaceContainerLow,
+                selectedBg: scheme.primaryContainer,
+                fontName: "",
+              )
+            : colors;
+        final font = colors.fontName.isEmpty ? "Arial" : colors.fontName;
+        return PlatformMaterial(
+          type: glass ? MaterialType.transparency : MaterialType.canvas,
+          color: glass ? null : colors.normalBg,
+          textStyle: glass
+              ? Theme.of(sheet).textTheme.bodyMedium?.copyWith(
+                  color: shown.normal,
+                )
+              : TextStyle(color: shown.normal, fontFamily: font),
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheet).height * 0.9,
+            child: AddTracksSheet(
+              colors: shown,
+              localizations: localizations,
+              playlistName: playlistName,
+              sources: sources,
+              inPlaylist: inPlaylist,
+              onAdd: (paths) {
+                Navigator.of(sheet).pop();
+                onAdd(paths);
+              },
+              onAddQueue: onAddQueue == null
+                  ? null
+                  : () {
+                      Navigator.of(sheet).pop();
+                      onAddQueue();
+                    },
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -201,7 +223,7 @@ class AddTracksSheetState extends State<AddTracksSheet> {
                       onTap: () => _toggle(track.path),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: picked ? colors.selectedBg : colors.normalBg,
+                          color: picked ? colors.selectedBg : null,
                           border: Border(
                             bottom: BorderSide(
                               color: colors.normal.withAlpha(40),
@@ -227,7 +249,7 @@ class AddTracksSheetState extends State<AddTracksSheet> {
                                   width: 22,
                                   height: 22,
                                   child: picked
-                                      ? Icon(
+                                      ? PlatformGlyph(
                                           Icons.check,
                                           size: 16,
                                           color: colors.selectedBg,

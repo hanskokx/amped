@@ -21,14 +21,20 @@ enum AmpedTint {
   custom(null),
 
   /// The current skin's accent.
-  skin(null);
+  skin(null),
+
+  /// The accent color picked in the system's settings.
+  system(null);
 
   const AmpedTint(this.color);
 
-  /// The tint's own color; null for [custom] and [skin], whose colors are
-  /// the user's and the skin's.
+  /// The tint's own color; null for [custom], [skin] and [system], whose
+  /// colors are the user's, the skin's and the system's.
   final Color? color;
 }
+
+/// Where the tint comes from.
+enum TintSource { skin, system, own }
 
 /// How the app looks: light, dark or the system's choice, and its tint. It
 /// saves both and hands the themes they make to Arcane's theme service, which
@@ -50,7 +56,7 @@ class AppearanceService extends ArcaneService {
   static const String tintKey = "amped.themeTint";
   static const String customKey = "amped.themeTintColor";
 
-  /// The tint to go back to when matching the skin is turned off.
+  /// Your own tint, to go back to after matching the skin or the system.
   static const String beforeSkinKey = "amped.themeTintBeforeSkin";
 
   final KeyValueStore _store;
@@ -59,6 +65,7 @@ class AppearanceService extends ArcaneService {
   Color? _custom;
   Color? _skinAccent;
   Color? _skinText;
+  Color? _systemColor;
 
   ThemeMode get mode => _mode;
   AmpedTint get tint => _tint;
@@ -66,10 +73,17 @@ class AppearanceService extends ArcaneService {
   /// The user's own color, once they have chosen one.
   Color? get customColor => _custom;
 
+  TintSource get source => switch (_tint) {
+    AmpedTint.skin => TintSource.skin,
+    AmpedTint.system => TintSource.system,
+    _ => TintSource.own,
+  };
+
   /// The color the themes are made in.
   Color get color => switch (_tint) {
     AmpedTint.custom => _custom ?? AmpedColors.accent,
     AmpedTint.skin => _skinColor,
+    AmpedTint.system => _systemColor ?? AmpedColors.accent,
     _ => _tint.color!,
   };
 
@@ -119,19 +133,30 @@ class AppearanceService extends ArcaneService {
     notifyListeners();
   }
 
-  /// Turns matching the skin on, or off again, going back to the tint there
-  /// was before.
-  void setMatchSkin(bool match) {
-    if (match == (_tint == AmpedTint.skin)) return;
-    if (match) {
+  /// Takes the tint from [source]. Your own is the one there was before.
+  void setSource(TintSource source) {
+    if (source == this.source) return;
+    if (this.source == TintSource.own) {
       _store.setString(beforeSkinKey, _tint.name).ignore();
-      setTint(AmpedTint.skin);
-    } else {
-      setTint(
+    }
+    setTint(switch (source) {
+      TintSource.skin => AmpedTint.skin,
+      TintSource.system => AmpedTint.system,
+      TintSource.own =>
         AmpedTint.values.asNameMap()[_store.getString(beforeSkinKey)] ??
             AmpedTint.violet,
-      );
-    }
+    });
+  }
+
+  /// The system's accent color, or null where it has none.
+  void setSystemColor(Color? accent) {
+    final next = accent?.withAlpha(255);
+    if (next == _systemColor) return;
+    final before = (color, textColor);
+    _systemColor = next;
+    if ((color, textColor) == before) return;
+    _applyThemes();
+    notifyListeners();
   }
 
   /// What the current skin's accent and text color are, each null when it has

@@ -193,8 +193,10 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
     }
     _wasWide = isWide;
     if (isWide) {
-      return Scaffold(
-        appBar: AppBar(title: Text(shell.localizations.mobilePreferencesTitle)),
+      return PlatformScaffold(
+        appBar: PlatformAppBar(
+          title: Text(shell.localizations.mobilePreferencesTitle),
+        ),
         // Nothing under the inset at the side. The pages scroll under the one
         // at the bottom, and end clear of it.
         body: SafeArea(
@@ -210,8 +212,10 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
     final localizations = shell.localizations;
     // The controls are the platform's own, as on the wide screen.
     return PlatformLookPreview(
-      child: Scaffold(
-        appBar: AppBar(title: Text(localizations.mobilePreferencesTitle)),
+      child: PlatformScaffold(
+        appBar: PlatformAppBar(
+          title: Text(localizations.mobilePreferencesTitle),
+        ),
         // The sides are kept clear here; the list scrolls under the bottom
         // inset, and ends clear of it, so no strip of the screen is left empty.
         body: SafeArea(
@@ -480,11 +484,11 @@ class _HeaderOverlay extends StatelessWidget {
                     label: title,
                     hint: localizations.mobilePreferencesJumpTo,
                     excludeSemantics: true,
-                    child: Material(
+                    child: PlatformMaterial(
                       color: scheme.secondaryContainer,
                       clipBehavior: Clip.antiAlias,
                       borderRadius: BorderRadius.circular(16),
-                      child: PopupMenuButton<PreferencesPage>(
+                      child: PlatformPopupMenuButton<PreferencesPage>(
                         borderRadius: BorderRadius.circular(16),
                         tooltip: localizations.mobilePreferencesJumpTo,
                         position: PopupMenuPosition.under,
@@ -508,7 +512,7 @@ class _HeaderOverlay extends StatelessWidget {
                         itemBuilder: (context) => [
                           for (final entry in pages)
                             if (entry != current)
-                              PopupMenuItem<PreferencesPage>(
+                              PlatformPopupMenuItem<PreferencesPage>(
                                 value: entry.spec.page,
                                 height: 64,
                                 child: _MenuEntry(
@@ -570,7 +574,7 @@ class _HeaderOverlay extends StatelessWidget {
                 top: _gap,
                 height: _pill,
                 child: IgnorePointer(
-                  child: Icon(
+                  child: PlatformGlyph(
                     Icons.unfold_more,
                     color: scheme.onSecondaryContainer,
                   ),
@@ -616,7 +620,7 @@ class _HeaderName extends StatelessWidget {
       height: _HeaderOverlay._pill,
       child: Row(
         children: [
-          Icon(page.spec.icon ?? Icons.tune, color: icon),
+          PlatformGlyph(page.spec.icon ?? Icons.tune, color: icon),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -644,7 +648,7 @@ class _MenuEntry extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Icon(icon, color: theme.colorScheme.primary),
+        PlatformGlyph(icon, color: theme.colorScheme.primary),
         const SizedBox(width: 16),
         Expanded(
           child: Column(

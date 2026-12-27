@@ -1,4 +1,5 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
@@ -343,7 +344,7 @@ class _StationPageState extends State<StationPage> {
                         child: Tap(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _sortBy(_Column.favorite),
-                          child: Icon(
+                          child: PlatformGlyph(
                             Icons.favorite,
                             size: 11,
                             color: colors.normal,
@@ -565,7 +566,7 @@ class _StationRow extends StatelessWidget {
       fontSize: 12,
       fontFamily: colors.fontName.isEmpty ? null : colors.fontName,
     );
-    final placeholder = Icon(Icons.radio, size: 16, color: color);
+    final placeholder = PlatformGlyph(Icons.radio, size: 16, color: color);
     return Listener(
       // Picked as soon as it is pressed, not once a second click is ruled
       // out.
@@ -599,7 +600,7 @@ class _StationRow extends StatelessWidget {
                 child: _Cell(station.name, style: style, fade: touch),
               ),
               if (touch && station.favorite)
-                Icon(
+                PlatformGlyph(
                   Icons.favorite,
                   size: 12,
                   color: color,
@@ -626,7 +627,7 @@ class _StationRow extends StatelessWidget {
                     key: ValueKey("station-favorite:${station.id}"),
                     behavior: HitTestBehavior.opaque,
                     onTap: onFavorite,
-                    child: Icon(
+                    child: PlatformGlyph(
                       station.favorite ? Icons.favorite : Icons.favorite_border,
                       size: 14,
                       color: color,
@@ -693,7 +694,7 @@ class _Choices extends StatelessWidget {
             child: Row(
               children: [
                 if (choice.icon case final icon?) ...[
-                  Icon(icon, size: 16, color: color),
+                  PlatformGlyph(icon, size: 16, color: color),
                   const SizedBox(width: 8),
                 ],
                 Expanded(

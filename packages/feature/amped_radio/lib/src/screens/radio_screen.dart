@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
@@ -46,7 +47,7 @@ class _RadioScreenState extends State<RadioScreen> {
   Widget build(BuildContext context) => BlocBuilder<RadioBloc, RadioState>(
     builder: (context, state) {
       if (!state.ready) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: PlatformProgressRing());
       }
       return RadioExplorer(
         state: state,

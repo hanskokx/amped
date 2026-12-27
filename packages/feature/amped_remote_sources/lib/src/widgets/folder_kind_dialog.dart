@@ -51,7 +51,7 @@ Future<FolderKind?> pickFolderKind(
           title: Text(l10n.libraryFolderKindTitle),
           children: [
             for (final kind in kinds)
-              ListTile(
+              PlatformListTile(
                 key: ValueKey("folder-kind-${kind.name}"),
                 leading: PlatformGlyph(folderKindIcon(kind)),
                 title: Text(folderKindName(l10n, kind)),

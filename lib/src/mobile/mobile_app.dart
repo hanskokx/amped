@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -17,6 +18,7 @@ import "../app/app_injector.dart";
 import "../app/fallback_cover.dart";
 import "../app/now_playing.dart";
 import "../app/skin_tint.dart";
+import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "background_refresh.dart";
@@ -71,6 +73,7 @@ Future<void> runAmpedMobile() async {
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);
+  unawaited(followSystemAccent(injector<AppearanceService>()));
   final MobileShell shell = MobileShell(
     player: player,
     skins: await SkinManager.load(
@@ -203,7 +206,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
       ),
       child: AppearanceScope(
         appearance: appearance,
-        builder: (context, light, dark, mode) => MaterialApp(
+        builder: (context, light, dark, mode) => PlatformApp(
           title: "Amped",
           debugShowCheckedModeBanner: false,
           navigatorKey: widget.shell.navigatorKey,
@@ -215,7 +218,11 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
           darkTheme: dark,
           themeMode: mode,
           builder: (context, child) {
-            final app = MobileWidthLimits(child: child!);
+            // Above the navigator, so every page, sheet and dialog is in the
+            // platform's look. The skinned screens keep the app's.
+            final app = MobileWidthLimits(
+              child: PlatformLookPreview(child: child!),
+            );
             final shell = widget.shell;
             // Only an iPhone keeps its screen on for a cast.
             if (!shell.airPlay) return app;
@@ -249,7 +256,7 @@ class MobileWidthLimits extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Theme(
+    return PlatformTheme(
       data: theme.copyWith(
         dialogTheme: theme.dialogTheme.copyWith(
           constraints: const BoxConstraints(

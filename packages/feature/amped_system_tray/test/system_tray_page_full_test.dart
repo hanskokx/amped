@@ -1,13 +1,8 @@
 import "dart:typed_data";
 import "dart:ui" as ui;
 
-import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_storage/amped_storage.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
-import "package:amped_system_tray/src/generated/system_tray_localizations.dart";
-import "package:amped_system_tray/src/screens/system_tray_page.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:material_ui/material_ui.dart";
 
 Future<Uint8List> _png() async {
   final recorder = ui.PictureRecorder();
@@ -21,62 +16,6 @@ Future<Uint8List> _png() async {
 }
 
 void main() {
-  final l = lookupSystemTrayLocalizations(const Locale("en"));
-  final app = lookupAppLocalizations(const Locale("en"));
-
-  testWidgets("the page lists its groups and warns when the tray is missing", (
-    tester,
-  ) async {
-    final bloc = SystemTrayBloc(
-      SystemTrayApi(MemoryKeyValueStore()),
-      initial: const SystemTrayState(missing: true),
-    );
-    addTearDown(bloc.close);
-    TrayMode? mode;
-    TrayMiniPlayerPrefs? prefs;
-    final spec = systemTrayPageSpec(
-      tray: bloc,
-      onModeChanged: (value) => mode = value,
-      onMiniPlayerChanged: (value) => prefs = value,
-    );
-    await tester.binding.setSurfaceSize(const Size(800, 1600));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: SystemTrayLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => spec.builder(context, active: true),
-          ),
-        ),
-      ),
-    );
-    expect(spec.title(app), l.systemTrayPreferences);
-    expect(find.text(l.trayMissing), findsOneWidget);
-    await tester.tap(find.text(l.trayModeOffHint));
-    expect(mode, TrayMode.off);
-    await tester.tap(find.text(l.trayMiniPlayerShow));
-    expect(prefs?.enabled, isFalse);
-  });
-
-  testWidgets("without a missing tray there is no warning", (tester) async {
-    final bloc = SystemTrayBloc(SystemTrayApi(MemoryKeyValueStore()));
-    addTearDown(bloc.close);
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: SystemTrayLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: SystemTrayPage(
-            tray: bloc,
-            onModeChanged: (_) {},
-            onMiniPlayerChanged: (_) {},
-          ),
-        ),
-      ),
-    );
-    expect(find.text(l.trayMissing), findsNothing);
-  });
-
   group("TrayArtwork", () {
     test("loads, scales and reports a cover once", () async {
       final bytes = await _png();

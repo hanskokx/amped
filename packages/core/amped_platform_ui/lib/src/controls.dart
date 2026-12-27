@@ -1,9 +1,11 @@
 import "package:amped_theme/amped_theme.dart";
 import "package:fluent_ui/fluent_ui.dart" as fluent;
+import "package:flutter/foundation.dart";
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
 
+import "glyph.dart";
 import "platform_look.dart";
 
 class PlatformSwitch extends StatelessWidget {
@@ -76,32 +78,7 @@ class PlatformSlider extends StatelessWidget {
       ),
       // The glass slider places its thumb for its own height: in a taller box
       // the track would drop below it.
-      PlatformLook.drawnGlass => Center(
-        heightFactor: 1,
-        child: Opacity(
-          opacity: changed == null ? 0.45 : 1,
-          child: IgnorePointer(
-            ignoring: changed == null,
-            child: GlassSlider(
-              value: value,
-              min: min,
-              max: max,
-              divisions: divisions,
-              onChanged: changed ?? (_) {},
-              onChangeEnd: onChangeEnd,
-              activeColor: context.amped.accent,
-              inactiveColor: context.amped.track,
-              thumbRadius: 10,
-              // The white thumb needs an edge on a white surface.
-              thumbShadow: const [
-                BoxShadow(color: Color(0x4D000000), blurRadius: 4),
-              ],
-              trackHeight: 4,
-              useOwnLayer: true,
-            ),
-          ),
-        ),
-      ),
+      PlatformLook.drawnGlass => _GlassTrack(this),
       PlatformLook.fluent => fluent.Slider(
         value: value,
         min: min,
@@ -112,6 +89,68 @@ class PlatformSlider extends StatelessWidget {
         onChangeEnd: onChangeEnd,
       ),
     };
+  }
+}
+
+/// The glass slider, which only follows a drag, as an iPhone's does. A Mac's
+/// also jumps to a click on its track.
+class _GlassTrack extends StatelessWidget {
+  const _GlassTrack(this.slider);
+
+  final PlatformSlider slider;
+
+  static const double _thumbRadius = 10;
+
+  void _jump(BuildContext context, Offset at) {
+    final track = context.size!.width - _thumbRadius * 2;
+    if (track <= 0) return;
+    var along = ((at.dx - _thumbRadius) / track).clamp(0.0, 1.0);
+    if (Directionality.of(context) == TextDirection.rtl) along = 1 - along;
+    final steps = slider.divisions;
+    if (steps != null) along = (along * steps).round() / steps;
+    final value = slider.min + along * (slider.max - slider.min);
+    slider.onChanged?.call(value);
+    slider.onChangeEnd?.call(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final changed = slider.onChanged;
+    final glass = GlassSlider(
+      value: slider.value,
+      min: slider.min,
+      max: slider.max,
+      divisions: slider.divisions,
+      onChanged: changed ?? (_) {},
+      onChangeEnd: slider.onChangeEnd,
+      activeColor: context.amped.accent,
+      inactiveColor: context.amped.track,
+      thumbRadius: _thumbRadius,
+      // The white thumb needs an edge on a white surface.
+      thumbShadow: const [
+        BoxShadow(color: Color(0x4D000000), blurRadius: 4),
+      ],
+      trackHeight: 4,
+      useOwnLayer: true,
+    );
+    return Center(
+      heightFactor: 1,
+      child: Opacity(
+        opacity: changed == null ? 0.45 : 1,
+        child: IgnorePointer(
+          ignoring: changed == null,
+          child: defaultTargetPlatform == TargetPlatform.macOS
+              ? Builder(
+                  builder: (context) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (tap) => _jump(context, tap.localPosition),
+                    child: glass,
+                  ),
+                )
+              : glass,
+        ),
+      ),
+    );
   }
 }
 
@@ -138,7 +177,7 @@ class PlatformButton extends StatelessWidget {
       PlatformLook.drawnGlass => GlassButton.custom(
         onTap: onPressed,
         width: 100,
-        height: 36,
+        height: platformTouch ? 44 : 36,
         shape: const LiquidRoundedSuperellipse(borderRadius: 18),
         style: GlassButtonStyle.prominent,
         tintColor: accent,
@@ -166,7 +205,88 @@ class PlatformSegmented extends StatelessWidget {
     required this.labels,
     required this.selected,
     required this.onSelected,
+    this.icons,
     super.key,
+  });
+
+  final List<String> labels;
+  final int selected;
+
+  /// Null where nothing can be picked.
+  final ValueChanged<int>? onSelected;
+
+  /// A picture for each segment, where Material draws them; Apple's and
+  /// Windows' segments show names only.
+  final List<IconData?>? icons;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = PlatformLookScope.of(context);
+    final picked = onSelected;
+    final drawn = switch (look) {
+      PlatformLook.amped ||
+      PlatformLook.material ||
+      PlatformLook.yaru => SegmentedButton<int>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        segments: [
+          for (final (index, label) in labels.indexed)
+            ButtonSegment(
+              value: index,
+              icon: switch (icons?[index]) {
+                final icon? => PlatformGlyph(icon),
+                null => null,
+              },
+              label: Text(label),
+            ),
+        ],
+        selected: {selected},
+        onSelectionChanged: picked == null
+            ? null
+            : (chosen) => picked(chosen.single),
+      ),
+      PlatformLook.drawnGlass => _GlassSegments(
+        labels: labels,
+        selected: selected,
+        onSelected: picked ?? (_) {},
+      ),
+      PlatformLook.fluent => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, label) in labels.indexed)
+            Flexible(
+              child: fluent.ToggleButton(
+                checked: index == selected,
+                onChanged: picked == null ? null : (_) => picked(index),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+        ],
+      ),
+    };
+    // Material greys its own segments out; the others are told to here.
+    if (picked != null ||
+        (look != PlatformLook.drawnGlass && look != PlatformLook.fluent)) {
+      return drawn;
+    }
+    return IgnorePointer(child: Opacity(opacity: 0.45, child: drawn));
+  }
+}
+
+/// The glass segments, which report a choice once: the glass control reports it
+/// when the finger lands and again when the tap completes.
+class _GlassSegments extends StatefulWidget {
+  const _GlassSegments({
+    required this.labels,
+    required this.selected,
+    required this.onSelected,
   });
 
   final List<String> labels;
@@ -174,52 +294,49 @@ class PlatformSegmented extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
+  State<_GlassSegments> createState() => _GlassSegmentsState();
+}
+
+class _GlassSegmentsState extends State<_GlassSegments> {
+  /// What this touch has reported already.
+  int? _told;
+
+  @override
+  void didUpdateWidget(_GlassSegments old) {
+    super.didUpdateWidget(old);
+    _told = null;
+  }
+
+  void _select(int index) {
+    if (index == _told) return;
+    _told = index;
+    widget.onSelected(index);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final accent = context.amped.accent;
-    return switch (PlatformLookScope.of(context)) {
-      PlatformLook.amped ||
-      PlatformLook.material ||
-      PlatformLook.yaru => SegmentedButton<int>(
-        showSelectedIcon: false,
-        segments: [
-          for (final (index, label) in labels.indexed)
-            ButtonSegment(value: index, label: Text(label)),
-        ],
-        selected: {selected},
-        onSelectionChanged: (picked) => onSelected(picked.single),
-      ),
-      PlatformLook.drawnGlass => SizedBox(
+    final style = TextStyle(
+      color: context.amped.text,
+      fontFamily: PlatformLook.drawnGlass.fontFamily,
+    );
+    return Listener(
+      onPointerDown: (_) => _told = null,
+      child: SizedBox(
         // The glass control fills the width it is given, and a row gives it
         // no limit.
-        width: 88.0 * labels.length,
+        width: 88.0 * widget.labels.length,
         child: GlassSegmentedControl(
-          segments: [for (final label in labels) GlassSegment(label: label)],
-          selectedIndex: selected,
-          onSegmentSelected: onSelected,
-          indicatorColor: accent.withValues(alpha: 0.35),
-          selectedTextStyle: TextStyle(
-            color: context.amped.text,
-            fontFamily: PlatformLook.drawnGlass.fontFamily,
-            fontWeight: FontWeight.w600,
-          ),
-          unselectedTextStyle: TextStyle(
-            color: context.amped.text,
-            fontFamily: PlatformLook.drawnGlass.fontFamily,
-          ),
+          segments: [
+            for (final label in widget.labels) GlassSegment(label: label),
+          ],
+          selectedIndex: widget.selected,
+          onSegmentSelected: _select,
+          indicatorColor: context.amped.accent.withValues(alpha: 0.35),
+          selectedTextStyle: style.copyWith(fontWeight: FontWeight.w600),
+          unselectedTextStyle: style,
           useOwnLayer: true,
         ),
       ),
-      PlatformLook.fluent => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (index, label) in labels.indexed)
-            fluent.ToggleButton(
-              checked: index == selected,
-              onChanged: (_) => onSelected(index),
-              child: Text(label),
-            ),
-        ],
-      ),
-    };
+    );
   }
 }

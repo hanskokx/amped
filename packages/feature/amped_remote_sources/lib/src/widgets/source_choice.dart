@@ -71,7 +71,7 @@ class SourceChoice extends StatelessWidget {
       button: true,
       child: context.dependOnInheritedWidgetOfExactType<_Grouped>() == null
           ? SourcePanel(onTap: onTap, child: row)
-          : InkWell(onTap: onTap, child: row),
+          : PlatformInkWell(onTap: onTap, child: row),
     );
   }
 }
@@ -112,7 +112,7 @@ class SourceChoiceGroup extends StatelessWidget {
             children: [
               for (final (index, choice) in choices.indexed) ...[
                 // It starts where the names do.
-                if (index > 0) const Divider(height: 1, indent: 64),
+                if (index > 0) const PlatformDivider(height: 1, indent: 64),
                 choice,
               ],
             ],

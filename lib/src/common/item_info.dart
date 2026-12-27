@@ -191,18 +191,18 @@ class _ItemInfoListState extends State<ItemInfoList> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconButton(
+                PlatformIconButton(
                   tooltip: text.itemInfoPrevious,
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const PlatformGlyph(Icons.chevron_left),
                   onPressed: _page > 0 ? () => _go(_page - 1) : null,
                 ),
                 Text(
                   text.itemInfoPosition(_page + 1, items.length),
                   style: theme.textTheme.labelLarge,
                 ),
-                IconButton(
+                PlatformIconButton(
                   tooltip: text.itemInfoNext,
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const PlatformGlyph(Icons.chevron_right),
                   onPressed: _page < items.length - 1
                       ? () => _go(_page + 1)
                       : null,
@@ -263,7 +263,7 @@ class _ItemInfoCard extends StatelessWidget {
       if (!SourceLocation.isSource(item.location))
         (Icons.link, text.fileInfoAddress, item.location),
     ];
-    return Card(
+    return PlatformCard(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -285,7 +285,7 @@ class _ItemInfoCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SelectableText(
+                      PlatformSelectableText(
                         title == null || title.isEmpty ? item.location : title,
                         style: theme.textTheme.titleLarge?.copyWith(
                           color: colors.onPrimaryContainer,
@@ -294,7 +294,7 @@ class _ItemInfoCard extends StatelessWidget {
                       if (byline.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: SelectableText(
+                          child: PlatformSelectableText(
                             byline,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: colors.onPrimaryContainer,
@@ -339,7 +339,11 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+          PlatformGlyph(
+            icon,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -351,13 +355,13 @@ class _InfoRow extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                SelectableText(value, style: theme.textTheme.bodyLarge),
+                PlatformSelectableText(value, style: theme.textTheme.bodyLarge),
               ],
             ),
           ),
-          IconButton(
+          PlatformIconButton(
             tooltip: text.itemInfoCopy,
-            icon: const Icon(Icons.copy, size: 18),
+            icon: const PlatformGlyph(Icons.copy, size: 18),
             onPressed: () {
               unawaited(Clipboard.setData(ClipboardData(text: value)));
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -450,11 +454,11 @@ class _CoverIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return CircleAvatar(
+    return PlatformCircleAvatar(
       radius: 28,
       backgroundColor: colors.primary,
       foregroundColor: colors.onPrimary,
-      child: Icon(icon, size: 28),
+      child: PlatformGlyph(icon, size: 28),
     );
   }
 }

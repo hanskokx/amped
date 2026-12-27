@@ -17,6 +17,21 @@ import "native/win32_bindings.dart" as win32;
 /// the operations the framework does not expose yet: moving, frameless
 /// styling, always-on-top, and showing/hiding.
 ///
+/// Whether [NativeWindow.setSidebarGlass] can show anything: on macOS, and on
+/// Windows from 11 22H2, which first has a window's Acrylic backdrop.
+bool hasSidebarGlass({TargetPlatform? platform, String? windowsVersion}) {
+  switch (platform ?? defaultTargetPlatform) {
+    case TargetPlatform.macOS:
+      return true;
+    case TargetPlatform.windows:
+      final version = windowsVersion ?? Platform.operatingSystemVersion;
+      final build = RegExp(r"Build (\d+)").firstMatch(version)?[1];
+      return build != null && int.parse(build) >= 22621;
+    case _:
+      return false;
+  }
+}
+
 /// Rects and offsets are logical pixels in a global top-left-origin space
 /// (the primary screen's top-left corner is the origin).
 abstract class NativeWindow {
@@ -35,6 +50,17 @@ abstract class NativeWindow {
   /// Removes the title bar and border (and optionally makes the window
   /// background transparent), keeping the current content size.
   void configure({bool frameless = true, bool transparent = false});
+
+  /// Puts the system's glass (Acrylic on Windows) behind the left [width] of the window's content,
+  /// [inset] from its edges, with corners of [radius]. What the app draws over
+  /// it must be see-through there. Only where [hasSidebarGlass]; elsewhere it
+  /// does nothing. Windows draws the Acrylic under the whole window, so only
+  /// [width]'s own painting keeps it to the sidebar.
+  void setSidebarGlass({
+    required double width,
+    required double inset,
+    required double radius,
+  });
 
   /// The window's current frame.
   Rect get frame;
@@ -181,6 +207,13 @@ class _MacOSWindow implements NativeWindow {
       mac.wdConfigure(_handle, frameless ? 1 : 0, transparent ? 1 : 0);
 
   @override
+  void setSidebarGlass({
+    required double width,
+    required double inset,
+    required double radius,
+  }) => mac.wdSetSidebarGlass(_handle, width, inset, radius);
+
+  @override
   Rect get frame {
     final r = mac.wdGetFrame(_handle);
     return Rect.fromLTWH(r.x, r.y, r.width, r.height);
@@ -307,6 +340,15 @@ class _Win32Window implements NativeWindow {
   }
 
   @override
+  void setSidebarGlass({
+    required double width,
+    required double inset,
+    required double radius,
+  }) {
+    if (hasSidebarGlass()) win32.setAcrylic(_hwnd, width);
+  }
+
+  @override
   Rect get frame => win32.windowRect(_hwnd);
 
   @override
@@ -391,6 +433,13 @@ class _LinuxWindow implements NativeWindow {
     }
     if (transparent) gtk.makeTransparent(_window);
   }
+
+  @override
+  void setSidebarGlass({
+    required double width,
+    required double inset,
+    required double radius,
+  }) {}
 
   @override
   Rect get frame => DesktopScale.scaleRect(

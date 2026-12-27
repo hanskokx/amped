@@ -37,7 +37,7 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
 
   @override
   String ripFormat(String format) {
-    return 'Each track becomes $format, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Disc ripping.';
+    return 'Each track becomes $format, tagged with the album, artist, track names and cover found for the disc. Change this in Preferences > Optical Discs.';
   }
 
   @override
@@ -87,17 +87,13 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
       'Amped could not write to that folder. Choose another one.';
 
   @override
+  String get opticalDiscsTitle => 'Optical Discs';
+
+  @override
+  String get opticalDiscsHint => 'What Amped does with audio CDs.';
+
+  @override
   String get ripPrefsTitle => 'Disc ripping';
-
-  @override
-  String get ripPrefsHint => 'How audio CDs are copied to files.';
-
-  @override
-  String get ripQualityGroup => 'MP3 quality';
-
-  @override
-  String get ripQualityGroupHint =>
-      'Better quality makes bigger files. All of these sound good on most music.';
 
   @override
   String get ripModeLabel => 'Bitrate';
@@ -107,9 +103,6 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
 
   @override
   String get ripModeConstant => 'Constant';
-
-  @override
-  String get ripFilesGroup => 'Files';
 
   @override
   String get ripEmbedCover => 'Put the cover in each file';
@@ -280,10 +273,7 @@ class AudioCdLocalizationsEn extends AudioCdLocalizations {
 
   @override
   String get ripOptionsNote =>
-      'Only for this rip; Preferences > Disc ripping keeps your usual settings.';
-
-  @override
-  String get ripFormatGroup => 'File format';
+      'Only for this rip; Preferences > Optical Discs keeps your usual settings.';
 
   @override
   String get ripFormatLabel => 'Format';

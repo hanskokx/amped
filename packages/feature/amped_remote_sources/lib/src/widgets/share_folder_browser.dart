@@ -92,7 +92,7 @@ class ShareFolderBrowser extends StatelessWidget {
               child: Column(
                 children: [
                   for (final folder in folders)
-                    ListTile(
+                    PlatformListTile(
                       leading: const PlatformGlyph(Icons.folder_outlined),
                       title: Text(folder),
                       trailing: const PlatformGlyph(Icons.chevron_right),

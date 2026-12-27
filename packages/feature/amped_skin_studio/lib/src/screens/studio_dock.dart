@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
@@ -53,7 +54,7 @@ class StudioDock extends StatelessWidget {
           ),
           SizedBox(width: width, child: body),
         ],
-        const VerticalDivider(width: 1),
+        const PlatformVerticalDivider(width: 1),
         Padding(
           padding: const EdgeInsets.all(4),
           child: Align(

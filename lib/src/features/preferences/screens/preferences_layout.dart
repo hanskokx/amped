@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// The page tree beside the page it shows. Tab stays on one side until it has
@@ -7,11 +8,15 @@ class PreferencesLayout extends StatelessWidget {
   const PreferencesLayout({
     required this.sidebar,
     required this.page,
+    this.divided = true,
     super.key,
   });
 
   final Widget sidebar;
   final Widget page;
+
+  /// Whether a line parts the two. Glass needs none.
+  final bool divided;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -22,7 +27,7 @@ class PreferencesLayout extends StatelessWidget {
       return Row(
         children: [
           FocusTraversalGroup(child: sidebar),
-          const VerticalDivider(width: 1),
+          if (divided) const PlatformVerticalDivider(width: 1),
           Expanded(
             child: FocusTraversalGroup(child: page),
           ),

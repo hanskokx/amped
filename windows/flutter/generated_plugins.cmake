@@ -9,6 +9,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   media_kit_libs_windows_video
   nsd_windows
   screen_retriever_windows
+  system_theme
   url_launcher_windows
   volume_controller
   media_kit_video

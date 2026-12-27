@@ -122,7 +122,7 @@ ThemeData _data(AmpedPalette p) {
         ),
       ),
     ),
-    inputDecorationTheme: InputDecorationTheme(
+    inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       isDense: true,
       fillColor: p.code,

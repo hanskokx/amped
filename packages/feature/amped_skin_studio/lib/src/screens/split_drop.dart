@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -124,9 +125,9 @@ class PaneHeader extends StatelessWidget {
                   style: AmpedText.rem(0.8, color: context.amped.muted),
                 ),
               ),
-              IconButton(
+              PlatformIconButton(
                 tooltip: closeLabel,
-                icon: const Icon(Icons.close, size: 14),
+                icon: const PlatformGlyph(Icons.close, size: 14),
                 visualDensity: VisualDensity.compact,
                 onPressed: onClose,
               ),
@@ -145,7 +146,7 @@ class TabGhost extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => PlatformMaterial(
     elevation: 2,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -36,14 +37,14 @@ class DebugPanel extends StatelessWidget {
                   (l10n.skinStudioStepInto, Icons.south_east, session.stepInto),
                   (l10n.skinStudioStepOut, Icons.north_east, session.stepOut),
                 ])
-                  IconButton(
+                  PlatformIconButton(
                     tooltip: label,
-                    icon: Icon(icon, size: 18),
+                    icon: PlatformGlyph(icon, size: 18),
                     onPressed: paused ? run : null,
                   ),
-                IconButton(
+                PlatformIconButton(
                   tooltip: l10n.skinStudioPause,
-                  icon: const Icon(Icons.pause, size: 18),
+                  icon: const PlatformGlyph(Icons.pause, size: 18),
                   onPressed: session.attached && !paused ? session.pause : null,
                 ),
               ],
@@ -60,7 +61,7 @@ class DebugPanel extends StatelessWidget {
             if (paused) ...[
               _Heading(l10n.skinStudioCallStack),
               for (final (i, frame) in session.callStack.indexed)
-                ListTile(
+                PlatformListTile(
                   dense: true,
                   selected: i == session.frame,
                   title: Text("${frame.function ?? pause?.script}"),
@@ -83,7 +84,7 @@ class DebugPanel extends StatelessWidget {
                 removeLabel: l10n.skinStudioRemove,
                 onRemove: () => session.removeWatch(key),
               ),
-            TextField(
+            PlatformTextField(
               decoration: InputDecoration(
                 isDense: true,
                 hintText: l10n.skinStudioAddWatch,
@@ -150,11 +151,11 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: InkWell(onTap: onTap, child: Text(text)),
+        child: PlatformInkWell(onTap: onTap, child: Text(text)),
       ),
-      IconButton(
+      PlatformIconButton(
         tooltip: removeLabel,
-        icon: const Icon(Icons.close, size: 14),
+        icon: const PlatformGlyph(Icons.close, size: 14),
         onPressed: onRemove,
       ),
     ],

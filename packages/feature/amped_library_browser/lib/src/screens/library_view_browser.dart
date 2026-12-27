@@ -2,6 +2,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show SourceLocation;
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/foundation.dart" show mapEquals;
 import "package:flutter/widgets.dart";
 
@@ -423,7 +424,7 @@ class BrowserItem extends StatelessWidget {
                                     ? colors.current
                                     : colors.normal,
                               ),
-                              null => Icon(
+                              null => PlatformGlyph(
                                 row.icon,
                                 size: sourceIconSize,
                                 color: highlight

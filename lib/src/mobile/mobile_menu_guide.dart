@@ -572,7 +572,7 @@ class _Guide extends StatelessWidget {
                   : mark.outerRect,
               padding: MediaQuery.paddingOf(context),
             ),
-            child: Material(
+            child: PlatformMaterial(
               key: const ValueKey("menu-guide-callout"),
               color: theme.colorScheme.surfaceContainerHigh,
               elevation: 6,

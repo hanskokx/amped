@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -83,7 +84,7 @@ void main() {
 
     final swatch = find.descendant(
       of: find.ancestor(of: find.text("Tint"), matching: find.byType(Row)),
-      matching: find.byType(InkWell),
+      matching: find.byType(PlatformInkWell),
     );
     await tester.tap(swatch.first);
     await tester.pumpAndSettle();

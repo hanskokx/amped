@@ -4,6 +4,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -82,7 +83,7 @@ class _UnsubscribePageState extends State<UnsubscribePage> {
                   ),
                   const SizedBox(height: 8),
                   if (downloads.count > 0)
-                    CheckboxListTile(
+                    PlatformCheckboxListTile(
                       key: const ValueKey("unsubscribe-downloads"),
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
@@ -97,7 +98,7 @@ class _UnsubscribePageState extends State<UnsubscribePage> {
                         ),
                       ),
                     ),
-                  CheckboxListTile(
+                  PlatformCheckboxListTile(
                     key: const ValueKey("unsubscribe-files"),
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
@@ -121,12 +122,12 @@ class _UnsubscribePageState extends State<UnsubscribePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              PlatformTextButton(
                 onPressed: _working ? null : widget.onClose,
                 child: Text(l10n.cancel),
               ),
               const SizedBox(width: 8),
-              FilledButton(
+              PlatformFilledButton(
                 key: const ValueKey("unsubscribe-confirm"),
                 style: FilledButton.styleFrom(
                   backgroundColor: scheme.error,

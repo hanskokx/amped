@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:material_ui/material_ui.dart";
 
@@ -58,7 +59,7 @@ class _ConsolePanelState extends State<ConsolePanel> {
           PanelHeader(
             title: l10n.skinStudioConsole,
             actions: [
-              TextButton(
+              PlatformTextButton(
                 onPressed: widget.lines.isEmpty ? null : widget.onClear,
                 child: Text(l10n.skinStudioClearConsole),
               ),

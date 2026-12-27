@@ -2,6 +2,7 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
 
@@ -348,7 +349,7 @@ class LibrarySearchBar extends StatelessWidget {
                         key: const ValueKey("library-search-icon"),
                         width: button,
                         height: button,
-                        child: Icon(
+                        child: PlatformGlyph(
                           Icons.search,
                           size: button - 4,
                           color: tint,
@@ -373,7 +374,7 @@ class LibrarySearchBar extends StatelessWidget {
                           child: SizedBox(
                             width: button,
                             height: button,
-                            child: Icon(
+                            child: PlatformGlyph(
                               Icons.close,
                               size: button - 6,
                               color: colors.current,

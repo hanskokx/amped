@@ -1,6 +1,7 @@
 import "package:amped_file_info/amped_file_info.dart";
 import "package:amped_file_info/src/screens/tag_lookup_dialog.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -98,8 +99,10 @@ void main() {
     return (saved, events);
   }
 
-  String text(WidgetTester tester, TagField field) =>
-      tester.widget<TextField>(find.byKey(ValueKey(field))).controller!.text;
+  String text(WidgetTester tester, TagField field) => tester
+      .widget<PlatformTextField>(find.byKey(ValueKey(field)))
+      .controller!
+      .text;
 
   testWidgets("a picked match fills the fields; only OK writes them", (
     tester,

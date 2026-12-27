@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/audio_cd_localizations.dart";
@@ -5,7 +6,7 @@ import "../settings/rip_settings.dart";
 import "rip_preferences_page.dart";
 
 /// The Rip Disc button, with an arrow that opens the options of the rip: the
-/// ones of Preferences > Disc ripping, seeded from them, which can be changed
+/// ones of Preferences > Optical Discs, seeded from them, which can be changed
 /// for this rip without changing the preferences. The options last until the
 /// button is pressed, or until the preferences change.
 class RipButton extends StatelessWidget {
@@ -80,7 +81,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FilledButton.icon(
+        PlatformFilledButton.icon(
           style: FilledButton.styleFrom(
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadiusDirectional.horizontal(
@@ -89,15 +90,15 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
             ),
           ),
           onPressed: _rip,
-          icon: const Icon(Icons.album, size: 18),
+          icon: const PlatformGlyph(Icons.album, size: 18),
           label: Text(l10n.ripButton),
         ),
         const SizedBox(width: 1),
-        MenuAnchor(
+        PlatformMenuAnchor(
           menuChildren: [
             _MenuHeading(l10n.ripFormatLabel),
             for (final format in RipFormat.values)
-              RadioMenuButton<RipFormat>(
+              PlatformRadioMenuButton<RipFormat>(
                 value: format,
                 groupValue: options.format,
                 onChanged: (value) => _change(options.copyWith(format: value)),
@@ -105,29 +106,29 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                 child: Text(formatName(l10n, format)),
               ),
             if (options.format.lossy) ...[
-              const Divider(height: 1),
+              const PlatformDivider(height: 1),
               _MenuHeading(l10n.ripModeLabel),
-              RadioMenuButton<bool>(
+              PlatformRadioMenuButton<bool>(
                 value: true,
                 groupValue: options.vbr,
                 onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
                 closeOnActivate: false,
                 child: Text(l10n.ripModeVariable),
               ),
-              RadioMenuButton<bool>(
+              PlatformRadioMenuButton<bool>(
                 value: false,
                 groupValue: options.vbr,
                 onChanged: (vbr) => _change(options.copyWith(vbr: vbr)),
                 closeOnActivate: false,
                 child: Text(l10n.ripModeConstant),
               ),
-              const Divider(height: 1),
+              const PlatformDivider(height: 1),
               _MenuHeading(
                 options.vbr ? l10n.ripQualityLabel : l10n.ripConstantLabel,
               ),
               if (options.vbr)
                 for (final quality in RipSettings.vbrQualities.reversed)
-                  RadioMenuButton<int>(
+                  PlatformRadioMenuButton<int>(
                     value: quality,
                     groupValue: options.vbrQuality,
                     onChanged: (value) =>
@@ -140,7 +141,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                   )
               else
                 for (final kbps in RipSettings.bitrates)
-                  RadioMenuButton<int>(
+                  PlatformRadioMenuButton<int>(
                     value: kbps,
                     groupValue: options.bitrate,
                     onChanged: (value) =>
@@ -149,15 +150,15 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
                     child: Text(l10n.ripBitrate(kbps)),
                   ),
             ],
-            const Divider(height: 1),
-            CheckboxMenuButton(
+            const PlatformDivider(height: 1),
+            PlatformCheckboxMenuButton(
               value: options.embedCover,
               closeOnActivate: false,
               onChanged: (value) =>
                   _change(options.copyWith(embedCover: value ?? false)),
               child: Text(l10n.ripEmbedCover),
             ),
-            CheckboxMenuButton(
+            PlatformCheckboxMenuButton(
               value: options.addToLibrary,
               closeOnActivate: false,
               onChanged: (value) =>
@@ -177,7 +178,7 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
               ),
             ),
           ],
-          builder: (context, controller, _) => FilledButton(
+          builder: (context, controller, _) => PlatformFilledButton(
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(32, 40),
@@ -189,9 +190,9 @@ class _RipButtonBodyState extends State<_RipButtonBody> {
             ),
             onPressed: () =>
                 controller.isOpen ? controller.close() : controller.open(),
-            child: Tooltip(
+            child: PlatformTooltip(
               message: l10n.ripButtonOptions,
-              child: const Icon(Icons.arrow_drop_down, size: 22),
+              child: const PlatformGlyph(Icons.arrow_drop_down, size: 22),
             ),
           ),
         ),

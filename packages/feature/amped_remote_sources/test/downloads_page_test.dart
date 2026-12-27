@@ -1,6 +1,8 @@
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -46,6 +48,7 @@ DownloadRecord _record(String id, int bytes, {bool podcast = true}) =>
 Widget _app(
   DownloadService downloads, {
   double? Function(String)? listened,
+  DownloadSettings? settings,
   int? free = 3 * 1024 * 1024,
 }) => MaterialApp(
   localizationsDelegates: const [
@@ -57,6 +60,7 @@ Widget _app(
     body: DownloadsPage(
       downloads: downloads,
       listened: listened,
+      settings: settings,
       space: () async => free == null ? null : (total: free * 2, free: free),
     ),
   ),
@@ -95,6 +99,45 @@ void main() {
     await tester.pump();
     expect(find.text("3.0 MB free of 6.0 MB"), findsOneWidget);
     expect(find.text("Nothing is downloaded."), findsOneWidget);
+  });
+
+  testWidgets("opens with a header, as other Preferences pages do", (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_FakeDownloads([])));
+    await tester.pump();
+    final header = find.byType(PreferencesPageHeader);
+    expect(header, findsOneWidget);
+    expect(
+      find.descendant(of: header, matching: find.text("Downloads")),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("boxes the storage under its own heading", (tester) async {
+    await tester.pumpWidget(_app(_FakeDownloads([])));
+    await tester.pump();
+    final group = find.ancestor(
+      of: find.text("3.0 MB free of 6.0 MB"),
+      matching: find.byType(PreferencesGroup),
+    );
+    expect(group, findsOneWidget);
+    expect(
+      find.descendant(of: group, matching: find.text("Storage")),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("is as wide as the other Preferences pages", (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(_FakeDownloads([])));
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(PreferencesGroup)).width,
+      maxPreferencesWidth - 24,
+    );
   });
 
   testWidgets("music and podcasts are listed apart", (tester) async {
@@ -194,5 +237,28 @@ void main() {
   testWidgets("shows an empty message", (tester) async {
     await tester.pumpWidget(_app(_FakeDownloads([])));
     expect(find.text("Nothing is downloaded."), findsOneWidget);
+  });
+
+  testWidgets("its settings follow the list, until items are picked", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        _FakeDownloads([_record("a", 1024)]),
+        settings: DownloadSettings(MemoryKeyValueStore()),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(PreferencesGroupView), findsWidgets);
+
+    await tester.longPress(find.text("Episode a"));
+    await tester.pump();
+    expect(find.byType(PreferencesGroupView), findsNothing);
+    await tester.tap(find.byTooltip("Cancel"));
+    await tester.pump();
+    expect(find.byType(PreferencesGroupView), findsWidgets);
   });
 }

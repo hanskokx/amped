@@ -1,5 +1,6 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/widgets.dart";
-import "package:material_ui/material_ui.dart" show Icon, IconData, Theme;
+import "package:material_ui/material_ui.dart" show IconData, Theme;
 
 /// The heading of a touch menu: a picture or an icon of what the menu is of,
 /// its name, and a muted line for each of [lines] that says something.
@@ -37,7 +38,11 @@ class MenuHeading extends StatelessWidget {
     final placeholder = ColoredBox(
       color: scheme.onSurface.withAlpha(24),
       child: Center(
-        child: Icon(fallback, size: 28, color: scheme.onSurfaceVariant),
+        child: PlatformGlyph(
+          fallback,
+          size: 28,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
     );
     return Row(
@@ -46,7 +51,9 @@ class MenuHeading extends StatelessWidget {
         if (icon case final icon?)
           SizedBox(
             width: 24,
-            child: Center(child: Icon(icon, size: 24, color: scheme.onSurface)),
+            child: Center(
+              child: PlatformGlyph(icon, size: 24, color: scheme.onSurface),
+            ),
           )
         else
           SizedBox.square(

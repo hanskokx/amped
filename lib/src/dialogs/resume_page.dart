@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Asks whether to continue the episode [title] at [position] or play it
@@ -36,12 +37,12 @@ class ResumePage extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              PlatformTextButton(
                 onPressed: () => onAnswer(false),
                 child: Text(localizations.resumeStartOver),
               ),
               const SizedBox(width: 8),
-              FilledButton(
+              PlatformFilledButton(
                 autofocus: true,
                 onPressed: () => onAnswer(true),
                 child: Text(localizations.resumeContinue),

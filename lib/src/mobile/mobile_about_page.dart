@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../dialogs/about_window.dart";
@@ -11,8 +12,8 @@ class MobileAboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(shell.localizations.aboutAmpedTitle)),
+    return PlatformScaffold(
+      appBar: PlatformAppBar(title: Text(shell.localizations.aboutAmpedTitle)),
       body: const SafeArea(
         child: AboutPage(offersCoffee: false, fillHeight: true),
       ),

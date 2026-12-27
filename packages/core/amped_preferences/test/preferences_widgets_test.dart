@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -779,9 +780,9 @@ void main() {
       expect(find.text("Toggle 0"), findsOneWidget);
 
       // The heading's text sits behind an IgnorePointer, so the fold button
-      // is the InkWell filling the heading behind it — the first one on the
+      // is the PlatformInkWell filling the heading behind it — the first one on the
       // page, the heading coming before the card.
-      final fold = find.byType(InkWell).first;
+      final fold = find.byType(PlatformInkWell).first;
       await tester.tap(fold);
       await tester.pumpAndSettle();
       expect(find.text("Toggle 0"), findsNothing);

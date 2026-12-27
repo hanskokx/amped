@@ -29,13 +29,13 @@ class PreferencesGroupView extends StatelessWidget {
       icon: group.icon,
       title: group.title,
       hint: group.hint,
-      child: Material(
+      child: PlatformMaterial(
         type: MaterialType.transparency,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < items.length; i++) ...[
-              if (dividerBefore(items, i)) const Divider(height: 1),
+              if (dividerBefore(items, i)) const PlatformDivider(height: 1),
               _ItemRow(items[i]),
             ],
           ],
@@ -62,7 +62,7 @@ class _ItemRow extends StatelessWidget {
     final PreferenceSwatches item => PreferenceSwatchRow(item),
     final PreferenceThemeModes item => PreferenceThemeModesRow(item),
     final PreferenceCustom item => Builder(builder: item.builder),
-    final PreferenceAction item => ListTile(
+    final PreferenceAction item => PlatformListTile(
       enabled: item.onPressed != null,
       leading: item.icon == null ? null : PlatformGlyph(item.icon),
       title: Text(item.label),
@@ -110,7 +110,7 @@ class _SegmentedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!item.pill) {
-      return ListTile(
+      return PlatformListTile(
         dense: true,
         leading: item.icon == null ? null : PlatformGlyph(item.icon),
         title: Text(item.label),
@@ -167,65 +167,20 @@ class PreferenceSegments extends StatelessWidget {
   final bool icons;
 
   @override
-  Widget build(BuildContext context) => switch (PlatformLookScope.of(context)) {
-    PlatformLook.drawnGlass || PlatformLook.fluent => _NativeSegments(item),
-    _ => _MaterialSegments(item, icons: icons),
-  };
-}
-
-/// The platform's own segmented control; it shows names only.
-class _NativeSegments extends StatelessWidget {
-  const _NativeSegments(this.item);
-
-  final PreferenceSegmented<Object?> item;
-
-  @override
   Widget build(BuildContext context) {
+    // Apple and Windows draw their own segments, not the pill.
+    final look = PlatformLookScope.of(context);
+    final native =
+        look == PlatformLook.drawnGlass || look == PlatformLook.fluent;
+    if (item.pill && !native) return _Pill(item);
     final values = item.values.toList();
-    return IgnorePointer(
-      ignoring: !item.canPick,
-      child: Opacity(
-        opacity: item.canPick ? 1 : 0.45,
-        child: PlatformSegmented(
-          labels: [for (final value in values) item.nameOf(value)],
-          selected: values.indexOf(item.value),
-          onSelected: (index) => item.pick(values[index]),
-        ),
-      ),
+    return PlatformSegmented(
+      labels: [for (final value in values) item.nameOf(value)],
+      icons: icons ? [for (final value in values) item.iconFor(value)] : null,
+      selected: values.indexOf(item.value),
+      onSelected: item.canPick ? (index) => item.pick(values[index]) : null,
     );
   }
-}
-
-class _MaterialSegments extends StatelessWidget {
-  const _MaterialSegments(this.item, {required this.icons});
-
-  final PreferenceSegmented<Object?> item;
-  final bool icons;
-
-  @override
-  Widget build(BuildContext context) => item.pill
-      ? _Pill(item)
-      : SegmentedButton<Object?>(
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity.compact,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          segments: [
-            for (final value in item.values)
-              ButtonSegment<Object?>(
-                value: value,
-                icon: !icons || item.iconFor(value) == null
-                    ? null
-                    : PlatformGlyph(item.iconFor(value)),
-                label: Text(item.nameOf(value)),
-              ),
-          ],
-          selected: {item.value},
-          onSelectionChanged: item.canPick
-              ? (picked) => item.pick(picked.first)
-              : null,
-        );
 }
 
 /// A [PreferenceSegmented] drawn as one rounded pill with the picked segment
@@ -252,7 +207,7 @@ class _Pill extends StatelessWidget {
               Semantics(
                 button: true,
                 selected: value == item.value,
-                child: Material(
+                child: PlatformMaterial(
                   color: value == item.value
                       ? scheme.surface
                       : Colors.transparent,
@@ -261,7 +216,7 @@ class _Pill extends StatelessWidget {
                         ? BorderSide(color: scheme.outline)
                         : BorderSide.none,
                   ),
-                  child: InkWell(
+                  child: PlatformInkWell(
                     customBorder: const StadiumBorder(),
                     onTap: item.canPick ? () => item.pick(value) : null,
                     child: Padding(
@@ -351,7 +306,7 @@ class PreferenceStopSlider extends StatelessWidget {
                 children: [
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: inset),
-                    child: SliderTheme(
+                    child: PlatformSliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         overlayShape: const RoundSliderOverlayShape(
                           overlayRadius: _trackInset,
@@ -374,7 +329,7 @@ class PreferenceStopSlider extends StatelessWidget {
                     children: [
                       for (final (index, stop) in stops.indexed)
                         Expanded(
-                          child: InkWell(
+                          child: PlatformInkWell(
                             onTap: item.onChanged == null
                                 ? null
                                 : () => item.onChanged!(index),
@@ -639,7 +594,7 @@ class _Swatch extends StatelessWidget {
         : ThemeData.estimateBrightnessForColor(color) == Brightness.dark
         ? Colors.white
         : Colors.black;
-    return Tooltip(
+    return PlatformTooltip(
       message: swatch.label,
       child: Semantics(
         button: true,
@@ -647,7 +602,7 @@ class _Swatch extends StatelessWidget {
         label: swatch.label,
         excludeSemantics: true,
         onTap: onTap,
-        child: InkResponse(
+        child: PlatformInkResponse(
           key: ValueKey(("swatch", swatch.id)),
           onTap: onTap,
           radius: 22,

@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -28,9 +29,9 @@ class BuyMeACoffeeButton extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: Tooltip(
+      child: PlatformTooltip(
         message: label,
-        child: InkWell(
+        child: PlatformInkWell(
           onTap: onPressed,
           borderRadius: BorderRadius.circular(height / 6),
           child: SvgPicture.asset(

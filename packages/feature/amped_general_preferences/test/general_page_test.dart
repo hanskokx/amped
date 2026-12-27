@@ -7,6 +7,10 @@ import "package:material_ui/material_ui.dart";
 
 void main() {
   testWidgets("picking a theme and a tint saves them", (tester) async {
+    // Tall enough for the whole page.
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final appearance = AppearanceService(MemoryKeyValueStore());
     final spec = generalPageSpec(appearance: appearance);
     await tester.pumpWidget(
@@ -34,11 +38,18 @@ void main() {
     expect(appearance.tint, AmpedTint.teal);
     expect(find.text("Teal"), findsOneWidget);
 
-    await tester.tap(find.text("Match skin"));
+    await tester.tap(find.text("Match the skin"));
     await tester.pump();
     expect(appearance.tint, AmpedTint.skin);
-    // Turning it off goes back to what was there.
-    await tester.tap(find.text("Match skin"));
+    // The colors are only there to choose from when the tint is your own.
+    expect(find.byKey(const ValueKey(("swatch", "teal"))), findsNothing);
+
+    await tester.tap(find.text("Match the system"));
+    await tester.pump();
+    expect(appearance.tint, AmpedTint.system);
+
+    // Back to your own goes back to the color there was.
+    await tester.tap(find.text("Choose my own"));
     await tester.pump();
     expect(appearance.tint, AmpedTint.teal);
 
@@ -51,4 +62,31 @@ void main() {
     expect(appearance.customColor, const Color(0xFF1A2B3C));
     expect(appearance.color, const Color(0xFF1A2B3C));
   });
+
+  Future<AppearanceService> open(WidgetTester tester) async {
+    final appearance = AppearanceService(MemoryKeyValueStore());
+    final spec = generalPageSpec(appearance: appearance);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => spec.builder(context, active: true),
+          ),
+        ),
+      ),
+    );
+    return appearance;
+  }
+
+  testWidgets(
+    "iOS has no system tint to match",
+    (tester) async {
+      await open(tester);
+      expect(find.text("Match the skin"), findsOneWidget);
+      expect(find.text("Match the system"), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }
