@@ -984,6 +984,10 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   Future<String?> savedPassword(String id) async =>
       (await _login(id))?.password;
 
+  /// Forgets the saved password of the source [id]. The source stays, and
+  /// asks to sign in when it next needs to.
+  Future<void> signOut(String id) => credentials.delete(_credentialKey(id));
+
   // --- Remote sources -------------------------------------------------------
 
   /// Adds a Navidrome/Subsonic server. Throws what [check] throws when the

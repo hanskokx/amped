@@ -34,6 +34,7 @@ import "mobile_player_screen.dart";
 import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
+import "webos_accounts.dart";
 import "webos_file_selector.dart";
 import "webos_notifications.dart";
 import "webos_volume_controller.dart";
@@ -119,7 +120,9 @@ Future<void> runAmpedMobile() async {
   );
   // After the first frame: reading the playlist's tags can take a while.
   shell.startUpdates();
-  final Future<void> restored = shell.restore();
+  final Future<void> restored = bus == null
+      ? shell.restore()
+      : _followInAccounts(bus, shell);
   unawaited(restored);
   // Files opened with Amped, whether that started it or it was running. They
   // wait for what was restored, which would otherwise take a playlist's
@@ -130,6 +133,20 @@ Future<void> runAmpedMobile() async {
   shell.bridge.onFilesOpened = openFiles;
   // After the frame, so there is a screen to say how it went on.
   WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());
+}
+
+/// Restores as [MobileShell.restore] does, keeping webOS's Accounts in step
+/// with the servers signed in to.
+Future<void> _followInAccounts(WebOSBus bus, MobileShell shell) {
+  final sources = shell.sources;
+  return WebOSAccounts(
+    bus,
+    store: injector<KeyValueStore>(),
+    remotes: () => sources.remotes,
+    hasPassword: (id) async =>
+        (await sources.savedPassword(id))?.isNotEmpty ?? false,
+    signOut: sources.signOut,
+  ).follow(sources, shell.restore);
 }
 
 /// Where there is no media session: each new track is a banner, and the slider

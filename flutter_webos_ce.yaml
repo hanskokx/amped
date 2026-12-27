@@ -7,3 +7,7 @@ splash_icon: webos/splashicon.png
 skip_native: [cnativeapi]
 # The hidden app that posts Amped's banners.
 notifications: true
+# The servers signed in to are listed in webOS's Accounts app.
+accounts: true
+account_icon_small: webos/account-32.png
+account_icon: webos/account-48.png

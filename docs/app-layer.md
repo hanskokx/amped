@@ -86,6 +86,11 @@ Lunacy keeps Android's own folders elsewhere and names them in
 watches folders there as on Android (`FolderMusic`), with no permission to ask,
 and looks again when Amped returns to the front.
 
+Passwords are kept in webOS's key manager (`flutter_secure_storage_webos`), and
+each server signed in to is listed in webOS's Accounts app (`WebOSAccounts`).
+Removing an account there forgets the password at Amped's next start; the
+source stays, and asks to sign in.
+
 ### Playing elsewhere from a phone
 
 The main menu sends what is playing to another device. On iOS it offers
