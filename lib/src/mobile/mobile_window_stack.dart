@@ -326,7 +326,7 @@ class StackMetrics {
     // The windows widened past their columns, which reach over the ones after.
     final spans = <Rect>[];
     for (var i = 0; i < flowed.length; i++) {
-      final column = flowed[i];
+      var column = flowed[i];
       final base = column.contains(SkinWindow.main)
           ? columnWidth
           : sideWidth ?? columnWidth;
@@ -343,6 +343,34 @@ class StackMetrics {
 
       double heightOf(SkinWindow window) =>
           window == held && heldHeight != null ? heldHeight : _wanted(window);
+
+      // A window widened past its column spans the columns after it. What
+      // fits above it stays; the rest of the column moves on to a new one, and
+      // a column with nothing that fits moves past it.
+      var ceiling = double.infinity;
+      while (true) {
+        final reaching = spans.where((span) => span.right > left);
+        ceiling = reaching.fold(
+          double.infinity,
+          (top, span) => min(top, span.top),
+        );
+        var at = 0.0;
+        var fitting = 0;
+        for (final window in column) {
+          final spec = specs[window]!;
+          at += spec.flexible ? spec.minHeight : heightOf(window);
+          if (at > ceiling + 0.001) break;
+          fitting++;
+        }
+        if (fitting == column.length) break;
+        if (fitting > 0) {
+          flowed.insert(i + 1, column.sublist(fitting));
+          column = column.sublist(0, fitting);
+          flowed[i] = column;
+          break;
+        }
+        left = reaching.map((span) => span.right).reduce(min);
+      }
 
       // One window with no size of its own takes what the others leave: the
       // playlist, or else the visualizer.
@@ -370,7 +398,7 @@ class StackMetrics {
         }
         filled = max(
           spec.minHeight,
-          min(spec.fills!, columnHeight) - others,
+          min(min(spec.fills!, columnHeight), ceiling) - others,
         );
       }
 
@@ -378,18 +406,6 @@ class StackMetrics {
         for (final window in column)
           window == flexible ? filled! : heightOf(window),
       ];
-      // A window widened past its column spans the columns after it, which
-      // only make way where they have windows at the same height.
-      var at = 0.0;
-      for (final height in heights) {
-        for (final span in spans) {
-          if (span.top < at + height && at < span.bottom) {
-            left = max(left, span.right);
-          }
-        }
-        at += height;
-      }
-
       var top = 0.0;
       var widest = 0.0;
       for (var j = 0; j < column.length; j++) {
