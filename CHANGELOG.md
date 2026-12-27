@@ -263,6 +263,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [macos]
 
 - [macos] Finder shows each skin file with a picture of the skin as its icon.
+- [macos] Amped now needs macOS 14 or later.
 
 ### [mobile]
 
