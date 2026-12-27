@@ -154,6 +154,14 @@ class PlexSignIn {
     return [...owned, ...shared];
   }
 
+  /// The name of the account [token] signs in to; null when plex.tv gives
+  /// none. Throws when plex.tv refuses or can't be reached.
+  Future<String?> userName(String token) async {
+    final body = await _json("GET", "$api/api/v2/user", token: token);
+    final name = body["title"] ?? body["username"];
+    return name is String && name.isNotEmpty ? name : null;
+  }
+
   /// The users of the Plex Home [token]'s account belongs to; empty when it
   /// has no home (a lone account has nobody else to be).
   Future<List<PlexUser>> homeUsers(String token) async {

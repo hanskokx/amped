@@ -25,7 +25,14 @@ class _Service implements WebOSBus {
     if (down) return const {"returnValue": false};
     switch (uri.split("/").last) {
       case "createAccount":
-        expect(arguments["templateId"], "com.example.app.account");
+        expect(
+          arguments["templateId"],
+          startsWith("com.example.app.account."),
+        );
+        // What puts the app under "Use account with".
+        expect(arguments["capabilityProviders"], [
+          {"capability": "Amped", "id": "com.example.app.use"},
+        ]);
         if (accounts.values.any(
           (a) => a["username"] == arguments["username"],
         )) {
@@ -85,6 +92,8 @@ void main() {
   late List<RemoteSourceConfig> remotes;
   late Set<String> signedIn;
   late MemoryKeyValueStore store;
+  // Who a token signs in as, by source; null for a server that cannot say.
+  Map<String, String>? names;
 
   WebOSAccounts accounts() => WebOSAccounts(
     service,
@@ -93,6 +102,8 @@ void main() {
     remotes: () => remotes,
     hasPassword: (id) async => signedIn.contains(id),
     signOut: (id) async => signedIn.remove(id),
+    userName: (remote) async =>
+        (names ?? (throw StateError("offline")))[remote.id],
   );
 
   setUp(() {
@@ -100,6 +111,7 @@ void main() {
     remotes = [_server("a")];
     signedIn = {"a"};
     store = MemoryKeyValueStore();
+    names = {};
   });
 
   test("a signed-in server is listed once, by name and user", () async {
@@ -122,6 +134,42 @@ void main() {
       "Shows | music.example.com (2)",
       "Home | music.example.com (3)",
     ]);
+  });
+
+  test("each service's account is of its own type", () async {
+    remotes = [
+      _server("a", type: RemoteSourceType.plex),
+      _server("b", name: "Books", type: RemoteSourceType.audiobookshelf),
+    ];
+    signedIn = {"a", "b"};
+    await accounts().sync();
+    expect(
+      [for (final account in service.accounts.values) account["templateId"]],
+      [
+        "com.example.app.account.plex",
+        "com.example.app.account.audiobookshelf",
+      ],
+    );
+  });
+
+  test("a sign-in by token is listed with the user it is for", () async {
+    remotes = [_server("a", type: RemoteSourceType.plex, user: "token")];
+    names = {"a": "Sam"};
+    await accounts().sync();
+    expect(service.shown, ["Home | Sam@music.example.com"]);
+  });
+
+  test("a name that could not be asked for is asked for again", () async {
+    remotes = [_server("a", type: RemoteSourceType.plex, user: "token")];
+    names = null;
+    await accounts().sync();
+    expect(service.shown, ["Home | music.example.com"]);
+    final first = service.accounts.keys.single;
+    await accounts().sync();
+    expect(service.accounts.keys.single, first);
+    names = {"a": "Sam"};
+    await accounts().sync();
+    expect(service.shown, ["Home | Sam@music.example.com"]);
   });
 
   test("a server with no password is not listed", () async {

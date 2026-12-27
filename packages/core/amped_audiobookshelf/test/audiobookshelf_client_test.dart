@@ -13,6 +13,12 @@ void main() {
   /// The bodies of the progress updates the fake received.
   late List<Map<String, dynamic>> patches;
 
+  test("the user a token signs in as is known", () async {
+    final client = AudiobookshelfClient(server: address(), token: "abs-token");
+    addTearDown(client.close);
+    expect(await client.userName(), "sam");
+  });
+
   setUp(() async {
     patches = [];
     http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -56,6 +62,7 @@ void main() {
         response
           ..write(
             jsonEncode({
+              "username": "sam",
               "mediaProgress": [
                 {
                   "libraryItemId": "item1",

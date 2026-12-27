@@ -57,6 +57,14 @@ class AudiobookshelfClient {
   /// Throws when the server can't be reached or the token is refused.
   Future<void> ping() => _get("/api/libraries");
 
+  /// The name of the user the token signs in as; null when the server gives
+  /// none.
+  Future<String?> userName() async {
+    final me = await _get("/api/me");
+    final name = me is Map<String, dynamic> ? me["username"] : null;
+    return name is String && name.isNotEmpty ? name : null;
+  }
+
   /// The signed-in user's progress records (`/api/me`), or none when the
   /// server doesn't give them.
   Future<List<Map<String, dynamic>>> _mediaProgress() async {

@@ -107,6 +107,8 @@ dependencies:
     path: packages/feature/amped_playback_preferences
   amped_playlist:
     path: packages/feature/amped_playlist
+  amped_plex:
+    path: packages/core/amped_plex
   amped_podcast:
     path: packages/core/amped_podcast
   amped_preferences:
@@ -210,8 +212,6 @@ dependencies:
 dev_dependencies:
   amped_font_builder:
     path: packages/core/amped_font_builder
-  amped_plex:
-    path: packages/core/amped_plex
   # tool/ci/check_localizations.dart resolves the sources with it.
   analyzer: ^14.7.0
   arcane_analysis: ^1.0.5

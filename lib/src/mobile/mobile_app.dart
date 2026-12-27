@@ -1,10 +1,13 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
+import "package:amped_plex/amped_plex.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
@@ -146,6 +149,24 @@ Future<void> _followInAccounts(WebOSBus bus, MobileShell shell) {
     hasPassword: (id) async =>
         (await sources.savedPassword(id))?.isNotEmpty ?? false,
     signOut: sources.signOut,
+    userName: (remote) async {
+      final token = await sources.savedPassword(remote.id);
+      if (token == null) return null;
+      if (remote.type == RemoteSourceType.plex) {
+        final plex = PlexSignIn();
+        try {
+          return await plex.userName(token);
+        } finally {
+          plex.close();
+        }
+      }
+      final shelf = AudiobookshelfClient(server: remote.server, token: token);
+      try {
+        return await shelf.userName();
+      } finally {
+        shelf.close();
+      }
+    },
   ).follow(sources, shell.restore);
 }
 

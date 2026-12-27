@@ -87,7 +87,10 @@ watches folders there as on Android (`FolderMusic`), with no permission to ask,
 and looks again when Amped returns to the front.
 
 Passwords are kept in webOS's key manager (`flutter_secure_storage_webos`), and
-each server signed in to is listed in webOS's Accounts app (`WebOSAccounts`).
+each server signed in to is listed in webOS's Accounts app (`WebOSAccounts`),
+under an account type of its service (`account_types` in
+`flutter_webos_ce.yaml`) with the service's logo. For Plex and Audiobookshelf,
+which sign in by a token, the service is asked for the user's name.
 Removing an account there forgets the password at Amped's next start; the
 source stays, and asks to sign in.
 
