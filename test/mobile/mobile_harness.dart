@@ -32,6 +32,7 @@ class MobileHarness {
     DeviceMusic? music,
     bool? airPlay,
     VideoCastController? cast,
+    bool? webOS,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("mobile_harness");
@@ -58,6 +59,7 @@ class MobileHarness {
       music: music,
       airPlay: airPlay,
       cast: cast,
+      webOS: webOS,
       // Station names that never ask the directory.
       stationNames: FakeStationNames(),
     );

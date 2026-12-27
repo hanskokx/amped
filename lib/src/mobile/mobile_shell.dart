@@ -93,6 +93,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     this._stationNames,
     bool? airPlay,
     VideoCastController? cast,
+    bool? webOS,
   }) : airPlay = airPlay ?? Platform.isIOS,
        bridge = bridge ?? DeviceBridge(),
        _musicOverride = music,
@@ -113,7 +114,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.addListener(notifyListeners);
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
-    _startCasting(cast);
+    // webOS has no service discovery to find a device with.
+    if (!(webOS ?? kIsWebOS)) _startCasting(cast);
   }
 
   /// Whether this is an iPhone or iPad. It plays elsewhere through AirPlay
@@ -127,7 +129,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   CastKeepAwake? _castAwake;
 
   /// Whether a cast is on or being started.
-  ValueListenable<bool> get casting => _castAwake!.casting;
+  ValueListenable<bool> get casting => _castAwake?.casting ?? _neverCasting;
+  final ValueNotifier<bool> _neverCasting = ValueNotifier(false);
 
   /// Whether the list of cast devices is showing, which says what failed.
   bool _castSheetOpen = false;
