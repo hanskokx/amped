@@ -116,6 +116,7 @@ class FakeBackend extends StudioBackend {
     this.tabs = true,
     this.features_,
     this.initial,
+    this.initialLink,
     this.notice,
     this.audio,
   });
@@ -123,6 +124,9 @@ class FakeBackend extends StudioBackend {
   final bool tabs;
   final StudioFeatures? features_;
   final StudioDocument? initial;
+
+  @override
+  final SharedPreset? initialLink;
   final String? notice;
   final FakeAudio? audio;
 
@@ -170,7 +174,23 @@ class FakeBackend extends StudioBackend {
   Stream<void> get keptElsewhere => elsewhereController.stream;
 
   @override
-  Future<StudioAppOpen> openInApp(StudioDocument document) async => appOpen;
+  Future<StudioAppOpen> openInApp(StudioDocument document) async {
+    events.add("app ${document.label}");
+    return appOpen;
+  }
+
+  StudioShare shared = StudioShare.copied;
+  final StreamController<SharedPreset> linkController =
+      StreamController.broadcast();
+
+  @override
+  Stream<SharedPreset> get links => linkController.stream;
+
+  @override
+  Future<StudioShare> share(StudioDocument document) async {
+    events.add("share ${document.label}");
+    return shared;
+  }
 
   @override
   Future<void> download(StudioDocument document) async =>
@@ -249,6 +269,7 @@ class FakeBackend extends StudioBackend {
     unawaited(draggingController.close());
     unawaited(fullscreenController.close());
     unawaited(elsewhereController.close());
+    unawaited(linkController.close());
   }
 }
 

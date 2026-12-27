@@ -35,17 +35,18 @@ void main() {
     expect(find.text("Beta"), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    // The tab follows the name in the code, not the file's.
+    // The tab follows the name in the code until the file is renamed.
     final document = controller.active!.document;
-    document.rename("gamma");
-    await tester.pump();
-    expect(find.text("Beta"), findsWidgets);
     document.code.text = document.text.replaceFirst(
       "name: Beta",
       "name: Delta",
     );
     await tester.pump();
     expect(find.text("Delta"), findsWidgets);
+    document.rename("gamma");
+    await tester.pump();
+    expect(find.text("Delta"), findsNothing);
+    expect(find.text("gamma"), findsWidgets);
 
     await tester.pumpWidget(const SizedBox());
   });

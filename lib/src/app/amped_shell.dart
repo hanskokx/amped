@@ -1552,7 +1552,6 @@ class AmpedShell extends ChangeNotifier
     requests: requests,
     dialogs: dialogManager,
     localizations: () => localizations,
-    showVisualizers: selectVisPlugin,
     changed: notifyListeners,
   );
 

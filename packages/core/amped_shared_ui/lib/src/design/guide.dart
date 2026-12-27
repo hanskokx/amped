@@ -1,5 +1,7 @@
 import "package:amped_theme/amped_theme.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
+import "package:markdown/markdown.dart" as md;
 
 import "buttons.dart";
 import "fields.dart";
@@ -54,6 +56,64 @@ class GuideSection {
   final List<GuideTopic> topics;
 }
 
+/// Where a name is defined: a row of a table in a topic.
+class GuideTerm {
+  const GuideTerm({
+    required this.section,
+    required this.topic,
+    required this.entry,
+  });
+
+  final int section;
+  final String topic;
+
+  /// What the row says, the name first.
+  final String entry;
+}
+
+/// The names the tables of [topics] define, each with every row that does:
+/// those whose first cell has it as code.
+Map<String, List<GuideTerm>> guideTerms(
+  List<GuideTopic> topics, {
+  int section = 0,
+}) {
+  final terms = <String, List<GuideTerm>>{};
+  Iterable<md.Element> under(md.Node node, String tag) sync* {
+    if (node is! md.Element) return;
+    if (node.tag == tag) {
+      yield node;
+      return;
+    }
+    for (final child in node.children ?? const <md.Node>[]) {
+      yield* under(child, tag);
+    }
+  }
+
+  for (final topic in topics) {
+    final nodes = md.Document(
+      extensionSet: md.ExtensionSet.gitHubWeb,
+      encodeHtml: false,
+    ).parseLines(topic.markdown.split("\n"));
+    final rows = nodes
+        .expand((node) => under(node, "tbody"))
+        .expand((body) => under(body, "tr"));
+    for (final row in rows) {
+      final cells = row.children?.whereType<md.Element>().toList() ?? const [];
+      if (cells.isEmpty) continue;
+      final entry = cells
+          .map((cell) => cell.textContent)
+          .where((text) => text.isNotEmpty)
+          .join(" · ");
+      for (final term in definedTerms(cells.first)) {
+        (terms[term] ??= []).add(
+          GuideTerm(section: section, topic: topic.id, entry: entry),
+        );
+      }
+    }
+  }
+  return terms;
+}
+
 /// The reference a studio shows while its user works: topics to pick from,
 /// searched by what they say, and the article of the one picked.
 class StudioGuide extends StatefulWidget {
@@ -65,8 +125,13 @@ class StudioGuide extends StatefulWidget {
     required this.highlight,
     required this.onLink,
     this.actions = const [],
+    this.linkTerms = false,
     super.key,
   });
+
+  /// Whether the names the tables define are links to their rows, with the
+  /// row shown under the pointer, wherever they are written as code.
+  final bool linkTerms;
 
   final String title;
 
@@ -108,18 +173,100 @@ class _StudioGuideState extends State<StudioGuide> {
   // Counts the links followed, so that each starts its article anew.
   int _followed = 0;
 
+  // Where each link was followed from, the latest last.
+  final List<({int section, String topic, double offset})> _back = [];
+
+  ScrollController _scroll = ScrollController();
+
+  late Map<String, List<GuideTerm>> _terms = _findTerms();
+
+  // The name under the pointer, and where the pointer is in the guide.
+  ({String term, Offset at, Size within})? _hovered;
+
+  Map<String, List<GuideTerm>> _findTerms() {
+    final terms = <String, List<GuideTerm>>{};
+    if (!widget.linkTerms) return terms;
+    for (final (i, section) in widget.sections.indexed) {
+      guideTerms(section.topics, section: i).forEach(
+        (term, found) => (terms[term] ??= []).addAll(found),
+      );
+    }
+    return terms;
+  }
+
+  @override
+  void didUpdateWidget(StudioGuide old) {
+    super.didUpdateWidget(old);
+    final same =
+        old.linkTerms == widget.linkTerms &&
+        listEquals(
+          [for (final s in old.sections) ...s.topics.map((t) => t.markdown)],
+          [for (final s in widget.sections) ...s.topics.map((t) => t.markdown)],
+        );
+    if (!same) _terms = _findTerms();
+  }
+
   @override
   void dispose() {
     _query.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _open(String? id, {String? anchor, int? section}) => setState(() {
+  void _show(
+    String? id, {
+    String? anchor,
+    int? section,
+    double offset = 0,
+  }) => setState(() {
     _section = section ?? _section;
     _topic = id;
     _anchor = anchor;
     _followed++;
+    _hovered = null;
+    // Each article scrolls by itself: the old one lets go of its controller
+    // once it is gone.
+    final old = _scroll;
+    _scroll = ScrollController(initialScrollOffset: offset);
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   });
+
+  /// Picks a topic, which starts anew: there is nothing to go back to.
+  void _open(String? id, {int? section}) {
+    _back.clear();
+    _show(id, section: section);
+  }
+
+  /// Follows a link, keeping the place it was followed from.
+  void _go(String id, {required int section, String? anchor}) {
+    if (_topic case final from?) {
+      _back.add((
+        section: _section,
+        topic: from,
+        offset: _scroll.hasClients ? _scroll.offset : 0,
+      ));
+    }
+    _show(id, anchor: anchor, section: section);
+  }
+
+  void _goBack() {
+    final to = _back.removeLast();
+    _show(to.topic, section: to.section, offset: to.offset);
+  }
+
+  void _toTerm(String term) {
+    final to = _terms[term]!.first;
+    _go(to.topic, section: to.section, anchor: termAnchor(term));
+  }
+
+  void _hover(String? term, Offset at) {
+    final box = context.findRenderObject();
+    setState(() {
+      _hovered = term == null || box is! RenderBox
+          ? null
+          : (term: term, at: box.globalToLocal(at), within: box.size);
+    });
+  }
 
   // To a topic by its id, or to the one that has the heading; anything else
   // leaves the guide.
@@ -132,7 +279,7 @@ class _StudioGuideState extends State<StudioGuide> {
             : _headings
                   .allMatches(topic.markdown)
                   .any((m) => _slug(m[1]!) == anchor);
-        if (found) return _open(topic.id, anchor: anchor, section: i);
+        if (found) return _go(topic.id, anchor: anchor, section: i);
       }
     }
     widget.onLink(href);
@@ -170,7 +317,7 @@ class _StudioGuideState extends State<StudioGuide> {
     final at = _section < widget.sections.length ? _section : 0;
     final section = widget.sections[at];
     final topic = section.topics.where((t) => t.id == _topic).firstOrNull;
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PanelHeader(title: widget.title, actions: widget.actions),
@@ -194,13 +341,22 @@ class _StudioGuideState extends State<StudioGuide> {
                   hint: widget.searchLabel,
                   onChanged: (_) => setState(() {}),
                 )
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  child: StudioButton(
-                    label: section.allLabel,
-                    compact: true,
-                    onPressed: () => _open(null),
-                  ),
+              : Row(
+                  children: [
+                    if (_back.isNotEmpty) ...[
+                      StudioButton(
+                        label: "Back",
+                        compact: true,
+                        onPressed: _goBack,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    StudioButton(
+                      label: section.allLabel,
+                      compact: true,
+                      onPressed: () => _open(null),
+                    ),
+                  ],
                 ),
         ),
         const SizedBox(height: 8),
@@ -220,6 +376,7 @@ class _StudioGuideState extends State<StudioGuide> {
                     return SelectableRegion(
                       selectionControls: emptyTextSelectionControls,
                       child: SingleChildScrollView(
+                        controller: _scroll,
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
                         child:
                             topic.article?.call(context, style, _follow) ??
@@ -228,6 +385,9 @@ class _StudioGuideState extends State<StudioGuide> {
                               style: style,
                               anchor: _anchor,
                               onLink: _follow,
+                              terms: _terms.keys.toSet(),
+                              onTerm: widget.linkTerms ? _toTerm : null,
+                              onTermHover: _hover,
                             ),
                       ),
                     );
@@ -235,6 +395,63 @@ class _StudioGuideState extends State<StudioGuide> {
                 ),
         ),
       ],
+    );
+    final hovered = _hovered;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        column,
+        if (hovered != null) _TermCard(hovered, _terms[hovered.term]!),
+      ],
+    );
+  }
+}
+
+/// The rows that define the name under the pointer, beside it.
+class _TermCard extends StatelessWidget {
+  const _TermCard(this.hovered, this.found);
+
+  final ({String term, Offset at, Size within}) hovered;
+  final List<GuideTerm> found;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:term, :at, :within) = hovered;
+    final width = within.width < 300 ? within.width - 16 : 284.0;
+    // Under the pointer, or over it in the lower half.
+    final below = at.dy < within.height / 2;
+    return Positioned(
+      left: (at.dx - width / 2).clamp(8, within.width - width - 8),
+      top: below ? at.dy + 16 : null,
+      bottom: below ? null : within.height - at.dy + 16,
+      width: width,
+      // The pointer stays on the name, not on what it brought up.
+      child: IgnorePointer(
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: context.amped.code,
+            border: Border.all(color: context.amped.line),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, one) in found.take(3).indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
+                  child: Text(
+                    one.entry,
+                    style: AmpedText.base.copyWith(
+                      color: context.amped.text,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

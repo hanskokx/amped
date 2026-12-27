@@ -8,6 +8,7 @@ import "../audio/audio.dart";
 import "../preview/renderer.dart";
 import "controller.dart";
 import "document.dart";
+import "share_link.dart";
 
 export "package:amped_shared_ui/design.dart" show StudioCheck;
 
@@ -33,6 +34,7 @@ class StudioFeatures {
     this.soundFiles = true,
     this.soundPanel = true,
     this.openInApp = false,
+    this.share = false,
   });
 
   /// A tab for each document, instead of the one the page has.
@@ -77,6 +79,20 @@ class StudioFeatures {
 
   /// Whether the studio offers to open the document in the app.
   final bool openInApp;
+
+  /// Whether the studio offers a link to the document.
+  final bool share;
+}
+
+/// What came of making a link to a document.
+enum StudioShare {
+  /// The link is on the clipboard.
+  copied,
+
+  /// The clipboard refused: the link is in the page's address instead.
+  inAddressBar,
+
+  failed,
 }
 
 /// What came of an attempt to open a document in the app.
@@ -116,6 +132,7 @@ class StudioFile {
     required this.read,
     this.path,
     this.isAudio = false,
+    this.values = const {},
   });
 
   final String name;
@@ -126,6 +143,9 @@ class StudioFile {
 
   /// Whether it is a sound, going by what the platform says it is.
   final bool isAudio;
+
+  /// The settings it came with, where it came from a link.
+  final Map<String, int> values;
 
   /// Its bytes.
   final Future<Uint8List> Function() read;
@@ -180,6 +200,16 @@ abstract class StudioBackend {
   /// Opens [document] in the app, if it is there.
   Future<StudioAppOpen> openInApp(StudioDocument document) async =>
       StudioAppOpen.unavailable;
+
+  /// Makes a link that opens [document], and gives it to the user.
+  Future<StudioShare> share(StudioDocument document) async =>
+      StudioShare.failed;
+
+  /// The preset of the link the studio was started with, if any.
+  SharedPreset? get initialLink => null;
+
+  /// Presets that arrive by link later. A link that can't be read is an error.
+  Stream<SharedPreset> get links => const Stream.empty();
 
   /// Gives the user a copy of [document].
   Future<void> download(StudioDocument document) async {}

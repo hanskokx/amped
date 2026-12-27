@@ -272,6 +272,42 @@ void main() {
       );
     });
 
+    test("reads the settings in a studio link", () {
+      String code(String json) =>
+          base64Url.encode(utf8.encode(json)).replaceAll("=", "");
+      expect(
+        AppStudioBackend.settingsOfLink(
+          Uri.parse("amped://studio?c=${code('{"glow":40}')}"),
+        ),
+        {"glow": 40},
+      );
+      for (final bad in [
+        "",
+        "?c=%25%25",
+        "?c=${code('[1]')}",
+        "?c=${code('{"a":"b"}')}",
+      ]) {
+        expect(
+          AppStudioBackend.settingsOfLink(Uri.parse("amped://studio$bad")),
+          isEmpty,
+          reason: bad,
+        );
+      }
+    });
+
+    test("opens an outside preset with its settings", () async {
+      final controller = StudioController(backend: backend);
+      addTearDown(controller.dispose);
+      backend.openSource(
+        "Set",
+        'amped-preset 1\nname: Set\nslider glow "Glow" 0..100 = 10\n'
+            "[shape s]\npoints: 4\n",
+        values: {"glow": 40},
+      );
+      await pumpEventQueue();
+      expect(controller.active!.document.values, {"glow": 40});
+    });
+
     test("opens a preset sent from outside in a tab of its own", () async {
       final controller = StudioController(backend: backend);
       addTearDown(controller.dispose);
