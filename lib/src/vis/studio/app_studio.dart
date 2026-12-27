@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:convert";
 import "dart:io";
+import "dart:typed_data";
 
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart";
@@ -168,7 +169,7 @@ class AppStudioBackend extends StudioBackend {
     try {
       if (zipped != null) {
         return utf8.decode(
-          gzip.decode(base64Url.decode(base64Url.normalize(zipped))),
+          _unzip(base64Url.decode(base64Url.normalize(zipped))),
         );
       }
       if (plain != null) {
@@ -197,6 +198,19 @@ class AppStudioBackend extends StudioBackend {
       return const {};
     }
     return const {};
+  }
+
+  /// [bytes] unzipped, up to the most a preset can be: any web page can send
+  /// a link, and a small one can unpack to gigabytes.
+  static List<int> _unzip(List<int> bytes) {
+    final out = BytesBuilder(copy: false);
+    final sink = gzip.decoder.startChunkedConversion(
+      _CappedSink(out, Preset.maxBytes),
+    );
+    sink
+      ..add(bytes)
+      ..close();
+    return out.takeBytes();
   }
 
   /// A preset's [source] from outside, such as the website: a tab of its
@@ -294,6 +308,25 @@ class AppStudioBackend extends StudioBackend {
   void dispose() {
     unawaited(_drops.close());
   }
+}
+
+/// Collects bytes in [out], and throws once there are more than [most].
+class _CappedSink implements Sink<List<int>> {
+  _CappedSink(this.out, this.most);
+
+  final BytesBuilder out;
+  final int most;
+
+  @override
+  void add(List<int> data) {
+    if (out.length + data.length > most) {
+      throw const FormatException("The link unpacks to too much.");
+    }
+    out.add(data);
+  }
+
+  @override
+  void close() {}
 }
 
 /// The preview's sound: what the app is playing.

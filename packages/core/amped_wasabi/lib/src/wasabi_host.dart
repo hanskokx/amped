@@ -237,7 +237,8 @@ abstract class WasabiHost implements Listenable {
   void openFolder(String path);
 
   /// Opens the file at [path] with the program it belongs to
-  /// (`ClassicProFile.openFile`). The runtime has already refused programs.
+  /// (`ClassicProFile.openFile`), or a web or mail link in the browser. The
+  /// runtime lets only music, pictures and text through.
   void openExternal(String path);
 
   /// A setting a skin script stored with `setPrivateString`/`Int`, or null.

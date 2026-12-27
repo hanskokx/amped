@@ -443,6 +443,22 @@ of the preview's folder, gives each loaded `.maki` the line table the studio's
 own compile made (nothing extra is written into the skin) and attaches a
 `MakiDebugController`. Breakpoints and watches stay between previews.
 
+### What a skin may reach
+
+Skins are downloaded, so a modern skin and its scripts are not trusted, in the
+preview as in the player. `amped_wasabi` holds them to this:
+
+- A file a skin names, in XML or a script, is found only in the skin's folder or
+  the plugins' (`@WINAMPPATH@`). Of any other file at an absolute path a script
+  learns only whether it exists and how large it is.
+- `ClassicProFile.openFile` opens music, pictures, text and web links. The list
+  says what is allowed, not what isn't, as every system has more kinds of file
+  that run something than a list could name. A folder with a suffix, such as an
+  `.app`, is shown in the file manager and not opened.
+- On Windows a script reaches another computer (`\\server\share`) only where
+  the playing item is on it: looking at such a path is enough to sign the user
+  in there.
+
 ## Reference guide
 
 Both studios show their reference in `StudioGuide` (`amped_shared_ui`): topics

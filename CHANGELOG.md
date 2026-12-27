@@ -219,6 +219,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   `.avz` or `.aviz` files; rename one to `.ampvis` to use it.
 - [all] Adding a Samba share lists the server's shares even when the list is
   long. A failure reading them is no longer blamed on the SMB version.
+- [all] Adding a skin whose name is only dots no longer deletes Amped's settings
+  and other skins.
 
 ### [desktop]
 
@@ -237,6 +239,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] [web] In the Visualizer Studio's reference, names such as `fade` show
   their entry under the pointer and link to it, with a button to go back.
   Quotes and angle brackets no longer show as codes.
+- [desktop] A modern skin can no longer start programs or read files that aren't
+  its own.
+- [desktop] A web page can no longer make Amped run out of memory with a link
+  to the visualizer studio.
 
 ### [linux]
 

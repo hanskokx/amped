@@ -222,9 +222,11 @@ class SkinRegistry {
   }
 }
 
-/// Keeps folder names filesystem-safe while staying human readable.
+/// Keeps folder names filesystem-safe while staying human readable. The name
+/// comes from the skin, and what is at the folder it gives is deleted: `.` and
+/// `..` would be the skins folder and the one around it.
 String _safeFolderName(String name) {
   final cleaned = name.trim().replaceAll(RegExp(r"[^A-Za-z0-9_. -]"), "_");
-  if (cleaned.isEmpty) return "skin";
+  if (RegExp(r"^[. ]*$").hasMatch(cleaned)) return "skin";
   return cleaned;
 }
