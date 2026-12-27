@@ -1588,7 +1588,7 @@ abstract class AppLocalizations {
   /// Name of the visualizer preset file type in file dialogs.
   ///
   /// In en, this message translates to:
-  /// **'Visualizer presets (*.ampvis;*.avz;*.aviz)'**
+  /// **'Visualizer presets (*.ampvis)'**
   String get visPresetFiles;
 
   /// Tagline shown under the app name in the About dialog.
@@ -3467,6 +3467,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t add to {name}: {reason}'**
   String serverPlaylistAddFailed(String name, String reason);
+
+  /// Preferences, General: the heading over settings about skin files.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin files'**
+  String get skinFilesGroup;
+
+  /// Preferences, General: whether the file manager shows each skin file as a picture of the skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Show skins as their icons'**
+  String get skinIconsLabel;
+
+  /// Preferences, General: under the switch for picture icons of skin files.
+  ///
+  /// In en, this message translates to:
+  /// **'Your file manager may keep the old icons until you restart it.'**
+  String get skinIconsHint;
 }
 
 class _AppLocalizationsDelegate

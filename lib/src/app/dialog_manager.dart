@@ -268,7 +268,7 @@ class DialogManager {
     if (dialog == AmpedDialog.visStudio) {
       FileDrop.enable(
         controller,
-        extensions: Preset.extensions,
+        extensions: const [Preset.extension],
         onDrop: _studioDropped,
       );
     } else if (dialog == AmpedDialog.skinStudio) {

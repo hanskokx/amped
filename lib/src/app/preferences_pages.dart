@@ -8,12 +8,16 @@ import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_visualization/amped_visualization.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../features/preferences/preferences_registry.dart";
+import "../platform/file_types.dart";
+import "../platform/skin_icons.dart";
 import "../player/player_vis_source.dart";
 import "amped_shell.dart";
 import "feature_flags.dart";
@@ -27,6 +31,29 @@ List<PreferenceGroup> generalUpdateGroups(
     ? const []
     : updatePreferences(updates: shell.updates, localizations: localizations);
 
+/// The switch for picture icons of skins, where this copy can draw them.
+List<PreferenceGroup> skinFileGroups(
+  SkinIcons? icons,
+  AppLocalizations localizations,
+) => icons == null
+    ? const []
+    : [
+        PreferenceGroup(
+          id: "skinFiles",
+          title: localizations.skinFilesGroup,
+          icon: Icons.image_outlined,
+          items: [
+            PreferenceToggle(
+              id: "skinIcons",
+              label: localizations.skinIconsLabel,
+              subtitle: localizations.skinIconsHint,
+              value: icons.enabled,
+              onChanged: icons.setEnabled,
+            ),
+          ],
+        ),
+      ];
+
 /// Registers the pages of the Preferences dialog, in the order of its tree:
 /// the ones used most first. Each feature says what its page is; this says
 /// where it goes and gives it what it shows.
@@ -34,6 +61,9 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
   final openSkinStudio = AmpedFeature.skinStudio.isAvailable
       ? shell.openSkinStudio
+      : null;
+  final skinIcons = canShowSkinIcons
+      ? SkinIcons(injector<KeyValueStore>())
       : null;
   final registry = PreferencesRegistry()
     ..add(
@@ -46,8 +76,10 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
             onMiniPlayerChanged: shell.setTrayMiniPlayer,
             localizations: localizations,
           ),
+          ...skinFileGroups(skinIcons, localizations),
           ...generalUpdateGroups(shell, localizations),
         ],
+        moreListenable: skinIcons,
         moreChanges: shell.storeCopy
             ? shell.systemTray.stream
             : _either(shell.systemTray.stream, shell.updates.stream),

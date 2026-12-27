@@ -1001,7 +1001,7 @@ abstract class RemoteSourcesLocalizations {
   /// Preferences > Remote sources > Samba or WebDAV setup: line under the SMB version field.
   ///
   /// In en, this message translates to:
-  /// **'Servers that only allow SMB 3 cannot be used.'**
+  /// **'Amped speaks SMB 1 to 2.1. Servers that only allow SMB 3 cannot be used.'**
   String get shareSmbVersionHelp;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: why the password must be typed again while editing.
@@ -1169,7 +1169,7 @@ abstract class RemoteSourcesLocalizations {
   /// Preferences > Remote sources > Samba or WebDAV setup: error.
   ///
   /// In en, this message translates to:
-  /// **'No common SMB version. The server may require SMB 3, which Amped does not support.'**
+  /// **'Could not agree on an SMB version. Amped speaks SMB 1 to 2.1, so a server that only allows SMB 3 cannot be used.'**
   String get shareProblemVersion;
 
   /// Preferences > Remote sources > Samba or WebDAV setup: error.

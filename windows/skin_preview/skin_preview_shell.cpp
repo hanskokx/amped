@@ -169,7 +169,8 @@ class ThumbnailProvider : public IThumbnailProvider, public IInitializeWithStrea
 class PreviewHandler : public IPreviewHandler,
                        public IInitializeWithStream,
                        public IObjectWithSite,
-                       public IOleWindow {
+                       public IOleWindow,
+                       public IPreviewHandlerVisuals {
  public:
   PreviewHandler() { InterlockedIncrement(&g_objects); }
 
@@ -180,6 +181,7 @@ class PreviewHandler : public IPreviewHandler,
         QITABENT(PreviewHandler, IInitializeWithStream),
         QITABENT(PreviewHandler, IObjectWithSite),
         QITABENT(PreviewHandler, IOleWindow),
+        QITABENT(PreviewHandler, IPreviewHandlerVisuals),
         {nullptr, 0},
     };
     return QISearch(this, kInterfaces, riid, object);
@@ -217,6 +219,16 @@ class PreviewHandler : public IPreviewHandler,
     return window_ ? S_OK : E_FAIL;
   }
   IFACEMETHODIMP ContextSensitiveHelp(BOOL) override { return E_NOTIMPL; }
+
+  // IPreviewHandlerVisuals: the pane's color, which shows through the skin's
+  // transparent parts.
+  IFACEMETHODIMP SetBackgroundColor(COLORREF color) override {
+    background_ = color;
+    if (window_) InvalidateRect(window_, nullptr, FALSE);
+    return S_OK;
+  }
+  IFACEMETHODIMP SetFont(const LOGFONTW*) override { return S_OK; }
+  IFACEMETHODIMP SetTextColor(COLORREF) override { return S_OK; }
 
   // IPreviewHandler
   IFACEMETHODIMP SetWindow(HWND parent, const RECT* rect) override {
@@ -311,6 +323,19 @@ class PreviewHandler : public IPreviewHandler,
     return DefWindowProcW(window, message, wparam, lparam);
   }
 
+  // The pane's color until Explorer names it: the system window color, or
+  // Explorer's own dark one, which the system colors don't cover.
+  static COLORREF DefaultBackground() {
+    DWORD light = 1;
+    DWORD size = sizeof(light);
+    RegGetValueW(HKEY_CURRENT_USER,
+                 L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\"
+                 L"Personalize",
+                 L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &light,
+                 &size);
+    return light ? GetSysColor(COLOR_WINDOW) : RGB(32, 32, 32);
+  }
+
   // Centers the skin, enlarged by whole factors while it fits (the classic player's
   // double size mode), or shrunk to fit a small pane.
   void Paint(HWND window) {
@@ -322,7 +347,9 @@ class PreviewHandler : public IPreviewHandler,
     HDC buffer = CreateCompatibleDC(dc);
     HBITMAP canvas = CreateCompatibleBitmap(dc, width, height);
     HGDIOBJ old_canvas = SelectObject(buffer, canvas);
-    FillRect(buffer, &client, GetSysColorBrush(COLOR_WINDOW));
+    HBRUSH background = CreateSolidBrush(background_);
+    FillRect(buffer, &client, background);
+    DeleteObject(background);
     if (image_.rgba && width > 0 && height > 0) {
       int longest = std::max(image_.width, image_.height);
       int factor = std::min(width / image_.width, height / image_.height);
@@ -364,6 +391,7 @@ class PreviewHandler : public IPreviewHandler,
   HWND window_ = nullptr;
   RECT rect_ = {};
   SkinPreviewImage image_ = {};
+  COLORREF background_ = DefaultBackground();
 };
 
 const wchar_t PreviewHandler::kWindowClass[] = L"AmpedSkinPreview";

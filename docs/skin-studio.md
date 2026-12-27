@@ -638,8 +638,8 @@ or compile it once and point the editor at the executable
   server on stdio, for the files `*.m` and `*.mi`.
 
 **Visualizer presets: `presetls`.** A language server in `amped_preset`
-(`bin/presetls.dart`, `lib/src/lsp_server.dart`) for `.ampvis`, `.avz` and
-`.aviz` files. It offers why a preset doesn't load (with what to do about it),
+(`bin/presetls.dart`, `lib/src/lsp_server.dart`) for `.ampvis`
+files. It offers why a preset doesn't load (with what to do about it),
 completion, hover, signature help, go to definition, references, the outline
 and formatting. What it knows is `PresetLanguageService`, which the Visualizer
 Studio's editor uses for its own completion, hover and signature help. Run it

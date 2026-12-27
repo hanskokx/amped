@@ -15,6 +15,7 @@ import "package:amped/src/player/album_art.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
+import "package:amped_core/amped_core.dart" show AppDestination, AppNavigator;
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_notifications/amped_notifications.dart";
@@ -113,6 +114,14 @@ class _Quit implements QuitSequence {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Navigator implements AppNavigator {
+  final List<AppDestination> opened = [];
+  @override
+  void open(AppDestination destination) => opened.add(destination);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _DialogManager implements DialogManager {
   @override
   final Map<AmpedDialog, AppWindowController> windows = {};
@@ -193,6 +202,8 @@ class _Host implements MenuHost {
   final _Notifications notifications = _Notifications();
   @override
   final _Quit quitSequence = _Quit();
+  @override
+  final _Navigator navigator = _Navigator();
   @override
   final _DialogManager dialogManager = _DialogManager();
   @override
@@ -397,6 +408,14 @@ void main() {
       expect(host.notifications.events, hasLength(2));
       _pick(items, "Quit").onSelected!();
       expect(host.quitSequence.quits, 1);
+    });
+
+    test("About Amped sits above Quit and opens the about page", () {
+      final items = AmpedMenus.dock(host);
+      final about = _pick(items, "About Amped");
+      expect(items.indexOf(about), items.indexOf(_pick(items, "Quit")) - 1);
+      about.onSelected!();
+      expect(host.navigator.opened, [AppDestination.about]);
     });
 
     test("window shade and double size follow the player", () {

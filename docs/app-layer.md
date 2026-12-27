@@ -32,6 +32,10 @@ not deleted, and they are not where logic goes.
   its methods; the shell holds the piece as a field and has no delegate for
   it.
 
+While the player is minimized, `WindowSync` hides the other windows and the
+dialogs instead of minimizing them, so the Dock or taskbar holds one window;
+they come back when it is restored. The notifier is left as it is.
+
 Logic that needs more than a few lines is a piece with its own file and its
 own test. A new feature adds a field.
 

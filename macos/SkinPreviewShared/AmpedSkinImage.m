@@ -44,6 +44,15 @@ static NSData* AmpedAppDrawnPNG(NSData* data, CGSize* size) {
   return png;
 }
 
+BOOL AmpedSkinIconsAreOff(void) {
+  struct passwd* user = getpwuid(getuid());
+  if (user == NULL) return NO;
+  NSString* path = [NSString
+      stringWithFormat:@"%s/Library/Application Support/com.ampedplayer.amped/amped/previews/no-icons",
+                       user->pw_dir];
+  return [NSFileManager.defaultManager fileExistsAtPath:path];
+}
+
 NSData* AmpedCreateSkinPNG(NSURL* url, int layout, int scale,
                              CGSize* size) {
   NSData* data = [NSData dataWithContentsOfURL:url

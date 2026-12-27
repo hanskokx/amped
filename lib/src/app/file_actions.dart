@@ -334,7 +334,7 @@ class FileActions {
       if (path.startsWith("amped:")) {
         final link = Uri.tryParse(path);
         if (link != null) await _appLink?.call(link);
-      } else if (Preset.extensionOf(path) != null) {
+      } else if (Preset.isPresetFile(path)) {
         await _addPreset(path);
       } else if (path.toLowerCase().endsWith(skinStudioFileSuffix)) {
         await _openProject?.call(path);
@@ -442,7 +442,7 @@ class FileActions {
         "tbz2",
         "gz",
         "bz2",
-        ...Preset.extensions,
+        Preset.extension,
         ...openableExtensions,
       ],
       directories: true,

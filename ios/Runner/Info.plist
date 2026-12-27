@@ -28,40 +28,6 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Amped Visualizer Preset (.avz)</string>
-			<key>CFBundleTypeIconFiles</key>
-			<array>
-				<string>AmpedPreset-avz-64.png</string>
-				<string>AmpedPreset-avz-320.png</string>
-			</array>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>LSHandlerRank</key>
-			<string>Owner</string>
-			<key>LSItemContentTypes</key>
-			<array>
-				<string>com.ampedplayer.amped.preset.avz</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeName</key>
-			<string>Amped Visualizer Preset (.aviz)</string>
-			<key>CFBundleTypeIconFiles</key>
-			<array>
-				<string>AmpedPreset-aviz-64.png</string>
-				<string>AmpedPreset-aviz-320.png</string>
-			</array>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>LSHandlerRank</key>
-			<string>Owner</string>
-			<key>LSItemContentTypes</key>
-			<array>
-				<string>com.ampedplayer.amped.preset.aviz</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeName</key>
 			<string>Playlist</string>
 			<key>CFBundleTypeIconFiles</key>
 			<array>
@@ -100,50 +66,6 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>ampvis</string>
-				</array>
-			</dict>
-		</dict>
-		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.ampedplayer.amped.preset.avz</string>
-			<key>UTTypeDescription</key>
-			<string>Amped Visualizer Preset (.avz)</string>
-			<key>UTTypeIconFiles</key>
-			<array>
-				<string>AmpedPreset-avz-64.png</string>
-				<string>AmpedPreset-avz-320.png</string>
-			</array>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>avz</string>
-				</array>
-			</dict>
-		</dict>
-		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.ampedplayer.amped.preset.aviz</string>
-			<key>UTTypeDescription</key>
-			<string>Amped Visualizer Preset (.aviz)</string>
-			<key>UTTypeIconFiles</key>
-			<array>
-				<string>AmpedPreset-aviz-64.png</string>
-				<string>AmpedPreset-aviz-320.png</string>
-			</array>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>aviz</string>
 				</array>
 			</dict>
 		</dict>

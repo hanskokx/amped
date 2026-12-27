@@ -578,7 +578,7 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
 
   @override
   String get shareSmbVersionHelp =>
-      'Servers that only allow SMB 3 cannot be used.';
+      'Amped speaks SMB 1 to 2.1. Servers that only allow SMB 3 cannot be used.';
 
   @override
   String get sharePasswordNeeded =>
@@ -677,7 +677,7 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
 
   @override
   String get shareProblemVersion =>
-      'No common SMB version. The server may require SMB 3, which Amped does not support.';
+      'Could not agree on an SMB version. Amped speaks SMB 1 to 2.1, so a server that only allows SMB 3 cannot be used.';
 
   @override
   String get shareProblemNoFolder => 'There is no such folder.';

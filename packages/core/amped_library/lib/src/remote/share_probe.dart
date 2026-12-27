@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 // The package does not export what it throws.
 // ignore: implementation_imports
@@ -91,35 +92,47 @@ class ShareProbe {
   Future<List<String>?> signIn(RemoteLocation location) => _step(
     ShareStep.signIn,
     location,
-    () => _connected(location, (system) async {
-      final listsShares =
-          location.scheme == RemoteScheme.smb && location.path == "/";
-      try {
-        final names = await _folderNames(system, location);
-        // smb_connect also names no shares when asking for them failed.
-        return listsShares && names.isEmpty ? null : names;
-      } on TimeoutException {
-        rethrow;
-      } on SocketException {
-        rethrow;
-      } on RemoteAuthException {
-        rethrow;
-      } on Object {
-        if (listsShares) return null;
-        rethrow;
-      }
-    }),
+    () => _connected(location, (system) => _listed(system, location)),
   );
 
-  /// Subfolder names of [location], sorted without regard to case.
-  Future<List<String>> folders(RemoteLocation location) => _step(
+  /// Subfolder names of [location], sorted without regard to case; null as
+  /// [signIn] gives it, for the shares of a Samba server.
+  Future<List<String>?> folders(RemoteLocation location) => _step(
     ShareStep.folder,
     location,
-    () => _connected(
-      location,
-      (system) => _folderNames(system, location),
-    ),
+    () => _connected(location, (system) => _listed(system, location)),
   );
+
+  /// The folders at [location], or null where there is no list of shares to be
+  /// had, which leaves the share to be typed.
+  static Future<List<String>?> _listed(
+    RemoteFileSystem system,
+    RemoteLocation location,
+  ) async {
+    final listsShares =
+        location.scheme == RemoteScheme.smb && location.path == "/";
+    try {
+      final names = await _folderNames(system, location);
+      // smb_connect also names no shares when asking for them failed.
+      return listsShares && names.isEmpty ? null : names;
+    } on TimeoutException {
+      rethrow;
+    } on SocketException {
+      rethrow;
+    } on RemoteAuthException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      if (!listsShares) rethrow;
+      Arcane.log(
+        "Could not list the server's shares",
+        metadata: {"server": location.host, "error": "$error"},
+        stackTrace: stackTrace,
+        level: Level.warning,
+        module: "ShareProbe",
+      );
+      return null;
+    }
+  }
 
   /// Whether there is a file [kind] takes in [location] or below it; null
   /// when that can't be told: the time ran out first, or nothing was found
@@ -330,7 +343,10 @@ class ShareProbe {
       ShareProblem.folderNotFound,
     HttpException(message: "HTTP 404") => ShareProblem.folderNotFound,
     HttpException(message: "HTTP 403") => ShareProblem.folderForbidden,
-    SmbConnectException() => ShareProblem.noCommonVersion,
+    // Past signing in a version is agreed on, so what the library throws there
+    // is about something else.
+    SmbConnectException() when step == ShareStep.signIn =>
+      ShareProblem.noCommonVersion,
     String() when error.startsWith("Can't connect") =>
       ShareProblem.noCommonVersion,
     // smb_connect throws the server's status as its message.

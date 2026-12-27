@@ -3,7 +3,6 @@ import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_vis/amped_vis.dart";
-import "package:amped_visualization/amped_visualization.dart";
 import "package:file_selector/file_selector.dart";
 import "package:path_provider/path_provider.dart";
 
@@ -31,7 +30,7 @@ class MobilePresets {
   /// for the file's MIME type, so a preset can arrive as `.bin`; which of
   /// the extensions it had makes no difference to what it holds.
   static String? pickedName(String name) {
-    if (Preset.extensionOf(name) != null) return name;
+    if (Preset.isPresetFile(name)) return name;
     const renamed = ".bin";
     if (!name.toLowerCase().endsWith(renamed)) return null;
     final stem = name.substring(0, name.length - renamed.length);
@@ -74,7 +73,7 @@ class MobilePresets {
     String? problem;
     for (final path in paths) {
       final name = path.split("/").last;
-      if (Preset.extensionOf(name) == null) {
+      if (!Preset.isPresetFile(name)) {
         problem = text.mobileNotAPreset(name);
       } else if (await shell.vis.addPreset(path)) {
         added = shell.vis.plugin?.preset.name;
@@ -94,7 +93,7 @@ class MobilePresets {
     final name = plugin.preset.name.replaceAll(RegExp(r'[<>:"/\\|?*]'), "_");
     return _write(
       "amped_share",
-      "$name.${PresetStore.extensionFor(plugin)}",
+      "$name.${Preset.extension}",
       utf8.encode(plugin.preset.source),
     );
   }

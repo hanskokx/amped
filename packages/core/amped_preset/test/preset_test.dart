@@ -229,18 +229,11 @@ void main() {
     });
   });
 
-  test("preset files are known by three extensions, .ampvis first", () {
-    expect(Preset.extensions, ["ampvis", "avz", "aviz"]);
-    expect(Preset.extensions.first, Preset.extension);
-    for (final extension in Preset.extensions) {
-      expect(Preset.extensionOf("/a b/c.$extension"), extension);
-      expect(
-        Preset.extensionOf("C:\\x\\Y.${extension.toUpperCase()}"),
-        extension,
-      );
-    }
-    for (final name in ["a.wsz", "avz", "a.avz.txt", "a.avzz", "a.xaviz"]) {
-      expect(Preset.extensionOf(name), isNull, reason: name);
+  test("preset files are known by .ampvis alone, in either case", () {
+    expect(Preset.isPresetFile("/a b/c.ampvis"), isTrue);
+    expect(Preset.isPresetFile("C:\\x\\Y.AMPVIS"), isTrue);
+    for (final name in ["a.wsz", "ampvis", "a.ampvis.txt", "a.avz", "a.aviz"]) {
+      expect(Preset.isPresetFile(name), isFalse, reason: name);
     }
   });
 

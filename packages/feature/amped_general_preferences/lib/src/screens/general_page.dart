@@ -125,33 +125,44 @@ GeneralPreferencesLocalizations _lookup(AppLocalizations localizations) =>
     );
 
 /// The General page as the Preferences dialog lists it. [more] are the
-/// groups the app puts after the page's own, rebuilt on [moreChanges].
+/// groups the app puts after the page's own, rebuilt on [moreChanges] and
+/// [moreListenable].
 PreferencesPageSpec generalPageSpec({
   required AppearanceService appearance,
   List<PreferenceGroup> Function(AppLocalizations localizations)? more,
   Stream<Object?>? moreChanges,
+  Listenable? moreListenable,
 }) => PreferencesPageSpec(
   page: generalPage,
   title: (localizations) => _lookup(localizations).generalPreferencesTitle,
   icon: Icons.tune,
   builder: (context, {required active}) => StreamBuilder<Object?>(
     stream: moreChanges,
-    builder: (context, _) => _GeneralPage(appearance: appearance, more: more),
+    builder: (context, _) => _GeneralPage(
+      appearance: appearance,
+      more: more,
+      moreListenable: moreListenable,
+    ),
   ),
 );
 
 class _GeneralPage extends StatelessWidget {
-  const _GeneralPage({required this.appearance, this.more});
+  const _GeneralPage({
+    required this.appearance,
+    this.more,
+    this.moreListenable,
+  });
 
   final AppearanceService appearance;
   final List<PreferenceGroup> Function(AppLocalizations localizations)? more;
+  final Listenable? moreListenable;
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final l10n = _lookup(localizations);
     return ListenableBuilder(
-      listenable: appearance,
+      listenable: Listenable.merge([appearance, moreListenable]),
       builder: (context, _) => PreferencesGroupsPage(
         icon: Icons.tune,
         title: l10n.generalPreferencesTitle,

@@ -25,8 +25,7 @@ class StudioFeatures {
     this.openLabel = "Open file…",
     this.soundHint =
         "Your files and sound stay in your browser. Nothing is uploaded.",
-    this.dropHint =
-        "A preset (.ampvis, .avz, .aviz) to edit, or an audio file to play it.",
+    this.dropHint = "A preset (.ampvis) to edit, or an audio file to play it.",
     this.dropTitle = "Drop to open",
     this.askBeforeReplacing = true,
     this.trackSettings = false,

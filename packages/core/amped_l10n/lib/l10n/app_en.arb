@@ -1157,7 +1157,7 @@
   "@exportVisPresetTitle": {
     "description": "Title of the dialog that saves a visualizer preset."
   },
-  "visPresetFiles": "Visualizer presets (*.ampvis;*.avz;*.aviz)",
+  "visPresetFiles": "Visualizer presets (*.ampvis)",
   "@visPresetFiles": {
     "description": "Name of the visualizer preset file type in file dialogs."
   },
@@ -2790,5 +2790,17 @@
         "type": "String"
       }
     }
+  },
+  "skinFilesGroup": "Skin files",
+  "@skinFilesGroup": {
+    "description": "Preferences, General: the heading over settings about skin files."
+  },
+  "skinIconsLabel": "Show skins as their icons",
+  "@skinIconsLabel": {
+    "description": "Preferences, General: whether the file manager shows each skin file as a picture of the skin."
+  },
+  "skinIconsHint": "Your file manager may keep the old icons until you restart it.",
+  "@skinIconsHint": {
+    "description": "Preferences, General: under the switch for picture icons of skin files."
   }
 }

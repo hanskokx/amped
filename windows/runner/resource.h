@@ -5,8 +5,6 @@
 #define IDI_APP_ICON                    101
 #define IDI_DOCUMENT                    102
 #define IDI_PRESET_AMPVIS               103
-#define IDI_PRESET_AVZ                  104
-#define IDI_PRESET_AVIZ                 105
 #define IDI_GUITAR                      106
 #define IDI_SKULL                       107
 

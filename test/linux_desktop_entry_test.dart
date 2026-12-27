@@ -1,7 +1,6 @@
 import "dart:io";
 
 import "package:amped/src/platform/file_types.dart";
-import "package:amped_vis/amped_vis.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
@@ -15,9 +14,9 @@ void main() {
     expect(entry, contains('Exec="/opt/amped/amped" %F'));
     final types = entry.firstWhere((l) => l.startsWith("MimeType="));
     expect(types, contains("application/x-amped-skin-project;"));
-    for (final extension in Preset.extensions) {
-      expect(types, contains("application/x-amped-preset-$extension;"));
-    }
+    expect(types, contains("application/x-amped-preset-ampvis;"));
+    expect(types, isNot(contains("avz")));
+    expect(types, isNot(contains("aviz")));
   });
 
   group("the path that starts Amped again", () {

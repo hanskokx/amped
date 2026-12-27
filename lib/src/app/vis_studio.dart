@@ -91,7 +91,9 @@ class VisStudio {
     final text = _localizations();
     return files.openPanel(
       text.importVisPresetTitle,
-      types: [(text.visPresetFiles, Preset.extensions)],
+      types: [
+        (text.visPresetFiles, const [Preset.extension]),
+      ],
     );
   }
 
@@ -153,8 +155,8 @@ class VisStudio {
       formatLabel: text.visPresetFiles,
       name: "$name.${Preset.extension}",
       types: [
-        // The first is what a name without one of them is given.
-        (text.visPresetFiles, Preset.extensions),
+        // A name without it is given it.
+        (text.visPresetFiles, const [Preset.extension]),
       ],
       owner: files.owner(),
     );
