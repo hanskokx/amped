@@ -104,4 +104,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(music.folders, isEmpty);
   });
+
+  testWidgets("a folder can be the first source added", (tester) async {
+    final music = FolderMusic(
+      bridge,
+      store: MemoryKeyValueStore(),
+      library: MediaLibrary(readTags: (files) async => const []),
+    );
+    h = (await tester.runAsync(
+      () => MobileHarness.start(bridge: bridge, music: music),
+    ))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    // As the empty Media Library opens it.
+    await tester.pumpWidget(
+      h.app(MobileSourcesPage(shell: h.shell, adding: true)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(h.shell.localizations.mobileFolderSource), findsOneWidget);
+  });
 }

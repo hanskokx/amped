@@ -213,6 +213,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [android]
+
+- [android] A folder can be your first media source: adding one from an empty
+  Media Library offers it.
+
 ### [desktop]
 
 - [desktop] Native windows are styled consistently across macOS, Windows and
