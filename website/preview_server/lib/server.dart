@@ -12,7 +12,7 @@ import "picture.dart";
 const String _origin = "https://www.amped-player.com";
 
 /// Answers `/s`, the studio's [page] with the card of the preset its link
-/// carries, and `/s.jpg`, that preset's picture.
+/// carries, and `/s.webp`, that preset's picture.
 Future<HttpServer> serve({required String page, required Painter painter, required int port}) async {
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
   server.listen((request) => unawaited(_answer(request, page, painter)));
@@ -24,7 +24,7 @@ Future<void> _answer(HttpRequest request, String page, Painter painter) async {
   try {
     final path = request.uri.path;
     final head = request.method == "HEAD";
-    if (path != "/s" && path != "/s.jpg") {
+    if (path != "/s" && path != "/s.webp") {
       response.statusCode = HttpStatus.notFound;
     } else if (!head && request.method != "GET") {
       response.statusCode = HttpStatus.methodNotAllowed;
@@ -41,7 +41,7 @@ Future<void> _answer(HttpRequest request, String page, Painter painter) async {
         final picture = shared == null || head ? null : await _paint(painter, shared);
         if (shared != null && (head || picture != null)) {
           response.headers
-            ..contentType = ContentType("image", "jpeg")
+            ..contentType = ContentType("image", "webp")
             ..set(HttpHeaders.cacheControlHeader, "public, max-age=86400");
           if (picture != null) response.add(picture);
         } else {
@@ -104,7 +104,7 @@ String cardPage(String page, {SharedPreset? shared, String? payload}) {
       // The page's, which is HTML already.
       ? RegExp('<meta name="description" content="([^"]*)"').firstMatch(page)?.group(1) ?? ""
       : escape.convert(own);
-  final image = "$_origin/s.jpg?p=${Uri.encodeQueryComponent(payload)}";
+  final image = "$_origin/s.webp?p=${Uri.encodeQueryComponent(payload)}";
 
   final tags = <(String, String, String)>[
     ("name", "description", description),

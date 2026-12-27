@@ -102,7 +102,7 @@ jobs:
           p=$(jq -cRs '{v: 1, s: .}' ../packages/core/amped_preset/assets/visualizers/milkdrop.ampvis |
             gzip -n | base64 -w0 | tr '+/' '-_' | tr -d '=')
           curl -fsS --retry 5 --retry-all-errors "$site/s?p=$p" | grep -q 'og:title" content="MilkDrop'
-          test "$(curl -fsS -o /dev/null -w '%{content_type}' "$site/s.jpg?p=$p")" = image/jpeg
+          test "$(curl -fsS -o /dev/null -w '%{content_type}' "$site/s.webp?p=$p")" = image/webp
 
       - name: Send visitors to the new version
         run: gcloud app services set-traffic default --splits="$VERSION=1" --quiet

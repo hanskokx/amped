@@ -47,7 +47,7 @@ Uint8List drawPicture(SharedPreset shared) {
   return encodePicture(surface.pixels, pictureWidth, pictureHeight);
 }
 
-/// [pixels] (`0xAABBGGRR` words, row by row) as a JPEG, at a lower quality
+/// [pixels] (`0xAABBGGRR` words, row by row) as a lossy WebP, at a lower quality
 /// where the picture is too busy to fit in [_maxBytes] at a high one.
 Uint8List encodePicture(Uint32List pixels, int width, int height) {
   final picture = img.Image.fromBytes(
@@ -56,12 +56,14 @@ Uint8List encodePicture(Uint32List pixels, int width, int height) {
     bytes: pixels.buffer,
     bytesOffset: pixels.offsetInBytes,
     numChannels: 4,
-  );
+    // Every pixel is opaque, so there is no transparency to keep.
+  ).convert(numChannels: 3);
   var quality = 90;
-  var bytes = img.encodeJpg(picture, quality: quality);
+  Uint8List encode() => img.WebPEncoder(lossless: false, quality: quality).encode(picture);
+  var bytes = encode();
   while (bytes.length > _maxBytes && quality > 20) {
     quality -= 20;
-    bytes = img.encodeJpg(picture, quality: quality);
+    bytes = encode();
   }
   return bytes;
 }

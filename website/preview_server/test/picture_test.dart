@@ -39,9 +39,11 @@ Uint8List marking(SharedPreset shared) {
       sleep(const Duration(milliseconds: 5));
     }
   } else {
-    mark("(");
+    // When it began and ended, in a file of its own: drawings that appended to
+    // one file at the same moment could overwrite each other.
+    final began = DateTime.now().microsecondsSinceEpoch;
     sleep(const Duration(milliseconds: 100));
-    mark(")");
+    mark("$began ${DateTime.now().microsecondsSinceEpoch}");
   }
   return Uint8List(1);
 }
@@ -59,8 +61,8 @@ void main() {
 
   SharedPreset standIn(String what) => SharedPreset(source: "$what|${marks.path}");
 
-  test("a picture is a 1200x630 JPEG", () {
-    final picture = img.decodeJpg(drawPicture(ring))!;
+  test("a picture is a 1200x630 WebP", () {
+    final picture = img.decodeWebP(drawPicture(ring))!;
     expect((picture.width, picture.height), (1200, 630));
   });
 
@@ -71,12 +73,12 @@ void main() {
     ]);
     final picture = encodePicture(pixels, pictureWidth, pictureHeight);
     expect(picture.length, lessThan(900 * 1000));
-    expect(img.decodeJpg(picture)!.width, pictureWidth);
+    expect(img.decodeWebP(picture)!.width, pictureWidth);
   });
 
   test("the colors come out as they went in", () {
     final pixels = Uint32List(64)..fillRange(0, 64, 0xff2040e0); // 0xAABBGGRR
-    final pixel = img.decodeJpg(encodePicture(pixels, 8, 8))!.getPixel(4, 4);
+    final pixel = img.decodeWebP(encodePicture(pixels, 8, 8))!.getPixel(4, 4);
     expect((pixel.r - 0xe0).abs(), lessThan(4));
     expect((pixel.g - 0x40).abs(), lessThan(4));
     expect((pixel.b - 0x20).abs(), lessThan(4));
@@ -114,15 +116,17 @@ void main() {
 
   test("no more than the allowed drawings run at once, and all finish", () async {
     final painter = Painter(draw: marking);
-    final all = [for (var i = 0; i < 5; i++) painter.paint(standIn("quick"))];
+    final files = [for (var i = 0; i < 5; i++) File("${temp.path}/drawing$i")];
+    final all = [for (final file in files) painter.paint(SharedPreset(source: "quick|${file.path}"))];
     expect(await Future.wait(all), everyElement(isNotNull));
-    var running = 0;
-    var most = 0;
-    for (final mark in marks.readAsStringSync().split("")) {
-      running += mark == "(" ? 1 : -1;
-      most = max(most, running);
-    }
-    expect(most, 2);
+    final spans = [
+      for (final file in files) file.readAsStringSync().split(" ").map(int.parse).toList(),
+    ];
+    // How many were running as each began.
+    final running = [
+      for (final [began, _] in spans) spans.where((span) => span[0] <= began && began < span[1]).length,
+    ];
+    expect(running.reduce(max), 2);
   });
 
   test("with the queue full, another is turned away at once", () async {

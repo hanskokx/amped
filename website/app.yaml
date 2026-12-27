@@ -1,5 +1,5 @@
 # The site, on App Engine (standard environment). It is static but for /s and
-# /s.jpg, the studio's share links, which preview_server answers: a compiled
+# /s.webp, the studio's share links, which preview_server answers: a compiled
 # Dart program, which any runtime can start, so the Python one does.
 runtime: python312
 
@@ -18,7 +18,7 @@ automatic_scaling:
   max_concurrent_requests: 8
 
 handlers:
-  - url: /s(\.jpg)?
+  - url: /s(\.webp)?
     script: auto
     secure: always
 
