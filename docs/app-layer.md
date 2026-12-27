@@ -94,6 +94,9 @@ which sign in by a token, the service is asked for the user's name.
 Removing an account there forgets the password at Amped's next start; the
 source stays, and asks to sign in.
 
+No store looks after the webOS package, so it offers Buy Me a Coffee; it cannot
+install a new release itself, so it has no updater.
+
 ### Playing elsewhere from a phone
 
 The main menu sends what is playing to another device. On iOS it offers

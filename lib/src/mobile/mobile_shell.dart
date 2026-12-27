@@ -94,7 +94,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     bool? airPlay,
     VideoCastController? cast,
     bool? webOS,
-  }) : airPlay = airPlay ?? Platform.isIOS,
+  }) : webOS = webOS ?? kIsWebOS,
+       airPlay = airPlay ?? Platform.isIOS,
        bridge = bridge ?? DeviceBridge(),
        _musicOverride = music,
        _notices =
@@ -115,7 +116,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
     // webOS has no service discovery to find a device with.
-    if (!(webOS ?? kIsWebOS)) _startCasting(cast);
+    if (!this.webOS) _startCasting(cast);
   }
 
   /// Whether this is an iPhone or iPad. It plays elsewhere through AirPlay
@@ -230,6 +231,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Shows the whole feature guide again, whatever was seen before.
   void replayGuide() => guideReplays.value++;
 
+  /// Whether this is the webOS package, which no store looks after and which
+  /// cannot install an update itself.
+  final bool webOS;
+
   /// Whether the app offers Buy Me a Coffee: only a copy that is not from
   /// Google Play or the App Store does. False until [loadInstallSource].
   bool get offersCoffee => _offersCoffee;
@@ -238,7 +243,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Asks the phone where this copy of the app is from.
   Future<void> loadInstallSource() async {
-    _offersCoffee = !await bridge.fromStore();
+    _offersCoffee = webOS || !await bridge.fromStore();
     notifyListeners();
   }
 
@@ -253,7 +258,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Looks for a newer release, now and every hour, unless a store does.
   /// Call after [loadInstallSource], which tells.
   void startUpdates({UpdatesApi? api, UpdateChecker? checker}) {
-    if (!offersCoffee || _updates != null) return;
+    if (webOS || !offersCoffee || _updates != null) return;
     final updates = _updates = UpdatesBloc(
       checker:
           checker ??
