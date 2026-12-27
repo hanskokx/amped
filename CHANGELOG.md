@@ -213,22 +213,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
-### [desktop]
-
-- [desktop] Native windows are styled consistently across macOS, Windows and
-  Linux.
-- [desktop] Preferences lists the most used pages first, and the system tray
-  settings are on the General page. Disc ripping is on an Optical Discs page.
-
-### [mobile]
-
-- [mobile] Menus, pages and dialogs look like the rest of your phone: Apple's
-  style on iPhone and iPad, Material on Android. Skins look as before.
-- [mobile] On tablets and phones held sideways, the equalizer or playlist can
-  sit beside the main window, above a widened visualizer or media library.
-
-## 0.7.1
-
 ### [all]
 
 - [all] Visualizer presets are `.ampvis` files only. Amped no longer reads
@@ -255,6 +239,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] [web] In the Visualizer Studio's reference, names such as `fade` show
   their entry under the pointer and link to it, with a button to go back.
   Quotes and angle brackets no longer show as codes.
+- [desktop] Native windows are styled consistently across macOS, Windows and
+  Linux.
+- [desktop] Preferences lists the most used pages first, and the system tray
+  settings are on the General page. Disc ripping is on an Optical Discs page.
 - [desktop] A modern skin can no longer start programs or read files that aren't
   its own.
 - [desktop] A web page can no longer make Amped run out of memory with a link
@@ -268,6 +256,13 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [macos]
 
 - [macos] Finder shows each skin file with a picture of the skin as its icon.
+
+### [mobile]
+
+- [mobile] Menus, pages and dialogs look like the rest of your phone: Apple's
+  style on iPhone and iPad, Material on Android. Skins look as before.
+- [mobile] On tablets and phones held sideways, the equalizer or playlist can
+  sit beside the main window, above a widened visualizer or media library.
 
 ### [web]
 
