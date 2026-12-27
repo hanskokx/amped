@@ -74,5 +74,11 @@ void main() {
 
     expect(shell.offersCoffee, isTrue);
     expect(shell.updates, isNull);
+
+    await tester.pumpWidget(harness.app(const Scaffold()));
+    shell.showMainMenu();
+    await tester.pumpAndSettle();
+    expect(find.byType(BuyMeACoffeeButton), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }
