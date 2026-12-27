@@ -311,6 +311,11 @@ keeps showing its address.
 **Wasabi**:
 The modern skin format (`.wal`), with its own options and color themes.
 
+**Share link**:
+A link to the website's visualizer studio that carries a whole preset and its
+settings in its fragment (`ShareLink`), so no server keeps or sees it. It is
+handed to the app's studio where that answers.
+
 **Skin studio**:
 The desktop window, opened from Skins > Skin Studio..., Window > Studio or a
 button on the Skins pages of Preferences, where a skin project is

@@ -232,6 +232,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Media Library to add a source to it.
 - [desktop] Navidrome and SoundCloud sources no longer show up under Videos,
   and a server's movies and TV shows have a menu to refresh, edit or remove it.
+- [desktop] Opening a visualizer preset file shows it in the Visualizer Studio.
+- [desktop] Renaming a preset's file in the Visualizer Studio renames its tab.
+- [desktop] [web] In the Visualizer Studio's reference, names such as `fade` show
+  their entry under the pointer and link to it, with a button to go back.
+  Quotes and angle brackets no longer show as codes.
 
 ### [linux]
 
@@ -241,6 +246,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [macos]
 
 - [macos] Finder shows each skin file with a picture of the skin as its icon.
+
+### [web]
+
+- [web] Share a preset from the Visualizer Studio with a link that holds the
+  preset itself, so nothing is uploaded. The link opens in Amped's studio where
+  it's installed, and otherwise in the browser.
 
 ### [windows]
 

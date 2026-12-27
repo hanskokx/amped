@@ -84,14 +84,24 @@ class StudioDocument extends ChangeNotifier {
   bool get unsaved =>
       textChanged || (tracksSettings && (settingsChanged || nameChanged));
 
-  /// What the preset is called: the `name:` in its code, as the list of
-  /// presets has it, and otherwise what its file is called.
+  /// What the document's tab says: the `name:` in its code, as the list of
+  /// presets has it, or else what its file is called, and that too once the
+  /// file is called something else.
   String get title {
     final preset = RegExp(
       r"^name\s*:(.*)$",
       multiLine: true,
     ).firstMatch(text)?[1]?.trim();
-    return preset == null || preset.isEmpty ? stem : preset;
+    if (preset == null || preset.isEmpty) return stem;
+    return file == null || sameName(stem, preset) ? preset : stem;
+  }
+
+  /// Whether [a] and [b] are one name, as file names spell it: in either
+  /// case, and with anything for what isn't a letter or a digit.
+  static bool sameName(String a, String b) {
+    String bare(String name) =>
+        name.toLowerCase().replaceAll(RegExp("[^a-z0-9]+"), "");
+    return bare(a) == bare(b);
   }
 
   /// What the file is called, without its extension: the name it was given,

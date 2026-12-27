@@ -23,6 +23,24 @@ void main() {
     expect(document.stem, "my file");
   });
 
+  test("its tab takes the file's name once it is renamed", () {
+    final document = make(name: "Seraph");
+    addTearDown(document.dispose);
+    expect(document.title, "Seraph");
+    document.rename("Angel");
+    expect(document.title, "Angel");
+  });
+
+  test("its tab keeps the preset's name for a file called the same", () {
+    final document = StudioDocument(
+      source: FakeBackend.sourceFor("Warp Speed"),
+      label: "warp_speed.ampvis",
+      file: "warp_speed.ampvis",
+    );
+    addTearDown(document.dispose);
+    expect(document.title, "Warp Speed");
+  });
+
   test("a name typed with its extension is taken without it", () {
     final document = StudioDocument(source: "x", label: "a.ampvis");
     addTearDown(document.dispose);

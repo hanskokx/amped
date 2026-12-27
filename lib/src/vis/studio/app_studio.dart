@@ -115,6 +115,15 @@ class AppStudioBackend extends StudioBackend {
       link: plugin.id,
       values: values,
     );
+    // A user's preset in a file called other than it says keeps that name.
+    if (PresetStore.isUserPreset(plugin)) {
+      final file = plugin.id.substring("preset.user.".length);
+      if (!StudioDocument.sameName(file, plugin.preset.name)) {
+        document
+          ..file = file
+          ..savedFile = file;
+      }
+    }
     document.label = "${document.stem}.${Preset.extension}";
     return document;
   }
@@ -123,7 +132,12 @@ class AppStudioBackend extends StudioBackend {
   FutureOr<StudioDocument?> openFile(StudioFile file) async {
     final source = utf8.decode(await file.read());
     // Saving it adds it to the presets, under the name it has.
-    return StudioDocument(source: source, label: file.name);
+    return StudioDocument(
+      source: source,
+      label: file.name,
+      file: file.name,
+      values: Map.of(file.values),
+    )..savedFile = file.name;
   }
 
   /// [path] as a file the studio can open.
@@ -166,15 +180,39 @@ class AppStudioBackend extends StudioBackend {
     return null;
   }
 
+  /// The settings a studio link carries in `c` (URL-safe base64 of a JSON
+  /// object of whole numbers), or none that can't be read.
+  static Map<String, int> settingsOfLink(Uri link) {
+    final code = link.queryParameters["c"];
+    if (code == null) return const {};
+    try {
+      final json = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(code))),
+      );
+      if (json is Map<String, Object?> &&
+          json.values.every((value) => value is int)) {
+        return json.cast<String, int>();
+      }
+    } on Object {
+      return const {};
+    }
+    return const {};
+  }
+
   /// A preset's [source] from outside, such as the website: a tab of its
   /// own, called [name].
-  void openSource(String name, String source) {
+  void openSource(
+    String name,
+    String source, {
+    Map<String, int> values = const {},
+  }) {
     final bytes = Uint8List.fromList(utf8.encode(source));
     final safe = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), "").trim();
     _drops.add(
       StudioFile(
         name: "${safe.isEmpty ? "preset" : safe}.${Preset.extension}",
         size: bytes.length,
+        values: values,
         read: () async => bytes,
       ),
     );

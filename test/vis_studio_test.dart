@@ -58,6 +58,42 @@ void main() {
     expect(h.shell.vis.presetProblem, isNotNull);
   });
 
+  test("a preset file opened in the app shows in the studio, once", () async {
+    final file = preset("mine.ampvis", _source);
+    await h.shell.addVisPreset(file.path);
+    await settle();
+    final added = h.shell.vis.plugins.whereType<PresetVisPlugin>().last;
+    expect(h.shell.studio?.sessions.map((s) => s.document.link), [added.id]);
+
+    // Already open: the studio comes forward on the tab it has.
+    await h.shell.addVisPreset(file.path);
+    await settle();
+    expect(h.shell.studio?.sessions, hasLength(1));
+  });
+
+  test("a file called other than its preset keeps its name", () async {
+    await h.shell.addVisPreset(preset("Angel.ampvis", _source).path);
+    await settle();
+    final document = h.shell.studio!.sessions.single.document;
+    expect((document.title, document.stem), ("angel", "angel"));
+    expect(document.unsaved, isFalse);
+
+    h.shell.visStudio.dropped(preset("Other.ampvis", _source).path);
+    await settle();
+    final dropped = h.shell.studio!.sessions.last.document;
+    expect((dropped.title, dropped.stem), ("Other", "Other"));
+    expect(dropped.unsaved, isFalse);
+  });
+
+  test("a broken preset file opens in the studio, to be put right", () async {
+    await h.shell.addVisPreset(preset("broken.ampvis", "not a preset").path);
+    await settle();
+    expect(
+      h.shell.studio?.sessions.map((s) => s.document.text),
+      ["not a preset"],
+    );
+  });
+
   test("a preset removed is gone, with its tab", () async {
     await h.shell.visStudio.addPreset(preset("mine.ampvis", _source).path);
     final added = h.shell.vis.plugins.whereType<PresetVisPlugin>().last;
