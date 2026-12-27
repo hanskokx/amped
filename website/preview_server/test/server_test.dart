@@ -77,7 +77,7 @@ void main() {
     expect(meta["og:image:alt"], "Seraph by Hans Kokx");
     expect(meta["og:description"], "Silk ribbons.");
     expect(meta["description"], "Silk ribbons.");
-    expect(meta["og:image"], "https://www.amped-player.com/s.png?p=$p");
+    expect(meta["og:image"], "https://www.amped-player.com/s.jpg?p=$p");
     expect(meta["og:image:width"], "1200");
     expect(meta["og:image:height"], "630");
     expect(meta["twitter:card"], "summary_large_image");
@@ -96,7 +96,7 @@ void main() {
     final p = await payload(SharedPreset(source: source()));
     final meta = tags(await html("/s?p=$p&utm_source=x"));
     expect(meta["og:title"], "Seraph by Hans Kokx");
-    expect(meta["og:image"], "https://www.amped-player.com/s.png?p=$p");
+    expect(meta["og:image"], "https://www.amped-player.com/s.jpg?p=$p");
   });
 
   test("a cut or missing preset gives the page as it is", () async {
@@ -130,7 +130,7 @@ void main() {
 
   test("a crawler's HEAD gets the headers alone", () async {
     final p = await payload(SharedPreset(source: source()));
-    for (final (path, type) in [("/s?p=$p", "text/html"), ("/s.png?p=$p", "image/png")]) {
+    for (final (path, type) in [("/s?p=$p", "text/html"), ("/s.jpg?p=$p", "image/jpeg")]) {
       final (response, body) = await fetch(path, method: "HEAD");
       expect(response.statusCode, 200);
       expect(response.headers.contentType?.mimeType, type);
@@ -138,17 +138,17 @@ void main() {
     }
   });
 
-  test("the picture is a cached PNG", () async {
+  test("the picture is a cached JPEG", () async {
     final p = await payload(SharedPreset(source: source()));
-    final (response, body) = await fetch("/s.png?p=$p");
+    final (response, body) = await fetch("/s.jpg?p=$p");
     expect(response.statusCode, 200);
-    expect(response.headers.contentType?.mimeType, "image/png");
+    expect(response.headers.contentType?.mimeType, "image/jpeg");
     expect(response.headers.value("cache-control"), "public, max-age=86400");
-    expect(body.sublist(1, 4), "PNG".codeUnits);
+    expect(body.sublist(0, 2), [0xff, 0xd8]);
   });
 
   test("a picture that can't be drawn is the Amped icon", () async {
-    for (final path in ["/s.png?p=junk", "/s.png"]) {
+    for (final path in ["/s.jpg?p=junk", "/s.jpg"]) {
       final (response, _) = await fetch(path);
       expect(response.statusCode, 302);
       expect(response.headers.value("location"), "/images/amped-square.png");
@@ -167,7 +167,7 @@ void main() {
       return response.statusCode;
     }
 
-    expect(await status("/s.png?p=$p"), 302);
+    expect(await status("/s.jpg?p=$p"), 302);
     expect(await status("/s?p=$p"), 200);
   });
 

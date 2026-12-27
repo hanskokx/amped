@@ -6,11 +6,13 @@ import "dart:math";
 import "dart:typed_data";
 
 import "package:amped_preset/amped_preset.dart";
-
-import "png.dart";
+import "package:image/image.dart" as img;
 
 const int pictureWidth = 1200;
 const int pictureHeight = 630;
+
+/// Bluesky takes no card picture over a million bytes, so one stays under it.
+const int _maxBytes = 900 * 1000;
 
 /// The frames drawn, at [_rate] a second: the picture is the preset 4 seconds
 /// after it started.
@@ -42,7 +44,26 @@ Uint8List drawPicture(SharedPreset shared) {
       surface,
     );
   }
-  return encodePng(surface.pixels, pictureWidth, pictureHeight);
+  return encodePicture(surface.pixels, pictureWidth, pictureHeight);
+}
+
+/// [pixels] (`0xAABBGGRR` words, row by row) as a JPEG, at a lower quality
+/// where the picture is too busy to fit in [_maxBytes] at a high one.
+Uint8List encodePicture(Uint32List pixels, int width, int height) {
+  final picture = img.Image.fromBytes(
+    width: width,
+    height: height,
+    bytes: pixels.buffer,
+    bytesOffset: pixels.offsetInBytes,
+    numChannels: 4,
+  );
+  var quality = 90;
+  var bytes = img.encodeJpg(picture, quality: quality);
+  while (bytes.length > _maxBytes && quality > 20) {
+    quality -= 20;
+    bytes = img.encodeJpg(picture, quality: quality);
+  }
+  return bytes;
 }
 
 /// A player with no song.
@@ -60,8 +81,13 @@ class _Silent implements VisContext {
 /// Draws pictures apart from the server's own isolate, a few at a time, and
 /// gives up on one that takes too long. A preset is a stranger's program.
 class Painter {
-  Painter({this.limit = const Duration(seconds: 8), this.atOnce = 2, this.queue = 4, void Function(String line)? log})
-    : _log = log ?? stdout.writeln;
+  Painter({
+    this.limit = const Duration(seconds: 8),
+    this.atOnce = 2,
+    this.queue = 4,
+    this.draw = drawPicture,
+    void Function(String line)? log,
+  }) : _log = log ?? stdout.writeln;
 
   final Duration limit;
   final int atOnce;
@@ -72,10 +98,12 @@ class Painter {
 
   final void Function(String line) _log;
 
+  /// What draws a picture, in an isolate of its own: a top-level or static
+  /// function, so that it can be sent there.
+  final Uint8List Function(SharedPreset shared) draw;
+
   final Queue<Completer<void>> _waiting = Queue();
 
-  /// How many drawings are running.
-  int get drawing => _drawing;
   int _drawing = 0;
 
   /// The picture of [shared], or null when it can't be drawn in time or too
@@ -109,7 +137,12 @@ class Painter {
     final watch = Stopwatch()..start();
     try {
       // An error, or an exit with nothing sent, arrives on the same port.
-      isolate = await Isolate.spawn(_draw, (shared, port.sendPort), onError: port.sendPort, onExit: port.sendPort);
+      isolate = await Isolate.spawn(
+        _draw,
+        (draw, shared, port.sendPort),
+        onError: port.sendPort,
+        onExit: port.sendPort,
+      );
       final answer = await port.first.timeout(limit);
       if (answer is! Uint8List) return null;
       _log("drew a picture in ${watch.elapsedMilliseconds} ms");
@@ -123,11 +156,11 @@ class Painter {
     }
   }
 
-  static void _draw((SharedPreset, SendPort) message) {
-    final (shared, port) = message;
+  static void _draw((Uint8List Function(SharedPreset), SharedPreset, SendPort) message) {
+    final (draw, shared, port) = message;
     Uint8List? picture;
     try {
-      picture = drawPicture(shared);
+      picture = draw(shared);
     } on Object {
       // Whatever is wrong with it, it has no picture.
     }
