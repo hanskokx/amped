@@ -1,0 +1,17 @@
+name: amped_preview_server
+description: >-
+  Serves the studio's share links with their own preview card, drawing the
+  preset each link carries.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  amped_preset:
+    path: ../../packages/core/amped_preset
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  test: ^1.25.0
