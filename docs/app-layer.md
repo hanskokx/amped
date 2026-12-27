@@ -191,7 +191,10 @@ editing a shared enum. A skinned dialog is a function that builds a
 page, sheet and dialog is in the platform's look. The skinned windows are under
 a `PlatformLookScope` of `PlatformLook.amped`, which keeps the app's theme. A
 dialog or sheet opened from them still gets the platform's look
-(`PlatformLookScope.ofRoute`). Where a finger works the controls
+(`PlatformLookScope.ofRoute`). A page's own `PlatformLookPreview` adds nothing
+below one that already draws the same look: a sheet or dialog copies the themes
+between its opener and the navigator, and a copy doesn't change with light and
+dark. Where a finger works the controls
 (`platformTouch`), every look keeps them a finger's size.
 
 ## The Preferences sidebar's glass
