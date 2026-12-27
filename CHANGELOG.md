@@ -224,6 +224,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] Some MP3s no longer show a length longer than they are, often twice
   as long, before they play.
 
+### [android]
+
+- [android] A folder can be your first media source: adding one from an empty
+  Media Library offers it.
+
 ### [desktop]
 
 - [desktop] Your file manager now calls a `.wsz` file an Amped Classic Skin and
