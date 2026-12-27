@@ -172,6 +172,11 @@ dependencies:
   media_kit_video: ^2.0.1
   nsd: ^5.0.1
   package_info_plus: ^10.2.2
+  package_info_plus_webos:
+    git:
+      url: https://github.com/hanskokx/flutter_webos_ce.git
+      path: packages/package_info_plus_webos
+      ref: ceac46efa3ef77abddc72ebc224a86001824285c
   path: ^1.9.1
   path_provider: ^2.1.5
   pcm_decoder:
@@ -186,13 +191,13 @@ dependencies:
     git:
       url: https://github.com/hanskokx/flutter_webos_ce.git
       path: packages/url_launcher_webos
-      ref: a2cdce813618d80f266b7d84d06d09367c1fc063
+      ref: ceac46efa3ef77abddc72ebc224a86001824285c
   volume_controller: ^3.7.1
   webos_bus:
     git:
       url: https://github.com/hanskokx/flutter_webos_ce.git
       path: packages/webos_bus
-      ref: a2cdce813618d80f266b7d84d06d09367c1fc063
+      ref: ceac46efa3ef77abddc72ebc224a86001824285c
   window_dock:
     path: packages/core/window_dock
   workmanager: ^0.10.10
