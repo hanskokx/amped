@@ -2182,35 +2182,35 @@ abstract class SkinStudioLocalizations {
   /// **'Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.'**
   String get skinStudioSectionMisc;
 
-  /// Explains color 0 of viscolor.txt.
+  /// Explains the first color of viscolor.txt.
   ///
   /// In en, this message translates to:
-  /// **'Background of the visualization.'**
-  String get skinStudioSectionVisBackground;
+  /// **'Color {n}: the background of the visualization.'**
+  String skinStudioSectionVisBackground(int n);
 
-  /// Explains color 1 of viscolor.txt.
+  /// Explains the second color of viscolor.txt.
   ///
   /// In en, this message translates to:
-  /// **'The grid of dots behind the visualization.'**
-  String get skinStudioSectionVisDots;
+  /// **'Color {n}: the grid of dots behind the visualization.'**
+  String skinStudioSectionVisDots(int n);
 
-  /// Explains colors 2 to 17 of viscolor.txt, numbered from 0.
+  /// Explains colors 3 to 18 of viscolor.txt, numbered from 1.
   ///
   /// In en, this message translates to:
-  /// **'Spectrum analyzer bars, from the top of a bar (color 2) to the bottom (color 17).'**
-  String get skinStudioSectionVisSpectrum;
+  /// **'Color {n}: spectrum analyzer bars, row {row} of 16 from the top.'**
+  String skinStudioSectionVisSpectrum(int n, int row);
 
-  /// Explains colors 18 to 22 of viscolor.txt, numbered from 0.
+  /// Explains colors 19 to 23 of viscolor.txt, numbered from 1.
   ///
   /// In en, this message translates to:
-  /// **'Oscilloscope line, from the center (color 18) to the edges (color 22).'**
-  String get skinStudioSectionVisScope;
+  /// **'Color {n}: oscilloscope line, step {step} of 5 out from the center.'**
+  String skinStudioSectionVisScope(int n, int step);
 
-  /// Explains color 23 of viscolor.txt.
+  /// Explains color 24 of viscolor.txt.
   ///
   /// In en, this message translates to:
-  /// **'The peak marks that fall above the spectrum bars.'**
-  String get skinStudioSectionVisPeaks;
+  /// **'Color {n}: the peak marks that fall above the spectrum bars.'**
+  String skinStudioSectionVisPeaks(int n);
 
   /// A color swatch beside a line number: opens a color picker.
   ///

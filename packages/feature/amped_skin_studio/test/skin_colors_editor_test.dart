@@ -118,6 +118,30 @@ void main() {
     expect(find.textContaining("font of the playlist"), findsOneWidget);
   });
 
+  testWidgets("pointing at a visualization color says what it colors", (
+    tester,
+  ) async {
+    await openText(tester, "viscolor.txt", "0,0,0\n" * 24);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    final first =
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(8, 8);
+    // Each row of text is as tall as the step between two line numbers.
+    final row = tester.getCenter(swatch(2)).dy - tester.getCenter(swatch(1)).dy;
+    for (final (line, said) in const [
+      (1, "Color 1: the background"),
+      (3, "row 1 of 16"),
+      (18, "row 16 of 16"),
+      (19, "step 1 of 5"),
+      (2, "Color 2: the grid"),
+    ]) {
+      await mouse.moveTo(first + Offset(0, row * (line - 1)));
+      await tester.pump();
+      expect(find.textContaining(said), findsOneWidget, reason: "line $line");
+    }
+  });
+
   testWidgets("a pick goes nowhere once its line sets no color", (
     tester,
   ) async {

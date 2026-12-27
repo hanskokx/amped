@@ -417,8 +417,9 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   // What the section of a skin's text file pointed at is for.
   CodeHover? _sectionHover(int offset) {
     final text = _controller.text;
-    final section = skinSectionAt(widget.path, text, offset);
-    if (section == null) return null;
+    final found = skinSectionAt(widget.path, text, offset);
+    if (found == null) return null;
+    final (:section, :number) = found;
     final l10n = SkinStudioLocalizations.of(context);
     final start = offset == 0 ? 0 : text.lastIndexOf("\n", offset - 1) + 1;
     final end = text.indexOf("\n", offset);
@@ -427,11 +428,19 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       docs: switch (section) {
         SkinSection.text => l10n.skinStudioSectionText,
         SkinSection.misc => l10n.skinStudioSectionMisc,
-        SkinSection.visBackground => l10n.skinStudioSectionVisBackground,
-        SkinSection.visDots => l10n.skinStudioSectionVisDots,
-        SkinSection.visSpectrum => l10n.skinStudioSectionVisSpectrum,
-        SkinSection.visScope => l10n.skinStudioSectionVisScope,
-        SkinSection.visPeaks => l10n.skinStudioSectionVisPeaks,
+        SkinSection.visBackground => l10n.skinStudioSectionVisBackground(
+          number,
+        ),
+        SkinSection.visDots => l10n.skinStudioSectionVisDots(number),
+        SkinSection.visSpectrum => l10n.skinStudioSectionVisSpectrum(
+          number,
+          number - 2,
+        ),
+        SkinSection.visScope => l10n.skinStudioSectionVisScope(
+          number,
+          number - 18,
+        ),
+        SkinSection.visPeaks => l10n.skinStudioSectionVisPeaks(number),
       },
       footnote: widget.path,
       language: _controller.language,

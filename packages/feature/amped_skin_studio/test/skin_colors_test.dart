@@ -52,7 +52,7 @@ void main() {
 
   test("each line knows the section it belongs to", () {
     SkinSection? at(String path, String text, String part) =>
-        skinSectionAt(path, text, text.indexOf(part));
+        skinSectionAt(path, text, text.indexOf(part))?.section;
     expect(at("pledit.txt", "[Text]\nNormal=#000000", "Te"), SkinSection.text);
     expect(at("pledit.txt", "[ misc ]\n", "misc"), SkinSection.misc);
     expect(at("pledit.txt", "[other]\n", "other"), isNull);
@@ -78,6 +78,8 @@ void main() {
     }
     expect(at("viscolor.txt", "// hi\n1,2,3", "hi"), isNull);
     expect(skinSectionAt("viscolor.txt", "1,2,3", 99), isNull);
+    // Colors are numbered from 1, as the editor numbers its lines.
+    expect(skinSectionAt("viscolor.txt", "1,2,3\n4,5,6", 6)?.number, 2);
   });
 
   test("a written color keeps the file's spelling", () {

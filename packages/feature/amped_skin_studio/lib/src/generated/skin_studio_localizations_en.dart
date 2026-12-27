@@ -1225,24 +1225,29 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
       'Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.';
 
   @override
-  String get skinStudioSectionVisBackground =>
-      'Background of the visualization.';
+  String skinStudioSectionVisBackground(int n) {
+    return 'Color $n: the background of the visualization.';
+  }
 
   @override
-  String get skinStudioSectionVisDots =>
-      'The grid of dots behind the visualization.';
+  String skinStudioSectionVisDots(int n) {
+    return 'Color $n: the grid of dots behind the visualization.';
+  }
 
   @override
-  String get skinStudioSectionVisSpectrum =>
-      'Spectrum analyzer bars, from the top of a bar (color 2) to the bottom (color 17).';
+  String skinStudioSectionVisSpectrum(int n, int row) {
+    return 'Color $n: spectrum analyzer bars, row $row of 16 from the top.';
+  }
 
   @override
-  String get skinStudioSectionVisScope =>
-      'Oscilloscope line, from the center (color 18) to the edges (color 22).';
+  String skinStudioSectionVisScope(int n, int step) {
+    return 'Color $n: oscilloscope line, step $step of 5 out from the center.';
+  }
 
   @override
-  String get skinStudioSectionVisPeaks =>
-      'The peak marks that fall above the spectrum bars.';
+  String skinStudioSectionVisPeaks(int n) {
+    return 'Color $n: the peak marks that fall above the spectrum bars.';
+  }
 
   @override
   String get skinStudioEditColor => 'Edit color';

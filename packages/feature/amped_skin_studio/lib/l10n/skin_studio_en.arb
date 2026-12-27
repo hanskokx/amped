@@ -1682,25 +1682,56 @@
   "@skinStudioSectionMisc": {
     "description": "Explains the [misc] section of pledit.txt."
   },
-  "skinStudioSectionVisBackground": "Background of the visualization.",
+  "skinStudioSectionVisBackground": "Color {n}: the background of the visualization.",
   "@skinStudioSectionVisBackground": {
-    "description": "Explains color 0 of viscolor.txt."
+    "description": "Explains the first color of viscolor.txt.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
-  "skinStudioSectionVisDots": "The grid of dots behind the visualization.",
+  "skinStudioSectionVisDots": "Color {n}: the grid of dots behind the visualization.",
   "@skinStudioSectionVisDots": {
-    "description": "Explains color 1 of viscolor.txt."
+    "description": "Explains the second color of viscolor.txt.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
-  "skinStudioSectionVisSpectrum": "Spectrum analyzer bars, from the top of a bar (color 2) to the bottom (color 17).",
+  "skinStudioSectionVisSpectrum": "Color {n}: spectrum analyzer bars, row {row} of 16 from the top.",
   "@skinStudioSectionVisSpectrum": {
-    "description": "Explains colors 2 to 17 of viscolor.txt, numbered from 0."
+    "description": "Explains colors 3 to 18 of viscolor.txt, numbered from 1.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
   },
-  "skinStudioSectionVisScope": "Oscilloscope line, from the center (color 18) to the edges (color 22).",
+  "skinStudioSectionVisScope": "Color {n}: oscilloscope line, step {step} of 5 out from the center.",
   "@skinStudioSectionVisScope": {
-    "description": "Explains colors 18 to 22 of viscolor.txt, numbered from 0."
+    "description": "Explains colors 19 to 23 of viscolor.txt, numbered from 1.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "step": {
+        "type": "int"
+      }
+    }
   },
-  "skinStudioSectionVisPeaks": "The peak marks that fall above the spectrum bars.",
+  "skinStudioSectionVisPeaks": "Color {n}: the peak marks that fall above the spectrum bars.",
   "@skinStudioSectionVisPeaks": {
-    "description": "Explains color 23 of viscolor.txt."
+    "description": "Explains color 24 of viscolor.txt.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
   "skinStudioEditColor": "Edit color",
   "@skinStudioEditColor": {

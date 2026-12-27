@@ -26,30 +26,35 @@ enum SkinSection {
 
 /// The section of the file at [path] to explain at [offset] of [text]: a
 /// header of `pledit.txt`, or a color line of `viscolor.txt`, which has no
-/// headers and is read by the number of its colors.
-SkinSection? skinSectionAt(String path, String text, int offset) {
+/// headers and is read by the number of its colors. That number, from 1, is
+/// given with it, and is 0 for a header.
+({SkinSection section, int number})? skinSectionAt(
+  String path,
+  String text,
+  int offset,
+) {
   for (final (number, at, line) in _lines(text)) {
     if (offset < at || offset > at + line.length) continue;
     switch (path.split("/").last.toLowerCase()) {
       case "pledit.txt":
         final header = RegExp(r"^\s*\[([^\]]+)\]").firstMatch(line);
         return switch (header?[1]?.trim().toLowerCase()) {
-          "text" => SkinSection.text,
-          "misc" => SkinSection.misc,
+          "text" => (section: SkinSection.text, number: 0),
+          "misc" => (section: SkinSection.misc, number: 0),
           _ => null,
         };
       case "viscolor.txt":
-        final index = _visualization(
-          text,
-        ).indexWhere((c) => c.line == number);
-        return switch (index) {
-          < 0 => null,
+        final colored = _visualization(text)
+            .indexWhere((c) => c.line == number);
+        if (colored < 0) return null;
+        final section = switch (colored) {
           0 => SkinSection.visBackground,
           1 => SkinSection.visDots,
           < 18 => SkinSection.visSpectrum,
           < 23 => SkinSection.visScope,
           _ => SkinSection.visPeaks,
         };
+        return (section: section, number: colored + 1);
     }
     return null;
   }
