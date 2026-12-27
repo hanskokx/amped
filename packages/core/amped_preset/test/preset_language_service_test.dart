@@ -76,6 +76,29 @@ void main() {
     expect(hover("amped-pre"), isNull);
   });
 
+  test("says what is written above and beside a declaration", () {
+    const source =
+        "amped-preset 1\n"
+        "// The ring.\n"
+        "\n"
+        "/// How wide it is,\n"
+        "// in percent.\n"
+        'slider radius "Ring size" 10..100 = 50 // try 80\n'
+        "[init]\n"
+        "/// This is a docstring\n"
+        "// This is a comment\n"
+        "spin = 0\n"
+        "[frame]\n"
+        "// Not where it is declared.\n"
+        "spin += radius + bass\n";
+    String? comment(String word) =>
+        at(source).hoverAt(source.lastIndexOf(word) + 1)?.comment;
+    expect(comment("spin"), "This is a docstring\nThis is a comment");
+    expect(comment("radius"), "How wide it is,\nin percent.\ntry 80");
+    // Amped's own names are not the file's to describe.
+    expect(comment("bass"), "");
+  });
+
   test("finds where a name is declared and where it is used", () {
     final declared = at().definitionAt(after("r = radiu"))!;
     expect(declared.offset, _source.indexOf("radius"));
