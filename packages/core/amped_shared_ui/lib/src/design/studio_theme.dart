@@ -56,14 +56,16 @@ class StudioTheme extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 iconSize: 14,
                 onPressed: onPressed,
-                icon: StudioIconView(
-                  switch (button) {
-                    DockablePanelButton.collapse => StudioIcon.chevronDown,
-                    DockablePanelButton.expand => StudioIcon.expand,
-                    DockablePanelButton.close => StudioIcon.close,
-                  },
-                  size: 14,
-                  color: palette.muted,
+                // A collapsed panel's chevron points at it, turned on its side.
+                icon: RotatedBox(
+                  quarterTurns: button == DockablePanelButton.expand ? 3 : 0,
+                  child: StudioIconView(
+                    button == DockablePanelButton.close
+                        ? StudioIcon.close
+                        : StudioIcon.chevronDown,
+                    size: 14,
+                    color: palette.muted,
+                  ),
                 ),
               ),
         ),
