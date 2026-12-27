@@ -89,9 +89,10 @@ jobs:
               - native/**
               - tool/release/retry.sh
             # Only the cursor previewer's Objective-C has its own tests, and
-            # only the Mac code can affect them.
+            # only the Mac code can affect them. This file is left out: most
+            # edits to it have nothing to do with them, and macOS runners are
+            # slow to come by.
             macos:
-              - .github/workflows/ci.yml
               - macos/**
               - tool/dev/test_cursor_preview.sh
             vscode:
