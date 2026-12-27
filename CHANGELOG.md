@@ -213,6 +213,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [all]
+
+- [all] Some MP3s no longer show a length longer than they are, often twice
+  as long, before they play.
+
 ### [android]
 
 - [android] A folder can be your first media source: adding one from an empty
