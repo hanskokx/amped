@@ -50,3 +50,7 @@ constant: values go in `metadata:`, never into the string
 by the redacting interceptor before any interface sees them. The resolved URL
 of a share source's item holds the password: it is never saved, and it and any
 error that may quote it are logged only through `redact` and `redactError`.
+
+The console writes in debug builds. On webOS, where what the app prints is its
+only log, a release build writes warnings and errors too
+(`AppLogging.init(consoleInRelease:)`).

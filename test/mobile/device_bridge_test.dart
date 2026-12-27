@@ -11,6 +11,10 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  test("a system with no side of its own has no files to hand over", () async {
+    expect(await DeviceBridge(channel).takeOpenedFiles(), isEmpty);
+  });
+
   test("asks the phone for its AirPlay list", () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

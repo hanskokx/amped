@@ -45,7 +45,8 @@ const List<SettingsMigrations> mobileSettingsMigrations = [
 /// without the desktop app's windows.
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await AppLogging.init();
+  // webOS keeps what the app prints as its log.
+  await AppLogging.init(consoleInRelease: isWebOS);
   await AppInjector.init(migrations: mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(

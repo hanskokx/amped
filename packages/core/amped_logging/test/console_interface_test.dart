@@ -98,4 +98,9 @@ void main() {
     expect(text, isNot(contains('"method"')));
     expect(text, contains('"count"'));
   });
+
+  test("can be asked to write in a release build too", () {
+    expect(ConsoleInterface().writesInRelease, isFalse);
+    expect(ConsoleInterface(writesInRelease: true).writesInRelease, isTrue);
+  });
 }

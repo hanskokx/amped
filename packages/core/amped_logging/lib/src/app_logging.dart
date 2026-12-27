@@ -16,10 +16,20 @@ abstract class AppLogging {
   /// `debugPrint` and unhandled errors through [Arcane.log] so what Flutter
   /// itself prints (windowing, framework errors) is masked too. Amped code
   /// never calls `debugPrint`.
-  static Future<void> init() async {
+  ///
+  /// With [consoleInRelease], a release build writes warnings and errors to the
+  /// console: for a system whose only log is what the app prints.
+  static Future<void> init({bool consoleInRelease = false}) async {
     Arcane.logger.reset();
     Arcane.logger.interceptors.add(redactingInterceptor);
-    await Arcane.logger.registerInterface(ConsoleInterface());
+    await Arcane.logger.registerInterface(
+      consoleInRelease
+          ? ConsoleInterface(
+              writesInRelease: true,
+              minimumLevel: Level.warning,
+            )
+          : ConsoleInterface(),
+    );
     recent.clear();
     await Arcane.logger.registerInterface(recent);
     _routeDebugPrint();

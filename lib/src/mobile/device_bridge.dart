@@ -23,8 +23,14 @@ class DeviceBridge {
 
   /// The copies of the files other apps asked Amped to open, each given only
   /// once.
-  Future<List<String>> takeOpenedFiles() async =>
-      await channel.invokeListMethod<String>("takeOpenedFiles") ?? const [];
+  Future<List<String>> takeOpenedFiles() async {
+    try {
+      return await channel.invokeListMethod<String>("takeOpenedFiles") ??
+          const [];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
 
   /// Whether data is paid for on the connection, as on a mobile network. A
   /// phone that does not say is taken to be on one that is free.

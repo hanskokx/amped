@@ -37,8 +37,10 @@ void main() {
       for (final encoding in CurEncoding.values) {
         expect(
           (readCur(
-            writeCur(frame, encoding: encoding),
-          ) as CursorReadSucceeded<CursorFrame>).value,
+                    writeCur(frame, encoding: encoding),
+                  )
+                  as CursorReadSucceeded<CursorFrame>)
+              .value,
           frame,
           reason: "${file.name} $encoding",
         );
