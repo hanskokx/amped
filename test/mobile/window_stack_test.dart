@@ -267,6 +267,39 @@ void main() {
       expect(pushed.places[_library]!.rect.left, 550);
     });
 
+    test("what fits above a widened window stays beside the main one", () {
+      final specs = {
+        _main: _small,
+        _eq: _small,
+        _pl: _playlist(),
+        _vis: _visualizer(resized: 290, width: 550),
+      };
+      final both = _tablet(specs).arrange([
+        [_main, _vis],
+        [_eq, _pl],
+      ]);
+      // The equalizer fits above the visualizer; the playlist under it would
+      // not, so it goes past.
+      expect(both.places[_eq]!.rect.topLeft, const Offset(275, 0));
+      expect(both.places[_pl]!.rect.left, 550);
+      expect(both.columns, [
+        [_main, _vis],
+        [_eq],
+        [_pl],
+      ]);
+
+      // A playlist on top has the room above the visualizer to fill.
+      final playlist = _tablet(specs).arrange([
+        [_main, _vis],
+        [_pl, _eq],
+      ]);
+      expect(
+        playlist.places[_pl]!.rect,
+        const Rect.fromLTWH(275, 0, 275, 116),
+      );
+      expect(playlist.places[_eq]!.rect.left, 550);
+    });
+
     test("the visualizer fills what shaded windows leave", () {
       const shaded = WindowSpec.fixed(14);
       final specs = {_main: _small, _eq: shaded, _pl: shaded};

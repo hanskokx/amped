@@ -224,6 +224,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [mobile] Menus, pages and dialogs look like the rest of your phone: Apple's
   style on iPhone and iPad, Material on Android. Skins look as before.
+- [mobile] On tablets and phones held sideways, the equalizer or playlist can
+  sit beside the main window, above a widened visualizer or media library.
 
 ## 0.7.1
 
