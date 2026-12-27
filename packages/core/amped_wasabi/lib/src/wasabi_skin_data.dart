@@ -18,6 +18,7 @@ import "wasabi_files.dart";
 import "wasabi_gamma.dart";
 import "wasabi_gradient.dart";
 import "wasabi_kabukicho.dart";
+import "wasabi_path.dart";
 import "wasabi_playlist.dart" show wasabiComponentName;
 import "xml.dart";
 
@@ -1165,9 +1166,23 @@ class WasabiSkinData {
   }
 
   /// Finds a skin file named by an attribute (like `<script file>`),
-  /// relative to the skin root or to [dir], ignoring case.
+  /// relative to the skin root or to [dir], ignoring case. Only the skin's own
+  /// files and the plugins' are found.
   String? resolveFile(String file, {String? dir}) =>
       _resolve(directory.path, dir ?? directory.path, file);
+
+  /// Finds the file at the absolute [path], wherever it is, ignoring case:
+  /// for what a script may ask about any file, not for reading it.
+  static String? findAnyFile(String path) {
+    final text = path.replaceAll("\\", "/");
+    if (wasabiNetworkHost(text) != null) {
+      return File(text).existsSync() ? text : null;
+    }
+    final drive = RegExp(r"^[A-Za-z]:/").hasMatch(text);
+    if (!drive && !text.startsWith("/")) return null;
+    final base = drive ? text.substring(0, 3) : "/";
+    return _findFile(base, _segments(text.substring(base.length)).join("/"));
+  }
 
   static int _fontSerial = 0;
 
@@ -2109,6 +2124,7 @@ class WasabiSkinData {
       caseSensitive: false,
     );
     for (final base in [dir, root]) {
+      if (!_isWithin("$base/$folder", root)) continue;
       final found = folder.isEmpty ? base : _findDirectory(base, folder);
       if (found == null) continue;
       final candidates = WasabiFiles.isVirtual(found)
@@ -2153,9 +2169,47 @@ class WasabiSkinData {
     return current;
   }
 
+  /// The segments of [path], `.` and empty ones left out and `..` folded.
+  static List<String> _segments(String path) {
+    final parts = <String>[];
+    for (final part in path.replaceAll("\\", "/").split("/")) {
+      if (part.isEmpty || part == ".") continue;
+      if (part != "..") {
+        parts.add(part);
+      } else if (parts.isNotEmpty) {
+        parts.removeLast();
+      }
+    }
+    return parts;
+  }
+
+  /// The segments of the absolute path [parts] below [folder], or null when it
+  /// is not in there.
+  static List<String>? _below(List<String> parts, String folder) {
+    final outer = _segments(folder);
+    if (parts.length < outer.length) return null;
+    for (var i = 0; i < outer.length; i++) {
+      if (parts[i].toLowerCase() != outer[i].toLowerCase()) return null;
+    }
+    return parts.sublist(outer.length);
+  }
+
+  /// Whether the absolute [path] is in the skin at [root] or in the folder of
+  /// the plugins: a skin comes from anywhere, and is not to reach the user's
+  /// other files.
+  static bool _isWithin(String path, String root) {
+    final parts = _segments(path);
+    return [
+      root,
+      ?_playerRoot,
+      WasabiFiles.virtualRoot,
+    ].any((folder) => _below(parts, folder) != null);
+  }
+
   /// Finds [file] (Windows-style, case-insensitive) relative to the skin
   /// root or [dir]. Element files are relative to the skin root; includes to
-  /// the including file ([preferDir]).
+  /// the including file ([preferDir]). A file that is neither in the skin nor
+  /// in the plugins' folder is not found.
   static String? _resolve(
     String root,
     String dir,
@@ -2193,14 +2247,16 @@ class WasabiSkinData {
         }
       }
       parts.removeWhere((p) => p.isEmpty);
-      final base = drive ? relative.substring(0, 3) : "/";
-      if (WasabiFiles.isVirtual(base + parts.join("/")) && !drive) {
-        return WasabiFiles.findFile("/${parts.join("/")}");
+      if (drive) parts.insert(0, relative.substring(0, 2));
+      for (final folder in [root, ?_playerRoot, WasabiFiles.virtualRoot]) {
+        final below = _below(parts, folder);
+        if (below != null) return _findFile(folder, below.join("/"));
       }
-      return _findFile(base, parts.join("/"));
+      return null;
     }
     final bases = preferDir ? [dir, root] : [root, dir];
     for (final base in bases) {
+      if (!_isWithin("$base/$relative", root)) continue;
       final found = _findFile(base, relative);
       if (found != null) return found;
     }
@@ -2213,7 +2269,10 @@ class WasabiSkinData {
     if (WasabiFiles.isVirtual(base)) {
       return WasabiFiles.findFile("$base/$relative");
     }
-    final direct = File("$base/$relative");
+    // Two separators at the start would name another computer on Windows.
+    final direct = File(
+      base.endsWith("/") ? "$base$relative" : "$base/$relative",
+    );
     if (direct.existsSync()) return direct.path;
     var current = base;
     for (final segment in relative.split("/")) {

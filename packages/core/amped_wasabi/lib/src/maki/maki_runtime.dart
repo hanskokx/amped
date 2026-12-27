@@ -1,6 +1,6 @@
 import "dart:async";
 import "dart:convert";
-import "dart:io" show Directory, File, Platform;
+import "dart:io" show Directory, File, FileSystemEntity, Platform;
 import "dart:math" as math;
 import "dart:ui" show Color, Offset, Rect, Size;
 
@@ -521,6 +521,21 @@ class WasabiScriptRuntime extends ChangeNotifier {
         _loadIn(child);
       }
     }
+  }
+
+  /// Whether scripts may have the system look at [path]: anything on this
+  /// computer, and on another one only where the playing item is there too.
+  bool _mayReach(String path) {
+    final there = wasabiNetworkHost(path);
+    return there == null || there == wasabiNetworkHost(host.playItemLocation);
+  }
+
+  /// The file a script asks about: the skin's own or a plugin's, or any at an
+  /// absolute path.
+  String? _fileNamed(String name) {
+    final path = skin.expandPathVariables(name);
+    return skin.resolveFile(path) ??
+        (_mayReach(path) ? WasabiSkinData.findAnyFile(path) : null);
   }
 
   void _load(WasabiObject script, WasabiObject? group) {
@@ -2085,7 +2100,9 @@ class WasabiScriptRuntime extends ChangeNotifier {
             ? "${date.hour}:${two(date.minute)}"
             : "${date.hour}:${two(date.minute)}:${two(date.second)}";
       case "playfile" || "enqueuefile":
-        host.openPath(wasabiNativePath(s(0)), play: member == "playfile");
+        if (_mayReach(s(0))) {
+          host.openPath(wasabiNativePath(s(0)), play: member == "playfile");
+        }
         return null;
       case "setclipboardtext":
         unawaited(Clipboard.setData(ClipboardData(text: s(0))));
@@ -2359,10 +2376,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
       // the original's own here); only web and mail links, not files or programs.
       case "navigateurl" || "navigateurlbrowser":
         final url = s(0).trim();
-        final lower = url.toLowerCase();
-        if (lower.startsWith("http://") ||
-            lower.startsWith("https://") ||
-            lower.startsWith("mailto:")) {
+        if (_isWebLink(url) || url.toLowerCase().startsWith("mailto:")) {
           host.openExternal(url);
         }
         return null;
@@ -2382,7 +2396,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "getbuildnumber":
         return 3516;
       case "getfilesize":
-        final path = skin.resolveFile(skin.expandPathVariables(s(0)));
+        final path = _fileNamed(s(0));
         return path == null ? 0 : WasabiFiles.length(path);
       case "activateapplication" || "restoreapplication":
         host.activateApplication();
@@ -4176,7 +4190,7 @@ class _MakiMap extends MakiObject {
     final art = _runtime.artSizeOf(path);
     if (art != null) return art;
     try {
-      final found = _runtime.skin.resolveFile(path);
+      final found = _runtime._fileNamed(path);
       if (found == null) return null;
       final bytes = WasabiFiles.isVirtual(found)
           ? WasabiFiles.readBytes(found)
@@ -4533,7 +4547,10 @@ class _MakiPlEdit extends MakiObject {
         }
         return -1;
       case "enqueuefile":
-        _host.openPath(wasabiNativePath(args[0] as String? ?? ""), play: false);
+        final path = args[0] as String? ?? "";
+        if (_runtime._mayReach(path)) {
+          _host.openPath(wasabiNativePath(path), play: false);
+        }
         return null;
       case "clear":
         _host.clearPlaylist();
@@ -4639,13 +4656,17 @@ class _MakiFile extends MakiObject {
   final WasabiScriptRuntime _runtime;
   String? _path;
 
+  /// Whether the file is the skin's or a plugin's: a script may ask whether
+  /// any other exists and how large it is, but not read it.
+  bool _readable = false;
+
   @override
   String get makiClass => "file";
 
   /// The loaded file's text, or null when it does not exist.
   String? get text {
     final path = _path;
-    return path == null
+    return path == null || !_readable
         ? null
         : utf8.decode(WasabiFiles.readBytes(path), allowMalformed: true);
   }
@@ -4654,9 +4675,11 @@ class _MakiFile extends MakiObject {
   Object? invoke(MakiVm vm, String member, List<Object?> args) {
     switch (member) {
       case "load":
-        _path = _runtime.skin.resolveFile(
+        final own = _runtime.skin.resolveFile(
           _runtime.skin.expandPathVariables("${args[0]}"),
         );
+        _readable = own != null;
+        _path = own ?? _runtime._fileNamed("${args[0]}");
         return null;
       case "exists":
         return _path != null;
@@ -4726,6 +4749,12 @@ class _MakiXmlDoc extends _MakiFile {
   }
 }
 
+/// Whether [url] is one for the user's browser.
+bool _isWebLink(String url) {
+  final lower = url.toLowerCase();
+  return lower.startsWith("http://") || lower.startsWith("https://");
+}
+
 /// `ClassicProFile`: the file calls the ClassicPro plugin gives its skins
 /// (`ClassicProFile.mi`, written from its scripts and plugin).
 class _MakiClassicProFile extends MakiObject {
@@ -4736,35 +4765,62 @@ class _MakiClassicProFile extends MakiObject {
   @override
   String get makiClass => "classicprofile";
 
-  /// What a skin's script may not start with `openFile`: programs and
-  /// scripts (a skin is downloaded, and this is not Windows' `ShellExecute`
-  /// for anything it names).
-  static const _programs = {
-    "app",
-    "apk",
-    "bat",
-    "cmd",
-    "com",
-    "command",
-    "cpl",
-    "dll",
-    "dmg",
-    "exe",
-    "jar",
-    "js",
-    "jse",
-    "lnk",
-    "msi",
-    "pif",
-    "pkg",
-    "ps1",
-    "reg",
-    "scr",
-    "sh",
-    "vbe",
-    "vbs",
-    "wsf",
+  /// What a skin's script may open with `openFile`: music, pictures and plain
+  /// text. A skin is downloaded, and every system has more kinds of file that
+  /// run something than a list could name.
+  static const _documents = {
+    // Sound and video.
+    "aac", "aif", "aiff", "ape", "flac", "m4a", "m4b", "mid", "midi",
+    "mp2", "mp3", "oga", "ogg", "opus", "wav", "wma", "wv",
+    "avi", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "webm", "wmv",
+    "cue", "m3u", "m3u8", "pls",
+    // Pictures.
+    "bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff", "webp",
+    // Text.
+    "lrc", "log", "nfo", "pdf", "txt",
   };
+
+  /// Whether [name] ends like a file's: macOS starts a folder such as
+  /// `Some.app` when it is opened.
+  static final RegExp _suffixed = RegExp(r"\.[A-Za-z][A-Za-z0-9]*$");
+
+  static String _nameOf(String path) => path
+      .split(Platform.pathSeparator)
+      .lastWhere((s) => s.isNotEmpty, orElse: () => "");
+
+  void _open(String path) {
+    if (path.contains("://")) {
+      if (_isWebLink(path)) {
+        _runtime.host.openExternal(path);
+      } else {
+        _runtime._log("ClassicProFile.openFile: will not open $path");
+      }
+      return;
+    }
+    // Windows ignores dots and spaces at the end of a name, and what is after
+    // a colon is another stream of the file.
+    final name = path.split(Platform.pathSeparator).last;
+    final dot = name.lastIndexOf(".");
+    final extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
+    if (!_documents.contains(extension) || name.contains(":")) {
+      _runtime._log("ClassicProFile.openFile: will not start $name");
+      return;
+    }
+    if (_runtime._mayReach(path) && FileSystemEntity.isFileSync(path)) {
+      _runtime.host.openExternal(path);
+    }
+  }
+
+  void _openFolder(String path) {
+    if (!_runtime._mayReach(path) || !FileSystemEntity.isDirectorySync(path)) {
+      return;
+    }
+    if (_suffixed.hasMatch(_nameOf(path))) {
+      _runtime.host.revealPath(path);
+    } else {
+      _runtime.host.openFolder(path);
+    }
+  }
 
   /// [path] with the separators of this system: the scripts write Windows
   /// paths.
@@ -4792,22 +4848,14 @@ class _MakiClassicProFile extends MakiObject {
     String s(int i) => i < args.length ? args[i] as String? ?? "" : "";
     switch (member) {
       case "explorefile":
-        _runtime.host.revealPath(_native(s(0)));
+        final path = _native(s(0));
+        if (_runtime._mayReach(path)) _runtime.host.revealPath(path);
         return null;
       case "explorefolder":
-        _runtime.host.openFolder(_native(s(0)));
+        _openFolder(_native(s(0)));
         return null;
       case "openfile":
-        final path = _native(s(0));
-        final name = path.split(Platform.pathSeparator).last;
-        final extension = name.contains(".")
-            ? name.split(".").last.toLowerCase()
-            : "";
-        if (_programs.contains(extension)) {
-          _runtime._log("ClassicProFile.openFile: will not start $name");
-          return null;
-        }
-        _runtime.host.openExternal(path);
+        _open(_native(s(0)));
         return null;
       // The names in a folder that match, "." and ".." first as Windows
       // lists them (the scripts count on the first two); -1 when the folder
@@ -4815,7 +4863,9 @@ class _MakiClassicProFile extends MakiObject {
       case "findfiles":
         final list = args.length > 2 ? args[2] : null;
         if (list is! _MakiList) return -1;
-        final folder = Directory(_native(s(0)));
+        final path = _native(s(0));
+        if (!_runtime._mayReach(path)) return -1;
+        final folder = Directory(path);
         final List<String> names;
         try {
           names = [

@@ -270,6 +270,12 @@ void main() {
         AppStudioBackend.sourceOfLink(Uri.parse("amped://studio?z=%25%25")),
         isNull,
       );
+      // A small link that unpacks to far more than a preset can be.
+      final bomb = code(gzip.encode(Uint8List(32 * 1024 * 1024)));
+      expect(
+        AppStudioBackend.sourceOfLink(Uri.parse("amped://studio?z=$bomb")),
+        isNull,
+      );
     });
 
     test("reads the settings in a studio link", () {
