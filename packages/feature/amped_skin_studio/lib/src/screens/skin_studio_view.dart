@@ -345,6 +345,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
 
   String? _status;
   bool _filesOpen = true;
+  // Whether the bar saying that saving does not export is up.
+  bool _explaining = false;
 
   SkinStudioController get _c => widget.controller;
 
@@ -673,13 +675,30 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     var file = path ?? _c.activePath;
     if (file != null && !_c.isDirty(file)) file = null;
     if (file == null && !_c.hasMovedFiles) return;
-    if (await widget.host.save(_c.snapshotSaving(file))) {
-      _c.markFileSaved(file);
-    }
+    if (await _write(() => _c.snapshotSaving(file))) _c.markFileSaved(file);
   }
 
   Future<void> _saveAll() async {
-    if (await widget.host.save(_c.snapshot())) _c.markSaved();
+    if (await _write(_c.snapshot)) _c.markSaved();
+  }
+
+  // Whether the host saved [snapshot]. The first save of a skin never exported
+  // says that saving does not export it, and the file keeps that it was said.
+  Future<bool> _write(SkinStudioFile Function() snapshot) async {
+    final controller = _c;
+    final explain =
+        !controller.saveExplained &&
+        controller.exportState == ExportState.never;
+    if (explain) controller.saveExplained = true;
+    final saved = await widget.host.save(snapshot());
+    if (explain) {
+      if (!saved) {
+        controller.saveExplained = false;
+      } else if (mounted) {
+        setState(() => _explaining = true);
+      }
+    }
+    return saved;
   }
 
   // Closes the tab of [path], asking first what to do with its changes.
@@ -874,6 +893,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                   kind: _c.project.kind,
                                   name: _c.project.name,
                                   previewing: _c.previewing,
+                                  exportState: _c.exportState,
                                   onPreview: () => _togglePreview(l10n),
                                   onExport: () => _export(l10n),
                                 ),
@@ -886,6 +906,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                     },
                                     onClose: () =>
                                         setState(() => _conversion = null),
+                                  ),
+                                if (_explaining &&
+                                    _c.exportState != ExportState.current)
+                                  _ExportBanner(
+                                    onExport: () => _export(l10n),
+                                    onClose: () =>
+                                        setState(() => _explaining = false),
                                   ),
                                 if (_c.asking)
                                   _LeaveBanner(
@@ -1440,6 +1467,36 @@ class _LeaveBanner extends StatelessWidget {
             autofocus: true,
             onPressed: () => onAnswer(LeaveAnswer.cancel),
             child: Text(l10n.skinStudioCancel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Says once that saving keeps the project and does not export the skin.
+class _ExportBanner extends StatelessWidget {
+  const _ExportBanner({required this.onExport, required this.onClose});
+
+  final VoidCallback onExport;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    return Container(
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(child: Text(l10n.skinStudioExportHint)),
+          StudioButton(label: l10n.skinStudioExport, onPressed: onExport),
+          PlatformIconButton(
+            tooltip: l10n.skinStudioClose,
+            icon: const PlatformGlyph(Icons.close, size: 16),
+            visualDensity: VisualDensity.compact,
+            onPressed: onClose,
           ),
         ],
       ),

@@ -2142,5 +2142,17 @@
         "type": "String"
       }
     }
+  },
+  "skinStudioNotExported": "Not exported yet",
+  "@skinStudioNotExported": {
+    "description": "Note beside the export button of a skin never exported"
+  },
+  "skinStudioChangedSinceExport": "Changed since export",
+  "@skinStudioChangedSinceExport": {
+    "description": "Note beside the export button where the skin changed after its export"
+  },
+  "skinStudioExportHint": "Saving keeps your project. Export makes the skin file that Amped and other players can use.",
+  "@skinStudioExportHint": {
+    "description": "Tooltip of the export button, and what the first save says"
   }
 }

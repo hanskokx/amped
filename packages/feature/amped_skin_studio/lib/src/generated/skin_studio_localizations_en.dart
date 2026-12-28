@@ -1529,4 +1529,14 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioBlendNamed(String mode) {
     return 'Blend: $mode';
   }
+
+  @override
+  String get skinStudioNotExported => 'Not exported yet';
+
+  @override
+  String get skinStudioChangedSinceExport => 'Changed since export';
+
+  @override
+  String get skinStudioExportHint =>
+      'Saving keeps your project. Export makes the skin file that Amped and other players can use.';
 }

@@ -1,8 +1,10 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../controller/skin_studio_controller.dart";
 import "../generated/skin_studio_localizations.dart";
 
 /// The row under the menu bar: the skin, and preview and export at the far end.
@@ -11,6 +13,7 @@ class StudioSlimRow extends StatelessWidget {
     required this.kind,
     required this.name,
     required this.previewing,
+    required this.exportState,
     required this.onPreview,
     required this.onExport,
     super.key,
@@ -19,12 +22,18 @@ class StudioSlimRow extends StatelessWidget {
   final SkinKind kind;
   final String name;
   final bool previewing;
+  final ExportState exportState;
   final VoidCallback onPreview;
   final VoidCallback onExport;
 
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
+    final note = switch (exportState) {
+      ExportState.never => l10n.skinStudioNotExported,
+      ExportState.changed => l10n.skinStudioChangedSinceExport,
+      ExportState.current => null,
+    };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
@@ -62,7 +71,24 @@ class StudioSlimRow extends StatelessWidget {
             pressed: previewing,
             onPressed: onPreview,
           ),
-          StudioButton(label: l10n.skinStudioExport, onPressed: onExport),
+          if (note != null)
+            ExcludeSemantics(
+              child: Text(
+                note,
+                style: AmpedText.rem(0.8, color: context.amped.accentSoft),
+              ),
+            ),
+          PlatformTooltip(
+            message: l10n.skinStudioExportHint,
+            child: StudioButton(
+              label: l10n.skinStudioExport,
+              semanticLabel: note == null
+                  ? null
+                  : "${l10n.skinStudioExport}, $note",
+              primary: note != null,
+              onPressed: onExport,
+            ),
+          ),
         ],
       ),
     );

@@ -2739,6 +2739,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Blend: {mode}'**
   String skinStudioBlendNamed(String mode);
+
+  /// Note beside the export button of a skin never exported
+  ///
+  /// In en, this message translates to:
+  /// **'Not exported yet'**
+  String get skinStudioNotExported;
+
+  /// Note beside the export button where the skin changed after its export
+  ///
+  /// In en, this message translates to:
+  /// **'Changed since export'**
+  String get skinStudioChangedSinceExport;
+
+  /// Tooltip of the export button, and what the first save says
+  ///
+  /// In en, this message translates to:
+  /// **'Saving keeps your project. Export makes the skin file that Amped and other players can use.'**
+  String get skinStudioExportHint;
 }
 
 class _SkinStudioLocalizationsDelegate
