@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_code_editor/amped_code_editor.dart";
+import "package:flutter/scheduler.dart";
 import "package:flutter/widgets.dart";
 
 import "command_state.dart";
@@ -10,6 +11,7 @@ import "studio_command_id.dart";
 bool isTextField(FocusNode? node) {
   final context = node?.context;
   return context != null &&
+      context.mounted &&
       (context.widget is EditableText ||
           context.findAncestorWidgetOfExactType<EditableText>() != null);
 }
@@ -19,8 +21,17 @@ bool isTextField(FocusNode? node) {
 class EditTarget extends ChangeNotifier {
   EditTarget({required this.menuOpen}) {
     FocusManager.instance.addListener(_follow);
-    _node = FocusManager.instance.primaryFocus;
-    _typing = isTextField(_node);
+    // While widgets are being built, the one with the focus may be on its way
+    // out and cannot be asked about until the frame is done.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) _follow();
+      });
+    } else {
+      _node = FocusManager.instance.primaryFocus;
+      _typing = isTextField(_node);
+    }
   }
 
   /// Whether a menu has the focus, which leaves the field the target.
