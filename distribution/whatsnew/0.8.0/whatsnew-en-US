@@ -4,6 +4,7 @@
 • Visualizer presets are now .ampvis files only.
 • Long Samba share lists load.
 • Some MP3s no longer show too long a length.
-• Modern skins no longer stretch some buttons over text.
+• Modern skin buttons no longer cover text.
 • Skin previews that fail to load are retried.
+• Classic skin playlist buttons and colors are fixed.
 • Security fixes.

@@ -243,6 +243,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
   or push the time and other items out of place.
 - [all] A skin preview in the online skin browser is tried again when it fails
   to load, instead of staying a broken image.
+- [all] Classic skins that never drew the playlist's ADD, REM, SEL, MISC and
+  LIST popup buttons now borrow the default skin's in their own colors,
+  instead of showing blank blocks.
+- [all] Classic skins with notes beside their playlist colors now get those
+  colors, instead of the defaults.
 - [all] Security fixes.
 
 ### [android]
