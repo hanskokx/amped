@@ -70,6 +70,10 @@ class SkinProject {
   String name;
   final SkinFiles files;
 
+  // A file's bytes are copied when written and never changed, so one hashed
+  // once stays hashed, and a change costs only the file it was made to.
+  static final Expando<List<int>> _hashes = Expando();
+
   /// Tells one state of the skin's files from another: their paths and bytes,
   /// not their times.
   String get fingerprint {
@@ -80,7 +84,8 @@ class SkinProject {
       ..add(part);
     for (final path in files.paths) {
       add(utf8.encode(path));
-      add(files.read(path)!);
+      final bytes = files.read(path)!;
+      add(_hashes[bytes] ??= sha1.convert(bytes).bytes);
     }
     return sha1.convert(all.takeBytes()).toString();
   }

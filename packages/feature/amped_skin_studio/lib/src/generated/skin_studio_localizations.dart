@@ -1540,12 +1540,6 @@ abstract class SkinStudioLocalizations {
   /// **'{current} of {total}'**
   String skinStudioMatchCount(int current, int total);
 
-  /// Hint of the field that opens a file.
-  ///
-  /// In en, this message translates to:
-  /// **'Open a file by name'**
-  String get skinStudioQuickOpen;
-
   /// Button that shows the layers of a picture.
   ///
   /// In en, this message translates to:
@@ -2482,7 +2476,7 @@ abstract class SkinStudioLocalizations {
   /// **'Remove {name} from recent skins'**
   String skinStudioWelcomeForget(String name);
 
-  /// Said on the start page when a skin cannot be opened.
+  /// Said when a skin cannot be opened.
   ///
   /// In en, this message translates to:
   /// **'Could not open {name}. It may have been moved, or it is not a skin.'**

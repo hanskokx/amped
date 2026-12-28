@@ -55,6 +55,12 @@ class EditorCommands extends ChangeNotifier {
     if (!same) notifyListeners();
   }
 
+  /// Has listeners ask again about what depends on the editor, such as the
+  /// layers picked in it.
+  void refresh() {
+    if (!_disposed) notifyListeners();
+  }
+
   /// Drops the states of [owner], if they are the ones held.
   void withdraw(Object owner) {
     if (owner != _owner) return;

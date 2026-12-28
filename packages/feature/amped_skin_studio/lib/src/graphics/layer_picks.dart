@@ -21,6 +21,9 @@ class LayerPicks extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Says that [picked] was changed, for the menus to follow.
+  void changed() => notifyListeners();
+
   /// The layers picked, or the active one alone.
   List<int> chosen(BitmapDocument document) {
     final chosen = [

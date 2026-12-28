@@ -328,9 +328,7 @@ void main() {
     expect(find.text("Nothing reported yet"), findsOneWidget);
   });
 
-  testWidgets("compiling a file that is not a script warns in the console", (
-    tester,
-  ) async {
+  testWidgets("a file that is not a script offers no Compile", (tester) async {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
@@ -342,9 +340,7 @@ void main() {
       "Compile",
     );
     await tester.pump();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(c.consoleLines.single.severity, ConsoleSeverity.warning);
+    expect(find.text("Compile"), findsOneWidget);
   });
 
   testWidgets("export hands the host an archive", (tester) async {

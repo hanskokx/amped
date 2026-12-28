@@ -1,6 +1,7 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -66,6 +67,34 @@ void main() {
       () => _item(_shown(tester), "canvasSize"),
       throwsA(isA<StateError>()),
     );
+  });
+
+  testWidgets("search and compile are dimmed where they cannot work", (
+    tester,
+  ) async {
+    final (c, _) = await _open(tester, path: "art.png");
+    expect(_item(_shown(tester), "findInFiles").onSelected, isNull);
+    c.open("skin.xml");
+    await tester.pumpAndSettle();
+    expect(_item(_shown(tester), "findInFiles").onSelected, isNotNull);
+    expect(_item(_shown(tester), "compile").onSelected, isNull);
+    c.open("scripts/main.m");
+    await tester.pumpAndSettle();
+    expect(_item(_shown(tester), "compile").onSelected, isNotNull);
+  });
+
+  testWidgets("Group follows the layers picked with Shift", (tester) async {
+    await _open(tester, path: "art.png");
+    await pickMenu(tester, "Layer", ["New layer"]);
+    await pickMenu(tester, "Layer", ["Group"]);
+    expect(_item(_shown(tester), "group").onSelected, isNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.ensureVisible(find.text("Background"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Background"));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(_item(_shown(tester), "group").onSelected, isNotNull);
   });
 
   testWidgets("ticks follow the state", (tester) async {

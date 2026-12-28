@@ -94,6 +94,7 @@ class _LayerPanelState extends State<LayerPanel> {
           _picked.add(layers[at].pixels);
         }
       });
+      _picks.changed();
       return;
     }
     if (keys.isControlPressed || keys.isMetaPressed) {
@@ -101,12 +102,14 @@ class _LayerPanelState extends State<LayerPanel> {
         if (_picked.isEmpty) _picked.add(layers[document.active].pixels);
         if (!_picked.remove(layers[i].pixels)) _picked.add(layers[i].pixels);
       });
+      _picks.changed();
       if (_picked.contains(layers[i].pixels)) {
         widget.onChange(() => document.active = i);
       }
       return;
     }
     setState(_picked.clear);
+    _picks.changed();
     widget.onChange(() {
       document
         ..active = i

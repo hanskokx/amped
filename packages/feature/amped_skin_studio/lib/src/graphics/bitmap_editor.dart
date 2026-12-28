@@ -1485,12 +1485,16 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _relayout() => setState(() {});
 
+  // The Layer menu goes by the layers picked in the list.
+  void _picksChanged() => widget.commands?.refresh();
+
   @override
   void initState() {
     super.initState();
     _settings = _seen();
     _paint.addListener(_repaint);
     widget.layout.addListener(_relayout);
+    widget.document.picks.addListener(_picksChanged);
     _horizontal.addListener(_report);
     _vertical.addListener(_report);
     _showPicked();
@@ -1500,6 +1504,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void didUpdateWidget(BitmapEditor old) {
     super.didUpdateWidget(old);
     if (old.commands != widget.commands) old.commands?.withdraw(this);
+    if (old.document != widget.document) {
+      old.document.picks.removeListener(_picksChanged);
+      widget.document.picks.addListener(_picksChanged);
+    }
     if (old.layout != widget.layout) {
       old.layout.removeListener(_relayout);
       widget.layout.addListener(_relayout);
@@ -1757,6 +1765,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   @override
   void dispose() {
     widget.commands?.withdraw(this);
+    widget.document.picks.removeListener(_picksChanged);
     _paint.removeListener(_repaint);
     widget.layout.removeListener(_relayout);
     _walk?.cancel();
@@ -2233,7 +2242,6 @@ class _Divider extends StatelessWidget {
   }
 }
 
-/// Whether the keyboard is in a text field, whose keys are its own.
 class _Grab {
   _Grab(this.handle, this.art, this.from, {this.turning = false});
 

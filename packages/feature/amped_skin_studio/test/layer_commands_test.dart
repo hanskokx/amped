@@ -71,6 +71,15 @@ void main() {
     expect(grouped, contains("three"));
   });
 
+  test("picking the ticked Edit mask goes back to the picture", () {
+    states()[StudioCommandId.addMask]!.run!();
+    document.editingMask = true;
+    states()[StudioCommandId.editMask]!.run!();
+    expect(document.editingMask, isFalse);
+    states()[StudioCommandId.editMask]!.run!();
+    expect(document.editingMask, isTrue);
+  });
+
   test("renaming asks for the name field", () {
     states()[StudioCommandId.renameLayer]!.run!();
     expect(renames, 1);

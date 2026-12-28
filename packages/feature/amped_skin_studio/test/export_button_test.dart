@@ -60,6 +60,16 @@ void main() {
     expect(find.byTooltip(_hint), findsOneWidget);
   });
 
+  testWidgets("a change made while exporting is not marked as exported", (
+    tester,
+  ) async {
+    final (c, host) = await _open(tester);
+    host.onExport = () => c.setText("notes.txt", "later");
+    await tester.tap(_button);
+    await tester.pumpAndSettle();
+    expect(c.exportState, ExportState.changed);
+  });
+
   testWidgets("the note leaves Preview and Export where they are", (
     tester,
   ) async {

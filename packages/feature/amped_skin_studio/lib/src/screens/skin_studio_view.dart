@@ -61,7 +61,7 @@ import "studio_slim_row.dart";
 typedef _Entry = ({String label, String? key, VoidCallback run});
 
 /// What the field above the workspace is picking.
-enum _Picker { files, commands, symbols, all }
+enum _Picker { commands, symbols, all }
 
 /// The studio window: the skin's files, the open files in tabs, the editor,
 /// the problems, and the reference when it is asked for.
@@ -179,7 +179,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       ),
       StudioCommandId.export: run(() => unawaited(_export(l10n))),
       StudioCommandId.find: ask(EditorCommand.find, when: text),
-      StudioCommandId.findInFiles: run(_searchFiles),
+      StudioCommandId.findInFiles: run(_searchFiles, when: !_drawingOnly),
       StudioCommandId.toggleComment: ask(
         EditorCommand.toggleComment,
         when: text,
@@ -189,7 +189,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         script || _c.running ? () => unawaited(_toggleRun(l10n)) : null,
         label: _c.running ? l10n.skinStudioStopRun : null,
       ),
-      StudioCommandId.compile: run(() => _compile(l10n)),
+      StudioCommandId.compile: run(() => _compile(l10n), when: script),
       StudioCommandId.format: run(
         () => _c.format(shown),
         when: SkinStudioController.canFormat(shown),
@@ -741,14 +741,16 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       return;
     }
     setState(() => _status = null);
-    final Uint8List bytes = _c.project.exportArchive();
     final controller = _c;
+    final Uint8List bytes = controller.project.exportArchive();
+    // Of what is packed: the skin can change while the dialog is open.
+    final packed = controller.project.fingerprint;
     final exported = await widget.host.export(
       bytes,
       "${controller.project.name}${controller.project.archiveSuffix}",
     );
     if (!exported) return;
-    controller.markExported();
+    controller.markExported(packed);
     // With changes unsaved, the next save carries it.
     if (!controller.hasUnsavedChanges) {
       await widget.host.keep(controller.snapshot());
@@ -1188,14 +1190,6 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                               _Palette(
                                 onClose: () => _pick(null),
                                 child: switch (picker) {
-                                  _Picker.files => QuickOpen(
-                                    paths: _c.project.files.paths.toList(),
-                                    onOpen: (path) {
-                                      _pick(null);
-                                      _c.open(path);
-                                    },
-                                    onClose: () => _pick(null),
-                                  ),
                                   _Picker.commands ||
                                   _Picker.all => QuickPick<_Entry>(
                                     items: [

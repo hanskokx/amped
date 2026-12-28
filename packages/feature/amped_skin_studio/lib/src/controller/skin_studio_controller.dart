@@ -308,8 +308,8 @@ class SkinStudioController extends ChangeNotifier {
       : ExportState.changed;
 
   /// Records that the skin as it is now has been exported.
-  void markExported() {
-    _exported = _fingerprint ??= project.fingerprint;
+  void markExported([String? fingerprint]) {
+    _exported = fingerprint ?? (_fingerprint ??= project.fingerprint);
     notifyListeners();
   }
 

@@ -135,8 +135,12 @@ class FakeHost implements SkinStudioHost {
   Future<bool> export(Uint8List bytes, String fileName) async {
     if (cancelExport) return false;
     exports.add((bytes, fileName));
+    onExport?.call();
     return true;
   }
+
+  /// What happens while the export's dialog is open.
+  VoidCallback? onExport;
 
   bool cancelExport = false;
   final List<SkinStudioFile> keeps = [];

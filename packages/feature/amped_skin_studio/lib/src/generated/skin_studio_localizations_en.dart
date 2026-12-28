@@ -880,9 +880,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
-  String get skinStudioQuickOpen => 'Open a file by name';
-
-  @override
   String get skinStudioLayers => 'Layers';
 
   @override

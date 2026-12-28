@@ -63,7 +63,7 @@ CommandStates layerCommands(
       when: free && layer.mask == null,
     ),
     StudioCommandId.editMask: run(
-      () => document.editingMask = true,
+      () => document.editingMask = !document.editingMask,
       when: layer.mask != null,
       checked: document.editingMask,
     ),

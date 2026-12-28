@@ -1227,10 +1227,6 @@
       }
     }
   },
-  "skinStudioQuickOpen": "Open a file by name",
-  "@skinStudioQuickOpen": {
-    "description": "Hint of the field that opens a file."
-  },
   "@skinStudioSplitHint": {
     "description": "Tooltip of a split button while only one tab is picked."
   },
