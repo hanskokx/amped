@@ -164,6 +164,8 @@ jobs:
           channel: stable
           cache: true
       - run: dart pub get
+      - name: Links resolve
+        run: dart run tool/check_links.dart
       - run: tool/build_studio.sh
       - run: dart pub global activate jaspr_cli 0.24.0-beta.2
       # Writes lib/main.client.options.dart and lib/main.server.options.dart,

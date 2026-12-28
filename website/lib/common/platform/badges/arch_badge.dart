@@ -1,3 +1,4 @@
+import "package:amped_website/common/download/download.dart";
 import "package:amped_website/common/platform/arch.dart";
 import "package:amped_website/common/platform/os.dart";
 import "package:amped_website/common/styles/colors.dart";
@@ -15,6 +16,9 @@ class ArchBadge extends StatelessComponent {
     String archString = arch?.name ?? "Universal";
     if (os == null) {
       archString = "Source";
+    } else if (os == Os.webos) {
+      // Says how old it is, where the others say what processor they're for.
+      archString = Download.webOsVersion;
     }
 
     return div(

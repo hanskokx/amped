@@ -23,7 +23,7 @@ abstract class InstallHelp {
     Os.ios => const IosInstallHelp(),
     Os.macos => const MacosInstallHelp(),
     Os.windows => const WindowsInstallHelp(),
-    Os.linux || Os.unknown || null => null,
+    Os.linux || Os.webos || Os.unknown || null => null,
   };
 
   /// The modal's heading.

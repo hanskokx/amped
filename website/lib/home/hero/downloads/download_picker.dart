@@ -15,6 +15,7 @@ import "package:amped_website/home/hero/downloads/google_play.dart";
 import "package:amped_website/home/hero/downloads/install_help/install_help.dart";
 import "package:amped_website/home/hero/downloads/os_selector.dart";
 import "package:amped_website/home/hero/downloads/release_notes.dart";
+import "package:amped_website/home/hero/downloads/webos_museum.dart";
 import "package:arcane_helper_utils/arcane_helper_utils.dart";
 import "package:jaspr/dom.dart";
 import "package:jaspr/jaspr.dart";
@@ -74,13 +75,15 @@ class _DownloadPickerState extends State<DownloadPicker> {
         // glides rather than jumps.
         SmoothSize(height: true, [
           // Release notes
-          ReleaseNotes(release),
+          // Not for webOS, which the latest release isn't built for.
+          ReleaseNotes(os == Os.webos ? null : release),
           // OS Selectors
           OsSelector(release: release),
           // Primary download
           ...switch (best is Download && release != null) {
             true => [
               switch (best!.os) {
+                Os.webos => const WebOsMuseum(),
                 Os.android || Os.chromeos => div(
                   styles: Styles(
                     margin: Margin.only(top: 24.px, bottom: 16.px),

@@ -9,6 +9,7 @@ enum PackageFormat {
   deb(".deb"),
   rpm(".rpm"),
   flatpak("Flatpak"),
+  museum("webOS App Museum"),
   source("Source code (.tar.gz)");
 
   final String label;

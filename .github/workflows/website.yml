@@ -47,6 +47,9 @@ jobs:
 
       - run: dart pub get
 
+      - name: Links resolve
+        run: dart run tool/check_links.dart
+
       - name: Build the studio
         run: tool/build_studio.sh
 
