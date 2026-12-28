@@ -247,8 +247,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [android]
 
 - [android] Home screen widgets: album art, playback controls and a player, in
-  your skin's colors, the system's, or built from the skin's own buttons and
-  letters.
+  your skin's colors, the system's, or as the skin's own main window.
 
 ## 0.8.0
 
