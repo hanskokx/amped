@@ -34,10 +34,6 @@ class SkinPreviewIndex {
     }
   }
 
-  /// How many times drawing a skin may be cut short (the app quit, hung or
-  /// crashed) before it is left alone like one that failed.
-  static const int maxUnfinished = 2;
-
   /// What was found of the skin at [path] if its [size] and [modified] time
   /// are still those it was found with.
   SkinPreviewEntry? lookup(String path, int size, DateTime modified) {
@@ -47,8 +43,6 @@ class SkinPreviewIndex {
         entry.modified != modified.millisecondsSinceEpoch) {
       return null;
     }
-    // Drawing it was cut short once: it may only have been the app quitting.
-    if (entry.unfinished > 0 && entry.unfinished < maxUnfinished) return null;
     if (!entry.drawn &&
         _now().millisecondsSinceEpoch - entry.checked >
             retryFailuresAfter.inMilliseconds) {
@@ -65,10 +59,8 @@ class SkinPreviewIndex {
     DateTime modified,
     String key, {
     required bool drawn,
-    int unfinished = 0,
   }) {
     _entries[path] = SkinPreviewEntry._(
-      unfinished: unfinished,
       size: size,
       modified: modified.millisecondsSinceEpoch,
       key: key,
@@ -76,22 +68,6 @@ class SkinPreviewIndex {
       checked: _now().millisecondsSinceEpoch,
     );
     _dirty = true;
-  }
-
-  /// Notes that drawing the skin at [path] starts, to be told apart from
-  /// a skin that was drawn or failed: [record] replaces this when it ends.
-  void recordStart(String path, int size, DateTime modified, String key) {
-    final before = _entries[path];
-    record(
-      path,
-      size,
-      modified,
-      key,
-      drawn: false,
-      unfinished: before != null && before.key == key
-          ? before.unfinished + 1
-          : 1,
-    );
   }
 
   /// Writes what changed since the last [load] or [save].
@@ -114,7 +90,6 @@ class SkinPreviewEntry {
     required this.key,
     required this.drawn,
     required this.checked,
-    required this.unfinished,
   });
 
   final int size;
@@ -131,9 +106,6 @@ class SkinPreviewEntry {
   /// When it was looked at, in milliseconds since the epoch.
   final int checked;
 
-  /// How many times drawing it started and did not end.
-  final int unfinished;
-
   static SkinPreviewEntry? _fromJson(Object? json) {
     if (json is! Map<String, Object?>) return null;
     final size = json["size"], modified = json["modified"];
@@ -149,10 +121,6 @@ class SkinPreviewEntry {
         key: key,
         drawn: drawn,
         checked: checked,
-        unfinished: switch (json["unfinished"]) {
-          final int n => n,
-          _ => 0,
-        },
       );
     }
     return null;
@@ -164,6 +132,5 @@ class SkinPreviewEntry {
     "key": key,
     "drawn": drawn,
     "checked": checked,
-    if (unfinished > 0) "unfinished": unfinished,
   };
 }

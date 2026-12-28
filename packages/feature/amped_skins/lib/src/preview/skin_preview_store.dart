@@ -42,9 +42,6 @@ class SkinPreviewStore {
   /// extension reads the same folder (`AmpedSkinImage.m`) and shows the
   /// previous version's picture until the new one is made: when this changes,
   /// add the old name to the list there.
-  /// The largest skin file a picture is made of.
-  static const int maxSkinBytes = 128 << 20;
-
   static const String version = "v4";
 
   final Set<String> _folders = {};
@@ -128,8 +125,6 @@ class SkinPreviewStore {
   /// was when it was looked at. Whether it read the file.
   Future<bool> _makeFor(File archive) async {
     final stat = await archive.stat();
-    // No skin is this large, and it would be read into memory whole.
-    if (stat.size > maxSkinBytes) return false;
     final known = _index.lookup(archive.path, stat.size, stat.modified);
     if (known != null && (!known.drawn || fileFor(known.key).existsSync())) {
       return false;
@@ -140,10 +135,6 @@ class SkinPreviewStore {
       return true;
     }
     await whenIdle?.call();
-    // Kept before drawing: a skin that takes the app down with it is not to
-    // be drawn again at every start.
-    _index.recordStart(archive.path, stat.size, stat.modified, key);
-    await _index.save();
     final bytes = Uint8List.fromList(await archive.readAsBytes());
     final wal = WasabiArchive.tryOpen(bytes);
     var drawn = false;
