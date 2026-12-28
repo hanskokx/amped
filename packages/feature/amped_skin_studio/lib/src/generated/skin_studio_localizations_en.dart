@@ -1660,4 +1660,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioToolBrush => 'Brush';
+
+  @override
+  String skinStudioNewNamed(String name) {
+    return 'New $name';
+  }
 }

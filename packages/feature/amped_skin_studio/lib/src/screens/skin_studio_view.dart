@@ -591,6 +591,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           l10n.skinStudioNewXml,
           folder.isEmpty ? "new.xml" : "$folder/new.xml",
         );
+      case FileAction.newClassic:
+        final name = path!;
+        final sheet = classicSheet(name.split(".").first);
+        _c.createFile(
+          name,
+          size: sheet == null ? (64, 64) : (sheet.width, sheet.height),
+        );
       case FileAction.newFile:
         await _newFile(
           l10n,
@@ -949,6 +956,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                             scripts:
                                                 _c.project.kind ==
                                                 SkinKind.modern,
+                                            classic:
+                                                _c.project.kind ==
+                                                SkinKind.classic,
                                             canPaste: _c.canPasteFile,
                                             onAction:
                                                 (action, {path, folder = ""}) =>

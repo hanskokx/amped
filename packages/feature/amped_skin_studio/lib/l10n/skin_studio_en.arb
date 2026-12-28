@@ -2298,5 +2298,14 @@
   "skinStudioToolBrush": "Brush",
   "@skinStudioToolBrush": {
     "description": "Tool: paints with a soft-edged round brush."
+  },
+  "skinStudioNewNamed": "New {name}",
+  "@skinStudioNewNamed": {
+    "description": "Menu item: make the named file a classic skin can have.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

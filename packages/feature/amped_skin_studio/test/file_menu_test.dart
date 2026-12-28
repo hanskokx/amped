@@ -1,3 +1,4 @@
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -76,5 +77,40 @@ void main() {
     await tester.tap(find.text("Delete").last);
     await tester.pumpAndSettle();
     expect(c.project.files.exists("readme.txt"), isFalse);
+  });
+
+  testWidgets("a classic skin makes only the files it can have", (
+    tester,
+  ) async {
+    final c = SkinStudioController(SkinProject.blank(SkinKind.classic, "S"));
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.tap(find.byTooltip("New file"));
+    await tester.pumpAndSettle();
+    expect(find.text("New file"), findsNothing);
+    final made = c.project.files.exists("main.bmp");
+    final name = made ? "nums_ex.bmp" : "main.bmp";
+    await tester.ensureVisible(find.text("New $name"));
+    await tester.tap(find.text("New $name"));
+    await tester.pumpAndSettle();
+    expect(c.project.files.exists(name), isTrue);
+    for (final sheet in classicSheets) {
+      c.createFile("${sheet.name}.bmp", size: (1, 1));
+    }
+    for (final text in ["pledit.txt", "viscolor.txt", "region.txt"]) {
+      c.createFile(text);
+    }
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(
+              of: find.byTooltip("New file"),
+              matching: find.byType(IconButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
   });
 }

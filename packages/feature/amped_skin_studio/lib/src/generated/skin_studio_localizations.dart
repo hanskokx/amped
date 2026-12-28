@@ -2997,6 +2997,12 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Brush'**
   String get skinStudioToolBrush;
+
+  /// Menu item: make the named file a classic skin can have.
+  ///
+  /// In en, this message translates to:
+  /// **'New {name}'**
+  String skinStudioNewNamed(String name);
 }
 
 class _SkinStudioLocalizationsDelegate
