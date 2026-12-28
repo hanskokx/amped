@@ -244,6 +244,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [mobile] On tablets and phones held sideways, opening a window such as the
   Media Library no longer pushes the windows already open out of the way.
 
+### [android]
+
+- [android] Home screen widgets: album art, playback controls and a player, in
+  your skin's colors or the system's.
+
 ## 0.8.0
 
 ### [all]

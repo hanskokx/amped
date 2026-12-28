@@ -70,6 +70,16 @@ or the Microsoft Store. It has no Buy Me a Coffee button and no updater, as its
 store updates it. A phone that can't say where its copy came
 from counts it as a store copy.
 
+**Home widget**:
+A small view of Amped on the system's home screen, apart from the app's windows:
+album art, playback controls or a player, on Android (`amped_home_widget`). Not
+a Flutter widget.
+
+**Snapshot** (of the home widgets):
+What the app last told its home widgets (`HomeWidgetSnapshot`): the track, the
+pictures and the colors, saved where the system can read it while the app is
+closed.
+
 **Inserted disc**:
 A disc the system has mounted in a drive (`InsertedDisc`, `amped_disc`): where
 it is mounted, what the volume is called and, for an audio CD, its table of
