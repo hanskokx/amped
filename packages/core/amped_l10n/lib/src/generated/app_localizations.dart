@@ -3510,6 +3510,18 @@ abstract class AppLocalizations {
   /// **'Colors from the current skin, or Amped\'s own theme'**
   String get homeWidgetStyleAmpedHint;
 
+  /// The home widget style drawn with the current skin's pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin'**
+  String get homeWidgetStyleSkin;
+
+  /// What the Skin home widget style looks like.
+  ///
+  /// In en, this message translates to:
+  /// **'The current skin\'s buttons, letters and window'**
+  String get homeWidgetStyleSkinHint;
+
   /// A home widget style: the device's colors.
   ///
   /// In en, this message translates to:

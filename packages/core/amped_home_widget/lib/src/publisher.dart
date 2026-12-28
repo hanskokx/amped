@@ -21,6 +21,7 @@ class HomeWidgetPublisher {
     required this.fallback,
     required this._style,
     required this._colors,
+    this.skin,
     this.channel = const MethodChannel("amped/home_widget"),
   });
 
@@ -31,6 +32,11 @@ class HomeWidgetPublisher {
   final Future<Uint8List?> Function() fallback;
   final MethodChannel channel;
 
+  /// Draws the current skin's pieces around a track, for
+  /// [HomeWidgetStyle.skin].
+  final Future<Map<String, Uint8List>> Function(String title, String artist)?
+  skin;
+
   HomeWidgetStyle _style;
   HomeWidgetColors _colors;
   HomeWidgetPlayState _state = HomeWidgetPlayState.stopped;
@@ -38,6 +44,10 @@ class HomeWidgetPublisher {
   String _artist = "";
   String? _cover;
   String? _backdrop;
+  Map<String, String> _pieces = const {};
+
+  /// The track [_pieces] were drawn for, or null when they are out of date.
+  (String, String)? _drawn;
 
   bool _loaded = false;
   String? _written;
@@ -64,6 +74,8 @@ class HomeWidgetPublisher {
   }) => _inTurn(() async {
     _style = style;
     _colors = colors;
+    // The skin may have changed.
+    _drawn = null;
   });
 
   /// Starts taking the home widgets' commands, beginning with one that was
@@ -88,6 +100,7 @@ class HomeWidgetPublisher {
           final directory = await folder();
           if (!_loaded) await _load(directory);
           await change();
+          await _dress(directory);
           await _write(directory);
         } on Object catch (error) {
           _log("Could not update the home widgets", error);
@@ -114,6 +127,7 @@ class HomeWidgetPublisher {
         _artist = saved.artist;
         _cover = saved.coverPath;
         _backdrop = saved.backdropPath;
+        _pieces = saved.skinPaths;
       }
     }
     _loaded = true;
@@ -128,6 +142,24 @@ class HomeWidgetPublisher {
     final name = _hash(art.cover);
     _cover = await _keep(directory, "cover-", name, art.cover);
     _backdrop = await _keep(directory, "backdrop-", name, art.backdrop);
+  }
+
+  /// Keeps the skin's pieces up with the look and the track.
+  Future<void> _dress(Directory directory) async {
+    final draw = skin;
+    if (_style != HomeWidgetStyle.skin || draw == null) {
+      _pieces = const {};
+      _drawn = null;
+      return;
+    }
+    final track = (_title, _artist);
+    if (_drawn == track) return;
+    final pieces = await draw(_title, _artist);
+    _pieces = {
+      for (final MapEntry(key: name, value: bytes) in pieces.entries)
+        name: await _keep(directory, "skin_$name-", _hash(bytes), bytes),
+    };
+    _drawn = track;
   }
 
   /// Writes a picture, and forgets all but the two newest of its kind: the
@@ -160,6 +192,7 @@ class HomeWidgetPublisher {
         artist: _artist,
         coverPath: _cover,
         backdropPath: _backdrop,
+        skinPaths: _pieces,
         style: _style,
         colors: _colors,
       ).toJson(),

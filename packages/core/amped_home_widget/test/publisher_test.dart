@@ -94,6 +94,36 @@ void main() {
     expect(saved()["title"], "Song");
   });
 
+  test("the skin's pieces are written only in the skin style", () async {
+    var drawn = 0;
+    final to = HomeWidgetPublisher(
+      folder: () async => folder,
+      fallback: () async => fallback,
+      skin: (title, artist) async {
+        drawn++;
+        return {"track": Uint8List.fromList(utf8.encode(title))};
+      },
+      style: HomeWidgetStyle.amped,
+      colors: colors,
+    );
+    await play(to);
+    expect(drawn, 0);
+    expect(saved()["skin"], isEmpty);
+
+    await to.setLook(style: HomeWidgetStyle.skin, colors: colors);
+    final track = (saved()["skin"]! as Map)["track"] as String;
+    expect(File(track).readAsStringSync(), "Song");
+
+    // Only a new track or a new look draws again.
+    await play(to);
+    expect(drawn, 1);
+    await to.setLook(style: HomeWidgetStyle.skin, colors: colors);
+    expect(drawn, 2);
+
+    await to.setLook(style: HomeWidgetStyle.system, colors: colors);
+    expect(saved()["skin"], <String, Object?>{});
+  });
+
   test("only the two newest covers are kept", () async {
     final it = publisher();
     await play(it);

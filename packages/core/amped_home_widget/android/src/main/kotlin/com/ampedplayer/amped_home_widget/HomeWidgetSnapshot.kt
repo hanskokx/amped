@@ -13,6 +13,8 @@ data class HomeWidgetSnapshot(
     val cover: String?,
     val backdrop: String?,
     val amped: Boolean,
+    /** The picture files of the skin's pieces, by name; empty in other styles. */
+    val skin: Map<String, String>,
     val background: Int,
     val text: Int,
     val accent: Int,
@@ -32,7 +34,11 @@ data class HomeWidgetSnapshot(
                     artist = json.getString("artist"),
                     cover = json.path("cover"),
                     backdrop = json.path("backdrop"),
-                    amped = json.getString("style") == "amped",
+                    // The skin style is in Amped's colors where a skin has no pieces.
+                    amped = json.getString("style") != "system",
+                    skin = json.optJSONObject("skin")?.let { pieces ->
+                        pieces.keys().asSequence().associateWith { pieces.getString(it) }
+                    }.orEmpty(),
                     // Written as unsigned numbers.
                     background = colors.getLong("background").toInt(),
                     text = colors.getLong("text").toInt(),

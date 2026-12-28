@@ -15,6 +15,7 @@ class HomeWidgetSnapshot {
     this.artist = "",
     this.coverPath,
     this.backdropPath,
+    this.skinPaths = const {},
   });
 
   final HomeWidgetPlayState state;
@@ -26,6 +27,10 @@ class HomeWidgetSnapshot {
 
   /// The picture file of the blurred cover.
   final String? backdropPath;
+
+  /// The picture files of the skin's pieces, by name; empty outside
+  /// [HomeWidgetStyle.skin].
+  final Map<String, String> skinPaths;
   final HomeWidgetStyle style;
   final HomeWidgetColors colors;
 
@@ -39,6 +44,7 @@ class HomeWidgetSnapshot {
     "artist": artist,
     "cover": coverPath,
     "backdrop": backdropPath,
+    "skin": skinPaths,
     "style": style.name,
     "colors": colors.toJson(),
   };
@@ -70,6 +76,13 @@ class HomeWidgetSnapshot {
       artist: text("artist") ?? "",
       coverPath: text("cover"),
       backdropPath: text("backdrop"),
+      skinPaths: switch (map["skin"]) {
+        final Map<Object?, Object?> pieces => {
+          for (final MapEntry(:key, :value) in pieces.entries)
+            if (key is String && value is String) key: value,
+        },
+        _ => const {},
+      },
       style: style,
       colors: colors,
     );

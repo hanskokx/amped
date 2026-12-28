@@ -1,8 +1,9 @@
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
-/// Whether the home widgets wear Amped's colors or the system's.
-enum HomeWidgetStyle { amped, system }
+/// Whether the home widgets wear Amped's colors, the system's, or are drawn
+/// with the current skin's own pictures.
+enum HomeWidgetStyle { amped, system, skin }
 
 /// Where the chosen [HomeWidgetStyle] is saved.
 const String homeWidgetStyleKey = "amped.homeWidgetStyle";
@@ -11,7 +12,7 @@ const String homeWidgetStyleKey = "amped.homeWidgetStyle";
 HomeWidgetStyle homeWidgetStyleFrom(String? saved) =>
     HomeWidgetStyle.values.asNameMap()[saved] ?? HomeWidgetStyle.amped;
 
-/// The colors of the home widgets under [HomeWidgetStyle.amped].
+/// The colors of the home widgets in Amped's own styles.
 @immutable
 class HomeWidgetColors {
   const HomeWidgetColors._({

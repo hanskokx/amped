@@ -2132,6 +2132,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Colors from the current skin, or Amped\'s own theme';
 
   @override
+  String get homeWidgetStyleSkin => 'Skin';
+
+  @override
+  String get homeWidgetStyleSkinHint =>
+      'The current skin\'s buttons, letters and window';
+
+  @override
   String get homeWidgetStyleSystem => 'System';
 
   @override

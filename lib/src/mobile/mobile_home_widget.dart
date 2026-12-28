@@ -16,6 +16,7 @@ import "package:path_provider/path_provider.dart";
 import "../app/fallback_cover.dart";
 import "../app/media_session.dart";
 import "../app/skin_tint.dart";
+import "home_widget_skin.dart";
 
 /// Which colors the home widgets wear, as saved.
 class HomeWidgetStyleSetting extends ChangeNotifier {
@@ -51,10 +52,12 @@ List<PreferenceGroup> homeWidgetPreferences(
         labelOf: (style) => switch (style) {
           HomeWidgetStyle.amped => localizations.homeWidgetStyleAmped,
           HomeWidgetStyle.system => localizations.homeWidgetStyleSystem,
+          HomeWidgetStyle.skin => localizations.homeWidgetStyleSkin,
         },
         subtitleOf: (style) => switch (style) {
           HomeWidgetStyle.amped => localizations.homeWidgetStyleAmpedHint,
           HomeWidgetStyle.system => localizations.homeWidgetStyleSystemHint,
+          HomeWidgetStyle.skin => localizations.homeWidgetStyleSkinHint,
         },
         onChanged: setting.set,
       ),
@@ -143,6 +146,11 @@ class MobileHomeWidgets with WidgetsBindingObserver {
         "${(await getApplicationSupportDirectory()).path}/home_widget",
       ),
       fallback: readFallbackCover,
+      skin: (title, artist) => renderHomeWidgetSkin(
+        skins.current.classicData,
+        title: title,
+        artist: artist,
+      ),
       style: setting.value,
       colors: _colors,
     );

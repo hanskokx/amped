@@ -2819,6 +2819,14 @@
   "@homeWidgetStyleAmpedHint": {
     "description": "Under the Amped theme home widget style."
   },
+  "homeWidgetStyleSkin": "Skin",
+  "@homeWidgetStyleSkin": {
+    "description": "The home widget style drawn with the current skin's pictures."
+  },
+  "homeWidgetStyleSkinHint": "The current skin's buttons, letters and window",
+  "@homeWidgetStyleSkinHint": {
+    "description": "What the Skin home widget style looks like."
+  },
   "homeWidgetStyleSystem": "System",
   "@homeWidgetStyleSystem": {
     "description": "A home widget style: the device's colors."
