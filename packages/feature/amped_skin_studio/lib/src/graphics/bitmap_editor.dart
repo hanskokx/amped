@@ -451,6 +451,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
             PaintTool.fill) {
       _paint.used();
     }
+    // Brush, line and fill keep to what is selected.
+    _doc.clip = switch (_tool) {
+      PaintTool.pencil ||
+      PaintTool.eraser ||
+      PaintTool.line ||
+      PaintTool.fill => _selection,
+      _ => null,
+    };
     setState(() {
       switch (_tool) {
         case PaintTool.pencil || PaintTool.eraser:
@@ -507,12 +515,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
             PixelSelection.masked(
               _doc.width,
               _doc.height,
-              _doc.matching(
-                x,
-                y,
-                tolerance: _paint.tolerance,
-                contiguous: _paint.contiguous,
-              ),
+              Uint8List.fromList([
+                for (final picked in _doc.matching(
+                  x,
+                  y,
+                  tolerance: _paint.tolerance,
+                  contiguous: _paint.contiguous,
+                ))
+                  picked * 255,
+              ]),
             ),
           );
       }
@@ -598,11 +609,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Shift adds what was just picked to the selection there was, and Alt takes
   // it away.
-  void _pickedBy(PixelSelection picked) {
+  void _pickedBy(PixelSelection drawn) {
     final keys = HardwareKeyboard.instance;
+    final (shift, alt) = (keys.isShiftPressed, keys.isAltPressed);
     final before = _before;
-    if (before != null && (keys.isShiftPressed || keys.isAltPressed)) {
-      _selection = before.combine(picked, remove: keys.isAltPressed);
+    final picked = drawn.feathered(_paint.feather.toDouble());
+    if (before != null && (shift || alt)) {
+      _selection = picked == null
+          ? before
+          : before.combine(
+              picked,
+              remove: alt && !shift,
+              intersect: alt && shift,
+            );
     } else {
       _selection = picked;
     }
@@ -629,12 +648,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (selection == null) return;
     _keepTransform();
     setState(() {
-      _doc.beginStep();
-      for (var y = 0; y < _doc.height; y++) {
-        for (var x = 0; x < _doc.width; x++) {
-          if (selection.contains(x, y)) _doc.setPixel(x, y, _erased);
-        }
-      }
+      _doc
+        ..beginStep()
+        ..erase(selection, _erased);
     });
     widget.onChanged();
   }
@@ -802,6 +818,35 @@ class _BitmapEditorState extends State<BitmapEditor> {
         : _selection!.inverted,
   );
 
+  // Softens the selection's edge, as its radius is slid.
+  Future<void> _featherSelection() async {
+    final before = _selection;
+    if (before == null) return;
+    _keepTransform();
+    final l10n = SkinStudioLocalizations.of(context);
+    const radius = 5;
+    void show(List<int> values) => _select(
+      before.feathered(values.single.toDouble()) ?? before,
+    );
+    show([radius]);
+    final keep = await showAdjustDialog(
+      context,
+      title: l10n.skinStudioFeather,
+      settings: [
+        AdjustSetting(
+          l10n.skinStudioFeatherRadius,
+          min: 0,
+          max: PaintState.maxFeather,
+          at: radius,
+        ),
+      ],
+      onPreview: show,
+      confirm: l10n.skinStudioApply,
+      cancel: l10n.skinStudioCancel,
+    );
+    if (mounted && !keep) _select(before);
+  }
+
   void _select(PixelSelection? selection) {
     _keepTransform();
     setState(() {
@@ -834,9 +879,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
         changed = false;
         for (var y = 0; y < document.height; y++) {
           for (var x = 0; x < document.width; x++) {
-            if (selection != null && !selection.contains(x, y)) continue;
+            final coverage = selection?.coverage(x, y) ?? 255;
+            if (coverage == 0) continue;
             final was = document.layerPixel(x, y);
-            final now = change(was, values);
+            final now = BitmapDocument.weigh(
+              was,
+              change(was, values),
+              coverage,
+            );
             if (now == was) continue;
             document.setPixel(x, y, now);
             changed = true;
@@ -1194,6 +1244,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
       StudioCommandId.selectAll: run(_selectAll),
       StudioCommandId.deselect: run(_deselect, when: selected),
       StudioCommandId.invert: run(_invert),
+      StudioCommandId.feather: run(
+        () => unawaited(_featherSelection()),
+        when: selected,
+      ),
       StudioCommandId.transform: run(_freeTransform, when: !_doc.locked),
       // A cursor's frames are all of one size.
       if (widget.onHotspot == null)
@@ -1568,6 +1622,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _finish() {
+    _doc.clip = null;
     _pointer = null;
     _panning = false;
     _dropGuide();
@@ -1618,7 +1673,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final selection = _selection;
     final bounds = selection?.bounds;
     if (selection == null || bounds == null) return;
-    final patch = _doc.copy(bounds, keep: selection.contains);
+    final patch = _doc.copy(bounds, coverage: selection.coverage);
     if (patch != null) widget.onCopy(patch);
     setState(() {});
   }

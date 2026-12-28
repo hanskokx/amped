@@ -652,7 +652,7 @@ class BitmapDocument implements EditedFile {
     PixelSelection covered(PixelSelection? within) {
       final was = Uint32List(oldWidth * oldHeight);
       for (var i = 0; i < was.length; i++) {
-        was[i] = within == null ? 1 : within.mask[i];
+        was[i] = within == null ? 255 : within.mask[i];
       }
       return PixelSelection.masked(
         width,
@@ -693,6 +693,29 @@ class BitmapDocument implements EditedFile {
     _remember();
     _layers = [..._layers];
     change(_layers);
+    _revision++;
+  }
+
+  /// What drawing is held to: brush, line and fill change a pixel only as far
+  /// as this covers it. Null to draw anywhere.
+  PixelSelection? clip;
+
+  /// What is [coverage] of the way, out of 255, from the pixel [from] to [to].
+  static int weigh(int from, int to, int coverage) => coverage >= 255
+      ? to
+      : coverage <= 0
+      ? from
+      : _between(from, to, coverage / 255);
+
+  /// Puts [erased] where [within] picks, as far as it does.
+  void erase(PixelSelection within, int erased) {
+    if (locked) return;
+    final to = _stored(erased);
+    for (var i = 0; i < _pixels.length; i++) {
+      if (within.mask[i] != 0) {
+        _pixels[i] = weigh(_pixels[i], to, within.mask[i]);
+      }
+    }
     _revision++;
   }
 
@@ -1142,7 +1165,20 @@ class BitmapDocument implements EditedFile {
   /// Colors the pixel; outside the bitmap it does nothing.
   void setPixel(int x, int y, int color) {
     if (locked || !contains(x, y)) return;
-    _pixels[y * width + x] = _stored(color);
+    _write(y * width + x, _stored(color));
+  }
+
+  // Writes a pixel, weighed against what it was before the step where drawing
+  // is held to a selection, so that going over it twice adds nothing.
+  void _write(int i, int stored) {
+    final coverage = clip?.mask[i] ?? 255;
+    if (coverage == 0) return;
+    if (clip == null) {
+      _pixels[i] = stored;
+    } else {
+      _keepBase();
+      _pixels[i] = weigh(_softBase[i], stored, coverage);
+    }
     _revision++;
   }
 
@@ -1191,16 +1227,21 @@ class BitmapDocument implements EditedFile {
   // the color.
   void _soften(int x, int y, int color, double coverage) {
     if (locked || !contains(x, y)) return;
-    if (!identical(_softOn, _pixels)) {
-      _softOn = _pixels;
-      _softBase = Uint32List.fromList(_pixels);
-      _softTaken = Float64List(_pixels.length);
-    }
     final i = y * width + x;
-    if (coverage <= _softTaken[i]) return;
-    _softTaken[i] = coverage;
-    _pixels[i] = _between(_softBase[i], _stored(color), coverage);
+    final held = coverage * (clip?.mask[i] ?? 255) / 255;
+    if (held == 0) return;
+    _keepBase();
+    if (held <= _softTaken[i]) return;
+    _softTaken[i] = held;
+    _pixels[i] = _between(_softBase[i], _stored(color), held);
     _revision++;
+  }
+
+  void _keepBase() {
+    if (identical(_softOn, _pixels)) return;
+    _softOn = _pixels;
+    _softBase = Uint32List.fromList(_pixels);
+    _softTaken = Float64List(_pixels.length);
   }
 
   // Alpha counts as weight, so a transparent end gives no color of its own.
@@ -1265,14 +1306,9 @@ class BitmapDocument implements EditedFile {
       tolerance: tolerance,
       contiguous: contiguous,
     );
-    var changed = false;
     for (var i = 0; i < picked.length; i++) {
-      if (picked[i] != 0 && _pixels[i] != to) {
-        _pixels[i] = to;
-        changed = true;
-      }
+      if (picked[i] != 0 && _pixels[i] != to) _write(i, to);
     }
-    if (changed) _revision++;
   }
 
   /// Marks, row by row, the pixels of the active layer no further than
@@ -1324,8 +1360,8 @@ class BitmapDocument implements EditedFile {
   }
 
   /// The pixels of [rect] that are inside the bitmap; null when none are.
-  /// With [keep], only the pixels it takes are cut out.
-  PixelPatch? copy(PixelRect rect, {bool Function(int x, int y)? keep}) {
+  /// With [coverage], each pixel is cut out only as far as it says, out of 255.
+  PixelPatch? copy(PixelRect rect, {int Function(int x, int y)? coverage}) {
     final left = max(0, rect.left);
     final top = max(0, rect.top);
     final right = min(width, rect.left + rect.width);
@@ -1345,11 +1381,11 @@ class BitmapDocument implements EditedFile {
       w,
       bottom - top,
       out,
-      keep == null
+      coverage == null
           ? null
           : Uint8List.fromList([
               for (var y = top; y < bottom; y++)
-                for (var x = left; x < right; x++) keep(x, y) ? 1 : 0,
+                for (var x = left; x < right; x++) coverage(x, y),
             ]),
     );
   }
@@ -1359,8 +1395,14 @@ class BitmapDocument implements EditedFile {
   void paste(PixelPatch patch, int x, int y) {
     for (var py = 0; py < patch.height; py++) {
       for (var px = 0; px < patch.width; px++) {
-        if (patch.mask?[py * patch.width + px] == 0) continue;
-        setPixel(x + px, y + py, patch.pixels[py * patch.width + px]);
+        final i = py * patch.width + px;
+        final coverage = patch.mask?[i] ?? 255;
+        if (coverage == 0 || !contains(x + px, y + py)) continue;
+        setPixel(
+          x + px,
+          y + py,
+          weigh(layerPixel(x + px, y + py), patch.pixels[i], coverage),
+        );
       }
     }
   }

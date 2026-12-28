@@ -2150,5 +2150,34 @@
   "skinStudioExportHint": "Saving keeps your project. Export makes the skin file that Amped and other players can use.",
   "@skinStudioExportHint": {
     "description": "Tooltip of the export button, and what the first save says"
+  },
+  "skinStudioFeather": "Feather",
+  "@skinStudioFeather": {
+    "description": "Title of the dialog that softens a selection's edge."
+  },
+  "skinStudioFeatherCommand": "Feather...",
+  "@skinStudioFeatherCommand": {
+    "description": "Menu item that softens the selection's edge."
+  },
+  "skinStudioFeatherRadius": "Radius",
+  "@skinStudioFeatherRadius": {
+    "description": "Slider: over how many pixels an edge is softened."
+  },
+  "skinStudioFeatherAmount": "Feather {amount}",
+  "@skinStudioFeatherAmount": {
+    "description": "How many pixels the next selection's edge is softened over.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioLessFeather": "Less feather",
+  "@skinStudioLessFeather": {
+    "description": "Button that lowers the feather radius."
+  },
+  "skinStudioMoreFeather": "More feather",
+  "@skinStudioMoreFeather": {
+    "description": "Button that raises the feather radius."
   }
 }

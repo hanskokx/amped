@@ -192,6 +192,8 @@ List<MenuStripMenu> studioMenus(
         StudioCommandId.selectAll,
         StudioCommandId.deselect,
         StudioCommandId.invert,
+        null,
+        StudioCommandId.feather,
       ]),
     ),
     menu(

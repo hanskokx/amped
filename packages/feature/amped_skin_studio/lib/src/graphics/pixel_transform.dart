@@ -20,7 +20,7 @@ class PixelTransform {
   }) {
     final bounds = selection.bounds;
     if (bounds == null || document.locked || document.art != null) return null;
-    final patch = document.copy(bounds, keep: selection.contains);
+    final patch = document.copy(bounds, coverage: selection.coverage);
     if (patch == null) return null;
     final transform = PixelTransform._(
       document,
@@ -81,11 +81,7 @@ class PixelTransform {
       document.beginStep();
       started = true;
     }
-    for (var y = 0; y < document.height; y++) {
-      for (var x = 0; x < document.width; x++) {
-        if (source.contains(x, y)) document.setPixel(x, y, erased);
-      }
-    }
+    document.erase(source, erased);
     final box = frame.box;
     final picked = Uint8List(document.width * document.height);
     final c = cos(-frame.angle), s = sin(-frame.angle);
@@ -103,12 +99,21 @@ class PixelTransform {
         if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
         final px = (u * patch.width).floor(), py = (v * patch.height).floor();
         final i = py * patch.width + px;
-        if (patch.mask?[i] == 0) continue;
-        picked[y * document.width + x] = 1;
+        final coverage = patch.mask?[i] ?? 255;
+        if (coverage == 0) continue;
+        picked[y * document.width + x] = coverage;
         any = true;
         // See-through pixels leave what they are moved over.
         if (patch.pixels[i] >>> 24 != 0) {
-          document.setPixel(x, y, patch.pixels[i]);
+          document.setPixel(
+            x,
+            y,
+            BitmapDocument.weigh(
+              document.layerPixel(x, y),
+              patch.pixels[i],
+              coverage,
+            ),
+          );
         }
       }
     }

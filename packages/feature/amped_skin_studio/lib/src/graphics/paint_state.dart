@@ -116,6 +116,7 @@ class PaintState extends ChangeNotifier {
   bool _brushRound = false;
   int _brushHardness = 100;
   int _tolerance = 0;
+  int _feather = 0;
   bool _contiguous = true;
 
   static const int maxBrush = 32;
@@ -153,6 +154,16 @@ class PaintState extends ChangeNotifier {
     _tolerance = value.clamp(0, 255);
     notifyListeners();
   }
+
+  /// How many pixels to either side the next selection's edge is softened.
+  int get feather => _feather;
+
+  set feather(int value) {
+    _feather = value.clamp(0, maxFeather);
+    notifyListeners();
+  }
+
+  static const int maxFeather = 250;
 
   /// Whether filling and the magic wand keep to pixels joined to the one
   /// picked.

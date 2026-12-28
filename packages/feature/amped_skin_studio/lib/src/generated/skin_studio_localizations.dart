@@ -2751,6 +2751,42 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Saving keeps your project. Export makes the skin file that Amped and other players can use.'**
   String get skinStudioExportHint;
+
+  /// Title of the dialog that softens a selection's edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Feather'**
+  String get skinStudioFeather;
+
+  /// Menu item that softens the selection's edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Feather...'**
+  String get skinStudioFeatherCommand;
+
+  /// Slider: over how many pixels an edge is softened.
+  ///
+  /// In en, this message translates to:
+  /// **'Radius'**
+  String get skinStudioFeatherRadius;
+
+  /// How many pixels the next selection's edge is softened over.
+  ///
+  /// In en, this message translates to:
+  /// **'Feather {amount}'**
+  String skinStudioFeatherAmount(int amount);
+
+  /// Button that lowers the feather radius.
+  ///
+  /// In en, this message translates to:
+  /// **'Less feather'**
+  String get skinStudioLessFeather;
+
+  /// Button that raises the feather radius.
+  ///
+  /// In en, this message translates to:
+  /// **'More feather'**
+  String get skinStudioMoreFeather;
 }
 
 class _SkinStudioLocalizationsDelegate

@@ -73,6 +73,7 @@ enum StudioCommandId {
   selectAll,
   deselect,
   invert,
+  feather,
   // View
   zoomIn,
   zoomOut,
@@ -174,6 +175,7 @@ enum StudioCommandId {
     selectAll => l10n.skinStudioSelectAll,
     deselect => l10n.skinStudioDeselect,
     invert => l10n.skinStudioInvertSelection,
+    feather => l10n.skinStudioFeatherCommand,
     zoomIn => l10n.skinStudioZoomIn,
     zoomOut => l10n.skinStudioZoomOut,
     zoomFit => l10n.skinStudioZoomFit,
@@ -354,6 +356,7 @@ enum StudioCommandId {
     flatten ||
     deselect ||
     invert ||
+    feather ||
     zoomIn ||
     zoomOut ||
     zoomFit ||

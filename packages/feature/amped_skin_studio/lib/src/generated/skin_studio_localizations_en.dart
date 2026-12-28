@@ -1536,4 +1536,24 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   @override
   String get skinStudioExportHint =>
       'Saving keeps your project. Export makes the skin file that Amped and other players can use.';
+
+  @override
+  String get skinStudioFeather => 'Feather';
+
+  @override
+  String get skinStudioFeatherCommand => 'Feather...';
+
+  @override
+  String get skinStudioFeatherRadius => 'Radius';
+
+  @override
+  String skinStudioFeatherAmount(int amount) {
+    return 'Feather $amount';
+  }
+
+  @override
+  String get skinStudioLessFeather => 'Less feather';
+
+  @override
+  String get skinStudioMoreFeather => 'More feather';
 }

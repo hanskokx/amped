@@ -111,6 +111,17 @@ class ToolOptions extends StatelessWidget {
             ),
             onPressed: toggle,
           ),
+      if (tool.selects)
+        _Stepper(
+          axis: axis,
+          value: l10n.skinStudioFeatherAmount(paint.feather),
+          less: l10n.skinStudioLessFeather,
+          more: l10n.skinStudioMoreFeather,
+          onLess: paint.feather > 0 ? () => paint.feather -= 1 : null,
+          onMore: paint.feather < PaintState.maxFeather
+              ? () => paint.feather += 1
+              : null,
+        ),
       if (matches) ...[
         _Stepper(
           axis: axis,
