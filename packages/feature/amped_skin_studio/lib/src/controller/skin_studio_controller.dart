@@ -633,7 +633,8 @@ class SkinStudioController extends ChangeNotifier {
           a[i].locked != b[i].locked ||
           a[i].opacity != b[i].opacity ||
           !listEquals(a[i].png, b[i].png) ||
-          !listEquals(a[i].mask, b[i].mask) ||
+          a[i].mask != b[i].mask ||
+          a[i].clipped != b[i].clipped ||
           a[i].group != b[i].group ||
           jsonEncode(a[i].art) != jsonEncode(b[i].art)) {
         return false;

@@ -738,7 +738,7 @@ class _LayerTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (layer.mask case final mask?)
+            if (layer.mask?.pixels case final mask?)
               PlatformTooltip(
                 message: l10n.skinStudioEditMask,
                 child: Semantics(

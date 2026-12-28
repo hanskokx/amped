@@ -13,6 +13,54 @@ const String _format = "amped-skin-studio";
 const String _manifest = "studio.json";
 const String _skinFolder = "skin/";
 
+/// What hides parts of a layer or group, and how it is used.
+class SkinMask {
+  const SkinMask(
+    this.png, {
+    this.enabled = true,
+    this.linked = true,
+    this.density = 1,
+    this.feather = 0,
+  });
+
+  /// A `.png` as large as the picture, black where it hides.
+  final Uint8List png;
+  final bool enabled;
+
+  /// Whether it moves with what it masks.
+  final bool linked;
+
+  /// From 0, hiding nothing, to 1.
+  final double density;
+
+  /// Over how many pixels its edges are softened.
+  final double feather;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkinMask &&
+      _sameBytes(other.png, png) &&
+      other.enabled == enabled &&
+      other.linked == linked &&
+      other.density == density &&
+      other.feather == feather;
+
+  static bool _sameBytes(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(png.length, enabled, linked, density, feather);
+
+  /// Whether it says more than its picture.
+  bool get isPlain => enabled && linked && density == 1 && feather == 0;
+}
+
 /// One layer of a picture being drawn: a `.png` with its transparency.
 class SkinLayer {
   const SkinLayer({
@@ -25,6 +73,7 @@ class SkinLayer {
     this.group,
     this.art,
     this.blend,
+    this.clipped = false,
   });
 
   /// What the person calls it; empty for one they have not named.
@@ -38,9 +87,11 @@ class SkinLayer {
   /// From 0 (clear) to 1.
   final double opacity;
 
-  /// A `.png` as large as the layer, black where the layer is hidden; null for
-  /// a layer without one.
-  final Uint8List? mask;
+  /// What hides parts of the layer; null for a layer without a mask.
+  final SkinMask? mask;
+
+  /// Whether it shows only where the layer under it does.
+  final bool clipped;
 
   /// The group the layer is in; null for none. Members are next to each other.
   final SkinLayerGroup? group;
@@ -62,6 +113,7 @@ class SkinLayerGroup {
     this.visible = true,
     this.opacity = 1,
     this.parent,
+    this.mask,
   });
 
   /// Tells it apart from the picture's other groups.
@@ -75,6 +127,9 @@ class SkinLayerGroup {
   /// The group this one is in; null for none.
   final SkinLayerGroup? parent;
 
+  /// What hides parts of the group as a whole; null for none.
+  final SkinMask? mask;
+
   @override
   bool operator ==(Object other) =>
       other is SkinLayerGroup &&
@@ -82,10 +137,11 @@ class SkinLayerGroup {
       other.name == name &&
       other.visible == visible &&
       other.opacity == opacity &&
-      other.parent == parent;
+      other.parent == parent &&
+      other.mask == mask;
 
   @override
-  int get hashCode => Object.hash(id, name, visible, opacity, parent);
+  int get hashCode => Object.hash(id, name, visible, opacity, parent, mask);
 }
 
 /// What a picture is drawn with that is not part of it: its guides, and
@@ -178,19 +234,46 @@ class SkinStudioFile {
     }
     final layered = <String, Object>{};
     var at = 0;
+    String picture(Uint8List png) {
+      final file = "layers/${at++}.png";
+      add(file, png);
+      return file;
+    }
+
+    Map<String, Object?> maskJson(SkinMask mask) => {
+      "file": picture(mask.png),
+      if (!mask.enabled) "enabled": false,
+      if (!mask.linked) "linked": false,
+      if (mask.density != 1) "density": mask.density,
+      if (mask.feather != 0) "feather": mask.feather,
+    };
+
+    // A group's mask is kept once, however many layers are in it.
+    final groupMasks = <SkinMask, Map<String, Object?>>{};
+    Map<String, Object?> groupJson(SkinLayerGroup group) => {
+      "id": group.id,
+      "name": group.name,
+      "visible": group.visible,
+      "opacity": group.opacity,
+      if (group.mask case final mask?)
+        "mask": groupMasks.putIfAbsent(mask, () => maskJson(mask)),
+      if (group.parent case final parent?) "parent": groupJson(parent),
+    };
+
     for (final MapEntry(key: path, value: stack) in layers.entries) {
       layered[path] = [
         for (final layer in stack)
           () {
-            final file = "layers/${at++}.png";
-            add(file, layer.png);
+            final file = picture(layer.png);
             final mask = layer.mask;
-            final maskFile = mask == null ? null : "layers/${at++}.png";
-            if (maskFile != null) add(maskFile, mask!);
             final group = layer.group;
             return {
-              if (maskFile != null) "mask": maskFile,
-              if (group != null) "group": _groupJson(group),
+              // A mask with nothing to say but its picture is kept as
+              // version 1 keeps it.
+              if (mask != null)
+                "mask": mask.isPlain ? picture(mask.png) : maskJson(mask),
+              if (layer.clipped) "clipped": true,
+              if (group != null) "group": groupJson(group),
               if (layer.art != null) "art": layer.art,
               if (layer.locked) "locked": true,
               if (layer.blend != null) "blend": layer.blend,
@@ -235,28 +318,18 @@ class SkinStudioFile {
     return ZipEncoder().encodeBytes(archive);
   }
 
-  static Map<String, Object?> _groupJson(SkinLayerGroup group) => {
-    "id": group.id,
-    "name": group.name,
-    "visible": group.visible,
-    "opacity": group.opacity,
-    if (group.parent case final parent?) "parent": _groupJson(parent),
-  };
-
-  static SkinLayerGroup? _group(Object? json) => json is Map<String, Object?>
-      ? SkinLayerGroup(
-          id: json["id"]! as int,
-          name: json["name"]! as String,
-          visible: json["visible"]! as bool,
-          opacity: (json["opacity"]! as num).toDouble(),
-          parent: _group(json["parent"]),
-        )
-      : null;
-
   // The first version that holds all of this: an older studio must refuse a
   // project it would lose something of.
   int get _version =>
-      layers.values.expand((stack) => stack).any((l) => l.group?.parent != null)
+      layers.values
+          .expand((stack) => stack)
+          .any(
+            (l) =>
+                l.clipped ||
+                l.mask?.isPlain == false ||
+                l.group?.parent != null ||
+                l.group?.mask != null,
+          )
       ? 2
       : 1;
 
@@ -298,6 +371,32 @@ class SkinStudioFile {
         );
       }
       final layered = json["layers"]! as Map<String, Object?>;
+      // Version 1 names a mask's picture alone.
+      SkinMask? mask(Object? json) => switch (json) {
+        final String file => SkinMask(entries[file]!.content),
+        final Map<String, Object?> json => SkinMask(
+          entries[json["file"]]!.content,
+          enabled: json["enabled"] != false,
+          linked: json["linked"] != false,
+          density: (json["density"] as num? ?? 1).toDouble(),
+          feather: (json["feather"] as num? ?? 0).toDouble(),
+        ),
+        _ => null,
+      };
+      final groupMasks = <int, SkinMask?>{};
+      SkinLayerGroup? group(Object? json) {
+        if (json is! Map<String, Object?>) return null;
+        final id = json["id"]! as int;
+        return SkinLayerGroup(
+          id: id,
+          name: json["name"]! as String,
+          visible: json["visible"]! as bool,
+          opacity: (json["opacity"]! as num).toDouble(),
+          mask: groupMasks.putIfAbsent(id, () => mask(json["mask"])),
+          parent: group(json["parent"]),
+        );
+      }
+
       return SkinStudioFile(
         SkinProject(
           kind: SkinKind.values.byName(json["kind"]! as String),
@@ -314,10 +413,9 @@ class SkinStudioFile {
                   locked: layer["locked"] == true,
                   opacity: (layer["opacity"]! as num).toDouble(),
                   png: entries[layer["file"]]!.content,
-                  mask: layer["mask"] == null
-                      ? null
-                      : entries[layer["mask"]]!.content,
-                  group: _group(layer["group"]),
+                  mask: mask(layer["mask"]),
+                  clipped: layer["clipped"] == true,
+                  group: group(layer["group"]),
                   art: layer["art"] as Map<String, Object?>?,
                   blend: layer["blend"] as String?,
                 ),

@@ -9,9 +9,12 @@ import "package:image/image.dart" as img;
 
 import "edited_file.dart";
 import "layer_art.dart";
+import "layer_mask.dart";
 import "layer_picks.dart";
 import "paint_state.dart";
 import "selection.dart";
+
+export "layer_mask.dart";
 
 /// A rectangle of pixels, in pixels of the bitmap.
 class PixelRect {
@@ -87,6 +90,7 @@ class LayerGroup {
     this.visible = true,
     this.opacity = 1,
     this.parent,
+    this.mask,
   });
 
   final int id;
@@ -96,6 +100,9 @@ class LayerGroup {
 
   /// The group this one is in; null for none.
   final LayerGroup? parent;
+
+  /// What hides parts of the group as a whole.
+  final LayerMask? mask;
 
   /// The groups from the outermost down to this one.
   List<LayerGroup> get path => [...?parent?.path, this];
@@ -110,19 +117,26 @@ class LayerGroup {
         visible: group.visible,
         opacity: group.opacity,
         parent: inner,
+        mask: group.mask,
       );
     }
     return inner;
   }
 
-  LayerGroup copyWith({String? name, bool? visible, double? opacity}) =>
-      LayerGroup(
-        id,
-        name: name ?? this.name,
-        visible: visible ?? this.visible,
-        opacity: opacity ?? this.opacity,
-        parent: parent,
-      );
+  LayerGroup copyWith({
+    String? name,
+    bool? visible,
+    double? opacity,
+    LayerMask? mask,
+    bool dropMask = false,
+  }) => LayerGroup(
+    id,
+    name: name ?? this.name,
+    visible: visible ?? this.visible,
+    opacity: opacity ?? this.opacity,
+    parent: parent,
+    mask: dropMask ? null : mask ?? this.mask,
+  );
 }
 
 /// The groups a layer is in, the outermost first.
@@ -149,6 +163,7 @@ class BitmapLayer {
     this.opacity = 1,
     this.art,
     this.mask,
+    this.clipped = false,
     this.group,
     this.locked = false,
     this.blend = LayerBlend.normal,
@@ -165,9 +180,11 @@ class BitmapLayer {
   /// a shape or gradient; null on one of plain pixels.
   final LayerArt? art;
 
-  /// What hides parts of the layer: a gray for each pixel, black hiding it
-  /// and white showing it. Null for a layer without one.
-  final Uint32List? mask;
+  /// What hides parts of the layer; null for a layer without a mask.
+  final LayerMask? mask;
+
+  /// Whether it shows only where the layer it is clipped to does.
+  final bool clipped;
 
   final LayerGroup? group;
 
@@ -182,8 +199,9 @@ class BitmapLayer {
     bool? locked,
     bool? visible,
     double? opacity,
-    Uint32List? mask,
+    LayerMask? mask,
     bool dropMask = false,
+    bool? clipped,
     LayerGroup? group,
     bool ungrouped = false,
     LayerArt? art,
@@ -197,6 +215,7 @@ class BitmapLayer {
     opacity: opacity ?? this.opacity,
     art: dropArt ? null : art ?? this.art,
     mask: dropMask ? null : mask ?? this.mask,
+    clipped: clipped ?? this.clipped,
     group: ungrouped ? null : group ?? this.group,
     blend: blend ?? this.blend,
   );
@@ -319,19 +338,41 @@ class BitmapDocument implements EditedFile {
     origin: _origin,
   );
 
-  // What is drawn on: the active layer's pixels, or its mask.
-  Uint32List get _pixels =>
-      editingMask ? _layers[_active].mask! : _layers[_active].pixels;
+  // What is drawn on: the active layer's pixels, or a mask.
+  Uint32List get _pixels => _editedMask?.pixels ?? _layers[_active].pixels;
 
   bool _onMask = false;
 
-  /// Whether drawing changes the active layer's mask rather than its pixels.
-  bool get editingMask => _onMask && _layers[_active].mask != null;
+  // The group whose mask is drawn on, by id; null for the active layer's.
+  int? _maskGroup;
+
+  LayerMask? get _editedMask => !_onMask
+      ? null
+      : _maskGroup == null
+      ? _layers[_active].mask
+      : groupById(_maskGroup!)?.mask;
+
+  /// Whether drawing changes a mask rather than the layer's pixels.
+  bool get editingMask => _editedMask != null;
+
+  /// The group whose mask is drawn on; null when it is not a group's.
+  int? get editingGroupMask => editingMask ? _maskGroup : null;
 
   set editingMask(bool value) {
     _onMask = value;
+    _maskGroup = null;
     _revision++;
   }
+
+  /// Draws on the mask of the group [id] from now on.
+  void editGroupMask(int id) {
+    _onMask = true;
+    _maskGroup = id;
+    _revision++;
+  }
+
+  LayerGroup? groupById(int id) =>
+      _layers.expand(groupsOf).where((group) => group.id == id).firstOrNull;
 
   /// The layers, the bottom one first.
   List<BitmapLayer> get layers => List.unmodifiable(_layers);
@@ -349,28 +390,39 @@ class BitmapDocument implements EditedFile {
   /// Whether the active layer is locked.
   bool get locked => _layers[_active].locked;
 
-  /// What the drawing surface shows at the pixel: while a mask is drawn on,
-  /// what it hides of the layer is dimmed rather than gone.
+  /// What the drawing surface shows at the pixel.
   int shown(int x, int y) {
-    final seen = pixel(x, y);
-    if (!editingMask) return seen;
-    final layer = _layers[_active];
     final i = y * width + x;
-    final own = layer.pixels[i];
-    final hidden = (own >>> 24) / 255 * (255 - (layer.mask![i] & 0xFF)) / 255;
-    if (hidden == 0) return seen;
-    return _over(0xFF000000 | ((own & 0x00FCFCFC) >> 2), hidden * 0.8, seen);
+    final mask = _editedMask ?? _layers[_active].mask;
+    switch (picks.view) {
+      case MaskView.picture:
+        return pixel(x, y);
+      case MaskView.mask:
+        return mask?.pixels[i] ?? pixel(x, y);
+      case MaskView.overlay:
+        if (mask == null) return pixel(x, y);
+        final hidden = (255 - (mask.pixels[i] & 0xFF)) / 255;
+        return _over(0xFFFF0000, hidden * 0.5, pixel(x, y));
+    }
   }
 
   /// Whether there is more here than the flat picture.
   bool get layered {
-    final BitmapLayer(:visible, :opacity, :art, :mask, :group, :blend) =
-        _layers[0];
+    final BitmapLayer(
+      :visible,
+      :opacity,
+      :art,
+      :mask,
+      :clipped,
+      :group,
+      :blend,
+    ) = _layers[0];
     return _layers.length > 1 ||
         !visible ||
         opacity < 1 ||
         art != null ||
         mask != null ||
+        clipped ||
         group != null ||
         blend != LayerBlend.normal;
   }
@@ -501,12 +553,19 @@ class BitmapDocument implements EditedFile {
   // Lays the layers from [start] up to [end], which share their [depth]
   // outermost groups, onto [out].
   void _compose(int start, int end, int depth, Uint32List out) {
+    // How much of the layer that clipped ones hold to shows at each pixel.
+    Uint8List? clipTo;
     for (var i = start; i < end; i++) {
       final groups = groupsOf(_layers[i]);
       if (groups.length <= depth) {
-        _lay(_layers[i], out);
+        final layer = _layers[i];
+        if (!layer.clipped) {
+          clipTo = i + 1 < end && _layers[i + 1].clipped ? _shown(layer) : null;
+        }
+        _lay(layer, out, layer.clipped ? clipTo : null);
         continue;
       }
+      clipTo = null;
       final group = groups[depth];
       var next = i + 1;
       while (next < end) {
@@ -515,19 +574,37 @@ class BitmapDocument implements EditedFile {
         next++;
       }
       if (group.visible) {
-        if (group.opacity >= 1) {
+        final shows = group.mask?.shows(width, height);
+        if (group.opacity >= 1 && shows == null) {
           _compose(i, next, depth + 1, out);
         } else {
-          // Faded as one: mixed between what is under and the group on it.
+          // Faded or masked as one: mixed between what is under and the group
+          // on it.
           final onto = Uint32List.fromList(out);
           _compose(i, next, depth + 1, onto);
           for (var p = 0; p < out.length; p++) {
-            out[p] = _between(out[p], onto[p], group.opacity);
+            final amount = shows == null
+                ? group.opacity
+                : group.opacity * shows[p] / 255;
+            out[p] = _between(out[p], onto[p], amount);
           }
         }
       }
       i = next - 1;
     }
+  }
+
+  // How much of [layer] is there at each pixel, from 0 to 255.
+  Uint8List _shown(BitmapLayer layer) {
+    final out = Uint8List(width * height);
+    if (!layer.visible) return out;
+    final shows = layer.mask?.shows(width, height);
+    for (var i = 0; i < out.length; i++) {
+      out[i] =
+          ((layer.pixels[i] >>> 24) * layer.opacity * (shows?[i] ?? 255) / 255)
+              .round();
+    }
+    return out;
   }
 
   static void _blacken(Uint32List out) {
@@ -536,16 +613,19 @@ class BitmapDocument implements EditedFile {
     }
   }
 
-  static void _lay(BitmapLayer layer, Uint32List out) {
+  void _lay(BitmapLayer layer, Uint32List out, [Uint8List? within]) {
     if (!layer.visible) return;
-    final mask = layer.mask;
+    final shows = layer.mask?.shows(width, height);
     final blend = layer.blend;
     for (var i = 0; i < out.length; i++) {
+      var amount = layer.opacity;
+      if (shows != null) amount *= shows[i] / 255;
+      if (within != null) amount *= within[i] / 255;
       out[i] = _over(
         blend == LayerBlend.normal
             ? layer.pixels[i]
             : _blended(blend, layer.pixels[i], out[i]),
-        mask == null ? layer.opacity : layer.opacity * (mask[i] & 0xFF) / 255,
+        amount,
         out[i],
       );
     }
@@ -601,13 +681,25 @@ class BitmapDocument implements EditedFile {
   void _own() {
     _layers = [..._layers];
     final layer = _layers[_active];
-    _layers[_active] = editingMask
-        ? layer.copyWith(mask: Uint32List.fromList(_pixels))
-        // Drawn on, art is plain pixels.
-        : layer.copyWith(
-            pixels: Uint32List.fromList(_pixels),
-            dropArt: true,
-          );
+    if (editingGroupMask case final id?) {
+      final mask = groupById(id)!.mask!;
+      _setGroup(
+        id,
+        (group) => group.copyWith(
+          mask: mask.copyWith(pixels: Uint32List.fromList(mask.pixels)),
+        ),
+      );
+      return;
+    }
+    final mask = layer.mask;
+    final owned = layer.copyWith(
+      pixels: Uint32List.fromList(layer.pixels),
+      mask: mask?.copyWith(pixels: Uint32List.fromList(mask.pixels)),
+      // Drawn on, art is plain pixels.
+      dropArt: !editingMask,
+    );
+    picks.moved(layer.pixels, owned.pixels);
+    _layers[_active] = owned;
   }
 
   /// Takes the pixels back to how the step under way began, to draw its
@@ -723,10 +815,25 @@ class BitmapDocument implements EditedFile {
       for (final (i, layer) in _layers.indexed)
         layer.copyWith(
           pixels: move(layer.pixels, i == 0 && !isPng ? fill : 0),
-          mask: layer.mask == null ? null : move(layer.mask!, 0xFFFFFFFF),
+          mask: layer.mask?.copyWith(
+            pixels: move(layer.mask!.pixels, 0xFFFFFFFF),
+          ),
           art: moved(layer.art),
         ),
     ];
+    final groups = <int, LayerGroup>{};
+    for (final group in _layers.expand(groupsOf)) {
+      groups[group.id] = group;
+    }
+    for (final MapEntry(key: id, value: group) in groups.entries) {
+      if (group.mask case final mask?) {
+        final pixels = move(mask.pixels, 0xFFFFFFFF);
+        _setGroup(
+          id,
+          (g) => g.copyWith(mask: mask.copyWith(pixels: pixels)),
+        );
+      }
+    }
     _width = width;
     _height = height;
     _origin = (_origin.$1 + dx, _origin.$2 + dy);
@@ -824,7 +931,7 @@ class BitmapDocument implements EditedFile {
       layer.copyWith(
         // Its own, so that the two layers are told apart.
         pixels: Uint32List.fromList(layer.pixels),
-        mask: mask == null ? null : Uint32List.fromList(mask),
+        mask: mask?.copyWith(pixels: Uint32List.fromList(mask.pixels)),
         name: name,
         locked: false,
       ),
@@ -859,6 +966,7 @@ class BitmapDocument implements EditedFile {
           name: under.name,
           group: under.group,
           blend: under.blend,
+          clipped: under.clipped,
         )
         ..removeAt(_active);
       _active--;
@@ -1107,38 +1215,162 @@ class BitmapDocument implements EditedFile {
   );
 
   void _changeGroup(int id, LayerGroup Function(LayerGroup) change) {
-    if (!_layers.any((l) => groupsOf(l).any((g) => g.id == id))) return;
-    _restack((layers) {
-      for (final (i, layer) in layers.indexed) {
-        final groups = groupsOf(layer);
-        if (!groups.any((g) => g.id == id)) continue;
-        layers[i] = _inGroups(layer, [
-          for (final group in groups) group.id == id ? change(group) : group,
-        ]);
-      }
-    });
+    if (groupById(id) == null) return;
+    _remember();
+    _layers = [..._layers];
+    _setGroup(id, change);
+    _revision++;
   }
 
-  /// Gives the active layer a mask, white but for what is outside [from], and
-  /// draws on it from now on.
-  void addMask([PixelSelection? from]) {
-    if (locked || _layers[_active].mask != null) return;
+  // Puts what [change] makes of the group [id] in the place of it everywhere.
+  void _setGroup(int id, LayerGroup Function(LayerGroup) change) {
+    final made = change(groupById(id)!);
+    for (final (i, layer) in _layers.indexed) {
+      final groups = groupsOf(layer);
+      if (!groups.any((g) => g.id == id)) continue;
+      _layers[i] = _inGroups(layer, [
+        for (final group in groups) group.id == id ? made : group,
+      ]);
+    }
+  }
+
+  /// The mask of the group [group], or of the active layer.
+  LayerMask? maskOf([int? group]) =>
+      group == null ? _layers[_active].mask : groupById(group)?.mask;
+
+  // Sets or takes away the mask of a group or of the active layer, as a step.
+  void _putMask(int? group, LayerMask? mask) {
+    if (group != null) {
+      _changeGroup(
+        group,
+        (g) => g.copyWith(mask: mask, dropMask: mask == null),
+      );
+    } else {
+      _restack(
+        (layers) => layers[_active] = layers[_active].copyWith(
+          mask: mask,
+          dropMask: mask == null,
+        ),
+      );
+    }
+  }
+
+  /// Gives a group, or the active layer, a mask and draws on it from now on. It
+  /// shows everything, or with [from] what that picks; with [hide], the
+  /// opposite.
+  void addMask({PixelSelection? from, bool hide = false, int? group}) {
+    if (locked || maskOf(group) != null) return;
     final mask = Uint32List.fromList([
       for (var i = 0; i < width * height; i++)
-        from == null || from.mask[i] != 0 ? 0xFFFFFFFF : 0xFF000000,
+        () {
+          final picked = from?.mask[i] ?? 255;
+          final gray = hide ? 255 - picked : picked;
+          return 0xFF000000 | gray << 16 | gray << 8 | gray;
+        }(),
     ]);
-    _restack((layers) {
-      layers[_active] = layers[_active].copyWith(mask: mask);
-    });
+    _putMask(group, LayerMask(mask));
     _onMask = true;
+    _maskGroup = group;
   }
 
-  void removeMask() {
-    if (locked || _layers[_active].mask == null) return;
+  /// Turns the active layer's transparency into its mask.
+  void addMaskFromTransparency() {
+    final layer = _layers[_active];
+    if (layer.locked || layer.mask != null) return;
+    final mask = Uint32List.fromList([
+      for (final pixel in layer.pixels) 0xFF000000 | (pixel >>> 24) * 0x010101,
+    ]);
+    final pixels = Uint32List.fromList([
+      for (final pixel in layer.pixels) pixel | 0xFF000000,
+    ]);
+    picks.moved(layer.pixels, pixels);
     _restack(
-      (layers) => layers[_active] = layers[_active].copyWith(dropMask: true),
+      (layers) => layers[_active] = layer.copyWith(
+        pixels: pixels,
+        mask: LayerMask(mask),
+        dropArt: true,
+      ),
     );
+    _onMask = true;
+    _maskGroup = null;
+  }
+
+  void removeMask({int? group}) {
+    if (locked || maskOf(group) == null) return;
+    _putMask(group, null);
     _onMask = false;
+  }
+
+  /// Changes how a mask is used, its grays staying.
+  void setMask({
+    bool? enabled,
+    bool? linked,
+    double? density,
+    double? feather,
+    int? group,
+  }) {
+    final mask = maskOf(group);
+    if (locked || mask == null) return;
+    _putMask(
+      group,
+      mask.copyWith(
+        enabled: enabled,
+        linked: linked,
+        density: density?.clamp(0, 1),
+        feather: feather?.clamp(0, 250),
+      ),
+    );
+  }
+
+  /// Swaps what a mask hides and shows.
+  void invertMask({int? group}) {
+    final mask = maskOf(group);
+    if (locked || mask == null) return;
+    _putMask(
+      group,
+      mask.copyWith(
+        pixels: Uint32List.fromList([
+          for (final gray in mask.pixels) gray ^ 0x00FFFFFF,
+        ]),
+      ),
+    );
+  }
+
+  /// What a mask shows, as a selection; null when it shows nothing, or there
+  /// is none.
+  PixelSelection? maskSelection({int? group}) {
+    final mask = maskOf(group);
+    if (mask == null) return null;
+    final picked = PixelSelection.masked(
+      width,
+      height,
+      mask.copyWith(enabled: true).shows(width, height)!,
+    );
+    return picked.bounds == null ? null : picked;
+  }
+
+  /// Moves the mask of the layer at [from] to the one at [to], replacing what
+  /// that has, or with [copy] puts a copy there.
+  void moveMask(int from, int to, {bool copy = false}) {
+    final mask = _layers[from].mask;
+    if (mask == null || from == to || _layers[to].locked) return;
+    if (!copy && _layers[from].locked) return;
+    _restack((layers) {
+      layers[to] = layers[to].copyWith(
+        mask: mask.copyWith(pixels: Uint32List.fromList(mask.pixels)),
+      );
+      if (!copy) layers[from] = layers[from].copyWith(dropMask: true);
+      _active = to;
+      _onMask = false;
+    });
+  }
+
+  /// Clips the layer at [index] to the one under it, or lets it go.
+  void setClipped(int index, {required bool clipped}) {
+    if (index <= 0 || _layers[index].clipped == clipped) return;
+    _restack(
+      (layers) => layers[index] = layers[index].copyWith(clipped: clipped),
+    );
   }
 
   /// Makes what the mask hides transparent in the layer itself, and drops it.
@@ -1146,16 +1378,18 @@ class BitmapDocument implements EditedFile {
     final layer = _layers[_active];
     final mask = layer.mask;
     if (mask == null || layer.locked) return;
+    final shows = mask.shows(width, height);
     final opaque = !isPng && _active == 0;
     final pixels = Uint32List.fromList([
       for (var i = 0; i < layer.pixels.length; i++)
         () {
           final pixel = layer.pixels[i];
-          final alpha = (pixel >>> 24) * (mask[i] & 0xFF) ~/ 255;
+          final alpha = (pixel >>> 24) * (shows?[i] ?? 255) ~/ 255;
           final masked = (pixel & 0x00FFFFFF) | (alpha << 24);
           return opaque ? _over(masked, 1, 0xFF000000) : masked;
         }(),
     ]);
+    picks.moved(layer.pixels, pixels);
     _restack(
       (layers) => layers[_active] = layer.copyWith(
         pixels: pixels,
@@ -1175,14 +1409,25 @@ class BitmapDocument implements EditedFile {
         visible: layer.visible,
         opacity: layer.opacity,
         png: _png(layer.pixels),
-        mask: layer.mask == null ? null : _png(layer.mask!),
+        mask: _savedMask(layer.mask),
+        clipped: layer.clipped,
         group: _savedGroup(layer.group),
         art: layer.art?.toJson(),
         blend: layer.blend == LayerBlend.normal ? null : layer.blend.name,
       ),
   ];
 
-  static SkinLayerGroup? _savedGroup(LayerGroup? group) => group == null
+  SkinMask? _savedMask(LayerMask? mask) => mask == null
+      ? null
+      : SkinMask(
+          _png(mask.pixels),
+          enabled: mask.enabled,
+          linked: mask.linked,
+          density: mask.density,
+          feather: mask.feather,
+        );
+
+  SkinLayerGroup? _savedGroup(LayerGroup? group) => group == null
       ? null
       : SkinLayerGroup(
           id: group.id,
@@ -1190,6 +1435,7 @@ class BitmapDocument implements EditedFile {
           visible: group.visible,
           opacity: group.opacity,
           parent: _savedGroup(group.parent),
+          mask: _savedMask(group.mask),
         );
 
   Uint8List _png(Uint32List pixels) => img.encodePng(
@@ -1214,6 +1460,23 @@ class BitmapDocument implements EditedFile {
           : one._layers.first.pixels;
     }
 
+    var broken = false;
+    LayerMask? loadMask(SkinMask? saved) {
+      if (saved == null) return null;
+      final pixels = read(saved.png);
+      if (pixels == null) {
+        broken = true;
+        return null;
+      }
+      return LayerMask(
+        pixels,
+        enabled: saved.enabled,
+        linked: saved.linked,
+        density: saved.density,
+        feather: saved.feather,
+      );
+    }
+
     LayerGroup loadGroup(SkinLayerGroup group) => groups.putIfAbsent(
       group.id,
       () => LayerGroup(
@@ -1221,6 +1484,7 @@ class BitmapDocument implements EditedFile {
         name: group.name,
         visible: group.visible,
         opacity: group.opacity,
+        mask: loadMask(group.mask),
         parent: switch (group.parent) {
           final parent? => loadGroup(parent),
           null => null,
@@ -1230,8 +1494,8 @@ class BitmapDocument implements EditedFile {
 
     for (final layer in saved) {
       final pixels = read(layer.png);
-      final mask = layer.mask == null ? null : read(layer.mask!);
-      if (pixels == null || (layer.mask != null && mask == null)) return false;
+      final mask = loadMask(layer.mask);
+      if (pixels == null || broken) return false;
       final group = layer.group;
       loaded.add(
         BitmapLayer(
@@ -1241,6 +1505,7 @@ class BitmapDocument implements EditedFile {
           visible: layer.visible,
           opacity: layer.opacity,
           mask: mask,
+          clipped: layer.clipped,
           group: group == null ? null : loadGroup(group),
           blend:
               LayerBlend.values.asNameMap()[layer.blend] ?? LayerBlend.normal,
@@ -1250,7 +1515,7 @@ class BitmapDocument implements EditedFile {
         ),
       );
     }
-    if (loaded.isEmpty) return false;
+    if (loaded.isEmpty || broken) return false;
     _layers = loaded;
     _active = loaded.length - 1;
     _revision++;

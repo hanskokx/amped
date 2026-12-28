@@ -106,9 +106,8 @@ class PixelSelection {
   );
 
   /// This with its edge softened over [radius] pixels to either side.
-  PixelSelection? feathered(double radius) => _orNone(
-    feather(mask, width, height, radius),
-  );
+  PixelSelection? feathered(double radius) =>
+      _orNone(featherValues(mask, width, height, radius));
 
   PixelSelection? _orNone(Uint8List mask) {
     final out = PixelSelection._(width, height, mask);
@@ -132,7 +131,12 @@ class PixelSelection {
 /// [values], a gray for each pixel of a picture [width] by [height], blurred
 /// over [radius] pixels as three passes of a box, which comes close to a
 /// Gaussian. What is past the picture's edge counts as the pixel at the edge.
-Uint8List feather(Uint8List values, int width, int height, double radius) {
+Uint8List featherValues(
+  Uint8List values,
+  int width,
+  int height,
+  double radius,
+) {
   if (radius <= 0) return Uint8List.fromList(values);
   // The box whose three passes spread as far as a Gaussian of this radius.
   final box = max(1, ((sqrt(4 * radius * radius + 1) - 1) / 2).round());

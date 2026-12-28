@@ -75,7 +75,7 @@ void main() {
       ..undo()
       ..removeMask();
     expect(doc.pixel(2, 2), _red);
-    doc.addMask(PixelSelection.rect(8, 8, const PixelRect(0, 0, 2, 2)));
+    doc.addMask(from: PixelSelection.rect(8, 8, const PixelRect(0, 0, 2, 2)));
     expect(doc.pixel(1, 1), _red);
     expect(doc.pixel(5, 5), _white);
   });
