@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:convert";
+import "dart:typed_data";
 
 import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -11,6 +12,7 @@ import "package:material_ui/material_ui.dart";
 import "package:url_launcher/url_launcher.dart";
 
 import "../generated/general_preferences_localizations.dart";
+import "../widgets/font_picker.dart";
 
 /// The Studio page of the Preferences dialog.
 const PreferencesPage studioPage = PreferencesPage("studio");
@@ -22,6 +24,7 @@ List<PreferenceGroup> studioPreferences({
   required AppLocalizations localizations,
   ValueChanged<Uri>? open,
   ThemePicker? pick,
+  FontFilePicker? pickFont,
 }) {
   final l10n = _lookup(localizations);
   PreferenceSelect<String> themes(Brightness brightness) {
@@ -39,6 +42,11 @@ List<PreferenceGroup> studioPreferences({
       onChanged: (id) => unawaited(settings.setTheme(brightness, id)),
     );
   }
+
+  final font = settings.font;
+  void setFont(EditorFont next) => unawaited(settings.setFont(next));
+  String number(double value) =>
+      value == value.roundToDouble() ? "${value.round()}" : "$value";
 
   return [
     PreferenceGroup(
@@ -61,6 +69,69 @@ List<PreferenceGroup> studioPreferences({
       ],
     ),
     PreferenceGroup(
+      id: "studioFont",
+      title: l10n.studioFontGroup,
+      icon: Icons.text_fields,
+      items: [
+        PreferenceCustom(
+          id: "fontFamily",
+          label: l10n.studioFont,
+          builder: (context) => FontPicker(
+            settings: settings,
+            l10n: l10n,
+            pick: pickFont ?? _pickFontFile,
+          ),
+        ),
+        PreferenceSelect<double?>(
+          id: "fontSize",
+          label: l10n.studioFontSize,
+          value: font.size,
+          values: [null, for (var size = 9; size <= 24; size++) size * 1.0],
+          labelOf: (size) => size == null ? l10n.studioDefault : number(size),
+          onChanged: (size) => setFont(font.copyWith(size: () => size)),
+        ),
+        PreferenceSelect<double?>(
+          id: "lineHeight",
+          label: l10n.studioLineHeight,
+          value: font.lineHeight,
+          values: const [null, 1.2, 1.35, 1.5, 1.7, 2],
+          labelOf: (height) =>
+              height == null ? l10n.studioDefault : number(height),
+          onChanged: (height) =>
+              setFont(font.copyWith(lineHeight: () => height)),
+        ),
+      ],
+    ),
+    PreferenceGroup(
+      id: "studioFontAdvanced",
+      title: l10n.studioFontAdvanced,
+      icon: Icons.tune,
+      items: [
+        PreferenceToggle(
+          id: "ligatures",
+          label: l10n.studioLigatures,
+          value: font.ligatures,
+          onChanged: (on) => setFont(font.copyWith(ligatures: on)),
+        ),
+        PreferenceSelect<double>(
+          id: "letterSpacing",
+          label: l10n.studioLetterSpacing,
+          value: font.letterSpacing,
+          values: const [-0.5, 0, 0.5, 1, 1.5, 2],
+          labelOf: number,
+          onChanged: (spacing) =>
+              setFont(font.copyWith(letterSpacing: spacing)),
+        ),
+        PreferenceText(
+          id: "fontFeatures",
+          label: l10n.studioFeatures,
+          value: font.features,
+          subtitle: l10n.studioFeaturesHint,
+          onChanged: (tags) => setFont(font.copyWith(features: tags)),
+        ),
+      ],
+    ),
+    PreferenceGroup(
       id: "studioEditor",
       title: l10n.studioEditorThemes,
       icon: Icons.code,
@@ -73,6 +144,7 @@ List<PreferenceGroup> studioPreferences({
             builder: (context) => _ThemePreview(
               brightness: brightness,
               theme: settings.themeFor(brightness),
+              font: font,
               label: l10n.studioThemePreview,
               creditOf: (theme) =>
                   l10n.studioThemeCredit(theme.name, theme.credit!),
@@ -120,6 +192,16 @@ Future<({String name, String text})?> _pickFile() async {
   return (name: file.name.split(".").first, text: text);
 }
 
+Future<({String name, Uint8List bytes})?> _pickFontFile() async {
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(label: "Fonts", extensions: ["ttf", "otf"]),
+    ],
+  );
+  if (file == null) return null;
+  return (name: file.name, bytes: await file.readAsBytes());
+}
+
 Future<void> _import(StudioSettings settings, ThemePicker pick) async {
   final picked = await pick();
   if (picked == null) return;
@@ -131,6 +213,7 @@ class _ThemePreview extends StatelessWidget {
   const _ThemePreview({
     required this.brightness,
     required this.theme,
+    required this.font,
     required this.label,
     required this.creditOf,
     required this.open,
@@ -138,6 +221,7 @@ class _ThemePreview extends StatelessWidget {
 
   final Brightness brightness;
   final EditorTheme? theme;
+  final EditorFont font;
   final String label;
   final String Function(EditorTheme theme) creditOf;
   final ValueChanged<Uri> open;
@@ -190,7 +274,11 @@ class _ThemePreview extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: Text.rich(
                         TextSpan(
-                          style: AmpedText.code(size: 12, color: palette.text),
+                          style: font.style(
+                            size: 12,
+                            line: 18,
+                            color: palette.text,
+                          ),
                           children: spans,
                         ),
                       ),
@@ -249,6 +337,7 @@ PreferencesPageSpec studioPageSpec({
   required StudioSettings settings,
   ValueChanged<Uri>? open,
   ThemePicker? pick,
+  FontFilePicker? pickFont,
 }) => PreferencesPageSpec(
   page: studioPage,
   title: (localizations) => _lookup(localizations).studioPreferencesTitle,
@@ -267,6 +356,7 @@ PreferencesPageSpec studioPageSpec({
           localizations: localizations,
           open: open,
           pick: pick,
+          pickFont: pickFont,
         ),
       ),
     );
