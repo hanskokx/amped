@@ -50,7 +50,9 @@ class _LayerPanelState extends State<LayerPanel> {
   void _renamed() => setState(() {
     // A layer being named has to be in the list.
     for (final layer in document.layers) {
-      if (identical(layer.pixels, _renaming)) _closed.remove(layer.group?.id);
+      if (identical(layer.pixels, _renaming)) {
+        _closed.removeAll(groupsOf(layer).map((g) => g.id));
+      }
     }
   });
 
@@ -95,6 +97,7 @@ class _LayerPanelState extends State<LayerPanel> {
     final keys = HardwareKeyboard.instance;
     final layers = document.layers;
     _focus.requestFocus();
+    _picks.group = null;
     if (keys.isShiftPressed) {
       final from = document.active;
       setState(() {
@@ -142,7 +145,7 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   void _dissolve([int? id]) {
-    final group = id ?? document.layers[document.active].group?.id;
+    final group = id ?? _picks.groupOf(document)?.id;
     if (group != null) widget.onChange(() => document.dissolveGroup(group));
   }
 
@@ -248,19 +251,26 @@ class _LayerPanelState extends State<LayerPanel> {
     final layers = document.layers;
     final active = document.active;
     final layer = layers[active];
-    final group = layer.group;
+    // The group the buttons and its opacity act on: the one picked in the
+    // list, or else the one the active layer is in most closely.
+    final group = _picks.groupOf(document);
     // One list, so that a short panel scrolls. The top layer is listed first
-    // and can be dragged to another place; a group's heading is above its
-    // layers.
+    // and can be dragged to another place; a group's heading is above what is
+    // in it.
     final count = layers.length;
-    final rows = <(int, LayerGroup?)>[];
+    final rows = <(int, LayerGroup?, int)>[];
     for (var i = count - 1; i >= 0; i--) {
-      final own = layers[i].group;
-      if (own != null &&
-          (i == count - 1 || layers[i + 1].group?.id != own.id)) {
-        rows.add((i, own));
+      final own = groupsOf(layers[i]);
+      final above = i == count - 1
+          ? const <LayerGroup>[]
+          : groupsOf(layers[i + 1]);
+      var folded = false;
+      for (final (depth, g) in own.indexed) {
+        if (folded) break;
+        if (depth >= sharedGroups(own, above)) rows.add((i, g, depth));
+        folded = _closed.contains(g.id);
       }
-      if (own == null || !_closed.contains(own.id)) rows.add((i, null));
+      if (!folded) rows.add((i, null, own.length));
     }
     // Where a layer dragged to the row goes.
     int target(int row) => rows[row.clamp(0, rows.length - 1)].$1;
@@ -386,36 +396,40 @@ class _LayerPanelState extends State<LayerPanel> {
         change(() => document.moveLayerTo(rows[from].$1, target(to)));
       },
       itemBuilder: (context, row) {
-        final (i, heading) = rows[row];
+        final (i, heading, depth) = rows[row];
         if (heading != null) {
-          return _GroupTile(
+          return _Indented(
             key: ValueKey("layer group ${heading.id}"),
-            group: heading,
-            closed: _closed.contains(heading.id),
-            onToggle: () => setState(() {
-              if (!_closed.remove(heading.id)) _closed.add(heading.id);
-            }),
-            onShow: () => change(
-              () => document.showGroup(heading.id, visible: !heading.visible),
+            depth: depth,
+            child: _GroupTile(
+              group: heading,
+              closed: _closed.contains(heading.id),
+              onToggle: () => setState(() {
+                if (!_closed.remove(heading.id)) _closed.add(heading.id);
+              }),
+              onShow: () => change(
+                () => document.showGroup(heading.id, visible: !heading.visible),
+              ),
+              // Picking a group picks its top layer.
+              onPick: () {
+                _focus.requestFocus();
+                _picks.group = heading.id;
+                change(() => document.active = i);
+                if (_again(heading.id)) _rename(heading.id);
+              },
+              onMenu: (at) => unawaited(_groupMenu(at, heading, l10n)),
+              name: _renaming == heading.id
+                  ? _NameField(
+                      name: heading.name,
+                      onDone: (name) {
+                        _picks.renaming = null;
+                        if (name != null && name.isNotEmpty) {
+                          change(() => document.renameGroup(heading.id, name));
+                        }
+                      },
+                    )
+                  : null,
             ),
-            // Picking a group picks its top layer.
-            onPick: () {
-              _focus.requestFocus();
-              change(() => document.active = i);
-              if (_again(heading.id)) _rename(heading.id);
-            },
-            onMenu: (at) => unawaited(_groupMenu(at, heading, l10n)),
-            name: _renaming == heading.id
-                ? _NameField(
-                    name: heading.name,
-                    onDone: (name) {
-                      _picks.renaming = null;
-                      if (name != null && name.isNotEmpty) {
-                        change(() => document.renameGroup(heading.id, name));
-                      }
-                    },
-                  )
-                : null,
           );
         }
         final shown = layers[i];
@@ -458,14 +472,17 @@ class _LayerPanelState extends State<LayerPanel> {
           ),
         );
         // A name being typed is not dragged.
-        return renaming
-            ? KeyedSubtree(key: ObjectKey(shown.pixels), child: tile)
-            : ReorderableDragStartListener(
-                key: ObjectKey(shown.pixels),
-                index: row,
-                enabled: !shown.locked,
-                child: tile,
-              );
+        return _Indented(
+          key: ObjectKey(shown.pixels),
+          depth: depth,
+          child: renaming
+              ? tile
+              : ReorderableDragStartListener(
+                  index: row,
+                  enabled: !shown.locked,
+                  child: tile,
+                ),
+        );
       },
     );
     return CallbackShortcuts(
@@ -493,7 +510,7 @@ class _LayerPanelState extends State<LayerPanel> {
 void groupPicked(BitmapDocument document, SkinStudioLocalizations l10n) {
   final chosen = document.picks.chosen(document);
   final name = l10n.skinStudioGroupName(
-    document.layers.map((l) => l.group?.id).nonNulls.toSet().length + 1,
+    document.layers.expand(groupsOf).map((g) => g.id).toSet().length + 1,
   );
   if (chosen.length > 1) {
     document.groupLayers(chosen, name);
@@ -590,6 +607,20 @@ class _LayerButton extends StatelessWidget {
   );
 }
 
+/// A row of the list, set in by how many groups it is inside.
+class _Indented extends StatelessWidget {
+  const _Indented({required this.depth, required this.child, super.key});
+
+  final int depth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(left: depth * 16.0),
+    child: child,
+  );
+}
+
 class _GroupTile extends StatelessWidget {
   const _GroupTile({
     required this.group,
@@ -599,7 +630,6 @@ class _GroupTile extends StatelessWidget {
     required this.onPick,
     required this.onMenu,
     this.name,
-    super.key,
   });
 
   final LayerGroup group;
@@ -686,8 +716,8 @@ class _LayerTile extends StatelessWidget {
       type: MaterialType.transparency,
       child: PlatformListTile(
         dense: true,
-        contentPadding: EdgeInsets.only(
-          left: layer.group == null ? 16 : 32,
+        contentPadding: const EdgeInsets.only(
+          left: 16,
           right: 16,
         ),
         selected: selected,

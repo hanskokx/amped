@@ -27,7 +27,6 @@ CommandStates layerCommands(
   CommandState run(VoidCallback change, {bool when = true, bool? checked}) =>
       CommandState(when ? () => onChange(change) : null, checked: checked);
 
-  final chosen = document.picks.chosen(document);
   CommandState blend(LayerBlend blend) => run(
     () => document.setBlend(blend),
     when: free,
@@ -57,13 +56,10 @@ CommandStates layerCommands(
             }
           : null,
     ),
-    StudioCommandId.group: run(
-      () => groupPicked(document, l10n),
-      when: chosen.length > 1 || layer.group == null,
-    ),
+    StudioCommandId.group: run(() => groupPicked(document, l10n)),
     StudioCommandId.ungroup: run(
       () {
-        final group = _activeLayer(document).group;
+        final group = document.picks.groupOf(document);
         if (group != null) document.dissolveGroup(group.id);
       },
       when: layer.group != null,

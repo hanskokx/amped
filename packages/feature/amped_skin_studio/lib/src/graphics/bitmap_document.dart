@@ -77,8 +77,8 @@ enum LayerBlend {
   };
 }
 
-/// A group of layers, hidden and faded together. Its members are next to each
-/// other and share it.
+/// A group of layers, hidden and faded together, which may be inside another.
+/// Its members, those of the groups inside it too, are next to each other.
 @immutable
 class LayerGroup {
   const LayerGroup(
@@ -86,6 +86,7 @@ class LayerGroup {
     required this.name,
     this.visible = true,
     this.opacity = 1,
+    this.parent,
   });
 
   final int id;
@@ -93,13 +94,49 @@ class LayerGroup {
   final bool visible;
   final double opacity;
 
+  /// The group this one is in; null for none.
+  final LayerGroup? parent;
+
+  /// The groups from the outermost down to this one.
+  List<LayerGroup> get path => [...?parent?.path, this];
+
+  /// How [groups] nest, as one: each the parent of the next. Null for none.
+  static LayerGroup? nest(Iterable<LayerGroup> groups) {
+    LayerGroup? inner;
+    for (final group in groups) {
+      inner = LayerGroup(
+        group.id,
+        name: group.name,
+        visible: group.visible,
+        opacity: group.opacity,
+        parent: inner,
+      );
+    }
+    return inner;
+  }
+
   LayerGroup copyWith({String? name, bool? visible, double? opacity}) =>
       LayerGroup(
         id,
         name: name ?? this.name,
         visible: visible ?? this.visible,
         opacity: opacity ?? this.opacity,
+        parent: parent,
       );
+}
+
+/// The groups a layer is in, the outermost first.
+List<LayerGroup> groupsOf(BitmapLayer layer) => layer.group?.path ?? const [];
+
+/// How many groups from the outermost [a] and [b] have in common.
+int sharedGroups(List<LayerGroup> a, List<LayerGroup> b) {
+  var shared = 0;
+  while (shared < a.length &&
+      shared < b.length &&
+      a[shared].id == b[shared].id) {
+    shared++;
+  }
+  return shared;
 }
 
 /// One layer of a [BitmapDocument].
@@ -455,34 +492,42 @@ class BitmapDocument implements EditedFile {
     if (!layered) return bottom.pixels;
     if (_seenAt == _revision && _seen != null) return _seen!;
     final out = Uint32List(width * height);
-    for (var i = 0; i < _layers.length; i++) {
-      final group = _layers[i].group;
-      if (group == null) {
-        _lay(_layers[i], out);
-        continue;
-      }
-      var end = i;
-      while (end + 1 < _layers.length &&
-          _layers[end + 1].group?.id == group.id) {
-        end++;
-      }
-      if (group.visible) {
-        // A faded group is put together first, and faded as one.
-        final onto = group.opacity < 1 ? Uint32List(out.length) : out;
-        for (var at = i; at <= end; at++) {
-          _lay(_layers[at], onto);
-        }
-        if (!identical(onto, out)) {
-          for (var p = 0; p < out.length; p++) {
-            out[p] = _over(onto[p], group.opacity, out[p]);
-          }
-        }
-      }
-      i = end;
-    }
+    _compose(0, _layers.length, 0, out);
     if (!isPng) _blacken(out);
     _seenAt = _revision;
     return _seen = out;
+  }
+
+  // Lays the layers from [start] up to [end], which share their [depth]
+  // outermost groups, onto [out].
+  void _compose(int start, int end, int depth, Uint32List out) {
+    for (var i = start; i < end; i++) {
+      final groups = groupsOf(_layers[i]);
+      if (groups.length <= depth) {
+        _lay(_layers[i], out);
+        continue;
+      }
+      final group = groups[depth];
+      var next = i + 1;
+      while (next < end) {
+        final other = groupsOf(_layers[next]);
+        if (other.length <= depth || other[depth].id != group.id) break;
+        next++;
+      }
+      if (group.visible) {
+        if (group.opacity >= 1) {
+          _compose(i, next, depth + 1, out);
+        } else {
+          // Faded as one: mixed between what is under and the group on it.
+          final onto = Uint32List.fromList(out);
+          _compose(i, next, depth + 1, onto);
+          for (var p = 0; p < out.length; p++) {
+            out[p] = _between(out[p], onto[p], group.opacity);
+          }
+        }
+      }
+      i = next - 1;
+    }
   }
 
   static void _blacken(Uint32List out) {
@@ -852,21 +897,42 @@ class BitmapDocument implements EditedFile {
     });
   }
 
-  // Moved between two layers of a group, a layer joins it; moved away from its
-  // own, it leaves it.
-  static void _regroup(List<BitmapLayer> layers, int at) {
+  // A moved layer joins the groups both its new neighbors are in, stays in
+  // those of its own that either of them is in, and keeps a group it is alone
+  // in unless it lands in another.
+  void _regroup(List<BitmapLayer> layers, int at) {
     final layer = layers[at];
-    final below = at > 0 ? layers[at - 1].group : null;
-    final above = at < layers.length - 1 ? layers[at + 1].group : null;
-    if (below != null && below.id == above?.id) {
-      layers[at] = layer.copyWith(group: below);
-      return;
+    final own = groupsOf(layer);
+    final below = at > 0 ? groupsOf(layers[at - 1]) : const <LayerGroup>[];
+    final above = at < layers.length - 1
+        ? groupsOf(layers[at + 1])
+        : const <LayerGroup>[];
+    var groups = below.sublist(0, sharedGroups(below, above));
+    for (final side in [below, above]) {
+      final kept = sharedGroups(own, side);
+      if (kept > groups.length) groups = side.sublist(0, kept);
     }
-    final own = layer.group;
-    if (own == null || below?.id == own.id || above?.id == own.id) return;
-    if (layers.where((other) => other.group?.id == own.id).length > 1) {
-      layers[at] = layer.copyWith(ungrouped: true);
+    var alone = own.length;
+    while (alone > 0 &&
+        !layers.any(
+          (other) =>
+              !identical(other, layer) &&
+              groupsOf(other).any((g) => g.id == own[alone - 1].id),
+        )) {
+      alone--;
     }
+    // Every group of its own that would end with its leaving.
+    if (alone < own.length && sharedGroups(own, groups) == groups.length) {
+      groups = own;
+    }
+    layers[at] = _inGroups(layer, groups);
+  }
+
+  static BitmapLayer _inGroups(BitmapLayer layer, List<LayerGroup> groups) {
+    final group = LayerGroup.nest(groups);
+    return group == null
+        ? layer.copyWith(ungrouped: true)
+        : layer.copyWith(group: group);
   }
 
   /// Takes the active layer out; the last one stays.
@@ -919,10 +985,12 @@ class BitmapDocument implements EditedFile {
 
   // An id no group has yet.
   int get _nextGroup =>
-      _layers.fold(0, (most, layer) => max(most, layer.group?.id ?? 0)) + 1;
+      _layers.expand(groupsOf).fold(0, (most, group) => max(most, group.id)) +
+      1;
 
   /// Puts the layers at [indices] next to each other, where the top one of
-  /// them is, in a new group of [name].
+  /// them is, in a new group of [name] inside the groups they all share. A
+  /// group of which every layer is picked goes in whole.
   void groupLayers(Iterable<int> indices, String name) {
     final picked = {
       for (final i in indices)
@@ -930,21 +998,43 @@ class BitmapDocument implements EditedFile {
     }.toList()..sort();
     if (picked.length < 2) return;
     final group = LayerGroup(_nextGroup, name: name);
+    var shared = groupsOf(_layers[picked.first]);
+    for (final i in picked) {
+      shared = shared.sublist(
+        0,
+        sharedGroups(shared, groupsOf(_layers[i])),
+      );
+    }
+    bool whole(int id) => [
+      for (final (i, layer) in _layers.indexed)
+        if (groupsOf(layer).any((g) => g.id == id)) i,
+    ].every(picked.contains);
+    final block = [
+      for (final i in picked)
+        _inGroups(_layers[i], [
+          ...shared,
+          group,
+          ...groupsOf(_layers[i])
+              .skip(shared.length)
+              .skipWhile(
+                (g) => !whole(g.id),
+              ),
+        ]),
+    ];
     final active = _layers[_active].pixels;
     final rest = [
       for (final (i, layer) in _layers.indexed)
         if (!picked.contains(i)) layer,
     ];
     var at = picked.last + 1 - picked.length;
-    // Not in the middle of another group.
+    // Not in the middle of a group further in.
     while (at > 0 &&
         at < rest.length &&
-        rest[at - 1].group != null &&
-        rest[at - 1].group?.id == rest[at].group?.id) {
+        sharedGroups(groupsOf(rest[at - 1]), groupsOf(rest[at])) >
+            shared.length) {
       at++;
     }
     _restack((layers) {
-      final block = [for (final i in picked) layers[i].copyWith(group: group)];
       layers
         ..clear()
         ..addAll(rest)
@@ -954,23 +1044,34 @@ class BitmapDocument implements EditedFile {
     });
   }
 
-  /// Takes every layer out of the group [id], where it is.
+  /// Takes the group [id] away, leaving its layers and groups where they are.
   void dissolveGroup(int id) {
-    if (!_layers.any((l) => l.group?.id == id)) return;
+    if (!_layers.any((l) => groupsOf(l).any((g) => g.id == id))) return;
     _restack((layers) {
       for (final (i, layer) in layers.indexed) {
-        if (layer.group?.id == id) layers[i] = layer.copyWith(ungrouped: true);
+        final groups = groupsOf(layer);
+        if (!groups.any((g) => g.id == id)) continue;
+        layers[i] = _inGroups(layer, [
+          for (final group in groups)
+            if (group.id != id) group,
+        ]);
       }
     });
   }
 
   /// Puts the active layer in the group of the one below it, or in a new one
-  /// of [name] with it; the bottom layer gets one to itself.
+  /// of [name] with it; the bottom layer gets one to itself. A layer already
+  /// in a group gets one to itself inside that.
   void group(String name) {
-    if (_layers[_active].group != null) return;
+    final own = groupsOf(_layers[_active]);
     final below = _active > 0 ? _layers[_active - 1] : null;
-    final group = below?.group ?? LayerGroup(_nextGroup, name: name);
+    final made = LayerGroup(_nextGroup, name: name);
     _restack((layers) {
+      if (own.isNotEmpty) {
+        layers[_active] = _inGroups(layers[_active], [...own, made]);
+        return;
+      }
+      final group = below?.group ?? made;
       layers[_active] = layers[_active].copyWith(group: group);
       if (below != null && below.group == null) {
         layers[_active - 1] = below.copyWith(group: group);
@@ -978,14 +1079,18 @@ class BitmapDocument implements EditedFile {
     });
   }
 
-  /// Takes the active layer out of its group, to just above it.
+  /// Takes the active layer out of its innermost group, to just above it.
   void ungroup() {
-    final own = _layers[_active].group;
-    if (own == null) return;
+    final own = groupsOf(_layers[_active]);
+    if (own.isEmpty) return;
     _restack((layers) {
-      final layer = layers.removeAt(_active).copyWith(ungrouped: true);
+      final layer = _inGroups(
+        layers.removeAt(_active),
+        own.sublist(0, own.length - 1),
+      );
       var to = _active;
-      while (to < layers.length && layers[to].group?.id == own.id) {
+      while (to < layers.length &&
+          groupsOf(layers[to]).any((g) => g.id == own.last.id)) {
         to++;
       }
       layers.insert(to, layer);
@@ -1002,12 +1107,14 @@ class BitmapDocument implements EditedFile {
   );
 
   void _changeGroup(int id, LayerGroup Function(LayerGroup) change) {
-    final group = _layers.map((l) => l.group).nonNulls.where((g) => g.id == id);
-    if (group.isEmpty) return;
-    final next = change(group.first);
+    if (!_layers.any((l) => groupsOf(l).any((g) => g.id == id))) return;
     _restack((layers) {
       for (final (i, layer) in layers.indexed) {
-        if (layer.group?.id == id) layers[i] = layer.copyWith(group: next);
+        final groups = groupsOf(layer);
+        if (!groups.any((g) => g.id == id)) continue;
+        layers[i] = _inGroups(layer, [
+          for (final group in groups) group.id == id ? change(group) : group,
+        ]);
       }
     });
   }
@@ -1069,19 +1176,21 @@ class BitmapDocument implements EditedFile {
         opacity: layer.opacity,
         png: _png(layer.pixels),
         mask: layer.mask == null ? null : _png(layer.mask!),
-        group: switch (layer.group) {
-          final group? => SkinLayerGroup(
-            id: group.id,
-            name: group.name,
-            visible: group.visible,
-            opacity: group.opacity,
-          ),
-          null => null,
-        },
+        group: _savedGroup(layer.group),
         art: layer.art?.toJson(),
         blend: layer.blend == LayerBlend.normal ? null : layer.blend.name,
       ),
   ];
+
+  static SkinLayerGroup? _savedGroup(LayerGroup? group) => group == null
+      ? null
+      : SkinLayerGroup(
+          id: group.id,
+          name: group.name,
+          visible: group.visible,
+          opacity: group.opacity,
+          parent: _savedGroup(group.parent),
+        );
 
   Uint8List _png(Uint32List pixels) => img.encodePng(
     img.Image.fromBytes(
@@ -1105,6 +1214,20 @@ class BitmapDocument implements EditedFile {
           : one._layers.first.pixels;
     }
 
+    LayerGroup loadGroup(SkinLayerGroup group) => groups.putIfAbsent(
+      group.id,
+      () => LayerGroup(
+        group.id,
+        name: group.name,
+        visible: group.visible,
+        opacity: group.opacity,
+        parent: switch (group.parent) {
+          final parent? => loadGroup(parent),
+          null => null,
+        },
+      ),
+    );
+
     for (final layer in saved) {
       final pixels = read(layer.png);
       final mask = layer.mask == null ? null : read(layer.mask!);
@@ -1118,17 +1241,7 @@ class BitmapDocument implements EditedFile {
           visible: layer.visible,
           opacity: layer.opacity,
           mask: mask,
-          group: group == null
-              ? null
-              : groups.putIfAbsent(
-                  group.id,
-                  () => LayerGroup(
-                    group.id,
-                    name: group.name,
-                    visible: group.visible,
-                    opacity: group.opacity,
-                  ),
-                ),
+          group: group == null ? null : loadGroup(group),
           blend:
               LayerBlend.values.asNameMap()[layer.blend] ?? LayerBlend.normal,
           art: layer.art == null

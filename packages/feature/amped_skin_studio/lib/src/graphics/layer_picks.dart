@@ -12,6 +12,9 @@ class LayerPicks extends ChangeNotifier {
 
   Object? _renaming;
 
+  /// The group picked by its heading, by id; null for none.
+  int? group;
+
   /// What is being renamed: a layer's pixels or a group's id.
   Object? get renaming => _renaming;
 
@@ -26,6 +29,14 @@ class LayerPicks extends ChangeNotifier {
 
   /// Says that [picked] was changed, for the menus to follow.
   void changed() => notifyListeners();
+
+  /// The group that commands on a group act on: the one picked, or else the
+  /// one the active layer is in most closely.
+  LayerGroup? groupOf(BitmapDocument document) {
+    final groups = groupsOf(document.layers[document.active]);
+    if (groups.isEmpty) return null;
+    return groups.lastWhere((g) => g.id == group, orElse: () => groups.last);
+  }
 
   /// The layers picked, or the active one alone.
   List<int> chosen(BitmapDocument document) {

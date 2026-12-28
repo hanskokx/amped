@@ -61,6 +61,7 @@ class SkinLayerGroup {
     required this.name,
     this.visible = true,
     this.opacity = 1,
+    this.parent,
   });
 
   /// Tells it apart from the picture's other groups.
@@ -71,16 +72,20 @@ class SkinLayerGroup {
   /// From 0 (clear) to 1.
   final double opacity;
 
+  /// The group this one is in; null for none.
+  final SkinLayerGroup? parent;
+
   @override
   bool operator ==(Object other) =>
       other is SkinLayerGroup &&
       other.id == id &&
       other.name == name &&
       other.visible == visible &&
-      other.opacity == opacity;
+      other.opacity == opacity &&
+      other.parent == parent;
 
   @override
-  int get hashCode => Object.hash(id, name, visible, opacity);
+  int get hashCode => Object.hash(id, name, visible, opacity, parent);
 }
 
 /// What a picture is drawn with that is not part of it: its guides, and
@@ -185,13 +190,7 @@ class SkinStudioFile {
             final group = layer.group;
             return {
               if (maskFile != null) "mask": maskFile,
-              if (group != null)
-                "group": {
-                  "id": group.id,
-                  "name": group.name,
-                  "visible": group.visible,
-                  "opacity": group.opacity,
-                },
+              if (group != null) "group": _groupJson(group),
               if (layer.art != null) "art": layer.art,
               if (layer.locked) "locked": true,
               if (layer.blend != null) "blend": layer.blend,
@@ -208,7 +207,7 @@ class SkinStudioFile {
       utf8.encode(
         jsonEncode({
           "format": _format,
-          "version": 1,
+          "version": _version,
           "kind": project.kind.name,
           "name": project.name,
           "modified": modified,
@@ -236,6 +235,31 @@ class SkinStudioFile {
     return ZipEncoder().encodeBytes(archive);
   }
 
+  static Map<String, Object?> _groupJson(SkinLayerGroup group) => {
+    "id": group.id,
+    "name": group.name,
+    "visible": group.visible,
+    "opacity": group.opacity,
+    if (group.parent case final parent?) "parent": _groupJson(parent),
+  };
+
+  static SkinLayerGroup? _group(Object? json) => json is Map<String, Object?>
+      ? SkinLayerGroup(
+          id: json["id"]! as int,
+          name: json["name"]! as String,
+          visible: json["visible"]! as bool,
+          opacity: (json["opacity"]! as num).toDouble(),
+          parent: _group(json["parent"]),
+        )
+      : null;
+
+  // The first version that holds all of this: an older studio must refuse a
+  // project it would lose something of.
+  int get _version =>
+      layers.values.expand((stack) => stack).any((l) => l.group?.parent != null)
+      ? 2
+      : 1;
+
   static SkinMarks _marks(Map<String, Object?> json) => SkinMarks(
     columns: (json["columns"]! as List).cast<int>().toList(),
     rows: (json["rows"]! as List).cast<int>().toList(),
@@ -255,7 +279,10 @@ class SkinStudioFile {
       final json =
           jsonDecode(utf8.decode(entries[_manifest]!.content))
               as Map<String, Object?>;
-      if (json["format"] != _format || json["version"] != 1) return null;
+      if (json["format"] != _format ||
+          (json["version"] != 1 && json["version"] != 2)) {
+        return null;
+      }
       final modified = json["modified"]! as Map<String, Object?>;
       final files = SkinFiles();
       for (final MapEntry(key: name, value: entry) in entries.entries) {
@@ -290,15 +317,7 @@ class SkinStudioFile {
                   mask: layer["mask"] == null
                       ? null
                       : entries[layer["mask"]]!.content,
-                  group: switch (layer["group"]) {
-                    final Map<String, Object?> group => SkinLayerGroup(
-                      id: group["id"]! as int,
-                      name: group["name"]! as String,
-                      visible: group["visible"]! as bool,
-                      opacity: (group["opacity"]! as num).toDouble(),
-                    ),
-                    _ => null,
-                  },
+                  group: _group(layer["group"]),
                   art: layer["art"] as Map<String, Object?>?,
                   blend: layer["blend"] as String?,
                 ),
