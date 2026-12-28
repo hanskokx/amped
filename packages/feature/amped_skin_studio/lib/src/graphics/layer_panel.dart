@@ -774,7 +774,7 @@ class _LayerPanelState extends State<LayerPanel> {
               children: [
                 header,
                 Expanded(child: list),
-                const Divider(height: 1),
+                const PlatformDivider(height: 1),
                 footer,
               ],
             );
@@ -1196,7 +1196,7 @@ class _LayerRow extends StatelessWidget {
       type: MaterialType.transparency,
       child: PlatformListTile(
         dense: true,
-        contentPadding: const EdgeInsets.only(left: 8, right: 8),
+        contentPadding: const EdgeInsets.only(left: 4, right: 4),
         selected: selected,
         selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.14),
         leading: PlatformIconButton(
@@ -1218,7 +1218,7 @@ class _LayerRow extends StatelessWidget {
               // of the name.
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: max(0, constraints.maxWidth - 28),
+                  maxWidth: max(0, constraints.maxWidth - 46),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -1304,23 +1304,16 @@ class _LayerRow extends StatelessWidget {
             ],
           ),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PlatformIconButton(
-              tooltip: layer.locked
-                  ? l10n.skinStudioUnlockLayer
-                  : l10n.skinStudioLockLayer,
-              visualDensity: VisualDensity.compact,
-              icon: PlatformGlyph(
-                layer.locked ? Icons.lock : Icons.lock_open_outlined,
-                size: 14,
-              ),
-              onPressed: onLock,
-            ),
-            if (layer.mask == null)
-              const PlatformGlyph(Icons.drag_indicator, size: 16),
-          ],
+        trailing: PlatformIconButton(
+          tooltip: layer.locked
+              ? l10n.skinStudioUnlockLayer
+              : l10n.skinStudioLockLayer,
+          visualDensity: VisualDensity.compact,
+          icon: PlatformGlyph(
+            layer.locked ? Icons.lock : Icons.lock_open_outlined,
+            size: 14,
+          ),
+          onPressed: onLock,
         ),
         onTap: onPick,
       ),

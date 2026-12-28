@@ -1,5 +1,6 @@
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/screens/nothing_open.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -112,5 +113,15 @@ void main() {
           .onPressed,
       isNull,
     );
+  });
+
+  testWidgets("an empty pane leads to the reference", (tester) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    expect(find.byType(NothingOpen), findsOneWidget);
+    await tester.tap(find.text("Open the reference"));
+    await tester.pumpAndSettle();
+    expect(find.text("Open the reference"), findsNothing);
   });
 }

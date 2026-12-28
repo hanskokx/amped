@@ -157,7 +157,9 @@ The window has, from the edges in:
   script or XML file starts with what makes it one), and duplicate, rename,
   copy, paste and delete one, asking before a delete. F2 renames and Delete
   deletes the focused file. Renaming does not rewrite the XML that names the
-  file; the problems list shows what is then missing.
+  file; the problems list shows what is then missing. In a classic skin, + offers only the
+  files a classic player reads, those already there greyed out, and is off once
+  all are. An empty pane shows a paintbrush and points to the reference.
 - In the middle the tabs, a line of what can be done with the shown file
   (Compile for a script, Format for a script or XML) with what was last said about it, and the
   editor. A tab dragged near a side of the editor shows its file in that half
@@ -209,7 +211,7 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
   every layer, where clicking a part opens its bitmap with that part picked.
 
 A picture opens in the drawing editor (`BitmapDocument` holds the pixels): a
-centered canvas (pencil, eraser, line, rectangle, fill, color picker, pen, selection
+centered canvas (brush, pencil, eraser, line, rectangle, fill, color picker, pen, selection
 with copy and paste, undo and redo, whole-number zoom with Fit, a pixel grid,
 and the part map). A
 `.bmp` is read by the player's decoder (skins often compress theirs) and
@@ -265,8 +267,10 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   opens a flyout (`showFlyout`); the button can be held, dragged over an item
   and released to pick it. The shapes show as pictures alone. The options of
   the tool in hand (`ToolOptions`) are a toolbar of their own.
-- **Brush.** The pencil, eraser, line and shape outlines have a size of 1 to 32
-  pixels (`[` and `]`) and are square or round. The pencil, eraser and line
+- **Brush and pencil** (B, Shift B for the other). The brush is round and
+  grades its edge; the pencil keeps to whole pixels. They, the eraser, line and
+  shape outlines have a size of 1 to 32 pixels (`[` and `]`), and all but the
+  brush are square or round. The brush, pencil, eraser and line
   also have a hardness (Shift with `[` and `]`): below 100% the brush fades from
   that far out to its edge, and overlapping dabs of one stroke take the
   strongest, so they do not build up. A brush of one pixel and shape outlines
@@ -317,15 +321,20 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   or a color's menu, removed from the menu or by Alt-click, and kept in the
   settings under `amped.skin_studio.swatches`. The tool, colors, shape and
   picker mode (`PaintState`) are shared by every drawing editor.
-- **Layers.** Dragged to reorder, hidden with their eye and faded with the
-  opacity slider. A hidden layer is left out of the file the skin is exported
-  with; opacity is applied to it.
+- **Layers.** The panel is laid out as Photoshop's: the blend and the opacity,
+  slid or typed, at the top; the list; and along the bottom a button each for a
+  mask, a group, a new layer and the bin, which takes the mask being edited,
+  the group picked or else the layer. Rows are dragged to reorder and hidden
+  with their eye. A hidden layer is left out of the file the skin is exported
+  with; opacity is applied to it. With the move tool out and nothing selected,
+  a box is drawn around what is on the layer or group picked.
 - **Layer groups.** Group puts the layer in the group of the one below it, or
   makes one; a layer picked alone that is in a group gets one inside it, and
   picked layers are grouped with the whole groups among them. Ungroup takes a
   layer out one level. A layer moved between two of a group joins it, and one
-  moved away leaves it. A group is hidden, faded and masked as one, and its
-  list can be folded. With its heading picked and nothing selected, the move
+  moved away leaves it. A group is hidden, faded and masked as one. It shows
+  as a folder with its layers set in under it, which can be folded, and picking
+  its heading picks the group. With its heading picked and nothing selected, the move
   tool moves all of it, with its linked masks; a locked layer holds it.
 - **Adjustments.** Hue, saturation and lightness (Ctrl or Cmd+U), or one color
   replaced with another within a tolerance, on the picked pixels of the active
@@ -348,7 +357,10 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   Shift added, with Alt taken away), and dragging it moves it to another
   layer or group, with Alt a copy. `\` tints what it hides red. While it is drawn on,
   the drawing tools paint grays, the eraser paints the background color and
-  Invert mask swaps black and white. A linked mask moves and transforms with
+  Invert mask swaps black and white, and a notice over the canvas says so and
+  shows the mask alone. Right-clicking a mask's thumbnail shows it alone or
+  over the picture, turns it off, applies or deletes it. Its density and feather
+  are in Properties. A linked mask moves and transforms with
   the pixels or the shape. It
   can be removed, or applied to the pixels.
 - **Clipping masks.** A clipped layer shows only where the layer under it that

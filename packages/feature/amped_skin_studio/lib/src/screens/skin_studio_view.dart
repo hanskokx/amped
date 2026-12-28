@@ -49,6 +49,7 @@ import "../panels/reference_panel.dart";
 import "../panels/references_panel.dart";
 import "../panels/search_panel.dart";
 import "../reference/reference_library.dart";
+import "nothing_open.dart";
 import "reveal.dart";
 import "split_drop.dart";
 import "studio_bottom_panel.dart";
@@ -1110,6 +1111,15 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                   onCompile: () =>
                                                       _compile(l10n),
                                                   onDrawn: _drawn,
+                                                  onReference:
+                                                      _shownDock ==
+                                                          DockPanel.reference
+                                                      ? null
+                                                      : () => setState(
+                                                          () =>
+                                                              _dock = DockPanel
+                                                                  .reference,
+                                                        ),
                                                   pickImages:
                                                       widget.host.pickImages,
                                                   describe: _library.describe,
@@ -1529,6 +1539,7 @@ class _Workspace extends StatelessWidget {
     required this.onCompile,
     required this.onDrawn,
     required this.pickImages,
+    required this.onReference,
     required this.describe,
     required this.describeClass,
     required this.request,
@@ -1552,6 +1563,9 @@ class _Workspace extends StatelessWidget {
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
+
+  /// Opens the reference; null while it is open.
+  final VoidCallback? onReference;
   final String? Function(String className, String member) describe;
   final String? Function(String className) describeClass;
   final EditorRequest? request;
@@ -1580,6 +1594,7 @@ class _Workspace extends StatelessWidget {
         onCompile: onCompile,
         onDrawn: onDrawn,
         pickImages: pickImages,
+        onReference: onReference,
         describe: describe,
         describeClass: describeClass,
         request: request,
@@ -1618,6 +1633,7 @@ class _Workspace extends StatelessWidget {
                   onCompile: onCompile,
                   onDrawn: onDrawn,
                   pickImages: pickImages,
+                  onReference: onReference,
                   describe: describe,
                   describeClass: describeClass,
                   request: request,
@@ -1711,6 +1727,7 @@ class _FileArea extends StatelessWidget {
     required this.onCompile,
     required this.onDrawn,
     required this.pickImages,
+    required this.onReference,
     required this.describe,
     required this.describeClass,
     required this.request,
@@ -1746,12 +1763,15 @@ class _FileArea extends StatelessWidget {
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
 
+  /// Opens the reference; null while it is open.
+  final VoidCallback? onReference;
+
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final path = this.path;
     if (path == null) {
-      return Center(child: Text(l10n.skinStudioNothingOpen));
+      return NothingOpen(onReference: onReference);
     }
     switch (StudioPanel.of(path)) {
       case StudioPanel.preview:

@@ -1665,4 +1665,11 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioNewNamed(String name) {
     return 'New $name';
   }
+
+  @override
+  String get skinStudioNewToStudio =>
+      'New to the studio? The reference explains every file.';
+
+  @override
+  String get skinStudioOpenReference => 'Open the reference';
 }
