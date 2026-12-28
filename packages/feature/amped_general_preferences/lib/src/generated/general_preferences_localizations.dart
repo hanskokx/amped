@@ -369,6 +369,126 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'Theme preview'**
   String get studioThemePreview;
+
+  /// The group of the editor's font settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get studioFontGroup;
+
+  /// Label: the editor's font family.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get studioFont;
+
+  /// The editor's own font.
+  ///
+  /// In en, this message translates to:
+  /// **'Default (JetBrains Mono)'**
+  String get studioFontOwn;
+
+  /// Hint of the font list's search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search fonts'**
+  String get studioFontSearch;
+
+  /// Picks a font file to add.
+  ///
+  /// In en, this message translates to:
+  /// **'Load a font file…'**
+  String get studioFontLoad;
+
+  /// Removes a loaded font file.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {font}'**
+  String studioFontRemove(String font);
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Monospaced'**
+  String get studioFontMonospaced;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Sans serif'**
+  String get studioFontSansSerif;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get studioFontSerif;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Script'**
+  String get studioFontScript;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Decorative'**
+  String get studioFontDecorative;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get studioFontOther;
+
+  /// Label: the size of code.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get studioFontSize;
+
+  /// Label: the height of a line of code.
+  ///
+  /// In en, this message translates to:
+  /// **'Line height'**
+  String get studioLineHeight;
+
+  /// The editor's own size or line height.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get studioDefault;
+
+  /// The group of lesser font settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get studioFontAdvanced;
+
+  /// A switch: joined characters like => drawn as one.
+  ///
+  /// In en, this message translates to:
+  /// **'Ligatures'**
+  String get studioLigatures;
+
+  /// Label: space between characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter spacing'**
+  String get studioLetterSpacing;
+
+  /// Label: font features typed as tags.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenType features'**
+  String get studioFeatures;
+
+  /// Under the OpenType features field.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags the font understands, such as ss01 or zero; -tag turns one off.'**
+  String get studioFeaturesHint;
 }
 
 class _GeneralPreferencesLocalizationsDelegate

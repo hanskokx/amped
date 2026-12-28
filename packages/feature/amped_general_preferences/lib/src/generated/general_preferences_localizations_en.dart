@@ -156,4 +156,67 @@ class GeneralPreferencesLocalizationsEn
 
   @override
   String get studioThemePreview => 'Theme preview';
+
+  @override
+  String get studioFontGroup => 'Font';
+
+  @override
+  String get studioFont => 'Font';
+
+  @override
+  String get studioFontOwn => 'Default (JetBrains Mono)';
+
+  @override
+  String get studioFontSearch => 'Search fonts';
+
+  @override
+  String get studioFontLoad => 'Load a font file…';
+
+  @override
+  String studioFontRemove(String font) {
+    return 'Remove $font';
+  }
+
+  @override
+  String get studioFontMonospaced => 'Monospaced';
+
+  @override
+  String get studioFontSansSerif => 'Sans serif';
+
+  @override
+  String get studioFontSerif => 'Serif';
+
+  @override
+  String get studioFontScript => 'Script';
+
+  @override
+  String get studioFontDecorative => 'Decorative';
+
+  @override
+  String get studioFontOther => 'Other';
+
+  @override
+  String get studioFontSize => 'Size';
+
+  @override
+  String get studioLineHeight => 'Line height';
+
+  @override
+  String get studioDefault => 'Default';
+
+  @override
+  String get studioFontAdvanced => 'Advanced';
+
+  @override
+  String get studioLigatures => 'Ligatures';
+
+  @override
+  String get studioLetterSpacing => 'Letter spacing';
+
+  @override
+  String get studioFeatures => 'OpenType features';
+
+  @override
+  String get studioFeaturesHint =>
+      'Tags the font understands, such as ss01 or zero; -tag turns one off.';
 }

@@ -1,19 +1,85 @@
+import "dart:async";
 import "dart:convert";
 
 import "package:amped_storage/amped_storage.dart";
+import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "app_theme.dart";
+import "editor_font.dart";
 import "editor_theme.dart";
+import "font_files.dart";
+import "font_store.dart";
 import "palette.dart";
 import "theme_import.dart";
 
 /// How the studios look: their brightness, and the code editor's theme for
 /// each brightness.
 class StudioSettings extends ChangeNotifier {
-  StudioSettings(this._store) {
+  StudioSettings(this._store, {this.fonts, this._scan = scanFonts}) {
     if (!_licensed) EditorTheme.addLicenses();
     _licensed = true;
+    if (fonts != null) unawaited(_loadFonts());
+  }
+
+  /// Where loaded font files are kept; null where none are.
+  final FontStore? fonts;
+
+  final Future<List<FontFace>> Function() _scan;
+
+  /// The computer's own families, read once.
+  late final Future<List<FontFace>> installedFonts = _scan();
+
+  static const String fontKey = "amped.studio.font";
+
+  /// The families of the loaded font files, by file name.
+  Map<String, String> get loadedFonts => Map.unmodifiable(_loaded);
+  final Map<String, String> _loaded = {};
+
+  EditorFont get font {
+    final saved = _store.getString(fontKey);
+    return saved == null
+        ? const EditorFont()
+        : EditorFont.fromJson(jsonDecode(saved) as Map<String, Object?>);
+  }
+
+  Future<void> setFont(EditorFont font) =>
+      _set(fontKey, jsonEncode(font.toJson()));
+
+  Future<void> _loadFonts() async {
+    for (final MapEntry(:key, :value) in (await fonts!.kept()).entries) {
+      final family = _familyOf(value);
+      if (family != null) await _register(key, family, value);
+    }
+    notifyListeners();
+  }
+
+  /// Keeps a `.ttf` or `.otf` file and answers its family, or null when it
+  /// is no font.
+  Future<String?> addFontFile(String name, Uint8List bytes) async {
+    final family = _familyOf(bytes);
+    if (family == null) return null;
+    await fonts?.keep(name, bytes);
+    await _register(name, family, bytes);
+    notifyListeners();
+    return family;
+  }
+
+  Future<void> removeFontFile(String name) async {
+    await fonts?.remove(name);
+    _loaded.remove(name);
+    notifyListeners();
+  }
+
+  static String? _familyOf(Uint8List bytes) => readFontFaces(
+    (offset, length) => bytes.sublist(offset, offset + length),
+  ).firstOrNull?.family;
+
+  Future<void> _register(String name, String family, Uint8List bytes) async {
+    await (FontLoader(
+      family,
+    )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    _loaded[name] = family;
   }
 
   static bool _licensed = false;
@@ -154,11 +220,25 @@ class EditorThemeScope extends StatelessWidget {
               chosen?.apply(base) ?? base,
             ],
           ),
-          child: child!,
+          child: EditorFontScope(font: settings.font, child: child!),
         );
       },
     );
   }
+}
+
+/// The font of the editors under it.
+class EditorFontScope extends InheritedWidget {
+  const EditorFontScope({required this.font, required super.child, super.key});
+
+  final EditorFont font;
+
+  static EditorFont of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<EditorFontScope>()?.font ??
+      const EditorFont();
+
+  @override
+  bool updateShouldNotify(EditorFontScope old) => old.font != font;
 }
 
 /// Gives what is under it the studios' brightness, in the app's tint.

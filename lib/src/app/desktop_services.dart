@@ -59,7 +59,9 @@ abstract final class DesktopServices {
 
     injector
       ..registerSingleton<AppearanceService>(AppearanceService(store))
-      ..registerSingleton<StudioSettings>(StudioSettings(store))
+      ..registerSingleton<StudioSettings>(
+        StudioSettings(store, fonts: kIsWeb ? null : SupportFontStore()),
+      )
       ..registerSingleton<PlayerState>(player)
       ..registerSingleton<SkinManager>(skins)
       ..registerSingleton<MediaLibrary>(library)

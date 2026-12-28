@@ -416,6 +416,12 @@ code area with the theme chosen for the studio's brightness
 (`StudioSettings`, `EditorTheme`); `parseEditorTheme` reads a VS Code color
 theme by its TextMate scopes, and what a theme leaves out stays Amped's.
 
+The editor's font comes from the same scope (`EditorFontScope`). The installed
+families are read from the computer's font folders (`scanFonts`), which groups
+each by what its own tables say of it. A chosen family's style takes nothing
+from the text around it: merged into Amped's, its name would be read as one of
+a package's fonts.
+
 A classic skin's `pledit.txt` and `viscolor.txt` are colored too
 (`CodeLanguage.ini`, `CodeLanguage.visColors`). A line that sets a color has a
 swatch beside it: `skinColorsIn` reads the two files by the player's rules, and

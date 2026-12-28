@@ -853,9 +853,9 @@ class CodeEditorState extends State<CodeEditor>
   @override
   Widget build(BuildContext context) {
     final metrics = codeMetrics();
-    final style = AmpedText.code(
+    final style = EditorFontScope.of(context).style(
       size: metrics.size,
-      lineHeight: metrics.line,
+      line: metrics.line,
       color: context.amped.text,
     );
     final measure = TextPainter(
