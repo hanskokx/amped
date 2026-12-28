@@ -231,6 +231,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [android]
+
+- [android] Home screen widgets: album art, playback controls and a player, with your
+  skin's accent or the system's, and the album art framed by the skin if you
+  like.
+
 ### [desktop]
 
 - [desktop] Added a way for users to support future development
@@ -243,12 +249,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [mobile] On tablets and phones held sideways, opening a window such as the
   Media Library no longer pushes the windows already open out of the way.
-
-### [android]
-
-- [android] Home screen widgets: album art, playback controls and a player, with your
-  skin's accent or the system's, and the album art framed by the skin if you
-  like.
 
 ## 0.8.0
 
