@@ -1638,4 +1638,23 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioMaskFeatherLabel => 'Feather';
+
+  @override
+  String get skinStudioDrawingOnMask =>
+      'Drawing on the mask: black hides, white shows';
+
+  @override
+  String get skinStudioShowMaskOnly => 'Show mask only';
+
+  @override
+  String get skinStudioShowPicture => 'Show the picture';
+
+  @override
+  String get skinStudioShowMaskOverlay => 'Show mask over the picture';
+
+  @override
+  String get skinStudioDisableMask => 'Disable mask';
+
+  @override
+  String get skinStudioEnableMask => 'Enable mask';
 }

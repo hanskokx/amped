@@ -2955,6 +2955,42 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Feather'**
   String get skinStudioMaskFeatherLabel;
+
+  /// Notice over the picture while a layer mask is edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing on the mask: black hides, white shows'**
+  String get skinStudioDrawingOnMask;
+
+  /// Button and menu item: show the mask by itself in black and white.
+  ///
+  /// In en, this message translates to:
+  /// **'Show mask only'**
+  String get skinStudioShowMaskOnly;
+
+  /// Button: go back from the mask to the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the picture'**
+  String get skinStudioShowPicture;
+
+  /// Menu item: lay the mask over the picture in red.
+  ///
+  /// In en, this message translates to:
+  /// **'Show mask over the picture'**
+  String get skinStudioShowMaskOverlay;
+
+  /// Menu item: stop the mask hiding anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable mask'**
+  String get skinStudioDisableMask;
+
+  /// Menu item: let the mask hide again.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable mask'**
+  String get skinStudioEnableMask;
 }
 
 class _SkinStudioLocalizationsDelegate

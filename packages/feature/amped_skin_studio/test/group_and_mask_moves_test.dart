@@ -2,6 +2,7 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/bitmap_editor.dart";
 import "package:amped_skin_studio/src/graphics/layer_panel.dart";
+import "package:amped_skin_studio/src/graphics/layer_picks.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/pen_tool.dart";
 import "package:amped_skin_studio/src/graphics/selection.dart";
@@ -298,5 +299,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(boxed(), const Rect.fromLTRB(4, 4, 9, 10));
     expect(doc.layers, hasLength(3));
+  });
+
+  testWidgets("a mask is shown alone from its menu and the notice", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject(), unsaved: true);
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c
+      ..createFile("art.png", size: (32, 32))
+      ..open("art.png");
+    await tester.pumpAndSettle();
+    final doc = c.bitmapFor("art.png")!
+      ..addLayer("a")
+      ..addMask()
+      ..editingMask = false;
+    c.commit("art.png");
+    await tester.pumpAndSettle();
+    expect(find.text("Show mask only"), findsNothing);
+    await tester.tap(
+      find.bySemanticsLabel("Layer mask"),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Show mask only"));
+    await tester.pumpAndSettle();
+    expect((doc.editingMask, doc.maskView), (true, MaskView.mask));
+    await tester.tap(find.text("Show the picture"));
+    await tester.pumpAndSettle();
+    expect(doc.maskView, MaskView.picture);
   });
 }

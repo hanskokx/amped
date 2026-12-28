@@ -2374,6 +2374,16 @@ class _BitmapEditorState extends State<BitmapEditor> {
         ],
         child: _WithFooter(
           footer: widget.footer,
+          notice: !_doc.editingMask
+              ? null
+              : _MaskNotice(
+                  alone: _doc.maskView == MaskView.mask,
+                  onToggle: () => setState(
+                    () => _doc.maskView = _doc.maskView == MaskView.mask
+                        ? MaskView.picture
+                        : MaskView.mask,
+                  ),
+                ),
           child: _Ruled(
             shown: widget.layout.isOpen("rulers"),
             zoom: _zoom,
@@ -2565,28 +2575,87 @@ class _Ruled extends StatelessWidget {
 }
 
 /// The canvas, with what the file's editor puts under it.
-class _WithFooter extends StatelessWidget {
-  const _WithFooter({required this.footer, required this.child});
+/// Says that what is drawn goes on the mask, and shows the mask by itself.
+class _MaskNotice extends StatelessWidget {
+  const _MaskNotice({required this.alone, required this.onToggle});
 
+  final bool alone;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    return PlatformMaterial(
+      color: context.amped.control,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Row(
+          children: [
+            const PlatformGlyph(Icons.filter_b_and_w, size: 14),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.skinStudioDrawingOnMask,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            PlatformTextButton(
+              onPressed: onToggle,
+              child: Text(
+                alone
+                    ? l10n.skinStudioShowPicture
+                    : l10n.skinStudioShowMaskOnly,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WithFooter extends StatelessWidget {
+  const _WithFooter({
+    required this.footer,
+    required this.child,
+    this.notice,
+  });
+
+  /// Floats over the bottom of [child], so that the canvas does not move as it
+  /// comes and goes.
+  final Widget? notice;
   final Widget? footer;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => footer == null
-      ? child
-      : LayoutBuilder(
-          builder: (context, constraints) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: child),
-              // With no room for all of it, it scrolls.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: constraints.maxHeight),
-                child: SingleChildScrollView(child: footer),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    // The column is always here, so that the canvas keeps its place as the
+    // notice comes and goes.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child,
+                if (notice case final notice?)
+                  Positioned(left: 8, right: 8, bottom: 8, child: notice),
+              ],
+            ),
           ),
-        );
+          // With no room for all of it, it scrolls.
+          if (footer case final footer?)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+              child: SingleChildScrollView(child: footer),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A line between groups of buttons in a bar running along [axis].

@@ -2270,5 +2270,29 @@
   "skinStudioMaskFeatherLabel": "Feather",
   "@skinStudioMaskFeatherLabel": {
     "description": "Field: how soft the edge of a mask is, in pixels."
+  },
+  "skinStudioDrawingOnMask": "Drawing on the mask: black hides, white shows",
+  "@skinStudioDrawingOnMask": {
+    "description": "Notice over the picture while a layer mask is edited."
+  },
+  "skinStudioShowMaskOnly": "Show mask only",
+  "@skinStudioShowMaskOnly": {
+    "description": "Button and menu item: show the mask by itself in black and white."
+  },
+  "skinStudioShowPicture": "Show the picture",
+  "@skinStudioShowPicture": {
+    "description": "Button: go back from the mask to the picture."
+  },
+  "skinStudioShowMaskOverlay": "Show mask over the picture",
+  "@skinStudioShowMaskOverlay": {
+    "description": "Menu item: lay the mask over the picture in red."
+  },
+  "skinStudioDisableMask": "Disable mask",
+  "@skinStudioDisableMask": {
+    "description": "Menu item: stop the mask hiding anything."
+  },
+  "skinStudioEnableMask": "Enable mask",
+  "@skinStudioEnableMask": {
+    "description": "Menu item: let the mask hide again."
   }
 }
