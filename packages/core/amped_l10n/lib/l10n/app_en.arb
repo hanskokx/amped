@@ -2815,7 +2815,7 @@
   "@homeWidgetStyleAmped": {
     "description": "A home widget style: the app's own colors."
   },
-  "homeWidgetStyleAmpedHint": "Colors from the current skin, or Amped's own theme",
+  "homeWidgetStyleAmpedHint": "Accent from the current skin, or Amped's own theme",
   "@homeWidgetStyleAmpedHint": {
     "description": "Under the Amped theme home widget style."
   },
@@ -2831,7 +2831,7 @@
   "@homeWidgetStyleSystem": {
     "description": "A home widget style: the device's colors."
   },
-  "homeWidgetStyleSystemHint": "Your device's widget colors",
+  "homeWidgetStyleSystemHint": "Your device's accent color",
   "@homeWidgetStyleSystemHint": {
     "description": "Under the System home widget style."
   }

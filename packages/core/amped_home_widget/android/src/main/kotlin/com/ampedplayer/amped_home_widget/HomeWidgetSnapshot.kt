@@ -15,9 +15,6 @@ data class HomeWidgetSnapshot(
     val amped: Boolean,
     /** The picture files of the skin's pieces, by name; empty in other styles. */
     val skin: Map<String, String>,
-    val background: Int,
-    val text: Int,
-    val accent: Int,
     val onBackdrop: Int,
 ) {
     companion object {
@@ -40,9 +37,6 @@ data class HomeWidgetSnapshot(
                         pieces.keys().asSequence().associateWith { pieces.getString(it) }
                     }.orEmpty(),
                     // Written as unsigned numbers.
-                    background = colors.getLong("background").toInt(),
-                    text = colors.getLong("text").toInt(),
-                    accent = colors.getLong("accent").toInt(),
                     onBackdrop = colors.getLong("onBackdrop").toInt(),
                 )
             } catch (error: java.io.IOException) {

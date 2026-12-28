@@ -2129,7 +2129,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetStyleAmpedHint =>
-      'Colors from the current skin, or Amped\'s own theme';
+      'Accent from the current skin, or Amped\'s own theme';
 
   @override
   String get homeWidgetStyleSkin => 'Skin';
@@ -2142,5 +2142,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeWidgetStyleSystem => 'System';
 
   @override
-  String get homeWidgetStyleSystemHint => 'Your device\'s widget colors';
+  String get homeWidgetStyleSystemHint => 'Your device\'s accent color';
 }

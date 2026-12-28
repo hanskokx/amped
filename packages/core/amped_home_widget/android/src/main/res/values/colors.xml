@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- What the play button is tinted with in the System style. -->
 <resources>
-    <color name="home_widget_background">#FFF9F8FC</color>
-    <color name="home_widget_text">#FF1C1A22</color>
-    <color name="home_widget_button">#1A000000</color>
+    <color name="home_widget_accent">#FFFFFFFF</color>
 </resources>

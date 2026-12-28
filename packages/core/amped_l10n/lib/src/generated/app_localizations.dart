@@ -3507,7 +3507,7 @@ abstract class AppLocalizations {
   /// Under the Amped theme home widget style.
   ///
   /// In en, this message translates to:
-  /// **'Colors from the current skin, or Amped\'s own theme'**
+  /// **'Accent from the current skin, or Amped\'s own theme'**
   String get homeWidgetStyleAmpedHint;
 
   /// The home widget style drawn with the current skin's pictures.
@@ -3531,7 +3531,7 @@ abstract class AppLocalizations {
   /// Under the System home widget style.
   ///
   /// In en, this message translates to:
-  /// **'Your device\'s widget colors'**
+  /// **'Your device\'s accent color'**
   String get homeWidgetStyleSystemHint;
 }
 

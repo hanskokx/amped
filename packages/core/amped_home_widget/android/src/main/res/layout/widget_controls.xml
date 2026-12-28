@@ -77,7 +77,8 @@
                     android:layout_height="44dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/widget_button_glass"/>
+                    android:src="@drawable/widget_button_glass"
+                    android:tint="@color/home_widget_accent"/>
 
                 <ImageButton
                     android:id="@+id/widget_play"

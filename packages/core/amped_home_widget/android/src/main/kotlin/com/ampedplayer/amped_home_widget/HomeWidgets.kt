@@ -80,42 +80,31 @@ object HomeWidgets {
     }
 
     private fun controls(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews =
-        RemoteViews(context.packageName, R.layout.widget_controls).apply {
+        overCover(context, snapshot, R.layout.widget_controls)
+
+    private fun player(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews =
+        overCover(context, snapshot, R.layout.widget_player).apply {
+            picture(context, this, R.id.widget_cover, snapshot?.cover)
+        }
+
+    /** The track and its buttons over the blurred cover, which is darkened. */
+    private fun overCover(
+        context: Context,
+        snapshot: HomeWidgetSnapshot?,
+        layout: Int,
+    ): RemoteViews =
+        RemoteViews(context.packageName, layout).apply {
             picture(context, this, R.id.widget_backdrop, snapshot?.backdrop)
             track(context, this, snapshot)
-            // Over the darkened cover, in either style.
-            val accent =
-                if (snapshot?.amped == true) snapshot.onBackdrop else Color.WHITE
             tint(this, R.id.widget_previous, Color.WHITE)
             tint(this, R.id.widget_next, Color.WHITE)
             // Tinted glass, and a white icon that reads on the dark behind it.
-            tint(this, R.id.widget_play_frame, accent)
+            // The System style's tint is the layout's own.
+            if (snapshot?.amped == true) {
+                tint(this, R.id.widget_play_frame, snapshot.onBackdrop)
+            }
             tint(this, R.id.widget_play, Color.WHITE)
         }
-
-    private fun player(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews {
-        val amped = snapshot?.takeIf { it.amped }
-        val layout =
-            if (amped != null) R.layout.widget_player_amped else R.layout.widget_player
-        return RemoteViews(context.packageName, layout).apply {
-            picture(context, this, R.id.widget_cover, snapshot?.cover)
-            track(context, this, snapshot)
-            // The system's colors are the layout's own.
-            if (amped == null) return@apply
-            tint(this, R.id.widget_surface, amped.background)
-            setTextColor(R.id.widget_title, amped.text)
-            setTextColor(R.id.widget_artist, amped.text)
-            for (id in listOf(R.id.widget_previous, R.id.widget_next)) {
-                tint(this, id, amped.accent)
-            }
-            // Their shapes are see-through, which tinting keeps.
-            for (id in listOf(R.id.widget_previous_frame, R.id.widget_next_frame)) {
-                tint(this, id, amped.text)
-            }
-            tint(this, R.id.widget_play_frame, amped.accent)
-            tint(this, R.id.widget_play, amped.text)
-        }
-    }
 
     /** The title, the artist and the buttons, and what a tap elsewhere does. */
     private fun track(context: Context, views: RemoteViews, snapshot: HomeWidgetSnapshot?) {
