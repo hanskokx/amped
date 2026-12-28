@@ -683,11 +683,14 @@ class Bookmarks extends ArcaneService {
         // After a read that failed, the store may hold a folder made since.
         ..._folders.where((f) => !read.contains(f.id)),
       ]);
-      final made = _bookmarks;
-      _bookmarks = List.unmodifiable(stored);
-      for (final bookmark in made) {
-        await _give(_inFolderNow(bookmark));
+      // Put together aside, so that what was made stays listed meanwhile.
+      final merged = [...stored];
+      final taken = <int, int>{};
+      for (final bookmark in _bookmarks) {
+        await _give(_inFolderNow(bookmark), merged, taken);
       }
+      _taken.addAll(taken);
+      _bookmarks = List.unmodifiable(merged);
       _loaded = true;
       _changed();
     } on Object catch (error) {
@@ -728,22 +731,27 @@ class Bookmarks extends ArcaneService {
     _folders = List.unmodifiable(folders);
   }
 
-  /// Lists [bookmark], made before the store was read, unless the store has
-  /// the same, and writes it there if it was made in memory.
-  Future<void> _give(Bookmark bookmark) async {
-    for (final kept in _bookmarks) {
+  /// Adds [bookmark], made before the store was read, to [listed], unless it
+  /// has the same, and writes it to the store if it was made in memory. The
+  /// id it gets there is noted in [taken].
+  Future<void> _give(
+    Bookmark bookmark,
+    List<Bookmark> listed,
+    Map<int, int> taken,
+  ) async {
+    for (final kept in listed) {
       if (!_isSame(kept, bookmark)) continue;
-      if (bookmark.id < 0) _taken[bookmark.id] = kept.id;
+      if (bookmark.id < 0) taken[bookmark.id] = kept.id;
       return;
     }
     var id = bookmark.id;
     if (id < 0) {
       await _write("save the bookmark", (store) async {
         id = await store.addBookmark(_forStore(bookmark));
-        _taken[bookmark.id] = id;
+        taken[bookmark.id] = id;
       });
     }
-    _keep(bookmark.withId(id));
+    _insert(listed, bookmark.withId(id));
   }
 
   /// [bookmark] in its folder by the id that has now.
@@ -781,10 +789,14 @@ class Bookmarks extends ArcaneService {
 
   /// Puts [bookmark] after those that are not newer.
   void _keep(Bookmark bookmark) {
-    final at = _bookmarks.indexWhere((b) => b.added.isAfter(bookmark.added));
-    _bookmarks = List.unmodifiable(
-      [..._bookmarks]..insert(at < 0 ? _bookmarks.length : at, bookmark),
-    );
+    final listed = [..._bookmarks];
+    _insert(listed, bookmark);
+    _bookmarks = List.unmodifiable(listed);
+  }
+
+  static void _insert(List<Bookmark> listed, Bookmark bookmark) {
+    final at = listed.indexWhere((b) => b.added.isAfter(bookmark.added));
+    listed.insert(at < 0 ? listed.length : at, bookmark);
   }
 
   /// Puts [changed] in place of the bookmarks of their ids.

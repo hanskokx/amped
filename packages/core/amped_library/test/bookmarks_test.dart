@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:flutter/foundation.dart";
@@ -47,6 +49,19 @@ class _NoFolders extends Fake implements BookmarkStore {
   @override
   Future<int> addBookmarkFolder(String name, BookmarkKind kind) =>
       Future.error(const TagCacheException("disk full"));
+}
+
+/// Writes a bookmark only once [gate] is completed, as a busy disk would.
+class _SlowStore extends MemoryTagCache {
+  final Completer<void> gate = Completer<void>();
+  final Completer<void> writing = Completer<void>();
+
+  @override
+  Future<int> addBookmark(Bookmark bookmark) async {
+    if (!writing.isCompleted) writing.complete();
+    await gate.future;
+    return super.addBookmark(bookmark);
+  }
 }
 
 /// Fails the first read.
@@ -268,6 +283,26 @@ void main() {
     await late.add([_mark("a")]);
     expect(late.all.map((b) => b.location), ["a", "b"]);
     expect(store.marks.values.map((b) => b.location), ["a", "b"]);
+  });
+
+  test("what was added stays listed while it is written to a store "
+      "that opens late", () async {
+    final slow = _SlowStore();
+    BookmarkStore? open;
+    final late = Bookmarks(() => open);
+    addTearDown(late.dispose);
+    await late.add([_mark("a")]);
+    final id = late.all.single.id;
+    open = slow;
+    final read = late.readStore();
+    await slow.writing.future;
+    expect(late.all.map((b) => b.location), ["a"]);
+    expect(late.byId(id)?.location, "a");
+    slow.gate.complete();
+    await read;
+    expect(late.all.map((b) => b.location), ["a"]);
+    expect(late.byId(id)?.location, "a");
+    expect(slow.marks.values.map((b) => b.location), ["a"]);
   });
 
   test("a store that throws is logged and the service keeps working", () async {
