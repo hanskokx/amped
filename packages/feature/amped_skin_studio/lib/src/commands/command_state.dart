@@ -22,6 +22,12 @@ class CommandState {
 /// The states of the commands that whoever gives them can speak for.
 typedef CommandStates = Map<StudioCommandId, CommandState>;
 
+/// Whether the key of [id] is another command's while [states] stand: Go to
+/// symbol gives Mod+T to Free transform wherever there is one, dimmed or not.
+bool keyTaken(StudioCommandId id, CommandStates states) =>
+    id == StudioCommandId.goToSymbol &&
+    states.containsKey(StudioCommandId.transform);
+
 /// What the drawing editor of the active pane can do. It publishes its states
 /// here and the menus, the keys and the palette read them.
 class EditorCommands extends ChangeNotifier {

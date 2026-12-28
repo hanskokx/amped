@@ -169,6 +169,16 @@ void main() {
     ]);
   });
 
+  test("a pick after another window came to the front does nothing", () async {
+    var ran = 0;
+    final menuBar = bar()..show(menus(save: () => ran++));
+    front = false;
+    menuBar
+      ..frontChanged()
+      ..picked("save");
+    expect(ran, 0);
+  });
+
   test("a pick runs what the menu does now, and nothing late", () async {
     final ran = <String>[];
     final menuBar = bar()

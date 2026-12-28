@@ -659,6 +659,12 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     }
   }
 
+  Future<void> _openRecent(SkinStudioLocalizations l10n, String path) async {
+    final failed = await widget.host.openPath(path);
+    if (failed == null || !mounted) return;
+    setState(() => _status = l10n.skinStudioWelcomeOpenFailed(failed));
+  }
+
   Future<void> _putOn() =>
       widget.host.preview(_c.project, onFolder: _c.debug.debugIn);
 
@@ -884,6 +890,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                       child: StudioMenuFrame(
                         host: widget.host,
                         states: () => _states(l10n),
+                        onOpenRecent: (path) => _openRecent(l10n, path),
                         document: _documentKind,
                         child: Stack(
                           children: [

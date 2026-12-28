@@ -15,6 +15,9 @@ class FakeHost implements SkinStudioHost {
   @override
   bool hasSystemMenus = false;
 
+  @override
+  bool isFront = true;
+
   /// What was last shown in the system's menu bar.
   List<MenuStripMenu>? menus;
 

@@ -147,6 +147,43 @@ void main() {
     expect(_barOpen(tester), isTrue);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
+  testWidgets("Alt and F10 in another window leave the bar alone", (
+    tester,
+  ) async {
+    final (_, host) = await _open(tester, "art.png");
+    host.isFront = false;
+    for (final key in [LogicalKeyboardKey.altLeft, LogicalKeyboardKey.f10]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+      expect(_barOpen(tester), isFalse, reason: key.keyLabel);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets("Mod+T on a locked layer does not open the symbol picker", (
+    tester,
+  ) async {
+    await _open(tester, "art.png");
+    await pickMenu(tester, "Layer", ["Lock layer"]);
+    final menus = tester
+        .widget<PlatformMenuStrip>(find.byType(PlatformMenuStrip))
+        .menus;
+    final goTo = menus
+        .firstWhere((m) => m.id == "document")
+        .entries
+        .whereType<MenuStripSubmenu>()
+        .single;
+    expect(
+      goTo.entries
+          .whereType<MenuStripItem>()
+          .firstWhere((i) => i.id == "goToSymbol")
+          .shortcut,
+      isNull,
+    );
+    final before = find.byType(EditableText).evaluate().length;
+    await _chord(tester, LogicalKeyboardKey.keyT);
+    expect(find.byType(EditableText).evaluate(), hasLength(before));
+  });
+
   testWidgets("Alt held for something else does not", (tester) async {
     await _open(tester, "art.png");
     await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);

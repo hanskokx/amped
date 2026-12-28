@@ -26,6 +26,9 @@ abstract interface class SkinStudioHost {
   /// skins it had lately.
   KeyValueStore get store;
 
+  /// Whether the studio's window is the active one.
+  bool get isFront;
+
   /// Whether [showMenus] puts the menus in the system's menu bar.
   bool get hasSystemMenus;
 

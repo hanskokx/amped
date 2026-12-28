@@ -29,7 +29,9 @@ List<MenuStripMenu> studioMenus(
       label: state?.label ?? short ?? id.label(l10n),
       onSelected: state?.run,
       checked: state?.checked,
-      shortcut: shared && state?.run == null ? null : id.shownKey(platform),
+      shortcut: (shared && state?.run == null) || keyTaken(id, states)
+          ? null
+          : id.shownKey(platform),
     );
   }
 

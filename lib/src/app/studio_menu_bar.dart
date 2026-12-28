@@ -33,8 +33,11 @@ class StudioMenuBar {
   void frontChanged() => _send();
 
   /// The item [id] was picked in the system's menu bar. One that is gone or
-  /// dimmed since does nothing.
-  void picked(String id) => _actions[id]?.call();
+  /// dimmed since does nothing, nor does one picked after another window came
+  /// to the front.
+  void picked(String id) {
+    if (isFront()) _actions[id]?.call();
+  }
 
   void dispose() => show(null);
 

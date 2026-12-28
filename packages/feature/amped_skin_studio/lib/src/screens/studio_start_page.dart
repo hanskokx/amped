@@ -82,6 +82,8 @@ class _SkinStudioStartPageState extends State<SkinStudioStartPage> {
                 color: context.amped.background,
                 child: StudioMenuFrame(
                   host: widget.host,
+                  onOpenRecent: (path) =>
+                      _attempt(() => widget.host.openPath(path)),
                   states: () => {
                     StudioCommandId.newClassic: CommandState(
                       () => widget.host.create(SkinKind.classic),

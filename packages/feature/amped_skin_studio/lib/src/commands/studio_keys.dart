@@ -15,6 +15,7 @@ class StudioKeys extends StatefulWidget {
   const StudioKeys({
     required this.states,
     required this.menu,
+    required this.isFront,
     required this.child,
     this.enabled = true,
     super.key,
@@ -23,6 +24,10 @@ class StudioKeys extends StatefulWidget {
   /// The commands as they are when a key is pressed.
   final CommandStates Function() states;
   final MenuStripController menu;
+
+  /// Whether the window the studio is in is the active one: Alt and F10 are
+  /// heard from every window of the app.
+  final bool Function() isFront;
 
   /// Off, no key does anything here.
   final bool enabled;
@@ -62,6 +67,7 @@ class _StudioKeysState extends State<StudioKeys> with WidgetsBindingObserver {
   }
 
   void _enter() {
+    if (!widget.isFront()) return;
     if (ModalRoute.of(context)?.isCurrent ?? true) widget.menu.enter();
   }
 
@@ -99,7 +105,9 @@ class _StudioKeysState extends State<StudioKeys> with WidgetsBindingObserver {
     var kept = false;
     for (final id in StudioCommandId.values) {
       final run = states[id]?.run;
-      if (run == null || !id.keys.any((k) => k.accepts(event, keyboard))) {
+      if (run == null ||
+          keyTaken(id, states) ||
+          !id.keys.any((k) => k.accepts(event, keyboard))) {
         continue;
       }
       if (typing && id.ofText) return KeyEventResult.ignored;

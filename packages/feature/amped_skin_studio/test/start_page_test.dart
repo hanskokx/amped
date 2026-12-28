@@ -91,6 +91,19 @@ void main() {
     expect(host.opened, ["/skins/Old.wsz"]);
   });
 
+  testWidgets("says when File > Open recent cannot open a skin", (
+    tester,
+  ) async {
+    final host = FakeHost();
+    await RecentSkins(host.store).add(
+      const RecentSkin(path: "/skins/Old.wsz", kind: SkinKind.classic),
+    );
+    await pumpStart(tester, host);
+    host.failure = "Old.wsz";
+    await pickMenu(tester, "File", ["Open recent", "Old.wsz"]);
+    expect(find.textContaining("Could not open Old.wsz"), findsOneWidget);
+  });
+
   testWidgets("says when a recent skin is gone, and drops it when asked", (
     tester,
   ) async {

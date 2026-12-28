@@ -1963,7 +1963,7 @@
   },
   "skinStudioWelcomeOpenFailed": "Could not open {name}. It may have been moved, or it is not a skin.",
   "@skinStudioWelcomeOpenFailed": {
-    "description": "Said on the start page when a skin cannot be opened.",
+    "description": "Said when a skin cannot be opened.",
     "placeholders": {
       "name": {
         "type": "String"

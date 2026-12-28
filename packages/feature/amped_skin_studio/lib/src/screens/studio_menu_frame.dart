@@ -20,6 +20,7 @@ class StudioMenuFrame extends StatefulWidget {
     required this.host,
     required this.states,
     required this.child,
+    required this.onOpenRecent,
     this.document = DocumentKind.none,
     super.key,
   });
@@ -28,6 +29,10 @@ class StudioMenuFrame extends StatefulWidget {
   final CommandStates Function() states;
   final DocumentKind document;
   final Widget child;
+
+  /// Opens the skin at a path picked in File > Open recent, and says so when it
+  /// cannot.
+  final ValueChanged<String> onOpenRecent;
 
   @override
   State<StudioMenuFrame> createState() => _StudioMenuFrameState();
@@ -71,7 +76,7 @@ class _StudioMenuFrameState extends State<StudioMenuFrame> {
           for (final skin in _recents.all)
             (
               name: skin.path.split(RegExp(r"[/\\]")).last,
-              open: () => widget.host.openPath(skin.path),
+              open: () => widget.onOpenRecent(skin.path),
             ),
       ],
     );
@@ -83,6 +88,7 @@ class _StudioMenuFrameState extends State<StudioMenuFrame> {
     }
     return StudioKeys(
       states: _states,
+      isFront: () => widget.host.isFront,
       menu: _menu,
       child: Column(
         children: [

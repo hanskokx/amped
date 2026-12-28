@@ -383,10 +383,13 @@ class SkinStudio implements SkinStudioHost {
   /// The studio's menus, where the system has a menu bar of its own.
   late final StudioMenuBar menuBar = StudioMenuBar(
     channel: ampedChannel,
-    isFront: () =>
-        dialogs.windows[AmpedDialog.skinStudio]?.isActivated ?? false,
+    isFront: () => isFront,
   );
   bool _watchingFront = false;
+
+  @override
+  bool get isFront =>
+      dialogs.windows[AmpedDialog.skinStudio]?.isActivated ?? false;
 
   @override
   bool get hasSystemMenus => Platform.isMacOS;
