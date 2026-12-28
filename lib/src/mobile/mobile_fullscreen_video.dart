@@ -170,7 +170,7 @@ class _MobileFullscreenVideoState extends State<MobileFullscreenVideo> {
               Align(
                 alignment: Alignment.bottomCenter,
                 child: SafeArea(
-                  child: Material(
+                  child: PlatformMaterial(
                     color: Colors.black54,
                     child: IconTheme(
                       data: const IconThemeData(color: Colors.white),
@@ -195,14 +195,14 @@ class _MobileFullscreenVideoState extends State<MobileFullscreenVideo> {
                             children: [
                               PlatformIconButton(
                                 tooltip: text.previous,
-                                icon: const Icon(Icons.skip_previous),
+                                icon: const PlatformGlyph(Icons.skip_previous),
                                 onPressed: () => _act(player.prev),
                               ),
                               PlatformIconButton(
                                 tooltip: player.playing
                                     ? text.pause
                                     : text.play,
-                                icon: Icon(
+                                icon: PlatformGlyph(
                                   player.playing
                                       ? Icons.pause
                                       : Icons.play_arrow,
@@ -216,12 +216,12 @@ class _MobileFullscreenVideoState extends State<MobileFullscreenVideo> {
                               ),
                               PlatformIconButton(
                                 tooltip: text.next,
-                                icon: const Icon(Icons.skip_next),
+                                icon: const PlatformGlyph(Icons.skip_next),
                                 onPressed: () => _act(player.next),
                               ),
                               PlatformIconButton(
                                 tooltip: text.videoSubtitles,
-                                icon: const Icon(Icons.subtitles),
+                                icon: const PlatformGlyph(Icons.subtitles),
                                 onPressed: shell.showVideoTracks,
                               ),
                             ],
