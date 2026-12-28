@@ -107,8 +107,13 @@ class PlaylistEntry implements ClassicPlaylistEntry {
       final dot = remote.name.lastIndexOf(".");
       return dot > 0 ? remote.name.substring(0, dot) : remote.name;
     }
-    if (location.contains("://")) return location;
-    final name = location.split(Platform.pathSeparator).last;
+    // Android names a picked file after the `#` of its address.
+    final hash = location.indexOf("#");
+    final picked = location.startsWith("content://") && hash >= 0;
+    if (!picked && location.contains("://")) return location;
+    final name = picked
+        ? Uri.decodeComponent(location.substring(hash + 1))
+        : location.split(Platform.pathSeparator).last;
     final dot = name.lastIndexOf(".");
     return dot > 0 ? name.substring(0, dot) : name;
   }

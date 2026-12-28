@@ -113,6 +113,10 @@ class MobileMenus {
           onSelected: () => unawaited(picking.addFiles()),
         ),
         NativeMenuItem(
+          label: text.mobileAddVideos,
+          onSelected: () => unawaited(picking.addVideos()),
+        ),
+        NativeMenuItem(
           label: text.addFolder,
           onSelected: () => unawaited(picking.addFolder()),
         ),

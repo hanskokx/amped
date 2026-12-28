@@ -1402,13 +1402,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'This isn\'t available on phones and tablets yet.';
 
   @override
+  String get mobileAddVideos => 'Add video(s)';
+
+  @override
   String mobileUnsupportedFiles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other:
-          '$count files weren\'t added: videos and some audio formats don\'t play on phones and tablets.',
-      one: '1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.',
+          '$count files weren\'t added: their formats don\'t play on phones and tablets.',
+      one: '1 file wasn\'t added: its format doesn\'t play on phones and tablets.',
     );
     return '$_temp0';
   }

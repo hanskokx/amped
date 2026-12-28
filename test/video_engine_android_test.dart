@@ -31,6 +31,14 @@ void main() {
     );
   });
 
+  test("the name kept after a content address is not part of it", () {
+    expect(
+      playableAddress("content://media/document/video%3A42#clip.mp4"),
+      "content://media/document/video%3A42",
+    );
+    expect(playableAddress("/videos/a #1.mp4"), "/videos/a #1.mp4");
+  });
+
   const failure = "Could not open codec.";
 
   test("a decoder that does not start is retried in software once", () {

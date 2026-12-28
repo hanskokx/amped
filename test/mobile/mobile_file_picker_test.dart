@@ -24,6 +24,11 @@ class _Bridge implements DeviceBridge {
     Iterable<String> extensions,
   ) async => folder;
 
+  List<String> videos = [];
+
+  @override
+  Future<List<String>> pickVideos() async => videos;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -265,5 +270,23 @@ void main() {
       await tester.runAsync(pumpEventQueue);
       expect(player.playlist.length, 1);
     });
+  });
+
+  test("videos go on the playlist where they are", () async {
+    bridge.videos = [
+      "content://media/document/video%3A42#clip.mp4",
+      "/videos/b.mkv",
+      "content://media/document/video%3A43#notes.xyz",
+    ];
+
+    await picker.addVideos();
+
+    expect(
+      [for (final entry in player.playlist.entries) entry.location],
+      bridge.videos.take(2),
+    );
+    expect(messages, [
+      lookupAppLocalizations(const Locale("en")).mobileUnsupportedFiles(1),
+    ]);
   });
 }

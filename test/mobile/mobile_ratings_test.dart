@@ -199,7 +199,12 @@ void main() {
     List<String> labels(ClassicMenu menu) => [
       for (final item in shell.menuItems(menu)) item.label,
     ];
-    final add = [text.addFiles, text.addFolder, text.addUrl];
+    final add = [
+      text.addFiles,
+      text.mobileAddVideos,
+      text.addFolder,
+      text.addUrl,
+    ];
     final files = [text.savePlaylist, text.openPlaylist];
     for (final label in [...add, ...files]) {
       expect(labels(ClassicMenu.main), isNot(contains(label)));

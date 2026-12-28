@@ -61,6 +61,12 @@ class DeviceBridge {
   Future<void> setCastAwake(bool awake) =>
       channel.invokeMethod<void>("castAwake", {"awake": awake});
 
+  /// The video files the user picks, as playlist locations: they are played
+  /// where they are, not copied. A content address carries the file's name
+  /// after a `#`. Empty when nothing was picked.
+  Future<List<String>> pickVideos() async =>
+      await channel.invokeListMethod<String>("pickVideos") ?? const [];
+
   /// Holds the screen on for a video, or lets it sleep.
   Future<void> setVideoAwake(bool awake) =>
       channel.invokeMethod<void>("videoAwake", {"awake": awake});

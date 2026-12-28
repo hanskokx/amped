@@ -2460,10 +2460,16 @@ abstract class AppLocalizations {
   /// **'This isn\'t available on phones and tablets yet.'**
   String get mobileNotAvailable;
 
+  /// Phone and tablet app: the playlist's ADD menu entry that picks video files.
+  ///
+  /// In en, this message translates to:
+  /// **'Add video(s)'**
+  String get mobileAddVideos;
+
   /// Phone and tablet app: shown when picked files were left out of the playlist.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.} other{{count} files weren\'t added: videos and some audio formats don\'t play on phones and tablets.}}'**
+  /// **'{count, plural, =1{1 file wasn\'t added: its format doesn\'t play on phones and tablets.} other{{count} files weren\'t added: their formats don\'t play on phones and tablets.}}'**
   String mobileUnsupportedFiles(int count);
 
   /// Phone and tablet app: shown when picked files could not be copied into the app.

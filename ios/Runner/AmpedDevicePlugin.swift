@@ -37,6 +37,7 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     let plugin = AmpedDevicePlugin(channel: channel)
     instance = plugin
     registrar.addMethodCallDelegate(plugin, channel: channel)
+    openPickedVideos()
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -83,6 +84,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       Self.openedFiles = []
     case "shareFile":
       shareFile(path: arguments["path"] as? String ?? "", result)
+    case "pickVideos":
+      pickVideos(result)
     case "pickFolder":
       pickFolder(
         destination: arguments["destination"] as? String ?? "",
@@ -341,6 +344,61 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     presenter.present(picker, animated: true)
   }
 
+  // MARK: - Videos
+
+  private var videoResult: FlutterResult?
+
+  /// The bookmarks of the videos played where they are, by their path.
+  private static let videoBookmarks = "amped.picked_videos"
+
+  /// iOS lets the app read a picked file again only through its bookmark,
+  /// which has to be opened on each launch.
+  private static func openPickedVideos() {
+    let defaults = UserDefaults.standard
+    let saved = defaults.dictionary(forKey: videoBookmarks) as? [String: Data] ?? [:]
+    var kept: [String: Data] = [:]
+    for (path, bookmark) in saved {
+      var stale = false
+      guard
+        let url = try? URL(
+          resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale)
+      else {
+        // Deleted, or its provider is gone for now.
+        kept[path] = bookmark
+        continue
+      }
+      _ = url.startAccessingSecurityScopedResource()
+      kept[path] = stale ? (try? url.bookmarkData()) ?? bookmark : bookmark
+    }
+    defaults.set(kept, forKey: videoBookmarks)
+  }
+
+  private func pickVideos(_ result: @escaping FlutterResult) {
+    guard videoResult == nil, folderResult == nil, let presenter = topController() else {
+      result([String]())
+      return
+    }
+    videoResult = result
+    let picker = UIDocumentPickerViewController(
+      forOpeningContentTypes: [.movie], asCopy: false)
+    picker.allowsMultipleSelection = true
+    picker.delegate = self
+    presenter.present(picker, animated: true)
+  }
+
+  private func videosPicked(_ urls: [URL], _ result: FlutterResult) {
+    let defaults = UserDefaults.standard
+    var saved =
+      defaults.dictionary(forKey: Self.videoBookmarks) as? [String: Data] ?? [:]
+    for url in urls {
+      // Held until the app closes, for the playlist to play it.
+      _ = url.startAccessingSecurityScopedResource()
+      if let bookmark = try? url.bookmarkData() { saved[url.path] = bookmark }
+    }
+    defaults.set(saved, forKey: Self.videoBookmarks)
+    result(urls.map(\.path))
+  }
+
   private func topController() -> UIViewController? {
     let window = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
@@ -354,6 +412,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     folderResult?(nil)
     folderResult = nil
+    videoResult?([String]())
+    videoResult = nil
   }
 
   /// iOS lends the folder only while this runs, so its tracks are copied
@@ -361,6 +421,11 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   func documentPicker(
     _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
   ) {
+    if let result = videoResult {
+      videoResult = nil
+      videosPicked(urls, result)
+      return
+    }
     guard let result = folderResult else { return }
     folderResult = nil
     guard let folder = urls.first else {

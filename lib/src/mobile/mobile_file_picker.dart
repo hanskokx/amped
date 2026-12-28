@@ -5,6 +5,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:file_selector/file_selector.dart" as picker;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
@@ -177,6 +178,31 @@ class MobileFilePicker {
   Future<void> addFiles() async {
     final tracks = await pickTracks();
     if (tracks.isNotEmpty) await player.playlist.add(tracks);
+  }
+
+  /// Adds video files the user picks to the playlist, to play where they are.
+  Future<void> addVideos() async {
+    try {
+      final picked = await bridge.pickVideos();
+      final videos = [
+        for (final location in picked)
+          if (Playlist.isVideo(location)) location,
+      ];
+      if (videos.length < picked.length) {
+        _showMessage(
+          localizations.mobileUnsupportedFiles(picked.length - videos.length),
+        );
+      }
+      if (videos.isNotEmpty) await player.playlist.add(videos);
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not add the picked videos",
+        metadata: {"error": "$error"},
+        level: Level.warning,
+        module: "MobileFilePicker",
+      );
+      _showMessage(localizations.mobileImportFailed);
+    }
   }
 
   Future<void> addUrl() async {

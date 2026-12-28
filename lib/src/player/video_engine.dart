@@ -180,6 +180,12 @@ Future<Map<String, String>> subtitleFontProperties(
   return {"sub-fonts-dir": fonts.path, "sub-font": "Roboto"};
 }
 
+/// [location] as the player takes it: without the file name an Android
+/// content address carries after a `#`.
+@visibleForTesting
+String playableAddress(String location) =>
+    location.startsWith("content://") ? location.split("#").first : location;
+
 /// What to do about an error while playing.
 enum DecoderAnswer { retry, ignore, fail }
 
@@ -527,7 +533,7 @@ class MediaKitVideoEngine extends VideoEngine {
       _hardwareDecoding ??= await native.getProperty("hwdec");
       await native.setProperty("hwdec", "no");
       if (request != _request) return;
-      await player.open(Media(location));
+      await player.open(Media(playableAddress(location)));
     } on Object catch (error) {
       Arcane.log(
         "Could not play the video",
@@ -624,7 +630,7 @@ class MediaKitVideoEngine extends VideoEngine {
       }
       await player.setVolume(volume * 100);
       await player.setRate(speed);
-      await player.open(Media(location));
+      await player.open(Media(playableAddress(location)));
       total = await length.future.timeout(
         _openTimeout,
         onTimeout: () => Duration.zero,

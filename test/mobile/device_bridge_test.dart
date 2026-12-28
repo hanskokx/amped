@@ -50,6 +50,17 @@ void main() {
     expect(calls.single.arguments, {"awake": true});
   });
 
+  test("picks video files where they are", () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, "pickVideos");
+      return ["/videos/a.mp4"];
+    });
+    expect(await DeviceBridge(channel).pickVideos(), ["/videos/a.mp4"]);
+
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    expect(await DeviceBridge(channel).pickVideos(), isEmpty);
+  });
+
   test("asks the phone to dim its screen", () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
