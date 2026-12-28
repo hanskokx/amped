@@ -47,8 +47,8 @@ Detection is in place. Still to do:
 
 - A build signed and sandboxed for the store; the Release workflow makes only
   the disk image. Check what the sandbox takes away before submitting.
-- Try a TestFlight build: no Buy Me a Coffee button in the menu or the About
-  panel, no update settings, no update check.
+- Try a TestFlight build: no Buy Me a Coffee button in the menu or Preferences,
+  no update settings, no update check.
 - Read Apple's current review rules on self-updating and outside payments. The
   updater's code ships in the app, switched off.
 

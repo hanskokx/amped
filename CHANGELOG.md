@@ -229,6 +229,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
   file, with its size, line height, letter spacing, ligatures and OpenType
   features set on the Studio page.
 
+## Unreleased
+
+### [desktop]
+
+- [desktop] Added a way for users to support future development
+
 ## 0.8.0
 
 ### [all]

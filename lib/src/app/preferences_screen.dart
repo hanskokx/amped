@@ -14,11 +14,16 @@ class PreferencesScreen extends StatelessWidget {
   const PreferencesScreen({
     required this.navigation,
     required this.registry,
+    this.offersCoffee = false,
     super.key,
   });
 
   final PreferencesNavigation navigation;
   final PreferencesRegistry registry;
+
+  /// Whether the sidebar ends in the Buy Me a Coffee button. A phone leaves
+  /// it to the main menu.
+  final bool offersCoffee;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +46,7 @@ class PreferencesScreen extends StatelessWidget {
                   navigation: navigation,
                   registry: registry,
                   windowGlass: glass,
+                  offersCoffee: offersCoffee,
                 ),
                 // Pages are mounted on their first visit, then kept alive by
                 // the IndexedStack, so switching back doesn't rebuild them.
@@ -64,6 +70,9 @@ class PreferencesScreen extends StatelessWidget {
               return glass
                   ? PlatformGlassBackdrop(
                       width: PreferencesSidebar.width,
+                      bottom: offersCoffee
+                          ? PreferencesSidebar.coffeeHeight
+                          : 0,
                       child: layout,
                     )
                   // The window is see-through where it can have glass, so a

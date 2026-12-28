@@ -744,6 +744,7 @@ class AmpedShell extends ChangeNotifier
     registry: dialogRegistry,
     files: files,
     dock: dock,
+    offersCoffee: offersCoffee,
     changed: notifyListeners,
     closedByUser: _onDialogClosed,
     removed: _onDialogRemoved,

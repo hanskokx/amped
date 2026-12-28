@@ -20,7 +20,7 @@ final class WDRect extends Struct {
 @Native<Void Function(Pointer<Void>, Int32, Int32)>(symbol: "wd_configure")
 external void wdConfigure(Pointer<Void> handle, int frameless, int transparent);
 
-@Native<Void Function(Pointer<Void>, Double, Double, Double)>(
+@Native<Void Function(Pointer<Void>, Double, Double, Double, Double)>(
   symbol: "wd_set_sidebar_glass",
 )
 external void wdSetSidebarGlass(
@@ -28,6 +28,7 @@ external void wdSetSidebarGlass(
   double width,
   double inset,
   double radius,
+  double bottom,
 );
 
 @Native<Void Function(Pointer<Void>, Double, Double, Double, Double)>(
