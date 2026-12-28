@@ -5,6 +5,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 
 import "../app/video_view.dart";
+import "mobile_fullscreen_video.dart";
 import "mobile_shell.dart";
 
 /// How tall the phone's Video window [width] skin pixels wide is: the frame
@@ -43,12 +44,17 @@ class MobileVideoWindow extends StatelessWidget {
                 )
               : "",
           badge: shown ? VideoSizeClass.of(size).label : "",
+          onFullscreen: shown ? shell.showFullscreenVideo : null,
           onTv: () => shell.setOpen(SkinWindow.library, true),
-          content: ColoredBox(
-            color: const Color(0xFF000000),
-            child: VideoPicture(
-              video: video,
-              soundOnly: player.videoSoundOnly,
+          onMisc: shell.showVideoTracks,
+          content: MobileVideoGestures(
+            shell: shell,
+            child: ColoredBox(
+              color: const Color(0xFF000000),
+              child: VideoPicture(
+                video: video,
+                soundOnly: player.videoSoundOnly,
+              ),
             ),
           ),
         );

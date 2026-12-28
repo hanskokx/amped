@@ -1,0 +1,129 @@
+import "package:amped/src/mobile/mobile_fullscreen_video.dart";
+import "package:flutter/services.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
+
+import "../shell_fakes.dart";
+import "mobile_harness.dart";
+
+void main() {
+  late FakeVideoEngine video;
+  late MobileHarness harness;
+  final orientations = <Object?>[];
+
+  Future<void> start(WidgetTester tester) async {
+    video = FakeVideoEngine();
+    await tester.runAsync(() async {
+      harness = await MobileHarness.start(video: video);
+      await harness.player.playlist.add(["/movies/a.mp4", "/music/b.mp3"]);
+    });
+    orientations.clear();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == "SystemChrome.setPreferredOrientations") {
+          orientations.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async => harness.stop());
+    });
+  }
+
+  Future<void> pumpPicture(WidgetTester tester) async {
+    await tester.pumpWidget(
+      harness.app(
+        MobileVideoGestures(
+          shell: harness.shell,
+          child: const SizedBox.expand(key: ValueKey("picture")),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> play(WidgetTester tester) async {
+    await tester.runAsync(() => harness.player.playIndex(0));
+    await tester.pump();
+  }
+
+  final fullscreen = find.byType(MobileFullscreenVideo);
+  final picture = find.byType(MobileVideoGestures);
+
+  test("a swipe takes some travel or some speed, the right way", () {
+    expect(isSwipe(48, 0), isTrue);
+    expect(isSwipe(10, 300), isTrue);
+    expect(isSwipe(47, 299), isFalse);
+    expect(isSwipe(-100, -1000), isFalse);
+  });
+
+  testWidgets("swiping up fills the screen and down comes back", (
+    tester,
+  ) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    expect(fullscreen, findsOneWidget);
+    // FakeVideoEngine's picture is 1920×1080.
+    expect(orientations.last, [
+      "DeviceOrientation.landscapeLeft",
+      "DeviceOrientation.landscapeRight",
+    ]);
+    await tester.fling(fullscreen, const Offset(0, 200), 800);
+    await tester.pumpAndSettle();
+    expect(fullscreen, findsNothing);
+    expect(orientations.last, <String>[]);
+  });
+
+  testWidgets("swiping up does nothing while no video plays", (tester) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    expect(fullscreen, findsNothing);
+  });
+
+  testWidgets("it leaves by itself when the player stops", (tester) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    harness.player.stop();
+    await tester.pumpAndSettle();
+    expect(fullscreen, findsNothing);
+  });
+
+  testWidgets("it leaves for a sound track", (tester) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => harness.player.playIndex(1));
+    await tester.pumpAndSettle();
+    expect(fullscreen, findsNothing);
+  });
+
+  testWidgets("a tap shows controls that pause, then hide", (tester) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip("Pause"), findsNothing);
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump();
+    await tester.tap(find.byTooltip("Pause"));
+    await tester.pump();
+    expect(harness.player.paused, isTrue);
+    expect(find.byTooltip("Play"), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.byTooltip("Play"), findsNothing);
+  });
+}

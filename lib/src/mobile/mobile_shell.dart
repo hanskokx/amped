@@ -33,6 +33,7 @@ import "package:path_provider/path_provider.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/amped_menus.dart";
 import "../app/bookmark_actions.dart";
 import "../app/bookmark_menu.dart";
 import "../app/cast_playback.dart";
@@ -57,6 +58,7 @@ import "mobile_bookmark_files.dart";
 import "mobile_device_music.dart";
 import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
+import "mobile_fullscreen_video.dart";
 import "mobile_library_view.dart" show phoneLibrarySettings;
 import "mobile_menu_sheet.dart";
 import "mobile_menus.dart";
@@ -957,6 +959,23 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
             : const {},
       ),
     );
+  }
+
+  /// The audio and subtitle tracks of the playing video.
+  void showVideoTracks() => unawaited(
+    showItems(
+      AmpedMenus.videoTracks(
+        player,
+        localizations,
+        onFullscreen: showFullscreenVideo,
+      ),
+    ),
+  );
+
+  /// Fills the screen with the playing video.
+  void showFullscreenVideo() {
+    if (!player.videoPlaying) return;
+    unawaited(pushPage((_) => MobileFullscreenVideo(shell: this)));
   }
 
   Future<void> showItems(
