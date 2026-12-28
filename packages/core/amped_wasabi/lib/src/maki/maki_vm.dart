@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:amped_maki/amped_maki.dart";
 import "package:flutter/foundation.dart";
 
@@ -239,8 +241,22 @@ class MakiVm {
   /// event).
   bool get completed => _complete;
 
-  /// Instructions one event may run before it is stopped as a runaway.
+  /// Instructions one event may run before it is stopped as a runaway, the
+  /// events its handler fires included.
   static const int instructionBudget = 5000000;
+
+  /// How deeply handlers may fire events that run further handlers.
+  static const int maxNesting = 64;
+
+  /// The longest string a script may build, in characters.
+  static const int maxStringLength = 1 << 20;
+
+  /// The instructions all events together may still run, or null for no
+  /// such limit.
+  int? instructionsLeft;
+
+  // What the outermost handler that is running has left of its budget.
+  int _budget = instructionBudget;
 
   void _log(String message) => (log ?? debugPrint)(message);
 
@@ -349,14 +365,29 @@ class MakiVm {
 
   /// Runs the code at [address] of [script] with [args] as its parameters.
   Object? run(MakiScript script, int address, List<Object?> args) {
+    if (_runDepth >= maxNesting) {
+      _report("${script.name}: events nested too deeply");
+      return null;
+    }
+    var start = 0;
     if (_runDepth == 0) {
       _outerHandler = MakiHandlerCall(script, address, List.of(args));
+      final left = instructionsLeft;
+      start = _budget = left == null
+          ? instructionBudget
+          : math.min(left, instructionBudget);
     }
     _runDepth++;
     try {
       return _run(script, address, args);
     } finally {
       _runDepth--;
+      if (_runDepth == 0) {
+        final left = instructionsLeft;
+        if (left != null) {
+          instructionsLeft = math.max(0, left - (start - math.max(0, _budget)));
+        }
+      }
     }
   }
 
@@ -377,6 +408,7 @@ class MakiVm {
     if (run == null) return;
     _suspended = null;
     _resuming = true;
+    _budget = run._budget;
     _runDepth++;
     try {
       _continue(run, true);
@@ -419,7 +451,6 @@ class MakiVm {
     final data = ByteData.sublistView(code);
     final calls = run._calls;
     var ip = run.ip;
-    var budget = run._budget;
     // A debugger only stops the outermost handler: one that a native call
     // runs inside another cannot be suspended, as the host's own calls are
     // above it on the Dart stack.
@@ -443,7 +474,7 @@ class MakiVm {
     }
 
     while (true) {
-      if (--budget < 0) throw MakiError("Script runs too long, stopped");
+      if (--_budget < 0) throw MakiError("Script runs too long, stopped");
       if (ip < 0 || ip >= code.length)
         throw MakiError("Jumped outside the code");
       _ip = ip;
@@ -455,7 +486,7 @@ class MakiVm {
             _resuming = false;
           } else if (hook.shouldPause(script, ip, calls.length)) {
             run.ip = ip;
-            run._budget = budget;
+            run._budget = _budget;
             run._paused = true;
             return true;
           }
@@ -533,6 +564,11 @@ class MakiVm {
           final a = pop();
           if (b.type == MakiType.string) {
             final left = a.value is String ? a.value! as String : "";
+            final right = b.value;
+            if (right is String &&
+                left.length + right.length > maxStringLength) {
+              throw MakiError("String too long");
+            }
             _stack.add(_Slot(MakiType.string, "$left${b.value ?? ""}"));
           } else {
             _stack.add(_Slot(MakiType.double_, _double(a) + _double(b)));

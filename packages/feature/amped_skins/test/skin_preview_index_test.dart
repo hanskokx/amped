@@ -93,4 +93,20 @@ void main() {
     expect(SkinPreviewRenderer.bounds(rgba, 4, 3), [2, 1, 2, 1]);
     expect(SkinPreviewRenderer.bounds(Uint8List(4 * 3 * 4), 4, 3), isNull);
   });
+
+  test("a skin whose drawing is cut short twice is left alone", () async {
+    final file = File("${temp.path}/index.json");
+    var index = SkinPreviewIndex(file)
+      ..recordStart("/a.wal", 10, modified, "k");
+    await index.save();
+    index = SkinPreviewIndex(file);
+    await index.load();
+    expect(index.lookup("/a.wal", 10, modified), isNull, reason: "again");
+
+    index.recordStart("/a.wal", 10, modified, "k");
+    await index.save();
+    index = SkinPreviewIndex(file);
+    await index.load();
+    expect(index.lookup("/a.wal", 10, modified)?.drawn, isFalse);
+  });
 }

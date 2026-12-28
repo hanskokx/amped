@@ -466,7 +466,21 @@ preview as in the player. `amped_wasabi` holds them to this:
 
 - A file a skin names, in XML or a script, is found only in the skin's folder or
   the plugins' (`@WINAMPPATH@`). Of any other file at an absolute path a script
-  learns only whether it exists and how large it is.
+  learns only whether it exists and how large it is, and can list the names
+  in a folder.
+- A script opens a link, plays an address or writes the clipboard only just
+  after the user presses something or types, never by itself.
+- A skin run only to be looked at (`WasabiScriptRuntime.preview`: the
+  pictures made in the background and the preview in Preferences) does none of
+  that, sees no file outside its own and the plugins', and stops after a fixed
+  number of instructions.
+- One event and all the events its handler fires share one instruction budget,
+  and nest only so deep.
+- A skin's size is bounded: what its archive unpacks to, its pictures' pixels
+  and the objects its groups expand to. A file is included once, however it is
+  named. The C renderer (`native/skin_preview`) has a budget of its own.
+- A background picture that the app did not finish drawing is tried once more,
+  then left for a week.
 - `ClassicProFile.openFile` opens music, pictures, text and web links. The list
   says what is allowed, not what isn't, as every system has more kinds of file
   that run something than a list could name. A folder with a suffix, such as an

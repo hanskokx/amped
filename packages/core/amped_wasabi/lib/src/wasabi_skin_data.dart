@@ -1175,13 +1175,19 @@ class WasabiSkinData {
   /// for what a script may ask about any file, not for reading it.
   static String? findAnyFile(String path) {
     final text = path.replaceAll("\\", "/");
-    if (wasabiNetworkHost(text) != null) {
-      return File(text).existsSync() ? text : null;
-    }
+    // A file, not a device or a pipe: reading those never ends.
+    String? regular(String? found) =>
+        found != null &&
+            FileStat.statSync(found).type == FileSystemEntityType.file
+        ? found
+        : null;
+    if (wasabiNetworkHost(text) != null) return regular(text);
     final drive = RegExp(r"^[A-Za-z]:/").hasMatch(text);
     if (!drive && !text.startsWith("/")) return null;
     final base = drive ? text.substring(0, 3) : "/";
-    return _findFile(base, _segments(text.substring(base.length)).join("/"));
+    return regular(
+      _findFile(base, _segments(text.substring(base.length)).join("/")),
+    );
   }
 
   static int _fontSerial = 0;
@@ -1421,6 +1427,7 @@ class WasabiSkinData {
     // the first. Wasabi 5's PaletteManager would pick the last one
     // (findLastItem), which puts the frame's titlebar glass on the player.
     final images = <String, ui.Image?>{};
+    final budget = _PixelBudget();
     final bitmaps = <String, WasabiBitmap>{};
     for (final (node, dir) in bitmapNodes) {
       final id = node["id"];
@@ -1438,6 +1445,7 @@ class WasabiSkinData {
         if (color == null) continue;
         final width = int.tryParse(node["w"] ?? "") ?? 1;
         final height = int.tryParse(node["h"] ?? "") ?? 1;
+        if (!budget.take(width, height)) continue;
         final image = await wasabiSolidImage(width, height, color);
         if (image != null) {
           bitmaps[bitmapKey] = WasabiBitmap(
@@ -1456,6 +1464,7 @@ class WasabiSkinData {
       if (file.trim().toLowerCase() == r"$gradient") {
         final width = int.tryParse(node["w"] ?? "") ?? 1;
         final height = int.tryParse(node["h"] ?? "") ?? 1;
+        if (!budget.take(width, height)) continue;
         final image = await wasabiGradientImage(
           width,
           height,
@@ -1489,7 +1498,7 @@ class WasabiSkinData {
       if (path == null) continue;
       final image = images.containsKey(path)
           ? images[path]
-          : images[path] = await _decode(path);
+          : images[path] = await _decode(path, budget);
       if (image == null) continue;
       // Any of x, y, w and h may be left out: the corner is 0,0 and the
       // size runs to the image's far edge (miniplayer gives `h` alone, for a
@@ -1535,7 +1544,7 @@ class WasabiSkinData {
       if (path == null) continue;
       final image = images.containsKey(path)
           ? images[path]
-          : images[path] = await _decode(path);
+          : images[path] = await _decode(path, budget);
       if (image == null) continue;
       bitmaps[key] = WasabiBitmap(
         image,
@@ -1620,7 +1629,7 @@ class WasabiSkinData {
         if (path == null) continue;
         final image = images.containsKey(path)
             ? images[path]
-            : images[path] = await _decode(path);
+            : images[path] = await _decode(path, budget);
         if (image == null) continue;
         table = WasabiBitmap(
           image,
@@ -2027,7 +2036,8 @@ class WasabiSkinData {
     String root,
     Set<String> seen,
   ) async {
-    if (!seen.add(path)) return const [];
+    // `x/../a.xml` is `a.xml`: a file is read once however it is named.
+    if (!seen.add(_segments(path).join("/").toLowerCase())) return const [];
     final String source;
     try {
       final bytes = await WasabiFiles.readBytesAsync(path);
@@ -2102,10 +2112,15 @@ class WasabiSkinData {
     }
   }
 
-  static Future<ui.Image?> _decode(String path) async {
+  /// The picture in the file at [path], or null when it cannot be read or
+  /// [budget] has no room for its size.
+  static Future<ui.Image?> _decode(String path, _PixelBudget budget) async {
     try {
       final bytes = await WasabiFiles.readBytesAsync(path);
-      final codec = await ui.instantiateImageCodec(bytes);
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      if (!budget.take(descriptor.width, descriptor.height)) return null;
+      final codec = await descriptor.instantiateCodec();
       final frame = await codec.getNextFrame();
       return frame.image;
     } on Object {
@@ -2298,6 +2313,23 @@ class WasabiSkinData {
   }
 }
 
+/// The pixels the pictures of one skin may take: a small file can declare a
+/// picture of gigabytes.
+class _PixelBudget {
+  static const int largestImage = 16 * 1024 * 1024;
+
+  int _left = 128 * 1024 * 1024;
+
+  /// Takes a [width] by [height] picture, when there is room for it.
+  bool take(int width, int height) {
+    final w = width.clamp(1, largestImage + 1);
+    final h = height.clamp(1, largestImage + 1);
+    if (w > largestImage ~/ h || w * h > _left) return false;
+    _left -= w * h;
+    return true;
+  }
+}
+
 /// Resolves `<group>` references (and XUI tags such as
 /// `<Wasabi:MainFrame:NoStatus>`) into the objects of their `<groupdef>`,
 /// and applies `<sendparams>` / `<hideobject>`.
@@ -2322,6 +2354,12 @@ class _TreeBuilder {
 
   /// The place of the layout being built.
   int? _asOf;
+
+  /// The most objects a skin's layouts may expand to: groups that each hold
+  /// several others grow without bound.
+  static const int maxObjects = 200000;
+
+  int _built = 0;
 
   /// The groupdef [key] means in the layout being built: the last definition
   /// before the layout when the id is defined more than once.
@@ -2393,6 +2431,7 @@ class _TreeBuilder {
     final key = id.toLowerCase();
     final def = groupDefs[key];
     if (def == null) return null;
+    _built = 0;
     return _group(def, {"id": def["id"] ?? id}, {key});
   }
 
@@ -2406,6 +2445,9 @@ class _TreeBuilder {
   }
 
   WasabiObject? _build(XmlNode node, Set<String> stack) {
+    if (++_built > maxObjects) {
+      throw const FormatException("The skin's groups expand without end");
+    }
     switch (node.tag) {
       case "script" || "sendparams" || "hideobject":
         // Kept (not drawn): scripts run per group instance, and parameters
