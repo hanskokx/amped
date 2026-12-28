@@ -246,6 +246,14 @@ dark as Preferences says (`followMenuBrightness`,
 desktop's panel draws. On macOS the setting is the whole app's appearance, so
 title bars follow it too.
 
+On macOS the skin studio's menus take over the menu bar while its window is in
+front. `StudioMenuBar` (`lib/src/app/studio_menu_bar.dart`) sends them with
+`setDocumentMenus`, and `macos/Runner/DocumentMenus.swift` adds File, Edit,
+Document, Layer, Select and View, puts the studio's entries into Window and
+Help, hides the player's Edit and View and takes back the keys the studio uses.
+Sending nothing restores the player's menus. A pick comes back as
+`documentMenu`.
+
 ## Known gaps in the look
 
 - **Apple's transparency slider.** Glass that Amped draws itself (drawn glass,

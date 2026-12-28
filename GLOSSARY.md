@@ -357,6 +357,18 @@ beside the recent ones.
 The floating field, opened with Ctrl or Cmd+P or Ctrl or Cmd+Shift+P, that
 runs one of the studio's commands by name.
 
+**Menu bar** (skin studio):
+The studio's File to Help menus: in the system menu bar on macOS, in the window
+elsewhere.
+
+**Studio command**:
+One thing the studio can do (`StudioCommandId`), with one name and key wherever
+it is offered: the menu bar, the keyboard and the command palette.
+
+**Export state**:
+Whether a skin project has been exported as it is now: never, changed since, or
+current (`ExportState`).
+
 **Studio guide**:
 The reference a studio shows while its user works (`StudioGuide`): topics to
 search and pick from, and the article of the one picked.

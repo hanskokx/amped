@@ -41,13 +41,20 @@ window.
   drawn by the starter. Opening a skin archive or folder leaves it as it is, and a
   conversion to the other kind starts without layers: the first Save of either
   asks for a project file.
-- **Saving.** Save (the button, or Ctrl or Cmd+S) writes the file shown, with a
+- **Saving.** Save (File > Save, or Ctrl or Cmd+S) writes the file shown, with a
   script's binary, and keeps every other file as last saved; deleted and renamed
   files are written as such with it. "Save all" writes everything. Closing a changed tab asks to save, to put the file back as
   saved (one never saved is removed), or to stay. Leaving the project, closing
   the window and quitting the app (`QuitSequence`) ask about all of them.
 
 ## Export and validation
+
+Saving keeps the project; only Export makes a skin Amped can use, and the studio
+says which is still to be done. The project file keeps the `fingerprint` of
+what was last exported (`SkinProject.fingerprint`), so `ExportState` is
+`never`, `changed` or `current`. Until it is current the slim row says so
+beside a highlighted "Export as skin" button, and the first save of a skin
+never exported explains it once in a bar with its own export button.
 
 - Classic: a zip with the `.wsz` suffix, files at the archive root, names as
   the loaders expect (case preserved, lower-cased on read).
@@ -128,8 +135,8 @@ in a converted skin: a modern slider cannot change its track with its value.
 
 With no skin open the window shows `SkinStudioStartPage`: the ways to start one
 (a classic skin, recommended, a modern skin, marked advanced, or opening a file
-or folder) beside the recent ones. The top bar's home button and the Start page
-command return to it, after asking about unsaved changes.
+or folder) beside the recent ones. File > Close skin returns to it, after asking
+about unsaved changes.
 
 `RecentSkins` keeps the last ten skins opened or saved, with their kind, in the
 settings (`amped.skin_studio.recent`). A skin whose file is gone is marked Not
@@ -140,8 +147,8 @@ be removed.
 
 The window has, from the edges in:
 
-- A top bar for the skin as a whole: Start page, New, Open, Save and Convert, then the
-  command palette, the preview pane, Preview and Export.
+- The menu bar (see Menus and keys), and under it a slim row with the skin's
+  name and kind, the export note, Preview and Export as skin.
 - The file tree at the left, which its header hides. Its + button and right-click menu make a file (a
   script or XML file starts with what makes it one), and duplicate, rename,
   copy, paste and delete one, asking before a delete. F2 renames and Delete
@@ -210,8 +217,8 @@ by its grip or title, docks to an edge or floats, and a panel is resized,
 collapsed or closed. A panel dropped on another's title bar becomes a tab of
 it, and a tab is dragged away to stand alone; the divider between two docked
 panels resizes them. A panel too short for its content scrolls
-(`EditorPanel.contentHeight`). The editing toolbar's View menu shows the grid, the
-part map, the rulers and the guides, and opens a closed panel; the zoom
+(`EditorPanel.contentHeight`). The View menu shows the grid, the part map, the
+rulers and the guides, the Window menu opens a closed panel, and the zoom
 controls sit at the far end of their bar (`BarEnd`). A docked toolbar fills its edge, and is gripped by dots
 (`DotGridHandle`) that show while the pointer is over it. This is the
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
@@ -326,6 +333,26 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Preview.** The whole picture, as large as fits (a cursor as it moves).
   While the canvas shows only a part, the rest is shaded, and a tap or drag
   moves the canvas there.
+
+## Menus and keys
+
+Every command is one `StudioCommandId`. The screen and each editor say what can
+run now as `CommandStates` (the drawing editor publishes its own through
+`EditorCommands`), and the menus (`studioMenus`), the keys (`StudioKeys`) and
+the command palette all read that map, so they cannot disagree. A command that
+does not apply is dimmed, not hidden; only the Document menu's entries follow
+what the active pane shows: a picture, a cursor or code.
+
+- The menus are File, Edit, Document, Layer, Select, View, Window and Help.
+  Help > Studio guide opens the reference panel.
+- On macOS they are in the system menu bar while the studio's window is in
+  front ([app-layer.md](app-layer.md)). Elsewhere they are a bar in the window
+  (`PlatformMenuStrip`), opened with F10 or Alt alone; a narrow window folds
+  the last menus into one.
+- Ctrl and Cmd are both accepted.
+- While a text field is typed in, Edit and Select all act on its text
+  (`EditTarget`), and keys meant for the picture leave it alone. While a dialog
+  is open, nothing but that is left.
 
 ## Editor
 

@@ -26,6 +26,8 @@ Changes that are built but behind a feature flag (`AmpedFeature` in
 not under a version: nobody can use them yet, so they stay out of the release
 notes. When a flag is removed, its entry moves to Unreleased.
 
+- [desktop] Skin Studio has a standard menu bar, and says when your skin
+  still has to be exported.
 - [desktop] In the Skin Studio, Ctrl or Cmd click a file name or an id in a
   skin's XML to go to it. Links, in XML and scripts, are underlined while the
   key is held over them.
@@ -61,7 +63,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
   colors, tabs, buttons, fields, sliders, menus and code colors.
 - [desktop] In the Skin Studio the command palette floats and opens with Ctrl
   or Cmd+P, the file list can be hidden, a drawing has no problems panel, the
-  drawing editor has a View menu, zoom controls at the right and quieter panels,
+  drawing editor has zoom controls at the right and quieter panels,
   an animated cursor's frames are under the picture, and a cursor's hotspot can
   be dragged.
 - [desktop] The Skin Studio's preview shows a classic skin with a song loaded
