@@ -3,6 +3,8 @@ import "dart:io";
 
 import "package:amped_classic_skin/amped_classic_skin.dart" show PlEditConfig;
 import "package:amped_home_widget/amped_home_widget.dart";
+import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_skin/amped_skin.dart" show baseSkinName;
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -14,6 +16,51 @@ import "package:path_provider/path_provider.dart";
 import "../app/fallback_cover.dart";
 import "../app/media_session.dart";
 import "../app/skin_tint.dart";
+
+/// Which colors the home widgets wear, as saved.
+class HomeWidgetStyleSetting extends ChangeNotifier {
+  HomeWidgetStyleSetting(this._store);
+
+  final KeyValueStore _store;
+
+  HomeWidgetStyle get value =>
+      homeWidgetStyleFrom(_store.getString(homeWidgetStyleKey));
+
+  void set(HomeWidgetStyle style) {
+    if (style == value) return;
+    _store.setString(homeWidgetStyleKey, style.name).ignore();
+    notifyListeners();
+  }
+}
+
+/// The General page's group for the home widgets.
+List<PreferenceGroup> homeWidgetPreferences(
+  HomeWidgetStyleSetting setting,
+  AppLocalizations localizations,
+) => [
+  PreferenceGroup(
+    id: "homeWidgets",
+    title: localizations.homeWidgetGroup,
+    icon: Icons.widgets_outlined,
+    items: [
+      PreferenceChoice<HomeWidgetStyle>(
+        id: "homeWidgetStyle",
+        label: localizations.homeWidgetStyle,
+        value: setting.value,
+        values: HomeWidgetStyle.values,
+        labelOf: (style) => switch (style) {
+          HomeWidgetStyle.amped => localizations.homeWidgetStyleAmped,
+          HomeWidgetStyle.system => localizations.homeWidgetStyleSystem,
+        },
+        subtitleOf: (style) => switch (style) {
+          HomeWidgetStyle.amped => localizations.homeWidgetStyleAmpedHint,
+          HomeWidgetStyle.system => localizations.homeWidgetStyleSystemHint,
+        },
+        onChanged: setting.set,
+      ),
+    ],
+  ),
+];
 
 /// Passes what `NowPlaying` says on to the home widgets.
 class HomeWidgetSession implements MediaSession {
@@ -79,25 +126,22 @@ class MobileHomeWidgets with WidgetsBindingObserver {
   MobileHomeWidgets({
     required this.skins,
     required this.appearance,
-    required this.store,
+    required this.setting,
   }) {
     publisher = HomeWidgetPublisher(
       folder: () async => Directory(
         "${(await getApplicationSupportDirectory()).path}/home_widget",
       ),
       fallback: readFallbackCover,
-      style: _style,
+      style: setting.value,
       colors: _colors,
     );
   }
 
   final SkinManager skins;
   final AppearanceService appearance;
-  final KeyValueStore store;
+  final HomeWidgetStyleSetting setting;
   late final HomeWidgetPublisher publisher;
-
-  HomeWidgetStyle get _style =>
-      homeWidgetStyleFrom(store.getString(homeWidgetStyleKey));
 
   HomeWidgetColors get _colors => homeWidgetColors(
     skinName: skins.active.name,
@@ -110,7 +154,7 @@ class MobileHomeWidgets with WidgetsBindingObserver {
 
   /// Dresses the widgets now, and again after every change to their look.
   void start() {
-    Listenable.merge([skins, appearance]).addListener(_dress);
+    Listenable.merge([skins, appearance, setting]).addListener(_dress);
     WidgetsBinding.instance.addObserver(this);
     _dress();
   }
@@ -118,5 +162,6 @@ class MobileHomeWidgets with WidgetsBindingObserver {
   @override
   void didChangePlatformBrightness() => _dress();
 
-  void _dress() => unawaited(publisher.setLook(style: _style, colors: _colors));
+  void _dress() =>
+      unawaited(publisher.setLook(style: setting.value, colors: _colors));
 }

@@ -3485,6 +3485,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your file manager may keep the old icons until you restart it.'**
   String get skinIconsHint;
+
+  /// Preferences, General: the heading for the settings of the home screen widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Home widgets'**
+  String get homeWidgetGroup;
+
+  /// Preferences, General: which colors the home screen widgets use.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get homeWidgetStyle;
+
+  /// A home widget style: the app's own colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped theme'**
+  String get homeWidgetStyleAmped;
+
+  /// Under the Amped theme home widget style.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors from the current skin, or Amped\'s own theme'**
+  String get homeWidgetStyleAmpedHint;
+
+  /// A home widget style: the device's colors.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get homeWidgetStyleSystem;
+
+  /// Under the System home widget style.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device\'s widget colors'**
+  String get homeWidgetStyleSystemHint;
 }
 
 class _AppLocalizationsDelegate

@@ -86,6 +86,20 @@ void main() {
     expect(publisher.covers, [bytes]);
   });
 
+  test("the style is saved, and Amped's unless changed", () {
+    final store = MemoryKeyValueStore();
+    var told = 0;
+    final setting = HomeWidgetStyleSetting(store)..addListener(() => told++);
+    expect(setting.value, HomeWidgetStyle.amped);
+    setting
+      ..set(HomeWidgetStyle.system)
+      ..set(HomeWidgetStyle.system);
+    expect(setting.value, HomeWidgetStyle.system);
+    expect(store.getString(homeWidgetStyleKey), "system");
+    expect(told, 1);
+    expect(HomeWidgetStyleSetting(store).value, HomeWidgetStyle.system);
+  });
+
   group("colors", () {
     const pledit = PlEditConfig(
       normalBg: Color(0xFF102030),

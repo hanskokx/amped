@@ -148,7 +148,7 @@ Future<Future<void> Function()?> _startMediaSession(MobileShell shell) async {
         ? MobileHomeWidgets(
             skins: shell.skins,
             appearance: injector<AppearanceService>(),
-            store: injector<KeyValueStore>(),
+            setting: injector<HomeWidgetStyleSetting>(),
           )
         : null;
     widgets?.start();

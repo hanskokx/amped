@@ -2117,4 +2117,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get skinIconsHint =>
       'Your file manager may keep the old icons until you restart it.';
+
+  @override
+  String get homeWidgetGroup => 'Home widgets';
+
+  @override
+  String get homeWidgetStyle => 'Style';
+
+  @override
+  String get homeWidgetStyleAmped => 'Amped theme';
+
+  @override
+  String get homeWidgetStyleAmpedHint =>
+      'Colors from the current skin, or Amped\'s own theme';
+
+  @override
+  String get homeWidgetStyleSystem => 'System';
+
+  @override
+  String get homeWidgetStyleSystemHint => 'Your device\'s widget colors';
 }
