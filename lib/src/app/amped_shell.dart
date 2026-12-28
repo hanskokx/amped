@@ -1568,6 +1568,9 @@ class AmpedShell extends ChangeNotifier
   @override
   void openSkinStudio() => skinStudio.openWindow();
 
+  @override
+  void pickStudioMenu(String id) => skinStudio.menuBar.picked(id);
+
   /// The studio, while its window is open: a tab for each preset being
   /// edited.
   StudioController? get studio => visStudio.controller;
