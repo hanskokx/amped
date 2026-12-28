@@ -129,8 +129,17 @@ class FakeHost implements SkinStudioHost {
   bool cancelSave = false;
 
   @override
-  Future<void> export(Uint8List bytes, String fileName) async =>
-      exports.add((bytes, fileName));
+  Future<bool> export(Uint8List bytes, String fileName) async {
+    if (cancelExport) return false;
+    exports.add((bytes, fileName));
+    return true;
+  }
+
+  bool cancelExport = false;
+  final List<SkinStudioFile> keeps = [];
+
+  @override
+  Future<void> keep(SkinStudioFile file) async => keeps.add(file);
 }
 
 const goodScript = """

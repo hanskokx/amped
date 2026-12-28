@@ -133,9 +133,17 @@ class SkinStudioFile {
     this.openPaths = const [],
     this.activePath,
     this.breakpoints = const [],
+    this.exported,
+    this.saveExplained = false,
   });
 
   final SkinProject project;
+
+  /// The fingerprint of the files last exported; null before the first export.
+  final String? exported;
+
+  /// Whether the person was told that saving does not export.
+  final bool saveExplained;
 
   /// By the picture's path, from the bottom layer up.
   final Map<String, List<SkinLayer>> layers;
@@ -216,6 +224,8 @@ class SkinStudioFile {
             },
           "open": openPaths,
           "active": activePath,
+          if (exported != null) "exported": exported,
+          if (saveExplained) "saveExplained": true,
           "breakpoints": [
             for (final (file, line) in breakpoints)
               {"file": file, "line": line},
@@ -303,6 +313,8 @@ class SkinStudioFile {
         },
         openPaths: (json["open"]! as List).cast<String>(),
         activePath: json["active"] as String?,
+        exported: json["exported"] as String?,
+        saveExplained: json["saveExplained"] == true,
         breakpoints: [
           for (final b
               in (json["breakpoints"]! as List).cast<Map<String, Object?>>())

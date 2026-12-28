@@ -717,10 +717,17 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     }
     setState(() => _status = null);
     final Uint8List bytes = _c.project.exportArchive();
-    await widget.host.export(
+    final controller = _c;
+    final exported = await widget.host.export(
       bytes,
-      "${_c.project.name}${_c.project.archiveSuffix}",
+      "${controller.project.name}${controller.project.archiveSuffix}",
     );
+    if (!exported) return;
+    controller.markExported();
+    // With changes unsaved, the next save carries it.
+    if (!controller.hasUnsavedChanges) {
+      await widget.host.keep(controller.snapshot());
+    }
   }
 
   // Runs the script shown, loading it into a copy of the skin where the skin

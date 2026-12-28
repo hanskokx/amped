@@ -89,6 +89,9 @@ enum StudioPanel {
       values.where((panel) => panel.tabId == id).firstOrNull;
 }
 
+/// How the last export stands to the skin as it is.
+enum ExportState { never, changed, current }
+
 /// The state of a studio window: the project, the files open in tabs, the
 /// problems found in the scripts, and what has changed since the last save.
 ///
@@ -101,7 +104,10 @@ class SkinStudioController extends ChangeNotifier {
     this.analyzeDelay = const Duration(milliseconds: 300),
     bool unsaved = false,
     SkinStudioFile? restore,
-  }) : _neverSaved = unsaved {
+    String? exported,
+  }) : _neverSaved = unsaved,
+       _exported = restore?.exported ?? exported,
+       saveExplained = restore?.saveExplained ?? false {
     _savedPaths = unsaved ? {} : project.files.paths.toSet();
     for (final path in project.files.paths) {
       _disk[path] = project.files.read(path)!;
@@ -111,6 +117,7 @@ class SkinStudioController extends ChangeNotifier {
     }
     _subscription = project.files.changes.listen((_) {
       _languageStale = true;
+      _fingerprint = null;
       // Once the problems are listed, the list follows the files.
       if (!_checked) return;
       _recheck?.cancel();
@@ -154,6 +161,8 @@ class SkinStudioController extends ChangeNotifier {
       openPaths: openPaths,
       activePath: _active,
       breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+      exported: _exported,
+      saveExplained: saveExplained,
     );
   }
 
@@ -285,6 +294,25 @@ class SkinStudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? _exported;
+  String? _fingerprint;
+
+  /// Whether the person was told that saving does not export.
+  bool saveExplained;
+
+  /// How the last export stands to the skin as it is.
+  ExportState get exportState => _exported == null
+      ? ExportState.never
+      : _exported == (_fingerprint ??= project.fingerprint)
+      ? ExportState.current
+      : ExportState.changed;
+
+  /// Records that the skin as it is now has been exported.
+  void markExported() {
+    _exported = _fingerprint ??= project.fingerprint;
+    notifyListeners();
+  }
+
   /// The project as a project file keeps it.
   SkinStudioFile snapshot() => SkinStudioFile(
     project,
@@ -293,6 +321,8 @@ class SkinStudioController extends ChangeNotifier {
     openPaths: openPaths,
     activePath: _active,
     breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+    exported: _exported,
+    saveExplained: saveExplained,
   );
 
   final SkinProject project;

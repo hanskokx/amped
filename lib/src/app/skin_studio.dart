@@ -266,6 +266,8 @@ class SkinStudio implements SkinStudioHost {
       project,
       unsaved: unsaved,
       restore: restore,
+      // A finished skin read as it is counts as exported.
+      exported: path != null && !_isProject(path) ? project.fingerprint : null,
     );
     _dispose(old);
     dialogs.open(AmpedDialog.skinStudio);
@@ -403,7 +405,7 @@ class SkinStudio implements SkinStudioHost {
       !FileSystemEntity.isDirectorySync(path);
 
   @override
-  Future<void> export(Uint8List bytes, String fileName) async {
+  Future<bool> export(Uint8List bytes, String fileName) async {
     final text = _localizations();
     final chosen = await files.dialogs.save(
       title: text.skinStudioExportTitle,
@@ -413,7 +415,17 @@ class SkinStudio implements SkinStudioHost {
         (text.skinStudioSkinFiles, [fileName.split(".").last]),
       ],
     );
-    if (chosen != null) await File(chosen.$1).writeAsBytes(bytes);
+    if (chosen == null) return false;
+    await File(chosen.$1).writeAsBytes(bytes);
+    return true;
+  }
+
+  @override
+  Future<void> keep(SkinStudioFile file) async {
+    final path = _path;
+    if (path != null && _isProject(path)) {
+      await File(path).writeAsBytes(file.encode());
+    }
   }
 
   /// The studio's window is gone: its project goes with it.

@@ -93,6 +93,10 @@ abstract interface class SkinStudioHost {
   /// was cancelled.
   Future<bool> save(SkinStudioFile file);
 
-  /// Offers the person the packed skin [bytes] as a file named [fileName].
-  Future<void> export(Uint8List bytes, String fileName);
+  /// Offers the person the packed skin [bytes] as a file named [fileName];
+  /// false where they gave up.
+  Future<bool> export(Uint8List bytes, String fileName);
+
+  /// Writes the project file again if there is one; never asks where.
+  Future<void> keep(SkinStudioFile file);
 }
