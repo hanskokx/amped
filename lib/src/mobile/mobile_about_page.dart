@@ -15,7 +15,7 @@ class MobileAboutPage extends StatelessWidget {
     return PlatformScaffold(
       appBar: PlatformAppBar(title: Text(shell.localizations.aboutAmpedTitle)),
       body: const SafeArea(
-        child: AboutPage(offersCoffee: false, fillHeight: true),
+        child: AboutPage(fillHeight: true),
       ),
     );
   }

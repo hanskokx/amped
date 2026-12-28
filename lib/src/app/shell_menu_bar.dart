@@ -3,7 +3,6 @@ import "dart:io";
 
 import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_notifications/amped_notifications.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart" show buyMeACoffeeUrl;
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
@@ -97,8 +96,6 @@ class ShellMenuBar {
         await shell.requests.reportBug(
           locale: shell.localizations.localeName,
         );
-      case "buyMeACoffee":
-        shell.requests.openLink(buyMeACoffeeUrl);
       case "quit":
         // Said at once: the runner quits by itself when nothing answers.
         if (shell.quitSequence.hold()) return false;
@@ -151,9 +148,6 @@ class ShellMenuBar {
             "ampedTagline": shell.localizations.ampedTagline,
             "aboutReportBug": shell.localizations.aboutReportBug,
             "aboutLicenses": shell.localizations.aboutLicenses,
-            // Without a label the About panel has no button.
-            if (shell.offersCoffee)
-              "buyMeACoffee": shell.localizations.buyMeACoffee,
             "macAboutMenu": shell.localizations.macAboutMenu,
             "macHideMenu": shell.localizations.macHideMenu,
             "macQuitMenu": shell.localizations.macQuitMenu,

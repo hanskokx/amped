@@ -1,6 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
@@ -16,16 +15,12 @@ class AboutWindow extends StatelessWidget {
     required this.skin,
     required this.host,
     this.reportNote,
-    this.offersCoffee = true,
     super.key,
   });
 
   /// The active skin, when it is a modern one.
   final WasabiSkinData? skin;
   final WasabiHost host;
-
-  /// Whether the Buy Me a Coffee button shows.
-  final bool offersCoffee;
 
   /// What shows under the bug report button before it is pressed.
   @visibleForTesting
@@ -35,10 +30,7 @@ class AboutWindow extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
     final skin = this.skin;
-    final page = AboutPage(
-      reportNote: reportNote,
-      offersCoffee: offersCoffee,
-    );
+    final page = AboutPage(reportNote: reportNote);
     if (skin == null || !WasabiAboutPanel.isIn(skin)) return page;
     return PlatformTabController(
       // Another skin starts on the first tab again.
@@ -72,17 +64,12 @@ class AboutWindow extends StatelessWidget {
 class AboutPage extends StatefulWidget {
   const AboutPage({
     this.reportNote,
-    this.offersCoffee = true,
     this.fillHeight = false,
     super.key,
   });
 
   /// What shows under the bug report button before it is pressed.
   final String? reportNote;
-
-  /// Whether the Buy Me a Coffee button shows. A phone leaves it to the main
-  /// menu.
-  final bool offersCoffee;
 
   /// Whether the page fills a phone's or tablet's screen: the buttons then sit
   /// at the bottom, in reach, and what Amped is centers above them.
@@ -125,7 +112,6 @@ class _AboutPageState extends State<AboutPage> {
     child: _AboutBody(
       info: _info,
       reportNote: _reportNote,
-      offersCoffee: widget.offersCoffee,
       fillHeight: widget.fillHeight,
       onReportBug: _reportBug,
       onLicenses: _showLicenses,
@@ -137,7 +123,6 @@ class _AboutBody extends StatelessWidget {
   const _AboutBody({
     required this.info,
     required this.reportNote,
-    required this.offersCoffee,
     required this.fillHeight,
     required this.onReportBug,
     required this.onLicenses,
@@ -145,7 +130,6 @@ class _AboutBody extends StatelessWidget {
 
   final Future<PackageInfo> info;
   final String? reportNote;
-  final bool offersCoffee;
   final bool fillHeight;
   final VoidCallback onReportBug;
   final VoidCallback onLicenses;
@@ -163,7 +147,6 @@ class _AboutBody extends StatelessWidget {
     final identity = _Identity(info: info);
     final actions = _Actions(
       reportNote: reportNote,
-      offersCoffee: offersCoffee,
       large: fillHeight,
       onReportBug: onReportBug,
       onLicenses: onLicenses,
@@ -251,19 +234,17 @@ class _Identity extends StatelessWidget {
   }
 }
 
-/// The coffee button over the links: the website, the bug report and the
-/// licenses, as the rows of one card.
+/// The links: the website, the bug report and the licenses, as the rows of one
+/// card.
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.reportNote,
-    required this.offersCoffee,
     required this.large,
     required this.onReportBug,
     required this.onLicenses,
   });
 
   final String? reportNote;
-  final bool offersCoffee;
 
   /// Whether the rows are sized for a finger, and as wide as the column.
   final bool large;
@@ -278,17 +259,6 @@ class _Actions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 20,
       children: [
-        if (offersCoffee)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: BuyMeACoffeeButton(
-              height: 40,
-              onPressed: () => launchUrl(
-                buyMeACoffeeUrl,
-                mode: LaunchMode.externalApplication,
-              ),
-            ),
-          ),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),
           child: PlatformCard(
