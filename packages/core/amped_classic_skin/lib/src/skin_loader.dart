@@ -11,6 +11,7 @@ import "bmp_decoder.dart";
 import "built_in_skin.dart";
 import "classic_skin_data.dart";
 import "gen_frame.dart";
+import "popup_sprites.dart";
 import "skin_cursors.dart";
 import "skin_formats.dart";
 import "skin_text.dart";
@@ -332,6 +333,16 @@ Future<ClassicSkinData> _buildSkin(
     pledit = pledit.copyWith(normalBg: const ui.Color(0x00000000));
   }
 
+  final basePledit = base.images["pledit.bmp"];
+  if (own.contains("pledit.bmp") && basePledit != null) {
+    images["pledit.bmp"] = await fillBlankPopups(
+      sheet: images["pledit.bmp"]!,
+      own: decoded["pledit.bmp"]!,
+      base: basePledit,
+      colors: pledit,
+    );
+  }
+
   final artworkAccent = skinColorHasHue(pledit.selectedBg)
       ? null
       : classicSkinAccent(decoded);
@@ -638,7 +649,9 @@ PlEditConfig parsePlEditConfig(String text) {
     if (v == null || v.isEmpty) return fallback;
     var h = v.trim();
     if (h.startsWith("#")) h = h.substring(1);
-    final parsed = int.tryParse(h, radix: 16);
+    // Only the leading digits count: some skins put a comment after them.
+    final digits = RegExp("^[0-9a-fA-F]*").stringMatch(h)!;
+    final parsed = int.tryParse(digits, radix: 16);
     if (parsed == null) return fallback;
     final r = (parsed >> 16) & 0xFF;
     final g = (parsed >> 8) & 0xFF;
