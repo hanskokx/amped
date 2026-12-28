@@ -120,7 +120,7 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost();
     await pumpStudio(tester, c, host);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, isEmpty);
     expect(find.text("1 problem blocks export"), findsOneWidget);
@@ -134,7 +134,7 @@ void main() {
     c.setText("extra.xml", "<groupdef/>");
     await tester.pump(const Duration(seconds: 1));
     expect(find.text("gone.png is named but is not there"), findsNothing);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, hasLength(1));
   });
@@ -144,7 +144,7 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost();
     await pumpStudio(tester, c, host);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, hasLength(1));
     expect(
@@ -168,7 +168,7 @@ void main() {
       ..open("scripts/main.m")
       ..analyzeNow();
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(find.text("main.m, line 1"), findsOneWidget);
   });
@@ -359,7 +359,7 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost();
     await pumpStudio(tester, c, host);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, hasLength(1));
     expect(host.exports.single.$1, isNotEmpty);
