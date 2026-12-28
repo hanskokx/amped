@@ -52,7 +52,8 @@ abstract class NativeWindow {
   void configure({bool frameless = true, bool transparent = false});
 
   /// Puts the system's glass (Acrylic on Windows) behind the left [width] of the window's content,
-  /// [inset] from its edges, with corners of [radius]. What the app draws over
+  /// [inset] from its edges and [bottom] more from its bottom one, with corners
+  /// of [radius]. What the app draws over
   /// it must be see-through there. Only where [hasSidebarGlass]; elsewhere it
   /// does nothing. Windows draws the Acrylic under the whole window, so only
   /// [width]'s own painting keeps it to the sidebar.
@@ -60,6 +61,7 @@ abstract class NativeWindow {
     required double width,
     required double inset,
     required double radius,
+    double bottom = 0,
   });
 
   /// The window's current frame.
@@ -211,7 +213,8 @@ class _MacOSWindow implements NativeWindow {
     required double width,
     required double inset,
     required double radius,
-  }) => mac.wdSetSidebarGlass(_handle, width, inset, radius);
+    double bottom = 0,
+  }) => mac.wdSetSidebarGlass(_handle, width, inset, radius, bottom);
 
   @override
   Rect get frame {
@@ -344,6 +347,7 @@ class _Win32Window implements NativeWindow {
     required double width,
     required double inset,
     required double radius,
+    double bottom = 0,
   }) {
     if (hasSidebarGlass()) win32.setAcrylic(_hwnd, width);
   }
@@ -439,6 +443,7 @@ class _LinuxWindow implements NativeWindow {
     required double width,
     required double inset,
     required double radius,
+    double bottom = 0,
   }) {}
 
   @override

@@ -36,11 +36,6 @@ void main() {
         store ? isEmpty : ["updateChecks"],
       );
       expect(h.shell.offersCoffee, !store);
-      await h.shell.menuBar.sync();
-      for (final call in sent.where((c) => c.method == "setNativeMenuLabels")) {
-        final labels = (call.arguments as Map)["labels"] as Map;
-        expect(labels.containsKey("buyMeACoffee"), !store);
-      }
     });
   }
 }

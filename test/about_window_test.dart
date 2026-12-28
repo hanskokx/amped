@@ -100,15 +100,8 @@ void main() {
     });
   }
 
-  testWidgets("it offers the Buy Me a Coffee button", (tester) async {
+  testWidgets("it has no Buy Me a Coffee button", (tester) async {
     await pump(tester, AboutWindow(skin: null, host: FakeHost()));
-    expect(find.byType(BuyMeACoffeeButton), findsOneWidget);
-  });
-
-  testWidgets("the About page can leave the coffee button out", (
-    tester,
-  ) async {
-    await pump(tester, const AboutPage(offersCoffee: false));
     expect(find.byType(BuyMeACoffeeButton), findsNothing);
   });
 
@@ -137,11 +130,9 @@ void main() {
     await pump(tester, AboutWindow(skin: null, host: FakeHost()));
     final window = specOf(AmpedDialog.about).size;
     final card = tester.getRect(find.byType(PlatformCard));
-    final coffee = tester.getRect(find.byType(BuyMeACoffeeButton));
     final tagline = tester.getRect(find.text(localizations.ampedTagline));
     expect(window.height - card.bottom, lessThanOrEqualTo(32));
-    expect(coffee.top - tagline.bottom, greaterThanOrEqualTo(32));
-    expect(card.top - coffee.bottom, greaterThanOrEqualTo(28));
+    expect(card.top - tagline.bottom, greaterThanOrEqualTo(32));
   });
 
   testWidgets("without a modern skin there are no tabs", (tester) async {

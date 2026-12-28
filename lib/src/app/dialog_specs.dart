@@ -73,21 +73,21 @@ void registerAmpedDialogs(DialogRegistry registry) {
         body: (shell, _) => PreferencesScreen(
           navigation: shell.preferences,
           registry: shell.preferencePages,
+          offersCoffee: shell.offersCoffee,
         ),
       ),
     )
     ..register(
       AmpedDialog.about,
       DialogSpec(
-        // Tall enough for its tabs, the Buy Me a Coffee button, the card of
-        // links and the bug report's note.
-        size: const Size(400, 660),
+        // Tall enough for its tabs, the card of links and the bug report's
+        // note.
+        size: const Size(400, 584),
         resizable: false,
         title: (text) => text.aboutAmpedTitle,
         body: (shell, _) => AboutWindow(
           skin: shell.skin.wasabi,
           host: shell.wasabiHost,
-          offersCoffee: shell.offersCoffee,
         ),
       ),
     )
