@@ -21,6 +21,9 @@ class LayerPicks extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops the renaming without a word, for a list that is going away.
+  void forgetRenaming() => _renaming = null;
+
   /// Says that [picked] was changed, for the menus to follow.
   void changed() => notifyListeners();
 

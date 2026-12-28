@@ -749,7 +749,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       bytes,
       "${controller.project.name}${controller.project.archiveSuffix}",
     );
-    if (!exported) return;
+    // Another project may have opened while the dialog was up.
+    if (!exported || !mounted || _c != controller) return;
     controller.markExported(packed);
     // With changes unsaved, the next save carries it.
     if (!controller.hasUnsavedChanges) {

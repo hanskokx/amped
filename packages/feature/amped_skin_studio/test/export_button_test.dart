@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
@@ -68,6 +70,26 @@ void main() {
     await tester.tap(_button);
     await tester.pumpAndSettle();
     expect(c.exportState, ExportState.changed);
+  });
+
+  testWidgets("another project opened while exporting is not written over", (
+    tester,
+  ) async {
+    // Saved, so that the export mark would be written at once.
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    final host = FakeHost();
+    await pumpStudio(tester, c, host);
+    final dialog = Completer<void>();
+    host.exporting = dialog.future;
+    await tester.tap(_button);
+    await tester.pump();
+    final other = SkinStudioController(sampleProject());
+    addTearDown(other.dispose);
+    await pumpStudio(tester, other, host);
+    dialog.complete();
+    await tester.pumpAndSettle();
+    expect(host.keeps, isEmpty);
   });
 
   testWidgets("the note leaves Preview and Export where they are", (

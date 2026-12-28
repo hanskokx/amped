@@ -6,6 +6,11 @@ import "../graphics/layer_panel.dart";
 import "command_state.dart";
 import "studio_command_id.dart";
 
+// Looked up when a command runs: the active layer can have changed since the
+// menus were built.
+BitmapLayer _activeLayer(BitmapDocument document) =>
+    document.layers[document.active];
+
 /// The states of the Layer menu for [document]. A change goes through
 /// [onChange], which shows and writes it; [onRename] brings up the layer list,
 /// which the name is typed in.
@@ -31,11 +36,13 @@ CommandStates layerCommands(
 
   return {
     StudioCommandId.addLayer: run(
-      () => document.addLayer(l10n.skinStudioLayerName(layers.length + 1)),
+      () => document.addLayer(
+        l10n.skinStudioLayerName(document.layers.length + 1),
+      ),
     ),
     StudioCommandId.duplicateLayer: run(
       () => document.duplicateLayer(
-        l10n.skinStudioLayerCopy(layerName(l10n, layer)),
+        l10n.skinStudioLayerCopy(layerName(l10n, _activeLayer(document))),
       ),
     ),
     StudioCommandId.removeLayer: run(
@@ -46,7 +53,7 @@ CommandStates layerCommands(
       free
           ? () {
               onRename();
-              document.picks.renaming = layer.pixels;
+              document.picks.renaming = _activeLayer(document).pixels;
             }
           : null,
     ),
@@ -55,7 +62,10 @@ CommandStates layerCommands(
       when: chosen.length > 1 || layer.group == null,
     ),
     StudioCommandId.ungroup: run(
-      () => document.dissolveGroup(layer.group!.id),
+      () {
+        final group = _activeLayer(document).group;
+        if (group != null) document.dissolveGroup(group.id);
+      },
       when: layer.group != null,
     ),
     StudioCommandId.addMask: run(
@@ -82,11 +92,17 @@ CommandStates layerCommands(
     StudioCommandId.blendDarken: blend(LayerBlend.darken),
     StudioCommandId.blendLighten: blend(LayerBlend.lighten),
     StudioCommandId.showLayer: run(
-      () => document.showLayer(active, visible: !layer.visible),
+      () => document.showLayer(
+        document.active,
+        visible: !_activeLayer(document).visible,
+      ),
       checked: layer.visible,
     ),
     StudioCommandId.lockLayer: run(
-      () => document.lockLayer(active, locked: !layer.locked),
+      () => document.lockLayer(
+        document.active,
+        locked: !_activeLayer(document).locked,
+      ),
       checked: layer.locked,
     ),
     StudioCommandId.layerUp: run(

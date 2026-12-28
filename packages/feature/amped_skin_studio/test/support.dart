@@ -136,11 +136,15 @@ class FakeHost implements SkinStudioHost {
     if (cancelExport) return false;
     exports.add((bytes, fileName));
     onExport?.call();
+    await exporting;
     return true;
   }
 
   /// What happens while the export's dialog is open.
   VoidCallback? onExport;
+
+  /// What the export waits for before it answers.
+  Future<void>? exporting;
 
   bool cancelExport = false;
   final List<SkinStudioFile> keeps = [];

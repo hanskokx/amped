@@ -152,5 +152,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(clipboard, "one\none");
     });
+
+    testWidgets("deletes and pastes at every caret", (tester) async {
+      final target = await editor(tester, "one one\n");
+      final field = tester.widget<EditableText>(codeField).controller;
+      Future<void> twoCarets() async {
+        field.selection = const TextSelection(baseOffset: 0, extentOffset: 3);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> run(StudioCommandId id) async {
+        target.states[id]!.run!();
+        // Typing is taken into the undo history after a moment.
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pump(const Duration(seconds: 1));
+      await twoCarets();
+      await run(StudioCommandId.delete);
+      expect(field.text, " \n");
+      await run(StudioCommandId.undo);
+      expect(field.text, "one one\n");
+      clipboard = "two";
+      await twoCarets();
+      await run(StudioCommandId.paste);
+      expect(field.text, "two two\n");
+    });
   });
 }

@@ -80,6 +80,51 @@ void main() {
     expect(document.editingMask, isTrue);
   });
 
+  test("acts on the layer that is active when it is run", () {
+    final built = states();
+    document.active = 0;
+    built[StudioCommandId.lockLayer]!.run!();
+    expect([for (final l in document.layers) l.locked], [true, false, false]);
+    built[StudioCommandId.showLayer]!.run!();
+    expect(document.layers[0].visible, isFalse);
+    document.active = 1;
+    built[StudioCommandId.renameLayer]!.run!();
+    expect(document.picks.renaming, same(document.layers[1].pixels));
+  });
+
+  testWidgets("renaming unfolds the group and is dropped with the list", (
+    tester,
+  ) async {
+    document
+      ..active = 0
+      ..group("g");
+    var shown = true;
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: SkinStudioLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return shown
+                  ? LayerPanel(document: document, onChange: (run) => run())
+                  : const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip("Collapse group"));
+    await tester.pumpAndSettle();
+    states()[StudioCommandId.renameLayer]!.run!();
+    await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsOneWidget);
+    rebuild(() => shown = false);
+    await tester.pumpAndSettle();
+    expect(document.picks.renaming, isNull);
+  });
+
   test("renaming asks for the name field", () {
     states()[StudioCommandId.renameLayer]!.run!();
     expect(renames, 1);

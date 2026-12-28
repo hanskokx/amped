@@ -47,7 +47,12 @@ class _LayerPanelState extends State<LayerPanel> {
   Timer? _clickedFor;
   final FocusNode _focus = FocusNode();
 
-  void _renamed() => setState(() {});
+  void _renamed() => setState(() {
+    // A layer being named has to be in the list.
+    for (final layer in document.layers) {
+      if (identical(layer.pixels, _renaming)) _closed.remove(layer.group?.id);
+    }
+  });
 
   @override
   void initState() {
@@ -59,13 +64,17 @@ class _LayerPanelState extends State<LayerPanel> {
   void didUpdateWidget(LayerPanel old) {
     super.didUpdateWidget(old);
     if (old.document == document) return;
-    old.document.picks.removeListener(_renamed);
+    old.document.picks
+      ..removeListener(_renamed)
+      ..forgetRenaming();
     _picks.addListener(_renamed);
   }
 
   @override
   void dispose() {
-    _picks.removeListener(_renamed);
+    _picks
+      ..removeListener(_renamed)
+      ..forgetRenaming();
     _clickedFor?.cancel();
     _focus.dispose();
     super.dispose();

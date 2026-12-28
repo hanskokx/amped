@@ -1,5 +1,8 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/commands/command_state.dart";
+import "package:amped_skin_studio/src/commands/studio_command_id.dart";
+import "package:amped_skin_studio/src/commands/studio_keys.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -44,6 +47,50 @@ bool _barOpen(WidgetTester tester) => tester
     .widget<PlatformMenuStrip>(find.byType(PlatformMenuStrip))
     .controller!
     .isOpen;
+
+/// Each key, with Shift and Alt, that runs a command with Ctrl or Cmd.
+final _keyTable = {
+  (LogicalKeyboardKey.keyN, false, false): StudioCommandId.newClassic,
+  (LogicalKeyboardKey.keyO, false, false): StudioCommandId.open,
+  (LogicalKeyboardKey.keyW, false, false): StudioCommandId.closeTab,
+  (LogicalKeyboardKey.keyS, false, false): StudioCommandId.save,
+  (LogicalKeyboardKey.keyS, false, true): StudioCommandId.saveAll,
+  (LogicalKeyboardKey.keyE, false, true): StudioCommandId.export,
+  (LogicalKeyboardKey.keyZ, false, false): StudioCommandId.undo,
+  (LogicalKeyboardKey.keyZ, true, false): StudioCommandId.redo,
+  (LogicalKeyboardKey.keyX, false, false): StudioCommandId.cut,
+  (LogicalKeyboardKey.keyC, false, false): StudioCommandId.copy,
+  (LogicalKeyboardKey.keyV, false, false): StudioCommandId.paste,
+  (LogicalKeyboardKey.keyT, false, false): StudioCommandId.transform,
+  (LogicalKeyboardKey.keyF, false, false): StudioCommandId.find,
+  (LogicalKeyboardKey.keyF, true, false): StudioCommandId.findInFiles,
+  (LogicalKeyboardKey.keyH, true, false): StudioCommandId.findInFiles,
+  (LogicalKeyboardKey.slash, false, false): StudioCommandId.toggleComment,
+  (LogicalKeyboardKey.keyC, false, true): StudioCommandId.canvasSize,
+  (LogicalKeyboardKey.keyU, false, false): StudioCommandId.hueSaturation,
+  (LogicalKeyboardKey.keyB, true, false): StudioCommandId.compile,
+  (LogicalKeyboardKey.keyB, false, false): StudioCommandId.compile,
+  (LogicalKeyboardKey.keyP, false, false): StudioCommandId.goToFile,
+  (LogicalKeyboardKey.keyN, true, false): StudioCommandId.addLayer,
+  (LogicalKeyboardKey.keyJ, false, false): StudioCommandId.duplicateLayer,
+  (LogicalKeyboardKey.keyG, false, false): StudioCommandId.group,
+  (LogicalKeyboardKey.keyE, false, false): StudioCommandId.mergeDown,
+  (LogicalKeyboardKey.keyE, true, false): StudioCommandId.flatten,
+  (LogicalKeyboardKey.keyA, false, false): StudioCommandId.selectAll,
+  (LogicalKeyboardKey.keyD, false, false): StudioCommandId.deselect,
+  (LogicalKeyboardKey.keyI, true, false): StudioCommandId.invert,
+  (LogicalKeyboardKey.equal, false, false): StudioCommandId.zoomIn,
+  (LogicalKeyboardKey.equal, true, false): StudioCommandId.zoomIn,
+  (LogicalKeyboardKey.numpadAdd, false, false): StudioCommandId.zoomIn,
+  (LogicalKeyboardKey.minus, false, false): StudioCommandId.zoomOut,
+  (LogicalKeyboardKey.numpadSubtract, false, false): StudioCommandId.zoomOut,
+  (LogicalKeyboardKey.digit0, false, false): StudioCommandId.zoomFit,
+  (LogicalKeyboardKey.keyR, false, false): StudioCommandId.rulers,
+  (LogicalKeyboardKey.semicolon, false, false): StudioCommandId.guides,
+  (LogicalKeyboardKey.keyG, true, false): StudioCommandId.toggleGraphics,
+  (LogicalKeyboardKey.keyP, true, false): StudioCommandId.palette,
+  (LogicalKeyboardKey.keyO, true, false): StudioCommandId.outline,
+};
 
 void main() {
   for (final meta in [false, true]) {
@@ -201,6 +248,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(_barOpen(tester), isFalse);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets("AltGr types on Windows rather than running a command", (
+    tester,
+  ) async {
+    final (_, host) = await _open(tester, "art.png");
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(host.exports, isEmpty);
+    expect(host.saves, 0);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets("Alt pressed during a drag does not enter the bar", (
+    tester,
+  ) async {
+    await _open(tester, "art.png");
+    final drag = await tester.startGesture(
+      const Offset(700, 450),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(_barOpen(tester), isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets("a held key opens its dialog once, but keeps undoing", (
+    tester,
+  ) async {
+    final (c, host) = await _open(tester, "art.png");
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyN);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyN);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyN);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyN);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(host.creates, hasLength(1));
+  });
+
+  testWidgets("every key runs its command", (tester) async {
+    final ran = <StudioCommandId>[];
+    final menu = MenuStripController();
+    final states = <StudioCommandId, CommandState>{};
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudioKeys(
+          states: () => states,
+          menu: menu,
+          isFront: () => true,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (final entry in _keyTable.entries) {
+      final (key, shift, alt) = entry.key;
+      for (final mod in [
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.metaLeft,
+      ]) {
+        states
+          ..clear()
+          ..[entry.value] = CommandState(() => ran.add(entry.value));
+        ran.clear();
+        final held = [
+          mod,
+          if (shift) LogicalKeyboardKey.shiftLeft,
+          if (alt) LogicalKeyboardKey.altLeft,
+        ];
+        for (final down in held) {
+          await tester.sendKeyDownEvent(down);
+        }
+        await tester.sendKeyEvent(key);
+        for (final up in held.reversed) {
+          await tester.sendKeyUpEvent(up);
+        }
+        expect(ran, [entry.value], reason: "${entry.value.name} $mod");
+      }
+    }
+  });
 
   testWidgets("the keys work with nothing focused", (tester) async {
     final (_, host) = await _open(tester, "art.png");

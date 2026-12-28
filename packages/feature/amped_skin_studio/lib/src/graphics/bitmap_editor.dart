@@ -1031,8 +1031,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (_grabHandle(at) || _grabTurn(at)) return;
     final layer = _doc.artAt(x, y);
     if (layer == null) return;
-    if (layer != _doc.active) _vertex = null;
-    _doc.active = layer;
+    if (layer != _doc.active) {
+      _vertex = null;
+      _doc.active = layer;
+      widget.commands?.refresh();
+    }
     _grab = _Grab(null, _doc.art!, at);
   }
 
