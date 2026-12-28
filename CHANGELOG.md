@@ -225,6 +225,9 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] A Studio page in Preferences sets the studios' brightness and the
   code editor's light and dark themes, with Kabukichō (after Victoria Drake),
   Darcula and Solarized built in, and imports VS Code color themes.
+- [desktop] The studios' editors can use any installed font or a loaded font
+  file, with its size, line height, letter spacing, ligatures and OpenType
+  features set on the Studio page.
 
 ## 0.8.0
 

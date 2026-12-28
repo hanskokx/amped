@@ -106,5 +106,90 @@
   "studioThemePreview": "Theme preview",
   "@studioThemePreview": {
     "description": "A sample of code in the chosen theme's colors."
+  },
+  "studioFontGroup": "Font",
+  "@studioFontGroup": {
+    "description": "The group of the editor's font settings."
+  },
+  "studioFont": "Font",
+  "@studioFont": {
+    "description": "Label: the editor's font family."
+  },
+  "studioFontOwn": "Default (JetBrains Mono)",
+  "@studioFontOwn": {
+    "description": "The editor's own font."
+  },
+  "studioFontSearch": "Search fonts",
+  "@studioFontSearch": {
+    "description": "Hint of the font list's search box."
+  },
+  "studioFontLoad": "Load a font file…",
+  "@studioFontLoad": {
+    "description": "Picks a font file to add."
+  },
+  "studioFontRemove": "Remove {font}",
+  "@studioFontRemove": {
+    "description": "Removes a loaded font file.",
+    "placeholders": {
+      "font": {
+        "type": "String"
+      }
+    }
+  },
+  "studioFontMonospaced": "Monospaced",
+  "@studioFontMonospaced": {
+    "description": "A group of fonts."
+  },
+  "studioFontSansSerif": "Sans serif",
+  "@studioFontSansSerif": {
+    "description": "A group of fonts."
+  },
+  "studioFontSerif": "Serif",
+  "@studioFontSerif": {
+    "description": "A group of fonts."
+  },
+  "studioFontScript": "Script",
+  "@studioFontScript": {
+    "description": "A group of fonts."
+  },
+  "studioFontDecorative": "Decorative",
+  "@studioFontDecorative": {
+    "description": "A group of fonts."
+  },
+  "studioFontOther": "Other",
+  "@studioFontOther": {
+    "description": "A group of fonts."
+  },
+  "studioFontSize": "Size",
+  "@studioFontSize": {
+    "description": "Label: the size of code."
+  },
+  "studioLineHeight": "Line height",
+  "@studioLineHeight": {
+    "description": "Label: the height of a line of code."
+  },
+  "studioDefault": "Default",
+  "@studioDefault": {
+    "description": "The editor's own size or line height."
+  },
+  "studioFontAdvanced": "Advanced",
+  "@studioFontAdvanced": {
+    "description": "The group of lesser font settings."
+  },
+  "studioLigatures": "Ligatures",
+  "@studioLigatures": {
+    "description": "A switch: joined characters like => drawn as one."
+  },
+  "studioLetterSpacing": "Letter spacing",
+  "@studioLetterSpacing": {
+    "description": "Label: space between characters."
+  },
+  "studioFeatures": "OpenType features",
+  "@studioFeatures": {
+    "description": "Label: font features typed as tags."
+  },
+  "studioFeaturesHint": "Tags the font understands, such as ss01 or zero; -tag turns one off.",
+  "@studioFeaturesHint": {
+    "description": "Under the OpenType features field."
   }
 }

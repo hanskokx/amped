@@ -6,3 +6,4 @@ export "src/screens/general_page.dart"
     show generalPage, generalPageSpec, generalPreferences;
 export "src/screens/studio_page.dart"
     show studioPage, studioPageSpec, studioPreferences;
+export "src/widgets/font_picker.dart" show FontFilePicker;

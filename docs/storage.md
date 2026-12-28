@@ -13,8 +13,11 @@ when its keyring has no password.
 
 ## The studios' look
 
-`StudioSettings` (`amped_theme`) keeps the studios' brightness and the code
-editor's theme for each brightness under `amped.studio.*`. An imported theme is
+`StudioSettings` (`amped_theme`) keeps the studios' brightness, the code
+editor's theme for each brightness and its font (`EditorFont`, as JSON in
+`amped.studio.font`) under `amped.studio.*`. Loaded font files are copied into
+`studio_fonts` in the app's support folder (`FontStore`), not into the
+settings, and registered again at each start. An imported theme is
 kept as the file's own text in `amped.studio.themes`, and read again from it.
 The studios read them from `StudioSettings.shared`, which the app sets except
 in a browser, where they keep Amped's own look.
