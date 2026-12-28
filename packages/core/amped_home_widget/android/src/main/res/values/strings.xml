@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_widget_artwork">Album art</string>
+    <string name="home_widget_controls">Playback controls</string>
+    <string name="home_widget_player">Player</string>
+    <string name="home_widget_nothing">Nothing playing</string>
+    <string name="home_widget_previous">Previous</string>
+    <string name="home_widget_play">Play</string>
+    <string name="home_widget_pause">Pause</string>
+    <string name="home_widget_next">Next</string>
+</resources>

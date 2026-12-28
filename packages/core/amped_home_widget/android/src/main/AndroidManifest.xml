@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Passes a home widget's button on to the player. It draws
+             nothing. -->
+        <activity
+            android:name=".WidgetCommandActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay"/>
+
+        <receiver
+            android:name=".ArtworkWidget"
+            android:label="@string/home_widget_artwork"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_artwork_info"/>
+        </receiver>
+    </application>
+</manifest>
