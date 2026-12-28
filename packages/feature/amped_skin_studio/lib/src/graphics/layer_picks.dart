@@ -3,10 +3,27 @@ import "dart:typed_data";
 import "package:flutter/foundation.dart";
 
 import "bitmap_document.dart";
+import "selection.dart";
 
 /// What the drawing surface shows: the picture, the mask in gray, or the
 /// picture with what the mask hides tinted red.
 enum MaskView { picture, mask, overlay }
+
+/// Picked pixels asked for from outside the canvas, such as a mask's.
+class SelectionRequest {
+  const SelectionRequest(
+    this.selection, {
+    this.add = false,
+    this.remove = false,
+  });
+
+  final PixelSelection? selection;
+
+  /// Added to what is selected, or taken from it; both, and only what the two
+  /// pick stays.
+  final bool add;
+  final bool remove;
+}
 
 /// The layers of a picture picked together, and the one being renamed. It is
 /// kept with the picture, so that the layer list and the menus act on the same.
@@ -18,6 +35,24 @@ class LayerPicks extends ChangeNotifier {
 
   /// The group picked by its heading, by id; null for none.
   int? group;
+
+  /// What the canvas has selected, for commands made of it.
+  PixelSelection? selection;
+
+  SelectionRequest? _request;
+
+  /// Asks the canvas to take [request] as its selection.
+  void load(SelectionRequest request) {
+    _request = request;
+    notifyListeners();
+  }
+
+  /// The selection asked for, once.
+  SelectionRequest? takeRequest() {
+    final request = _request;
+    _request = null;
+    return request;
+  }
 
   MaskView _view = MaskView.picture;
 

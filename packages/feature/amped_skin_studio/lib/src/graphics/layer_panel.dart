@@ -13,6 +13,7 @@ import "bitmap_document.dart";
 import "layer_art.dart";
 import "layer_picks.dart";
 import "paint_state.dart";
+import "selection.dart";
 
 /// The layers of a picture, the top one first, to draw on one, hide, order,
 /// name, lock, group, add and remove them. Ctrl or Cmd and Shift pick several;
@@ -80,6 +81,76 @@ class _LayerPanelState extends State<LayerPanel> {
     _clickedFor?.cancel();
     _focus.dispose();
     super.dispose();
+  }
+
+  // A click on a mask's thumbnail: of the layer at [i], or of the group
+  // [group].
+  void _tapMask(int i, {int? group}) {
+    final keys = HardwareKeyboard.instance;
+    _focus.requestFocus();
+    final command = keys.isControlPressed || keys.isMetaPressed;
+    if (command) {
+      _picks.load(
+        SelectionRequest(
+          group == null
+              ? (document..active = i).maskSelection()
+              : document.maskSelection(group: group),
+          add: keys.isShiftPressed,
+          remove: keys.isAltPressed,
+        ),
+      );
+      return;
+    }
+    final (shift, alt) = (keys.isShiftPressed, keys.isAltPressed);
+    widget.onChange(() {
+      document.active = i;
+      if (shift) {
+        document.setMask(
+          enabled: !document.maskOf(group)!.enabled,
+          group: group,
+        );
+        return;
+      }
+      if (group != null) {
+        _picks.group = group;
+        document.editGroupMask(group);
+      } else {
+        document.editingMask = true;
+      }
+      if (alt) {
+        document.maskView = document.picks.view == MaskView.mask
+            ? MaskView.picture
+            : MaskView.mask;
+      }
+    });
+  }
+
+  // A click on a layer's own thumbnail.
+  void _tapPixels(int i) {
+    final keys = HardwareKeyboard.instance;
+    _focus.requestFocus();
+    if (keys.isControlPressed || keys.isMetaPressed) {
+      final layer = document.layers[i];
+      final picked = PixelSelection.masked(
+        document.width,
+        document.height,
+        Uint8List.fromList([for (final p in layer.pixels) p >>> 24]),
+      );
+      _picks.load(
+        SelectionRequest(
+          picked.bounds == null ? null : picked,
+          add: keys.isShiftPressed,
+          remove: keys.isAltPressed,
+        ),
+      );
+      return;
+    }
+    widget.onChange(() {
+      document
+        ..active = i
+        ..editingMask = false
+        ..maskView = MaskView.picture;
+    });
   }
 
   // Whether this is the second of two quick clicks on [what].
@@ -334,9 +405,19 @@ class _LayerPanelState extends State<LayerPanel> {
                 icon: layer.mask == null
                     ? Icons.filter_b_and_w_outlined
                     : Icons.layers_clear_outlined,
-                onPressed: () => change(
-                  layer.mask == null ? document.addMask : document.removeMask,
-                ),
+                onPressed: () {
+                  // What is selected shows, or everything; with Alt, is
+                  // hidden.
+                  final hide = HardwareKeyboard.instance.isAltPressed;
+                  change(
+                    layer.mask == null
+                        ? () => document.addMask(
+                            from: _picks.selection,
+                            hide: hide,
+                          )
+                        : document.removeMask,
+                  );
+                },
               ),
               if (layer.mask != null)
                 _LayerButton(
@@ -380,6 +461,39 @@ class _LayerPanelState extends State<LayerPanel> {
             label: l10n.skinStudioOpacity,
             onChanged: (value) => change(() => document.setOpacity(value)),
           ),
+          if (document.maskOf(document.editingGroupMask) case final mask?
+              when document.editingMask) ...[
+            _Opacity(
+              key: ValueKey(("density", mask.density)),
+              value: mask.density,
+              label: l10n.skinStudioMaskDensity,
+              onChanged: (value) => change(
+                () => document.setMask(
+                  density: value,
+                  group: document.editingGroupMask,
+                ),
+              ),
+            ),
+            _Stepper(
+              label: l10n.skinStudioMaskFeather(mask.feather.round()),
+              less: l10n.skinStudioLessFeather,
+              more: l10n.skinStudioMoreFeather,
+              onLess: mask.feather > 0
+                  ? () => change(
+                      () => document.setMask(
+                        feather: mask.feather - 1,
+                        group: document.editingGroupMask,
+                      ),
+                    )
+                  : null,
+              onMore: () => change(
+                () => document.setMask(
+                  feather: mask.feather + 1,
+                  group: document.editingGroupMask,
+                ),
+              ),
+            ),
+          ],
           if (group != null)
             _Opacity(
               key: ValueKey(("group", group.id, group.opacity)),
@@ -418,6 +532,11 @@ class _LayerPanelState extends State<LayerPanel> {
                 if (_again(heading.id)) _rename(heading.id);
               },
               onMenu: (at) => unawaited(_groupMenu(at, heading, l10n)),
+              mask: heading.mask,
+              width: document.width,
+              height: document.height,
+              editingMask: document.editingGroupMask == heading.id,
+              onPickMask: () => _tapMask(i, group: heading.id),
               name: _renaming == heading.id
                   ? _NameField(
                       name: heading.name,
@@ -464,11 +583,21 @@ class _LayerPanelState extends State<LayerPanel> {
             ),
             // Picking a layer changes no pixel.
             onPick: () => _pick(i),
-            onPickMask: () => change(() {
+            onPickPixels: () => _tapPixels(i),
+            onPickMask: () => _tapMask(i),
+            onLink: () => change(() {
               document
                 ..active = i
-                ..editingMask = true;
+                ..setMask(linked: !shown.mask!.linked);
             }),
+            onMaskDropped: (from) => change(
+              () => document.moveMask(
+                from,
+                i,
+                copy: HardwareKeyboard.instance.isAltPressed,
+              ),
+            ),
+            index: i,
           ),
         );
         // A name being typed is not dragged.
@@ -629,8 +758,19 @@ class _GroupTile extends StatelessWidget {
     required this.onShow,
     required this.onPick,
     required this.onMenu,
+    required this.mask,
+    required this.width,
+    required this.height,
+    required this.editingMask,
+    required this.onPickMask,
     this.name,
   });
+
+  final LayerMask? mask;
+  final int width;
+  final int height;
+  final bool editingMask;
+  final VoidCallback onPickMask;
 
   final LayerGroup group;
   final bool closed;
@@ -663,7 +803,23 @@ class _GroupTile extends StatelessWidget {
             ),
             onPressed: onShow,
           ),
-          title: name ?? Text(group.name),
+          title: Row(
+            children: [
+              if (mask case final mask?) ...[
+                _Thumbnail(
+                  label: l10n.skinStudioGroupMask,
+                  pixels: mask.pixels,
+                  width: width,
+                  height: height,
+                  picked: editingMask,
+                  off: !mask.enabled,
+                  onTap: onPickMask,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(child: name ?? Text(group.name)),
+            ],
+          ),
           trailing: PlatformIconButton(
             tooltip: closed
                 ? l10n.skinStudioExpandGroup
@@ -692,7 +848,11 @@ class _LayerTile extends StatelessWidget {
     required this.onLock,
     required this.onShow,
     required this.onPick,
+    required this.onPickPixels,
     required this.onPickMask,
+    required this.onLink,
+    required this.onMaskDropped,
+    required this.index,
     this.name,
   });
 
@@ -708,18 +868,51 @@ class _LayerTile extends StatelessWidget {
   final VoidCallback onShow;
   final VoidCallback onPick;
   final VoidCallback onPickMask;
+  final VoidCallback onPickPixels;
+  final VoidCallback onLink;
+
+  /// Another layer's mask was dropped on this one, from its place.
+  final ValueChanged<int> onMaskDropped;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => DragTarget<int>(
+    onWillAcceptWithDetails: (details) => details.data != index,
+    onAcceptWithDetails: (details) => onMaskDropped(details.data),
+    builder: (context, _, _) => _LayerRow(tile: this),
+  );
+}
+
+/// The row of a [_LayerTile].
+class _LayerRow extends StatelessWidget {
+  const _LayerRow({required this.tile});
+
+  final _LayerTile tile;
 
   @override
   Widget build(BuildContext context) {
+    final _LayerTile(
+      :l10n,
+      :layer,
+      :width,
+      :height,
+      :selected,
+      :name,
+      :onLock,
+      :editingMask,
+      :onShow,
+      :onPick,
+      :onPickMask,
+      :onPickPixels,
+      :onLink,
+      :index,
+    ) = tile;
     final theme = Theme.of(context);
     return PlatformMaterial(
       type: MaterialType.transparency,
       child: PlatformListTile(
         dense: true,
-        contentPadding: const EdgeInsets.only(
-          left: 16,
-          right: 16,
-        ),
+        contentPadding: const EdgeInsets.only(left: 8, right: 8),
         selected: selected,
         selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.14),
         leading: PlatformIconButton(
@@ -734,38 +927,67 @@ class _LayerTile extends StatelessWidget {
           ),
           onPressed: onShow,
         ),
-        title: name ?? Text(layerName(l10n, layer)),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+        title: Row(
           children: [
-            if (layer.mask?.pixels case final mask?)
+            if (layer.clipped)
+              const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: PlatformGlyph(Icons.subdirectory_arrow_right, size: 14),
+              ),
+            _Thumbnail(
+              label: l10n.skinStudioLayerPixels,
+              pixels: layer.pixels,
+              width: width,
+              height: height,
+              picked: selected && !editingMask,
+              onTap: onPickPixels,
+            ),
+            if (layer.mask case final mask?) ...[
               PlatformTooltip(
-                message: l10n.skinStudioEditMask,
-                child: Semantics(
-                  button: true,
-                  selected: editingMask,
-                  label: l10n.skinStudioEditMask,
-                  child: PlatformInkWell(
-                    onTap: onPickMask,
-                    child: Container(
-                      width: 30,
-                      height: 24,
-                      padding: const EdgeInsets.all(1),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: editingMask
-                              ? theme.colorScheme.primary
-                              : theme.dividerColor,
-                          width: editingMask ? 2 : 1,
-                        ),
-                      ),
-                      child: CustomPaint(
-                        painter: _MaskPainter(mask, width, height),
-                      ),
+                message: mask.linked
+                    ? l10n.skinStudioUnlinkMask
+                    : l10n.skinStudioLinkMask,
+                child: PlatformInkWell(
+                  onTap: onLink,
+                  child: SizedBox(
+                    width: 14,
+                    height: 24,
+                    child: PlatformGlyph(
+                      mask.linked ? Icons.link : Icons.link_off,
+                      size: 12,
                     ),
                   ),
                 ),
               ),
+              Draggable<int>(
+                data: index,
+                dragAnchorStrategy: pointerDragAnchorStrategy,
+                feedback: const PlatformGlyph(Icons.filter_b_and_w, size: 18),
+                child: _Thumbnail(
+                  label: l10n.skinStudioLayerMask,
+                  pixels: mask.pixels,
+                  width: width,
+                  height: height,
+                  picked: editingMask,
+                  off: !mask.enabled,
+                  onTap: onPickMask,
+                ),
+              ),
+            ],
+            const SizedBox(width: 4),
+            Expanded(
+              child:
+                  name ??
+                  Text(
+                    layerName(l10n, layer),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+            ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             PlatformIconButton(
               tooltip: layer.locked
                   ? l10n.skinStudioUnlockLayer
@@ -777,13 +999,108 @@ class _LayerTile extends StatelessWidget {
               ),
               onPressed: onLock,
             ),
-            const PlatformGlyph(Icons.drag_indicator, size: 16),
+            if (layer.mask == null)
+              const PlatformGlyph(Icons.drag_indicator, size: 16),
           ],
         ),
         onTap: onPick,
       ),
     );
   }
+}
+
+/// A layer's pixels or a mask, small, outlined while drawn on and crossed out
+/// while off.
+class _Thumbnail extends StatelessWidget {
+  const _Thumbnail({
+    required this.label,
+    required this.pixels,
+    required this.width,
+    required this.height,
+    required this.picked,
+    required this.onTap,
+    this.off = false,
+  });
+
+  final String label;
+  final Uint32List pixels;
+  final int width;
+  final int height;
+  final bool picked;
+  final bool off;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      selected: picked,
+      label: label,
+      child: PlatformInkWell(
+        onTap: onTap,
+        child: Container(
+          width: 28,
+          height: 24,
+          padding: const EdgeInsets.all(1),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: picked ? theme.colorScheme.primary : theme.dividerColor,
+              width: picked ? 2 : 1,
+            ),
+          ),
+          child: CustomPaint(
+            painter: _MaskPainter(pixels, width, height),
+            foregroundPainter: off ? _CrossPainter() : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CrossPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final red = Paint()
+      ..color = const Color(0xFFFF0000)
+      ..strokeWidth = 2;
+    canvas
+      ..drawLine(Offset.zero, size.bottomRight(Offset.zero), red)
+      ..drawLine(size.topRight(Offset.zero), size.bottomLeft(Offset.zero), red);
+  }
+
+  @override
+  bool shouldRepaint(_CrossPainter old) => false;
+}
+
+/// A number with a button to either side of it.
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    required this.label,
+    required this.less,
+    required this.more,
+    required this.onLess,
+    required this.onMore,
+  });
+
+  final String label;
+  final String less;
+  final String more;
+  final VoidCallback? onLess;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Row(
+      children: [
+        Expanded(child: Text(label)),
+        _LayerButton(tooltip: less, icon: Icons.remove, onPressed: onLess),
+        _LayerButton(tooltip: more, icon: Icons.add, onPressed: onMore),
+      ],
+    ),
+  );
 }
 
 /// A mask in small: white where the layer shows, black where it is hidden.
@@ -818,7 +1135,7 @@ class _MaskPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MaskPainter old) => !identical(old.mask, mask);
+  bool shouldRepaint(_MaskPainter old) => true;
 }
 
 /// The active layer's opacity, set when the slider is let go, so a drag is one

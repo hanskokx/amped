@@ -24,6 +24,7 @@ import "drawing_surface.dart";
 import "flyout.dart";
 import "guides.dart";
 import "layer_art.dart";
+import "layer_picks.dart";
 import "paint_state.dart";
 import "pixel_transform.dart";
 import "rulers.dart";
@@ -1301,6 +1302,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Tells the menus what can be done, once the frame is out.
   void _publish() {
+    _doc.picks.selection = _selection;
     final commands = widget.commands;
     if (commands == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1483,7 +1485,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final larger =
         event.logicalKey == LogicalKeyboardKey.bracketRight ||
         event.logicalKey == LogicalKeyboardKey.braceRight;
-    if (_toolKeys[event.logicalKey] case final group?) {
+    if (event.logicalKey == LogicalKeyboardKey.backslash) {
+      setState(
+        () => _doc.maskView = _doc.picks.view == MaskView.overlay
+            ? MaskView.picture
+            : MaskView.overlay,
+      );
+    } else if (_toolKeys[event.logicalKey] case final group?) {
       _pickTool(group);
     } else if ((smaller || larger) && shift) {
       _paint.brushHardness += larger ? 25 : -25;
@@ -1543,7 +1551,26 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _relayout() => setState(() {});
 
   // The Layer menu goes by the layers picked in the list.
-  void _picksChanged() => widget.commands?.refresh();
+  void _picksChanged() {
+    final request = _doc.picks.takeRequest();
+    if (request != null) {
+      final before = _selection;
+      final asked = request.selection;
+      _select(
+        before == null || !(request.add || request.remove)
+            ? asked
+            : asked == null
+            ? before
+            : before.combine(
+                asked,
+                remove: request.remove && !request.add,
+                intersect: request.add && request.remove,
+              ),
+      );
+    }
+    setState(() {});
+    widget.commands?.refresh();
+  }
 
   @override
   void initState() {

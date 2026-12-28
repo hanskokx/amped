@@ -2179,5 +2179,79 @@
   "skinStudioMoreFeather": "More feather",
   "@skinStudioMoreFeather": {
     "description": "Button that raises the feather radius."
+  },
+  "skinStudioRevealAll": "Reveal all",
+  "@skinStudioRevealAll": {
+    "description": "Menu item: give a mask that shows everything."
+  },
+  "skinStudioHideAll": "Hide all",
+  "@skinStudioHideAll": {
+    "description": "Menu item: give a mask that hides everything."
+  },
+  "skinStudioRevealSelection": "Reveal selection",
+  "@skinStudioRevealSelection": {
+    "description": "Menu item: give a mask that shows what is selected."
+  },
+  "skinStudioHideSelection": "Hide selection",
+  "@skinStudioHideSelection": {
+    "description": "Menu item: give a mask that hides what is selected."
+  },
+  "skinStudioFromTransparency": "From transparency",
+  "@skinStudioFromTransparency": {
+    "description": "Menu item: turn a layer's transparency into its mask."
+  },
+  "skinStudioMaskEnabled": "Enabled",
+  "@skinStudioMaskEnabled": {
+    "description": "Menu toggle: whether the mask hides anything."
+  },
+  "skinStudioMaskLinked": "Linked",
+  "@skinStudioMaskLinked": {
+    "description": "Menu toggle: whether the mask moves with its layer."
+  },
+  "skinStudioInvertMask": "Invert mask",
+  "@skinStudioInvertMask": {
+    "description": "Menu item: swap what the mask hides and shows."
+  },
+  "skinStudioCreateClipping": "Create clipping mask",
+  "@skinStudioCreateClipping": {
+    "description": "Menu item: show the layer only where the one under it does."
+  },
+  "skinStudioReleaseClipping": "Release clipping mask",
+  "@skinStudioReleaseClipping": {
+    "description": "Menu item: stop clipping the layer to the one under it."
+  },
+  "skinStudioLayerPixels": "Layer pixels",
+  "@skinStudioLayerPixels": {
+    "description": "Label of a layer's thumbnail."
+  },
+  "skinStudioGroupMask": "Group mask",
+  "@skinStudioGroupMask": {
+    "description": "Label of the thumbnail of a group's mask."
+  },
+  "skinStudioUnlinkMask": "Unlink the mask",
+  "@skinStudioUnlinkMask": {
+    "description": "Button that lets mask and layer move apart."
+  },
+  "skinStudioLinkMask": "Link the mask",
+  "@skinStudioLinkMask": {
+    "description": "Button that moves mask and layer together."
+  },
+  "skinStudioMaskDensity": "Mask density {percent}%",
+  "@skinStudioMaskDensity": {
+    "description": "Slider: how strongly the mask hides.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "skinStudioMaskFeather": "Mask feather {amount}",
+  "@skinStudioMaskFeather": {
+    "description": "How many pixels the mask's edges are softened over.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
   }
 }

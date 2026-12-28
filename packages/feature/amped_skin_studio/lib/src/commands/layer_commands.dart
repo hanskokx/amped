@@ -27,6 +27,12 @@ CommandStates layerCommands(
   CommandState run(VoidCallback change, {bool when = true, bool? checked}) =>
       CommandState(when ? () => onChange(change) : null, checked: checked);
 
+  // Mask commands go to the group picked in the list, else to the layer.
+  final picked = document.picks.groupOf(document)?.id;
+  final target = picked == document.picks.group ? picked : null;
+  final mask = document.maskOf(target);
+  final canAdd = free && mask == null;
+  final selected = document.picks.selection != null;
   CommandState blend(LayerBlend blend) => run(
     () => document.setBlend(blend),
     when: free,
@@ -65,21 +71,82 @@ CommandStates layerCommands(
       when: layer.group != null,
     ),
     StudioCommandId.addMask: run(
-      document.addMask,
-      when: free && layer.mask == null,
+      () => document.addMask(group: target),
+      when: canAdd,
+    ),
+    StudioCommandId.hideAllMask: run(
+      () => document.addMask(hide: true, group: target),
+      when: canAdd,
+    ),
+    StudioCommandId.revealSelectionMask: run(
+      () => document.addMask(from: document.picks.selection, group: target),
+      when: canAdd && selected,
+    ),
+    StudioCommandId.hideSelectionMask: run(
+      () => document.addMask(
+        from: document.picks.selection,
+        hide: true,
+        group: target,
+      ),
+      when: canAdd && selected,
+    ),
+    StudioCommandId.maskFromTransparency: run(
+      document.addMaskFromTransparency,
+      when: canAdd && target == null,
     ),
     StudioCommandId.editMask: run(
-      () => document.editingMask = !document.editingMask,
-      when: layer.mask != null,
+      () {
+        if (document.editingMask) {
+          document.editingMask = false;
+        } else if (target != null) {
+          document.editGroupMask(target);
+        } else {
+          document.editingMask = true;
+        }
+      },
+      when: mask != null,
       checked: document.editingMask,
+    ),
+    StudioCommandId.enableMask: run(
+      () => document.setMask(
+        enabled: !document.maskOf(target)!.enabled,
+        group: target,
+      ),
+      when: free && mask != null,
+      checked: mask?.enabled ?? false,
+    ),
+    StudioCommandId.linkMask: run(
+      () => document.setMask(
+        linked: !document.maskOf(target)!.linked,
+        group: target,
+      ),
+      when: free && mask != null && target == null,
+      checked: mask?.linked ?? false,
+    ),
+    StudioCommandId.invertMask: run(
+      () => document.invertMask(group: target),
+      when: free && document.editingMask,
     ),
     StudioCommandId.applyMask: run(
       document.applyMask,
-      when: free && layer.mask != null,
+      when: free && mask != null && target == null,
     ),
     StudioCommandId.removeMask: run(
-      document.removeMask,
-      when: free && layer.mask != null,
+      () => document.removeMask(group: target),
+      when: free && mask != null,
+    ),
+    StudioCommandId.clippingMask: CommandState(
+      active > 0
+          ? () => onChange(
+              () => document.setClipped(
+                document.active,
+                clipped: !_activeLayer(document).clipped,
+              ),
+            )
+          : null,
+      label: layer.clipped
+          ? l10n.skinStudioReleaseClipping
+          : l10n.skinStudioCreateClipping,
     ),
     StudioCommandId.blendNormal: blend(LayerBlend.normal),
     StudioCommandId.blendMultiply: blend(LayerBlend.multiply),

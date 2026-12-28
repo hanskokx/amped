@@ -54,7 +54,15 @@ enum StudioCommandId {
   group,
   ungroup,
   addMask,
+  hideAllMask,
+  revealSelectionMask,
+  hideSelectionMask,
+  maskFromTransparency,
   editMask,
+  enableMask,
+  linkMask,
+  invertMask,
+  clippingMask,
   applyMask,
   removeMask,
   blendNormal,
@@ -156,8 +164,16 @@ enum StudioCommandId {
     renameLayer => l10n.skinStudioRenameLayerCommand,
     group => l10n.skinStudioGroupLayers,
     ungroup => l10n.skinStudioUngroup,
-    addMask => l10n.skinStudioAddMask,
+    addMask => l10n.skinStudioRevealAll,
+    hideAllMask => l10n.skinStudioHideAll,
+    revealSelectionMask => l10n.skinStudioRevealSelection,
+    hideSelectionMask => l10n.skinStudioHideSelection,
+    maskFromTransparency => l10n.skinStudioFromTransparency,
     editMask => l10n.skinStudioEditMask,
+    enableMask => l10n.skinStudioMaskEnabled,
+    linkMask => l10n.skinStudioMaskLinked,
+    invertMask => l10n.skinStudioInvertMask,
+    clippingMask => l10n.skinStudioCreateClipping,
     applyMask => l10n.skinStudioApplyMask,
     removeMask => l10n.skinStudioRemoveMask,
     blendNormal => l10n.skinStudioBlendNamed(l10n.skinStudioBlendNormal),
@@ -252,6 +268,8 @@ enum StudioCommandId {
     addLayer => _mod(LogicalKeyboardKey.keyN, shift: true),
     duplicateLayer => _mod(LogicalKeyboardKey.keyJ),
     group => _mod(LogicalKeyboardKey.keyG),
+    clippingMask => _mod(LogicalKeyboardKey.keyG, alt: true),
+    invertMask => _mod(LogicalKeyboardKey.keyI),
     mergeDown => _mod(LogicalKeyboardKey.keyE),
     flatten => _mod(LogicalKeyboardKey.keyE, shift: true),
     selectAll => _mod(LogicalKeyboardKey.keyA),
@@ -339,7 +357,15 @@ enum StudioCommandId {
     group ||
     ungroup ||
     addMask ||
+    hideAllMask ||
+    revealSelectionMask ||
+    hideSelectionMask ||
+    maskFromTransparency ||
     editMask ||
+    enableMask ||
+    linkMask ||
+    invertMask ||
+    clippingMask ||
     applyMask ||
     removeMask ||
     blendNormal ||

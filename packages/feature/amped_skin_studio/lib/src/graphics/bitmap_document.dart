@@ -390,6 +390,15 @@ class BitmapDocument implements EditedFile {
   /// Whether the active layer is locked.
   bool get locked => _layers[_active].locked;
 
+  /// Looks at the active mask as [view] says.
+  MaskView get maskView => picks.view;
+
+  set maskView(MaskView view) {
+    if (view == picks.view) return;
+    _revision++;
+    picks.view = view;
+  }
+
   /// What the drawing surface shows at the pixel.
   int shown(int x, int y) {
     final i = y * width + x;

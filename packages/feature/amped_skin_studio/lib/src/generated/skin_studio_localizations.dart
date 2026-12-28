@@ -2787,6 +2787,102 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'More feather'**
   String get skinStudioMoreFeather;
+
+  /// Menu item: give a mask that shows everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal all'**
+  String get skinStudioRevealAll;
+
+  /// Menu item: give a mask that hides everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide all'**
+  String get skinStudioHideAll;
+
+  /// Menu item: give a mask that shows what is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal selection'**
+  String get skinStudioRevealSelection;
+
+  /// Menu item: give a mask that hides what is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide selection'**
+  String get skinStudioHideSelection;
+
+  /// Menu item: turn a layer's transparency into its mask.
+  ///
+  /// In en, this message translates to:
+  /// **'From transparency'**
+  String get skinStudioFromTransparency;
+
+  /// Menu toggle: whether the mask hides anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get skinStudioMaskEnabled;
+
+  /// Menu toggle: whether the mask moves with its layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get skinStudioMaskLinked;
+
+  /// Menu item: swap what the mask hides and shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert mask'**
+  String get skinStudioInvertMask;
+
+  /// Menu item: show the layer only where the one under it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Create clipping mask'**
+  String get skinStudioCreateClipping;
+
+  /// Menu item: stop clipping the layer to the one under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Release clipping mask'**
+  String get skinStudioReleaseClipping;
+
+  /// Label of a layer's thumbnail.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer pixels'**
+  String get skinStudioLayerPixels;
+
+  /// Label of the thumbnail of a group's mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Group mask'**
+  String get skinStudioGroupMask;
+
+  /// Button that lets mask and layer move apart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink the mask'**
+  String get skinStudioUnlinkMask;
+
+  /// Button that moves mask and layer together.
+  ///
+  /// In en, this message translates to:
+  /// **'Link the mask'**
+  String get skinStudioLinkMask;
+
+  /// Slider: how strongly the mask hides.
+  ///
+  /// In en, this message translates to:
+  /// **'Mask density {percent}%'**
+  String skinStudioMaskDensity(int percent);
+
+  /// How many pixels the mask's edges are softened over.
+  ///
+  /// In en, this message translates to:
+  /// **'Mask feather {amount}'**
+  String skinStudioMaskFeather(int amount);
 }
 
 class _SkinStudioLocalizationsDelegate

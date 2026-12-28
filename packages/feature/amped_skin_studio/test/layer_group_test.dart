@@ -151,7 +151,6 @@ void main() {
 
     await press("Add a layer mask");
     expect(doc.editingMask, isTrue);
-    await press("Draw on the mask");
     await press("Apply the mask");
     expect(doc.layers.last.mask, isNull);
     await press("Add a layer mask");

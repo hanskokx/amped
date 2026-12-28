@@ -1556,4 +1556,56 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioMoreFeather => 'More feather';
+
+  @override
+  String get skinStudioRevealAll => 'Reveal all';
+
+  @override
+  String get skinStudioHideAll => 'Hide all';
+
+  @override
+  String get skinStudioRevealSelection => 'Reveal selection';
+
+  @override
+  String get skinStudioHideSelection => 'Hide selection';
+
+  @override
+  String get skinStudioFromTransparency => 'From transparency';
+
+  @override
+  String get skinStudioMaskEnabled => 'Enabled';
+
+  @override
+  String get skinStudioMaskLinked => 'Linked';
+
+  @override
+  String get skinStudioInvertMask => 'Invert mask';
+
+  @override
+  String get skinStudioCreateClipping => 'Create clipping mask';
+
+  @override
+  String get skinStudioReleaseClipping => 'Release clipping mask';
+
+  @override
+  String get skinStudioLayerPixels => 'Layer pixels';
+
+  @override
+  String get skinStudioGroupMask => 'Group mask';
+
+  @override
+  String get skinStudioUnlinkMask => 'Unlink the mask';
+
+  @override
+  String get skinStudioLinkMask => 'Link the mask';
+
+  @override
+  String skinStudioMaskDensity(int percent) {
+    return 'Mask density $percent%';
+  }
+
+  @override
+  String skinStudioMaskFeather(int amount) {
+    return 'Mask feather $amount';
+  }
 }
