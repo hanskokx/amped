@@ -207,7 +207,6 @@ class AmpedShell extends ChangeNotifier
       platform: platform,
       storeCopy: storeCopy ?? isStoreCopy(),
     );
-    shell.skinInstaller.remakePreviewsLater();
     await shell.sources.restore();
     shell.libraryBrowser = LibraryBrowserBloc(
       LibraryBrowserApi(injector<KeyValueStore>()),
@@ -701,10 +700,9 @@ class AmpedShell extends ChangeNotifier
     this,
   );
 
-  /// Putting skins in, and the file manager's previews of their folders.
+  /// Putting skins in.
   late final SkinInstaller skinInstaller = SkinInstaller(
     skins: skins,
-    store: injector<KeyValueStore>(),
     localizations: localizations,
     files: () => files,
     songTitle: songTitleOverride,

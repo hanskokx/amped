@@ -26,6 +26,8 @@ String wasabiNativePath(String path) {
 String? wasabiNetworkHost(String path, {bool? windows}) {
   if (!(windows ?? Platform.isWindows)) return null;
   var text = path.trim().replaceAll("\\", "/").toLowerCase();
+  // `\??\` names go to the system as they are, `UNC` among them.
+  if (text.startsWith("/??/")) return "??";
   if (text.startsWith("file:")) {
     text = text.substring("file:".length);
     // `file:///C:/x` names no computer, and `file:////server/x` does.

@@ -273,6 +273,102 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'HSL'**
   String get tintHsl;
+
+  /// The Preferences page of the skin and visualizer studios.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get studioPreferencesTitle;
+
+  /// Under the page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'How the skin and visualizer studios look.'**
+  String get studioPreferencesHint;
+
+  /// Label: light or dark studios.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get studioBrightness;
+
+  /// The studios are light or dark as the app is.
+  ///
+  /// In en, this message translates to:
+  /// **'Match Amped'**
+  String get studioMatchAmped;
+
+  /// The group of the editor's theme choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Code editor'**
+  String get studioEditorThemes;
+
+  /// Label: the editor's theme when light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light theme'**
+  String get studioLightTheme;
+
+  /// Label: the editor's theme when dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark theme'**
+  String get studioDarkTheme;
+
+  /// Amped's own editor theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped'**
+  String get studioAmpedTheme;
+
+  /// Credit for a theme; tapping opens its page.
+  ///
+  /// In en, this message translates to:
+  /// **'{theme} is after {author}\'s theme'**
+  String studioThemeCredit(String theme, String author);
+
+  /// Picks a VS Code theme file.
+  ///
+  /// In en, this message translates to:
+  /// **'Import theme…'**
+  String get studioImportTheme;
+
+  /// Under the import button.
+  ///
+  /// In en, this message translates to:
+  /// **'A VS Code color theme, as a .json file'**
+  String get studioImportHint;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file couldn\'t be read as a theme.'**
+  String get studioImportUnreadable;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file holds no colors.'**
+  String get studioImportNoColors;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That theme builds on another file, which can\'t be imported.'**
+  String get studioImportInclude;
+
+  /// Removes an imported theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {theme}'**
+  String studioRemoveTheme(String theme);
+
+  /// A sample of code in the chosen theme's colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme preview'**
+  String get studioThemePreview;
 }
 
 class _GeneralPreferencesLocalizationsDelegate

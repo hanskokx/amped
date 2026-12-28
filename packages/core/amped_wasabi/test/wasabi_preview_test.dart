@@ -43,6 +43,7 @@ void main() {
       final storage = FakeHost()..private["Skin/config/Opt"] = "1";
       final host = WasabiPreviewHost(title: "Amped", storage: storage);
       expect(host.songTitle, "Amped");
+      expect(host.songInfoText, "192kbps stereo 44.1kHz");
       expect(host.visRunning, isFalse);
       expect(host.readPrivate("Skin/config", "Opt"), "1");
 

@@ -148,7 +148,7 @@ The window has, from the edges in:
   deletes the focused file. Renaming does not rewrite the XML that names the
   file; the problems list shows what is then missing.
 - In the middle the tabs, a line of what can be done with the shown file
-  (Compile and Format for a script) with what was last said about it, and the
+  (Compile for a script, Format for a script or XML) with what was last said about it, and the
   editor. A tab dragged near a side of the editor shows its file in that half
   and leaves the tab bar; the pane's header, dragged back to the bar or closed,
   ends the split. Shift, Ctrl or Cmd click marks a second tab, which the
@@ -384,6 +384,10 @@ there is room: the code in its colors, a frame round the part on screen that can
 be dragged, and errors and warnings marked along its edge. "Compare with saved" in the command palette marks the lines
 added and removed since the last save.
 
+"Format" sets out a skin's XML (`formatXml`): it indents each line by the
+elements around it and tidies blank lines and trailing space, changing nothing
+else and moving nothing to another line.
+
 A modern skin's XML is colored and completed (`completeSkinXml`): element
 names, the closing tag, attribute names, and inside quotes the ids of bitmaps,
 cursors, fonts and groups and the files of the skin. A `file` that names
@@ -400,8 +404,27 @@ scripts.
 Hovering over a name in a script shows a card: the declaration or signature in
 color, the comments written above it or beside it, what the reference says of
 the member or the class (`members.json`, `classes.json`), and the file it is
-declared in. Hovering over a link in XML shows the declaring tag and the comment
+declared in. A function of `System` called without naming it has its card too.
+Go to definition on what the scripts don't declare, a member or a class of the
+language, opens that class in the Reference. Hovering over a link in XML shows the declaring tag and the comment
 above it, or the comment the linked file opens with.
+
+The editor tells a script's names apart (`CodeLanguage.maki`): calls of the
+language's own functions, the script's functions, parameters, constants,
+properties and variables, and `///` comments. `EditorThemeScope` colors the
+code area with the theme chosen for the studio's brightness
+(`StudioSettings`, `EditorTheme`); `parseEditorTheme` reads a VS Code color
+theme by its TextMate scopes, and what a theme leaves out stays Amped's.
+
+A classic skin's `pledit.txt` and `viscolor.txt` are colored too
+(`CodeLanguage.ini`, `CodeLanguage.visColors`). A line that sets a color has a
+swatch beside it: `skinColorsIn` reads the two files by the player's rules, and
+`withSkinColor` writes a color back in the spelling the file had. A swatch
+opens the color picker beside it, with a paint state of its own, so the color
+drawn with stays. A drag in the picker is one step to undo. A file of the two
+with a bare carriage return for a line end is given `\r\n` when opened
+(`withSkinLineEnds`), as a change to save. Hovering over a `[Text]` or `[misc]` header, or a color of
+`viscolor.txt`, says what it is used for (`skinSectionAt`).
 
 ## Compile, preview and debug
 
@@ -450,7 +473,18 @@ preview as in the player. `amped_wasabi` holds them to this:
 
 - A file a skin names, in XML or a script, is found only in the skin's folder or
   the plugins' (`@WINAMPPATH@`). Of any other file at an absolute path a script
-  learns only whether it exists and how large it is.
+  learns only whether it exists and how large it is, and can list the names
+  in a folder.
+- A script opens a link, plays an address or writes the clipboard only just
+  after the user presses something or types, never by itself.
+- A skin run only to be looked at (`WasabiScriptRuntime.preview`, as in the
+  preview in Preferences) does none of that, sees no file outside its own and the plugins', and stops after a fixed
+  number of instructions.
+- One event and all the events its handler fires share one instruction budget,
+  and nest only so deep.
+- A skin's size is bounded: what its archive unpacks to, its pictures' pixels
+  and the objects its groups expand to. A file is included once, however it is
+  named. The C renderer (`native/skin_preview`) has a budget of its own.
 - `ClassicProFile.openFile` opens music, pictures, text and web links. The list
   says what is allowed, not what isn't, as every system has more kinds of file
   that run something than a list could name. A folder with a suffix, such as an

@@ -211,47 +211,4 @@ void main() {
       expect(storage.getString("name"), isNull);
     });
   });
-
-  group("the idle tracker", () {
-    test("is idle once nothing has happened for the quiet time", () {
-      var now = DateTime(2026);
-      final tracker = InputIdleTracker(
-        quiet: const Duration(seconds: 3),
-        now: () => now,
-      );
-      expect(tracker.isIdle, isTrue);
-      tracker.touch();
-      expect(tracker.isIdle, isFalse);
-      now = now.add(const Duration(seconds: 2));
-      expect(tracker.isIdle, isFalse);
-      now = now.add(const Duration(seconds: 1));
-      expect(tracker.isIdle, isTrue);
-    });
-
-    test("a pointer or key event counts as use, and waiting ends", () async {
-      var now = DateTime(2026);
-      final tracker = InputIdleTracker(
-        quiet: const Duration(seconds: 3),
-        poll: const Duration(milliseconds: 5),
-        now: () => now,
-      )..start();
-      tracker.start();
-
-      WidgetsBinding.instance.handlePointerEvent(
-        const PointerDownEvent(position: Offset(1, 1)),
-      );
-      expect(tracker.isIdle, isFalse);
-      WidgetsBinding.instance.handlePointerEvent(
-        const PointerUpEvent(position: Offset(1, 1)),
-      );
-
-      var done = false;
-      final waiting = tracker.whenIdle().then((_) => done = true);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(done, isFalse);
-      now = now.add(const Duration(seconds: 4));
-      await waiting;
-      expect(done, isTrue);
-    });
-  });
 }

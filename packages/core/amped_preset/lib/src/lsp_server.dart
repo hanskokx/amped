@@ -88,7 +88,13 @@ class PresetLanguageServer extends LspServer {
     final hover = PresetLanguageService(document.text).hoverAt(offset);
     if (hover == null) return null;
     return {
-      "contents": {"kind": "plaintext", "value": hover.text},
+      "contents": {
+        "kind": "plaintext",
+        "value": [
+          hover.text,
+          if (hover.comment.isNotEmpty) hover.comment,
+        ].join("\n\n"),
+      },
       "range": LineIndex(
         document.text,
       ).range(hover.place.offset, hover.place.length),

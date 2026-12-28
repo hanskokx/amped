@@ -47,6 +47,9 @@ class CodeGutter extends StatelessWidget {
     this.currentLine,
     this.errorLine,
     this.onTapLine,
+    this.swatches = const {},
+    this.onTapSwatch,
+    this.swatchLabel,
     super.key,
   });
 
@@ -72,7 +75,17 @@ class CodeGutter extends StatelessWidget {
   final String foldLabel;
   final String unfoldLabel;
 
+  /// The colors lines set, by line, from 1.
+  final Map<int, Color> swatches;
+
+  /// Says a line's swatch was tapped, and where it is on screen.
+  final void Function(int line, Rect rect)? onTapSwatch;
+  final String Function(int line)? swatchLabel;
+
   static const double _arrows = 16;
+
+  /// The room the swatches take, when there are any.
+  static const double swatchRoom = 16;
 
   /// The lines in sight, from 0: those not folded away.
   List<int> get lines => [
@@ -84,8 +97,11 @@ class CodeGutter extends StatelessWidget {
   Widget build(BuildContext context) {
     final digits = "${layout.count}".length;
     final width = 8.0 * digits + 24 + _arrows;
+    final room = swatches.isEmpty ? 0.0 : swatchRoom;
+    // The height of one row of text.
+    final row = style.fontSize! * (style.height ?? 1.5);
     return SizedBox(
-      width: width < 54 ? 54 : width,
+      width: (width < 54 ? 54 : width) + room,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(right: BorderSide(color: context.amped.line)),
@@ -112,11 +128,28 @@ class CodeGutter extends StatelessWidget {
                             palette: context.amped,
                             this,
                             offset,
-                            _arrows,
+                            _arrows + room,
                           ),
                         ),
                       ),
                     ),
+                    for (final MapEntry(key: line, value: color)
+                        in swatches.entries)
+                      if (line <= layout.count && layout.heights[line - 1] > 0)
+                        Positioned(
+                          top: top + layout.top(line - 1) - offset,
+                          right: _arrows,
+                          width: swatchRoom,
+                          height: row,
+                          child: _Swatch(
+                            key: ValueKey(("swatch", line)),
+                            color: color,
+                            label: swatchLabel?.call(line),
+                            onTap: onTapSwatch == null
+                                ? null
+                                : (rect) => onTapSwatch!(line, rect),
+                          ),
+                        ),
                     for (final line in regions.keys)
                       if (line < layout.count && layout.heights[line] > 0)
                         Positioned(
@@ -151,6 +184,49 @@ class CodeGutter extends StatelessWidget {
                 ),
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small square of the color a line sets.
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.color,
+    required this.label,
+    required this.onTap,
+    super.key,
+  });
+
+  final Color color;
+  final String? label;
+  final ValueChanged<Rect>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tap = onTap;
+    return Pressable(
+      semanticLabel: label,
+      onPressed: tap == null
+          ? null
+          : () {
+              final box = context.findRenderObject()! as RenderBox;
+              tap(box.localToGlobal(Offset.zero) & box.size);
+            },
+      builder: (context, state) => Center(
+        child: Container(
+          width: 11,
+          height: 11,
+          decoration: BoxDecoration(
+            color: color,
+            border: Border.all(
+              color: state.focused
+                  ? context.amped.accentSoft
+                  : context.amped.lineNumber,
+              width: state.focused ? 2 : 1,
+            ),
           ),
         ),
       ),

@@ -357,6 +357,15 @@ final class PreferenceSwatches extends PreferenceItem {
   final ValueChanged<String>? onChanged;
 }
 
+/// What a [PreferenceThemeModes] draws in each mode's colors.
+enum ThemeModeDrawing {
+  /// The player: a spectrum over a transport.
+  player,
+
+  /// The studios' editor: a `< />`.
+  code,
+}
+
 /// The light, dark or system theme, shown as a small drawing of each. A null
 /// [onChanged] makes it read-only here.
 final class PreferenceThemeModes extends PreferenceItem {
@@ -366,10 +375,12 @@ final class PreferenceThemeModes extends PreferenceItem {
     required this.value,
     required this.labelOf,
     required this.onChanged,
+    this.drawing = ThemeModeDrawing.player,
     super.subtitle,
     super.icon,
   });
 
+  final ThemeModeDrawing drawing;
   final ThemeMode value;
   final String Function(ThemeMode mode) labelOf;
   final ValueChanged<ThemeMode>? onChanged;

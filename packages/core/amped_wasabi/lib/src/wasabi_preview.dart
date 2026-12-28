@@ -51,7 +51,8 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   String get trackTitle => title;
 
   @override
-  String get songInfoText => "";
+  String get songInfoText =>
+      wasabiSongInfoText(bitrate: 192, sampleRate: 44100, channels: 2);
 
   @override
   bool get videoPlaying => false;
@@ -406,6 +407,7 @@ class WasabiSkinPreviewController extends ChangeNotifier {
       final scripts = WasabiScriptRuntime(
         skin: skin,
         host: host,
+        preview: true,
         log: (_) {},
       )..start();
       // The equalizer, not the visualization.

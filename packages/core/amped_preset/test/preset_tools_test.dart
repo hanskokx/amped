@@ -212,12 +212,15 @@ void main() {
           "x:builtin",
           "=:operator",
           "sin:function",
+          "(:punctuation",
           "time:builtin",
+          "):punctuation",
           "*:operator",
           "tint:control",
           "and:keyword",
           "y:builtin",
           "+:operator",
+          "mine:variable",
         ],
       );
     });

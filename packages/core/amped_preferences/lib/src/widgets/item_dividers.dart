@@ -22,6 +22,10 @@ bool dividerBefore(
       index >= 2 &&
       items[index - 2] is PreferenceChoice<Object?>;
   if (previousBelongsToChoice) return true;
+  // What a drop-down's row is followed by to show the pick goes with it.
+  if (previous is PreferenceSelect<Object?> && item is PreferenceCustom) {
+    return false;
+  }
   if (previous is PreferenceChoice<Object?> && followsChoice(item)) {
     return false;
   }

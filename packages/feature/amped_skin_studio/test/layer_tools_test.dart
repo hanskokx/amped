@@ -1,5 +1,6 @@
 import "dart:math";
 
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/layer_art.dart";
@@ -98,6 +99,28 @@ void main() {
       fill: _red,
     ).rotated(pi / 2);
     expect(oval.render(20, 20)[5 * 20 + 9], _red);
+  });
+
+  testWidgets("the blend modes are listed as compactly as a menu", (
+    tester,
+  ) async {
+    final c = SkinStudioController(
+      SkinProject.blank(SkinKind.classic, "Sample"),
+    )..open("volume.bmp");
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.pumpAndSettle();
+    await pickView(tester, "Preview");
+    await tester.tap(find.byType(StudioDropdown<LayerBlend>));
+    await tester.pumpAndSettle();
+    final step =
+        tester.getCenter(find.text("Screen")).dy -
+        tester.getCenter(find.text("Multiply")).dy;
+    expect(step, lessThan(40));
+    await tester.tap(find.text("Screen"));
+    await tester.pumpAndSettle();
+    final doc = c.bitmapFor("volume.bmp")!;
+    expect(doc.layers.last.blend, LayerBlend.screen);
   });
 
   testWidgets("layers are renamed, picked, grouped and locked in the panel", (

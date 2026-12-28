@@ -1,5 +1,6 @@
 import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_preset/amped_preset.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
 import "../model/session.dart";
@@ -130,25 +131,34 @@ class _CodeBoxState extends State<CodeBox> implements EditorHandle {
   @override
   Widget build(BuildContext context) {
     _shownError = _code.errorLine;
-    return CodeEditor(
-      key: _editor,
-      controller: _code,
-      strings: _strings,
-      focusNode: _focus,
-      undoController: widget.session.history,
-      wrap: widget.wrap,
-      errorLine: _code.errorLine,
-      problemPlaces: [?_code.errorPlace],
-      onTab: PresetCodeController.tab,
-      onNewLine: PresetCodeController.newLine,
-      assist: CodeAssist(
-        completions: _completions,
-        signature: _signature,
-        hover: (offset) {
-          final text = _service.hoverAt(offset)?.text;
-          return text == null ? null : CodeHover(docs: text);
-        },
-        goToDefinition: _goToDefinition,
+    return EditorThemeScope(
+      child: CodeEditor(
+        key: _editor,
+        controller: _code,
+        strings: _strings,
+        focusNode: _focus,
+        undoController: widget.session.history,
+        wrap: widget.wrap,
+        errorLine: _code.errorLine,
+        problemPlaces: [?_code.errorPlace],
+        onTab: PresetCodeController.tab,
+        onNewLine: PresetCodeController.newLine,
+        assist: CodeAssist(
+          completions: _completions,
+          signature: _signature,
+          hover: (offset) {
+            final said = _service.hoverAt(offset);
+            if (said == null) return null;
+            if (said.comment.isEmpty) return CodeHover(docs: said.text);
+            // The declaration as code, and what was written of it under it.
+            return CodeHover(
+              code: said.text,
+              docs: said.comment,
+              language: CodeLanguage.preset,
+            );
+          },
+          goToDefinition: _goToDefinition,
+        ),
       ),
     );
   }

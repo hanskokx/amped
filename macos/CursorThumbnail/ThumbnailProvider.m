@@ -1,5 +1,6 @@
 #import "ThumbnailProvider.h"
 
+#import "../ThumbnailShared/AmpedThumbnailContext.h"
 #import "AmpedCursorImage.h"
 
 @implementation ThumbnailProvider
@@ -38,9 +39,8 @@
   }
   CGFloat width = CGImageGetWidth(content);
   CGFloat height = CGImageGetHeight(content);
-  // The reply's context size is in points and the drawing block's context
-  // is scaled by the request's scale, so the block draws in points too;
-  // the context fills the request's maximum size.
+  // The reply's context size is in points, and the block scales its context
+  // to draw in points too; the context fills the request's maximum size.
   CGSize contextSize = request.maximumSize;
   CGFloat availableWidth = contextSize.width * request.scale;
   CGFloat availableHeight = contextSize.height * request.scale;
@@ -53,6 +53,7 @@
   QLThumbnailReply* reply = [QLThumbnailReply
       replyWithContextSize:contextSize
                 drawingBlock:^BOOL(CGContextRef context) {
+                  AmpedScaleContextToPoints(context, contextSize);
                   CGContextSetInterpolationQuality(
                       context, scale >= 1 ? kCGInterpolationNone
                                           : kCGInterpolationHigh);

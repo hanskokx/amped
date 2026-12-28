@@ -101,4 +101,59 @@ class GeneralPreferencesLocalizationsEn
 
   @override
   String get tintHsl => 'HSL';
+
+  @override
+  String get studioPreferencesTitle => 'Studio';
+
+  @override
+  String get studioPreferencesHint =>
+      'How the skin and visualizer studios look.';
+
+  @override
+  String get studioBrightness => 'Brightness';
+
+  @override
+  String get studioMatchAmped => 'Match Amped';
+
+  @override
+  String get studioEditorThemes => 'Code editor';
+
+  @override
+  String get studioLightTheme => 'Light theme';
+
+  @override
+  String get studioDarkTheme => 'Dark theme';
+
+  @override
+  String get studioAmpedTheme => 'Amped';
+
+  @override
+  String studioThemeCredit(String theme, String author) {
+    return '$theme is after $author\'s theme';
+  }
+
+  @override
+  String get studioImportTheme => 'Import theme…';
+
+  @override
+  String get studioImportHint => 'A VS Code color theme, as a .json file';
+
+  @override
+  String get studioImportUnreadable =>
+      'That file couldn\'t be read as a theme.';
+
+  @override
+  String get studioImportNoColors => 'That file holds no colors.';
+
+  @override
+  String get studioImportInclude =>
+      'That theme builds on another file, which can\'t be imported.';
+
+  @override
+  String studioRemoveTheme(String theme) {
+    return 'Remove $theme';
+  }
+
+  @override
+  String get studioThemePreview => 'Theme preview';
 }

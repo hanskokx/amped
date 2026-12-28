@@ -330,37 +330,30 @@ class _LayerPanelState extends State<LayerPanel> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: PlatformDropdownButtonHideUnderline(
-              child: Row(
-                children: [
-                  Text("${l10n.skinStudioBlend}: "),
-                  Expanded(
-                    child: PlatformDropdownButton<LayerBlend>(
-                      isExpanded: true,
-                      value: layer.blend,
-                      isDense: true,
-                      items: [
-                        for (final blend in LayerBlend.values)
-                          PlatformDropdownMenuItem(
-                            value: blend,
-                            child: Text(switch (blend) {
-                              LayerBlend.normal => l10n.skinStudioBlendNormal,
-                              LayerBlend.multiply =>
-                                l10n.skinStudioBlendMultiply,
-                              LayerBlend.screen => l10n.skinStudioBlendScreen,
-                              LayerBlend.overlay => l10n.skinStudioBlendOverlay,
-                              LayerBlend.darken => l10n.skinStudioBlendDarken,
-                              LayerBlend.lighten => l10n.skinStudioBlendLighten,
-                            }),
-                          ),
-                      ],
-                      onChanged: layer.locked
-                          ? null
-                          : (blend) => change(() => document.setBlend(blend!)),
-                    ),
+            child: Row(
+              children: [
+                Text("${l10n.skinStudioBlend}: "),
+                Expanded(
+                  child: StudioDropdown<LayerBlend>(
+                    label: _blendName(l10n, layer.blend),
+                    semanticLabel: l10n.skinStudioBlend,
+                    enabled: !layer.locked,
+                    entries: [
+                      for (final blend in LayerBlend.values)
+                        StudioMenuEntry(
+                          value: blend,
+                          label: _blendName(l10n, blend),
+                          radio: true,
+                          check: blend == layer.blend
+                              ? StudioCheck.checked
+                              : StudioCheck.none,
+                        ),
+                    ],
+                    onSelected: (blend) =>
+                        change(() => document.setBlend(blend)),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           _Opacity(
@@ -823,3 +816,13 @@ class _OpacityState extends State<_Opacity> {
     );
   }
 }
+
+String _blendName(SkinStudioLocalizations l10n, LayerBlend blend) =>
+    switch (blend) {
+      LayerBlend.normal => l10n.skinStudioBlendNormal,
+      LayerBlend.multiply => l10n.skinStudioBlendMultiply,
+      LayerBlend.screen => l10n.skinStudioBlendScreen,
+      LayerBlend.overlay => l10n.skinStudioBlendOverlay,
+      LayerBlend.darken => l10n.skinStudioBlendDarken,
+      LayerBlend.lighten => l10n.skinStudioBlendLighten,
+    };

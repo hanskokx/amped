@@ -1,4 +1,5 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
@@ -152,14 +153,22 @@ class _Count extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Text("$label: "),
-      PlatformDropdownButton<int>(
-        value: value,
-        isDense: true,
-        items: [
-          for (var i = 0; i <= OnionSkin.most; i++)
-            PlatformDropdownMenuItem(value: i, child: Text("$i")),
-        ],
-        onChanged: (picked) => onChanged(picked ?? value),
+      SizedBox(
+        width: 64,
+        child: StudioDropdown<int>(
+          label: "$value",
+          semanticLabel: label,
+          entries: [
+            for (var i = 0; i <= OnionSkin.most; i++)
+              StudioMenuEntry(
+                value: i,
+                label: "$i",
+                radio: true,
+                check: i == value ? StudioCheck.checked : StudioCheck.none,
+              ),
+          ],
+          onSelected: onChanged,
+        ),
       ),
     ],
   );

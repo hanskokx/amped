@@ -350,8 +350,12 @@ class StudioDropdown<T> extends StatefulWidget {
     required this.onSelected,
     this.semanticLabel,
     this.leading,
+    this.enabled = true,
     super.key,
   });
+
+  /// Whether it opens: one that doesn't is dimmed.
+  final bool enabled;
 
   /// What the button says: the chosen entry.
   final String label;
@@ -413,7 +417,7 @@ class _StudioDropdownState<T> extends State<StudioDropdown<T>> {
         child: TapRegion(
           groupId: _group,
           child: Pressable(
-            onPressed: open ? _close : _open,
+            onPressed: !widget.enabled ? null : (open ? _close : _open),
             semanticLabel: widget.semanticLabel ?? widget.label,
             builder: (context, state) => Opacity(
               opacity: state.enabled ? 1 : 0.45,

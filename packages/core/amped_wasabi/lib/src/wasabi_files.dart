@@ -112,6 +112,23 @@ final class WasabiFiles {
   static Future<Uint8List> readBytesAsync(String path) async =>
       isVirtual(path) ? readBytes(path) : await File(path).readAsBytes();
 
-  /// The size of the file at [path].
-  static int length(String path) => readBytes(path).length;
+  /// The first [count] bytes of the file at [path], or all of a shorter one.
+  static Uint8List readStart(String path, int count) {
+    if (isVirtual(path)) {
+      final bytes = readBytes(path);
+      return bytes.length <= count
+          ? bytes
+          : Uint8List.sublistView(bytes, 0, count);
+    }
+    final file = File(path).openSync();
+    try {
+      return file.readSync(count);
+    } finally {
+      file.closeSync();
+    }
+  }
+
+  /// The size of the file at [path], without reading one on disk.
+  static int length(String path) =>
+      isVirtual(path) ? readBytes(path).length : File(path).lengthSync();
 }

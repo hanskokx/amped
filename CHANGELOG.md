@@ -210,6 +210,21 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] In the Skin Studio a picture's canvas can be resized with the
   picture pinned in place, a new picture asks for its size, and Shift and a
   click draws a straight line from the last point.
+- [desktop] The Skin Studio colors a classic skin's `pledit.txt` and
+  `viscolor.txt`, shows a swatch beside each color that opens a color picker,
+  and explains each part when you point at it.
+- [desktop] The Skin Studio's Format button also sets out a skin's XML.
+- [desktop] The Skin Studio's blend mode and onion skin lists are as compact as
+  its menus, and a collapsed panel's button is a chevron turned on its side.
+- [desktop] In the Skin Studio's scripts, a function called without an object
+  has a hover card, and Ctrl or Cmd and a click on a built-in function opens its
+  class in the reference.
+- [desktop] [web] The Visualizer Studio's hover card shows the comments written
+  at a declaration.
+- [desktop] [web] The studios' editors color more kinds of names apart.
+- [desktop] A Studio page in Preferences sets the studios' brightness and the
+  code editor's light and dark themes, with Kabukichō (after Victoria Drake),
+  Darcula and Solarized built in, and imports VS Code color themes.
 
 ## 0.8.0
 
@@ -221,6 +236,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   long. A failure reading them is no longer blamed on the SMB version.
 - [all] Some MP3s no longer show a length longer than they are, often twice
   as long, before they play.
+- [all] Modern skins no longer stretch some buttons over the text around them,
+  or push the time and other items out of place.
 - [all] A skin preview in the online skin browser is tried again when it fails
   to load, instead of staying a broken image.
 - [all] Security fixes.
@@ -260,6 +277,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [macos]
 
 - [macos] Finder shows each skin file with a picture of the skin as its icon.
+- [macos] Quick Look and Finder draw modern skins as the Windows and Linux
+  file managers do.
+- [macos] Cursor file icons are no longer small and off center on Retina
+  displays.
 - [macos] Amped now needs macOS 14 or later.
 
 ### [mobile]
@@ -280,6 +301,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [windows] Skin previews in Preferences show the whole player, not only the
   main window's background.
+- [windows] Skin files show their pictures as icons when UAC is turned off.
+  This needs the installer.
 - [windows] Explorer's preview pane shows a skin's transparent parts in the
   pane's own color instead of white.
 
