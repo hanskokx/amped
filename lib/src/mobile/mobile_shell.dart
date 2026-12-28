@@ -1214,16 +1214,22 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     accessNeeded: _accessNeeded,
     context: () => _context,
     ask: (audio, video) => unawaited(
-      showItems([
-        NativeMenuItem(
-          label: localizations.mobileAudioFiles,
-          onSelected: audio,
-        ),
-        NativeMenuItem(
-          label: localizations.mobileVideoFiles,
-          onSelected: video,
-        ),
-      ]),
+      showItems(
+        [
+          NativeMenuItem(
+            label: localizations.mobileAudioFiles,
+            onSelected: audio,
+          ),
+          NativeMenuItem(
+            label: localizations.mobileVideoFiles,
+            onSelected: video,
+          ),
+        ],
+        icons: {
+          localizations.mobileAudioFiles: Icons.audiotrack,
+          localizations.mobileVideoFiles: Icons.movie,
+        },
+      ),
     ),
     play: playTracks,
   );
