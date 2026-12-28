@@ -607,6 +607,9 @@ class MediaKitVideoEngine extends VideoEngine {
         final decoding = _hardwareDecoding;
         if (decoding != null) {
           _hardwareDecoding = null;
+          // Unloaded first: with that file still loaded, mpv would try the
+          // decoder on it again and report its failure as the next file's.
+          await player.stop();
           await native.setProperty("hwdec", decoding);
         }
         if (Platform.isAndroid) {
