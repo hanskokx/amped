@@ -28,6 +28,7 @@ class MobileFilePicker {
     required this._accessNeeded,
     required this._context,
     required this._play,
+    required this._ask,
     bool? ios,
   }) : _ios = ios ?? Platform.isIOS;
 
@@ -165,7 +166,29 @@ class MobileFilePicker {
     }
   }
 
-  /// Eject: the picked tracks replace the playlist and play.
+  /// Asks whether to pick audio or video files, and runs the answer; neither
+  /// when the question is left.
+  final void Function(VoidCallback audio, VoidCallback video) _ask;
+
+  /// Eject: asks what kind, then the picked tracks replace the playlist.
+  void openChosen() =>
+      _ask(() => unawaited(openFiles()), () => unawaited(openVideos()));
+
+  /// Asks what kind, then adds the picked tracks.
+  void addChosen() =>
+      _ask(() => unawaited(addFiles()), () => unawaited(addVideos()));
+
+  /// Video files that the user picks replace the playlist and play.
+  Future<void> openVideos() async {
+    final videos = await pickVideos();
+    if (videos.isEmpty) return;
+    player.stop();
+    player.playlist.clear();
+    await player.playlist.add(videos);
+    await player.playIndex(0);
+  }
+
+  /// Picked audio replaces the playlist and plays.
   Future<void> openFiles() async {
     final tracks = await pickTracks();
     if (tracks.isEmpty) return;
@@ -182,6 +205,12 @@ class MobileFilePicker {
 
   /// Adds video files the user picks to the playlist, to play where they are.
   Future<void> addVideos() async {
+    final videos = await pickVideos();
+    if (videos.isNotEmpty) await player.playlist.add(videos);
+  }
+
+  /// The video files the user picks that Amped plays.
+  Future<List<String>> pickVideos() async {
     try {
       final picked = await bridge.pickVideos();
       final videos = [
@@ -193,7 +222,7 @@ class MobileFilePicker {
           localizations.mobileUnsupportedFiles(picked.length - videos.length),
         );
       }
-      if (videos.isNotEmpty) await player.playlist.add(videos);
+      return videos;
     } on Object catch (error) {
       Arcane.log(
         "Could not add the picked videos",
@@ -202,6 +231,7 @@ class MobileFilePicker {
         module: "MobileFilePicker",
       );
       _showMessage(localizations.mobileImportFailed);
+      return const [];
     }
   }
 

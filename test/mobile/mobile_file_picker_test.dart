@@ -45,6 +45,8 @@ void main() {
   late List<Object?> picked;
   late BuildContext? context;
 
+  var chooseVideo = false;
+
   MobileFilePicker make({bool ios = false}) => MobileFilePicker(
     player: player,
     bridge: bridge,
@@ -55,6 +57,7 @@ void main() {
     accessNeeded: () => messages.add("access"),
     context: () => context,
     play: (locations) async => played.add(locations),
+    ask: (audio, video) => chooseVideo ? video() : audio(),
     ios: ios,
   );
 
@@ -65,6 +68,7 @@ void main() {
     messages = [];
     played = [];
     picked = [];
+    chooseVideo = false;
     context = null;
     picker = make();
     // The system's file chooser, answered with what a test sets.
@@ -288,5 +292,29 @@ void main() {
     expect(messages, [
       lookupAppLocalizations(const Locale("en")).mobileUnsupportedFiles(1),
     ]);
+  });
+
+  test("adding and eject ask for audio or video", () async {
+    chooseVideo = true;
+    bridge.videos = ["/videos/a.mp4"];
+    picker.addChosen();
+    await pumpEventQueue();
+    expect(player.playlist.length, 1);
+
+    bridge.videos = ["/videos/b.mp4"];
+    picker.openChosen();
+    await pumpEventQueue();
+    expect(player.playlist.length, 1);
+    expect(player.playlist.entryAt(0).location, "/videos/b.mp4");
+
+    chooseVideo = false;
+    picked = [File("${dir.path}/one.mp3").path];
+    File("${dir.path}/one.mp3").writeAsStringSync("x");
+    picker.addChosen();
+    // The audio is copied into the app first.
+    for (var i = 0; i < 50 && player.playlist.length < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(player.playlist.length, 2);
   });
 }

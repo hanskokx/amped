@@ -110,11 +110,7 @@ class MobileMenus {
       ClassicMenu.playlistAdd => [
         NativeMenuItem(
           label: text.addFiles,
-          onSelected: () => unawaited(picking.addFiles()),
-        ),
-        NativeMenuItem(
-          label: text.mobileAddVideos,
-          onSelected: () => unawaited(picking.addVideos()),
+          onSelected: picking.addChosen,
         ),
         NativeMenuItem(
           label: text.addFolder,

@@ -67,6 +67,28 @@ void main() {
       expect(find.text("FHD"), findsOneWidget);
     });
 
+    testWidgets("without zoom buttons, TV and menu move up to fill in", (
+      tester,
+    ) async {
+      final pressed = <String>[];
+      await pump(
+        tester,
+        () => VideoWindow(
+          host: host,
+          content: const SizedBox(),
+          zoomButtons: false,
+          onFullscreen: () => pressed.add("full"),
+          onTv: () => pressed.add("tv"),
+          onMisc: () => pressed.add("misc"),
+        ),
+      );
+      // Fullscreen, TV and menu side by side, 15 apart from 9.
+      for (final x in [16.0, 31.0, 46.0, 76.0]) {
+        await click(tester, x, 212);
+      }
+      expect(pressed, ["full", "tv", "misc"]);
+    });
+
     testWidgets("omits the status line when it has nothing to say", (
       tester,
     ) async {

@@ -1856,9 +1856,13 @@
   "@mobileNotAvailable": {
     "description": "Phone and tablet app: shown for a control whose feature only the desktop app has."
   },
-  "mobileAddVideos": "Add video(s)",
-  "@mobileAddVideos": {
-    "description": "Phone and tablet app: the playlist's ADD menu entry that picks video files."
+  "mobileAudioFiles": "Audio file(s)",
+  "@mobileAudioFiles": {
+    "description": "Phone and tablet app: the choice, on adding or opening files, to pick audio."
+  },
+  "mobileVideoFiles": "Video file(s)",
+  "@mobileVideoFiles": {
+    "description": "Phone and tablet app: the choice, on adding or opening files, to pick videos."
   },
   "mobileUnsupportedFiles": "{count, plural, =1{1 file wasn't added: its format doesn't play on phones and tablets.} other{{count} files weren't added: their formats don't play on phones and tablets.}}",
   "@mobileUnsupportedFiles": {

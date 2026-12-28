@@ -1,7 +1,6 @@
 import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
-import "package:amped_skin/amped_skin.dart";
 import "package:flutter/widgets.dart";
 
 import "../app/video_view.dart";
@@ -45,7 +44,9 @@ class MobileVideoWindow extends StatelessWidget {
               : "",
           badge: shown ? VideoSizeClass.of(size).label : "",
           onFullscreen: shown ? shell.showFullscreenVideo : null,
-          onTv: () => shell.setOpen(SkinWindow.library, true),
+          // A phone's screen sets the size, so there is no 1x or 2x.
+          zoomButtons: false,
+          onTv: shell.showLibrary,
           onMisc: shell.showVideoTracks,
           content: MobileVideoGestures(
             shell: shell,

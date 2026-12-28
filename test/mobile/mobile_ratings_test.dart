@@ -201,7 +201,6 @@ void main() {
     ];
     final add = [
       text.addFiles,
-      text.mobileAddVideos,
       text.addFolder,
       text.addUrl,
     ];
