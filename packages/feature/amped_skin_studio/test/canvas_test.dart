@@ -54,8 +54,7 @@ void main() {
     await open(tester);
     c.setMarks(path, const SkinMarks(columns: [10], rows: [5]));
     await tester.pump();
-    await tester.tap(find.byTooltip("Canvas size"));
-    await tester.pumpAndSettle();
+    await pickMenu(tester, "Document", ["Canvas size..."]);
     await tester.enterText(find.byKey(const ValueKey("canvas-width")), "146");
     await tester.enterText(find.byKey(const ValueKey("canvas-height")), "46");
     await tester.tap(find.byTooltip("Pin Bottom right"));

@@ -48,7 +48,7 @@ void main() {
     await tester.pump();
     expect(c.isDirty("notes.txt"), isTrue);
     expect(find.byTooltip("Unsaved changes"), findsOneWidget);
-    await tester.tap(find.text("Save"));
+    await pickMenu(tester, "File", ["Save"]);
     await tester.pumpAndSettle();
     expect(host.saves, 1);
     expect(c.hasUnsavedChanges, isFalse);
@@ -98,17 +98,11 @@ void main() {
     final host = FakeHost();
     await pumpStudio(tester, c, host);
     for (final label in ["Classic skin", "Modern skin"]) {
-      await tester.tap(find.text("New"));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
+      await pickMenu(tester, "File", ["New", label]);
     }
     expect(host.creates, [SkinKind.classic, SkinKind.modern]);
-    for (final item in ["Skin file", "Folder"]) {
-      await tester.tap(find.text("Open..."));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(item).last);
-      await tester.pumpAndSettle();
+    for (final item in ["Open...", "Open folder..."]) {
+      await pickMenu(tester, "File", [item]);
     }
     expect((host.opens, host.folderOpens), (1, 1));
   });
@@ -342,8 +336,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("notes.txt");
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Commands"));
-    await tester.pumpAndSettle();
+    await openPalette(tester);
     await tester.enterText(
       find.widgetWithText(TextField, "Type a command"),
       "Compile",

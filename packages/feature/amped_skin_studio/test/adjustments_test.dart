@@ -36,10 +36,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> open(String item) async {
-      await tester.tap(find.byTooltip("Adjustments"));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(item));
-      await tester.pumpAndSettle();
+      await pickMenu(tester, "Document", ["$item..."]);
     }
 
     Future<void> slide(int slider) async {

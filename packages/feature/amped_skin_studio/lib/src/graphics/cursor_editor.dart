@@ -35,7 +35,6 @@ class CursorEditor extends StatefulWidget {
     this.panels = const [],
     this.view,
     this.commands,
-    this.onSave,
     this.marks = const SkinMarks(),
     this.onMarks,
     this.onShowColors,
@@ -58,7 +57,6 @@ class CursorEditor extends StatefulWidget {
   /// Makes an animated cursor from a still one.
   final VoidCallback onAnimate;
   final Future<List<Uint8List>> Function() pickImages;
-  final VoidCallback? onSave;
 
   /// Told what the editor can do, while this is the active pane's.
   final EditorCommands? commands;
@@ -238,7 +236,6 @@ class _CursorEditorState extends State<CursorEditor> {
               view: widget.view,
               onShowColors: widget.onShowColors,
               onChanged: () => _change(() {}),
-              onSave: widget.onSave,
               commands: widget.commands,
               extraCommands: _extraCommands,
               footer: _doc.animated

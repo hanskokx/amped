@@ -60,7 +60,7 @@ void main() {
     c.createCursor("normal.cur");
     c.animateCursor("normal.cur");
     await pumpStudio(tester, c, FakeHost());
-    tester.view.physicalSize = const Size(900, 560);
+    tester.view.physicalSize = const Size(900, 540);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     c.browse("main.bmp");

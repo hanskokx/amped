@@ -196,12 +196,6 @@ abstract class SkinStudioLocalizations {
   /// **'Nothing is declared here.'**
   String get skinStudioNoOutline;
 
-  /// Button that opens the command palette.
-  ///
-  /// In en, this message translates to:
-  /// **'Commands'**
-  String get skinStudioCommands;
-
   /// Hint in the command palette's search box.
   ///
   /// In en, this message translates to:
@@ -249,12 +243,6 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Close references'**
   String get skinStudioCloseReferences;
-
-  /// Command that starts a new skin of a kind.
-  ///
-  /// In en, this message translates to:
-  /// **'New: {kind}'**
-  String skinStudioNewKind(String kind);
 
   /// Heading of the list of where a name is used.
   ///
@@ -1558,18 +1546,6 @@ abstract class SkinStudioLocalizations {
   /// **'Open a file by name'**
   String get skinStudioQuickOpen;
 
-  /// Menu item that opens a skin from an archive.
-  ///
-  /// In en, this message translates to:
-  /// **'Skin file'**
-  String get skinStudioOpenFile;
-
-  /// Menu item that opens a skin from a folder.
-  ///
-  /// In en, this message translates to:
-  /// **'Folder'**
-  String get skinStudioOpenFolder;
-
   /// Button that shows the layers of a picture.
   ///
   /// In en, this message translates to:
@@ -1617,12 +1593,6 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Opacity {percent}%'**
   String skinStudioOpacity(int percent);
-
-  /// No description provided for @skinStudioPreviewPane.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview pane'**
-  String get skinStudioPreviewPane;
 
   /// No description provided for @skinStudioPreviewUnavailable.
   ///
@@ -2002,12 +1972,6 @@ abstract class SkinStudioLocalizations {
   /// **'Show the files'**
   String get skinStudioShowFiles;
 
-  /// No description provided for @skinStudioViewMenu.
-  ///
-  /// In en, this message translates to:
-  /// **'View'**
-  String get skinStudioViewMenu;
-
   /// Menu entry that renames a layer or group.
   ///
   /// In en, this message translates to:
@@ -2314,12 +2278,6 @@ abstract class SkinStudioLocalizations {
   /// **'Rename'**
   String get skinStudioRenameConfirm;
 
-  /// Button: opens the color adjustments.
-  ///
-  /// In en, this message translates to:
-  /// **'Adjustments'**
-  String get skinStudioAdjustments;
-
   /// Menu item and dialog title.
   ///
   /// In en, this message translates to:
@@ -2428,18 +2386,6 @@ abstract class SkinStudioLocalizations {
   /// **'Lines marked - are saved, lines marked + are new.'**
   String get skinStudioCompareBody;
 
-  /// Heading in the view menu.
-  ///
-  /// In en, this message translates to:
-  /// **'Show'**
-  String get skinStudioViewShow;
-
-  /// Heading in the view menu.
-  ///
-  /// In en, this message translates to:
-  /// **'Panels'**
-  String get skinStudioViewPanels;
-
   /// Unit after a frame's time.
   ///
   /// In en, this message translates to:
@@ -2529,12 +2475,6 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Not found'**
   String get skinStudioWelcomeMissing;
-
-  /// Button and command that leave the skin for the start page.
-  ///
-  /// In en, this message translates to:
-  /// **'Start page'**
-  String get skinStudioStartPage;
 
   /// Button that drops a skin from the recent list.
   ///
@@ -2643,18 +2583,6 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Convert skin...'**
   String get skinStudioConvertCommand;
-
-  /// Menu item that converts a classic skin.
-  ///
-  /// In en, this message translates to:
-  /// **'Convert to modern...'**
-  String get skinStudioConvertToModern;
-
-  /// Menu item that converts a modern skin.
-  ///
-  /// In en, this message translates to:
-  /// **'Convert to classic...'**
-  String get skinStudioConvertToClassic;
 
   /// Menu item that writes the skin file.
   ///

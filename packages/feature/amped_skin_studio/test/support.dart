@@ -1,5 +1,6 @@
 import "dart:typed_data";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
@@ -10,6 +11,15 @@ import "package:material_ui/material_ui.dart";
 class FakeHost implements SkinStudioHost {
   @override
   final MemoryKeyValueStore store = MemoryKeyValueStore();
+
+  @override
+  bool hasSystemMenus = false;
+
+  /// What was last shown in the system's menu bar.
+  List<MenuStripMenu>? menus;
+
+  @override
+  void showMenus(List<MenuStripMenu>? shown) => menus = shown;
 
   int saves = 0;
   final List<(Uint8List, String)> exports = [];
@@ -172,13 +182,44 @@ Finder tabLabel(String label) => find.descendant(
   matching: find.text(label),
 );
 
-/// Picks [label] in the drawing editor's View menu: the grid, the outlines
-/// or a panel.
+/// The name of a menu of the menu bar.
+Finder menuName(String name) => find.descendant(
+  of: find.byType(PlatformMenuStrip),
+  matching: find.text(name),
+);
+
+/// A line of an open menu; a panel may be titled like it.
+Finder menuLine(String label) => find
+    .descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is MenuItemButton || w is SubmenuButton,
+      ),
+      matching: find.text(label),
+    )
+    .last;
+
+/// Picks the line at [path] in the [menu] of the menu bar.
+Future<void> pickMenu(
+  WidgetTester tester,
+  String menu,
+  List<String> path,
+) async {
+  await tester.tap(menuName(menu));
+  await tester.pumpAndSettle();
+  for (final label in path) {
+    await tester.tap(menuLine(label));
+    await tester.pumpAndSettle();
+  }
+}
+
+/// Opens the command palette from the View menu.
+Future<void> openPalette(WidgetTester tester) =>
+    pickMenu(tester, "View", ["Command palette..."]);
+
+/// Picks [label] in the View menu or, for a panel, the Window menu.
 Future<void> pickView(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip("View"));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(label).last);
-  await tester.pumpAndSettle();
+  const panels = {"Color", "Properties", "Layers", "Preview"};
+  await pickMenu(tester, panels.contains(label) ? "Window" : "View", [label]);
 }
 
 /// Shows the console in the panel under the editor.

@@ -1,5 +1,5 @@
 import "package:flutter/services.dart";
-import "package:flutter/widgets.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
 
@@ -297,6 +297,30 @@ enum StudioCommandId {
       }
     }
     return all.first;
+  }
+
+  /// The key shown on [platform] as words, for where no menu draws it.
+  String? keyText(TargetPlatform platform, MaterialLocalizations words) {
+    final key = shownKey(platform);
+    if (key == null) return null;
+    final apple =
+        platform == TargetPlatform.macOS || platform == TargetPlatform.iOS;
+    final name = key.trigger.keyLabel;
+    if (apple) {
+      return [
+        if (key.control) "⌃",
+        if (key.alt) "⌥",
+        if (key.shift) "⇧",
+        if (key.meta) "⌘",
+        name,
+      ].join();
+    }
+    return [
+      if (key.control) words.keyboardKeyControl,
+      if (key.shift) words.keyboardKeyShift,
+      if (key.alt) words.keyboardKeyAlt,
+      name,
+    ].join("+");
   }
 
   /// Whether it works on a picture, so that its key is left alone while

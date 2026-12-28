@@ -5,7 +5,7 @@ import "package:flutter_test/flutter_test.dart";
 import "support.dart";
 
 void main() {
-  testWidgets("the view menu groups what is shown and the panels", (
+  testWidgets("View holds what is shown, and Window the panels", (
     tester,
   ) async {
     final c = SkinStudioController(
@@ -14,12 +14,15 @@ void main() {
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("View"));
+    await tester.tap(menuName("View"));
     await tester.pumpAndSettle();
-    expect(find.text("Show"), findsOneWidget);
-    expect(find.text("Panels"), findsOneWidget);
-    await tester.tap(find.text("Pixel grid"));
+    expect(menuLine("Pixel grid"), findsOneWidget);
+    expect(find.text("Panels"), findsNothing);
+    await tester.tap(menuLine("Pixel grid"));
     await tester.pumpAndSettle();
-    expect(find.text("Show"), findsNothing);
+    expect(find.text("Pixel grid"), findsNothing);
+    await tester.tap(menuName("Window"));
+    await tester.pumpAndSettle();
+    expect(menuLine("Layers"), findsOneWidget);
   });
 }

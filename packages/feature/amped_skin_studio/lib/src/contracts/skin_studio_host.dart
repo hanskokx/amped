@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:typed_data";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -24,6 +25,13 @@ abstract interface class SkinStudioHost {
   /// The settings, for where the studio's toolbars and panels are and which
   /// skins it had lately.
   KeyValueStore get store;
+
+  /// Whether [showMenus] puts the menus in the system's menu bar.
+  bool get hasSystemMenus;
+
+  /// Shows [menus] there while the studio's window is in front; null takes
+  /// them away.
+  void showMenus(List<MenuStripMenu>? menus);
 
   /// Asks the person for a skin to open and shows it in the studio. The name
   /// of the one picked when it could not be opened, else null.

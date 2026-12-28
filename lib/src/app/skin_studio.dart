@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_project/amped_skin_project_io.dart";
@@ -373,6 +374,12 @@ class SkinStudio implements SkinStudioHost {
       await folder.delete(recursive: true);
     }
   }
+
+  @override
+  bool get hasSystemMenus => false;
+
+  @override
+  void showMenus(List<MenuStripMenu>? menus) {}
 
   @override
   Future<bool> save(SkinStudioFile file) async {

@@ -100,11 +100,11 @@ void main() {
       ..open("notes.txt")
       ..setText("notes.txt", "changed");
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Save"));
+    await pickMenu(tester, "File", ["Save"]);
     await tester.pump(const Duration(seconds: 1));
     expect(c.hasUnsavedChanges, isTrue);
     host.cancelSave = false;
-    await tester.tap(find.text("Save"));
+    await pickMenu(tester, "File", ["Save"]);
     await tester.pump(const Duration(seconds: 1));
     expect(c.hasUnsavedChanges, isFalse);
   });

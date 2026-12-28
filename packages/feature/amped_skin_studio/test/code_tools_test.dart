@@ -57,8 +57,7 @@ Future<void> _chord(
 }
 
 Future<void> _command(WidgetTester tester, String name) async {
-  await tester.tap(find.byTooltip("Commands"));
-  await tester.pumpAndSettle();
+  await openPalette(tester);
   await tester.enterText(
     find.widgetWithText(TextField, "Type a command"),
     name,
@@ -171,7 +170,7 @@ void main() {
     final c = await _open(tester);
     await _command(tester, "Outline");
     expect(find.text("System.onScriptLoaded"), findsOneWidget);
-    await _command(tester, "Find");
+    await _command(tester, "Find...");
     expect(find.byType(AmpedTextField), findsNWidgets(2));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -187,8 +186,7 @@ void main() {
       "Reference",
       "Show the code or the picture",
     ]) {
-      await tester.tap(find.byTooltip("Commands"));
-      await tester.pumpAndSettle();
+      await openPalette(tester);
       final field = find.widgetWithText(TextField, "Type a command");
       await tester.enterText(field, name);
       await tester.pumpAndSettle();

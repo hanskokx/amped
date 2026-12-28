@@ -66,9 +66,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioNoOutline => 'Nothing is declared here.';
 
   @override
-  String get skinStudioCommands => 'Commands';
-
-  @override
   String get skinStudioCommandHint => 'Type a command';
 
   @override
@@ -91,11 +88,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioCloseReferences => 'Close references';
-
-  @override
-  String skinStudioNewKind(String kind) {
-    return 'New: $kind';
-  }
 
   @override
   String skinStudioReferenceCount(int count) {
@@ -891,12 +883,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioQuickOpen => 'Open a file by name';
 
   @override
-  String get skinStudioOpenFile => 'Skin file';
-
-  @override
-  String get skinStudioOpenFolder => 'Folder';
-
-  @override
   String get skinStudioLayers => 'Layers';
 
   @override
@@ -923,9 +909,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioOpacity(int percent) {
     return 'Opacity $percent%';
   }
-
-  @override
-  String get skinStudioPreviewPane => 'Preview pane';
 
   @override
   String get skinStudioPreviewUnavailable => 'This skin cannot be drawn here';
@@ -1129,9 +1112,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioShowFiles => 'Show the files';
 
   @override
-  String get skinStudioViewMenu => 'View';
-
-  @override
   String get skinStudioRenameLayer => 'Rename';
 
   @override
@@ -1309,9 +1289,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioRenameConfirm => 'Rename';
 
   @override
-  String get skinStudioAdjustments => 'Adjustments';
-
-  @override
   String get skinStudioHueSaturation => 'Hue and saturation';
 
   @override
@@ -1367,12 +1344,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
       'Lines marked - are saved, lines marked + are new.';
 
   @override
-  String get skinStudioViewShow => 'Show';
-
-  @override
-  String get skinStudioViewPanels => 'Panels';
-
-  @override
   String get skinStudioFrameUnit => '/60 s';
 
   @override
@@ -1420,9 +1391,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioWelcomeMissing => 'Not found';
-
-  @override
-  String get skinStudioStartPage => 'Start page';
 
   @override
   String skinStudioWelcomeForget(String name) {
@@ -1481,12 +1449,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioConvertCommand => 'Convert skin...';
-
-  @override
-  String get skinStudioConvertToModern => 'Convert to modern...';
-
-  @override
-  String get skinStudioConvertToClassic => 'Convert to classic...';
 
   @override
   String get skinStudioExportCommand => 'Export as skin...';

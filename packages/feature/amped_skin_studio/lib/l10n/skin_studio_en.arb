@@ -81,10 +81,6 @@
   "@skinStudioNoOutline": {
     "description": "Shown in the outline of a file with no declarations."
   },
-  "skinStudioCommands": "Commands",
-  "@skinStudioCommands": {
-    "description": "Button that opens the command palette."
-  },
   "skinStudioCommandHint": "Type a command",
   "@skinStudioCommandHint": {
     "description": "Hint in the command palette's search box."
@@ -116,15 +112,6 @@
   "skinStudioCloseReferences": "Close references",
   "@skinStudioCloseReferences": {
     "description": "Button that puts away the list of references."
-  },
-  "skinStudioNewKind": "New: {kind}",
-  "@skinStudioNewKind": {
-    "description": "Command that starts a new skin of a kind.",
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
   },
   "skinStudioReferenceCount": "{count, plural, =0{No references} =1{1 reference} other{{count} references}}",
   "@skinStudioReferenceCount": {
@@ -1247,14 +1234,6 @@
   "@skinStudioSplitHint": {
     "description": "Tooltip of a split button while only one tab is picked."
   },
-  "skinStudioOpenFile": "Skin file",
-  "@skinStudioOpenFile": {
-    "description": "Menu item that opens a skin from an archive."
-  },
-  "skinStudioOpenFolder": "Folder",
-  "@skinStudioOpenFolder": {
-    "description": "Menu item that opens a skin from a folder."
-  },
   "skinStudioLayers": "Layers",
   "@skinStudioLayers": {
     "description": "Button that shows the layers of a picture."
@@ -1297,7 +1276,6 @@
       }
     }
   },
-  "skinStudioPreviewPane": "Preview pane",
   "skinStudioPreviewUnavailable": "This skin cannot be drawn here",
   "skinStudioRefresh": "Refresh",
   "skinStudioOpenInTab": "Open in a tab",
@@ -1555,7 +1533,6 @@
   "skinStudioExampleThirdSong": "Placeholder - Untitled Waltz",
   "skinStudioHideFiles": "Hide the files",
   "skinStudioShowFiles": "Show the files",
-  "skinStudioViewMenu": "View",
   "skinStudioRenameLayer": "Rename",
   "@skinStudioRenameLayer": {
     "description": "Menu entry that renames a layer or group."
@@ -1831,10 +1808,6 @@
   "@skinStudioRenameConfirm": {
     "description": "Button."
   },
-  "skinStudioAdjustments": "Adjustments",
-  "@skinStudioAdjustments": {
-    "description": "Button: opens the color adjustments."
-  },
   "skinStudioHueSaturation": "Hue and saturation",
   "@skinStudioHueSaturation": {
     "description": "Menu item and dialog title."
@@ -1919,14 +1892,6 @@
   "@skinStudioCompareBody": {
     "description": "Dialog body."
   },
-  "skinStudioViewShow": "Show",
-  "@skinStudioViewShow": {
-    "description": "Heading in the view menu."
-  },
-  "skinStudioViewPanels": "Panels",
-  "@skinStudioViewPanels": {
-    "description": "Heading in the view menu."
-  },
   "skinStudioFrameUnit": "/60 s",
   "@skinStudioFrameUnit": {
     "description": "Unit after a frame's time."
@@ -1986,10 +1951,6 @@
   "skinStudioWelcomeMissing": "Not found",
   "@skinStudioWelcomeMissing": {
     "description": "Said of a recent skin whose file is gone."
-  },
-  "skinStudioStartPage": "Start page",
-  "@skinStudioStartPage": {
-    "description": "Button and command that leave the skin for the start page."
   },
   "skinStudioWelcomeForget": "Remove {name} from recent skins",
   "@skinStudioWelcomeForget": {
@@ -2072,14 +2033,6 @@
   "skinStudioConvertCommand": "Convert skin...",
   "@skinStudioConvertCommand": {
     "description": "Menu item that converts the skin to the other kind."
-  },
-  "skinStudioConvertToModern": "Convert to modern...",
-  "@skinStudioConvertToModern": {
-    "description": "Menu item that converts a classic skin."
-  },
-  "skinStudioConvertToClassic": "Convert to classic...",
-  "@skinStudioConvertToClassic": {
-    "description": "Menu item that converts a modern skin."
   },
   "skinStudioExportCommand": "Export as skin...",
   "@skinStudioExportCommand": {
