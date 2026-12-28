@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart" show SkinWindow;
+import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
@@ -12,7 +13,7 @@ import "fullscreen_video_controls.dart";
 import "video_cast_button.dart";
 
 /// The playing video's picture, scaled to fit (keeping its shape) on black;
-/// plain black while no video plays. Inside the classic Video window and a
+/// the idle picture while no video plays. Inside the classic Video window and a
 /// modern skin's video component.
 class VideoView extends StatefulWidget {
   const VideoView({required this.shell, this.controls = false, super.key});
@@ -64,7 +65,10 @@ class _VideoViewState extends State<VideoView> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (video != null) _VideoPicture(video: video),
+                VideoPicture(
+                  video: video,
+                  soundOnly: shell.player.videoSoundOnly,
+                ),
                 // Controls only while a video plays.
                 if (widget.controls && video != null)
                   ListenableBuilder(
@@ -231,21 +235,39 @@ class _VideoSlotState extends State<VideoSlot> {
       VideoView(shell: widget.shell, controls: true);
 }
 
-class _VideoPicture extends StatelessWidget {
-  const _VideoPicture({required this.video});
+/// The playing video's picture, and the idle picture while none plays.
+class VideoPicture extends StatelessWidget {
+  const VideoPicture({required this.video, this.soundOnly, super.key});
 
-  final VideoEngine video;
+  final VideoEngine? video;
+
+  /// Whether what the engine plays has no picture.
+  final ValueListenable<bool>? soundOnly;
+
+  /// The idle picture, drawn at 160×90 and scaled up without smoothing.
+  static const _idle = FittedBox(
+    child: Image(
+      image: AssetImage("assets/icons/video_idle.png"),
+      width: 160,
+      height: 90,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.none,
+      excludeFromSemantics: true,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final video = this.video;
+    if (video == null) return _idle;
     return ListenableBuilder(
-      listenable: Listenable.merge([video, video.textureId]),
+      listenable: Listenable.merge([video, video.textureId, ?soundOnly]),
       builder: (context, _) {
+        if (!video.active || (soundOnly?.value ?? false)) return _idle;
         final id = video.textureId.value;
         final size = video.videoSize;
-        if (!video.active || id == null || size == null) {
-          return const SizedBox.shrink();
-        }
+        // Black until the first frame is ready.
+        if (id == null || size == null) return const SizedBox.shrink();
         return FittedBox(
           child: SizedBox.fromSize(
             size: size,

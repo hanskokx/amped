@@ -234,6 +234,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [desktop]
 
 - [desktop] Added a way for users to support future development
+- [desktop] The video window shows a picture of a television when no video is
+  playing.
 
 ### [ios]
 
