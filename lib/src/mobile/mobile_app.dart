@@ -35,6 +35,7 @@ import "mobile_player_screen.dart";
 import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
+import "mobile_video_recovery.dart";
 
 /// What the features of the phone and tablet app say about the saved settings
 /// of their earlier releases.
@@ -171,6 +172,16 @@ Future<Future<void> Function()?> _startMediaSession(MobileShell shell) async {
     handler.onCommand = nowPlaying.handleCommand;
     await MobileAudioFocus(shell.player, await AudioSession.instance).start();
     await MobileSystemVolume(shell.player).start();
+    if (Platform.isIOS) {
+      final session = await AudioSession.instance;
+      MobileVideoRecovery(
+        shell.player,
+        reopen: () async {
+          await session.setActive(true);
+          await shell.player.engine.reopenOutput();
+        },
+      );
+    }
     if (widgets == null) return null;
     final player = nowPlaying.player;
     return () => widgets.publisher.connect(

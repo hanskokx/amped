@@ -79,6 +79,7 @@ import "mobile_window_state.dart";
 import "nsd_lookup.dart";
 import "postponed_sign_in.dart";
 import "source_choice_dialog.dart";
+import "video_keep_awake.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
@@ -117,12 +118,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.video?.addListener(notifyListeners);
     _videoWasOpen = player.videoOpen;
     player.addListener(_revealOpenedVideo);
+    _videoAwake = VideoKeepAwake(player, setAwake: this.bridge.setVideoAwake);
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
     _startCasting(cast);
   }
 
   bool _videoWasOpen = false;
+  late final VideoKeepAwake _videoAwake;
 
   /// Scrolls the Video window into view when it opens.
   void _revealOpenedVideo() {
@@ -779,6 +782,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player.removeListener(notifyListeners);
     player.video?.removeListener(notifyListeners);
     player.removeListener(_revealOpenedVideo);
+    _videoAwake.dispose();
     player.removeListener(playbackSources.loadPlayingRating);
     _castAwake?.dispose();
     chromecast?.removeListener(_sayCastFailure);

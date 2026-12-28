@@ -61,6 +61,10 @@ class DeviceBridge {
   Future<void> setCastAwake(bool awake) =>
       channel.invokeMethod<void>("castAwake", {"awake": awake});
 
+  /// Holds the screen on for a video, or lets it sleep.
+  Future<void> setVideoAwake(bool awake) =>
+      channel.invokeMethod<void>("videoAwake", {"awake": awake});
+
   /// iOS: turns the screen down as far as is useful, or back to where it was.
   Future<void> setScreenDim(bool dim) =>
       channel.invokeMethod<void>("screenDim", {"dim": dim});

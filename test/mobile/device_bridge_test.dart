@@ -37,6 +37,19 @@ void main() {
     expect(calls.single.arguments, {"awake": true});
   });
 
+  test("asks the phone to stay awake for a video", () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+
+    await DeviceBridge(channel).setVideoAwake(true);
+
+    expect(calls.single.method, "videoAwake");
+    expect(calls.single.arguments, {"awake": true});
+  });
+
   test("asks the phone to dim its screen", () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

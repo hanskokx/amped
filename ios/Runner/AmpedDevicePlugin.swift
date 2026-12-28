@@ -61,7 +61,12 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       showRoutePicker(result)
     case "castAwake":
       // A locked iPhone suspends the app, which ends the cast's files.
-      UIApplication.shared.isIdleTimerDisabled = arguments["awake"] as? Bool ?? false
+      castAwake = arguments["awake"] as? Bool ?? false
+      keepScreenOn()
+      result(nil)
+    case "videoAwake":
+      videoAwake = arguments["awake"] as? Bool ?? false
+      keepScreenOn()
       result(nil)
     case "screenDim":
       screenDim(arguments["dim"] as? Bool ?? false)
@@ -85,6 +90,14 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  private var castAwake = false
+  private var videoAwake = false
+
+  /// The screen stays on while either of them asks.
+  private func keepScreenOn() {
+    UIApplication.shared.isIdleTimerDisabled = castAwake || videoAwake
   }
 
   private func screenDim(_ dim: Bool) {

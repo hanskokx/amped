@@ -18,6 +18,7 @@ import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import android.view.WindowManager
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
@@ -136,6 +137,10 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
                 setCastAwake(call.argument<Boolean>("awake") == true)
                 result.success(null)
             }
+            "videoAwake" -> {
+                setVideoAwake(call.argument<Boolean>("awake") == true)
+                result.success(null)
+            }
             "installApk" -> installApk(File(call.argument<String>("path")!!), result)
             else -> result.notImplemented()
         }
@@ -164,6 +169,16 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, CAST_TAG).apply {
             setReferenceCounted(false)
             acquire()
+        }
+    }
+
+    /// Keeps the screen on while a video plays.
+    private fun setVideoAwake(awake: Boolean) {
+        val window = activity?.window ?: return
+        if (awake) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 
