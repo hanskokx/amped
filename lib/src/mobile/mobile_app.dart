@@ -23,6 +23,7 @@ import "../app/skin_tint.dart";
 import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
+import "../player/video_engine.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
 import "mobile_audio_focus.dart";
@@ -68,12 +69,14 @@ Future<void> runAmpedMobile() async {
     windowShade: PlayerState.loadWindowShade(store),
     eqShade: PlayerState.loadEqShade(store),
     plShade: PlayerState.loadPlShade(store),
+    video: MediaKitVideoEngine(),
   );
   player.version = (await PackageInfo.fromPlatform()).version;
   await player.loadEqualizer();
   await player.loadCrossfade();
   await player.loadAutoResume();
   await player.loadClassicVis();
+  await player.loadVideoOptions();
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);

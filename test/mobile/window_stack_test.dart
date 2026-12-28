@@ -388,7 +388,8 @@ void main() {
         ],
       );
       expect(WindowStack.tidy(kept), [
-        [_pl, _vis, _art, _library, _main, _eq],
+        // The window neither list names goes last.
+        [_pl, _vis, _art, _library, _main, _eq, SkinWindow.video],
       ]);
     });
   });
@@ -542,7 +543,12 @@ void main() {
       expect(order(tester), [_main, _pl, _eq]);
       expect(rect(tester, _eq).top, moreOrLessEquals(rect(tester, _pl).bottom));
       expect(dropLine, findsNothing);
-      expect(shell.windows.columns.expand((c) => c).take(2), [_main, _pl]);
+      // The closed video window keeps its place under the main one.
+      expect(shell.windows.columns.expand((c) => c).take(3), [
+        _main,
+        SkinWindow.video,
+        _pl,
+      ]);
     });
 
     testWidgets("windows spring out of the way", (tester) async {
@@ -1027,7 +1033,7 @@ void main() {
       );
       await letGo(tester, gesture);
       expect(rect(tester, _eq).left, rect(tester, _pl).right);
-      expect(shell.windows.columns.first, [_main]);
+      expect(shell.windows.columns.first, [_main, SkinWindow.video]);
     });
 
     testWidgets("opening a window leaves the open ones where they are", (

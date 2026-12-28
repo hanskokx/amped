@@ -315,7 +315,6 @@ class ClassicVideoWindow extends StatelessWidget {
 
   /// "elapsed / total" with both as wide as the total, so the text keeps
   /// its width as it counts: `0:05:09 / 1:41:50`, `05:09 / 42:10`.
-  @visibleForTesting
   static String playbackTime(Duration elapsed, Duration total) {
     String two(int n) => n.toString().padLeft(2, "0");
     final hours = total.inHours > 0;

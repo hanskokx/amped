@@ -111,9 +111,25 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
            ) {
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
+    // A new picture size changes the Video window's height.
+    player.video?.addListener(notifyListeners);
+    _videoWasOpen = player.videoOpen;
+    player.addListener(_revealOpenedVideo);
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
     _startCasting(cast);
+  }
+
+  bool _videoWasOpen = false;
+
+  /// Scrolls the Video window into view when it opens.
+  void _revealOpenedVideo() {
+    final opened = player.videoOpen && !_videoWasOpen;
+    _videoWasOpen = player.videoOpen;
+    if (!opened) return;
+    revealRequest
+      ..value = null
+      ..value = SkinWindow.video;
   }
 
   /// Whether this is an iPhone or iPad. It plays elsewhere through AirPlay
@@ -759,6 +775,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     _saveTimer?.cancel();
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
+    player.video?.removeListener(notifyListeners);
+    player.removeListener(_revealOpenedVideo);
     player.removeListener(playbackSources.loadPlayingRating);
     _castAwake?.dispose();
     chromecast?.removeListener(_sayCastFailure);
@@ -812,6 +830,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   set albumArtSize(Size value) => windowState.albumArtSize = value;
   Size get librarySize => windowState.librarySize;
   set librarySize(Size value) => windowState.librarySize = value;
+  Size get videoWindowSize => windowState.videoSize;
+  set videoWindowSize(Size value) => windowState.videoSize = value;
 
   /// Where the player's windows are.
   final WindowStack windows = WindowStack();
