@@ -46,12 +46,13 @@ class WindowStack extends ChangeNotifier {
 
   Size? sizeOf(SkinWindow window) => _sizes[window];
 
-  /// Takes [columns] as where the windows are.
-  void arrange(List<List<SkinWindow>> columns) {
+  /// Takes [columns] as where the windows are. A caller that is already
+  /// building them passes [notify] false.
+  void arrange(List<List<SkinWindow>> columns, {bool notify = true}) {
     final tidied = tidy(columns);
     if (_same(tidied, _columns)) return;
     _columns = tidied;
-    notifyListeners();
+    if (notify) notifyListeners();
     unawaited(save());
   }
 
@@ -426,6 +427,63 @@ class StackMetrics {
       left += widest;
     }
     return StackArrangement(flowed, places, lefts, widths);
+  }
+
+  /// The columns to keep now that [window] has opened, or null where its kept
+  /// place will do. That place is no good if the window doesn't fit under what
+  /// is above it there, or moves an open window to another column: it goes
+  /// under the windows of the first column with room, or else into a new one.
+  /// A single column scrolls, so there a window keeps its place.
+  List<List<SkinWindow>>? placeOpened(
+    List<List<SkinWindow>> columns,
+    SkinWindow window,
+  ) {
+    if (singleColumn) return null;
+    final others = StackMetrics(
+      singleColumn: singleColumn,
+      columnHeight: columnHeight,
+      columnWidth: columnWidth,
+      sideWidth: sideWidth,
+      maximumWidth: maximumWidth,
+      specs: {...specs}..remove(window),
+    ).arrange(columns).columns;
+    bool leavesOthers(List<List<SkinWindow>> shown) {
+      final rest = [
+        for (final column in shown)
+          [
+            for (final other in column)
+              if (other != window) other,
+          ],
+      ]..removeWhere((column) => column.isEmpty);
+      return rest.length == others.length &&
+          [
+            for (var i = 0; i < rest.length; i++)
+              listEquals(rest[i], others[i]),
+          ].every((same) => same);
+    }
+
+    // The open windows above it where it is kept, which it must stay under: one
+    // that spills into the next column goes on top of what is there.
+    final kept = columns.firstWhere((column) => column.contains(window));
+    final above = kept
+        .take(kept.indexOf(window))
+        .where(specs.containsKey)
+        .toSet();
+    final now = arrange(columns).columns;
+    final spilled =
+        above.isNotEmpty &&
+        !now.any((c) => c.contains(window) && c.any(above.contains));
+    if (!spilled && leavesOthers(now)) return null;
+    for (var i = 0; i <= others.length; i++) {
+      final candidate = insert(others, window, i, specs.length);
+      final shown = arrange(candidate).columns;
+      if (leavesOthers(shown) &&
+          i < shown.length &&
+          shown[i].contains(window)) {
+        return keepClosed(shown, columns);
+      }
+    }
+    return keepClosed(insert(others, window, others.length, 0), columns);
   }
 
   /// Where a window dragged to [point] would go among [base], the windows

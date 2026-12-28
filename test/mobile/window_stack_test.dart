@@ -342,6 +342,40 @@ void main() {
       expect(shown.places[_pl]!.rect.height, 232 - 116);
     });
 
+    test("an opened window that doesn't fit its place goes under others", () {
+      final metrics = _tablet({
+        _main: _small,
+        _eq: _small,
+        _pl: _playlist(),
+        _library: _mediaLibrary(),
+      });
+      // Too tall for the first column, and then for what is under the
+      // equalizer, so it starts a column of its own.
+      final columns = metrics.placeOpened([
+        [_main, _pl, _library],
+        [_eq],
+      ], _library);
+      expect(columns, [
+        [_main, _pl],
+        [_eq],
+        [_library],
+      ]);
+      // One that fits where it was kept is left there.
+      final small = _tablet({
+        _main: _small,
+        _eq: _small,
+        _pl: _playlist(),
+        _library: _mediaLibrary(resized: 232),
+      });
+      expect(
+        small.placeOpened([
+          [_library, _main],
+          [_pl, _eq],
+        ], _library),
+        isNull,
+      );
+    });
+
     test("closed windows keep their places", () {
       final kept = StackMetrics.keepClosed(
         [
@@ -994,6 +1028,34 @@ void main() {
       await letGo(tester, gesture);
       expect(rect(tester, _eq).left, rect(tester, _pl).right);
       expect(shell.windows.columns.first, [_main]);
+    });
+
+    testWidgets("opening a window leaves the open ones where they are", (
+      tester,
+    ) async {
+      // The library's place is under the playlist, which has no room for it.
+      shell.windows
+        ..arrange([
+          [_main, _pl, _library],
+          [_eq],
+        ])
+        ..resize(_library, const Size(275, 232));
+      await pump(tester, screen: tablet);
+
+      shell.setOpen(_library, true);
+      await tester.pumpAndSettle();
+
+      expect(rect(tester, _eq).top, rect(tester, _main).top);
+      expect(rect(tester, _pl).left, rect(tester, _main).left);
+      expect(rect(tester, _library).left, rect(tester, _eq).left);
+      expect(rect(tester, _library).top, rect(tester, _eq).bottom);
+
+      // Where it went is where it stays.
+      shell.setOpen(_library, false);
+      await tester.pumpAndSettle();
+      shell.setOpen(_library, true);
+      await tester.pumpAndSettle();
+      expect(rect(tester, _library).top, rect(tester, _eq).bottom);
     });
 
     testWidgets("every window but the main one is toggled from the menu", (

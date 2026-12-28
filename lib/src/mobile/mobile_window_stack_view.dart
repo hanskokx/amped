@@ -475,17 +475,23 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
           _autoScroller?.stopAutoScroll();
           _autoScroller = null;
         }
-        final shown = _shown = _arrange();
         final gesture = _gesture;
+        final open = _metrics.specs.keys.toSet();
+        final opened = _open == null ? null : open.difference(_open!);
+        _open = open;
+        final justOpened =
+            opened != null && opened.length == 1 && gesture == null
+            ? opened.single
+            : null;
+        if (justOpened != null) {
+          final columns = _metrics.placeOpened(_stack.columns, justOpened);
+          if (columns != null) _stack.arrange(columns, notify: false);
+        }
+        final shown = _shown = _arrange();
         _assignSizes(shown);
         _shell.visualizer.show(_shell.visOpen);
 
-        final open = shown.places.keys.toSet();
-        final opened = _open == null ? null : open.difference(_open!);
-        _open = open;
-        if (opened != null && opened.length == 1 && gesture == null) {
-          _reveal(opened.single);
-        }
+        if (justOpened != null) _reveal(justOpened);
 
         final scale = layout.scale;
         var content = shown.size * scale;

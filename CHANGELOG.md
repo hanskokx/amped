@@ -235,6 +235,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [desktop] Added a way for users to support future development
 
+### [mobile]
+
+- [mobile] On tablets and phones held sideways, opening a window such as the
+  Media Library no longer pushes the windows already open out of the way.
+
 ## 0.8.0
 
 ### [all]
