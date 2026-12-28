@@ -64,6 +64,20 @@ void main() {
     expect((failing.disposed, working.disposed), (true, true));
   });
 
+  test("a skip from stopped plays, as the tap asked for music", () {
+    final heard = <String>[];
+    var stopped = true;
+    final take = homeWidgetCommands(heard.add, stopped: () => stopped);
+    take("next");
+    take("previous");
+    expect(heard, ["next", "play", "previous", "play"]);
+    heard.clear();
+    take("togglePlayPause");
+    stopped = false;
+    take("next");
+    expect(heard, ["togglePlayPause", "next"]);
+  });
+
   test("the player's news becomes the widgets'", () async {
     final publisher = _Publisher();
     final session = HomeWidgetSession(publisher);

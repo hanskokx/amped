@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The device's own colors, which follow its wallpaper. -->
+<resources>
+    <color name="home_widget_background">@android:color/system_neutral1_50</color>
+    <color name="home_widget_text">@android:color/system_neutral1_900</color>
+    <color name="home_widget_button">#1A000000</color>
+</resources>

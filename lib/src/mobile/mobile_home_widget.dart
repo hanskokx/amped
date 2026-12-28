@@ -84,6 +84,16 @@ class HomeWidgetSession implements MediaSession {
   Future<void> dispose() async {}
 }
 
+/// Takes the home widgets' commands. A skip while [stopped] plays too: only
+/// choosing the track would look like nothing happened.
+void Function(String command) homeWidgetCommands(
+  void Function(String command) handle, {
+  required bool Function() stopped,
+}) => (command) {
+  handle(command);
+  if ((command == "next" || command == "previous") && stopped()) handle("play");
+};
+
 /// The home widgets' colors: the skin's list colors, or for the base skin,
 /// which has none of its own, those of Amped's theme.
 HomeWidgetColors homeWidgetColors({

@@ -74,7 +74,7 @@ Future<Uint8List> _draw(ui.Image image, {bool blurred = false}) async {
       paint,
     );
   if (blurred) {
-    canvas.drawRect(bounds, ui.Paint()..color = const ui.Color(0x73000000));
+    canvas.drawRect(bounds, ui.Paint()..color = const ui.Color(0xA6000000));
   }
   final picture = recorder.endRecording();
   final drawn = await picture.toImage(_side, _side);

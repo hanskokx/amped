@@ -88,6 +88,12 @@ void main() {
     expect(saved()["title"], "Song");
   });
 
+  test("a snapshot that is not text is replaced", () async {
+    File("${folder.path}/snapshot.json").writeAsBytesSync([0x7B, 0xFF, 0xFE]);
+    await play(publisher());
+    expect(saved()["title"], "Song");
+  });
+
   test("only the two newest covers are kept", () async {
     final it = publisher();
     await play(it);

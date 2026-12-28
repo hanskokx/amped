@@ -21,11 +21,17 @@ class WidgetCommandActivity : Activity() {
         val live = AmpedHomeWidgetPlugin.live
         if (live != null) {
             live.invokeMethod("command", command)
+            // With no track there is nothing to play, so show the app.
+            if (HomeWidgetSnapshot.read(this)?.title.isNullOrEmpty()) open()
             return
         }
         // The button showed Play, so that is what was meant.
         AmpedHomeWidgetPlugin.pending =
             if (command == "togglePlayPause") "play" else command
+        open()
+    }
+
+    private fun open() {
         packageManager.getLaunchIntentForPackage(packageName)?.let {
             startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }

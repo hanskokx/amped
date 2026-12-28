@@ -32,6 +32,14 @@ void main() {
     expect(backdrop.$3, lessThan(cover.$3));
   });
 
+  test("white text reads over the backdrop of a white cover", () async {
+    final art = await renderHomeWidgetArt(
+      await picture(color: 0xFFFFFFFF),
+      fallback: await picture(),
+    );
+    expect((await _measure(art.backdrop)).$3, lessThan(95));
+  });
+
   test("no picture, or one that won't decode, is the fallback", () async {
     final fallback = await picture(color: 0xFF2040FF);
     final none = await renderHomeWidgetArt(null, fallback: fallback);

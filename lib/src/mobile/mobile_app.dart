@@ -169,7 +169,13 @@ Future<Future<void> Function()?> _startMediaSession(MobileShell shell) async {
     await MobileAudioFocus(shell.player, await AudioSession.instance).start();
     await MobileSystemVolume(shell.player).start();
     if (widgets == null) return null;
-    return () => widgets.publisher.connect(nowPlaying.handleCommand);
+    final player = nowPlaying.player;
+    return () => widgets.publisher.connect(
+      homeWidgetCommands(
+        nowPlaying.handleCommand,
+        stopped: () => !player.playing && !player.paused,
+      ),
+    );
   } on Object catch (error) {
     Arcane.log(
       "Could not start the media session",

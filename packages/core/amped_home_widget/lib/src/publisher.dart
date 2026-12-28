@@ -100,7 +100,8 @@ class HomeWidgetPublisher {
     final file = File(path.join(directory.path, "snapshot.json"));
     if (file.existsSync()) {
       final saved = HomeWidgetSnapshot.tryParse(
-        await file.readAsString(),
+        // Bytes that are no text are no snapshot either, not a failure.
+        utf8.decode(await file.readAsBytes(), allowMalformed: true),
         style: _style,
         colors: _colors,
       );
