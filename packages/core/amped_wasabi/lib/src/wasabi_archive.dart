@@ -10,6 +10,12 @@ import "xml.dart";
 class WasabiArchive {
   WasabiArchive._(this._archive, this._prefix);
 
+  /// The most files a skin may hold, and the most bytes they may unpack to:
+  /// a small zip can declare gigabytes.
+  static const int maxFiles = 10000;
+  static const int maxFileBytes = 64 << 20;
+  static const int maxTotalBytes = 256 << 20;
+
   final Archive _archive;
 
   /// The folder (with trailing `/`) holding `skin.xml`, or empty.
@@ -29,8 +35,21 @@ class WasabiArchive {
       // its files is found; the files themselves are still there.
       archive = _recoverEntries(bytes);
     }
+    if (!_withinLimits(archive)) return null;
     final prefix = _skinFolder(archive);
     return prefix == null ? null : WasabiArchive._(archive, prefix);
+  }
+
+  /// Whether what [archive] says it holds is within the limits; the zip
+  /// decoder does not let a file unpack past what it says.
+  static bool _withinLimits(Archive archive) {
+    if (archive.files.length > maxFiles) return false;
+    var total = 0;
+    for (final file in archive.files) {
+      if (file.size > maxFileBytes) return false;
+      total += file.size;
+    }
+    return total <= maxTotalBytes;
   }
 
   /// The folder (with trailing `/`) of the shallowest `skin.xml` in
@@ -57,7 +76,10 @@ class WasabiArchive {
     final archive = Archive();
     final data = ByteData.sublistView(bytes);
     var at = 0;
-    while (at + 30 <= bytes.length &&
+    var total = 0;
+    while (archive.files.length <= maxFiles &&
+        total <= maxTotalBytes &&
+        at + 30 <= bytes.length &&
         data.getUint32(at, Endian.little) == 0x04034b50) {
       final flags = data.getUint16(at + 6, Endian.little);
       final method = data.getUint16(at + 8, Endian.little);
@@ -78,15 +100,33 @@ class WasabiArchive {
       try {
         final content = switch (method) {
           0 => raw,
-          8 => Uint8List.fromList(ZLibCodec(raw: true).decode(raw)),
+          8 => _inflate(raw, maxFileBytes),
           _ => null,
         };
-        if (content != null) archive.add(ArchiveFile.bytes(name, content));
+        if (content != null) {
+          total += content.length;
+          archive.add(ArchiveFile.bytes(name, content));
+        }
       } on Object {
         continue;
       }
     }
     return archive;
+  }
+
+  /// The raw deflate data [packed] unpacked, or null past [limit] bytes.
+  static Uint8List? _inflate(Uint8List packed, int limit) {
+    final out = _Unpacked();
+    final input = ZLibCodec(raw: true).decoder.startChunkedConversion(out);
+    // In pieces, so the size is looked at before much is unpacked.
+    const piece = 4096;
+    for (var at = 0; at < packed.length; at += piece) {
+      final end = at + piece < packed.length ? at + piece : packed.length;
+      input.add(Uint8List.sublistView(packed, at, end));
+      if (out.bytes.length > limit) return null;
+    }
+    input.close();
+    return out.bytes.length > limit ? null : out.bytes.takeBytes();
   }
 
   /// The skin's `<skininfo><name>`, if it has one.
@@ -140,4 +180,15 @@ bool isWasabiSkinDirectory(Directory directory) {
   } on Object {
     return false;
   }
+}
+
+/// Gathers what a decoder gives out, as it gives it.
+class _Unpacked implements Sink<List<int>> {
+  final BytesBuilder bytes = BytesBuilder();
+
+  @override
+  void add(List<int> data) => bytes.add(data);
+
+  @override
+  void close() {}
 }

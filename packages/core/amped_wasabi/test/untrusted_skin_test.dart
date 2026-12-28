@@ -81,11 +81,8 @@ ${[for (final n in refused) '  ClassicProFile.openFile("${dir.path}/$n", "");'].
   ClassicProFile.exploreFolder("${dir.path}/a.terminal");
   ClassicProFile.exploreFolder("${dir.path}/music");
 """);
-    expect(host.filesOpened, [
-      "${dir.path}/ok.txt",
-      "${dir.path}/ok.MP3",
-      "https://example.com/",
-    ]);
+    // The web link is not opened: nobody asked for it.
+    expect(host.filesOpened, ["${dir.path}/ok.txt", "${dir.path}/ok.MP3"]);
     expect(host.foldersOpened, ["${dir.path}/music"]);
     // A folder that macOS would start is shown where it is instead.
     expect(host.revealed, ["${dir.path}/Evil.app"]);

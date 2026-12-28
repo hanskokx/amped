@@ -406,6 +406,7 @@ class WasabiSkinPreviewController extends ChangeNotifier {
       final scripts = WasabiScriptRuntime(
         skin: skin,
         host: host,
+        preview: true,
         log: (_) {},
       )..start();
       // The equalizer, not the visualization.

@@ -28,6 +28,36 @@
 #include "bamp_map.inc"
 #include "base_skin.inc"
 
+// --- Limits ------------------------------------------------------------------
+
+// Previews render on several threads at once.
+#ifdef _MSC_VER
+#define THREAD_LOCAL __declspec(thread)
+#else
+#define THREAD_LOCAL _Thread_local
+#endif
+
+// The largest number a skin's attribute is read as: far past any layout, and
+// small enough that sums of a few of them fit an int.
+#define MAX_VALUE (1 << 20)
+
+// What drawing one Wasabi 3 skin may cost, in bytes of XML looked through and
+// pixels drawn or kept. A skin whose groups, includes or images multiply
+// without end is cut off here, and shows what was drawn by then.
+#define WAL_BUDGET ((int64_t)1 << 31)
+#define MAX_INCLUDES 2000
+#define MAX_TEXT ((size_t)8 << 20)
+
+static THREAD_LOCAL int64_t g_work = WAL_BUDGET;
+static THREAD_LOCAL int g_includes = 0;
+
+// Takes `cost` from what is left to spend; 0 when nothing is.
+static int spend(int64_t cost) {
+  if (g_work <= 0) return 0;
+  g_work -= cost;
+  return 1;
+}
+
 // --- Skin files --------------------------------------------------------------
 
 enum {
@@ -1065,7 +1095,10 @@ static int parse_ints(const char* s, const char* end, int* out, int max) {
       int sign = *s == '-' ? -1 : 1;
       if (*s == '-') s++;
       int v = 0;
-      while (s < end && *s >= '0' && *s <= '9') v = v * 10 + (*s++ - '0');
+      while (s < end && *s >= '0' && *s <= '9') {
+        v = v * 10 + (*s++ - '0');
+        if (v > MAX_VALUE) v = MAX_VALUE;
+      }
       if (out && n < max) out[n] = sign * v;
       n++;
     } else {
@@ -1111,7 +1144,8 @@ static int parse_region(const Blob* text, const char* section, Region* out) {
   if (!num || !list) return -1;
   int polygons = parse_ints(num, num_end, NULL, 0);
   int count = parse_ints(list, list_end, NULL, 0);
-  if (polygons <= 0 || count < 6) return -1;
+  // Every pixel of the window is tested against every point.
+  if (polygons <= 0 || polygons > 4096 || count < 6 || count > 8192) return -1;
   out->sizes = (int*)malloc(sizeof(int) * polygons);
   out->points = (int*)malloc(sizeof(int) * count);
   if (!out->sizes || !out->points) {
@@ -1350,10 +1384,11 @@ static const char* find_tag(const char* from, const char* end, const char* tag,
       continue;
     }
     const char* close = memchr(s, '>', (size_t)(end - s));
-    if (!close) return NULL;
+    if (!close || !spend(s - from)) return NULL;
     *tag_end = close;
     return s;
   }
+  spend(end - from);
   return NULL;
 }
 
@@ -1399,6 +1434,7 @@ typedef struct {
 } Text;
 
 static void append(Text* out, const char* text, size_t size) {
+  if (size > MAX_TEXT || out->size > MAX_TEXT - size) return;
   char* grown = (char*)realloc(out->text, out->size + size + 1);
   if (!grown) return;
   out->text = grown;
@@ -1435,7 +1471,10 @@ static void expand_includes(const uint8_t* zip, size_t size, const SkinXml* xml,
     size_t file_len;
     const char* file = attribute(tag, tag_end, "file", &file_len);
     char included[1024];
-    if (!file || depth >= 16 || folder + file_len >= sizeof(included)) continue;
+    if (!file || depth >= 16 || folder + file_len >= sizeof(included) ||
+        ++g_includes > MAX_INCLUDES) {
+      continue;
+    }
     memcpy(included, path, folder);
     memcpy(included + folder, file, file_len);
     included[folder + file_len] = 0;
@@ -1493,6 +1532,7 @@ typedef struct {
 static int next_element(const char** s, const char* end, Element* out) {
   const char* p = *s;
   const char* close;
+  if (g_work <= 0) return 0;
   for (;;) {
     while (p < end && *p != '<') p++;
     if (p + 1 >= end || p[1] == '/') return 0;
@@ -1524,6 +1564,7 @@ static int next_element(const char** s, const char* end, Element* out) {
     if (q[1] == '/') {
       if (--depth == 0) {
         out->body_end = q;
+        spend(c - out->tag);
         *s = c + 1;
         return 1;
       }
@@ -1533,6 +1574,7 @@ static int next_element(const char** s, const char* end, Element* out) {
     q = c + 1;
   }
   out->body_end = end;
+  spend(end - out->tag);
   *s = end;
   return 1;
 }
@@ -1622,6 +1664,12 @@ static const Bitmap* wal_file(Wal* wal, const char* file, size_t file_len) {
     free(entry->image.rgba);
     memset(&entry->image, 0, sizeof(entry->image));
   }
+  // Charged in bytes; a picture past the budget is not kept.
+  if (entry->image.rgba &&
+      !spend((int64_t)entry->image.width * entry->image.height * 4)) {
+    free(entry->image.rgba);
+    memset(&entry->image, 0, sizeof(entry->image));
+  }
   free(blob.data);
   return entry->image.rgba ? &entry->image : NULL;
 }
@@ -1632,6 +1680,8 @@ static const Bitmap* wal_file(Wal* wal, const char* file, size_t file_len) {
 // 0 when there is none or it changes nothing.
 static int wal_gamma(Wal* wal, const char* group, size_t group_len, int mult[3],
                      int* gray, int* boost) {
+  // Looking the set up goes through the whole skin.
+  if (!spend(wal->end - wal->text)) return 0;
   // The set named Default, which a skin starts with.
   const char* from = NULL;
   const char* to = NULL;
@@ -1662,7 +1712,7 @@ static int wal_gamma(Wal* wal, const char* group, size_t group_len, int mult[3],
       char* next;
       long n = strtol(at, &next, 10);
       if (next == at) break;
-      v[i] = (int)n;
+      v[i] = n > MAX_VALUE ? MAX_VALUE : n < -MAX_VALUE ? -MAX_VALUE : (int)n;
       at = next;
       if (at < stop && *at == ',') at++;
     }
@@ -1684,6 +1734,7 @@ static void wal_tint(Wal* wal, const Element* bitmap, Sprite* out) {
       !wal_gamma(wal, group, group_len, mult, &gray, &boost)) {
     return;
   }
+  if (!spend((int64_t)out->w * out->h * 4)) return;
   Bitmap* copy = (Bitmap*)calloc(1, sizeof(Bitmap));
   Bitmap** grown = (Bitmap**)realloc(
       wal->tinted, sizeof(Bitmap*) * (size_t)(wal->tinted_count + 1));
@@ -1784,6 +1835,10 @@ static void draw_sprite(Bitmap* canvas, const Sprite* sprite, int x, int y,
   int top = y < 0 ? 0 : y, left = x < 0 ? 0 : x;
   int bottom = y + h < canvas->height ? y + h : canvas->height;
   int right = x + w < canvas->width ? x + w : canvas->width;
+  if (right <= left || bottom <= top ||
+      !spend((int64_t)(right - left) * (bottom - top))) {
+    return;
+  }
   for (int row = top; row < bottom; row++) {
     int sy = tile ? (row - y) % sprite->h : (int)((int64_t)(row - y) * sprite->h / h);
     const uint8_t* line =
@@ -1831,9 +1886,11 @@ static int object_int(const Object* o, const char* name, int fallback) {
 
 // `x`/`y`/`w`/`h` with relat 1 "from the right/bottom" or 2 "percent".
 static int place(int value, int relat, int extent) {
-  return relat == 1 ? extent + value
-         : relat == 2 ? extent * value / 100
-                      : value;
+  int64_t placed = relat == 1   ? (int64_t)extent + value
+                   : relat == 2 ? (int64_t)extent * value / 100
+                                : value;
+  if (placed > MAX_VALUE) return MAX_VALUE;
+  return placed < -MAX_VALUE ? -MAX_VALUE : (int)placed;
 }
 
 static const int kUnset = -(1 << 30);  // An attribute that is not given.
@@ -2012,21 +2069,21 @@ static int holds_playlist(const Element* e) {
 // The menu bar's alignment (menualign.maki): while a groupdef whose script
 // lists groups in its `param` is drawn, each of those groups is placed after
 // the one before, as wide as its `autowidthsource` label.
-static const char* g_align = NULL;
-static size_t g_align_length = 0;
-static int g_align_cursor = 0;
+static THREAD_LOCAL const char* g_align = NULL;
+static THREAD_LOCAL size_t g_align_length = 0;
+static THREAD_LOCAL int g_align_cursor = 0;
 
 // The title bar (titlebar.maki): while a groupdef whose script is the title
 // bar's is drawn, its streaks are placed around the title text, centered in
 // the window: the left one from the frame's `padtitleleft` to the text, the
 // right one from the text to `padtitleright` short of the end, which leaves
 // room for the buttons over it.
-static const char* g_streak_left = NULL;
-static size_t g_streak_left_length = 0;
-static const char* g_streak_right = NULL;
-static size_t g_streak_right_length = 0;
-static int g_title_width = 0;  // The title text's width, 0 when unknown.
-static int g_pad_left = 0, g_pad_right = 0;
+static THREAD_LOCAL const char* g_streak_left = NULL;
+static THREAD_LOCAL size_t g_streak_left_length = 0;
+static THREAD_LOCAL const char* g_streak_right = NULL;
+static THREAD_LOCAL size_t g_streak_right_length = 0;
+static THREAD_LOCAL int g_title_width = 0;  // The title text's width, 0 when unknown.
+static THREAD_LOCAL int g_pad_left = 0, g_pad_right = 0;
 
 // The width of `text` set in Arial Bold, 14 pixels (the Wasabi title bar's
 // font), in pixels, upper-cased.
@@ -2327,8 +2384,11 @@ static void draw_children(Wal* wal, Bitmap* canvas, const char* body,
           has_and_child(&def)) {
         // A mask group (Anexa's drawers): what it holds shows only inside its
         // own rectangle, so a panel parked outside it (`x="-140"`) is hidden.
-        Bitmap mask = {canvas->width, canvas->height,
-                        (uint8_t*)calloc((size_t)canvas->width * canvas->height, 4)};
+        Bitmap mask = {canvas->width, canvas->height, NULL};
+        if (spend((int64_t)canvas->width * canvas->height * 4)) {
+          mask.rgba =
+              (uint8_t*)calloc((size_t)canvas->width * canvas->height, 4);
+        }
         if (mask.rgba) {
           draw_group_body(wal, &mask, &def, x + ox, y + oy, ow, oh, depth + 1);
           int x0 = x + ox < 0 ? 0 : x + ox, y0 = y + oy < 0 ? 0 : y + oy;
@@ -2605,6 +2665,9 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       // is what is left of it.
       int cut_w = w - object_int(&o, "snapadjustright", 0);
       int cut_h = h - object_int(&o, "snapadjustbottom", 0);
+      // A negative adjustment does not make the window larger.
+      if (cut_w > w) cut_w = w;
+      if (cut_h > h) cut_h = h;
       if (cut_w > 0 && cut_h > 0 && (cut_w < w || cut_h < h)) {
         uint8_t* cropped = (uint8_t*)calloc((size_t)cut_w * cut_h, 4);
         if (cropped) {
@@ -2812,6 +2875,8 @@ static void trim_transparent(Bitmap* image) {
 // what shows.
 static int render_wal(const uint8_t* zip, size_t size, int layout,
                       SkinPreviewImage* out) {
+  g_work = WAL_BUDGET;
+  g_includes = 0;
   SkinXml xml;
   memset(&xml, 0, sizeof(xml));
   xml.depth = 1 << 30;
