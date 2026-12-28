@@ -38,6 +38,14 @@ class _OsSelectorState extends State<OsSelector> {
     }
   }
 
+  /// macOS, Windows and Linux, then the rest by name.
+  String _sortKey(Os os) => switch (os) {
+    Os.macos => " 0",
+    Os.windows => " 1",
+    Os.linux => " 2",
+    _ => os.platform,
+  };
+
   @override
   Component build(BuildContext context) {
     _syncInitialOs(context);
@@ -47,11 +55,14 @@ class _OsSelectorState extends State<OsSelector> {
 
     final List<Os> availableOs = [...?component.release?.availableOs]
       ..sort((Os a, Os b) {
+        // LuneOS / Lunacy is last, out of alphabetical order.
+        if (a == Os.webos) return 1;
+        if (b == Os.webos) return -1;
         if (detectedOs != null && detectedOs != Os.unknown) {
           if (a == detectedOs) return -1;
           if (b == detectedOs) return 1;
         }
-        return a.platform.compareTo(b.platform);
+        return _sortKey(a).compareTo(_sortKey(b));
       });
 
     return div([

@@ -1,4 +1,5 @@
 import "package:amped_website/common/download/package_format.dart";
+import "package:amped_website/common/links.dart";
 import "package:amped_website/common/platform/arch.dart";
 import "package:amped_website/common/platform/os.dart";
 import "package:jaspr/jaspr.dart";
@@ -27,6 +28,20 @@ class Download {
     required this.arch,
     required this.format,
   });
+
+  /// The webOS build, listed in the webOS App Museum rather than attached to a
+  /// release. It stays at [webOsVersion]: no more updates are planned.
+  static final Download webOs = Download(
+    name: "webOS App Museum",
+    url: Uri.parse(Links.webOsMuseum),
+    size: 0,
+    sha256: "",
+    os: Os.webos,
+    arch: null,
+    format: PackageFormat.museum,
+  );
+
+  static const String webOsVersion = "0.7.1";
 
   bool get isUniversal => arch == null;
   bool get isSource => format == PackageFormat.source;
@@ -80,6 +95,7 @@ class Download {
     PackageFormat.ipa => Os.ios,
     PackageFormat.apk => Os.android,
     PackageFormat.appImage || PackageFormat.deb || PackageFormat.rpm || PackageFormat.flatpak => Os.linux,
+    PackageFormat.museum => Os.webos,
     PackageFormat.source => null,
   };
 

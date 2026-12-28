@@ -42,7 +42,7 @@ class _AllDownloadsState extends State<AllDownloads> {
         return a.platform.compareTo(b.platform);
       });
 
-    final List<Os> mobileOses = oses.where((o) => o.isMobileOs).toList();
+    final List<Os> mobileOses = oses.where((o) => o.isMobileOs && o != Os.webos).toList();
     final List<Os> otherOses = oses.where((o) => !o.isMobileOs).toList()
       ..sort((Os a, Os b) {
         // Sort Linux last
@@ -116,6 +116,17 @@ class _AllDownloadsState extends State<AllDownloads> {
                         ],
                       ),
                     ],
+
+                    // LuneOS / Lunacy is last, after the systems still updated.
+                    if (oses.contains(Os.webos))
+                      div(
+                        styles: Styles(
+                          margin: Margin.only(top: 16.px),
+                        ),
+                        [
+                          DownloadsForOS(downloads: [...?component.release?.forOs(Os.webos)]),
+                        ],
+                      ),
 
                     // Holds the list's width at that of its widest row, even though the
                     // system chosen is left out of it.

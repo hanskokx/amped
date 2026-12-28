@@ -2,6 +2,7 @@ import "package:amped_website/common/platform/badges/os/android.dart";
 import "package:amped_website/common/platform/badges/os/ios.dart";
 import "package:amped_website/common/platform/badges/os/linux.dart";
 import "package:amped_website/common/platform/badges/os/macos.dart";
+import "package:amped_website/common/platform/badges/os/webos.dart";
 import "package:amped_website/common/platform/badges/os/windows.dart";
 import "package:jaspr/jaspr.dart";
 import "package:universal_web/web.dart";
@@ -13,6 +14,7 @@ enum Os {
   android("Android", true, Android()),
   ios("iPhone & iPad", true, IOS()),
   chromeos("ChromeOS", true, Android()),
+  webos("LuneOS / Lunacy", true, WebOS()),
   unknown("Unknown", false, Component.empty());
 
   final bool isMobileOs;
