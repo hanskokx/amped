@@ -44,7 +44,7 @@ List<PreferenceGroup> studioPreferences({
     PreferenceGroup(
       id: "studioAppearance",
       title: l10n.appearanceGroup,
-      icon: Icons.brightness_6_outlined,
+      icon: Icons.palette_outlined,
       items: [
         PreferenceThemeModes(
           id: "studioBrightness",
