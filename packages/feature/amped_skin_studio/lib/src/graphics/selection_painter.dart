@@ -16,7 +16,11 @@ class SelectionPainter extends CustomPainter {
     this.box = const [],
     this.knob,
     this.pen,
+    this.bounds,
   }) : super(repaint: step);
+
+  /// Around what is on the layer or group picked, in the picture's pixels.
+  final Rect? bounds;
 
   /// The path shown for the pen to work.
   final VectorPath? pen;
@@ -58,6 +62,29 @@ class SelectionPainter extends CustomPainter {
       ..strokeWidth = 1.5
       ..color = const Color(0xFF000000);
     canvas.drawPath(path, dark);
+    if (bounds case final bounds?) {
+      final edge = Rect.fromLTRB(
+        bounds.left * z,
+        bounds.top * z,
+        bounds.right * z,
+        bounds.bottom * z,
+      );
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..color = const Color(0xFF4DA3FF);
+      canvas.drawRect(edge, line);
+      for (final corner in [
+        edge.topLeft,
+        edge.topRight,
+        edge.bottomLeft,
+        edge.bottomRight,
+      ]) {
+        final handle = Rect.fromCircle(center: corner, radius: 3);
+        canvas
+          ..drawRect(handle, Paint()..color = const Color(0xFFFFFFFF))
+          ..drawRect(handle, line);
+      }
+    }
     final light = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
@@ -132,6 +159,7 @@ class SelectionPainter extends CustomPainter {
   @override
   bool shouldRepaint(SelectionPainter old) =>
       !identical(old.pen, pen) ||
+      old.bounds != bounds ||
       old.selection != selection ||
       old.lasso.length != lasso.length ||
       old.zoom != zoom ||

@@ -35,127 +35,164 @@ class PropertiesPanel extends StatelessWidget {
     final l10n = SkinStudioLocalizations.of(context);
     final locked = document.locked;
     final List<Widget> fields;
-    switch (document.art) {
-      case final ShapeArt shape:
-        final box = shape.box;
-        void boxed(Rect to) => _set(shape.boxed(to));
-        fields = [
-          _NumberField(
-            label: l10n.skinStudioPropertyX,
-            value: box.left,
-            enabled: !locked,
-            onSubmit: (v) => boxed(box.shift(Offset(v - box.left, 0))),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyY,
-            value: box.top,
-            enabled: !locked,
-            onSubmit: (v) => boxed(box.shift(Offset(0, v - box.top))),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyWidth,
-            value: box.width,
-            enabled: !locked,
-            onSubmit: (v) =>
-                boxed(Rect.fromLTWH(box.left, box.top, max(1, v), box.height)),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyHeight,
-            value: box.height,
-            enabled: !locked,
-            onSubmit: (v) =>
-                boxed(Rect.fromLTWH(box.left, box.top, box.width, max(1, v))),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyRotation,
-            value: shape.angle * 180 / pi,
-            enabled: !locked,
-            onSubmit: (v) => _set(shape.rotated(v * pi / 180 - shape.angle)),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyStrokeWidth,
-            value: shape.width.toDouble(),
-            enabled: !locked,
-            onSubmit: (v) =>
-                _set(shape.copyWith(width: v.round().clamp(1, 64))),
-          ),
-          _ColorField(
-            label: l10n.skinStudioPropertyStroke,
-            value: shape.stroke,
-            enabled: !locked,
-            onSubmit: (v) => _set(shape.copyWith(stroke: v)),
-          ),
-          _ColorField(
-            label: l10n.skinStudioPropertyFill,
-            value: shape.fill,
-            enabled: !locked,
-            onSubmit: (v) => _set(shape.copyWith(fill: v)),
-          ),
-          if (shape.kind != ShapeKind.ellipse)
-            for (var i = 0; i < shape.radii.length; i++)
-              _NumberField(
-                label: l10n.skinStudioPropertyCorner(i + 1),
-                value: shape.radii[i],
-                enabled: !locked,
-                onSubmit: (v) => _set(
-                  shape.copyWith(radii: [...shape.radii]..[i] = max(0, v)),
-                ),
+    final group = document.editingMask
+        ? document.editingGroupMask
+        : document.editingGroupVector;
+    final mask = document.editingMask ? document.maskOf(group) : null;
+    final vector = document.editingVector ? document.vectorOf(group) : null;
+    if (mask != null || vector != null) {
+      // As Photoshop has them: how dense the mask is and how soft its edge.
+      void set({double? density, double? feather}) => onChange(
+        () => mask != null
+            ? document.setMask(
+                density: density,
+                feather: feather,
+                group: group,
+              )
+            : document.setVectorMask(
+                density: density,
+                feather: feather,
+                group: group,
               ),
-        ];
-      case final GradientArt gradient:
-        fields = [
-          _NumberField(
-            label: l10n.skinStudioPropertyStartX,
-            value: gradient.from.dx,
-            enabled: !locked,
-            onSubmit: (v) => _set(
-              gradient.copyWith(from: Offset(v, gradient.from.dy)),
+      );
+      fields = [
+        _NumberField(
+          label: l10n.skinStudioMaskDensityLabel,
+          value: (mask?.density ?? vector!.density) * 100,
+          enabled: true,
+          onSubmit: (v) => set(density: v.clamp(0, 100) / 100),
+        ),
+        _NumberField(
+          label: l10n.skinStudioMaskFeatherLabel,
+          value: mask?.feather ?? vector!.feather,
+          enabled: true,
+          onSubmit: (v) => set(feather: max(0, v)),
+        ),
+      ];
+    } else {
+      switch (document.art) {
+        case final ShapeArt shape:
+          final box = shape.box;
+          void boxed(Rect to) => _set(shape.boxed(to));
+          fields = [
+            _NumberField(
+              label: l10n.skinStudioPropertyX,
+              value: box.left,
+              enabled: !locked,
+              onSubmit: (v) => boxed(box.shift(Offset(v - box.left, 0))),
             ),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyStartY,
-            value: gradient.from.dy,
-            enabled: !locked,
-            onSubmit: (v) => _set(
-              gradient.copyWith(from: Offset(gradient.from.dx, v)),
+            _NumberField(
+              label: l10n.skinStudioPropertyY,
+              value: box.top,
+              enabled: !locked,
+              onSubmit: (v) => boxed(box.shift(Offset(0, v - box.top))),
             ),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyEndX,
-            value: gradient.to.dx,
-            enabled: !locked,
-            onSubmit: (v) =>
-                _set(gradient.copyWith(to: Offset(v, gradient.to.dy))),
-          ),
-          _NumberField(
-            label: l10n.skinStudioPropertyEndY,
-            value: gradient.to.dy,
-            enabled: !locked,
-            onSubmit: (v) =>
-                _set(gradient.copyWith(to: Offset(gradient.to.dx, v))),
-          ),
-          _ColorField(
-            label: l10n.skinStudioPropertyStartColor,
-            value: gradient.start,
-            enabled: !locked,
-            onSubmit: (v) => _set(gradient.copyWith(start: v)),
-          ),
-          _ColorField(
-            label: l10n.skinStudioPropertyEndColor,
-            value: gradient.end,
-            enabled: !locked,
-            onSubmit: (v) => _set(gradient.copyWith(end: v)),
-          ),
-          PlatformFilterChip(
-            label: Text(l10n.skinStudioRadialGradient),
-            selected: gradient.radial,
-            onSelected: locked
-                ? null
-                : (v) => _set(gradient.copyWith(radial: v)),
-          ),
-        ];
-      case null:
-        return const SizedBox.shrink();
+            _NumberField(
+              label: l10n.skinStudioPropertyWidth,
+              value: box.width,
+              enabled: !locked,
+              onSubmit: (v) => boxed(
+                Rect.fromLTWH(box.left, box.top, max(1, v), box.height),
+              ),
+            ),
+            _NumberField(
+              label: l10n.skinStudioPropertyHeight,
+              value: box.height,
+              enabled: !locked,
+              onSubmit: (v) =>
+                  boxed(Rect.fromLTWH(box.left, box.top, box.width, max(1, v))),
+            ),
+            _NumberField(
+              label: l10n.skinStudioPropertyRotation,
+              value: shape.angle * 180 / pi,
+              enabled: !locked,
+              onSubmit: (v) => _set(shape.rotated(v * pi / 180 - shape.angle)),
+            ),
+            _NumberField(
+              label: l10n.skinStudioPropertyStrokeWidth,
+              value: shape.width.toDouble(),
+              enabled: !locked,
+              onSubmit: (v) =>
+                  _set(shape.copyWith(width: v.round().clamp(1, 64))),
+            ),
+            _ColorField(
+              label: l10n.skinStudioPropertyStroke,
+              value: shape.stroke,
+              enabled: !locked,
+              onSubmit: (v) => _set(shape.copyWith(stroke: v)),
+            ),
+            _ColorField(
+              label: l10n.skinStudioPropertyFill,
+              value: shape.fill,
+              enabled: !locked,
+              onSubmit: (v) => _set(shape.copyWith(fill: v)),
+            ),
+            if (shape.kind != ShapeKind.ellipse)
+              for (var i = 0; i < shape.radii.length; i++)
+                _NumberField(
+                  label: l10n.skinStudioPropertyCorner(i + 1),
+                  value: shape.radii[i],
+                  enabled: !locked,
+                  onSubmit: (v) => _set(
+                    shape.copyWith(radii: [...shape.radii]..[i] = max(0, v)),
+                  ),
+                ),
+          ];
+        case final GradientArt gradient:
+          fields = [
+            _NumberField(
+              label: l10n.skinStudioPropertyStartX,
+              value: gradient.from.dx,
+              enabled: !locked,
+              onSubmit: (v) => _set(
+                gradient.copyWith(from: Offset(v, gradient.from.dy)),
+              ),
+            ),
+            _NumberField(
+              label: l10n.skinStudioPropertyStartY,
+              value: gradient.from.dy,
+              enabled: !locked,
+              onSubmit: (v) => _set(
+                gradient.copyWith(from: Offset(gradient.from.dx, v)),
+              ),
+            ),
+            _NumberField(
+              label: l10n.skinStudioPropertyEndX,
+              value: gradient.to.dx,
+              enabled: !locked,
+              onSubmit: (v) =>
+                  _set(gradient.copyWith(to: Offset(v, gradient.to.dy))),
+            ),
+            _NumberField(
+              label: l10n.skinStudioPropertyEndY,
+              value: gradient.to.dy,
+              enabled: !locked,
+              onSubmit: (v) =>
+                  _set(gradient.copyWith(to: Offset(gradient.to.dx, v))),
+            ),
+            _ColorField(
+              label: l10n.skinStudioPropertyStartColor,
+              value: gradient.start,
+              enabled: !locked,
+              onSubmit: (v) => _set(gradient.copyWith(start: v)),
+            ),
+            _ColorField(
+              label: l10n.skinStudioPropertyEndColor,
+              value: gradient.end,
+              enabled: !locked,
+              onSubmit: (v) => _set(gradient.copyWith(end: v)),
+            ),
+            PlatformFilterChip(
+              label: Text(l10n.skinStudioRadialGradient),
+              selected: gradient.radial,
+              onSelected: locked
+                  ? null
+                  : (v) => _set(gradient.copyWith(radial: v)),
+            ),
+          ];
+        case null:
+          return const SizedBox.shrink();
+      }
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.all(8),

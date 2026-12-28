@@ -39,17 +39,8 @@ class ToolPointer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badged = switch (tool) {
-      PaintTool.eraser ||
-      PaintTool.fill ||
-      PaintTool.picker ||
-      PaintTool.hotspot ||
-      PaintTool.gradient ||
-      PaintTool.wand ||
-      PaintTool.lasso ||
-      PaintTool.pencil => true,
-      _ => false,
-    };
+    // The arrows say which they are by themselves.
+    final badged = !tool.arranges;
     final outlined = switch (tool) {
       PaintTool.pencil || PaintTool.eraser || PaintTool.line => true,
       _ => false,
@@ -60,6 +51,7 @@ class ToolPointer extends StatelessWidget {
       cursor: switch (tool) {
         PaintTool.move => SystemMouseCursors.move,
         PaintTool.direct => SystemMouseCursors.basic,
+        PaintTool.text => SystemMouseCursors.text,
         _ => SystemMouseCursors.precise,
       },
       onHover: (event) => onHover(event.localPosition),

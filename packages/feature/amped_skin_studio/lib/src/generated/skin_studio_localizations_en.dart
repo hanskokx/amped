@@ -458,11 +458,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
-  String skinStudioGroupOpacity(int percent) {
-    return 'Group opacity: $percent%';
-  }
-
-  @override
   String get skinStudioHideGroup => 'Hide group';
 
   @override
@@ -1600,16 +1595,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioLinkMask => 'Link the mask';
 
   @override
-  String skinStudioMaskDensity(int percent) {
-    return 'Mask density $percent%';
-  }
-
-  @override
-  String skinStudioMaskFeather(int amount) {
-    return 'Mask feather $amount';
-  }
-
-  @override
   String get skinStudioToolPen => 'Pen';
 
   @override
@@ -1641,4 +1626,16 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioRasterizeVectorMask => 'Rasterize vector mask';
+
+  @override
+  String get skinStudioOpacityLabel => 'Opacity';
+
+  @override
+  String get skinStudioRemoveGroup => 'Delete group';
+
+  @override
+  String get skinStudioMaskDensityLabel => 'Density %';
+
+  @override
+  String get skinStudioMaskFeatherLabel => 'Feather';
 }

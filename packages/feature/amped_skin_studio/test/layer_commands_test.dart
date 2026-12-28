@@ -119,7 +119,8 @@ void main() {
     await tester.pumpAndSettle();
     states()[StudioCommandId.renameLayer]!.run!();
     await tester.pumpAndSettle();
-    expect(find.byType(EditableText), findsOneWidget);
+    // Beside the opacity's own field.
+    expect(find.byType(EditableText), findsNWidgets(2));
     rebuild(() => shown = false);
     await tester.pumpAndSettle();
     expect(document.picks.renaming, isNull);
@@ -142,9 +143,9 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(PlatformTextField), findsNothing);
+    expect(find.byType(PlatformTextField), findsOneWidget, reason: "opacity");
     document.picks.renaming = document.layers[1].pixels;
     await tester.pump();
-    expect(find.byType(EditableText), findsOneWidget);
+    expect(find.byType(EditableText), findsNWidgets(2));
   });
 }

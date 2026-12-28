@@ -880,12 +880,6 @@ abstract class SkinStudioLocalizations {
   /// **'Group {number}'**
   String skinStudioGroupName(int number);
 
-  /// Slider of a layer group.
-  ///
-  /// In en, this message translates to:
-  /// **'Group opacity: {percent}%'**
-  String skinStudioGroupOpacity(int percent);
-
   /// Eye button of a layer group.
   ///
   /// In en, this message translates to:
@@ -2872,18 +2866,6 @@ abstract class SkinStudioLocalizations {
   /// **'Link the mask'**
   String get skinStudioLinkMask;
 
-  /// Slider: how strongly the mask hides.
-  ///
-  /// In en, this message translates to:
-  /// **'Mask density {percent}%'**
-  String skinStudioMaskDensity(int percent);
-
-  /// How many pixels the mask's edges are softened over.
-  ///
-  /// In en, this message translates to:
-  /// **'Mask feather {amount}'**
-  String skinStudioMaskFeather(int amount);
-
   /// Tool that draws paths of lines and curves.
   ///
   /// In en, this message translates to:
@@ -2949,6 +2931,30 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Rasterize vector mask'**
   String get skinStudioRasterizeVectorMask;
+
+  /// Beside the slider of how opaque a layer is.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity'**
+  String get skinStudioOpacityLabel;
+
+  /// Button: delete the picked group with its layers.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get skinStudioRemoveGroup;
+
+  /// Field: how strongly a mask hides.
+  ///
+  /// In en, this message translates to:
+  /// **'Density %'**
+  String get skinStudioMaskDensityLabel;
+
+  /// Field: how soft the edge of a mask is, in pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Feather'**
+  String get skinStudioMaskFeatherLabel;
 }
 
 class _SkinStudioLocalizationsDelegate

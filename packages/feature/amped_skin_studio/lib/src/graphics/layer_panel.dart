@@ -4,6 +4,7 @@ import "dart:typed_data";
 
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -283,8 +284,10 @@ class _LayerPanelState extends State<LayerPanel> {
         const StudioMenuEntry.separator(),
         if (layer.mask == null)
           entry(#mask, l10n.skinStudioAddMask, enabled: !layer.locked)
-        else
+        else ...[
+          entry(#apply, l10n.skinStudioApplyMask, enabled: !layer.locked),
           entry(#unmask, l10n.skinStudioRemoveMask, enabled: !layer.locked),
+        ],
         entry(
           #remove,
           l10n.skinStudioRemoveLayer,
@@ -314,6 +317,12 @@ class _LayerPanelState extends State<LayerPanel> {
         _dissolve();
       case #mask:
         widget.onChange(document.addMask);
+      case #apply:
+        widget.onChange(
+          () => document
+            ..active = i
+            ..applyMask(),
+        );
       case #unmask:
         widget.onChange(document.removeMask);
       case #remove:
@@ -339,6 +348,9 @@ class _LayerPanelState extends State<LayerPanel> {
     if (chosen == #rename) _rename(group.id);
     if (chosen == #ungroup) _dissolve(group.id);
   }
+
+  // The height the panel's parts need, with a row or two of the list.
+  static const double _least = 220;
 
   @override
   Widget build(BuildContext context) {
@@ -374,194 +386,126 @@ class _LayerPanelState extends State<LayerPanel> {
       TargetPlatform.macOS || TargetPlatform.iOS => true,
       _ => false,
     };
-    final list = PlatformReorderableListView.builder(
-      buildDefaultDragHandles: false,
-      header: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            children: [
-              _LayerButton(
-                tooltip: l10n.skinStudioAddLayer,
-                icon: Icons.add,
-                onPressed: () => change(
-                  () => document.addLayer(
-                    l10n.skinStudioLayerName(count + 1),
-                  ),
+    // The group picked in the list, which the opacity and the buttons along
+    // the bottom then act on.
+    final chosen = _picks.group != null && group?.id == _picks.group
+        ? group
+        : null;
+    final mask = document.maskOf(chosen?.id);
+    final vector = document.vectorOf(chosen?.id);
+    final header = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: StudioDropdown<LayerBlend>(
+            label: _blendName(l10n, layer.blend),
+            semanticLabel: l10n.skinStudioBlend,
+            enabled: chosen == null && !layer.locked,
+            dense: true,
+            entries: [
+              for (final blend in LayerBlend.values)
+                StudioMenuEntry(
+                  value: blend,
+                  label: _blendName(l10n, blend),
+                  radio: true,
+                  check: blend == layer.blend
+                      ? StudioCheck.checked
+                      : StudioCheck.none,
                 ),
-              ),
-              _LayerButton(
-                tooltip: l10n.skinStudioRemoveLayer,
-                icon: Icons.delete_outline,
-                onPressed: count > 1 && !layer.locked
-                    ? () => change(document.removeLayer)
-                    : null,
-              ),
-              _LayerButton(
-                tooltip: l10n.skinStudioLayerUp,
-                icon: Icons.arrow_upward,
-                onPressed: active < count - 1
-                    ? () => change(() => document.moveLayer(1))
-                    : null,
-              ),
-              _LayerButton(
-                tooltip: l10n.skinStudioLayerDown,
-                icon: Icons.arrow_downward,
-                onPressed: active > 0
-                    ? () => change(() => document.moveLayer(-1))
-                    : null,
-              ),
-              _LayerButton(
-                tooltip: group == null || _picked.length > 1
-                    ? l10n.skinStudioGroupLayer
-                    : l10n.skinStudioUngroupLayer,
-                icon: group == null || _picked.length > 1
-                    ? Icons.create_new_folder_outlined
-                    : Icons.folder_off_outlined,
-                onPressed: group == null || _picked.length > 1
-                    ? () => _group(l10n)
-                    : () => change(document.ungroup),
-              ),
-              _LayerButton(
-                tooltip: layer.mask == null
-                    ? l10n.skinStudioAddMask
-                    : l10n.skinStudioRemoveMask,
-                icon: layer.mask == null
-                    ? Icons.filter_b_and_w_outlined
-                    : Icons.layers_clear_outlined,
-                onPressed: () {
+            ],
+            onSelected: (blend) => change(() => document.setBlend(blend)),
+          ),
+        ),
+        _Opacity(
+          key: ValueKey((chosen?.id, active, chosen?.opacity ?? layer.opacity)),
+          value: chosen?.opacity ?? layer.opacity,
+          onChanged: (value) => change(
+            () => chosen == null
+                ? document.setOpacity(value)
+                : document.setGroupOpacity(chosen.id, value),
+          ),
+        ),
+      ],
+    );
+    // Along the bottom, as Photoshop has them: a mask, a group, a layer and
+    // the bin.
+    final footer = Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        _LayerButton(
+          tooltip: mask == null
+              ? l10n.skinStudioAddMask
+              : l10n.skinStudioPathMask,
+          icon: Icons.filter_b_and_w_outlined,
+          onPressed: document.locked || (mask != null && vector != null)
+              ? null
+              : () {
                   // What is selected shows, or everything; with Alt, is
                   // hidden.
                   final hide = HardwareKeyboard.instance.isAltPressed;
                   change(
-                    layer.mask == null
+                    mask == null
                         ? () => document.addMask(
                             from: _picks.selection,
                             hide: hide,
+                            group: chosen?.id,
                           )
-                        : document.removeMask,
+                        : () => document.addEmptyVectorMask(
+                            hide: hide,
+                            group: chosen?.id,
+                          ),
                   );
                 },
-              ),
-              if (layer.mask != null)
-                _LayerButton(
-                  tooltip: l10n.skinStudioApplyMask,
-                  icon: Icons.done_all,
-                  onPressed: () => change(document.applyMask),
-                ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                Text("${l10n.skinStudioBlend}: "),
-                Expanded(
-                  child: StudioDropdown<LayerBlend>(
-                    label: _blendName(l10n, layer.blend),
-                    semanticLabel: l10n.skinStudioBlend,
-                    enabled: !layer.locked,
-                    entries: [
-                      for (final blend in LayerBlend.values)
-                        StudioMenuEntry(
-                          value: blend,
-                          label: _blendName(l10n, blend),
-                          radio: true,
-                          check: blend == layer.blend
-                              ? StudioCheck.checked
-                              : StudioCheck.none,
-                        ),
-                    ],
-                    onSelected: (blend) =>
-                        change(() => document.setBlend(blend)),
+        ),
+        _LayerButton(
+          tooltip: l10n.skinStudioGroupLayer,
+          icon: Icons.create_new_folder_outlined,
+          onPressed: () => _group(l10n),
+        ),
+        _LayerButton(
+          tooltip: l10n.skinStudioAddLayer,
+          icon: Icons.add,
+          onPressed: () {
+            _picks.group = null;
+            change(
+              () => document.addLayer(l10n.skinStudioLayerName(count + 1)),
+            );
+          },
+        ),
+        _LayerButton(
+          // With a mask being edited, the bin takes the mask.
+          tooltip: document.editingMask
+              ? l10n.skinStudioRemoveMask
+              : document.editingVector
+              ? l10n.skinStudioDeleteVectorMask
+              : chosen != null
+              ? l10n.skinStudioRemoveGroup
+              : l10n.skinStudioRemoveLayer,
+          icon: Icons.delete_outline,
+          onPressed: document.editingMask
+              ? () => change(
+                  () => document.removeMask(
+                    group: document.editingGroupMask,
                   ),
-                ),
-              ],
-            ),
-          ),
-          _Opacity(
-            key: ValueKey((active, layer.opacity)),
-            value: layer.opacity,
-            label: l10n.skinStudioOpacity,
-            onChanged: (value) => change(() => document.setOpacity(value)),
-          ),
-          if (document.maskOf(document.editingGroupMask) case final mask?
-              when document.editingMask) ...[
-            _Opacity(
-              key: ValueKey(("density", mask.density)),
-              value: mask.density,
-              label: l10n.skinStudioMaskDensity,
-              onChanged: (value) => change(
-                () => document.setMask(
-                  density: value,
-                  group: document.editingGroupMask,
-                ),
-              ),
-            ),
-            _Stepper(
-              label: l10n.skinStudioMaskFeather(mask.feather.round()),
-              less: l10n.skinStudioLessFeather,
-              more: l10n.skinStudioMoreFeather,
-              onLess: mask.feather > 0
-                  ? () => change(
-                      () => document.setMask(
-                        feather: mask.feather - 1,
-                        group: document.editingGroupMask,
-                      ),
-                    )
-                  : null,
-              onMore: () => change(
-                () => document.setMask(
-                  feather: mask.feather + 1,
-                  group: document.editingGroupMask,
-                ),
-              ),
-            ),
-          ],
-          if (document.editingVector)
-            if (document.vectorOf(document.editingGroupVector)
-                case final vector?) ...[
-              _Opacity(
-                key: ValueKey(("vector", vector.density)),
-                value: vector.density,
-                label: l10n.skinStudioMaskDensity,
-                onChanged: (value) => change(
-                  () => document.setVectorMask(
-                    density: value,
+                )
+              : document.editingVector
+              ? () => change(
+                  () => document.removeVectorMask(
                     group: document.editingGroupVector,
                   ),
-                ),
-              ),
-              _Stepper(
-                label: l10n.skinStudioMaskFeather(vector.feather.round()),
-                less: l10n.skinStudioLessFeather,
-                more: l10n.skinStudioMoreFeather,
-                onLess: vector.feather > 0
-                    ? () => change(
-                        () => document.setVectorMask(
-                          feather: vector.feather - 1,
-                          group: document.editingGroupVector,
-                        ),
-                      )
-                    : null,
-                onMore: () => change(
-                  () => document.setVectorMask(
-                    feather: vector.feather + 1,
-                    group: document.editingGroupVector,
-                  ),
-                ),
-              ),
-            ],
-          if (group != null)
-            _Opacity(
-              key: ValueKey(("group", group.id, group.opacity)),
-              value: group.opacity,
-              label: l10n.skinStudioGroupOpacity,
-              onChanged: (value) =>
-                  change(() => document.setGroupOpacity(group.id, value)),
-            ),
-        ],
-      ),
+                )
+              : chosen != null
+              ? () => change(() => document.removeGroup(chosen.id))
+              : count > 1 && !layer.locked
+              ? () => change(document.removeLayer)
+              : null,
+        ),
+      ],
+    );
+    final list = PlatformReorderableListView.builder(
+      buildDefaultDragHandles: false,
       itemCount: rows.length,
       onReorderItem: (from, to) {
         if (rows[from].$2 != null) return;
@@ -575,6 +519,7 @@ class _LayerPanelState extends State<LayerPanel> {
             depth: depth,
             child: _GroupTile(
               index: i,
+              selected: chosen?.id == heading.id,
               onLink: () => change(
                 () => document.setMask(
                   linked: !heading.mask!.linked,
@@ -639,7 +584,10 @@ class _LayerPanelState extends State<LayerPanel> {
             layer: shown,
             width: document.width,
             height: document.height,
-            selected: i == active || _picked.contains(shown.pixels),
+            // With a group picked, it is what is selected, not its layers.
+            selected:
+                chosen == null &&
+                (i == active || _picked.contains(shown.pixels)),
             editingMask: i == active && document.editingMask,
             name: renaming
                 ? _NameField(
@@ -714,7 +662,28 @@ class _LayerPanelState extends State<LayerPanel> {
           shift: true,
         ): _dissolve,
       },
-      child: Focus(focusNode: _focus, child: list),
+      child: Focus(
+        focusNode: _focus,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final column = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                Expanded(child: list),
+                const Divider(height: 1),
+                footer,
+              ],
+            );
+            // Too short a panel scrolls as a whole.
+            return constraints.maxHeight >= _least
+                ? column
+                : SingleChildScrollView(
+                    child: SizedBox(height: _least, child: column),
+                  );
+          },
+        ),
+      ),
     );
   }
 }
@@ -821,7 +790,8 @@ class _LayerButton extends StatelessWidget {
   );
 }
 
-/// A row of the list, set in by how many groups it is inside.
+/// A row of the list, set in by how many groups it is inside, with a line
+/// down the side of what a group holds.
 class _Indented extends StatelessWidget {
   const _Indented({required this.depth, required this.child, super.key});
 
@@ -829,11 +799,27 @@ class _Indented extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
     // Deep groups stop moving in, to leave the row its width.
-    padding: EdgeInsets.only(left: min(depth, 4) * 12.0),
-    child: child,
-  );
+    if (depth == 0) return child;
+    return Padding(
+      padding: EdgeInsets.only(left: min(depth, 4) * 16.0 - 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(
+              color: Theme.of(context).colorScheme.primary,
+              width: 2,
+            ),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 2),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 class _GroupTile extends StatelessWidget {
@@ -853,10 +839,13 @@ class _GroupTile extends StatelessWidget {
     required this.editingVector,
     required this.onPickVector,
     required this.index,
+    required this.selected,
     required this.onLink,
     required this.onMaskDropped,
     this.name,
   });
+
+  final bool selected;
 
   /// The group's top layer.
   final int index;
@@ -893,6 +882,11 @@ class _GroupTile extends StatelessWidget {
           type: MaterialType.transparency,
           child: PlatformListTile(
             dense: true,
+            contentPadding: const EdgeInsets.only(left: 8, right: 8),
+            selected: selected,
+            selectedTileColor: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: 0.14),
             leading: PlatformIconButton(
               tooltip: group.visible
                   ? l10n.skinStudioHideGroup
@@ -908,9 +902,30 @@ class _GroupTile extends StatelessWidget {
             title: LayoutBuilder(
               builder: (context, constraints) => Row(
                 children: [
+                  PlatformIconButton(
+                    tooltip: closed
+                        ? l10n.skinStudioExpandGroup
+                        : l10n.skinStudioCollapseGroup,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 20,
+                      height: 24,
+                    ),
+                    icon: PlatformGlyph(
+                      closed ? Icons.chevron_right : Icons.expand_more,
+                      size: 18,
+                    ),
+                    onPressed: onToggle,
+                  ),
+                  PlatformGlyph(
+                    closed ? Icons.folder : Icons.folder_open,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: max(0, constraints.maxWidth - 28),
+                      maxWidth: max(0, constraints.maxWidth - 74),
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -978,16 +993,6 @@ class _GroupTile extends StatelessWidget {
                   Expanded(child: name ?? Text(group.name)),
                 ],
               ),
-            ),
-            trailing: PlatformIconButton(
-              tooltip: closed
-                  ? l10n.skinStudioExpandGroup
-                  : l10n.skinStudioCollapseGroup,
-              icon: PlatformGlyph(
-                closed ? Icons.chevron_right : Icons.expand_more,
-                size: 18,
-              ),
-              onPressed: onToggle,
             ),
             onTap: onPick,
           ),
@@ -1310,35 +1315,6 @@ class _CrossPainter extends CustomPainter {
   bool shouldRepaint(_CrossPainter old) => false;
 }
 
-/// A number with a button to either side of it.
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.label,
-    required this.less,
-    required this.more,
-    required this.onLess,
-    required this.onMore,
-  });
-
-  final String label;
-  final String less;
-  final String more;
-  final VoidCallback? onLess;
-  final VoidCallback onMore;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        _LayerButton(tooltip: less, icon: Icons.remove, onPressed: onLess),
-        _LayerButton(tooltip: more, icon: Icons.add, onPressed: onMore),
-      ],
-    ),
-  );
-}
-
 /// A mask in small: white where the layer shows, black where it is hidden.
 class _MaskPainter extends CustomPainter {
   const _MaskPainter(this.mask, this.width, this.height);
@@ -1376,16 +1352,11 @@ class _MaskPainter extends CustomPainter {
 
 /// The active layer's opacity, set when the slider is let go, so a drag is one
 /// step to undo.
+/// How opaque the layer or group is, slid or typed.
 class _Opacity extends StatefulWidget {
-  const _Opacity({
-    required this.value,
-    required this.label,
-    required this.onChanged,
-    super.key,
-  });
+  const _Opacity({required this.value, required this.onChanged, super.key});
 
   final double value;
-  final String Function(int percent) label;
   final ValueChanged<double> onChanged;
 
   @override
@@ -1394,30 +1365,87 @@ class _Opacity extends StatefulWidget {
 
 class _OpacityState extends State<_Opacity> {
   late double _value = widget.value;
+  late final _text = TextEditingController(text: _percent(widget.value));
+  final _focus = FocusNode();
+
+  static String _percent(double value) => "${(value * 100).round()}";
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _typed();
+    });
+  }
+
+  void _typed() {
+    final typed = int.tryParse(_text.text);
+    if (typed == null) {
+      _text.text = _percent(_value);
+      return;
+    }
+    if (_text.text == _percent(widget.value)) return;
+    final value = typed.clamp(0, 100) / 100;
+    setState(() => _value = value);
+    _text.text = _percent(value);
+    widget.onChanged(value);
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final label = widget.label((_value * 100).round());
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(label),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: StudioSlider(
-            // In steps of five percent.
-            value: (_value * 20).round(),
-            min: 0,
-            max: 20,
-            semanticLabel: label,
-            onChanged: (v) => setState(() => _value = v / 20),
-            onChangeEnd: (v) => widget.onChanged(v / 20),
+    final l10n = SkinStudioLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Row(
+        children: [
+          Text(l10n.skinStudioOpacityLabel),
+          const SizedBox(width: 4),
+          Expanded(
+            child: StudioSlider(
+              // In steps of five percent; other numbers are typed.
+              value: (_value * 20).round(),
+              min: 0,
+              max: 20,
+              semanticLabel: l10n.skinStudioOpacity((_value * 100).round()),
+              onChanged: (v) => setState(() {
+                _value = v / 20;
+                _text.text = _percent(_value);
+              }),
+              onChangeEnd: (v) => widget.onChanged(v / 20),
+            ),
           ),
-        ),
-      ],
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 56,
+            child: PlatformTextField(
+              key: const ValueKey("layer opacity"),
+              controller: _text,
+              focusNode: _focus,
+              style: AmpedText.rem(0.8, color: context.amped.text),
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              onSubmitted: (_) => _typed(),
+              decoration: const InputDecoration(
+                isDense: true,
+                suffixText: "%",
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 6,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

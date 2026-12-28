@@ -4,6 +4,7 @@ import "package:amped_skin_studio/src/graphics/layer_art.dart";
 import "package:amped_skin_studio/src/graphics/layer_panel.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/selection.dart";
+import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -146,12 +147,18 @@ void main() {
     await press("Hide group");
     expect(doc.layers.first.group!.visible, isFalse);
     await press("Show group");
-    await press("Take out of the group");
+    await tester.tap(
+      find.descendant(of: find.byType(LayerPanel), matching: find.text("Top")),
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Take out of the group"));
+    await tester.pumpAndSettle();
     expect(_groups(doc), [1, null]);
 
     await press("Add a layer mask");
     expect(doc.editingMask, isTrue);
-    await press("Apply the mask");
+    await pickMenu(tester, "Layer", ["Layer mask", "Apply the mask"]);
     expect(doc.layers.last.mask, isNull);
     await press("Add a layer mask");
     await press("Remove the mask");

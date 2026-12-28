@@ -218,7 +218,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel("Vector mask"));
     await tester.pumpAndSettle();
     expect(doc.editingVector, isTrue);
-    expect(find.text("Mask density 100%"), findsOneWidget);
+    expect(find.text("Density %"), findsOneWidget);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.tap(find.bySemanticsLabel("Vector mask"));
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);

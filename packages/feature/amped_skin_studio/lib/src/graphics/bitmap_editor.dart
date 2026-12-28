@@ -473,6 +473,48 @@ class _BitmapEditorState extends State<BitmapEditor> {
     widget.onChanged();
   }
 
+  (BitmapDocument, int, int, int?)? _boundsKey;
+  Rect? _boundsFound;
+
+  // Around what is on the layer, or the group picked, while the move tool is
+  // out and nothing is selected.
+  Rect? _layerBounds() {
+    if (_tool != PaintTool.move || _selection != null || _doc.art != null) {
+      return null;
+    }
+    final group = _doc.picks.group;
+    final key = (_doc, _doc.revision, _doc.active, group);
+    if (key == _boundsKey) return _boundsFound;
+    _boundsKey = key;
+    final layers = _doc.layers;
+    final inGroup =
+        group != null &&
+        groupsOf(layers[_doc.active]).any((g) => g.id == group);
+    var (left, top, right, bottom) = (_doc.width, _doc.height, 0, 0);
+    for (final (i, layer) in layers.indexed) {
+      final shown = inGroup
+          ? groupsOf(layer).any((g) => g.id == group)
+          : i == _doc.active;
+      if (!shown) continue;
+      for (var at = 0; at < layer.pixels.length; at++) {
+        if (layer.pixels[at] >>> 24 == 0) continue;
+        final (x, y) = (at % _doc.width, at ~/ _doc.width);
+        left = min(left, x);
+        top = min(top, y);
+        right = max(right, x + 1);
+        bottom = max(bottom, y + 1);
+      }
+    }
+    return _boundsFound = right <= left
+        ? null
+        : Rect.fromLTRB(
+            left.toDouble(),
+            top.toDouble(),
+            right.toDouble(),
+            bottom.toDouble(),
+          );
+  }
+
   // Takes hold of the group picked in the layer list, to move it as one.
   bool _takeGroup() {
     final id = _doc.picks.group;
@@ -2420,6 +2462,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                             _doc.editingVector
                                         ? _doc.penPath
                                         : null,
+                                    bounds: _layerBounds(),
                                     zoom: _zoom,
                                     step: _ants,
                                   ),

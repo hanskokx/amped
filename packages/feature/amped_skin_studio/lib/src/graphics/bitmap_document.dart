@@ -1325,6 +1325,24 @@ class BitmapDocument implements EditedFile {
     _leaveMask();
   }
 
+  /// Deletes the group [id] with what is in it, where something else is left
+  /// and nothing in it is locked.
+  void removeGroup(int id) {
+    bool inside(BitmapLayer layer) => groupsOf(layer).any((g) => g.id == id);
+    final members = _layers.where(inside);
+    if (members.isEmpty ||
+        members.length == _layers.length ||
+        members.any((layer) => layer.locked)) {
+      return;
+    }
+    final at = _layers.indexWhere(inside);
+    _restack((layers) {
+      layers.removeWhere(inside);
+      _active = max(0, min(at, layers.length) - 1);
+    });
+    _leaveMask();
+  }
+
   /// Moves the active layer up (1) or down (-1).
   void moveLayer(int by) => moveLayerTo(_active, _active + by);
 

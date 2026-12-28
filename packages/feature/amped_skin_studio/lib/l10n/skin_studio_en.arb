@@ -59,7 +59,7 @@
   },
   "skinStudioGuides": "Guides",
   "@skinStudioGuides": {
-    "description": "The reference's how-to guides."
+    "description": "Toggle that shows the guides dragged out of the rulers."
   },
   "skinStudioClasses": "Classes",
   "@skinStudioClasses": {
@@ -409,10 +409,6 @@
   "@skinStudioRulers": {
     "description": "Toggle that shows rulers along a picture."
   },
-  "skinStudioGuides": "Guides",
-  "@skinStudioGuides": {
-    "description": "Toggle that shows the guides dragged out of the rulers."
-  },
   "skinStudioClearGuides": "Clear guides",
   "@skinStudioClearGuides": {
     "description": "Removes every guide of the picture."
@@ -469,8 +465,12 @@
   "@skinStudioAnchor": {
     "description": "Keeps the picture at one of nine places as its canvas is resized.",
     "placeholders": {
-      "row": {"type": "String"},
-      "column": {"type": "String"}
+      "row": {
+        "type": "String"
+      },
+      "column": {
+        "type": "String"
+      }
     }
   },
   "skinStudioTransparent": "Transparent",
@@ -614,15 +614,6 @@
     "description": "Name of a new layer group.",
     "placeholders": {
       "number": {
-        "type": "int"
-      }
-    }
-  },
-  "skinStudioGroupOpacity": "Group opacity: {percent}%",
-  "@skinStudioGroupOpacity": {
-    "description": "Slider of a layer group.",
-    "placeholders": {
-      "percent": {
         "type": "int"
       }
     }
@@ -948,7 +939,7 @@
   },
   "skinStudioPause": "Pause",
   "@skinStudioPause": {
-    "description": "Debugger button that stops at the next statement."
+    "description": "Button: stops playing the frames."
   },
   "skinStudioDebugRunning": "Scripts are running.",
   "@skinStudioDebugRunning": {
@@ -1413,15 +1404,15 @@
   },
   "skinStudioHue": "Hue",
   "@skinStudioHue": {
-    "description": "A part of a color, on a slider."
+    "description": "Slider."
   },
   "skinStudioSaturation": "Saturation",
   "@skinStudioSaturation": {
-    "description": "A part of a color, on a slider."
+    "description": "Slider."
   },
   "skinStudioLightness": "Lightness",
   "@skinStudioLightness": {
-    "description": "A part of a color, on a slider."
+    "description": "Slider."
   },
   "skinStudioValue": "Brightness",
   "@skinStudioValue": {
@@ -1723,10 +1714,6 @@
   "@skinStudioPlay": {
     "description": "Button: plays the frames of an animated cursor."
   },
-  "skinStudioPause": "Pause",
-  "@skinStudioPause": {
-    "description": "Button: stops playing the frames."
-  },
   "skinStudioPreviousFrame": "Previous frame",
   "@skinStudioPreviousFrame": {
     "description": "Button."
@@ -1807,18 +1794,6 @@
   "skinStudioHueSaturation": "Hue and saturation",
   "@skinStudioHueSaturation": {
     "description": "Menu item and dialog title."
-  },
-  "skinStudioHue": "Hue",
-  "@skinStudioHue": {
-    "description": "Slider."
-  },
-  "skinStudioSaturation": "Saturation",
-  "@skinStudioSaturation": {
-    "description": "Slider."
-  },
-  "skinStudioLightness": "Lightness",
-  "@skinStudioLightness": {
-    "description": "Slider."
   },
   "skinStudioReplaceColor": "Replace color",
   "@skinStudioReplaceColor": {
@@ -2236,24 +2211,6 @@
   "@skinStudioLinkMask": {
     "description": "Button that moves mask and layer together."
   },
-  "skinStudioMaskDensity": "Mask density {percent}%",
-  "@skinStudioMaskDensity": {
-    "description": "Slider: how strongly the mask hides.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "skinStudioMaskFeather": "Mask feather {amount}",
-  "@skinStudioMaskFeather": {
-    "description": "How many pixels the mask's edges are softened over.",
-    "placeholders": {
-      "amount": {
-        "type": "int"
-      }
-    }
-  },
   "skinStudioToolPen": "Pen",
   "@skinStudioToolPen": {
     "description": "Tool that draws paths of lines and curves."
@@ -2297,5 +2254,21 @@
   "skinStudioRasterizeVectorMask": "Rasterize vector mask",
   "@skinStudioRasterizeVectorMask": {
     "description": "Menu item: turn the vector mask into a layer mask."
+  },
+  "skinStudioOpacityLabel": "Opacity",
+  "@skinStudioOpacityLabel": {
+    "description": "Beside the slider of how opaque a layer is."
+  },
+  "skinStudioRemoveGroup": "Delete group",
+  "@skinStudioRemoveGroup": {
+    "description": "Button: delete the picked group with its layers."
+  },
+  "skinStudioMaskDensityLabel": "Density %",
+  "@skinStudioMaskDensityLabel": {
+    "description": "Field: how strongly a mask hides."
+  },
+  "skinStudioMaskFeatherLabel": "Feather",
+  "@skinStudioMaskFeatherLabel": {
+    "description": "Field: how soft the edge of a mask is, in pixels."
   }
 }

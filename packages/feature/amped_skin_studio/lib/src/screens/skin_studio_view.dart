@@ -465,8 +465,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         height: 260,
         // Beside the color, and clear of the layers.
         edge: DockableToolbarDockEdge.left,
-        // Only a shape or a gradient has properties.
-        when: () => picture.art != null,
+        // A shape, a gradient and a mask being edited have properties.
+        when: () =>
+            picture.art != null || picture.editingMask || picture.editingVector,
         (context) => PropertiesPanel(
           document: picture,
           onChange: (change) {

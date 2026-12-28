@@ -125,9 +125,9 @@ void main() {
     await press(find.byTooltip("Add layer"));
     final doc = c.bitmapFor("art/a.png")!;
     expect(doc.layers, hasLength(2));
-    await press(find.byTooltip("Move layer down"));
+    await pickMenu(tester, "Layer", ["Move layer down"]);
     expect(doc.layers.first.name, "Layer 2");
-    await press(find.byTooltip("Move layer up"));
+    await pickMenu(tester, "Layer", ["Move layer up"]);
     await press(find.byTooltip("Hide layer").first);
     expect(doc.layers.last.visible, isFalse);
     await press(find.text("Background"));

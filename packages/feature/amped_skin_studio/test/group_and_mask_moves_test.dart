@@ -5,6 +5,7 @@ import "package:amped_skin_studio/src/graphics/layer_panel.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:amped_skin_studio/src/graphics/pen_tool.dart";
 import "package:amped_skin_studio/src/graphics/selection.dart";
+import "package:amped_skin_studio/src/graphics/selection_painter.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -237,5 +238,65 @@ void main() {
     );
     doc.undo();
     expect(doc.layers[1].vector, isNotNull);
+  });
+
+  testWidgets("a picked group is what is selected, faded and deleted", (
+    tester,
+  ) async {
+    final doc = _grouped();
+    final id = doc.layers[1].group!.id;
+    await _panel(tester, doc);
+    await tester.tap(find.text("G"));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    final selected = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => tile.selected)
+        .toList();
+    expect(selected, [true, false, false, false]);
+    final field = find.byKey(const ValueKey("layer opacity"));
+    await tester.enterText(field, "37");
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(doc.groupById(id)!.opacity, 0.37);
+    await tester.tap(find.byTooltip("Delete group"));
+    await tester.pumpAndSettle();
+    expect(doc.layers, hasLength(1));
+  });
+
+  testWidgets("the move tool boxes the layer, or the whole group", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject(), unsaved: true);
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    c
+      ..createFile("art.png", size: (32, 32))
+      ..open("art.png");
+    await tester.pumpAndSettle();
+    c.bitmapFor("art.png")!
+      ..addLayer("a")
+      ..setPixel(4, 4, _red)
+      ..addLayer("b")
+      ..setPixel(8, 9, _blue);
+    c
+      ..commit("art.png")
+      ..paint.tool = PaintTool.move;
+    await tester.pumpAndSettle();
+    Rect? boxed() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.foregroundPainter)
+        .whereType<SelectionPainter>()
+        .single
+        .bounds;
+    expect(boxed(), const Rect.fromLTRB(8, 9, 9, 10));
+    final doc = c.bitmapFor("art.png")!..groupLayers([1, 2], "G");
+    c.commit("art.png");
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(LayerPanel), matching: find.text("G")),
+    );
+    await tester.pumpAndSettle();
+    expect(boxed(), const Rect.fromLTRB(4, 4, 9, 10));
+    expect(doc.layers, hasLength(3));
   });
 }
