@@ -95,6 +95,7 @@ void main() {
       player.resumeOffer = (entry) async => const Duration(minutes: 12);
       await player.playIndex(0);
       expect(video.played, ["https://srv/signed"]);
+      expect(player.videoSoundOnly.value, isTrue);
       expect(audio.played, isEmpty);
       expect(video.seeks, [const Duration(minutes: 12)]);
       expect(player.elapsedSec, 720);

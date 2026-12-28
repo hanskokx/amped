@@ -21,6 +21,20 @@ void main() {
     expect(idle, findsNothing);
   });
 
+  testWidgets("sound with no picture, as an audiobook, shows it", (
+    tester,
+  ) async {
+    final video = FakeVideoEngine()..active = true;
+    final soundOnly = ValueNotifier(false);
+    await tester.pumpWidget(
+      localized(VideoPicture(video: video, soundOnly: soundOnly)),
+    );
+    expect(idle, findsNothing);
+    soundOnly.value = true;
+    await tester.pump();
+    expect(idle, findsOneWidget);
+  });
+
   testWidgets("an engine-less app shows it too", (tester) async {
     await tester.pumpWidget(localized(const VideoPicture(video: null)));
     expect(idle, findsOneWidget);

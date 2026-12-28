@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart" show SkinWindow;
+import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
@@ -64,7 +65,10 @@ class _VideoViewState extends State<VideoView> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                VideoPicture(video: video),
+                VideoPicture(
+                  video: video,
+                  soundOnly: shell.player.videoSoundOnly,
+                ),
                 // Controls only while a video plays.
                 if (widget.controls && video != null)
                   ListenableBuilder(
@@ -233,11 +237,14 @@ class _VideoSlotState extends State<VideoSlot> {
 
 /// The playing video's picture, and the idle picture while none plays.
 class VideoPicture extends StatelessWidget {
-  const VideoPicture({required this.video, super.key});
+  const VideoPicture({required this.video, this.soundOnly, super.key});
 
   final VideoEngine? video;
 
-  /// The idle picture, drawn at 160×90 and scaled up by whole pixels.
+  /// Whether what the engine plays has no picture.
+  final ValueListenable<bool>? soundOnly;
+
+  /// The idle picture, drawn at 160×90 and scaled up without smoothing.
   static const _idle = FittedBox(
     child: Image(
       image: AssetImage("assets/icons/video_idle.png"),
@@ -254,9 +261,9 @@ class VideoPicture extends StatelessWidget {
     final video = this.video;
     if (video == null) return _idle;
     return ListenableBuilder(
-      listenable: Listenable.merge([video, video.textureId]),
+      listenable: Listenable.merge([video, video.textureId, ?soundOnly]),
       builder: (context, _) {
-        if (!video.active) return _idle;
+        if (!video.active || (soundOnly?.value ?? false)) return _idle;
         final id = video.textureId.value;
         final size = video.videoSize;
         // Black until the first frame is ready.

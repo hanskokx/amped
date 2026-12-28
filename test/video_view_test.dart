@@ -93,10 +93,11 @@ void main() {
     expect(find.byType(CastButton), findsNothing);
   });
 
-  testWidgets("without a video there is only black", (tester) async {
+  testWidgets("without a video there is the idle picture", (tester) async {
     shell = FakeVideoShell();
     await tester.pumpWidget(localized(VideoView(shell: shell)));
     expect(find.byType(Texture), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
   });
 
   testWidgets("the picture shows once the video has a texture", (tester) async {

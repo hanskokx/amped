@@ -26,6 +26,10 @@ packages, never on another feature.
 The app itself in `lib/`: the shells, windows, dialogs, navigation and
 `main()`. It builds on everything, and nothing depends on it.
 
+**Idle picture**:
+The television a video window or a skin's video area shows while there is no
+picture to show: nothing plays, or what plays is only sound.
+
 **Flow widget**:
 The way into a feature that opens as a window or dialog: a widget with no UI
 of its own that stands between the host and the feature's screens. Some wire
