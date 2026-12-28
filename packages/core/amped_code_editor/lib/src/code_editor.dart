@@ -279,6 +279,13 @@ class CodeEditorState extends State<CodeEditor>
   void askLine() => setState(() => _asking = true);
 
   /// Comments or uncomments the lines.
+  /// Copies or cuts as the editor's keys do, where that is not what a text
+  /// field does; see [CodeCarets.copy].
+  bool copySpecial({required bool cut}) => _carets.copy(cut: cut);
+
+  /// Puts away every caret but one.
+  void singleCaret() => _carets.clear();
+
   void toggleLineComment() => _carets.command(
     (v) => toggleComment(v, _controller.language.comments),
   );

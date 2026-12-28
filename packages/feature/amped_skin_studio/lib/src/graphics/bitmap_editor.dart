@@ -11,6 +11,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../commands/command_state.dart";
+import "../commands/edit_target.dart";
 import "../commands/studio_command_id.dart";
 import "../generated/skin_studio_localizations.dart";
 import "adjust_dialog.dart";
@@ -2431,12 +2432,7 @@ class _Divider extends StatelessWidget {
 }
 
 /// Whether the keyboard is in a text field, whose keys are its own.
-bool _typing() {
-  final context = FocusManager.instance.primaryFocus?.context;
-  return context != null &&
-      (context.widget is EditableText ||
-          context.findAncestorWidgetOfExactType<EditableText>() != null);
-}
+bool _typing() => isTextField(FocusManager.instance.primaryFocus);
 
 /// [activator], except while [blocked].
 class _Unless extends ShortcutActivator {
