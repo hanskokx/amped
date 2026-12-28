@@ -2,5 +2,7 @@
 /// them.
 library;
 
+export "src/art.dart";
 export "src/colors.dart";
+export "src/publisher.dart";
 export "src/snapshot.dart";
