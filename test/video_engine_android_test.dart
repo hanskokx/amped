@@ -1,0 +1,48 @@
+import "dart:io";
+
+import "package:amped/src/player/video_engine.dart";
+import "package:flutter_test/flutter_test.dart";
+
+void main() {
+  late Directory folder;
+
+  setUp(() async {
+    folder = await Directory.systemTemp.createTemp("amped_font_test");
+  });
+  tearDown(() => folder.delete(recursive: true));
+
+  test("subtitles are given a copy of the phone's font", () async {
+    final system = File("${folder.path}/Roboto-Regular.ttf");
+    await system.writeAsBytes([1, 2, 3]);
+
+    final properties = await subtitleFontProperties(folder, system);
+
+    final fonts = properties["sub-fonts-dir"]!;
+    expect(properties["sub-font"], "Roboto");
+    expect(File("$fonts/Roboto-Regular.ttf").readAsBytesSync(), [1, 2, 3]);
+    // Asked again, the copy is there already.
+    expect(await subtitleFontProperties(folder, system), properties);
+  });
+
+  test("a phone without that font keeps mpv's own settings", () async {
+    expect(
+      await subtitleFontProperties(folder, File("${folder.path}/none.ttf")),
+      isEmpty,
+    );
+  });
+
+  const failure = "Could not open codec.";
+
+  test("a decoder that does not start is retried in software once", () {
+    final fallback = DecoderFallback();
+    expect(fallback.answer(failure), DecoderAnswer.retry);
+    // The first attempt may say it more than once.
+    expect(fallback.answer(failure), DecoderAnswer.ignore);
+    fallback.reopened();
+    expect(fallback.answer(failure), DecoderAnswer.fail);
+  });
+
+  test("another error is not for the fallback", () {
+    expect(DecoderFallback().answer("Failed to open x."), DecoderAnswer.fail);
+  });
+}

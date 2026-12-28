@@ -161,6 +161,52 @@ class TrackOption {
   }
 }
 
+/// The mpv settings that let libass draw subtitles on Android, where it
+/// cannot see the phone's fonts: [systemFont] is copied under [folder] for it
+/// to read. Empty when there is no such font. Text in a script the font lacks
+/// is not drawn.
+@visibleForTesting
+Future<Map<String, String>> subtitleFontProperties(
+  Directory folder,
+  File systemFont,
+) async {
+  if (!await systemFont.exists()) return const {};
+  final fonts = Directory("${folder.path}${Platform.pathSeparator}subfonts");
+  await fonts.create(recursive: true);
+  final copy = File(
+    "${fonts.path}${Platform.pathSeparator}Roboto-Regular.ttf",
+  );
+  if (!await copy.exists()) await systemFont.copy(copy.path);
+  return {"sub-fonts-dir": fonts.path, "sub-font": "Roboto"};
+}
+
+/// What to do about an error while playing.
+enum DecoderAnswer { retry, ignore, fail }
+
+/// Some phones offer a hardware decoder that then fails to start on a file
+/// (MPEG-4 is one); software decoding plays it.
+@visibleForTesting
+class DecoderFallback {
+  static final RegExp _startFailure = RegExp(
+    "could not open codec",
+    caseSensitive: false,
+  );
+
+  bool _retried = false;
+  bool _reopening = false;
+
+  DecoderAnswer answer(String error) {
+    if (!_startFailure.hasMatch(error)) return DecoderAnswer.fail;
+    if (_reopening) return DecoderAnswer.ignore;
+    if (_retried) return DecoderAnswer.fail;
+    _retried = _reopening = true;
+    return DecoderAnswer.retry;
+  }
+
+  /// The file is open again, so a further failure is the second attempt's.
+  void reopened() => _reopening = false;
+}
+
 /// [VideoEngine] on media_kit (libmpv).
 class MediaKitVideoEngine extends VideoEngine {
   Player? _player;
@@ -460,6 +506,40 @@ class MediaKitVideoEngine extends VideoEngine {
     _playback.clear();
   }
 
+  /// The decoding mpv was set to, while a file plays in software instead.
+  String? _hardwareDecoding;
+
+  Future<void> _reopenInSoftware(
+    Player player,
+    String location,
+    int request,
+    DecoderFallback fallback,
+  ) async {
+    Arcane.log(
+      "Playing the video with software decoding",
+      level: Level.info,
+      module: "VideoEngine",
+      metadata: {"location": location},
+    );
+    try {
+      final native = player.platform;
+      if (native is! NativePlayer) return;
+      _hardwareDecoding ??= await native.getProperty("hwdec");
+      await native.setProperty("hwdec", "no");
+      if (request != _request) return;
+      await player.open(Media(location));
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not play the video",
+        level: Level.warning,
+        module: "VideoEngine",
+        metadata: {"location": location, "error": "$error"},
+      );
+    } finally {
+      fallback.reopened();
+    }
+  }
+
   @override
   Future<Duration?> play(
     String location, {
@@ -472,6 +552,7 @@ class MediaKitVideoEngine extends VideoEngine {
     await _endPlayback();
     final player = _ensurePlayer();
     final length = Completer<Duration?>();
+    final fallback = DecoderFallback();
     _playback.addAll([
       player.stream.duration.listen((value) {
         if (value > Duration.zero && !length.isCompleted) {
@@ -489,6 +570,15 @@ class MediaKitVideoEngine extends VideoEngine {
             metadata: {"location": location, "error": error},
           );
           return;
+        }
+        switch (fallback.answer(error)) {
+          case DecoderAnswer.retry:
+            unawaited(_reopenInSoftware(player, location, request, fallback));
+            return;
+          case DecoderAnswer.ignore:
+            return;
+          case DecoderAnswer.fail:
+            break;
         }
         Arcane.log(
           "Could not play the video",
@@ -514,6 +604,20 @@ class MediaKitVideoEngine extends VideoEngine {
         // The subtitle files beside the video are added by the player
         // (they may be on a share), not found by mpv for local files only.
         await native.setProperty("sub-auto", "no");
+        final decoding = _hardwareDecoding;
+        if (decoding != null) {
+          _hardwareDecoding = null;
+          await native.setProperty("hwdec", decoding);
+        }
+        if (Platform.isAndroid) {
+          final font = await subtitleFontProperties(
+            await _folder(),
+            File("/system/fonts/Roboto-Regular.ttf"),
+          );
+          for (final property in font.entries) {
+            await native.setProperty(property.key, property.value);
+          }
+        }
       }
       await player.setVolume(volume * 100);
       await player.setRate(speed);
