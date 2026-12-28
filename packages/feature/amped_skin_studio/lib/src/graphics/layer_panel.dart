@@ -93,7 +93,7 @@ class _LayerPanelState extends State<LayerPanel> {
       _picks.load(
         SelectionRequest(
           group == null
-              ? (document..active = i).maskSelection()
+              ? document.maskSelection(layer: i)
               : document.maskSelection(group: group),
           add: keys.isShiftPressed,
           remove: keys.isAltPressed,
@@ -102,6 +102,7 @@ class _LayerPanelState extends State<LayerPanel> {
       return;
     }
     final (shift, alt) = (keys.isShiftPressed, keys.isAltPressed);
+    if (group == null) _picks.group = null;
     widget.onChange(() {
       document.active = i;
       if (shift) {
@@ -130,6 +131,7 @@ class _LayerPanelState extends State<LayerPanel> {
   void _tapVector(int i, {int? group}) {
     final shift = HardwareKeyboard.instance.isShiftPressed;
     _focus.requestFocus();
+    if (group == null) _picks.group = null;
     widget.onChange(() {
       document.active = i;
       if (shift) {
@@ -166,6 +168,7 @@ class _LayerPanelState extends State<LayerPanel> {
       );
       return;
     }
+    _picks.group = null;
     widget.onChange(() {
       document
         ..active = i
@@ -808,7 +811,8 @@ class _Indented extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(left: depth * 16.0),
+    // Deep groups stop moving in, to leave the row its width.
+    padding: EdgeInsets.only(left: min(depth, 4) * 12.0),
     child: child,
   );
 }
@@ -1014,75 +1018,98 @@ class _LayerRow extends StatelessWidget {
           ),
           onPressed: onShow,
         ),
-        title: Row(
-          children: [
-            if (layer.clipped)
-              const Padding(
-                padding: EdgeInsets.only(right: 4),
-                child: PlatformGlyph(Icons.subdirectory_arrow_right, size: 14),
+        title: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              // Where the row is narrow, the thumbnails shrink to leave some
+              // of the name.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: max(0, constraints.maxWidth - 28),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (layer.clipped)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: PlatformGlyph(
+                            Icons.subdirectory_arrow_right,
+                            size: 14,
+                          ),
+                        ),
+                      _Thumbnail(
+                        label: l10n.skinStudioLayerPixels,
+                        pixels: layer.pixels,
+                        width: width,
+                        height: height,
+                        picked: selected && !editingMask && !editingVector,
+                        onTap: onPickPixels,
+                      ),
+                      if (layer.mask case final mask?) ...[
+                        PlatformTooltip(
+                          message: mask.linked
+                              ? l10n.skinStudioUnlinkMask
+                              : l10n.skinStudioLinkMask,
+                          child: PlatformInkWell(
+                            onTap: onLink,
+                            child: SizedBox(
+                              width: 14,
+                              height: 24,
+                              child: PlatformGlyph(
+                                mask.linked ? Icons.link : Icons.link_off,
+                                size: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Draggable<int>(
+                          data: index,
+                          dragAnchorStrategy: pointerDragAnchorStrategy,
+                          feedback: const PlatformGlyph(
+                            Icons.filter_b_and_w,
+                            size: 18,
+                          ),
+                          child: _Thumbnail(
+                            label: l10n.skinStudioLayerMask,
+                            pixels: mask.pixels,
+                            width: width,
+                            height: height,
+                            picked: editingMask,
+                            off: !mask.enabled,
+                            onTap: onPickMask,
+                          ),
+                        ),
+                      ],
+                      if (layer.vector case final vector?) ...[
+                        const SizedBox(width: 2),
+                        _Thumbnail(
+                          label: l10n.skinStudioVectorMask,
+                          pixels: _drawn(vector, width, height),
+                          width: _thumb.$1,
+                          height: _thumb.$2,
+                          picked: editingVector,
+                          off: !vector.enabled,
+                          onTap: onPickVector,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-            _Thumbnail(
-              label: l10n.skinStudioLayerPixels,
-              pixels: layer.pixels,
-              width: width,
-              height: height,
-              picked: selected && !editingMask && !editingVector,
-              onTap: onPickPixels,
-            ),
-            if (layer.mask case final mask?) ...[
-              PlatformTooltip(
-                message: mask.linked
-                    ? l10n.skinStudioUnlinkMask
-                    : l10n.skinStudioLinkMask,
-                child: PlatformInkWell(
-                  onTap: onLink,
-                  child: SizedBox(
-                    width: 14,
-                    height: 24,
-                    child: PlatformGlyph(
-                      mask.linked ? Icons.link : Icons.link_off,
-                      size: 12,
+              const SizedBox(width: 4),
+              Expanded(
+                child:
+                    name ??
+                    Text(
+                      layerName(l10n, layer),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ),
-              ),
-              Draggable<int>(
-                data: index,
-                dragAnchorStrategy: pointerDragAnchorStrategy,
-                feedback: const PlatformGlyph(Icons.filter_b_and_w, size: 18),
-                child: _Thumbnail(
-                  label: l10n.skinStudioLayerMask,
-                  pixels: mask.pixels,
-                  width: width,
-                  height: height,
-                  picked: editingMask,
-                  off: !mask.enabled,
-                  onTap: onPickMask,
-                ),
               ),
             ],
-            if (layer.vector case final vector?) ...[
-              const SizedBox(width: 2),
-              _Thumbnail(
-                label: l10n.skinStudioVectorMask,
-                pixels: _drawn(vector, width, height),
-                width: _thumb.$1,
-                height: _thumb.$2,
-                picked: editingVector,
-                off: !vector.enabled,
-                onTap: onPickVector,
-              ),
-            ],
-            const SizedBox(width: 4),
-            Expanded(
-              child:
-                  name ??
-                  Text(
-                    layerName(l10n, layer),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-            ),
-          ],
+          ),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

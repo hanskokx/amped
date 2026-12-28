@@ -380,7 +380,22 @@ class BitmapDocument implements EditedFile {
     _onVector = false;
     _onMask = value;
     _maskGroup = null;
+    _viewFollows();
     _revision++;
+  }
+
+  // Draws on pixels and the work path again.
+  void _leaveMask() {
+    _onMask = false;
+    _onVector = false;
+    _viewFollows();
+  }
+
+  // A mask is looked at alone only while it is drawn on.
+  void _viewFollows() {
+    if (!editingMask && picks.view == MaskView.mask) {
+      picks.view = MaskView.picture;
+    }
   }
 
   /// Draws on the mask of the group [id] from now on.
@@ -404,8 +419,7 @@ class BitmapDocument implements EditedFile {
     if (index < 0 || index >= _layers.length || index == _active) return;
     _active = index;
     if (_onMask || _onVector) _revision++;
-    _onMask = false;
-    _onVector = false;
+    _leaveMask();
   }
 
   /// Whether the active layer is locked.
@@ -452,7 +466,10 @@ class BitmapDocument implements EditedFile {
   }
 
   /// Whether there is more here than the flat picture.
-  bool get layered {
+  bool get layered => canFlatten || _workPath != null;
+
+  /// Whether there is anything to join into one layer.
+  bool get canFlatten {
     final BitmapLayer(
       :visible,
       :opacity,
@@ -469,7 +486,6 @@ class BitmapDocument implements EditedFile {
         art != null ||
         mask != null ||
         vector != null ||
-        _workPath != null ||
         clipped ||
         group != null ||
         blend != LayerBlend.normal;
@@ -601,19 +617,28 @@ class BitmapDocument implements EditedFile {
   // Lays the layers from [start] up to [end], which share their [depth]
   // outermost groups, onto [out].
   void _compose(int start, int end, int depth, Uint32List out) {
-    // How much of the layer that clipped ones hold to shows at each pixel.
-    Uint8List? clipTo;
     for (var i = start; i < end; i++) {
       final groups = groupsOf(_layers[i]);
       if (groups.length <= depth) {
         final layer = _layers[i];
-        if (!layer.clipped) {
-          clipTo = i + 1 < end && _layers[i + 1].clipped ? _shown(layer) : null;
+        var next = i + 1;
+        while (!layer.clipped &&
+            next < end &&
+            _layers[next].clipped &&
+            groupsOf(_layers[next]).length <= depth) {
+          next++;
         }
-        _lay(layer, out, layer.clipped ? clipTo : null);
+        _lay(
+          next == i + 1
+              ? layer
+              : layer.copyWith(
+                  pixels: _holding(layer, _layers.sublist(i + 1, next)),
+                ),
+          out,
+        );
+        i = next - 1;
         continue;
       }
-      clipTo = null;
       final group = groups[depth];
       var next = i + 1;
       while (next < end) {
@@ -642,6 +667,21 @@ class BitmapDocument implements EditedFile {
     }
   }
 
+  // The pixels of [base] with the layers [clipped] to it on them: their
+  // colors, only as far as it is there itself.
+  Uint32List _holding(BitmapLayer base, List<BitmapLayer> clipped) {
+    final out = Uint32List.fromList([
+      for (final pixel in base.pixels) pixel | 0xFF000000,
+    ]);
+    for (final layer in clipped) {
+      _lay(layer, out);
+    }
+    for (var i = 0; i < out.length; i++) {
+      out[i] = (out[i] & 0x00FFFFFF) | (base.pixels[i] & 0xFF000000);
+    }
+    return out;
+  }
+
   // How much of [layer] is there at each pixel, from 0 to 255.
   Uint8List _shown(BitmapLayer layer) {
     final out = Uint8List(width * height);
@@ -657,13 +697,36 @@ class BitmapDocument implements EditedFile {
 
   // What shows through both masks, from 0 to 255; null when neither hides.
   Uint8List? _shows(LayerMask? mask, VectorMask? vector) {
-    final pixels = mask?.shows(width, height);
-    final drawn = vector?.shows(width, height);
+    final pixels = mask == null ? null : _maskShows(mask);
+    final drawn = vector == null ? null : _vectorShows(vector);
     if (pixels == null || drawn == null) return pixels ?? drawn;
-    for (var i = 0; i < pixels.length; i++) {
-      pixels[i] = pixels[i] * drawn[i] ~/ 255;
+    return Uint8List.fromList([
+      for (var i = 0; i < pixels.length; i++) pixels[i] * drawn[i] ~/ 255,
+    ]);
+  }
+
+  // What masks show is worked out once, and kept until a mask's grays are
+  // written to or its settings change.
+  final Expando<(double, double, Uint8List)> _maskValues = Expando();
+  final Expando<(int, int, Uint8List)> _vectorValues = Expando();
+
+  Uint8List? _maskShows(LayerMask mask) {
+    if (!mask.enabled) return null;
+    final kept = _maskValues[mask.pixels];
+    if (kept != null && kept.$1 == mask.density && kept.$2 == mask.feather) {
+      return kept.$3;
     }
-    return pixels;
+    final values = mask.shows(width, height)!;
+    _maskValues[mask.pixels] = (mask.density, mask.feather, values);
+    return values;
+  }
+
+  Uint8List? _vectorShows(VectorMask vector) {
+    final kept = _vectorValues[vector];
+    if (kept != null && kept.$1 == width && kept.$2 == height) return kept.$3;
+    final values = vector.shows(width, height);
+    if (values != null) _vectorValues[vector] = (width, height, values);
+    return values;
   }
 
   static void _blacken(Uint32List out) {
@@ -810,8 +873,12 @@ class BitmapDocument implements EditedFile {
     if (from.isEmpty) return;
     to.add(_now);
     final step = from.removeLast();
+    // Another layer is drawn on: its pixels, not a mask left picked.
+    final moved =
+        step.active != _active || step.layers.length != _layers.length;
     _layers = step.layers;
     _active = step.active;
+    if (moved) _leaveMask();
     _width = step.width;
     _height = step.height;
     _origin = step.origin;
@@ -932,6 +999,7 @@ class BitmapDocument implements EditedFile {
         _pixels[i] = weigh(_pixels[i], to, within.mask[i]);
       }
     }
+    _maskValues[_pixels] = null;
     _revision++;
   }
 
@@ -945,8 +1013,16 @@ class BitmapDocument implements EditedFile {
   // Above the active layer, in its group.
   void _insert(BitmapLayer layer) => _restack((layers) {
     final group = layers[_active].group;
-    layers.insert(++_active, layer.copyWith(group: group));
-    _onMask = false;
+    // Among the layers clipped to one, it is clipped too.
+    final held =
+        _active + 1 < layers.length &&
+        layers[_active + 1].clipped &&
+        canClip(_active + 1);
+    layers.insert(
+      ++_active,
+      layer.copyWith(group: group, clipped: held || layer.clipped),
+    );
+    _leaveMask();
   });
 
   /// Starts a step that changes the active layer's art.
@@ -1018,8 +1094,21 @@ class BitmapDocument implements EditedFile {
   void mergeDown() {
     if (!canMergeDown) return;
     final out = Uint32List(width * height);
-    _lay(_layers[_active - 1], out);
-    _lay(_layers[_active], out);
+    final (below, above) = (_layers[_active - 1], _layers[_active]);
+    if (above.clipped && !below.clipped) {
+      _lay(below.copyWith(pixels: _holding(below, [above])), out);
+    } else {
+      // What is below shows only where its own base does.
+      var base = _active - 1;
+      while (base > 0 && _layers[base].clipped) {
+        base--;
+      }
+      final within = below.clipped && !above.clipped
+          ? _shown(_layers[base])
+          : null;
+      _lay(below, out, within);
+      _lay(above, out);
+    }
     // The bottom of a bitmap has no transparency.
     if (!isPng && _active == 1) _blacken(out);
     _restack((layers) {
@@ -1030,7 +1119,7 @@ class BitmapDocument implements EditedFile {
           name: under.name,
           group: under.group,
           blend: under.blend,
-          clipped: under.clipped,
+          clipped: under.clipped && above.clipped,
         )
         ..removeAt(_active);
       _active--;
@@ -1040,7 +1129,7 @@ class BitmapDocument implements EditedFile {
 
   /// Joins all the layers into one that looks as they did.
   void flatten() {
-    if (!layered) return;
+    if (!canFlatten) return;
     final seen = Uint32List.fromList(_composite);
     _restack((layers) {
       layers
@@ -1114,6 +1203,7 @@ class BitmapDocument implements EditedFile {
       layers.removeAt(_active);
       if (_active == layers.length) _active--;
     });
+    _leaveMask();
   }
 
   /// Moves the active layer up (1) or down (-1).
@@ -1402,8 +1492,8 @@ class BitmapDocument implements EditedFile {
 
   /// What a mask shows, as a selection; null when it shows nothing, or there
   /// is none.
-  PixelSelection? maskSelection({int? group}) {
-    final mask = maskOf(group);
+  PixelSelection? maskSelection({int? group, int? layer}) {
+    final mask = layer == null ? maskOf(group) : _layers[layer].mask;
     if (mask == null) return null;
     final picked = PixelSelection.masked(
       width,
@@ -1429,9 +1519,20 @@ class BitmapDocument implements EditedFile {
     });
   }
 
+  /// Whether the layer at [index] has one under it, in its group, to clip to.
+  bool canClip(int index) {
+    if (index <= 0) return false;
+    final (own, under) = (
+      groupsOf(_layers[index]),
+      groupsOf(_layers[index - 1]),
+    );
+    return own.length == under.length && sharedGroups(own, under) == own.length;
+  }
+
   /// Clips the layer at [index] to the one under it, or lets it go.
   void setClipped(int index, {required bool clipped}) {
-    if (index <= 0 || _layers[index].clipped == clipped) return;
+    if (_layers[index].clipped == clipped) return;
+    if (clipped && !canClip(index)) return;
     _restack(
       (layers) => layers[index] = layers[index].copyWith(clipped: clipped),
     );
@@ -1494,6 +1595,7 @@ class BitmapDocument implements EditedFile {
     _onVector = true;
     _vectorGroup = group;
     _onMask = false;
+    _viewFollows();
     _revision++;
   }
 
@@ -1509,14 +1611,19 @@ class BitmapDocument implements EditedFile {
   VectorPath? get penPath =>
       editingVector ? vectorOf(_vectorGroup)!.path : _workPath;
 
+  /// Whether the pen's path is a locked layer's vector mask.
+  bool get penLocked => editingVector && editingGroupVector == null && locked;
+
   /// Starts a step that changes the pen's path.
   void beginPathStep() {
+    if (penLocked) return;
     _remember();
     _layers = [..._layers];
   }
 
   /// Changes the pen's path within the step under way.
   void setPenPath(VectorPath path) {
+    if (penLocked) return;
     if (editingVector) {
       _putVector(
         _vectorGroup,
@@ -1535,6 +1642,38 @@ class BitmapDocument implements EditedFile {
     if (vector == null) return;
     _layers = [..._layers];
     _putVector(null, vector.copyWith(path: path));
+    _revision++;
+  }
+
+  /// Takes the active layer's linked masks where its art went, within the step
+  /// under way: [to] gives where a point of the picture is now, [from] where
+  /// one came from. [mask] and [vector] are as they were before the step.
+  void carryMasks(
+    LayerMask? mask,
+    VectorMask? vector, {
+    required Offset Function(Offset) to,
+    required Offset Function(Offset) from,
+  }) {
+    var layer = _layers[_active];
+    if (mask != null && mask.linked) {
+      // What comes from beyond the picture is as the mask's corner is, so
+      // that one hiding all around its shape goes on doing so.
+      final pixels = Uint32List(width * height)
+        ..fillRange(0, width * height, mask.pixels.first);
+      for (var i = 0; i < pixels.length; i++) {
+        final at = from(Offset(i % width + 0.5, i ~/ width + 0.5));
+        final (x, y) = (at.dx.floor(), at.dy.floor());
+        if (contains(x, y)) pixels[i] = mask.pixels[y * width + x];
+      }
+      layer = layer.copyWith(mask: mask.copyWith(pixels: pixels));
+    }
+    if (vector != null && vector.linked) {
+      layer = layer.copyWith(
+        vector: vector.copyWith(path: vector.path.mapped(to)),
+      );
+    }
+    _layers = [..._layers];
+    _layers[_active] = layer;
     _revision++;
   }
 
@@ -1811,6 +1950,7 @@ class BitmapDocument implements EditedFile {
   // Writes a pixel, weighed against what it was before the step where drawing
   // is held to a selection, so that going over it twice adds nothing.
   void _write(int i, int stored) {
+    _maskValues[_pixels] = null;
     final coverage = clip?.mask[i] ?? 255;
     if (coverage == 0) return;
     if (clip == null) {
@@ -1866,6 +2006,7 @@ class BitmapDocument implements EditedFile {
   // Takes the pixel [coverage] of the way from what it was before the stroke to
   // the color.
   void _soften(int x, int y, int color, double coverage) {
+    _maskValues[_pixels] = null;
     if (locked || !contains(x, y)) return;
     final i = y * width + x;
     final held = coverage * (clip?.mask[i] ?? 255) / 255;

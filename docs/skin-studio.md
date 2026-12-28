@@ -288,7 +288,9 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   rest, and X cuts. The move tool drags picked pixels, or with nothing picked
   the whole layer, and Ctrl or Cmd with T stretches and turns them
   (`PixelTransform`); Enter keeps that and Escape puts them back. See-through
-  pixels leave what they are moved over. A drag with Space held moves the view.
+  pixels leave what they are moved over. A whole layer moved past the edge
+  comes back when moved again, until something else changes the picture. A drag
+  with Space held moves the view.
 - **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
   outlined in the foreground color and, filled, with the background color
   inside. Shift keeps it as wide as it is tall and Alt draws it from its
@@ -344,15 +346,19 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   Shift-click turns it off, Ctrl or Cmd-click takes it as a selection (with
   Shift added, with Alt taken away), and dragging it moves it to another
   layer, with Alt a copy. `\` tints what it hides red. While it is drawn on,
-  the drawing tools paint grays, the eraser shows the layer again and Invert
-  mask swaps the two. A linked mask moves and transforms with the pixels. It
+  the drawing tools paint grays, the eraser paints the background color and
+  Invert mask swaps black and white. A linked mask moves and transforms with
+  the pixels or the shape. It
   can be removed, or applied to the pixels.
 - **Clipping masks.** A clipped layer shows only where the layer under it that
-  is not clipped does.
+  is not clipped does, mixed with that layer's colors, which then lie on the
+  picture with its masks, opacity and blend. Both are in one group, and a layer
+  added among clipped ones is clipped too.
 - **Paths** (`VectorPath`) are drawn with the pen (P): a click makes a corner,
   a drag a curve, and a click on the first point closes the run; Enter or
-  Escape ends one left open and Backspace takes back its last point. With Ctrl
-  or Cmd a point or handle is dragged, with Alt a handle moves alone and a
+  Escape ends one left open, a click on an end of it takes it up again and
+  Backspace takes back its last point. With Ctrl or Cmd a point or handle is
+  dragged, with Alt a handle moves alone and a
   click on a point turns a corner into a curve or back. A click on a finished
   path's line adds a point, and on one of its points removes it. A picture has
   one work path, which is saved with it and undone like drawing. The pen's

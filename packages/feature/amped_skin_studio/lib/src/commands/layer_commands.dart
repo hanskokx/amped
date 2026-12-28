@@ -125,7 +125,7 @@ CommandStates layerCommands(
       checked: mask?.linked ?? false,
     ),
     StudioCommandId.invertMask: run(
-      () => document.invertMask(group: target),
+      () => document.invertMask(group: document.editingGroupMask),
       when: free && document.editingMask,
     ),
     StudioCommandId.applyMask: run(
@@ -168,7 +168,7 @@ CommandStates layerCommands(
       when: free && vector != null,
     ),
     StudioCommandId.clippingMask: CommandState(
-      active > 0
+      layer.clipped || document.canClip(active)
           ? () => onChange(
               () => document.setClipped(
                 document.active,
@@ -212,6 +212,6 @@ CommandStates layerCommands(
       document.mergeDown,
       when: document.canMergeDown,
     ),
-    StudioCommandId.flatten: run(document.flatten, when: document.layered),
+    StudioCommandId.flatten: run(document.flatten, when: document.canFlatten),
   };
 }

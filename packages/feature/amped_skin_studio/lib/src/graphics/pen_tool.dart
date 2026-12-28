@@ -59,8 +59,9 @@ class Pen {
       drawing = null;
     }
 
-    // A handle of any point, drawn out from it.
-    for (final (s, sub) in subs.indexed) {
+    // A handle of any point, drawn out from it: taken only with a modifier, so
+    // that a click beside a point draws there.
+    for (final (s, sub) in (move || convert ? subs : <SubPath>[]).indexed) {
       for (final (p, point) in sub.points.indexed) {
         for (final (handle, out) in [(point.out, true), (point.into, false)]) {
           if (handle != null &&
@@ -95,6 +96,12 @@ class Pen {
         if (drawing != null) {
           _held = _Anchor(s, p, at);
           return path;
+        }
+        // The end of a run left open takes it up again.
+        if (!sub.closed && (p == 0 || p == sub.points.length - 1)) {
+          if (p != sub.points.length - 1) subs[s] = _reversed(sub);
+          drawing = s;
+          return VectorPath(subs);
         }
         // Clicking a point of a finished path takes it out.
         final points = [...sub.points]..removeAt(p);
@@ -167,6 +174,13 @@ class Pen {
 
   void release() => _held = null;
 
+  /// Goes on with the last run of [path], if it was left open.
+  void resume(VectorPath? path) {
+    final last = path?.subpaths.lastOrNull;
+    drawing = last == null || last.closed ? null : path!.subpaths.length - 1;
+    _held = null;
+  }
+
   /// Ends the run being drawn, left open.
   void finish() {
     drawing = null;
@@ -188,6 +202,11 @@ class Pen {
     }
     return VectorPath(subs);
   }
+
+  static SubPath _reversed(SubPath sub) => SubPath([
+    for (final point in sub.points.reversed)
+      PathPoint(point.at, into: point.out, out: point.into),
+  ]);
 
   static SubPath _with(SubPath sub, int at, PathPoint point) =>
       SubPath([...sub.points]..[at] = point, closed: sub.closed);

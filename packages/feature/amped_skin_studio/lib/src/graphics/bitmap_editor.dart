@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:math";
+import "dart:typed_data";
 
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
@@ -404,7 +405,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   // Above the bottom layer, erasing clears.
   int get _erased {
     // On a mask, erasing shows the layer again.
-    if (_doc.editingMask) return 0xFFFFFFFF;
+    if (_doc.editingMask) return _paint.background;
     return _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
   }
 
@@ -432,7 +433,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Draws [next] in the place of [path]; a drag is one step to undo.
   void _penChanged(VectorPath next, VectorPath path) {
-    if (identical(next, path)) return;
+    if (identical(next, path) || _doc.penLocked) return;
     if (!_penStepped) {
       _doc.beginPathStep();
       _penStepped = true;
@@ -815,6 +816,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Starts moving or transforming the picked pixels, or all of the layer's.
   bool _startTransform() {
+    _tookAll = _selection == null;
+    // The whole layer moved again, with nothing changed since, is moved from
+    // what was lifted the first time, so that what went past the edge is back.
+    final whole = _whole;
+    if (_tookAll &&
+        whole != null &&
+        whole.document == _doc &&
+        whole.revision == _doc.revision &&
+        identical(_wholeLeft, _doc.layers[_doc.active].pixels)) {
+      _transform = whole..started = false;
+      _transformTool = _tool;
+      _vertex = null;
+      return true;
+    }
     final transform = PixelTransform.of(
       _doc,
       _selection ??
@@ -843,8 +858,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Keeps the pixels where the transform has them.
   void _keepTransform() {
+    final transform = _transform;
     _transform = null;
     _moving = false;
+    if (transform == null) return;
+    _whole = null;
+    if (!_tookAll) return;
+    // Nothing was selected before, and nothing is now.
+    _selection = null;
+    _march();
+    if (transform.started) {
+      _whole = transform;
+      _wholeLeft = _doc.layers[_doc.active].pixels;
+    }
   }
 
   // Puts them back as they were.
@@ -853,7 +879,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (transform == null) return;
     setState(() {
       _keepTransform();
-      _selection = transform.source;
+      _whole = null;
+      _selection = _tookAll ? null : transform.source;
       if (transform.started) _doc.undo();
     });
     _march();
@@ -1176,11 +1203,28 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final transform = _transform;
     if (!grab.stepped) {
       grab.stepped = true;
-      if (transform == null) _doc.beginArtStep();
+      if (transform == null) {
+        _doc.beginArtStep();
+        final layer = _doc.layers[_doc.active];
+        grab
+          ..mask = layer.mask
+          ..vector = layer.vector;
+      }
     }
     void put(LayerArt art) {
       if (transform == null) {
         _doc.setArt(art);
+        // Linked masks go with the whole of it, not with one of its points.
+        if (grab.turning ||
+            grab.handle == null ||
+            (grab.art is ShapeArt && _tool == PaintTool.move)) {
+          _doc.carryMasks(
+            grab.mask,
+            grab.vector,
+            to: _carried(grab.art, art),
+            from: _carried(art, grab.art),
+          );
+        }
       } else {
         _selection = transform.apply(art as ShapeArt);
         _march();
@@ -1645,6 +1689,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _relayout() => setState(() {});
 
   // The Layer menu goes by the layers picked in the list.
+  // Whether the transform under way took the whole layer, and the one kept
+  // last that did, with the pixels it left.
+  bool _tookAll = false;
+  PixelTransform? _whole;
+  Uint32List? _wholeLeft;
+
   // What the pen holds and draws; and whether its drag has a step to undo.
   final Pen _pen = Pen();
   bool _penStepped = false;
@@ -1787,6 +1837,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (_transform != null) return _dropTransform();
     if (!_doc.canUndo) return;
     _reshape(_doc.undo);
+    if (_tool == PaintTool.pen) _pen.resume(_doc.penPath);
     widget.onChanged();
   }
 
@@ -2457,6 +2508,31 @@ class _Divider extends StatelessWidget {
   }
 }
 
+// Where a point by the art [a] is once that has become [b].
+Offset Function(Offset) _carried(LayerArt a, LayerArt b) {
+  if (a is GradientArt && b is GradientArt) {
+    return (p) => p + (b.from - a.from);
+  }
+  if (a is! ShapeArt || b is! ShapeArt || a.box.isEmpty || b.box.isEmpty) {
+    return (p) => p;
+  }
+  Offset turned(Offset p, double by) => Offset(
+    p.dx * cos(by) - p.dy * sin(by),
+    p.dx * sin(by) + p.dy * cos(by),
+  );
+  return (p) {
+    final level = turned(p - a.center, -a.angle);
+    return b.center +
+        turned(
+          Offset(
+            level.dx * b.box.width / a.box.width,
+            level.dy * b.box.height / a.box.height,
+          ),
+          b.angle,
+        );
+  };
+}
+
 class _Grab {
   _Grab(this.handle, this.art, this.from, {this.turning = false});
 
@@ -2466,4 +2542,8 @@ class _Grab {
   final LayerArt art;
   final Offset from;
   bool stepped = false;
+
+  /// The layer's masks as the drag began.
+  LayerMask? mask;
+  VectorMask? vector;
 }

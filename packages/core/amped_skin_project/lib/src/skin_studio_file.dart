@@ -57,7 +57,7 @@ class SkinMask {
   int get hashCode =>
       Object.hash(png.length, enabled, linked, density, feather);
 
-  /// Whether it says more than its picture.
+  /// Whether its picture says all there is to say of it.
   bool get isPlain => enabled && linked && density == 1 && feather == 0;
 }
 
@@ -351,7 +351,7 @@ class SkinStudioFile {
       utf8.encode(
         jsonEncode({
           "format": _format,
-          "version": _version,
+          "version": version,
           "kind": project.kind.name,
           "name": project.name,
           "modified": modified,
@@ -379,9 +379,9 @@ class SkinStudioFile {
     return ZipEncoder().encodeBytes(archive);
   }
 
-  // The first version that holds all of this: an older studio must refuse a
-  // project it would lose something of.
-  int get _version =>
+  /// The first version of the file that holds all of this: an older studio
+  /// must refuse a project it would lose something of.
+  int get version =>
       layers.values
           .expand((stack) => stack)
           .any(
@@ -392,7 +392,9 @@ class SkinStudioFile {
                 l.group?.mask != null ||
                 l.vector != null ||
                 l.group?.vector != null ||
-                l.workPath != null,
+                l.workPath != null ||
+                // A gradient over a soft selection.
+                (l.art?.containsKey("cover") ?? false),
           )
       ? 2
       : 1;

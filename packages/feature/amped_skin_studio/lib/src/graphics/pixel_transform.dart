@@ -110,8 +110,17 @@ class PixelTransform {
     final picked = _draw(to, patch, erased);
     if (partner case final partner?) {
       document.onPartner(
-        // What a mask leaves behind shows; what pixels leave is clear.
-        () => _draw(to, partner, document.editingMask ? 0xFFFFFFFF : 0),
+        // What pixels leave is clear. What a mask leaves shows, or where all
+        // of it moved, is as its corner was.
+        () => _draw(
+          to,
+          partner,
+          !document.editingMask
+              ? 0
+              : from.width == document.width && from.height == document.height
+              ? partner.pixels.first
+              : 0xFFFFFFFF,
+        ),
       );
     }
     if (path case final path?) {

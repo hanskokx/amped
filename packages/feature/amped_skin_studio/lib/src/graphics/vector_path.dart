@@ -131,42 +131,52 @@ class VectorPath {
   /// How much of each pixel a line [thickness] pixels wide along the path
   /// covers, its ends and corners round.
   Uint8List strokeCoverage(int width, int height, double thickness) {
-    final hit = Uint8List(width * height * _samples * _samples);
+    // A bit for each sample of a pixel.
+    final hit = Uint16List(width * height);
     final radius = thickness / 2;
-    final across = width * _samples;
+    // Farther than this from a pixel's middle, none or all of it is in reach.
+    const corner = 0.75;
     for (final sub in subpaths) {
       final line = sub.flattened();
       for (var i = 0; i < line.length; i++) {
         final a = line[i], b = line[min(i + 1, line.length - 1)];
-        int sample(double v, int limit) =>
-            (v * _samples).floor().clamp(0, limit * _samples - 1);
-        for (
-          var row = sample(min(a.dy, b.dy) - radius, height);
-          row <= sample(max(a.dy, b.dy) + radius, height);
-          row++
-        ) {
-          for (
-            var column = sample(min(a.dx, b.dx) - radius, width);
-            column <= sample(max(a.dx, b.dx) + radius, width);
-            column++
-          ) {
-            final at = Offset(
-              (column + 0.5) / _samples,
-              (row + 0.5) / _samples,
-            );
-            if (distanceToLine(at, a, b) <= radius) {
-              hit[row * across + column] = 1;
+        final top = max(0, (min(a.dy, b.dy) - radius).floor());
+        final bottom = min(height - 1, (max(a.dy, b.dy) + radius).floor());
+        final left = max(0, (min(a.dx, b.dx) - radius).floor());
+        final right = min(width - 1, (max(a.dx, b.dx) + radius).floor());
+        for (var y = top; y <= bottom; y++) {
+          for (var x = left; x <= right; x++) {
+            final at = y * width + x;
+            if (hit[at] == 0xFFFF) continue;
+            final away = distanceToLine(Offset(x + 0.5, y + 0.5), a, b);
+            if (away > radius + corner) continue;
+            if (away <= radius - corner) {
+              hit[at] = 0xFFFF;
+              continue;
+            }
+            for (var s = 0; s < _samples * _samples; s++) {
+              final sample = Offset(
+                x + (s % _samples + 0.5) / _samples,
+                y + (s ~/ _samples + 0.5) / _samples,
+              );
+              if (distanceToLine(sample, a, b) <= radius) hit[at] |= 1 << s;
             }
           }
         }
       }
     }
-    final counts = Uint16List(width * height);
-    for (var i = 0; i < hit.length; i++) {
-      if (hit[i] == 0) continue;
-      counts[i ~/ across ~/ _samples * width + i % across ~/ _samples]++;
-    }
-    return _scaled(counts);
+    return _scaled(
+      Uint16List.fromList([
+        for (var bits in hit)
+          () {
+            var count = 0;
+            for (; bits != 0; bits &= bits - 1) {
+              count++;
+            }
+            return count;
+          }(),
+      ]),
+    );
   }
 
   static Uint8List _scaled(Uint16List counts) => Uint8List.fromList([
@@ -270,7 +280,10 @@ class VectorMask {
   /// How much shows at each pixel of a picture [width] by [height], from 0 to
   /// 255; null when the mask is off.
   Uint8List? shows(int width, int height) {
-    if (!enabled) return null;
+    // A path with nothing drawn yet hides nothing.
+    if (!enabled || path.subpaths.every((sub) => sub.points.length < 2)) {
+      return null;
+    }
     var values = path.coverage(width, height);
     if (feather > 0) values = featherValues(values, width, height, feather);
     if (density < 1) {
