@@ -121,7 +121,7 @@ CommandStates layerCommands(
         linked: !document.maskOf(target)!.linked,
         group: target,
       ),
-      when: free && mask != null && target == null,
+      when: free && mask != null,
       checked: mask?.linked ?? false,
     ),
     StudioCommandId.invertMask: run(
@@ -139,6 +139,18 @@ CommandStates layerCommands(
     StudioCommandId.addVectorMask: run(
       () => document.addVectorMask(group: target),
       when: free && document.workPath != null && vector == null,
+    ),
+    StudioCommandId.revealAllVectorMask: run(
+      () => document.addEmptyVectorMask(group: target),
+      when: free && vector == null,
+    ),
+    StudioCommandId.hideAllVectorMask: run(
+      () => document.addEmptyVectorMask(hide: true, group: target),
+      when: free && vector == null,
+    ),
+    StudioCommandId.rasterizeVectorMask: run(
+      () => document.rasterizeVectorMask(group: target),
+      when: free && vector != null,
     ),
     StudioCommandId.editVectorMask: run(
       () => document.editingVector
@@ -160,7 +172,7 @@ CommandStates layerCommands(
         linked: !document.vectorOf(target)!.linked,
         group: target,
       ),
-      when: free && vector != null && target == null,
+      when: free && vector != null,
       checked: vector?.linked ?? false,
     ),
     StudioCommandId.removeVectorMask: run(

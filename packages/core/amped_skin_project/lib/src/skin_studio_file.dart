@@ -69,6 +69,7 @@ class SkinVectorMask {
     this.linked = true,
     this.density = 1,
     this.feather = 0,
+    this.hides = false,
   });
 
   /// The drawing, as the studio wrote it.
@@ -78,12 +79,16 @@ class SkinVectorMask {
   final double density;
   final double feather;
 
+  /// Whether, with nothing drawn yet, all is hidden rather than shown.
+  final bool hides;
+
   Map<String, Object?> _toJson() => {
     "path": path,
     if (!enabled) "enabled": false,
     if (!linked) "linked": false,
     if (density != 1) "density": density,
     if (feather != 0) "feather": feather,
+    if (hides) "hides": true,
   };
 
   static SkinVectorMask? _fromJson(Object? json) =>
@@ -95,6 +100,7 @@ class SkinVectorMask {
           linked: json["linked"] != false,
           density: (json["density"] as num? ?? 1).toDouble(),
           feather: (json["feather"] as num? ?? 0).toDouble(),
+          hides: json["hides"] == true,
         );
 
   @override

@@ -253,6 +253,7 @@ class VectorMask {
     this.linked = true,
     this.density = 1,
     this.feather = 0,
+    this.hides = false,
   });
 
   final VectorPath path;
@@ -260,6 +261,12 @@ class VectorMask {
   final bool linked;
   final double density;
   final double feather;
+
+  /// Whether, with nothing drawn yet, all is hidden rather than shown.
+  final bool hides;
+
+  /// Whether nothing is drawn that could enclose anything.
+  bool get blank => path.subpaths.every((sub) => sub.points.length < 2);
 
   VectorMask copyWith({
     VectorPath? path,
@@ -273,6 +280,7 @@ class VectorMask {
     linked: linked ?? this.linked,
     density: density ?? this.density,
     feather: feather ?? this.feather,
+    hides: hides,
   );
 
   VectorMask moved(Offset by) => copyWith(path: path.mapped((p) => p + by));
@@ -280,11 +288,10 @@ class VectorMask {
   /// How much shows at each pixel of a picture [width] by [height], from 0 to
   /// 255; null when the mask is off.
   Uint8List? shows(int width, int height) {
-    // A path with nothing drawn yet hides nothing.
-    if (!enabled || path.subpaths.every((sub) => sub.points.length < 2)) {
-      return null;
-    }
-    var values = path.coverage(width, height);
+    if (!enabled || (blank && !hides)) return null;
+    var values = blank
+        ? Uint8List(width * height)
+        : path.coverage(width, height);
     if (feather > 0) values = featherValues(values, width, height, feather);
     if (density < 1) {
       for (var i = 0; i < values.length; i++) {

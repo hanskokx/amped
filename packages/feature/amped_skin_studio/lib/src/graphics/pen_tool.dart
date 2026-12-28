@@ -17,9 +17,12 @@ class _Pull extends _Held {
 
 /// A point dragged with its handles.
 class _Anchor extends _Held {
-  const _Anchor(super.sub, super.point, this.from);
+  const _Anchor(super.sub, super.point, this.from, {Offset? start})
+    : start = start ?? from;
 
+  /// Where the drag was last, and where it began.
   final Offset from;
+  final Offset start;
 }
 
 /// One handle; [broken], the other stays where it is.
@@ -35,6 +38,15 @@ class _Handle extends _Held {
   final bool broken;
 }
 
+// [to], brought to the nearest step of 45 degrees from [from].
+Offset _stepped(Offset from, Offset to) {
+  final by = to - from;
+  if (by.dx.abs() > by.dy.abs() * 2.414) return Offset(to.dx, from.dy);
+  if (by.dy.abs() > by.dx.abs() * 2.414) return Offset(from.dx, to.dy);
+  final side = (by.dx.abs() + by.dy.abs()).round() / 2;
+  return from + Offset(side * by.dx.sign, side * by.dy.sign);
+}
+
 /// What the pen does to a path: each press and drag makes the next one.
 class Pen {
   _Held? _held;
@@ -46,13 +58,15 @@ class Pen {
 
   /// Presses at [at], in the picture's pixels, where points within [reach] are
   /// taken hold of. [move] drags points, [convert] turns a corner into a curve
-  /// and back, and breaks a handle from its partner.
+  /// and back, and breaks a handle from its partner. [constrain] keeps a new
+  /// point at a step of 45 degrees from the one before.
   VectorPath press(
     VectorPath path,
     Offset at, {
     required double reach,
     bool move = false,
     bool convert = false,
+    bool constrain = false,
   }) {
     final subs = [...path.subpaths];
     if (drawing case final s? when s >= subs.length || subs[s].closed) {
@@ -130,18 +144,29 @@ class Pen {
       drawing = subs.length - 1;
     }
     final s = drawing!;
-    subs[s] = SubPath([...subs[s].points, PathPoint(at)]);
+    final last = subs[s].points.lastOrNull;
+    subs[s] = SubPath([
+      ...subs[s].points,
+      PathPoint(constrain && last != null ? _stepped(last.at, at) : at),
+    ]);
     _held = _Pull(s, subs[s].points.length - 1);
     return VectorPath(subs);
   }
 
-  /// Drags what was pressed to [to].
-  VectorPath drag(VectorPath path, Offset to) {
+  /// Drags what was pressed to [to]; [constrain] keeps to steps of 45
+  /// degrees.
+  VectorPath drag(VectorPath path, Offset pointer, {bool constrain = false}) {
     final held = _held;
     if (held == null || held.sub >= path.subpaths.length) return path;
     final sub = path.subpaths[held.sub];
     if (held.point >= sub.points.length) return path;
     final point = sub.points[held.point];
+    final to = !constrain
+        ? pointer
+        : _stepped(
+            held is _Anchor ? held.start : point.at,
+            pointer,
+          );
     final PathPoint next;
     switch (held) {
       case _Pull():
@@ -150,7 +175,7 @@ class Pen {
             : PathPoint(point.at, out: to, into: point.at * 2 - to);
       case _Anchor(:final from):
         next = point.mapped((p) => p + (to - from));
-        _held = _Anchor(held.sub, held.point, to);
+        _held = _Anchor(held.sub, held.point, to, start: held.start);
       case _Handle(:final out, :final broken):
         // The other handle stays in line, at its own length.
         Offset? partner(Offset? other) {

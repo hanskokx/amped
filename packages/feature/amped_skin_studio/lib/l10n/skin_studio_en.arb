@@ -2285,5 +2285,17 @@
   "skinStudioDeleteVectorMask": "Delete vector mask",
   "@skinStudioDeleteVectorMask": {
     "description": "Menu item: take the vector mask away."
+  },
+  "skinStudioVectorRevealAll": "Vector mask revealing all",
+  "@skinStudioVectorRevealAll": {
+    "description": "Command: give a vector mask that shows everything."
+  },
+  "skinStudioVectorHideAll": "Vector mask hiding all",
+  "@skinStudioVectorHideAll": {
+    "description": "Command: give a vector mask that hides everything."
+  },
+  "skinStudioRasterizeVectorMask": "Rasterize vector mask",
+  "@skinStudioRasterizeVectorMask": {
+    "description": "Menu item: turn the vector mask into a layer mask."
   }
 }

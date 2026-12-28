@@ -325,7 +325,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   picked layers are grouped with the whole groups among them. Ungroup takes a
   layer out one level. A layer moved between two of a group joins it, and one
   moved away leaves it. A group is hidden, faded and masked as one, and its
-  list can be folded.
+  list can be folded. With its heading picked and nothing selected, the move
+  tool moves all of it, with its linked masks; a locked layer holds it.
 - **Adjustments.** Hue, saturation and lightness (Ctrl or Cmd+U), or one color
   replaced with another within a tolerance, on the picked pixels of the active
   layer or all of them, previewed as the sliders move.
@@ -345,7 +346,7 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   mask's: a click picks which is drawn on, Alt-click shows the mask alone,
   Shift-click turns it off, Ctrl or Cmd-click takes it as a selection (with
   Shift added, with Alt taken away), and dragging it moves it to another
-  layer, with Alt a copy. `\` tints what it hides red. While it is drawn on,
+  layer or group, with Alt a copy. `\` tints what it hides red. While it is drawn on,
   the drawing tools paint grays, the eraser paints the background color and
   Invert mask swaps black and white. A linked mask moves and transforms with
   the pixels or the shape. It
@@ -357,7 +358,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Paths** (`VectorPath`) are drawn with the pen (P): a click makes a corner,
   a drag a curve, and a click on the first point closes the run; Enter or
   Escape ends one left open, a click on an end of it takes it up again and
-  Backspace takes back its last point. With Ctrl or Cmd a point or handle is
+  Backspace takes back its last point. Shift keeps a point or handle to steps
+  of 45 degrees. With Ctrl or Cmd a point or handle is
   dragged, with Alt a handle moves alone and a
   click on a point turns a corner into a curve or back. A click on a finished
   path's line adds a point, and on one of its points removes it. A picture has
@@ -367,9 +369,11 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Vector masks** (`VectorMask`) hide what is outside a path, on a layer or a
   group, with the same enabled, density and feather as a layer mask, and on a
   layer a link to it; the two masks multiply. A click on its thumbnail gives
-  its path to the pen, and Shift-click turns it off; Layer > Vector mask has
-  the rest. A linked one moves and transforms with the layer when all of the
-  layer is moved.
+  its path to the pen, Shift-click turns it off and dragging it moves it, with
+  Alt a copy; Layer > Vector mask has the rest. One made to reveal or hide all
+  does so until the pen encloses something in it. Rasterizing turns it into a
+  layer mask, keeping what either mask hides. A linked one moves and transforms
+  with the layer when all of the layer is moved.
 - **Preview.** The whole picture, as large as fits (a cursor as it moves).
   While the canvas shows only a part, the rest is shaded, and a tap or drag
   moves the canvas there.

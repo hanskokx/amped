@@ -2931,6 +2931,24 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Delete vector mask'**
   String get skinStudioDeleteVectorMask;
+
+  /// Command: give a vector mask that shows everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Vector mask revealing all'**
+  String get skinStudioVectorRevealAll;
+
+  /// Command: give a vector mask that hides everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Vector mask hiding all'**
+  String get skinStudioVectorHideAll;
+
+  /// Menu item: turn the vector mask into a layer mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasterize vector mask'**
+  String get skinStudioRasterizeVectorMask;
 }
 
 class _SkinStudioLocalizationsDelegate

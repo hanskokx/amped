@@ -1632,4 +1632,13 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioDeleteVectorMask => 'Delete vector mask';
+
+  @override
+  String get skinStudioVectorRevealAll => 'Vector mask revealing all';
+
+  @override
+  String get skinStudioVectorHideAll => 'Vector mask hiding all';
+
+  @override
+  String get skinStudioRasterizeVectorMask => 'Rasterize vector mask';
 }

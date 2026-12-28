@@ -426,6 +426,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
         reach: 8 / _zoom,
         move: keys.isControlPressed || keys.isMetaPressed,
         convert: keys.isAltPressed,
+        constrain: keys.isShiftPressed,
       ),
       path,
     );
@@ -472,6 +473,43 @@ class _BitmapEditorState extends State<BitmapEditor> {
     widget.onChanged();
   }
 
+  // Takes hold of the group picked in the layer list, to move it as one.
+  bool _takeGroup() {
+    final id = _doc.picks.group;
+    if (id == null ||
+        !groupsOf(_doc.layers[_doc.active]).any((g) => g.id == id)) {
+      return false;
+    }
+    final last = _groupMove;
+    // Moved again with nothing changed since, it goes from where it began.
+    final move =
+        last != null &&
+            last.document == _doc &&
+            last.id == id &&
+            last.revision == _doc.revision
+        ? last
+        : _doc.startGroupMove(id);
+    // A locked layer holds its group where it is.
+    if (move == null) return true;
+    _groupMove = move..stepped = false;
+    _groupFrom = move.by;
+    _draggingGroup = true;
+    return true;
+  }
+
+  void _dragGroup(Offset at) {
+    final move = _groupMove!;
+    final by = (at - _began) / _zoom.toDouble();
+    final to = (
+      _groupFrom.$1 + by.dx.round(),
+      _groupFrom.$2 + by.dy.round(),
+    );
+    if (to == move.by) return;
+    setState(
+      () => _doc.moveGroup(move, to.$1, to.$2, fill: _paint.background),
+    );
+  }
+
   void _down(PointerDownEvent event) {
     if (_pointer != null) {
       if (event.device != _device) return;
@@ -495,6 +533,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       return;
     }
     if (_grabGuide(event.localPosition)) return;
+    if (_tool == PaintTool.move && _selection == null && _takeGroup()) return;
     // The move tool takes picked pixels with it.
     if (_tool == PaintTool.move && (_selection?.contains(x, y) ?? false)) {
       if (_startTransform()) {
@@ -622,10 +661,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final anchor = _anchor;
     final from = _from;
     final grab = _grab;
-    if (_pen.holds) {
+    if (_draggingGroup) {
+      _dragGroup(event.localPosition);
+    } else if (_pen.holds) {
       final path = _doc.penPath ?? const VectorPath([]);
       setState(
-        () => _penChanged(_pen.drag(path, _penAt(event.localPosition)), path),
+        () => _penChanged(
+          _pen.drag(
+            path,
+            _penAt(event.localPosition),
+            constrain: HardwareKeyboard.instance.isShiftPressed,
+          ),
+          path,
+        ),
       );
     } else if (_hotspot != null) {
       setState(() => _hotspot = _within(x, y));
@@ -1695,6 +1743,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
   PixelTransform? _whole;
   Uint32List? _wholeLeft;
 
+  // The group moved last, how far it had gone when the drag under way began,
+  // and whether there is one.
+  GroupMove? _groupMove;
+  (int, int) _groupFrom = (0, 0);
+  bool _draggingGroup = false;
+
   // What the pen holds and draws; and whether its drag has a step to undo.
   final Pen _pen = Pen();
   bool _penStepped = false;
@@ -1816,7 +1870,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
         _lasso.clear();
       });
     }
-    final penned = _penStepped;
+    final grouped = _draggingGroup && _groupMove!.stepped;
+    _draggingGroup = false;
+    final penned = _penStepped || grouped;
     _pen.release();
     _penStepped = false;
     if (penned || _last != null || _from != null || (_grab?.stepped ?? false)) {

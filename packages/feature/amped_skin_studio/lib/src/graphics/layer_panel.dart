@@ -574,6 +574,23 @@ class _LayerPanelState extends State<LayerPanel> {
             key: ValueKey("layer group ${heading.id}"),
             depth: depth,
             child: _GroupTile(
+              index: i,
+              onLink: () => change(
+                () => document.setMask(
+                  linked: !heading.mask!.linked,
+                  group: heading.id,
+                ),
+              ),
+              onMaskDropped: (from) => change(
+                () => document.moveMask(
+                  from.layer,
+                  i,
+                  fromGroup: from.group,
+                  toGroup: heading.id,
+                  vector: from.vector,
+                  copy: HardwareKeyboard.instance.isAltPressed,
+                ),
+              ),
               group: heading,
               closed: _closed.contains(heading.id),
               onToggle: () => setState(() {
@@ -658,8 +675,10 @@ class _LayerPanelState extends State<LayerPanel> {
             }),
             onMaskDropped: (from) => change(
               () => document.moveMask(
-                from,
+                from.layer,
                 i,
+                fromGroup: from.group,
+                vector: from.vector,
                 copy: HardwareKeyboard.instance.isAltPressed,
               ),
             ),
@@ -833,9 +852,16 @@ class _GroupTile extends StatelessWidget {
     required this.vector,
     required this.editingVector,
     required this.onPickVector,
+    required this.index,
+    required this.onLink,
+    required this.onMaskDropped,
     this.name,
   });
 
+  /// The group's top layer.
+  final int index;
+  final VoidCallback onLink;
+  final ValueChanged<_Carried> onMaskDropped;
   final LayerMask? mask;
   final int width;
   final int height;
@@ -858,64 +884,113 @@ class _GroupTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
-    return GestureDetector(
-      onSecondaryTapUp: (details) => onMenu(details.globalPosition),
-      child: PlatformMaterial(
-        type: MaterialType.transparency,
-        child: PlatformListTile(
-          dense: true,
-          leading: PlatformIconButton(
-            tooltip: group.visible
-                ? l10n.skinStudioHideGroup
-                : l10n.skinStudioShowGroup,
-            icon: PlatformGlyph(
-              group.visible
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-              size: 16,
+    return DragTarget<_Carried>(
+      onWillAcceptWithDetails: (details) => details.data.group != group.id,
+      onAcceptWithDetails: (details) => onMaskDropped(details.data),
+      builder: (context, _, _) => GestureDetector(
+        onSecondaryTapUp: (details) => onMenu(details.globalPosition),
+        child: PlatformMaterial(
+          type: MaterialType.transparency,
+          child: PlatformListTile(
+            dense: true,
+            leading: PlatformIconButton(
+              tooltip: group.visible
+                  ? l10n.skinStudioHideGroup
+                  : l10n.skinStudioShowGroup,
+              icon: PlatformGlyph(
+                group.visible
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                size: 16,
+              ),
+              onPressed: onShow,
             ),
-            onPressed: onShow,
-          ),
-          title: Row(
-            children: [
-              if (mask case final mask?) ...[
-                _Thumbnail(
-                  label: l10n.skinStudioGroupMask,
-                  pixels: mask.pixels,
-                  width: width,
-                  height: height,
-                  picked: editingMask,
-                  off: !mask.enabled,
-                  onTap: onPickMask,
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (vector case final vector?) ...[
-                _Thumbnail(
-                  label: l10n.skinStudioVectorMask,
-                  pixels: _drawn(vector, width, height),
-                  width: _thumb.$1,
-                  height: _thumb.$2,
-                  picked: editingVector,
-                  off: !vector.enabled,
-                  onTap: onPickVector,
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(child: name ?? Text(group.name)),
-            ],
-          ),
-          trailing: PlatformIconButton(
-            tooltip: closed
-                ? l10n.skinStudioExpandGroup
-                : l10n.skinStudioCollapseGroup,
-            icon: PlatformGlyph(
-              closed ? Icons.chevron_right : Icons.expand_more,
-              size: 18,
+            title: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: max(0, constraints.maxWidth - 28),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (mask case final mask?) ...[
+                            PlatformTooltip(
+                              message: mask.linked
+                                  ? l10n.skinStudioUnlinkMask
+                                  : l10n.skinStudioLinkMask,
+                              child: PlatformInkWell(
+                                onTap: onLink,
+                                child: SizedBox(
+                                  width: 14,
+                                  height: 24,
+                                  child: PlatformGlyph(
+                                    mask.linked ? Icons.link : Icons.link_off,
+                                    size: 12,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            _Carry(
+                              data: (
+                                layer: index,
+                                group: group.id,
+                                vector: false,
+                              ),
+                              child: _Thumbnail(
+                                label: l10n.skinStudioGroupMask,
+                                pixels: mask.pixels,
+                                width: width,
+                                height: height,
+                                picked: editingMask,
+                                off: !mask.enabled,
+                                onTap: onPickMask,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          if (vector case final vector?) ...[
+                            _Carry(
+                              data: (
+                                layer: index,
+                                group: group.id,
+                                vector: true,
+                              ),
+                              child: _Thumbnail(
+                                label: l10n.skinStudioVectorMask,
+                                pixels: _drawn(vector, width, height),
+                                width: _thumb.$1,
+                                height: _thumb.$2,
+                                picked: editingVector,
+                                off: !vector.enabled,
+                                onTap: onPickVector,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(child: name ?? Text(group.name)),
+                ],
+              ),
             ),
-            onPressed: onToggle,
+            trailing: PlatformIconButton(
+              tooltip: closed
+                  ? l10n.skinStudioExpandGroup
+                  : l10n.skinStudioCollapseGroup,
+              icon: PlatformGlyph(
+                closed ? Icons.chevron_right : Icons.expand_more,
+                size: 18,
+              ),
+              onPressed: onToggle,
+            ),
+            onTap: onPick,
           ),
-          onTap: onPick,
         ),
       ),
     );
@@ -960,13 +1035,14 @@ class _LayerTile extends StatelessWidget {
   final VoidCallback onPickPixels;
   final VoidCallback onLink;
 
-  /// Another layer's mask was dropped on this one, from its place.
-  final ValueChanged<int> onMaskDropped;
+  /// A mask was dropped on this layer.
+  final ValueChanged<_Carried> onMaskDropped;
   final int index;
 
   @override
-  Widget build(BuildContext context) => DragTarget<int>(
-    onWillAcceptWithDetails: (details) => details.data != index,
+  Widget build(BuildContext context) => DragTarget<_Carried>(
+    onWillAcceptWithDetails: (details) =>
+        details.data.group != null || details.data.layer != index,
     onAcceptWithDetails: (details) => onMaskDropped(details.data),
     builder: (context, _, _) => _LayerRow(tile: this),
   );
@@ -1065,13 +1141,8 @@ class _LayerRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Draggable<int>(
-                          data: index,
-                          dragAnchorStrategy: pointerDragAnchorStrategy,
-                          feedback: const PlatformGlyph(
-                            Icons.filter_b_and_w,
-                            size: 18,
-                          ),
+                        _Carry(
+                          data: (layer: index, group: null, vector: false),
                           child: _Thumbnail(
                             label: l10n.skinStudioLayerMask,
                             pixels: mask.pixels,
@@ -1085,14 +1156,17 @@ class _LayerRow extends StatelessWidget {
                       ],
                       if (layer.vector case final vector?) ...[
                         const SizedBox(width: 2),
-                        _Thumbnail(
-                          label: l10n.skinStudioVectorMask,
-                          pixels: _drawn(vector, width, height),
-                          width: _thumb.$1,
-                          height: _thumb.$2,
-                          picked: editingVector,
-                          off: !vector.enabled,
-                          onTap: onPickVector,
+                        _Carry(
+                          data: (layer: index, group: null, vector: true),
+                          child: _Thumbnail(
+                            label: l10n.skinStudioVectorMask,
+                            pixels: _drawn(vector, width, height),
+                            width: _thumb.$1,
+                            height: _thumb.$2,
+                            picked: editingVector,
+                            off: !vector.enabled,
+                            onTap: onPickVector,
+                          ),
                         ),
                       ],
                     ],
@@ -1140,12 +1214,35 @@ const (int, int) _thumb = (28, 24);
 // A vector mask as a thumbnail's pixels, filled at the thumbnail's size.
 Uint32List _drawn(VectorMask mask, int width, int height) {
   final (across, down) = _thumb;
+  if (mask.blank) {
+    return Uint32List(across * down)
+      ..fillRange(0, across * down, mask.hides ? 0xFF000000 : 0xFFFFFFFF);
+  }
   final covered = mask.path
       .mapped((p) => Offset(p.dx * across / width, p.dy * down / height))
       .coverage(across, down);
   return Uint32List.fromList([
     for (final gray in covered) 0xFF000000 | gray * 0x010101,
   ]);
+}
+
+/// A mask being dragged: the layer's at [layer], or the group's.
+typedef _Carried = ({int layer, int? group, bool vector});
+
+/// A mask's thumbnail that can be dragged to another layer or group.
+class _Carry extends StatelessWidget {
+  const _Carry({required this.data, required this.child});
+
+  final _Carried data;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Draggable<_Carried>(
+    data: data,
+    dragAnchorStrategy: pointerDragAnchorStrategy,
+    feedback: const PlatformGlyph(Icons.filter_b_and_w, size: 18),
+    child: child,
+  );
 }
 
 /// A layer's pixels or a mask, small, outlined while drawn on and crossed out

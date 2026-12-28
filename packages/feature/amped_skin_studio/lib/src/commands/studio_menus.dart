@@ -173,14 +173,20 @@ List<MenuStripMenu> studioMenus(
       MenuStripSubmenu(
         id: "vectorMask",
         label: l10n.skinStudioVectorMask,
-        entries: lines(const [
-          StudioCommandId.addVectorMask,
-          StudioCommandId.editVectorMask,
-          StudioCommandId.enableVectorMask,
-          StudioCommandId.linkVectorMask,
-          null,
-          StudioCommandId.removeVectorMask,
-        ]),
+        entries: [
+          item(StudioCommandId.revealAllVectorMask, l10n.skinStudioRevealAll),
+          item(StudioCommandId.hideAllVectorMask, l10n.skinStudioHideAll),
+          ...lines(const [
+            StudioCommandId.addVectorMask,
+            null,
+            StudioCommandId.editVectorMask,
+            StudioCommandId.enableVectorMask,
+            StudioCommandId.linkVectorMask,
+            null,
+            StudioCommandId.rasterizeVectorMask,
+            StudioCommandId.removeVectorMask,
+          ]),
+        ],
       ),
       ...lines(const [StudioCommandId.clippingMask]),
       MenuStripSubmenu(

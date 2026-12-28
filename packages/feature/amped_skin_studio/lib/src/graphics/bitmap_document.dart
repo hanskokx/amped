@@ -236,6 +236,48 @@ class BitmapLayer {
   );
 }
 
+/// A group being moved: the layers as they were before, so that what goes past
+/// the edge comes back.
+class GroupMove {
+  GroupMove._(this.document, this.id, this._before, this.revision);
+
+  final BitmapDocument document;
+  final int id;
+  final List<BitmapLayer> _before;
+
+  /// How far it has been moved in all.
+  (int, int) by = (0, 0);
+
+  /// The document's revision as this left it. Any other means the picture was
+  /// changed from elsewhere, and there is nothing to move afresh from.
+  int revision;
+
+  /// Whether the drag under way has made its step to undo.
+  bool stepped = false;
+}
+
+/// The pixels [by] further on in a canvas of another size, [blank] where
+/// nothing comes to.
+Uint32List _shifted(
+  Uint32List pixels,
+  (int, int) from,
+  (int, int) to,
+  (int, int) by,
+  int blank,
+) {
+  final (oldWidth, oldHeight) = from;
+  final (width, height) = to;
+  final (dx, dy) = by;
+  final out = Uint32List(width * height)..fillRange(0, width * height, blank);
+  final left = max(0, -dx), right = min(oldWidth, width - dx);
+  if (right <= left) return out;
+  for (var y = max(0, -dy); y < min(oldHeight, height - dy); y++) {
+    final at = (y + dy) * width + left + dx;
+    out.setRange(at, at + right - left, pixels, y * oldWidth + left);
+  }
+  return out;
+}
+
 /// The picture as it was before a step.
 typedef _Step = ({
   List<BitmapLayer> layers,
@@ -898,45 +940,11 @@ class BitmapDocument implements EditedFile {
   }) {
     if (width == _width && height == _height && dx == 0 && dy == 0) return;
     _remember();
-    final (oldWidth, oldHeight) = (_width, _height);
-    Uint32List move(Uint32List pixels, int blank) {
-      final out = Uint32List(width * height)
-        ..fillRange(0, width * height, blank);
-      final left = max(0, -dx), right = min(oldWidth, width - dx);
-      if (right <= left) return out;
-      for (var y = max(0, -dy); y < min(oldHeight, height - dy); y++) {
-        final to = (y + dy) * width + left + dx;
-        out.setRange(to, to + right - left, pixels, y * oldWidth + left);
-      }
-      return out;
-    }
-
+    final (from, to) = ((_width, _height), (width, height));
+    Uint32List move(Uint32List pixels, int blank) =>
+        _shifted(pixels, from, to, (dx, dy), blank);
     final by = Offset(dx.toDouble(), dy.toDouble());
-    // A gradient keeps to the pixels it covered.
-    PixelSelection covered(PixelSelection? within) {
-      final was = Uint32List(oldWidth * oldHeight);
-      for (var i = 0; i < was.length; i++) {
-        was[i] = within == null ? 255 : within.mask[i];
-      }
-      return PixelSelection.masked(
-        width,
-        height,
-        Uint8List.fromList(move(was, 0)),
-      );
-    }
-
-    LayerArt? moved(LayerArt? art) => switch (art) {
-      final GradientArt gradient => GradientArt(
-        from: gradient.from + by,
-        to: gradient.to + by,
-        start: gradient.start,
-        end: gradient.end,
-        radial: gradient.radial,
-        within: covered(gradient.within),
-      ),
-      final art? => art.moved(by),
-      null => null,
-    };
+    LayerArt? moved(LayerArt? art) => _movedArt(art, from, to, (dx, dy));
 
     _layers = [
       for (final (i, layer) in _layers.indexed)
@@ -969,6 +977,117 @@ class BitmapDocument implements EditedFile {
     _height = height;
     _origin = (_origin.$1 + dx, _origin.$2 + dy);
     _revision++;
+  }
+
+  // The art [by] further on in a canvas of another size.
+  LayerArt? _movedArt(
+    LayerArt? art,
+    (int, int) from,
+    (int, int) to,
+    (int, int) by,
+  ) {
+    final offset = Offset(by.$1.toDouble(), by.$2.toDouble());
+    // A gradient keeps to the pixels it covered.
+    PixelSelection covered(PixelSelection? within) {
+      final was = Uint32List(from.$1 * from.$2);
+      for (var i = 0; i < was.length; i++) {
+        was[i] = within == null ? 255 : within.mask[i];
+      }
+      return PixelSelection.masked(
+        to.$1,
+        to.$2,
+        Uint8List.fromList(_shifted(was, from, to, by, 0)),
+      );
+    }
+
+    return switch (art) {
+      final GradientArt gradient => GradientArt(
+        from: gradient.from + offset,
+        to: gradient.to + offset,
+        start: gradient.start,
+        end: gradient.end,
+        radial: gradient.radial,
+        within: covered(gradient.within),
+      ),
+      final art? => art.moved(offset),
+      null => null,
+    };
+  }
+
+  /// Begins moving the group [id] as one; null where one of its layers is
+  /// locked.
+  GroupMove? startGroupMove(int id) {
+    final members = _layers.where(
+      (layer) => groupsOf(layer).any((g) => g.id == id),
+    );
+    if (members.isEmpty || members.any((layer) => layer.locked)) return null;
+    return GroupMove._(this, id, List.of(_layers), _revision);
+  }
+
+  /// Puts the group of [move] [dx], [dy] from where it was when [move] began,
+  /// with its linked masks. [fill] is what the bottom layer of a bitmap
+  /// without transparency is left with.
+  void moveGroup(GroupMove move, int dx, int dy, {required int fill}) {
+    if (!move.stepped) {
+      _remember();
+      move.stepped = true;
+    }
+    move.by = (dx, dy);
+    final size = (_width, _height);
+    final offset = Offset(dx.toDouble(), dy.toDouble());
+    LayerMask? mask(LayerMask? mask) => mask == null || !mask.linked
+        ? mask
+        : mask.copyWith(
+            pixels: _shifted(
+              mask.pixels,
+              size,
+              size,
+              (dx, dy),
+              mask.pixels.first,
+            ),
+          );
+    VectorMask? vector(VectorMask? vector) =>
+        vector == null || !vector.linked ? vector : vector.moved(offset);
+
+    // The group and those inside it, each once.
+    final groups = <int, LayerGroup>{};
+    for (final layer in move._before) {
+      final path = groupsOf(layer);
+      final at = path.indexWhere((g) => g.id == move.id);
+      if (at < 0) continue;
+      for (final group in path.skip(at)) {
+        groups.putIfAbsent(
+          group.id,
+          () => group.copyWith(
+            mask: mask(group.mask),
+            vector: vector(group.vector),
+          ),
+        );
+      }
+    }
+    _layers = [..._layers];
+    for (final (i, layer) in move._before.indexed) {
+      final path = groupsOf(layer);
+      if (!path.any((g) => g.id == move.id)) continue;
+      final pixels = _shifted(
+        layer.pixels,
+        size,
+        size,
+        (dx, dy),
+        i == 0 && !isPng ? fill : 0,
+      );
+      picks.moved(_layers[i].pixels, pixels);
+      _layers[i] = _inGroups(
+        layer.copyWith(
+          pixels: pixels,
+          mask: mask(layer.mask),
+          vector: vector(layer.vector),
+          art: _movedArt(layer.art, size, size, (dx, dy)),
+        ),
+        [for (final group in path) groups[group.id] ?? group],
+      );
+    }
+    move.revision = ++_revision;
   }
 
   // Changes the layers as one step.
@@ -1503,20 +1622,107 @@ class BitmapDocument implements EditedFile {
     return picked.bounds == null ? null : picked;
   }
 
-  /// Moves the mask of the layer at [from] to the one at [to], replacing what
-  /// that has, or with [copy] puts a copy there.
-  void moveMask(int from, int to, {bool copy = false}) {
-    final mask = _layers[from].mask;
-    if (mask == null || from == to || _layers[to].locked) return;
-    if (!copy && _layers[from].locked) return;
-    _restack((layers) {
-      layers[to] = layers[to].copyWith(
-        mask: mask.copyWith(pixels: Uint32List.fromList(mask.pixels)),
-      );
-      if (!copy) layers[from] = layers[from].copyWith(dropMask: true);
+  /// Moves a mask from the layer at [from], or the group [fromGroup], to the
+  /// layer at [to] or the group [toGroup], replacing what that has, or with
+  /// [copy] puts a copy there. With [vector] it is the vector mask.
+  void moveMask(
+    int from,
+    int to, {
+    bool copy = false,
+    int? fromGroup,
+    int? toGroup,
+    bool vector = false,
+  }) {
+    if (fromGroup == toGroup && (fromGroup != null || from == to)) return;
+    if (toGroup == null && _layers[to].locked) return;
+    if (!copy && fromGroup == null && _layers[from].locked) return;
+    final source = fromGroup == null ? null : groupById(fromGroup);
+    final drawn = vector
+        ? (fromGroup == null ? _layers[from].vector : source?.vector)
+        : null;
+    final grays = vector
+        ? null
+        : (fromGroup == null ? _layers[from].mask : source?.mask);
+    if (drawn == null && grays == null) return;
+    final mask = grays?.copyWith(pixels: Uint32List.fromList(grays.pixels));
+    _remember();
+    _layers = [..._layers];
+    if (toGroup != null) {
+      _setGroup(toGroup, (g) => g.copyWith(mask: mask, vector: drawn));
+    } else {
+      _layers[to] = _layers[to].copyWith(mask: mask, vector: drawn);
       _active = to;
-      _onMask = false;
-    });
+    }
+    if (!copy) {
+      if (fromGroup != null) {
+        _setGroup(
+          fromGroup,
+          (g) => g.copyWith(dropMask: !vector, dropVector: vector),
+        );
+      } else {
+        _layers[from] = _layers[from].copyWith(
+          dropMask: !vector,
+          dropVector: vector,
+        );
+      }
+    }
+    _leaveMask();
+    _revision++;
+  }
+
+  /// Gives a group, or the active layer, a vector mask with nothing drawn yet,
+  /// showing everything or, with [hide], nothing; the pen then draws in it.
+  void addEmptyVectorMask({bool hide = false, int? group}) {
+    if (locked || vectorOf(group) != null) return;
+    _stepVector(group, VectorMask(const VectorPath([]), hides: hide));
+    editVector(group: group);
+  }
+
+  /// Turns a vector mask into grays on the layer mask; with one there already,
+  /// what either hides stays hidden.
+  void rasterizeVectorMask({int? group}) {
+    final vector = vectorOf(group);
+    if (locked || vector == null) return;
+    final mask = maskOf(group);
+    Uint32List grays(Uint8List values) => Uint32List.fromList([
+      for (final gray in values) 0xFF000000 | gray * 0x010101,
+    ]);
+    final LayerMask made;
+    if (mask == null) {
+      // Its settings stay settings, to be changed still.
+      final plain = vector.copyWith(enabled: true, density: 1, feather: 0);
+      made = LayerMask(
+        grays(
+          plain.shows(width, height) ??
+              (Uint8List(width * height)..fillRange(0, width * height, 255)),
+        ),
+        enabled: vector.enabled,
+        linked: vector.linked,
+        density: vector.density,
+        feather: vector.feather,
+      );
+    } else {
+      final shows = _shows(mask, vector);
+      made = LayerMask(
+        grays(
+          shows ??
+              (Uint8List(width * height)..fillRange(0, width * height, 255)),
+        ),
+        linked: mask.linked,
+      );
+    }
+    _remember();
+    _layers = [..._layers];
+    if (group != null) {
+      _setGroup(group, (g) => g.copyWith(mask: made, dropVector: true));
+    } else {
+      _layers[_active] = _layers[_active].copyWith(
+        mask: made,
+        dropVector: true,
+      );
+    }
+    _leaveMask();
+    _revision++;
   }
 
   /// Whether the layer at [index] has one under it, in its group, to clip to.
@@ -1802,6 +2008,7 @@ class BitmapDocument implements EditedFile {
           linked: vector.linked,
           density: vector.density,
           feather: vector.feather,
+          hides: vector.hides,
         );
 
   SkinLayerGroup? _savedGroup(LayerGroup? group) => group == null
@@ -1868,6 +2075,7 @@ class BitmapDocument implements EditedFile {
         linked: saved.linked,
         density: saved.density,
         feather: saved.feather,
+        hides: saved.hides,
       );
     }
 
