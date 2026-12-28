@@ -235,6 +235,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [desktop] Added a way for users to support future development
 
+### [ios]
+
+- [ios] Playback controls show on the lock screen and in Control Center again.
+
 ### [mobile]
 
 - [mobile] On tablets and phones held sideways, opening a window such as the

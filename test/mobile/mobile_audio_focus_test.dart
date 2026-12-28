@@ -3,7 +3,7 @@ import "dart:async";
 import "package:amped/src/mobile/mobile_audio_focus.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:audio_session/audio_session.dart";
-import "package:flutter/foundation.dart";
+import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
 /// Only whether it plays, and the two buttons the focus presses.
@@ -75,6 +75,7 @@ class _Session extends Fake implements AudioSession {
 }
 
 void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
   late _Player player;
   late MobileAudioFocus focus;
 
@@ -209,6 +210,61 @@ void main() {
         ..notifyListeners();
       await pumpEventQueue();
       expect(player.playing, isTrue);
+    });
+
+    test("the audio is set up again each time the music starts", () async {
+      // Another plugin may have changed the session since, so that it mixes
+      // with other apps, which leaves no controls on the lock screen.
+      player
+        ..playing = true
+        ..notifyListeners();
+      await pumpEventQueue();
+      expect(session.configured, hasLength(2));
+    });
+
+    group("coming back to the app", () {
+      late bool otherAudio;
+
+      setUp(() async {
+        await focus.dispose();
+        session = _Session();
+        otherAudio = false;
+        focus = MobileAudioFocus(
+          player,
+          session,
+          otherAudioPlaying: () async => otherAudio,
+        );
+        await focus.start();
+      });
+
+      Future<int> resumeAndCount() async {
+        final before = session.configured.length;
+        binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await pumpEventQueue();
+        return session.configured.length - before;
+      }
+
+      test("sets the audio up again while music plays", () async {
+        player.playing = true;
+        expect(await resumeAndCount(), 1);
+      });
+
+      test("sets it up again for paused music", () async {
+        player.paused = true;
+        expect(await resumeAndCount(), 1);
+      });
+
+      test("leaves another app's sound alone when paused", () async {
+        player.paused = true;
+        otherAudio = true;
+        expect(await resumeAndCount(), 0);
+      });
+
+      test("leaves the audio alone with nothing to play", () async {
+        expect(await resumeAndCount(), 0);
+      });
     });
 
     test("the system's events reach it", () async {
