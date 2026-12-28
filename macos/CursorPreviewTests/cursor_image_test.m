@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 
 #import "AmpedCursorImage.h"
+#import "../ThumbnailShared/AmpedThumbnailContext.h"
 
 static int failures = 0;
 #define CHECK(cond)                                      \
@@ -388,6 +389,23 @@ int main(void) {
     CHECK(content == full);
     if (content != NULL) CGImageRelease(content);
     CGImageRelease(full);
+  }
+  // A thumbnail's drawing block gets size x scale pixels and no transform:
+  // once scaled, a fill of the size in points reaches every pixel.
+  {
+    uint32_t pixels[4 * 6] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(
+        pixels, 4, 6, 8, 4 * 4, space,
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGColorSpaceRelease(space);
+    AmpedScaleContextToPoints(context, CGSizeMake(2, 3));
+    CGContextSetRGBFillColor(context, 1, 0, 0, 1);
+    CGContextFillRect(context, CGRectMake(0, 0, 2, 3));
+    int filled = 0;
+    for (int i = 0; i < 4 * 6; i++) filled += pixels[i] != 0;
+    CHECK(filled == 4 * 6);
+    CGContextRelease(context);
   }
   if (failures == 0) printf("all cursor tests passed\n");
   return failures == 0 ? 0 : 1;

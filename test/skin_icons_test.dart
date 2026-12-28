@@ -51,4 +51,22 @@ void main() {
       contains("com.ampedplayer.amped/amped/previews/no-icons"),
     );
   });
+
+  // Explorer running elevated (UAC off) does not see a per-user class, so the
+  // installer registers the thumbnail provider too.
+  test("the Windows installer registers the thumbnail provider", () {
+    final app = File("lib/src/platform/file_types.dart").readAsStringSync();
+    final clsid = RegExp(
+      r'_thumbnailProvider = "\{([0-9A-F-]+)\}"',
+    ).firstMatch(app)!.group(1)!;
+    final installer = File("windows/installer/amped.iss").readAsStringSync();
+
+    expect(
+      installer,
+      contains(
+        'Subkey: "Software\\Classes\\CLSID\\{{$clsid}\\InprocServer32"; '
+        'ValueType: string; ValueData: "{app}\\amped_skin_preview.dll"',
+      ),
+    );
+  });
 }

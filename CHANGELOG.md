@@ -234,6 +234,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   and other skins.
 - [all] Some MP3s no longer show a length longer than they are, often twice
   as long, before they play.
+- [all] Modern skins no longer stretch some buttons over the text around them,
+  or push the time and other items out of place.
 - [all] A skin preview in the online skin browser is tried again when it fails
   to load, instead of staying a broken image.
 
@@ -276,6 +278,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [macos]
 
 - [macos] Finder shows each skin file with a picture of the skin as its icon.
+- [macos] Quick Look and Finder draw modern skins as the Windows and Linux
+  file managers do.
+- [macos] Cursor file icons are no longer small and off center on Retina
+  displays.
 - [macos] Amped now needs macOS 14 or later.
 
 ### [mobile]
@@ -296,6 +302,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [windows] Skin previews in Preferences show the whole player, not only the
   main window's background.
+- [windows] Skin files show their pictures as icons when UAC is turned off.
+  This needs the installer.
 - [windows] Explorer's preview pane shows a skin's transparent parts in the
   pane's own color instead of white.
 

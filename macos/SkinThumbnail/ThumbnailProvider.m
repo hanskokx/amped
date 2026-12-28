@@ -2,6 +2,7 @@
 
 #import <ImageIO/ImageIO.h>
 
+#import "../ThumbnailShared/AmpedThumbnailContext.h"
 #import "AmpedSkinImage.h"
 
 @implementation ThumbnailProvider
@@ -34,8 +35,7 @@
     return;
   }
   // The reply's context has the picture's shape, as large as the request
-  // allows, so Finder frames the skin and not empty margins around it. The
-  // drawing block draws in points.
+  // allows, so Finder frames the skin and not empty margins around it.
   CGFloat width = CGImageGetWidth(image);
   CGFloat height = CGImageGetHeight(image);
   CGFloat fit = MIN(request.maximumSize.width / width,
@@ -45,6 +45,7 @@
   QLThumbnailReply* reply = [QLThumbnailReply
       replyWithContextSize:contextSize
                 drawingBlock:^BOOL(CGContextRef context) {
+                  AmpedScaleContextToPoints(context, contextSize);
                   // Sharp pixels when enlarged, smooth when shrunk.
                   CGContextSetInterpolationQuality(
                       context, enlarged ? kCGInterpolationNone
