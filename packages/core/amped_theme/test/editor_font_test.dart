@@ -5,6 +5,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:path_provider_platform_interface/path_provider_platform_interface.dart";
+import "package:plugin_platform_interface/plugin_platform_interface.dart";
 
 class _Fonts extends FontStore {
   final Map<String, Uint8List> files = {};
@@ -17,6 +19,15 @@ class _Fonts extends FontStore {
 
   @override
   Future<void> remove(String name) async => files.remove(name);
+}
+
+class _Support extends PathProviderPlatform with MockPlatformInterfaceMixin {
+  _Support(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
 }
 
 void main() {
@@ -88,5 +99,57 @@ void main() {
         ("JetBrains Mono NL", FontKind.monospaced),
       ],
     );
+  });
+
+  test("the computer's own font folders are looked through", () async {
+    await expectLater(scanFonts(), completes);
+  });
+
+  test("loaded font files live in the support folder", () async {
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    PathProviderPlatform.instance = _Support(folder.path);
+    final store = SupportFontStore();
+    expect(await store.kept(), isEmpty);
+    final bytes = File("fonts/Inter-Regular.ttf").readAsBytesSync();
+    await store.keep("Inter.ttf", bytes);
+    expect((await store.kept()).keys, ["Inter.ttf"]);
+
+    // What was kept is loaded again on the next start.
+    final settings = StudioSettings(MemoryKeyValueStore(), fonts: store);
+    for (var i = 0; i < 100 && settings.loadedFonts.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(settings.loadedFonts, {"Inter.ttf": "Inter"});
+
+    await store.remove("Inter.ttf");
+    expect(await store.kept(), isEmpty);
+  });
+
+  test("a copy changes only what it is given", () {
+    const font = EditorFont(family: "Menlo", size: 16, lineHeight: 2);
+    expect(font.copyWith(), font);
+    expect(font.copyWith().hashCode, font.hashCode);
+    final own = font.copyWith(
+      family: () => null,
+      size: () => null,
+      lineHeight: () => null,
+      letterSpacing: 1,
+      ligatures: true,
+      features: "zero",
+    );
+    expect(
+      own,
+      const EditorFont(letterSpacing: 1, ligatures: true, features: "zero"),
+    );
+  });
+
+  test("a family's name is set in the family", () {
+    const around = TextStyle(fontFamily: "Inter", fontSize: 14);
+    expect(EditorFont.named(null, around), around);
+    final named = EditorFont.named("Menlo", around);
+    expect(named.fontFamily, "Menlo");
+    expect(named.fontFamilyFallback, ["Inter"]);
+    expect(named.fontSize, 14);
   });
 }

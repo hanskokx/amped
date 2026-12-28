@@ -76,6 +76,12 @@ void main() {
     expect(settings.font.family, "Inter");
     expect(settings.loadedFonts, {"Inter.ttf": "Inter"});
 
+    // A loaded font is listed first, and removing it lets go of it.
+    await tap(picker);
+    await tap(find.byTooltip("Remove Inter"));
+    expect(settings.loadedFonts, isEmpty);
+    expect(settings.font.family, isNull);
+
     await tap(find.byKey(const ValueKey(("select", "fontSize"))));
     await tap(find.text("16").last);
     expect(settings.font.size, 16);
