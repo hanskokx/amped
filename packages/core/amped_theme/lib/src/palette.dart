@@ -42,6 +42,8 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
     required this.selection,
     required this.drawerLine,
     required this.cardOverPageSolid,
+    this.bold = const {},
+    this.italic = const {},
   });
 
   /// The colors of the website: dark, with its violet accent.
@@ -99,6 +101,14 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
       "builtin": Color.fromRGBO(176, 36, 108, 1),
       "control": Color.fromRGBO(0, 118, 96, 1),
       "operator": Color.fromRGBO(92, 82, 122, 1),
+      "docComment": Color.fromRGBO(90, 96, 150, 1),
+      "constant": Color.fromRGBO(168, 60, 10, 1),
+      "variable": Color.fromRGBO(52, 44, 72, 1),
+      "parameter": Color.fromRGBO(140, 62, 40, 1),
+      "type": Color.fromRGBO(0, 112, 122, 1),
+      "tag": Color.fromRGBO(122, 46, 214, 1),
+      "attribute": Color.fromRGBO(0, 104, 156, 1),
+      "punctuation": Color.fromRGBO(104, 96, 128, 1),
     },
     background: Color.fromRGBO(246, 244, 251, 1),
     text: Color.fromRGBO(28, 22, 43, 1),
@@ -332,6 +342,21 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
   /// [card] over [code], but solid: an editor's bars.
   final Color cardOverPageSolid;
 
+  /// The kinds of code written in bold, and in italics.
+  final Set<String> bold;
+  final Set<String> italic;
+
+  /// How code of [kind] is written, or null when it is plain.
+  TextStyle? syntaxStyle(String kind) {
+    final color = syntax[kind];
+    if (color == null) return null;
+    return TextStyle(
+      color: color,
+      fontWeight: bold.contains(kind) ? FontWeight.bold : null,
+      fontStyle: italic.contains(kind) ? FontStyle.italic : null,
+    );
+  }
+
   @override
   AmpedPalette copyWith({
     Brightness? brightness,
@@ -369,6 +394,8 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
     Color? selection,
     Color? drawerLine,
     Color? cardOverPageSolid,
+    Set<String>? bold,
+    Set<String>? italic,
   }) => AmpedPalette(
     brightness: brightness ?? this.brightness,
     syntax: syntax ?? this.syntax,
@@ -405,6 +432,8 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
     selection: selection ?? this.selection,
     drawerLine: drawerLine ?? this.drawerLine,
     cardOverPageSolid: cardOverPageSolid ?? this.cardOverPageSolid,
+    bold: bold ?? this.bold,
+    italic: italic ?? this.italic,
   );
 
   @override
@@ -448,6 +477,8 @@ class AmpedPalette extends ThemeExtension<AmpedPalette> {
       selection: mix(selection, other.selection),
       drawerLine: mix(drawerLine, other.drawerLine),
       cardOverPageSolid: mix(cardOverPageSolid, other.cardOverPageSolid),
+      bold: nearer.bold,
+      italic: nearer.italic,
     );
   }
 }

@@ -171,8 +171,7 @@ class _ReferencePanelState extends State<ReferencePanel> {
   }
 }
 
-/// [code] in the editor's colors, XML or Maki by how it starts. A name that
-/// is called, as in a member's signature, is set apart too.
+/// [code] in the editor's colors, XML or Maki by how it starts.
 List<InlineSpan> _colored(String code, AmpedPalette palette) {
   final language = code.trimLeft().startsWith("<")
       ? CodeLanguage.xml
@@ -180,22 +179,7 @@ List<InlineSpan> _colored(String code, AmpedPalette palette) {
   final spans = <InlineSpan>[];
   var at = 0;
   void plain(int to) {
-    final text = code.substring(at, to);
-    var from = 0;
-    if (language == CodeLanguage.maki) {
-      for (final call in _called.allMatches(text)) {
-        spans
-          ..add(TextSpan(text: text.substring(from, call.start)))
-          ..add(
-            TextSpan(
-              text: call[0],
-              style: TextStyle(color: palette.syntax["control"]),
-            ),
-          );
-        from = call.end;
-      }
-    }
-    if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
+    if (to > at) spans.add(TextSpan(text: code.substring(at, to)));
   }
 
   for (final span in language.highlight(code)) {
@@ -211,5 +195,3 @@ List<InlineSpan> _colored(String code, AmpedPalette palette) {
   plain(code.length);
   return spans;
 }
-
-final RegExp _called = RegExp(r"\b[A-Za-z_]\w*(?=\()");

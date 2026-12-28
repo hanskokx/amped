@@ -125,11 +125,10 @@ class CodeController extends TextEditingController {
 
     for (final span in spans) {
       plain(span.start);
-      final color = context.amped.syntax[span.kind];
       colored.add(
         TextSpan(
           text: source.substring(span.start, span.end),
-          style: color == null ? null : TextStyle(color: color),
+          style: context.amped.syntaxStyle(span.kind),
         ),
       );
       at = span.end;

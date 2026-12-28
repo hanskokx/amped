@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
+import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 /// One setting of an adjustment.
@@ -33,12 +34,14 @@ Future<bool> showAdjustDialog(
       context: context,
       barrierColor: const Color(0x00000000),
       transitionDuration: Duration.zero,
-      pageBuilder: (context, _, _) => _AdjustDialog(
-        title: title,
-        settings: settings,
-        onPreview: onPreview,
-        confirm: confirm,
-        cancel: cancel,
+      pageBuilder: (context, _, _) => StudioBrightness(
+        child: _AdjustDialog(
+          title: title,
+          settings: settings,
+          onPreview: onPreview,
+          confirm: confirm,
+          cancel: cancel,
+        ),
       ),
     ) ??
     false;

@@ -409,6 +409,13 @@ Go to definition on what the scripts don't declare, a member or a class of the
 language, opens that class in the Reference. Hovering over a link in XML shows the declaring tag and the comment
 above it, or the comment the linked file opens with.
 
+The editor tells a script's names apart (`CodeLanguage.maki`): calls of the
+language's own functions, the script's functions, parameters, constants,
+properties and variables, and `///` comments. `EditorThemeScope` colors the
+code area with the theme chosen for the studio's brightness
+(`StudioSettings`, `EditorTheme`); `parseEditorTheme` reads a VS Code color
+theme by its TextMate scopes, and what a theme leaves out stays Amped's.
+
 A classic skin's `pledit.txt` and `viscolor.txt` are colored too
 (`CodeLanguage.ini`, `CodeLanguage.visColors`). A line that sets a color has a
 swatch beside it: `skinColorsIn` reads the two files by the player's rules, and

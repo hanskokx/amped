@@ -1,3 +1,4 @@
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
 import "menu.dart";
@@ -17,14 +18,16 @@ Future<T?> showStudioMenu<T>({
   barrierLabel: barrierLabel,
   barrierColor: const Color(0x00000000),
   transitionDuration: Duration.zero,
-  pageBuilder: (context, _, _) => CustomSingleChildLayout(
-    delegate: _AtPoint(at, width),
-    child: StudioMenuBox<T>(
-      entries: entries,
-      joined: false,
-      checkColumn: checkColumn,
-      onSelected: (value) => Navigator.of(context).pop(value),
-      onClose: () => Navigator.of(context).pop(),
+  pageBuilder: (context, _, _) => StudioBrightness(
+    child: CustomSingleChildLayout(
+      delegate: _AtPoint(at, width),
+      child: StudioMenuBox<T>(
+        entries: entries,
+        joined: false,
+        checkColumn: checkColumn,
+        onSelected: (value) => Navigator.of(context).pop(value),
+        onClose: () => Navigator.of(context).pop(),
+      ),
     ),
   ),
 );

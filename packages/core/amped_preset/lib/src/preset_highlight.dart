@@ -30,7 +30,13 @@ enum PresetSpanKind {
 
   /// One of the preset's own controls.
   control,
+
+  /// A name the preset made up for itself.
+  variable,
   operator,
+
+  /// A bracket or a comma.
+  punctuation,
 }
 
 /// A stretch of text from [start] to just before [end].
@@ -63,7 +69,8 @@ final RegExp _declaration = RegExp(
 
 final RegExp _token = RegExp(
   r'("[^"]*"?)|(#[0-9A-Fa-f]{6}\b)|(\d+(?:\.\d+)?|\.\d+)|'
-  r"([A-Za-z_][A-Za-z0-9_]*)|(\+=|-=|\*=|/=|<=|>=|==|!=|\.\.|[-+*/%^<>=|])",
+  r"([A-Za-z_][A-Za-z0-9_]*)|(\+=|-=|\*=|/=|<=|>=|==|!=|\.\.|[-+*/%^<>=|])|"
+  r"([(),])",
 );
 
 /// The spans of [source] that have a color, in order and apart. What they
@@ -134,10 +141,12 @@ List<PresetSpan> highlightPreset(String source) {
             } else if (controls.contains(name)) {
               kind = PresetSpanKind.control;
             } else {
-              continue;
+              kind = called ? PresetSpanKind.function : PresetSpanKind.variable;
             }
-          } else {
+          } else if (match[5] != null) {
             kind = PresetSpanKind.operator;
+          } else {
+            kind = PresetSpanKind.punctuation;
           }
           add(match.start, match.end, kind);
         }

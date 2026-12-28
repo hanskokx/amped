@@ -229,7 +229,7 @@ void main() {
         return true;
       });
     }
-    expect(colors["onAccelerator"], AmpedColors.syntax["control"]);
-    expect(colors["string"], AmpedColors.syntax["property"]);
+    expect(colors["onAccelerator"], AmpedColors.syntax["builtin"]);
+    expect(colors["string"], AmpedColors.syntax["type"]);
   });
 }

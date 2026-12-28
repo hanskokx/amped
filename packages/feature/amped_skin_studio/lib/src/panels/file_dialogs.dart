@@ -1,4 +1,5 @@
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
 import "../controller/skin_studio_controller.dart";
@@ -15,12 +16,14 @@ Future<String?> askFileName(
   context: context,
   barrierColor: const Color(0x00000000),
   transitionDuration: Duration.zero,
-  pageBuilder: (context, _, _) => _NameDialog(
-    title: title,
-    body: body,
-    confirm: confirm,
-    cancel: cancel,
-    initial: initial,
+  pageBuilder: (context, _, _) => StudioBrightness(
+    child: _NameDialog(
+      title: title,
+      body: body,
+      confirm: confirm,
+      cancel: cancel,
+      initial: initial,
+    ),
   ),
 );
 
@@ -37,22 +40,24 @@ Future<bool> askToConfirm(
       context: context,
       barrierColor: const Color(0x00000000),
       transitionDuration: Duration.zero,
-      pageBuilder: (context, _, _) => StudioDialogBox(
-        title: title,
-        body: body,
-        onCancel: () => Navigator.of(context).pop(false),
-        actions: [
-          StudioButton(
-            label: confirm,
-            danger: danger,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-          StudioButton(
-            label: cancel,
-            autofocus: true,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-        ],
+      pageBuilder: (context, _, _) => StudioBrightness(
+        child: StudioDialogBox(
+          title: title,
+          body: body,
+          onCancel: () => Navigator.of(context).pop(false),
+          actions: [
+            StudioButton(
+              label: confirm,
+              danger: danger,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            StudioButton(
+              label: cancel,
+              autofocus: true,
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
       ),
     ) ??
     false;
@@ -77,26 +82,28 @@ Future<LeaveAnswer> askAboutChanges(
         Navigator.of(context).pop();
       }
 
-      return StudioDialogBox(
-        title: title,
-        body: body,
-        onCancel: () => choose(LeaveAnswer.cancel),
-        actions: [
-          StudioButton(
-            label: save,
-            autofocus: true,
-            onPressed: () => choose(LeaveAnswer.save),
-          ),
-          StudioButton(
-            label: discard,
-            danger: true,
-            onPressed: () => choose(LeaveAnswer.discard),
-          ),
-          StudioButton(
-            label: cancel,
-            onPressed: () => choose(LeaveAnswer.cancel),
-          ),
-        ],
+      return StudioBrightness(
+        child: StudioDialogBox(
+          title: title,
+          body: body,
+          onCancel: () => choose(LeaveAnswer.cancel),
+          actions: [
+            StudioButton(
+              label: save,
+              autofocus: true,
+              onPressed: () => choose(LeaveAnswer.save),
+            ),
+            StudioButton(
+              label: discard,
+              danger: true,
+              onPressed: () => choose(LeaveAnswer.discard),
+            ),
+            StudioButton(
+              label: cancel,
+              onPressed: () => choose(LeaveAnswer.cancel),
+            ),
+          ],
+        ),
       );
     },
   );

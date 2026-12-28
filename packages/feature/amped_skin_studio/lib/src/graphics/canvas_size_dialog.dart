@@ -1,5 +1,6 @@
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -26,11 +27,13 @@ Future<CanvasSize?> askCanvasSize(
     context: context,
     barrierColor: const Color(0x66000000),
     transitionDuration: Duration.zero,
-    pageBuilder: (context, _, _) => _CanvasSizeDialog(
-      l10n: l10n,
-      width: width,
-      height: height,
-      anchored: anchored,
+    pageBuilder: (context, _, _) => StudioBrightness(
+      child: _CanvasSizeDialog(
+        l10n: l10n,
+        width: width,
+        height: height,
+        anchored: anchored,
+      ),
     ),
   );
 }

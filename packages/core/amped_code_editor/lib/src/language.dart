@@ -139,25 +139,127 @@ List<CodeSpan> _preset(String source) => [
     CodeSpan(span.start, span.end, span.kind.name),
 ];
 
-List<CodeSpan> _maki(String source) => _spans(tokenizeMaki(source));
-
-List<CodeSpan> _xml(String source) => _spans(tokenizeXml(source));
-
-List<CodeSpan> _spans(List<MakiToken> tokens) => [
-  for (final token in tokens)
-    if (makiSyntaxKind(token.kind) case final kind?)
-      CodeSpan(token.start, token.end, kind),
+List<CodeSpan> _xml(String source) => [
+  for (final token in tokenizeXml(source))
+    CodeSpan(token.start, token.end, switch (token.kind) {
+      MakiTokenKind.keyword => "tag",
+      MakiTokenKind.type => "attribute",
+      MakiTokenKind.comment => "comment",
+      _ => "string",
+    }),
 ];
 
-/// The syntax color a script's [kind] of token takes, or null for one shown
-/// as plain text.
-String? makiSyntaxKind(MakiTokenKind kind) => switch (kind) {
-  MakiTokenKind.keyword => "keyword",
-  MakiTokenKind.type => "property",
-  MakiTokenKind.className => "function",
-  MakiTokenKind.number => "number",
-  MakiTokenKind.string => "string",
-  MakiTokenKind.comment => "comment",
-  MakiTokenKind.preprocessor => "header",
-  MakiTokenKind.identifier || MakiTokenKind.operator => null,
+const Set<String> _control = {
+  "break",
+  "complete",
+  "continue",
+  "else",
+  "for",
+  "if",
+  "return",
+  "while",
 };
+const Set<String> _literals = {"true", "false", "null"};
+const String _punctuation = "(){}[];,.";
+
+final RegExp _constantName = RegExp(r"^[A-Z][A-Z0-9_]+$");
+final RegExp _define = RegExp(
+  r"^[ \t]*#[ \t]*define[ \t]+(\w+)",
+  multiLine: true,
+);
+
+// The names of every member of the language's classes.
+final Set<String> _members = {
+  for (final klass in makiClasses.values) ...klass.members.keys,
+};
+
+/// A script's parts, with its names told apart by what stands around them and
+/// by what the script declares.
+List<CodeSpan> _maki(String source) {
+  final tokens = tokenizeMaki(source);
+  final code = [
+    for (final token in tokens)
+      if (token.kind != MakiTokenKind.comment) token,
+  ];
+  String textAt(int i) => i < 0 || i >= code.length ? "" : code[i].text(source);
+  bool isName(int i) =>
+      i >= 0 &&
+      i < code.length &&
+      (code[i].kind == MakiTokenKind.identifier ||
+          code[i].kind == MakiTokenKind.className ||
+          code[i].kind == MakiTokenKind.type);
+
+  final defined = {for (final match in _define.allMatches(source)) match[1]!};
+  final declared = <String>{};
+  // The offsets of the names that are parameters, where declared and used.
+  final parameters = <int>{};
+  for (var i = 0; i + 1 < code.length; i++) {
+    if (code[i].kind != MakiTokenKind.identifier || textAt(i + 1) != "(") {
+      continue;
+    }
+    var close = i + 2;
+    while (close < code.length && textAt(close) != ")") {
+      close++;
+    }
+    // Only a declaration has a body.
+    if (textAt(close + 1) != "{") continue;
+    if (textAt(i - 1) != ".") declared.add(textAt(i).toLowerCase());
+    final names = <String>{};
+    for (var p = i + 2; p < close; p++) {
+      if (code[p].kind == MakiTokenKind.identifier && isName(p - 1)) {
+        names.add(textAt(p).toLowerCase());
+        parameters.add(code[p].start);
+      }
+    }
+    if (names.isEmpty) continue;
+    var depth = 0;
+    for (var t = close + 1; t < code.length; t++) {
+      final text = textAt(t);
+      if (text == "{") depth++;
+      if (text == "}" && --depth == 0) break;
+      if (textAt(t - 1) != "." && names.contains(text.toLowerCase())) {
+        parameters.add(code[t].start);
+      }
+    }
+  }
+
+  final kinds = <int, String>{};
+  for (var i = 0; i < code.length; i++) {
+    final token = code[i];
+    final text = textAt(i);
+    final lower = text.toLowerCase();
+    kinds[token.start] = switch (token.kind) {
+      MakiTokenKind.keyword when _literals.contains(lower) => "constant",
+      MakiTokenKind.keyword when _control.contains(lower) => "control",
+      MakiTokenKind.keyword => "keyword",
+      MakiTokenKind.type || MakiTokenKind.className => "type",
+      MakiTokenKind.number => "number",
+      MakiTokenKind.string => "string",
+      MakiTokenKind.preprocessor => "header",
+      MakiTokenKind.operator =>
+        _punctuation.contains(text) ? "punctuation" : "operator",
+      _ when parameters.contains(token.start) => "parameter",
+      _ when textAt(i + 1) == "(" =>
+        _members.contains(lower) && !declared.contains(lower)
+            ? "builtin"
+            : "function",
+      _ when textAt(i - 1) == "." => "property",
+      _ when defined.contains(text) || _constantName.hasMatch(text) =>
+        "constant",
+      _ => "variable",
+    };
+  }
+  return [
+    for (final token in tokens)
+      CodeSpan(
+        token.start,
+        token.end,
+        kinds[token.start] ?? _commentKind(token.text(source)),
+      ),
+  ];
+}
+
+String _commentKind(String text) =>
+    text.startsWith("///") || (text.startsWith("/**") && text.length > 4)
+    ? "docComment"
+    : "comment";

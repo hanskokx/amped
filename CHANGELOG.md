@@ -221,6 +221,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   class in the reference.
 - [desktop] [web] The Visualizer Studio's hover card shows the comments written
   at a declaration.
+- [desktop] [web] The studios' editors color more kinds of names apart.
+- [desktop] A Studio page in Preferences sets the studios' brightness and the
+  code editor's light and dark themes, with Kabukichō (after Victoria Drake),
+  Darcula and Solarized built in, and imports VS Code color themes.
 
 ## Unreleased
 

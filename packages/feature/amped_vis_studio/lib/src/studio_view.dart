@@ -1,3 +1,4 @@
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
@@ -5,8 +6,6 @@ import "layout/studio_layout.dart";
 import "model/controller.dart";
 import "panels/preview_pane.dart";
 import "reference/reference_drawer.dart";
-import "theme/colors.dart";
-import "theme/text.dart";
 import "ui/dialogs.dart";
 import "ui/scope.dart";
 import "ui/toasts.dart";
@@ -25,36 +24,42 @@ class _StudioViewState extends State<StudioView> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    return StudioScope(
-      controller: controller,
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
-          const SingleActivator(LogicalKeyboardKey.keyS, meta: true): _save,
-          const SingleActivator(
-            LogicalKeyboardKey.keyF,
-            shift: true,
-            alt: true,
-          ): () =>
-              controller.active?.format(),
-          const SingleActivator(LogicalKeyboardKey.escape): () {
-            if (controller.maximized) {
-              controller.toggleMaximized();
-            } else if (controller.referenceOpen) {
-              controller.setReference(open: false);
-            }
-          },
-        },
-        child: Focus(
-          autofocus: true,
-          child: DefaultTextStyle(
-            style: AmpedText.base.copyWith(color: context.amped.text),
-            child: ColoredBox(
-              color: context.amped.background,
-              child: Overlay(
-                initialEntries: [
-                  OverlayEntry(builder: (context) => const _Body()),
-                ],
+    // The studio's brightness is set under it, so its colors are read there.
+    return StudioBrightness(
+      child: Builder(
+        builder: (context) => StudioScope(
+          controller: controller,
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.keyS, control: true):
+                  _save,
+              const SingleActivator(LogicalKeyboardKey.keyS, meta: true): _save,
+              const SingleActivator(
+                LogicalKeyboardKey.keyF,
+                shift: true,
+                alt: true,
+              ): () =>
+                  controller.active?.format(),
+              const SingleActivator(LogicalKeyboardKey.escape): () {
+                if (controller.maximized) {
+                  controller.toggleMaximized();
+                } else if (controller.referenceOpen) {
+                  controller.setReference(open: false);
+                }
+              },
+            },
+            child: Focus(
+              autofocus: true,
+              child: DefaultTextStyle(
+                style: AmpedText.base.copyWith(color: context.amped.text),
+                child: ColoredBox(
+                  color: context.amped.background,
+                  child: Overlay(
+                    initialEntries: [
+                      OverlayEntry(builder: (context) => const _Body()),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

@@ -144,7 +144,7 @@ What each feature owns:
 | `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |
 | `amped_system_tray` | the tray's mode, mini player and `TrayController` (`SystemTrayBloc`) |
 | `amped_video_cast` | the Chromecast session and its button; a service |
-| `amped_general_preferences` | the General page of Preferences (`generalPreferences`): the theme and the tint, saved by `AppearanceService` (`amped_theme`) |
+| `amped_general_preferences` | the General page of Preferences (`generalPreferences`): the theme and the tint, saved by `AppearanceService`; and the Studio page (`studioPreferences`), saved by `StudioSettings` (both `amped_theme`) |
 | `amped_playback_preferences` | the Audio and Video pages of Preferences (`audioPreferences`, `videoPreferences`) and the settings they read |
 
 The Media Library window (`LibraryView`) is split by concern. What is picked

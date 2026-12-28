@@ -4,3 +4,5 @@ library;
 export "src/generated/general_preferences_localizations.dart";
 export "src/screens/general_page.dart"
     show generalPage, generalPageSpec, generalPreferences;
+export "src/screens/studio_page.dart"
+    show studioPage, studioPageSpec, studioPreferences;
