@@ -251,6 +251,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 - [mobile] On tablets and phones held sideways, opening a window such as the
   Media Library no longer pushes the windows already open out of the way.
+- [mobile] Play video files where they are, in a video window that goes full
+  screen with a swipe.
 
 ## 0.8.0
 

@@ -35,8 +35,13 @@ height. The visualizer opens only from the menu: it takes what a shaded or
 closed window leaves, or else half of the playlist's height. On a screen at
 least 600 points on its shorter side, the windows stop at double size over the
 icon's gradient. A long press on a playlist track starts selecting; Android's
-Back or the SEL button deselects. It shows classic and Bamp skins only, and has
-no video.
+Back or the SEL button deselects. It shows classic and Bamp skins only.
+
+ADD FILE and Eject ask for audio or video files. Audio is copied into the app;
+a video is played where it is. A video opens the Video window: swipe up on the
+picture (or use its full-screen button) to fill the screen, turned to the
+picture's shape, and swipe down to return. The screen stays on while it plays.
+Folders add music only.
 
 The Media Library holds the remote sources (Plex, Jellyfin, Subsonic/Navidrome,
 SoundCloud, Audiobookshelf, podcasts, and Samba and WebDAV shares) and the music
@@ -91,7 +96,7 @@ On a computer, media_kit also plays AAC. A song is decoded first, like the forma
 
 ### Video
 
-Played through media_kit (the sound goes through SoLoud, the picture shows in the Video window): `.avi`, `.mpg`, `.mpeg`, `.m2v`, `.mp4`, `.m4v`, `.mkv`, `.webm`, `.mov`, `.wmv`, `.asf`, `.flv`, `.nsv`, `.ogv`, `.3gp`, `.ts`.
+Played through media_kit, sound and picture (the picture shows in the Video window), so the equalizer, visualizations and crossfade do not apply: `.avi`, `.mpg`, `.mpeg`, `.m2v`, `.mp4`, `.m4v`, `.mkv`, `.webm`, `.mov`, `.wmv`, `.asf`, `.flv`, `.nsv`, `.ogv`, `.3gp`, `.ts`.
 
 ### Playlists
 
