@@ -18,6 +18,8 @@ void main() {
     final c = _classic()..open("main.bmp");
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
+    // Room to open at four times the size.
+    tester.view.physicalSize = const Size(2600, 1400);
     await tester.pumpAndSettle();
     final doc = c.bitmapFor("main.bmp")!;
     c.paint.color = 0xFFFF00FF;

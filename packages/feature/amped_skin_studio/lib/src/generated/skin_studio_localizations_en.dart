@@ -447,7 +447,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioRadialGradient => 'Radial gradient';
 
   @override
-  String get skinStudioGroupLayer => 'Group with the layer below';
+  String get skinStudioGroupLayer => 'Put in a new group';
 
   @override
   String get skinStudioUngroupLayer => 'Take out of the group';

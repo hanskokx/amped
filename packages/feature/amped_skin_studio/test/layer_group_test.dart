@@ -27,7 +27,7 @@ void main() {
       ..fill(0, 0, _black)
       ..addLayer("b")
       ..fill(0, 0, _black)
-      ..group("G");
+      ..groupLayers([1, 2], "G");
     expect(_groups(doc), [null, 1, 1]);
     // Two black layers faded as one are half gray, not a quarter.
     doc.setGroupOpacity(1, 0.5);
@@ -99,7 +99,7 @@ void main() {
           within: PixelSelection.rect(8, 8, const PixelRect(0, 0, 4, 4)),
         ),
       )
-      ..group("G")
+      ..groupLayers([1, 2], "G")
       ..addMask();
     final saved = SkinStudioFile(
       SkinProject.blank(SkinKind.classic, "Sample"),
@@ -138,14 +138,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await press("Group with the layer below");
-    expect(_groups(doc), [1, 1]);
+    await press("Put in a new group");
+    expect(_groups(doc), [null, 1]);
     expect(find.text("Group 1"), findsOneWidget);
     await press("Collapse group");
     expect(find.text("Top"), findsNothing);
     await press("Expand group");
     await press("Hide group");
-    expect(doc.layers.first.group!.visible, isFalse);
+    expect(doc.layers.last.group!.visible, isFalse);
     await press("Show group");
     await tester.tap(
       find.descendant(of: find.byType(LayerPanel), matching: find.text("Top")),
@@ -154,7 +154,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text("Take out of the group"));
     await tester.pumpAndSettle();
-    expect(_groups(doc), [1, null]);
+    expect(_groups(doc), [null, null]);
 
     await press("Add a layer mask");
     expect(doc.editingMask, isTrue);

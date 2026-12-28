@@ -135,6 +135,8 @@ void main() {
       final c = SkinStudioController(_classic())..open("main.bmp");
       addTearDown(c.dispose);
       await pumpStudio(tester, c, FakeHost());
+      // Room to open at four times the size.
+      tester.view.physicalSize = const Size(2600, 1400);
       await tester.pumpAndSettle();
       final canvas = find.bySemanticsLabel("Drawing area");
       final origin = tester.getTopLeft(canvas);

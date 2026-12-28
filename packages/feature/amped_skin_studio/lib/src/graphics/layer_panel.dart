@@ -607,7 +607,16 @@ class _LayerPanelState extends State<LayerPanel> {
       itemCount: rows.length,
       onReorderItem: (from, to) {
         if (rows[from].$2 != null) return;
-        change(() => document.moveLayerTo(rows[from].$1, target(to)));
+        // Dropped just under an open folder's heading, a layer goes into it.
+        final others = [...rows]..removeAt(from);
+        final over = to > 0 ? others[to - 1].$2 : null;
+        change(
+          () => document.moveLayerTo(
+            rows[from].$1,
+            target(to),
+            into: over == null || _closed.contains(over.id) ? null : over.id,
+          ),
+        );
       },
       itemBuilder: (context, row) {
         final (i, heading, depth) = rows[row];
@@ -649,7 +658,12 @@ class _LayerPanelState extends State<LayerPanel> {
               onPick: () {
                 _focus.requestFocus();
                 _picks.group = heading.id;
-                change(() => document.active = i);
+                // A group has no pixels: a mask drawn on is put down.
+                change(
+                  () => document
+                    ..active = i
+                    ..editingMask = false,
+                );
                 if (_again(heading.id)) _rename(heading.id);
               },
               onMenu: (at) => unawaited(_groupMenu(at, heading, l10n)),

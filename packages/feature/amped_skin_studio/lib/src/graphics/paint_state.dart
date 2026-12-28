@@ -49,7 +49,7 @@ class PaintState extends ChangeNotifier {
   /// How the color is being chosen, kept while the picker is away.
   ColorMode mode = ColorMode.wheel;
 
-  PaintTool _tool = PaintTool.pencil;
+  PaintTool _tool = PaintTool.brush;
   int _color = 0xFF000000;
   int _background = 0xFFFFFFFF;
   bool _editingBackground = false;

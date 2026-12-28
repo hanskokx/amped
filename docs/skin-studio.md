@@ -231,7 +231,9 @@ controls sit at the far end of their bar (`BarEnd`). A docked toolbar fills its 
 (`DrawingSurface`); panels docked to one side share its height. Where each was
 left is kept in the settings under `amped.skin_studio.layout` (`StudioLayout`).
 A mouse's wheel zooms the picture about the pointer, as a pinch on a trackpad
-does; Shift with the wheel, and two fingers on a trackpad, scroll it. Over the
+does; Shift with the wheel, and two fingers on a trackpad, scroll it. Until a
+zoom is chosen, a picture is shown whole, at up to 4× (a cursor as large as it
+fits), and follows the room it has; Fit shows it as large as it goes. Over the
 picture the pointer is a crosshair, with the pixel under it outlined for the
 pencil and eraser and the tool's picture beside it (`ToolPointer`). In the
 window view, the part under the pointer is lit and named, and the pointer is
@@ -244,8 +246,10 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   bitmap or the pieces a modern skin's XML cuts, and in another color, on
   `main`, `eqmain` and `pledit`, the places where the player draws over them
   (`classicSpots`). It is read from the tables, not the pixels, so it stays when
-  everything is erased. A box too small for its name is named beside the zoom
-  while the pointer is over it.
+  everything is erased. The boxes are drawn while the rectangle marquee, whose
+  click picks a part, is in hand, and never over a mask shown alone. A part too
+  small for its name, or hidden, is named beside the zoom while the pointer is
+  over it.
 - **Rulers and guides.** Rulers in picture pixels run along the top and left
   (Ctrl or Cmd+R). Dragging from one makes a guide on a pixel edge; the move
   tool moves it, and dropping it off the picture removes it (Ctrl or Cmd+;
@@ -267,7 +271,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   opens a flyout (`showFlyout`); the button can be held, dragged over an item
   and released to pick it. The shapes show as pictures alone. The options of
   the tool in hand (`ToolOptions`) are a toolbar of their own.
-- **Brush and pencil** (B, Shift B for the other). The brush is round and
+- **Brush and pencil** (B, Shift B for the other). The brush is in
+  hand to start with. The brush is round and
   grades its edge; the pencil keeps to whole pixels. They, the eraser, line and
   shape outlines have a size of 1 to 32 pixels (`[` and `]`), and all but the
   brush are square or round. The brush, pencil, eraser and line
@@ -328,13 +333,14 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   with their eye. A hidden layer is left out of the file the skin is exported
   with; opacity is applied to it. With the move tool out and nothing selected,
   a box is drawn around what is on the layer or group picked.
-- **Layer groups.** Group puts the layer in the group of the one below it, or
-  makes one; a layer picked alone that is in a group gets one inside it, and
-  picked layers are grouped with the whole groups among them. Ungroup takes a
-  layer out one level. A layer moved between two of a group joins it, and one
+- **Layer groups.** Group puts the layer in a new group to itself, inside the
+  one it is already in, and picked layers are grouped with the whole groups
+  among them. Ungroup takes a layer out one level. A layer moved between two of
+  a group, or dropped just under an open folder's heading, joins it, and one
   moved away leaves it. A group is hidden, faded and masked as one. It shows
   as a folder with its layers set in under it, which can be folded, and picking
-  its heading picks the group. With its heading picked and nothing selected, the move
+  its heading picks the group, putting down any mask
+  being drawn on. With its heading picked and nothing selected, the move
   tool moves all of it, with its linked masks; a locked layer holds it.
 - **Adjustments.** Hue, saturation and lightness (Ctrl or Cmd+U), or one color
   replaced with another within a tolerance, on the picked pixels of the active

@@ -101,7 +101,11 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("volume.bmp");
     await tester.pumpAndSettle();
-    expect(find.text("4×"), findsOneWidget);
+    // A strip too tall for four times its size opens whole.
+    expect(find.text("1×"), findsOneWidget);
+    await tester.tap(find.byTooltip("Zoom in").first);
+    await tester.pumpAndSettle();
+    expect(find.text("2×"), findsOneWidget);
     await tester.tap(find.byTooltip("Fit"));
     await tester.pumpAndSettle();
     expect(find.text("1×"), findsOneWidget);

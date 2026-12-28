@@ -1259,9 +1259,15 @@ class BitmapDocument implements EditedFile {
     });
   }
 
-  /// Moves the layer at [from] to be at [to], and draws on it.
-  void moveLayerTo(int from, int to) {
-    if (from == to ||
+  /// Moves the layer at [from] to be at [to], and draws on it. With [into] it
+  /// also goes into that group, which it may not have to move to do.
+  void moveLayerTo(int from, int to, {int? into}) {
+    final joins =
+        into != null &&
+        from >= 0 &&
+        from < _layers.length &&
+        !groupsOf(_layers[from]).any((g) => g.id == into);
+    if ((from == to && !joins) ||
         from < 0 ||
         from >= _layers.length ||
         to < 0 ||
@@ -1274,6 +1280,21 @@ class BitmapDocument implements EditedFile {
       _active = to;
       _onMask = false;
       _regroup(layers, to);
+      if (into != null && !groupsOf(layers[to]).any((g) => g.id == into)) {
+        // The group and those around it, as a member of it has them.
+        final member = layers
+            .map(groupsOf)
+            .firstWhere(
+              (groups) => groups.any((g) => g.id == into),
+              orElse: () => const [],
+            );
+        if (member.isNotEmpty) {
+          layers[to] = _inGroups(
+            layers[to],
+            member.sublist(0, member.indexWhere((g) => g.id == into) + 1),
+          );
+        }
+      }
     });
   }
 
@@ -1458,23 +1479,15 @@ class BitmapDocument implements EditedFile {
     });
   }
 
-  /// Puts the active layer in the group of the one below it, or in a new one
-  /// of [name] with it; the bottom layer gets one to itself. A layer already
-  /// in a group gets one to itself inside that.
+  /// Puts the active layer in a new group of [name] to itself; one already in
+  /// a group gets it inside that.
   void group(String name) {
-    final own = groupsOf(_layers[_active]);
-    final below = _active > 0 ? _layers[_active - 1] : null;
     final made = LayerGroup(_nextGroup, name: name);
     _restack((layers) {
-      if (own.isNotEmpty) {
-        layers[_active] = _inGroups(layers[_active], [...own, made]);
-        return;
-      }
-      final group = below?.group ?? made;
-      layers[_active] = layers[_active].copyWith(group: group);
-      if (below != null && below.group == null) {
-        layers[_active - 1] = below.copyWith(group: group);
-      }
+      layers[_active] = _inGroups(layers[_active], [
+        ...groupsOf(layers[_active]),
+        made,
+      ]);
     });
   }
 

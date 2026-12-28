@@ -1997,12 +1997,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
     widget.onChanged();
   }
 
-  void _zoomBy(int factor) => setState(
-    () => _zoom = (factor > 0 ? _zoom * 2 : _zoom ~/ 2).clamp(
+  void _zoomBy(int factor) => setState(() {
+    _follow = null;
+    _zoom = (factor > 0 ? _zoom * 2 : _zoom ~/ 2).clamp(
       1,
       BitmapEditor.maxZoom,
-    ),
-  );
+    );
+  });
 
   // Zooms to [zoom], keeping the pixel at [at] under the pointer.
   void _zoomAt(int zoom, Offset at) {
@@ -2011,6 +2012,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (to == _zoom || box == null) return;
     final pixel = box.globalToLocal(at) / _zoom.toDouble();
     setState(() {
+      _follow = null;
       _zoom = to;
       _hover = null;
     });
@@ -2083,24 +2085,31 @@ class _BitmapEditorState extends State<BitmapEditor> {
     return Offset((x * _zoom).toDouble(), (y * _zoom).toDouble());
   }
 
-  // A cursor is a few pixels across: it opens as large as the room allows.
-  bool _fitted = false;
+  // The largest zoom the view takes for itself to show the whole picture:
+  // none once a zoom is chosen. A cursor is a few pixels across, so it opens
+  // as large as the room allows.
+  late int? _follow = widget.onHotspot == null ? 4 : BitmapEditor.maxZoom;
 
-  void _fitSmall() {
-    if (_fitted || widget.onHotspot == null) return;
-    _fitted = true;
+  // The largest zoom up to [limit] that shows the whole picture.
+  int _zoomWhole(int limit) => min(
+    _room.width ~/ _doc.width,
+    _room.height ~/ _doc.height,
+  ).clamp(1, limit);
+
+  void _refit() {
+    final limit = _follow;
+    if (limit == null || _zoomWhole(limit) == _zoom) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _fit();
+      final limit = _follow;
+      if (mounted && limit != null) setState(() => _zoom = _zoomWhole(limit));
     });
   }
 
-  // The largest zoom that shows the whole picture.
-  void _fit() => setState(
-    () => _zoom = min(
-      _room.width ~/ _doc.width,
-      _room.height ~/ _doc.height,
-    ).clamp(1, BitmapEditor.maxZoom),
-  );
+  // Shows the whole picture as large as it fits, and goes on doing so.
+  void _fit() => setState(() {
+    _follow = BitmapEditor.maxZoom;
+    _zoom = _zoomWhole(BitmapEditor.maxZoom);
+  });
 
   PixelSelection _spriteSelection(ClassicSprite sprite) => PixelSelection.rect(
     _doc.width,
@@ -2435,7 +2444,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
               key: _viewport,
               builder: (context, constraints) {
                 _room = constraints.biggest;
-                _fitSmall();
+                _refit();
                 _report();
                 return SingleChildScrollView(
                   controller: _vertical,
@@ -2486,7 +2495,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                     revision: _doc.revision,
                                     zoom: _zoom,
                                     grid: _grid && _zoom >= 4,
-                                    parts: _parts,
+                                    // A click picks a part with the
+                                    // rectangle marquee, so that is when
+                                    // they are drawn.
+                                    parts:
+                                        _tool == PaintTool.select &&
+                                            _doc.maskView != MaskView.mask
+                                        ? _parts
+                                        : const [],
                                     outline: theme.colorScheme.primary,
                                     spotOutline: const Color(0xFFFFB300),
                                     columns: _shownGuides(level: false),

@@ -862,10 +862,10 @@ abstract class SkinStudioLocalizations {
   /// **'Radial gradient'**
   String get skinStudioRadialGradient;
 
-  /// Button that puts layers in a group.
+  /// Button that puts the layer, or the picked layers, in a new group.
   ///
   /// In en, this message translates to:
-  /// **'Group with the layer below'**
+  /// **'Put in a new group'**
   String get skinStudioGroupLayer;
 
   /// Button that removes a layer from its group.

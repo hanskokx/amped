@@ -135,6 +135,11 @@ void main() {
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
+    // The strip opens whole, so zoom in to place points apart.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip("Zoom in").first);
+      await tester.pumpAndSettle();
+    }
     final doc = c.bitmapFor("volume.bmp")!;
     final canvas = find
         .descendant(

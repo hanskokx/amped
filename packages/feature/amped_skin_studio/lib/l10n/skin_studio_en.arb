@@ -601,9 +601,9 @@
   "@skinStudioRadialGradient": {
     "description": "Toggle between a straight and a circular gradient."
   },
-  "skinStudioGroupLayer": "Group with the layer below",
+  "skinStudioGroupLayer": "Put in a new group",
   "@skinStudioGroupLayer": {
-    "description": "Button that puts layers in a group."
+    "description": "Button that puts the layer, or the picked layers, in a new group."
   },
   "skinStudioUngroupLayer": "Take out of the group",
   "@skinStudioUngroupLayer": {
