@@ -2883,6 +2883,54 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Mask feather {amount}'**
   String skinStudioMaskFeather(int amount);
+
+  /// Tool that draws paths of lines and curves.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get skinStudioToolPen;
+
+  /// Button: select what the path encloses.
+  ///
+  /// In en, this message translates to:
+  /// **'Make selection'**
+  String get skinStudioPathSelect;
+
+  /// Button: color what the path encloses.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill path'**
+  String get skinStudioPathFill;
+
+  /// Button: draw a line along the path.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke path'**
+  String get skinStudioPathStroke;
+
+  /// Button or menu item: mask the layer with the path.
+  ///
+  /// In en, this message translates to:
+  /// **'Add vector mask'**
+  String get skinStudioPathMask;
+
+  /// Menu and thumbnail label of a mask drawn as a path.
+  ///
+  /// In en, this message translates to:
+  /// **'Vector mask'**
+  String get skinStudioVectorMask;
+
+  /// Menu toggle: the pen works on the vector mask's path.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit with the pen'**
+  String get skinStudioEditVectorMask;
+
+  /// Menu item: take the vector mask away.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete vector mask'**
+  String get skinStudioDeleteVectorMask;
 }
 
 class _SkinStudioLocalizationsDelegate

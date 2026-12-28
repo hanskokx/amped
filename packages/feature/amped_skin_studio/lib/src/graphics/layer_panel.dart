@@ -125,6 +125,27 @@ class _LayerPanelState extends State<LayerPanel> {
     });
   }
 
+  // A click on a vector mask's thumbnail: of the layer at [i], or of the
+  // group [group].
+  void _tapVector(int i, {int? group}) {
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    _focus.requestFocus();
+    widget.onChange(() {
+      document.active = i;
+      if (shift) {
+        document.setVectorMask(
+          enabled: !document.vectorOf(group)!.enabled,
+          group: group,
+        );
+        return;
+      }
+      if (group != null) _picks.group = group;
+      document
+        ..maskView = MaskView.picture
+        ..editVector(group: group);
+    });
+  }
+
   // A click on a layer's own thumbnail.
   void _tapPixels(int i) {
     final keys = HardwareKeyboard.instance;
@@ -494,6 +515,40 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
             ),
           ],
+          if (document.editingVector)
+            if (document.vectorOf(document.editingGroupVector)
+                case final vector?) ...[
+              _Opacity(
+                key: ValueKey(("vector", vector.density)),
+                value: vector.density,
+                label: l10n.skinStudioMaskDensity,
+                onChanged: (value) => change(
+                  () => document.setVectorMask(
+                    density: value,
+                    group: document.editingGroupVector,
+                  ),
+                ),
+              ),
+              _Stepper(
+                label: l10n.skinStudioMaskFeather(vector.feather.round()),
+                less: l10n.skinStudioLessFeather,
+                more: l10n.skinStudioMoreFeather,
+                onLess: vector.feather > 0
+                    ? () => change(
+                        () => document.setVectorMask(
+                          feather: vector.feather - 1,
+                          group: document.editingGroupVector,
+                        ),
+                      )
+                    : null,
+                onMore: () => change(
+                  () => document.setVectorMask(
+                    feather: vector.feather + 1,
+                    group: document.editingGroupVector,
+                  ),
+                ),
+              ),
+            ],
           if (group != null)
             _Opacity(
               key: ValueKey(("group", group.id, group.opacity)),
@@ -537,6 +592,9 @@ class _LayerPanelState extends State<LayerPanel> {
               height: document.height,
               editingMask: document.editingGroupMask == heading.id,
               onPickMask: () => _tapMask(i, group: heading.id),
+              vector: heading.vector,
+              editingVector: document.editingGroupVector == heading.id,
+              onPickVector: () => _tapVector(i, group: heading.id),
               name: _renaming == heading.id
                   ? _NameField(
                       name: heading.name,
@@ -585,6 +643,11 @@ class _LayerPanelState extends State<LayerPanel> {
             onPick: () => _pick(i),
             onPickPixels: () => _tapPixels(i),
             onPickMask: () => _tapMask(i),
+            onPickVector: () => _tapVector(i),
+            editingVector:
+                document.active == i &&
+                document.editingVector &&
+                document.editingGroupVector == null,
             onLink: () => change(() {
               document
                 ..active = i
@@ -763,6 +826,9 @@ class _GroupTile extends StatelessWidget {
     required this.height,
     required this.editingMask,
     required this.onPickMask,
+    required this.vector,
+    required this.editingVector,
+    required this.onPickVector,
     this.name,
   });
 
@@ -771,6 +837,9 @@ class _GroupTile extends StatelessWidget {
   final int height;
   final bool editingMask;
   final VoidCallback onPickMask;
+  final VectorMask? vector;
+  final bool editingVector;
+  final VoidCallback onPickVector;
 
   final LayerGroup group;
   final bool closed;
@@ -817,6 +886,18 @@ class _GroupTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
+              if (vector case final vector?) ...[
+                _Thumbnail(
+                  label: l10n.skinStudioVectorMask,
+                  pixels: _drawn(vector, width, height),
+                  width: _thumb.$1,
+                  height: _thumb.$2,
+                  picked: editingVector,
+                  off: !vector.enabled,
+                  onTap: onPickVector,
+                ),
+                const SizedBox(width: 8),
+              ],
               Expanded(child: name ?? Text(group.name)),
             ],
           ),
@@ -850,6 +931,8 @@ class _LayerTile extends StatelessWidget {
     required this.onPick,
     required this.onPickPixels,
     required this.onPickMask,
+    required this.onPickVector,
+    required this.editingVector,
     required this.onLink,
     required this.onMaskDropped,
     required this.index,
@@ -868,6 +951,8 @@ class _LayerTile extends StatelessWidget {
   final VoidCallback onShow;
   final VoidCallback onPick;
   final VoidCallback onPickMask;
+  final VoidCallback onPickVector;
+  final bool editingVector;
   final VoidCallback onPickPixels;
   final VoidCallback onLink;
 
@@ -904,6 +989,8 @@ class _LayerRow extends StatelessWidget {
       :onPick,
       :onPickMask,
       :onPickPixels,
+      :onPickVector,
+      :editingVector,
       :onLink,
       :index,
     ) = tile;
@@ -939,7 +1026,7 @@ class _LayerRow extends StatelessWidget {
               pixels: layer.pixels,
               width: width,
               height: height,
-              picked: selected && !editingMask,
+              picked: selected && !editingMask && !editingVector,
               onTap: onPickPixels,
             ),
             if (layer.mask case final mask?) ...[
@@ -972,6 +1059,18 @@ class _LayerRow extends StatelessWidget {
                   off: !mask.enabled,
                   onTap: onPickMask,
                 ),
+              ),
+            ],
+            if (layer.vector case final vector?) ...[
+              const SizedBox(width: 2),
+              _Thumbnail(
+                label: l10n.skinStudioVectorMask,
+                pixels: _drawn(vector, width, height),
+                width: _thumb.$1,
+                height: _thumb.$2,
+                picked: editingVector,
+                off: !vector.enabled,
+                onTap: onPickVector,
               ),
             ],
             const SizedBox(width: 4),
@@ -1007,6 +1106,19 @@ class _LayerRow extends StatelessWidget {
       ),
     );
   }
+}
+
+const (int, int) _thumb = (28, 24);
+
+// A vector mask as a thumbnail's pixels, filled at the thumbnail's size.
+Uint32List _drawn(VectorMask mask, int width, int height) {
+  final (across, down) = _thumb;
+  final covered = mask.path
+      .mapped((p) => Offset(p.dx * across / width, p.dy * down / height))
+      .coverage(across, down);
+  return Uint32List.fromList([
+    for (final gray in covered) 0xFF000000 | gray * 0x010101,
+  ]);
 }
 
 /// A layer's pixels or a mask, small, outlined while drawn on and crossed out

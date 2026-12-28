@@ -2,6 +2,7 @@ import "package:flutter/foundation.dart";
 import "package:flutter/rendering.dart";
 
 import "selection.dart";
+import "vector_path.dart";
 
 /// The edge of the selection as marching ants, and the line of a lasso while
 /// it is drawn.
@@ -14,7 +15,11 @@ class SelectionPainter extends CustomPainter {
     required this.step,
     this.box = const [],
     this.knob,
+    this.pen,
   }) : super(repaint: step);
+
+  /// The path shown for the pen to work.
+  final VectorPath? pen;
 
   /// The corners of the picked shape's bounding box, in the picture's pixels.
   final List<Offset> box;
@@ -80,6 +85,7 @@ class SelectionPainter extends CustomPainter {
         ..drawCircle(at, 4.5, Paint()..color = const Color(0xFFFFFFFF))
         ..drawCircle(at, 4.5, dark);
     }
+    if (pen case final pen?) _paintPath(canvas, pen, z, dark);
     for (final handle in handles) {
       final knob = Rect.fromCenter(center: handle * z, width: 8, height: 8);
       canvas
@@ -88,8 +94,44 @@ class SelectionPainter extends CustomPainter {
     }
   }
 
+  // The lines of [pen], its points as squares and their handles as dots.
+  void _paintPath(Canvas canvas, VectorPath pen, double z, Paint dark) {
+    final line = Path();
+    for (final sub in pen.subpaths) {
+      line.addPolygon(
+        [for (final at in sub.flattened()) at * z],
+        false,
+      );
+    }
+    final blue = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF2D8CFF);
+    canvas.drawPath(line, blue);
+    final white = Paint()..color = const Color(0xFFFFFFFF);
+    for (final sub in pen.subpaths) {
+      for (final point in sub.points) {
+        for (final handle in [?point.into, ?point.out]) {
+          canvas
+            ..drawLine(point.at * z, handle * z, blue)
+            ..drawCircle(handle * z, 3, white)
+            ..drawCircle(handle * z, 3, blue);
+        }
+        final knob = Rect.fromCenter(
+          center: point.at * z,
+          width: 7,
+          height: 7,
+        );
+        canvas
+          ..drawRect(knob, white)
+          ..drawRect(knob, dark);
+      }
+    }
+  }
+
   @override
   bool shouldRepaint(SelectionPainter old) =>
+      !identical(old.pen, pen) ||
       old.selection != selection ||
       old.lasso.length != lasso.length ||
       old.zoom != zoom ||

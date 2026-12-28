@@ -26,6 +26,7 @@ import "guides.dart";
 import "layer_art.dart";
 import "layer_picks.dart";
 import "paint_state.dart";
+import "pen_tool.dart";
 import "pixel_transform.dart";
 import "rulers.dart";
 import "selection.dart";
@@ -407,6 +408,69 @@ class _BitmapEditorState extends State<BitmapEditor> {
     return _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
   }
 
+  // Where the pointer is for the pen: to the half pixel, off its own too.
+  Offset _penAt(Offset position) => Offset(
+    (position.dx / _zoom * 2).round() / 2,
+    (position.dy / _zoom * 2).round() / 2,
+  );
+
+  void _penDown(Offset position) {
+    final keys = HardwareKeyboard.instance;
+    final path = _doc.penPath ?? const VectorPath([]);
+    _penStepped = false;
+    _penChanged(
+      _pen.press(
+        path,
+        _penAt(position),
+        reach: 8 / _zoom,
+        move: keys.isControlPressed || keys.isMetaPressed,
+        convert: keys.isAltPressed,
+      ),
+      path,
+    );
+  }
+
+  // Draws [next] in the place of [path]; a drag is one step to undo.
+  void _penChanged(VectorPath next, VectorPath path) {
+    if (identical(next, path)) return;
+    if (!_penStepped) {
+      _doc.beginPathStep();
+      _penStepped = true;
+    }
+    _doc.setPenPath(next);
+  }
+
+  // Takes back the point drawn last.
+  void _penBack() {
+    final path = _doc.penPath;
+    if (path == null) return;
+    setState(() {
+      _penStepped = false;
+      _penChanged(_pen.back(path), path);
+    });
+    widget.onChanged();
+  }
+
+  // What the pen's path can be made into.
+  void _selectPath() {
+    final picked = _doc.pathSelection();
+    if (picked == null) return;
+    _pen.finish();
+    setState(() {
+      _before = _selection;
+      _pickedBy(picked);
+    });
+  }
+
+  void _colorPath(VoidCallback draw) {
+    _pen.finish();
+    _doc.clip = _selection;
+    setState(draw);
+    _doc.clip = null;
+    _paint.used();
+    widget.onChanged();
+  }
+
   void _down(PointerDownEvent event) {
     if (_pointer != null) {
       if (event.device != _device) return;
@@ -508,6 +572,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
           _paint.color = _doc.pixel(px, py);
         case PaintTool.hotspot:
           _hotspot = _within(x, y);
+        case PaintTool.pen:
+          _penDown(event.localPosition);
         case PaintTool.text:
           unawaited(_placeText(x, y));
         case PaintTool.select || PaintTool.selectEllipse:
@@ -555,7 +621,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final anchor = _anchor;
     final from = _from;
     final grab = _grab;
-    if (_hotspot != null) {
+    if (_pen.holds) {
+      final path = _doc.penPath ?? const VectorPath([]);
+      setState(
+        () => _penChanged(_pen.drag(path, _penAt(event.localPosition)), path),
+      );
+    } else if (_hotspot != null) {
       setState(() => _hotspot = _within(x, y));
     } else if (grab != null) {
       _drag(grab, event.localPosition);
@@ -1446,6 +1517,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     LogicalKeyboardKey.keyE: [PaintTool.eraser],
     LogicalKeyboardKey.keyG: [PaintTool.gradient, PaintTool.fill],
     LogicalKeyboardKey.keyT: [PaintTool.text],
+    LogicalKeyboardKey.keyP: [PaintTool.pen],
     LogicalKeyboardKey.keyU: [PaintTool.rectangle, PaintTool.line],
   };
 
@@ -1483,6 +1555,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
       }
       if (event.logicalKey == LogicalKeyboardKey.escape) {
         _dropTransform();
+        return KeyEventResult.handled;
+      }
+    }
+    if (_tool == PaintTool.pen) {
+      if (_pen.drawing != null &&
+          (event.logicalKey == LogicalKeyboardKey.enter ||
+              event.logicalKey == LogicalKeyboardKey.escape)) {
+        setState(_pen.finish);
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.delete ||
+          event.logicalKey == LogicalKeyboardKey.backspace) {
+        _penBack();
         return KeyEventResult.handled;
       }
     }
@@ -1560,6 +1645,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _relayout() => setState(() {});
 
   // The Layer menu goes by the layers picked in the list.
+  // What the pen holds and draws; and whether its drag has a step to undo.
+  final Pen _pen = Pen();
+  bool _penStepped = false;
+
   void _picksChanged() {
     final request = _doc.picks.takeRequest();
     if (request != null) {
@@ -1677,7 +1766,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
         _lasso.clear();
       });
     }
-    if (_last != null || _from != null || (_grab?.stepped ?? false)) {
+    final penned = _penStepped;
+    _pen.release();
+    _penStepped = false;
+    if (penned || _last != null || _from != null || (_grab?.stepped ?? false)) {
       widget.onChanged();
     }
     _grab = null;
@@ -1948,6 +2040,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     false,
                   ),
                   (
+                    PaintTool.pen,
+                    Icons.draw_outlined,
+                    l10n.skinStudioToolPen,
+                    false,
+                  ),
+                  (
                     PaintTool.text,
                     Icons.title,
                     l10n.skinStudioToolText,
@@ -2052,6 +2150,24 @@ class _BitmapEditorState extends State<BitmapEditor> {
                   art: _doc.art,
                   vertex: _vertex,
                   onRound: _round,
+                  path: _doc.penPath == null
+                      ? null
+                      : (
+                          select: _selectPath,
+                          fill: () => _colorPath(() => _doc.fillPath(_color)),
+                          stroke: () => _colorPath(
+                            () => _doc.strokePath(
+                              _color,
+                              _paint.brushSize.toDouble(),
+                            ),
+                          ),
+                          mask: _doc.editingVector || _doc.vectorOf() != null
+                              ? null
+                              : () {
+                                  setState(_doc.addVectorMask);
+                                  widget.onChanged();
+                                },
+                        ),
                 ),
               ],
             ),
@@ -2192,6 +2308,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                     box: _boxed?.corners ?? const [],
                                     knob: _knob,
                                     lasso: _lasso,
+                                    pen:
+                                        _tool == PaintTool.pen ||
+                                            _doc.editingVector
+                                        ? _doc.penPath
+                                        : null,
                                     zoom: _zoom,
                                     step: _ants,
                                   ),

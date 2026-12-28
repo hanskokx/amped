@@ -2253,5 +2253,37 @@
         "type": "int"
       }
     }
+  },
+  "skinStudioToolPen": "Pen",
+  "@skinStudioToolPen": {
+    "description": "Tool that draws paths of lines and curves."
+  },
+  "skinStudioPathSelect": "Make selection",
+  "@skinStudioPathSelect": {
+    "description": "Button: select what the path encloses."
+  },
+  "skinStudioPathFill": "Fill path",
+  "@skinStudioPathFill": {
+    "description": "Button: color what the path encloses."
+  },
+  "skinStudioPathStroke": "Stroke path",
+  "@skinStudioPathStroke": {
+    "description": "Button: draw a line along the path."
+  },
+  "skinStudioPathMask": "Add vector mask",
+  "@skinStudioPathMask": {
+    "description": "Button or menu item: mask the layer with the path."
+  },
+  "skinStudioVectorMask": "Vector mask",
+  "@skinStudioVectorMask": {
+    "description": "Menu and thumbnail label of a mask drawn as a path."
+  },
+  "skinStudioEditVectorMask": "Edit with the pen",
+  "@skinStudioEditVectorMask": {
+    "description": "Menu toggle: the pen works on the vector mask's path."
+  },
+  "skinStudioDeleteVectorMask": "Delete vector mask",
+  "@skinStudioDeleteVectorMask": {
+    "description": "Menu item: take the vector mask away."
   }
 }

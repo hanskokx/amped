@@ -61,6 +61,52 @@ class SkinMask {
   bool get isPlain => enabled && linked && density == 1 && feather == 0;
 }
 
+/// A drawing that hides what is outside it, and how it is used.
+class SkinVectorMask {
+  const SkinVectorMask(
+    this.path, {
+    this.enabled = true,
+    this.linked = true,
+    this.density = 1,
+    this.feather = 0,
+  });
+
+  /// The drawing, as the studio wrote it.
+  final Map<String, Object?> path;
+  final bool enabled;
+  final bool linked;
+  final double density;
+  final double feather;
+
+  Map<String, Object?> _toJson() => {
+    "path": path,
+    if (!enabled) "enabled": false,
+    if (!linked) "linked": false,
+    if (density != 1) "density": density,
+    if (feather != 0) "feather": feather,
+  };
+
+  static SkinVectorMask? _fromJson(Object? json) =>
+      json is! Map<String, Object?>
+      ? null
+      : SkinVectorMask(
+          json["path"]! as Map<String, Object?>,
+          enabled: json["enabled"] != false,
+          linked: json["linked"] != false,
+          density: (json["density"] as num? ?? 1).toDouble(),
+          feather: (json["feather"] as num? ?? 0).toDouble(),
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkinVectorMask && jsonEncode(other._toJson()) == _encoded;
+
+  String get _encoded => jsonEncode(_toJson());
+
+  @override
+  int get hashCode => _encoded.hashCode;
+}
+
 /// One layer of a picture being drawn: a `.png` with its transparency.
 class SkinLayer {
   const SkinLayer({
@@ -74,6 +120,8 @@ class SkinLayer {
     this.art,
     this.blend,
     this.clipped = false,
+    this.vector,
+    this.workPath,
   });
 
   /// What the person calls it; empty for one they have not named.
@@ -92,6 +140,12 @@ class SkinLayer {
 
   /// Whether it shows only where the layer under it does.
   final bool clipped;
+
+  /// A drawing that hides what is outside it; null for none.
+  final SkinVectorMask? vector;
+
+  /// The picture's work path, kept with its bottom layer.
+  final Map<String, Object?>? workPath;
 
   /// The group the layer is in; null for none. Members are next to each other.
   final SkinLayerGroup? group;
@@ -114,6 +168,7 @@ class SkinLayerGroup {
     this.opacity = 1,
     this.parent,
     this.mask,
+    this.vector,
   });
 
   /// Tells it apart from the picture's other groups.
@@ -129,6 +184,7 @@ class SkinLayerGroup {
 
   /// What hides parts of the group as a whole; null for none.
   final SkinMask? mask;
+  final SkinVectorMask? vector;
 
   @override
   bool operator ==(Object other) =>
@@ -138,10 +194,12 @@ class SkinLayerGroup {
       other.visible == visible &&
       other.opacity == opacity &&
       other.parent == parent &&
-      other.mask == mask;
+      other.mask == mask &&
+      other.vector == vector;
 
   @override
-  int get hashCode => Object.hash(id, name, visible, opacity, parent, mask);
+  int get hashCode =>
+      Object.hash(id, name, visible, opacity, parent, mask, vector);
 }
 
 /// What a picture is drawn with that is not part of it: its guides, and
@@ -257,6 +315,7 @@ class SkinStudioFile {
       "opacity": group.opacity,
       if (group.mask case final mask?)
         "mask": groupMasks.putIfAbsent(mask, () => maskJson(mask)),
+      if (group.vector case final vector?) "vector": vector._toJson(),
       if (group.parent case final parent?) "parent": groupJson(parent),
     };
 
@@ -273,6 +332,8 @@ class SkinStudioFile {
               if (mask != null)
                 "mask": mask.isPlain ? picture(mask.png) : maskJson(mask),
               if (layer.clipped) "clipped": true,
+              if (layer.vector case final vector?) "vector": vector._toJson(),
+              if (layer.workPath != null) "workPath": layer.workPath,
               if (group != null) "group": groupJson(group),
               if (layer.art != null) "art": layer.art,
               if (layer.locked) "locked": true,
@@ -328,7 +389,10 @@ class SkinStudioFile {
                 l.clipped ||
                 l.mask?.isPlain == false ||
                 l.group?.parent != null ||
-                l.group?.mask != null,
+                l.group?.mask != null ||
+                l.vector != null ||
+                l.group?.vector != null ||
+                l.workPath != null,
           )
       ? 2
       : 1;
@@ -394,6 +458,7 @@ class SkinStudioFile {
           opacity: (json["opacity"]! as num).toDouble(),
           mask: groupMasks.putIfAbsent(id, () => mask(json["mask"])),
           parent: group(json["parent"]),
+          vector: SkinVectorMask._fromJson(json["vector"]),
         );
       }
 
@@ -415,6 +480,8 @@ class SkinStudioFile {
                   png: entries[layer["file"]]!.content,
                   mask: mask(layer["mask"]),
                   clipped: layer["clipped"] == true,
+                  vector: SkinVectorMask._fromJson(layer["vector"]),
+                  workPath: layer["workPath"] as Map<String, Object?>?,
                   group: group(layer["group"]),
                   art: layer["art"] as Map<String, Object?>?,
                   blend: layer["blend"] as String?,

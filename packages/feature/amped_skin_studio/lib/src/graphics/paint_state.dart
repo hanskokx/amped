@@ -19,6 +19,7 @@ enum PaintTool {
   direct,
   gradient,
   text,
+  pen,
   hotspot;
 
   /// Whether the tool changes shapes and gradients already drawn.

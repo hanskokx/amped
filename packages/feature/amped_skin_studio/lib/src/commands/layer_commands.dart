@@ -31,6 +31,7 @@ CommandStates layerCommands(
   final picked = document.picks.groupOf(document)?.id;
   final target = picked == document.picks.group ? picked : null;
   final mask = document.maskOf(target);
+  final vector = document.vectorOf(target);
   final canAdd = free && mask == null;
   final selected = document.picks.selection != null;
   CommandState blend(LayerBlend blend) => run(
@@ -134,6 +135,37 @@ CommandStates layerCommands(
     StudioCommandId.removeMask: run(
       () => document.removeMask(group: target),
       when: free && mask != null,
+    ),
+    StudioCommandId.addVectorMask: run(
+      () => document.addVectorMask(group: target),
+      when: free && document.workPath != null && vector == null,
+    ),
+    StudioCommandId.editVectorMask: run(
+      () => document.editingVector
+          ? document.leaveVector()
+          : document.editVector(group: target),
+      when: vector != null,
+      checked: document.editingVector,
+    ),
+    StudioCommandId.enableVectorMask: run(
+      () => document.setVectorMask(
+        enabled: !document.vectorOf(target)!.enabled,
+        group: target,
+      ),
+      when: free && vector != null,
+      checked: vector?.enabled ?? false,
+    ),
+    StudioCommandId.linkVectorMask: run(
+      () => document.setVectorMask(
+        linked: !document.vectorOf(target)!.linked,
+        group: target,
+      ),
+      when: free && vector != null && target == null,
+      checked: vector?.linked ?? false,
+    ),
+    StudioCommandId.removeVectorMask: run(
+      () => document.removeVectorMask(group: target),
+      when: free && vector != null,
     ),
     StudioCommandId.clippingMask: CommandState(
       active > 0

@@ -28,12 +28,23 @@ class PixelTransform {
         () => partner = document.copy(bounds, coverage: selection.coverage),
       );
     }
+    // A linked vector mask goes along when all the layer holds is picked.
+    final layer = document.layers[document.active];
+    final vector = layer.vector;
+    final all =
+        vector != null &&
+        vector.linked &&
+        !document.editingMask &&
+        Iterable<int>.generate(layer.pixels.length).every(
+          (i) => layer.pixels[i] >>> 24 == 0 || selection.mask[i] != 0,
+        );
     final transform = PixelTransform._(
       document,
       selection,
       bounds,
       patch,
       partner,
+      all ? vector.path : null,
       erased,
       ShapeArt.box(
         ShapeKind.rectangle,
@@ -56,6 +67,7 @@ class PixelTransform {
     this.from,
     this.patch,
     this.partner,
+    this.path,
     this.erased,
     this.frame,
   );
@@ -67,6 +79,9 @@ class PixelTransform {
 
   /// What is linked to the [patch], and moves with it.
   final PixelPatch? partner;
+
+  /// The linked vector mask's path as it was, to move with the [patch].
+  final VectorPath? path;
 
   /// What is left where the pixels were taken from.
   final int erased;
@@ -99,10 +114,25 @@ class PixelTransform {
         () => _draw(to, partner, document.editingMask ? 0xFFFFFFFF : 0),
       );
     }
+    if (path case final path?) {
+      document.setVectorPath(path.mapped((p) => _mapped(to, p)));
+    }
     revision = document.revision;
     return picked == null
         ? null
         : PixelSelection.masked(document.width, document.height, picked);
+  }
+
+  // Where the point [p] of what was picked is once it is framed by [to].
+  Offset _mapped(ShapeArt to, Offset p) {
+    final box = to.box;
+    final level = Offset(
+      ((p.dx - from.left) / from.width - 0.5) * box.width,
+      ((p.dy - from.top) / from.height - 0.5) * box.height,
+    );
+    final c = cos(to.angle), s = sin(to.angle);
+    return to.center +
+        Offset(level.dx * c - level.dy * s, level.dx * s + level.dy * c);
   }
 
   // Takes what was picked away and lays [patch] where [to] has it; how far

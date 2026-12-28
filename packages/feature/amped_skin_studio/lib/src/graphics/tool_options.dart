@@ -17,6 +17,7 @@ class ToolOptions extends StatelessWidget {
     this.art,
     this.vertex,
     this.onRound,
+    this.path,
     super.key,
   });
 
@@ -32,6 +33,15 @@ class ToolOptions extends StatelessWidget {
 
   /// The corner picked, whose rounding is changed alone.
   final int? vertex;
+
+  /// What the pen's path can be made into; null while there is none.
+  final ({
+    VoidCallback select,
+    VoidCallback fill,
+    VoidCallback stroke,
+    VoidCallback? mask,
+  })?
+  path;
 
   /// Told how much further to round.
   final ValueChanged<double>? onRound;
@@ -111,7 +121,32 @@ class ToolOptions extends StatelessWidget {
             ),
             onPressed: toggle,
           ),
-      if (tool.selects)
+      if (tool == PaintTool.pen) ...[
+        // How wide a stroke along the path is.
+        _Stepper(
+          axis: axis,
+          value: l10n.skinStudioBrushSize(paint.brushSize),
+          less: l10n.skinStudioSmallerBrush,
+          more: l10n.skinStudioLargerBrush,
+          onLess: paint.brushSize > 1 ? () => paint.brushSize-- : null,
+          onMore: paint.brushSize < PaintState.maxBrush
+              ? () => paint.brushSize++
+              : null,
+        ),
+        if (path case final path?)
+          for (final (label, icon, run) in [
+            (l10n.skinStudioPathSelect, Icons.highlight_alt, path.select),
+            (l10n.skinStudioPathFill, Icons.format_color_fill, path.fill),
+            (l10n.skinStudioPathStroke, Icons.border_color, path.stroke),
+            (l10n.skinStudioPathMask, Icons.filter_b_and_w, path.mask),
+          ])
+            PlatformIconButton(
+              tooltip: label,
+              icon: PlatformGlyph(icon, size: 18),
+              onPressed: run,
+            ),
+      ],
+      if (tool.selects || tool == PaintTool.pen)
         _Stepper(
           axis: axis,
           value: l10n.skinStudioFeatherAmount(paint.feather),

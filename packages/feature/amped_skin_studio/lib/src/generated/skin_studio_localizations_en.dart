@@ -1608,4 +1608,28 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioMaskFeather(int amount) {
     return 'Mask feather $amount';
   }
+
+  @override
+  String get skinStudioToolPen => 'Pen';
+
+  @override
+  String get skinStudioPathSelect => 'Make selection';
+
+  @override
+  String get skinStudioPathFill => 'Fill path';
+
+  @override
+  String get skinStudioPathStroke => 'Stroke path';
+
+  @override
+  String get skinStudioPathMask => 'Add vector mask';
+
+  @override
+  String get skinStudioVectorMask => 'Vector mask';
+
+  @override
+  String get skinStudioEditVectorMask => 'Edit with the pen';
+
+  @override
+  String get skinStudioDeleteVectorMask => 'Delete vector mask';
 }

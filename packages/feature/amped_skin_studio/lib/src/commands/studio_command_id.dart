@@ -63,6 +63,11 @@ enum StudioCommandId {
   linkMask,
   invertMask,
   clippingMask,
+  addVectorMask,
+  editVectorMask,
+  enableVectorMask,
+  linkVectorMask,
+  removeVectorMask,
   applyMask,
   removeMask,
   blendNormal,
@@ -174,6 +179,11 @@ enum StudioCommandId {
     linkMask => l10n.skinStudioMaskLinked,
     invertMask => l10n.skinStudioInvertMask,
     clippingMask => l10n.skinStudioCreateClipping,
+    addVectorMask => l10n.skinStudioPathMask,
+    editVectorMask => l10n.skinStudioEditVectorMask,
+    enableVectorMask => l10n.skinStudioMaskEnabled,
+    linkVectorMask => l10n.skinStudioMaskLinked,
+    removeVectorMask => l10n.skinStudioDeleteVectorMask,
     applyMask => l10n.skinStudioApplyMask,
     removeMask => l10n.skinStudioRemoveMask,
     blendNormal => l10n.skinStudioBlendNamed(l10n.skinStudioBlendNormal),
@@ -366,6 +376,11 @@ enum StudioCommandId {
     linkMask ||
     invertMask ||
     clippingMask ||
+    addVectorMask ||
+    editVectorMask ||
+    enableVectorMask ||
+    linkVectorMask ||
+    removeVectorMask ||
     applyMask ||
     removeMask ||
     blendNormal ||

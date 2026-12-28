@@ -13,8 +13,10 @@ import "layer_mask.dart";
 import "layer_picks.dart";
 import "paint_state.dart";
 import "selection.dart";
+import "vector_path.dart";
 
 export "layer_mask.dart";
+export "vector_path.dart";
 
 /// A rectangle of pixels, in pixels of the bitmap.
 class PixelRect {
@@ -91,6 +93,7 @@ class LayerGroup {
     this.opacity = 1,
     this.parent,
     this.mask,
+    this.vector,
   });
 
   final int id;
@@ -103,6 +106,7 @@ class LayerGroup {
 
   /// What hides parts of the group as a whole.
   final LayerMask? mask;
+  final VectorMask? vector;
 
   /// The groups from the outermost down to this one.
   List<LayerGroup> get path => [...?parent?.path, this];
@@ -118,6 +122,7 @@ class LayerGroup {
         opacity: group.opacity,
         parent: inner,
         mask: group.mask,
+        vector: group.vector,
       );
     }
     return inner;
@@ -129,6 +134,8 @@ class LayerGroup {
     double? opacity,
     LayerMask? mask,
     bool dropMask = false,
+    VectorMask? vector,
+    bool dropVector = false,
   }) => LayerGroup(
     id,
     name: name ?? this.name,
@@ -136,6 +143,7 @@ class LayerGroup {
     opacity: opacity ?? this.opacity,
     parent: parent,
     mask: dropMask ? null : mask ?? this.mask,
+    vector: dropVector ? null : vector ?? this.vector,
   );
 }
 
@@ -163,6 +171,7 @@ class BitmapLayer {
     this.opacity = 1,
     this.art,
     this.mask,
+    this.vector,
     this.clipped = false,
     this.group,
     this.locked = false,
@@ -183,6 +192,9 @@ class BitmapLayer {
   /// What hides parts of the layer; null for a layer without a mask.
   final LayerMask? mask;
 
+  /// A drawing that hides what is outside it; null for none.
+  final VectorMask? vector;
+
   /// Whether it shows only where the layer it is clipped to does.
   final bool clipped;
 
@@ -201,6 +213,8 @@ class BitmapLayer {
     double? opacity,
     LayerMask? mask,
     bool dropMask = false,
+    VectorMask? vector,
+    bool dropVector = false,
     bool? clipped,
     LayerGroup? group,
     bool ungrouped = false,
@@ -215,6 +229,7 @@ class BitmapLayer {
     opacity: opacity ?? this.opacity,
     art: dropArt ? null : art ?? this.art,
     mask: dropMask ? null : mask ?? this.mask,
+    vector: dropVector ? null : vector ?? this.vector,
     clipped: clipped ?? this.clipped,
     group: ungrouped ? null : group ?? this.group,
     blend: blend ?? this.blend,
@@ -228,6 +243,7 @@ typedef _Step = ({
   int width,
   int height,
   (int, int) origin,
+  VectorPath? workPath,
 });
 
 /// A skin's bitmap as pixels that can be drawn on, with undo and redo.
@@ -302,7 +318,8 @@ class BitmapDocument implements EditedFile {
       BitmapDocument._(width, height, _layers.first.pixels, isPng)
         // The lists are never changed in place, so the copy may share them.
         .._layers = List.of(_layers)
-        .._active = _active;
+        .._active = _active
+        .._workPath = _workPath;
 
   /// How many steps can be undone.
   static const int undoLimit = 100;
@@ -336,6 +353,7 @@ class BitmapDocument implements EditedFile {
     width: _width,
     height: _height,
     origin: _origin,
+    workPath: _workPath,
   );
 
   // What is drawn on: the active layer's pixels, or a mask.
@@ -359,6 +377,7 @@ class BitmapDocument implements EditedFile {
   int? get editingGroupMask => editingMask ? _maskGroup : null;
 
   set editingMask(bool value) {
+    _onVector = false;
     _onMask = value;
     _maskGroup = null;
     _revision++;
@@ -366,6 +385,7 @@ class BitmapDocument implements EditedFile {
 
   /// Draws on the mask of the group [id] from now on.
   void editGroupMask(int id) {
+    _onVector = false;
     _onMask = true;
     _maskGroup = id;
     _revision++;
@@ -383,8 +403,9 @@ class BitmapDocument implements EditedFile {
   set active(int index) {
     if (index < 0 || index >= _layers.length || index == _active) return;
     _active = index;
-    if (_onMask) _revision++;
+    if (_onMask || _onVector) _revision++;
     _onMask = false;
+    _onVector = false;
   }
 
   /// Whether the active layer is locked.
@@ -437,6 +458,7 @@ class BitmapDocument implements EditedFile {
       :opacity,
       :art,
       :mask,
+      :vector,
       :clipped,
       :group,
       :blend,
@@ -446,6 +468,8 @@ class BitmapDocument implements EditedFile {
         opacity < 1 ||
         art != null ||
         mask != null ||
+        vector != null ||
+        _workPath != null ||
         clipped ||
         group != null ||
         blend != LayerBlend.normal;
@@ -598,7 +622,7 @@ class BitmapDocument implements EditedFile {
         next++;
       }
       if (group.visible) {
-        final shows = group.mask?.shows(width, height);
+        final shows = _shows(group.mask, group.vector);
         if (group.opacity >= 1 && shows == null) {
           _compose(i, next, depth + 1, out);
         } else {
@@ -622,13 +646,24 @@ class BitmapDocument implements EditedFile {
   Uint8List _shown(BitmapLayer layer) {
     final out = Uint8List(width * height);
     if (!layer.visible) return out;
-    final shows = layer.mask?.shows(width, height);
+    final shows = _shows(layer.mask, layer.vector);
     for (var i = 0; i < out.length; i++) {
       out[i] =
           ((layer.pixels[i] >>> 24) * layer.opacity * (shows?[i] ?? 255) / 255)
               .round();
     }
     return out;
+  }
+
+  // What shows through both masks, from 0 to 255; null when neither hides.
+  Uint8List? _shows(LayerMask? mask, VectorMask? vector) {
+    final pixels = mask?.shows(width, height);
+    final drawn = vector?.shows(width, height);
+    if (pixels == null || drawn == null) return pixels ?? drawn;
+    for (var i = 0; i < pixels.length; i++) {
+      pixels[i] = pixels[i] * drawn[i] ~/ 255;
+    }
+    return pixels;
   }
 
   static void _blacken(Uint32List out) {
@@ -639,7 +674,7 @@ class BitmapDocument implements EditedFile {
 
   void _lay(BitmapLayer layer, Uint32List out, [Uint8List? within]) {
     if (!layer.visible) return;
-    final shows = layer.mask?.shows(width, height);
+    final shows = _shows(layer.mask, layer.vector);
     final blend = layer.blend;
     for (var i = 0; i < out.length; i++) {
       var amount = layer.opacity;
@@ -780,6 +815,7 @@ class BitmapDocument implements EditedFile {
     _width = step.width;
     _height = step.height;
     _origin = step.origin;
+    _workPath = step.workPath;
     _revision++;
   }
 
@@ -843,20 +879,24 @@ class BitmapDocument implements EditedFile {
             pixels: move(layer.mask!.pixels, 0xFFFFFFFF),
           ),
           art: moved(layer.art),
+          vector: layer.vector?.moved(by),
         ),
     ];
+    _workPath = _workPath?.mapped((p) => p + by);
     final groups = <int, LayerGroup>{};
     for (final group in _layers.expand(groupsOf)) {
       groups[group.id] = group;
     }
     for (final MapEntry(key: id, value: group) in groups.entries) {
-      if (group.mask case final mask?) {
-        final pixels = move(mask.pixels, 0xFFFFFFFF);
-        _setGroup(
-          id,
-          (g) => g.copyWith(mask: mask.copyWith(pixels: pixels)),
-        );
-      }
+      final mask = group.mask;
+      if (mask == null && group.vector == null) continue;
+      _setGroup(
+        id,
+        (g) => g.copyWith(
+          mask: mask?.copyWith(pixels: move(mask.pixels, 0xFFFFFFFF)),
+          vector: group.vector?.moved(by),
+        ),
+      );
     }
     _width = width;
     _height = height;
@@ -1424,10 +1464,174 @@ class BitmapDocument implements EditedFile {
     _onMask = false;
   }
 
+  /// The path drawn that is no layer's mask; null for none.
+  VectorPath? get workPath => _workPath;
+  VectorPath? _workPath;
+
+  set workPath(VectorPath? path) {
+    _remember();
+    _workPath = path == null || path.isEmpty ? null : path;
+    _revision++;
+  }
+
+  bool _onVector = false;
+
+  // The group whose vector mask the pen works, by id; null for the layer's.
+  int? _vectorGroup;
+
+  /// The vector mask of the group [group], or of the active layer.
+  VectorMask? vectorOf([int? group]) =>
+      group == null ? _layers[_active].vector : groupById(group)?.vector;
+
+  /// Whether the pen works on a vector mask rather than the work path.
+  bool get editingVector => _onVector && vectorOf(_vectorGroup) != null;
+
+  /// The group whose vector mask the pen works; null when it is not a group's.
+  int? get editingGroupVector => editingVector ? _vectorGroup : null;
+
+  /// Works on the vector mask of the group [group], or of the active layer.
+  void editVector({int? group}) {
+    _onVector = true;
+    _vectorGroup = group;
+    _onMask = false;
+    _revision++;
+  }
+
+  /// Goes back from a vector mask to the work path.
+  void leaveVector() {
+    if (!_onVector) return;
+    _onVector = false;
+    _revision++;
+  }
+
+  /// The path the pen draws: the vector mask being worked on, else the work
+  /// path.
+  VectorPath? get penPath =>
+      editingVector ? vectorOf(_vectorGroup)!.path : _workPath;
+
+  /// Starts a step that changes the pen's path.
+  void beginPathStep() {
+    _remember();
+    _layers = [..._layers];
+  }
+
+  /// Changes the pen's path within the step under way.
+  void setPenPath(VectorPath path) {
+    if (editingVector) {
+      _putVector(
+        _vectorGroup,
+        vectorOf(_vectorGroup)!.copyWith(path: path),
+      );
+    } else {
+      _workPath = path.isEmpty ? null : path;
+    }
+    _revision++;
+  }
+
+  /// Puts [path] in place of the active layer's vector mask's, within the step
+  /// under way.
+  void setVectorPath(VectorPath path) {
+    final vector = _layers[_active].vector;
+    if (vector == null) return;
+    _layers = [..._layers];
+    _putVector(null, vector.copyWith(path: path));
+    _revision++;
+  }
+
+  // Sets or takes away a vector mask, within a step.
+  void _putVector(int? group, VectorMask? vector) {
+    if (group != null) {
+      _setGroup(
+        group,
+        (g) => g.copyWith(vector: vector, dropVector: vector == null),
+      );
+    } else {
+      _layers[_active] = _layers[_active].copyWith(
+        vector: vector,
+        dropVector: vector == null,
+      );
+    }
+  }
+
+  void _stepVector(int? group, VectorMask? vector) {
+    if (group != null && groupById(group) == null) return;
+    _remember();
+    _layers = [..._layers];
+    _putVector(group, vector);
+    _revision++;
+  }
+
+  /// Makes the work path the vector mask of a group or of the active layer.
+  void addVectorMask({int? group}) {
+    final path = _workPath;
+    if (locked || path == null || vectorOf(group) != null) return;
+    _stepVector(group, VectorMask(path));
+    editVector(group: group);
+  }
+
+  void removeVectorMask({int? group}) {
+    if (locked || vectorOf(group) == null) return;
+    _stepVector(group, null);
+    _onVector = false;
+  }
+
+  /// Changes how a vector mask is used, its path staying.
+  void setVectorMask({
+    bool? enabled,
+    bool? linked,
+    double? density,
+    double? feather,
+    int? group,
+  }) {
+    final vector = vectorOf(group);
+    if (locked || vector == null) return;
+    _stepVector(
+      group,
+      vector.copyWith(
+        enabled: enabled,
+        linked: linked,
+        density: density?.clamp(0, 1),
+        feather: feather?.clamp(0, 250),
+      ),
+    );
+  }
+
+  /// What the pen's path encloses, its edge softened over [feather] pixels;
+  /// null when it encloses nothing.
+  PixelSelection? pathSelection({double feather = 0}) {
+    final path = penPath;
+    if (path == null) return null;
+    var covered = path.coverage(width, height);
+    if (feather > 0) covered = featherValues(covered, width, height, feather);
+    final picked = PixelSelection.masked(width, height, covered);
+    return picked.bounds == null ? null : picked;
+  }
+
+  /// Colors what the pen's path encloses, as one step.
+  void fillPath(int color) =>
+      _colorPath(penPath?.coverage(width, height), color);
+
+  /// Colors a line [thickness] pixels wide along the pen's path, as one step.
+  void strokePath(int color, double thickness) =>
+      _colorPath(penPath?.strokeCoverage(width, height, thickness), color);
+
+  void _colorPath(Uint8List? covered, int color) {
+    if (locked || covered == null) return;
+    beginStep();
+    for (var i = 0; i < covered.length; i++) {
+      if (covered[i] == 0) continue;
+      final (x, y) = (i % width, i ~/ width);
+      setPixel(x, y, weigh(layerPixel(x, y), _stored(color), covered[i]));
+    }
+    _revision++;
+  }
+
   /// The layers as a project file keeps them.
   List<SkinLayer> saveLayers() => [
-    for (final layer in _layers)
+    for (final (i, layer) in _layers.indexed)
       SkinLayer(
+        vector: _savedVector(layer.vector),
+        workPath: i == 0 ? _workPath?.toJson() : null,
         name: layer.name,
         locked: layer.locked,
         visible: layer.visible,
@@ -1451,6 +1655,16 @@ class BitmapDocument implements EditedFile {
           feather: mask.feather,
         );
 
+  SkinVectorMask? _savedVector(VectorMask? vector) => vector == null
+      ? null
+      : SkinVectorMask(
+          vector.path.toJson(),
+          enabled: vector.enabled,
+          linked: vector.linked,
+          density: vector.density,
+          feather: vector.feather,
+        );
+
   SkinLayerGroup? _savedGroup(LayerGroup? group) => group == null
       ? null
       : SkinLayerGroup(
@@ -1460,6 +1674,7 @@ class BitmapDocument implements EditedFile {
           opacity: group.opacity,
           parent: _savedGroup(group.parent),
           mask: _savedMask(group.mask),
+          vector: _savedVector(group.vector),
         );
 
   Uint8List _png(Uint32List pixels) => img.encodePng(
@@ -1501,6 +1716,22 @@ class BitmapDocument implements EditedFile {
       );
     }
 
+    VectorMask? loadVector(SkinVectorMask? saved) {
+      if (saved == null) return null;
+      final path = VectorPath.fromJson(saved.path);
+      if (path == null) {
+        broken = true;
+        return null;
+      }
+      return VectorMask(
+        path,
+        enabled: saved.enabled,
+        linked: saved.linked,
+        density: saved.density,
+        feather: saved.feather,
+      );
+    }
+
     LayerGroup loadGroup(SkinLayerGroup group) => groups.putIfAbsent(
       group.id,
       () => LayerGroup(
@@ -1509,6 +1740,7 @@ class BitmapDocument implements EditedFile {
         visible: group.visible,
         opacity: group.opacity,
         mask: loadMask(group.mask),
+        vector: loadVector(group.vector),
         parent: switch (group.parent) {
           final parent? => loadGroup(parent),
           null => null,
@@ -1519,6 +1751,7 @@ class BitmapDocument implements EditedFile {
     for (final layer in saved) {
       final pixels = read(layer.png);
       final mask = loadMask(layer.mask);
+      final vector = loadVector(layer.vector);
       if (pixels == null || broken) return false;
       final group = layer.group;
       loaded.add(
@@ -1529,6 +1762,7 @@ class BitmapDocument implements EditedFile {
           visible: layer.visible,
           opacity: layer.opacity,
           mask: mask,
+          vector: vector,
           clipped: layer.clipped,
           group: group == null ? null : loadGroup(group),
           blend:
@@ -1542,6 +1776,10 @@ class BitmapDocument implements EditedFile {
     if (loaded.isEmpty || broken) return false;
     _layers = loaded;
     _active = loaded.length - 1;
+    _workPath = switch (saved.first.workPath) {
+      final json? => VectorPath.fromJson(json),
+      null => null,
+    };
     _revision++;
     return true;
   }
