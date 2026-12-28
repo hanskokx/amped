@@ -32,6 +32,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_disc": Layer.core,
   "amped_downloads": Layer.core,
   "amped_fallback_fonts": Layer.core,
+  "amped_home_widget": Layer.core,
   "amped_font_builder": Layer.core,
   "amped_l10n": Layer.core,
   "amped_logging": Layer.core,
