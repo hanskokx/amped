@@ -307,7 +307,7 @@ abstract class SkinStudioLocalizations {
   /// Button that packs the skin into a file.
   ///
   /// In en, this message translates to:
-  /// **'Export'**
+  /// **'Export as skin'**
   String get skinStudioExport;
 
   /// Message after a script compiled, with the file written.
@@ -2547,6 +2547,270 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Could not open {name}. It may have been moved, or it is not a skin.'**
   String skinStudioWelcomeOpenFailed(String name);
+
+  /// Name of the menu of files and skins.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get skinStudioMenuFile;
+
+  /// Name of the menu of undo and the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get skinStudioMenuEdit;
+
+  /// Name of the menu about the file shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get skinStudioMenuDocument;
+
+  /// Name of the menu of a picture's layers.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer'**
+  String get skinStudioMenuLayer;
+
+  /// Name of the menu of the selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get skinStudioMenuSelect;
+
+  /// Name of the menu of what is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get skinStudioMenuView;
+
+  /// Name of the menu of panels and splits.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get skinStudioMenuWindow;
+
+  /// Name of the help menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get skinStudioMenuHelp;
+
+  /// Name of the menu holding the menus that do not fit.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get skinStudioMenuMore;
+
+  /// Item of the New menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic skin'**
+  String get skinStudioMenuNewClassic;
+
+  /// Item of the New menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern skin'**
+  String get skinStudioMenuNewModern;
+
+  /// Menu item that opens a skin folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder...'**
+  String get skinStudioOpenFolderCommand;
+
+  /// Menu of skins opened lately.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recent'**
+  String get skinStudioOpenRecent;
+
+  /// Menu item that closes the shown tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Close tab'**
+  String get skinStudioCloseTabCommand;
+
+  /// Menu item that goes back to the start page.
+  ///
+  /// In en, this message translates to:
+  /// **'Close skin'**
+  String get skinStudioCloseSkin;
+
+  /// Menu item that converts the skin to the other kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert skin...'**
+  String get skinStudioConvertCommand;
+
+  /// Menu item that converts a classic skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to modern...'**
+  String get skinStudioConvertToModern;
+
+  /// Menu item that converts a modern skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to classic...'**
+  String get skinStudioConvertToClassic;
+
+  /// Menu item that writes the skin file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as skin...'**
+  String get skinStudioExportCommand;
+
+  /// Menu item that cuts the selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get skinStudioCut;
+
+  /// Menu item that transforms the picture's selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Free transform'**
+  String get skinStudioFreeTransform;
+
+  /// Menu item that searches the open file.
+  ///
+  /// In en, this message translates to:
+  /// **'Find...'**
+  String get skinStudioFindCommand;
+
+  /// Menu item that searches every file.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in files...'**
+  String get skinStudioFindInFilesCommand;
+
+  /// Menu item that resizes the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas size...'**
+  String get skinStudioCanvasSizeCommand;
+
+  /// Menu item that adjusts colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue and saturation...'**
+  String get skinStudioHueSaturationCommand;
+
+  /// Menu item that swaps a color.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace color...'**
+  String get skinStudioReplaceColorCommand;
+
+  /// Menu item that adds frames to a cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Import PNG or GIF...'**
+  String get skinStudioImportImagesCommand;
+
+  /// Menu item that adds a strip of frames.
+  ///
+  /// In en, this message translates to:
+  /// **'Import sprite strip...'**
+  String get skinStudioImportStripCommand;
+
+  /// Menu of places to jump to.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to'**
+  String get skinStudioGoTo;
+
+  /// Item of the Go to menu.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get skinStudioGoToFileItem;
+
+  /// Item of the Go to menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol'**
+  String get skinStudioGoToSymbolItem;
+
+  /// Item of the Go to menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get skinStudioGoToLineItem;
+
+  /// Item of the Go to menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Definition'**
+  String get skinStudioGoToDefinitionItem;
+
+  /// Item of the Go to menu.
+  ///
+  /// In en, this message translates to:
+  /// **'References'**
+  String get skinStudioGoToReferencesItem;
+
+  /// Menu item that adds a layer.
+  ///
+  /// In en, this message translates to:
+  /// **'New layer'**
+  String get skinStudioNewLayer;
+
+  /// Menu item that renames a layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename layer...'**
+  String get skinStudioRenameLayerCommand;
+
+  /// Menu of a layer's mask.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer mask'**
+  String get skinStudioLayerMask;
+
+  /// Menu item that selects everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get skinStudioSelectAll;
+
+  /// Menu item that drops the selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect'**
+  String get skinStudioDeselect;
+
+  /// Menu item that selects what was not selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert selection'**
+  String get skinStudioInvertSelection;
+
+  /// Menu item that opens the list of commands.
+  ///
+  /// In en, this message translates to:
+  /// **'Command palette...'**
+  String get skinStudioCommandPaletteCommand;
+
+  /// Menu item that shows the tab drawing the skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin preview'**
+  String get skinStudioSkinPreview;
+
+  /// Menu item that opens the guide to the studio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio guide'**
+  String get skinStudioStudioGuide;
+
+  /// Palette entry for a blend mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend: {mode}'**
+  String skinStudioBlendNamed(String mode);
 }
 
 class _SkinStudioLocalizationsDelegate

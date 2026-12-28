@@ -131,7 +131,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioFormat => 'Format';
 
   @override
-  String get skinStudioExport => 'Export';
+  String get skinStudioExport => 'Export as skin';
 
   @override
   String skinStudioCompiled(String file) {
@@ -1432,5 +1432,139 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   @override
   String skinStudioWelcomeOpenFailed(String name) {
     return 'Could not open $name. It may have been moved, or it is not a skin.';
+  }
+
+  @override
+  String get skinStudioMenuFile => 'File';
+
+  @override
+  String get skinStudioMenuEdit => 'Edit';
+
+  @override
+  String get skinStudioMenuDocument => 'Document';
+
+  @override
+  String get skinStudioMenuLayer => 'Layer';
+
+  @override
+  String get skinStudioMenuSelect => 'Select';
+
+  @override
+  String get skinStudioMenuView => 'View';
+
+  @override
+  String get skinStudioMenuWindow => 'Window';
+
+  @override
+  String get skinStudioMenuHelp => 'Help';
+
+  @override
+  String get skinStudioMenuMore => 'More';
+
+  @override
+  String get skinStudioMenuNewClassic => 'Classic skin';
+
+  @override
+  String get skinStudioMenuNewModern => 'Modern skin';
+
+  @override
+  String get skinStudioOpenFolderCommand => 'Open folder...';
+
+  @override
+  String get skinStudioOpenRecent => 'Open recent';
+
+  @override
+  String get skinStudioCloseTabCommand => 'Close tab';
+
+  @override
+  String get skinStudioCloseSkin => 'Close skin';
+
+  @override
+  String get skinStudioConvertCommand => 'Convert skin...';
+
+  @override
+  String get skinStudioConvertToModern => 'Convert to modern...';
+
+  @override
+  String get skinStudioConvertToClassic => 'Convert to classic...';
+
+  @override
+  String get skinStudioExportCommand => 'Export as skin...';
+
+  @override
+  String get skinStudioCut => 'Cut';
+
+  @override
+  String get skinStudioFreeTransform => 'Free transform';
+
+  @override
+  String get skinStudioFindCommand => 'Find...';
+
+  @override
+  String get skinStudioFindInFilesCommand => 'Find in files...';
+
+  @override
+  String get skinStudioCanvasSizeCommand => 'Canvas size...';
+
+  @override
+  String get skinStudioHueSaturationCommand => 'Hue and saturation...';
+
+  @override
+  String get skinStudioReplaceColorCommand => 'Replace color...';
+
+  @override
+  String get skinStudioImportImagesCommand => 'Import PNG or GIF...';
+
+  @override
+  String get skinStudioImportStripCommand => 'Import sprite strip...';
+
+  @override
+  String get skinStudioGoTo => 'Go to';
+
+  @override
+  String get skinStudioGoToFileItem => 'File';
+
+  @override
+  String get skinStudioGoToSymbolItem => 'Symbol';
+
+  @override
+  String get skinStudioGoToLineItem => 'Line';
+
+  @override
+  String get skinStudioGoToDefinitionItem => 'Definition';
+
+  @override
+  String get skinStudioGoToReferencesItem => 'References';
+
+  @override
+  String get skinStudioNewLayer => 'New layer';
+
+  @override
+  String get skinStudioRenameLayerCommand => 'Rename layer...';
+
+  @override
+  String get skinStudioLayerMask => 'Layer mask';
+
+  @override
+  String get skinStudioSelectAll => 'Select all';
+
+  @override
+  String get skinStudioDeselect => 'Deselect';
+
+  @override
+  String get skinStudioInvertSelection => 'Invert selection';
+
+  @override
+  String get skinStudioCommandPaletteCommand => 'Command palette...';
+
+  @override
+  String get skinStudioSkinPreview => 'Skin preview';
+
+  @override
+  String get skinStudioStudioGuide => 'Studio guide';
+
+  @override
+  String skinStudioBlendNamed(String mode) {
+    return 'Blend: $mode';
   }
 }

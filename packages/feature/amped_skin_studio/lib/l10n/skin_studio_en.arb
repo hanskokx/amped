@@ -163,7 +163,7 @@
   "@skinStudioFormat": {
     "description": "Button that sets out the open script neatly."
   },
-  "skinStudioExport": "Export",
+  "skinStudioExport": "Export as skin",
   "@skinStudioExport": {
     "description": "Button that packs the skin into a file."
   },
@@ -2005,6 +2005,187 @@
     "description": "Said on the start page when a skin cannot be opened.",
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioMenuFile": "File",
+  "@skinStudioMenuFile": {
+    "description": "Name of the menu of files and skins."
+  },
+  "skinStudioMenuEdit": "Edit",
+  "@skinStudioMenuEdit": {
+    "description": "Name of the menu of undo and the clipboard."
+  },
+  "skinStudioMenuDocument": "Document",
+  "@skinStudioMenuDocument": {
+    "description": "Name of the menu about the file shown."
+  },
+  "skinStudioMenuLayer": "Layer",
+  "@skinStudioMenuLayer": {
+    "description": "Name of the menu of a picture's layers."
+  },
+  "skinStudioMenuSelect": "Select",
+  "@skinStudioMenuSelect": {
+    "description": "Name of the menu of the selection."
+  },
+  "skinStudioMenuView": "View",
+  "@skinStudioMenuView": {
+    "description": "Name of the menu of what is shown."
+  },
+  "skinStudioMenuWindow": "Window",
+  "@skinStudioMenuWindow": {
+    "description": "Name of the menu of panels and splits."
+  },
+  "skinStudioMenuHelp": "Help",
+  "@skinStudioMenuHelp": {
+    "description": "Name of the help menu."
+  },
+  "skinStudioMenuMore": "More",
+  "@skinStudioMenuMore": {
+    "description": "Name of the menu holding the menus that do not fit."
+  },
+  "skinStudioMenuNewClassic": "Classic skin",
+  "@skinStudioMenuNewClassic": {
+    "description": "Item of the New menu."
+  },
+  "skinStudioMenuNewModern": "Modern skin",
+  "@skinStudioMenuNewModern": {
+    "description": "Item of the New menu."
+  },
+  "skinStudioOpenFolderCommand": "Open folder...",
+  "@skinStudioOpenFolderCommand": {
+    "description": "Menu item that opens a skin folder."
+  },
+  "skinStudioOpenRecent": "Open recent",
+  "@skinStudioOpenRecent": {
+    "description": "Menu of skins opened lately."
+  },
+  "skinStudioCloseTabCommand": "Close tab",
+  "@skinStudioCloseTabCommand": {
+    "description": "Menu item that closes the shown tab."
+  },
+  "skinStudioCloseSkin": "Close skin",
+  "@skinStudioCloseSkin": {
+    "description": "Menu item that goes back to the start page."
+  },
+  "skinStudioConvertCommand": "Convert skin...",
+  "@skinStudioConvertCommand": {
+    "description": "Menu item that converts the skin to the other kind."
+  },
+  "skinStudioConvertToModern": "Convert to modern...",
+  "@skinStudioConvertToModern": {
+    "description": "Menu item that converts a classic skin."
+  },
+  "skinStudioConvertToClassic": "Convert to classic...",
+  "@skinStudioConvertToClassic": {
+    "description": "Menu item that converts a modern skin."
+  },
+  "skinStudioExportCommand": "Export as skin...",
+  "@skinStudioExportCommand": {
+    "description": "Menu item that writes the skin file."
+  },
+  "skinStudioCut": "Cut",
+  "@skinStudioCut": {
+    "description": "Menu item that cuts the selection."
+  },
+  "skinStudioFreeTransform": "Free transform",
+  "@skinStudioFreeTransform": {
+    "description": "Menu item that transforms the picture's selection."
+  },
+  "skinStudioFindCommand": "Find...",
+  "@skinStudioFindCommand": {
+    "description": "Menu item that searches the open file."
+  },
+  "skinStudioFindInFilesCommand": "Find in files...",
+  "@skinStudioFindInFilesCommand": {
+    "description": "Menu item that searches every file."
+  },
+  "skinStudioCanvasSizeCommand": "Canvas size...",
+  "@skinStudioCanvasSizeCommand": {
+    "description": "Menu item that resizes the picture."
+  },
+  "skinStudioHueSaturationCommand": "Hue and saturation...",
+  "@skinStudioHueSaturationCommand": {
+    "description": "Menu item that adjusts colors."
+  },
+  "skinStudioReplaceColorCommand": "Replace color...",
+  "@skinStudioReplaceColorCommand": {
+    "description": "Menu item that swaps a color."
+  },
+  "skinStudioImportImagesCommand": "Import PNG or GIF...",
+  "@skinStudioImportImagesCommand": {
+    "description": "Menu item that adds frames to a cursor."
+  },
+  "skinStudioImportStripCommand": "Import sprite strip...",
+  "@skinStudioImportStripCommand": {
+    "description": "Menu item that adds a strip of frames."
+  },
+  "skinStudioGoTo": "Go to",
+  "@skinStudioGoTo": {
+    "description": "Menu of places to jump to."
+  },
+  "skinStudioGoToFileItem": "File",
+  "@skinStudioGoToFileItem": {
+    "description": "Item of the Go to menu."
+  },
+  "skinStudioGoToSymbolItem": "Symbol",
+  "@skinStudioGoToSymbolItem": {
+    "description": "Item of the Go to menu."
+  },
+  "skinStudioGoToLineItem": "Line",
+  "@skinStudioGoToLineItem": {
+    "description": "Item of the Go to menu."
+  },
+  "skinStudioGoToDefinitionItem": "Definition",
+  "@skinStudioGoToDefinitionItem": {
+    "description": "Item of the Go to menu."
+  },
+  "skinStudioGoToReferencesItem": "References",
+  "@skinStudioGoToReferencesItem": {
+    "description": "Item of the Go to menu."
+  },
+  "skinStudioNewLayer": "New layer",
+  "@skinStudioNewLayer": {
+    "description": "Menu item that adds a layer."
+  },
+  "skinStudioRenameLayerCommand": "Rename layer...",
+  "@skinStudioRenameLayerCommand": {
+    "description": "Menu item that renames a layer."
+  },
+  "skinStudioLayerMask": "Layer mask",
+  "@skinStudioLayerMask": {
+    "description": "Menu of a layer's mask."
+  },
+  "skinStudioSelectAll": "Select all",
+  "@skinStudioSelectAll": {
+    "description": "Menu item that selects everything."
+  },
+  "skinStudioDeselect": "Deselect",
+  "@skinStudioDeselect": {
+    "description": "Menu item that drops the selection."
+  },
+  "skinStudioInvertSelection": "Invert selection",
+  "@skinStudioInvertSelection": {
+    "description": "Menu item that selects what was not selected."
+  },
+  "skinStudioCommandPaletteCommand": "Command palette...",
+  "@skinStudioCommandPaletteCommand": {
+    "description": "Menu item that opens the list of commands."
+  },
+  "skinStudioSkinPreview": "Skin preview",
+  "@skinStudioSkinPreview": {
+    "description": "Menu item that shows the tab drawing the skin."
+  },
+  "skinStudioStudioGuide": "Studio guide",
+  "@skinStudioStudioGuide": {
+    "description": "Menu item that opens the guide to the studio."
+  },
+  "skinStudioBlendNamed": "Blend: {mode}",
+  "@skinStudioBlendNamed": {
+    "description": "Palette entry for a blend mode.",
+    "placeholders": {
+      "mode": {
         "type": "String"
       }
     }
