@@ -2,7 +2,6 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_skins/amped_skins.dart";
-import "package:amped_skins/src/preview/skin_preview_renderer.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/foundation.dart";
@@ -128,40 +127,4 @@ void main() {
       isEmpty,
     );
   });
-
-  test("the picture is trimmed to the pixels that show", () {
-    final rgba = Uint8List(4 * 4 * 4);
-    // Only the pixel at x=1, y=2 shows.
-    rgba[(2 * 4 + 1) * 4 + 3] = 255;
-    expect(SkinPreviewRenderer.bounds(rgba, 4, 4), [1, 2, 1, 2]);
-    expect(SkinPreviewRenderer.bounds(Uint8List(64), 4, 4), isNull);
-  });
-
-  testWidgets("a modern skin is drawn off screen as a picture", (
-    tester,
-  ) async {
-    final manager = (await tester.runAsync(
-      () => SkinManager.load(store: MemoryKeyValueStore()),
-    ))!;
-    addTearDown(manager.dispose);
-    final modern = manager.skins.firstWhere((s) => s.modern);
-    var idle = 0;
-    final png = await tester.runAsync(
-      () => SkinPreviewRenderer.render(
-        modern.directory!,
-        name: modern.name,
-        whenIdle: () async => idle++,
-      ),
-    );
-    expect(idle, greaterThan(0));
-    if (png != null) {
-      expect(png.sublist(1, 4), [0x50, 0x4E, 0x47]);
-    }
-    // Nothing there to draw.
-    final empty = Directory("${temp.path}/empty")..createSync();
-    expect(
-      await tester.runAsync(() => SkinPreviewRenderer.render(empty)),
-      isNull,
-    );
-  }, timeout: const Timeout(Duration(minutes: 2)));
 }

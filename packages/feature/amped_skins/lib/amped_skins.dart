@@ -2,12 +2,10 @@
 library;
 
 export "src/api/archive_skin_library.dart" show ArchiveSkinLibrary;
-export "src/classes/input_idle_tracker.dart";
 export "src/classes/wasabi_private_keys.dart" show wasabiPrivateKey;
 export "src/contracts/skins_preferences_host.dart";
 export "src/extensions/skin_views.dart";
 export "src/menus/skins_menu.dart";
-export "src/preview/skin_preview_store.dart";
 export "src/preview/skin_previewer.dart";
 export "src/screens/skin_browser_page.dart"
     show SkinBrowserPage, skinsOnlinePreferences;

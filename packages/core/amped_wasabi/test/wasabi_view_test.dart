@@ -354,6 +354,32 @@ class FakeHost extends ChangeNotifier implements WasabiHost {
 }
 
 void main() {
+  test("a Wasabi:Button without h keeps a button's height", () async {
+    final object = WasabiObject("wasabibutton", {
+      "x": "3",
+      "y": "30",
+      "w": "-6",
+      "relatw": "1",
+    }, const []);
+    final bare = await WasabiSkinData.load(Directory("test/fixtures/amped"));
+    expect(
+      wasabiObjectRect(object, const Size(200, 120), bare),
+      const Rect.fromLTWH(3, 30, 194, 21),
+    );
+  });
+
+  test(
+    "a group without w or h is 320 wide, not as wide as its parent",
+    () async {
+      final group = WasabiObject("group", {"x": "8", "y": "25"}, const []);
+      final bare = await WasabiSkinData.load(Directory("test/fixtures/amped"));
+      expect(
+        wasabiObjectRect(group, const Size(354, 147), bare),
+        const Rect.fromLTWH(8, 25, 320, 122),
+      );
+    },
+  );
+
   late WasabiSkinData skin;
 
   testWidgets("Amped main window: clicks on the vis reach the host", (

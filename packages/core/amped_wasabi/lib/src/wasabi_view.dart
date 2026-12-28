@@ -799,6 +799,9 @@ double wasabiBucketExtent(WasabiObject bucket, WasabiSkinData skin) {
   return extent + bucket.intAttr("rightmargin", 2);
 }
 
+/// How tall a `<Wasabi:Button>` is without an `h`.
+const double _wasabiButtonHeight = 21;
+
 /// The size an object takes without `w`/`h` (`getPreferences(SUGGESTED_W)`),
 /// or null to fill the rest of the parent.
 Size? _naturalSize(WasabiObject object, WasabiSkinData skin) {
@@ -859,6 +862,9 @@ Size? _naturalSize(WasabiObject object, WasabiSkinData skin) {
       );
     case "vis":
       return const Size(76, 16);
+    case "wasabibutton":
+      // A button's height, with no preference for the width.
+      return const Size(double.nan, _wasabiButtonHeight);
     case "group":
       final background = object.background;
       // `autowidthsource`: as wide as that child reaches
@@ -897,7 +903,10 @@ Size? _naturalSize(WasabiObject object, WasabiSkinData skin) {
           object.optInt("default_h")?.toDouble() ??
           based("autoheightsource", width: false) ??
           background?.height;
-      if (w == null && h == null) return null;
+      // With nothing to size it, a group is as wide as Wasabi's default
+      // window, not the rest of the parent: skins place children from its
+      // right edge (WMP11's time).
+      if (w == null && h == null) return const Size(320, double.nan);
       return Size(w ?? double.nan, h ?? double.nan);
     default:
       return null;
@@ -5267,7 +5276,7 @@ class _WasabiButtonView extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = _WasabiScope.of(context);
     final label = object["#text"] ?? object["text"] ?? "";
-    final height = size.height > 0 ? size.height : 21.0;
+    final height = size.height > 0 ? size.height : _wasabiButtonHeight;
     final Widget button;
     if (WasabiGridButton.supported(scope.skin)) {
       button = WasabiGridButton(

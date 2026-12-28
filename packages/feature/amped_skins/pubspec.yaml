@@ -37,7 +37,6 @@ dependencies:
   amped_wasabi:
     path: ../../core/amped_wasabi
   archive: ^4.7.1
-  crypto: ^3.0.8
   dart_mappable: ^4.8.0
   flutter:
     sdk: flutter
