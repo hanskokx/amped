@@ -32,9 +32,13 @@ window.
 - **Studio projects.** Save writes a `.ampskin` file (`SkinStudioFile`): a
   zip with the skin's files under `skin/`, the layers of the pictures that
   have them and their masks under `layers/`, and `studio.json` with the kind,
-  name, file times, open tabs and breakpoints, and each layer's group and
-  art, and each picture's guides and part map switch. A picture among the
-  skin's files is always its layers laid over each other, so Export and Preview read nothing else.
+  name, file times, open tabs and breakpoints, each layer's groups, art, masks
+  and paths, and each picture's guides and part map switch. The file says
+  version 2 only when it holds what version 1 cannot (groups inside groups,
+  clipping, mask settings, group or vector masks, a work path), so that an
+  older studio refuses it rather than losing that; both are read. A picture
+  among the skin's files is always its layers laid over each other, so Export
+  and Preview read nothing else.
   A new skin asks for its project's name and place first, and is written there
   at once. A new modern skin is a copy of Amped Modern under that name
   (`SkinProject.startingFrom`), scripts and sources included; a classic one is
@@ -205,7 +209,7 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
   every layer, where clicking a part opens its bitmap with that part picked.
 
 A picture opens in the drawing editor (`BitmapDocument` holds the pixels): a
-centered canvas (pencil, eraser, line, rectangle, fill, color picker, selection
+centered canvas (pencil, eraser, line, rectangle, fill, color picker, pen, selection
 with copy and paste, undo and redo, whole-number zoom with Fit, a pixel grid,
 and the part map). A
 `.bmp` is read by the player's decoder (skins often compress theirs) and
@@ -272,16 +276,19 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Fill.** The fill tool floods the pixels of the active layer within a
   tolerance of the one clicked, in any channel; with joined pixels off it takes
   them all over the picture.
-- **Selection** (`PixelSelection`, any set of pixels). A rectangle, an ellipse,
-  a lasso drawn by hand, or a magic wand that takes what the fill tool would.
-  Shift adds to the selection and Alt takes away; its edge is marching ants
-  (`SelectionPainter`), still where animations are turned off. Delete clears
-  it, Escape drops it, and Copy takes the picked pixels alone.
-  Ctrl or Cmd with A picks everything, D nothing, Shift I the rest, and X cuts.
-  The move tool drags picked pixels, and Ctrl or Cmd with T stretches and turns
-  them (`PixelTransform`); Enter keeps that and Escape puts them back.
-  See-through pixels leave what they are moved over. A drag with Space held
-  moves the view.
+- **Selection** (`PixelSelection`, how much each pixel is picked). A
+  rectangle, an ellipse, a lasso drawn by hand, or a magic wand that takes what
+  the fill tool would. Shift adds to the selection, Alt takes away and both
+  keep what the two share; its edge is marching ants (`SelectionPainter`),
+  still where animations are turned off. The marquees, lasso and wand have a
+  feather in pixels, and Select > Feather softens what is picked already.
+  Drawing, filling, clearing, copying and moving go only as far as a pixel is
+  picked. Delete clears, Escape drops the selection, and Copy takes the picked
+  pixels alone. Ctrl or Cmd with A picks everything, D nothing, Shift I the
+  rest, and X cuts. The move tool drags picked pixels, or with nothing picked
+  the whole layer, and Ctrl or Cmd with T stretches and turns them
+  (`PixelTransform`); Enter keeps that and Escape puts them back. See-through
+  pixels leave what they are moved over. A drag with Space held moves the view.
 - **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
   outlined in the foreground color and, filled, with the background color
   inside. Shift keeps it as wide as it is tall and Alt draws it from its
@@ -312,9 +319,11 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   opacity slider. A hidden layer is left out of the file the skin is exported
   with; opacity is applied to it.
 - **Layer groups.** Group puts the layer in the group of the one below it, or
-  makes one; Ungroup takes it out. A layer moved between two of a group joins
-  it, and one moved away leaves it. A group is hidden and faded as one, and
-  its list can be folded. Groups do not nest.
+  makes one; a layer picked alone that is in a group gets one inside it, and
+  picked layers are grouped with the whole groups among them. Ungroup takes a
+  layer out one level. A layer moved between two of a group joins it, and one
+  moved away leaves it. A group is hidden, faded and masked as one, and its
+  list can be folded.
 - **Adjustments.** Hue, saturation and lightness (Ctrl or Cmd+U), or one color
   replaced with another within a tolerance, on the picked pixels of the active
   layer or all of them, previewed as the sliders move.
@@ -326,10 +335,35 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Joining layers.** A layer is duplicated, merged into the one below, or all
   are flattened into one (Ctrl or Cmd with J, E and Shift E, or the layer
   menu). Merging takes two layers that are seen, unlocked and in the same group.
-- **Layer masks.** A mask hides its layer where it is black and shows it where
-  white. Adding one over a selection hides the rest. While it is drawn on
-  (its button on the layer), the drawing tools paint grays on it and the
-  eraser shows the layer again. It can be removed, or applied to the pixels.
+- **Layer masks** (`LayerMask`) work as in Photoshop. A mask hides its layer
+  or group where it is black and shows it where white, and can be turned off,
+  unlinked, weakened (density) and softened (feather) without changing its
+  grays. It is made from nothing, the selection or the layer's transparency,
+  to reveal or hide. A layer's row has its pixels' thumbnail, a chain and the
+  mask's: a click picks which is drawn on, Alt-click shows the mask alone,
+  Shift-click turns it off, Ctrl or Cmd-click takes it as a selection (with
+  Shift added, with Alt taken away), and dragging it moves it to another
+  layer, with Alt a copy. `\` tints what it hides red. While it is drawn on,
+  the drawing tools paint grays, the eraser shows the layer again and Invert
+  mask swaps the two. A linked mask moves and transforms with the pixels. It
+  can be removed, or applied to the pixels.
+- **Clipping masks.** A clipped layer shows only where the layer under it that
+  is not clipped does.
+- **Paths** (`VectorPath`) are drawn with the pen (P): a click makes a corner,
+  a drag a curve, and a click on the first point closes the run; Enter or
+  Escape ends one left open and Backspace takes back its last point. With Ctrl
+  or Cmd a point or handle is dragged, with Alt a handle moves alone and a
+  click on a point turns a corner into a curve or back. A click on a finished
+  path's line adds a point, and on one of its points removes it. A picture has
+  one work path, which is saved with it and undone like drawing. The pen's
+  options make a selection of it (with the pen's feather), fill it, stroke it
+  with the foreground color at the brush size, or make it a vector mask.
+- **Vector masks** (`VectorMask`) hide what is outside a path, on a layer or a
+  group, with the same enabled, density and feather as a layer mask, and on a
+  layer a link to it; the two masks multiply. A click on its thumbnail gives
+  its path to the pen, and Shift-click turns it off; Layer > Vector mask has
+  the rest. A linked one moves and transforms with the layer when all of the
+  layer is moved.
 - **Preview.** The whole picture, as large as fits (a cursor as it moves).
   While the canvas shows only a part, the rest is shaded, and a tap or drag
   moves the canvas there.

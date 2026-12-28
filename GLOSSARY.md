@@ -408,13 +408,27 @@ The color the tools draw with, and the one behind it that erasing an opaque
 picture leaves.
 
 **Selection** (skin studio):
-The pixels picked on a picture, of any shape, which Copy and Delete act on.
+The pixels picked on a picture, of any shape, each as far as its **coverage**
+says, which drawing is held to and Copy and Delete act on. A **feathered**
+selection fades out at its edge.
 
 **Layer group** (skin studio):
-Layers next to each other that are hidden and faded together.
+Layers next to each other that are hidden, faded and masked together. A group
+can be inside another.
 
 **Layer mask** (skin studio):
-Grays on a layer that hide it where they are dark, without changing its pixels.
+Grays on a layer or group that hide it where they are dark, without changing
+its pixels.
+
+**Clipping mask** (skin studio):
+A layer showing only where the one it is clipped to does.
+
+**Path** (skin studio):
+Lines and curves drawn with the pen, made of points and their **handles**, not
+of pixels. The **work path** is the one that is no mask.
+
+**Vector mask** (skin studio):
+A path on a layer or group that hides what is outside it.
 
 **Shape layer** (skin studio):
 A layer drawn from a shape or gradient (its **art**) that can still be changed.
