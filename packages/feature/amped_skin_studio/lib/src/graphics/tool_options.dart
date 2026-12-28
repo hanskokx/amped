@@ -54,6 +54,7 @@ class ToolOptions extends StatelessWidget {
     final shape = picked is ShapeArt ? picked : null;
     final brush = switch (tool) {
       PaintTool.pencil ||
+      PaintTool.brush ||
       PaintTool.eraser ||
       PaintTool.line ||
       PaintTool.rectangle => true,
@@ -72,15 +73,17 @@ class ToolOptions extends StatelessWidget {
               ? () => paint.brushSize++
               : null,
         ),
-        PlatformIconButton(
-          tooltip: l10n.skinStudioRoundBrush,
-          isSelected: paint.brushRound,
-          icon: PlatformGlyph(
-            paint.brushRound ? Icons.circle : Icons.square,
-            size: 14,
+        // The brush is always round.
+        if (tool != PaintTool.brush)
+          PlatformIconButton(
+            tooltip: l10n.skinStudioRoundBrush,
+            isSelected: paint.brushRound,
+            icon: PlatformGlyph(
+              paint.brushRound ? Icons.circle : Icons.square,
+              size: 14,
+            ),
+            onPressed: () => paint.brushRound = !paint.brushRound,
           ),
-          onPressed: () => paint.brushRound = !paint.brushRound,
-        ),
       ],
       // Outlines are shapes, not strokes of the brush, so they stay hard. So
       // does a brush of one pixel.

@@ -296,6 +296,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (!_snapping) return _at(position);
     final size =
         _tool == PaintTool.pencil ||
+            _tool == PaintTool.brush ||
             _tool == PaintTool.eraser ||
             _tool == PaintTool.line
         ? _paint.brushSize
@@ -595,11 +596,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
     // What draws new pixels leaves shapes be, on a layer above them.
     if (_doc.art != null &&
         !_doc.editingMask &&
-        (_tool == PaintTool.pencil || _tool == PaintTool.line)) {
+        (_tool == PaintTool.pencil ||
+            _tool == PaintTool.brush ||
+            _tool == PaintTool.line)) {
       _doc.addLayer("");
     }
     if (_tool
         case PaintTool.pencil ||
+            PaintTool.brush ||
             PaintTool.line ||
             PaintTool.rectangle ||
             PaintTool.gradient ||
@@ -609,6 +613,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     // Brush, line and fill keep to what is selected.
     _doc.clip = switch (_tool) {
       PaintTool.pencil ||
+      PaintTool.brush ||
       PaintTool.eraser ||
       PaintTool.line ||
       PaintTool.fill => _selection,
@@ -616,7 +621,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     };
     setState(() {
       switch (_tool) {
-        case PaintTool.pencil || PaintTool.eraser:
+        case PaintTool.pencil || PaintTool.brush || PaintTool.eraser:
           final from = _joinFrom(x, y);
           _doc.beginStep();
           _dab(from.$1, from.$2, x, y);
@@ -775,6 +780,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
           size: _paint.brushSize,
           round: _paint.brushRound,
           hardness: _paint.brushHardness / 100,
+          smooth: _tool == PaintTool.brush,
         );
       }
     }
@@ -1604,6 +1610,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
         _ => l10n.skinStudioToolSelect,
       };
 
+  List<FlyoutItem> _strokeItems(SkinStudioLocalizations l10n) => [
+    for (final (tool, label) in [
+      (PaintTool.brush, l10n.skinStudioToolBrush),
+      (PaintTool.pencil, l10n.skinStudioToolPencil),
+    ])
+      FlyoutItem(
+        icon: ToolIcon(tool),
+        label: label,
+        shortcut: _keyOf(tool),
+        selected: tool == _paint.strokeTool,
+        onChosen: () => _paint.tool = tool,
+      ),
+  ];
+
   List<FlyoutItem> _marqueeItems(SkinStudioLocalizations l10n) => [
     for (final tool in _marqueeTools)
       FlyoutItem(
@@ -1655,7 +1675,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     LogicalKeyboardKey.keyL: [PaintTool.lasso],
     LogicalKeyboardKey.keyW: [PaintTool.wand],
     LogicalKeyboardKey.keyI: [PaintTool.picker],
-    LogicalKeyboardKey.keyB: [PaintTool.pencil],
+    LogicalKeyboardKey.keyB: [PaintTool.brush, PaintTool.pencil],
     LogicalKeyboardKey.keyE: [PaintTool.eraser],
     LogicalKeyboardKey.keyG: [PaintTool.gradient, PaintTool.fill],
     LogicalKeyboardKey.keyT: [PaintTool.text],
@@ -1669,6 +1689,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _paint.tool = group[(at + 1) % group.length];
     } else if (at < 0) {
       _paint.tool = switch (group.first) {
+        PaintTool.brush => _paint.strokeTool,
         PaintTool.select => _paint.marqueeTool,
         PaintTool.gradient => _paint.fillTool,
         PaintTool.rectangle => _paint.shapeTool,
@@ -2175,9 +2196,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     true,
                   ),
                   (
-                    PaintTool.pencil,
-                    Icons.edit,
-                    l10n.skinStudioToolPencil,
+                    _paint.strokeTool,
+                    _paint.strokeTool == PaintTool.brush
+                        ? Icons.brush_outlined
+                        : Icons.edit,
+                    _paint.strokeTool == PaintTool.brush
+                        ? l10n.skinStudioToolBrush
+                        : l10n.skinStudioToolPencil,
                     true,
                   ),
                   (
@@ -2248,6 +2273,10 @@ class _BitmapEditorState extends State<BitmapEditor> {
                     shortcut: _keyOf(tool),
                     startsGroup: starts,
                     onHold: switch (tool) {
+                      PaintTool.pencil || PaintTool.brush => (at) => _flyout(
+                        at,
+                        _strokeItems(l10n),
+                      ),
                       PaintTool.select || PaintTool.selectEllipse => (
                         at,
                       ) => _flyout(at, _marqueeItems(l10n)),

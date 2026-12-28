@@ -2207,6 +2207,7 @@ class BitmapDocument implements EditedFile {
     int size = 1,
     bool round = false,
     double hardness = 1,
+    bool smooth = false,
   }) {
     final from = -(size ~/ 2);
     final middle = from + (size - 1) / 2;
@@ -2215,6 +2216,14 @@ class BitmapDocument implements EditedFile {
     for (var dy = from; dy < from + size; dy++) {
       for (var dx = from; dx < from + size; dx++) {
         final (ox, oy) = (dx - middle, dy - middle);
+        if (smooth) {
+          // The brush: round, its edge graded by how much of a pixel it
+          // takes.
+          final edge = radius + 0.5 - sqrt(ox * ox + oy * oy);
+          if (edge <= 0) continue;
+          _soften(x + dx, y + dy, color, min(1, edge / (feather + 1)));
+          continue;
+        }
         if (round && ox * ox + oy * oy > radius * radius) continue;
         final distance = round
             ? sqrt(ox * ox + oy * oy)
@@ -2276,6 +2285,7 @@ class BitmapDocument implements EditedFile {
     int size = 1,
     bool round = false,
     double hardness = 1,
+    bool smooth = false,
   }) {
     final dx = (x2 - x1).abs();
     final dy = -(y2 - y1).abs();
@@ -2285,7 +2295,15 @@ class BitmapDocument implements EditedFile {
     var x = x1;
     var y = y1;
     while (true) {
-      stamp(x, y, color, size: size, round: round, hardness: hardness);
+      stamp(
+        x,
+        y,
+        color,
+        size: size,
+        round: round,
+        hardness: hardness,
+        smooth: smooth,
+      );
       if (x == x2 && y == y2) return;
       final twice = 2 * error;
       if (twice >= dy) {

@@ -35,6 +35,7 @@ class ToolIcon extends StatelessWidget {
           PaintTool.move => Icons.near_me,
           PaintTool.direct => Icons.near_me_outlined,
           PaintTool.pencil => Icons.edit,
+          PaintTool.brush => Icons.brush_outlined,
           PaintTool.line => Icons.horizontal_rule,
           PaintTool.gradient => Icons.gradient,
           PaintTool.fill => Icons.format_color_fill,

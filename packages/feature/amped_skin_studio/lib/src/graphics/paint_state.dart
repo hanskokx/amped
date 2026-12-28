@@ -6,6 +6,7 @@ import "package:flutter/foundation.dart";
 /// What the pointer does on a picture.
 enum PaintTool {
   pencil,
+  brush,
   eraser,
   line,
   rectangle,
@@ -65,6 +66,9 @@ class PaintState extends ChangeNotifier {
   set tool(PaintTool tool) {
     if (tool == _tool) return;
     _tool = tool;
+    if (tool == PaintTool.pencil || tool == PaintTool.brush) {
+      _strokeTool = tool;
+    }
     if (tool == PaintTool.select || tool == PaintTool.selectEllipse) {
       _marqueeTool = tool;
     }
@@ -85,12 +89,15 @@ class PaintState extends ChangeNotifier {
     notifyListeners();
   }
 
+  PaintTool _strokeTool = PaintTool.brush;
   PaintTool _marqueeTool = PaintTool.select;
   PaintTool _fillTool = PaintTool.gradient;
   PaintTool _shapeTool = PaintTool.rectangle;
 
-  /// The tool used last of each group that shares a button: the two marquees,
+  /// The tool used last of each group that shares a button: the brush and
+  /// pencil, the two marquees,
   /// gradient and fill, and the shapes and line.
+  PaintTool get strokeTool => _strokeTool;
   PaintTool get marqueeTool => _marqueeTool;
   PaintTool get fillTool => _fillTool;
   PaintTool get shapeTool => _shapeTool;

@@ -174,7 +174,7 @@ void main() {
     await tester.tapAt(origin + const Offset(2, 2));
     await tester.pump();
     for (final (key, tool) in [
-      (LogicalKeyboardKey.keyB, PaintTool.pencil),
+      (LogicalKeyboardKey.keyB, PaintTool.brush),
       (LogicalKeyboardKey.keyV, PaintTool.move),
       (LogicalKeyboardKey.keyM, PaintTool.selectEllipse),
       (LogicalKeyboardKey.keyL, PaintTool.lasso),

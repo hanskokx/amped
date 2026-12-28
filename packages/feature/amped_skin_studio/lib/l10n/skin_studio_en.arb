@@ -2294,5 +2294,9 @@
   "skinStudioEnableMask": "Enable mask",
   "@skinStudioEnableMask": {
     "description": "Menu item: let the mask hide again."
+  },
+  "skinStudioToolBrush": "Brush",
+  "@skinStudioToolBrush": {
+    "description": "Tool: paints with a soft-edged round brush."
   }
 }

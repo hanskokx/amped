@@ -2991,6 +2991,12 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'Enable mask'**
   String get skinStudioEnableMask;
+
+  /// Tool: paints with a soft-edged round brush.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush'**
+  String get skinStudioToolBrush;
 }
 
 class _SkinStudioLocalizationsDelegate

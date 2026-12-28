@@ -1657,4 +1657,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioEnableMask => 'Enable mask';
+
+  @override
+  String get skinStudioToolBrush => 'Brush';
 }

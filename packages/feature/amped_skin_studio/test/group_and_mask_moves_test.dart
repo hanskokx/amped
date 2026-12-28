@@ -360,4 +360,24 @@ void main() {
     );
     expect(pen.closing(path, const Offset(5, 5), reach: 1), isNull);
   });
+
+  test("the brush grades its edge, and the pencil does not", () {
+    int edges(bool smooth) {
+      final doc = BitmapDocument.filled(16, 16, _white, isPng: true)
+        ..beginStep()
+        ..stamp(8, 8, _black, size: 6, round: true, smooth: smooth);
+      var grays = 0;
+      for (var y = 0; y < 16; y++) {
+        for (var x = 0; x < 16; x++) {
+          final color = doc.pixel(x, y);
+          if (color != _white && color != _black) grays++;
+        }
+      }
+      expect(doc.pixel(8, 8), _black);
+      return grays;
+    }
+
+    expect(edges(false), 0);
+    expect(edges(true), greaterThan(0));
+  });
 }
