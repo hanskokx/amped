@@ -2823,7 +2823,7 @@
   "@homeWidgetStyleSkin": {
     "description": "The home widget style drawn with the current skin's pictures."
   },
-  "homeWidgetStyleSkinHint": "The current skin's buttons, letters and window",
+  "homeWidgetStyleSkinHint": "Album art in the current skin's window frame",
   "@homeWidgetStyleSkinHint": {
     "description": "What the Skin home widget style looks like."
   },

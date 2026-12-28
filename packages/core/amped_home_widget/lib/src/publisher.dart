@@ -32,10 +32,8 @@ class HomeWidgetPublisher {
   final Future<Uint8List?> Function() fallback;
   final MethodChannel channel;
 
-  /// Draws the current skin's pieces around a track, for
-  /// [HomeWidgetStyle.skin].
-  final Future<Map<String, Uint8List>> Function(String title, String artist)?
-  skin;
+  /// Draws the current skin's pieces, for [HomeWidgetStyle.skin].
+  final Future<Map<String, Uint8List>> Function()? skin;
 
   HomeWidgetStyle _style;
   HomeWidgetColors _colors;
@@ -46,8 +44,8 @@ class HomeWidgetPublisher {
   String? _backdrop;
   Map<String, String> _pieces = const {};
 
-  /// The track [_pieces] were drawn for, or null when they are out of date.
-  (String, String)? _drawn;
+  /// Whether [_pieces] show the current look.
+  bool _dressed = false;
 
   bool _loaded = false;
   String? _written;
@@ -75,7 +73,7 @@ class HomeWidgetPublisher {
     _style = style;
     _colors = colors;
     // The skin may have changed.
-    _drawn = null;
+    _dressed = false;
   });
 
   /// Starts taking the home widgets' commands, beginning with one that was
@@ -144,22 +142,21 @@ class HomeWidgetPublisher {
     _backdrop = await _keep(directory, "backdrop-", name, art.backdrop);
   }
 
-  /// Keeps the skin's pieces up with the look and the track.
+  /// Keeps the skin's pieces up with the look.
   Future<void> _dress(Directory directory) async {
     final draw = skin;
     if (_style != HomeWidgetStyle.skin || draw == null) {
       _pieces = const {};
-      _drawn = null;
+      _dressed = false;
       return;
     }
-    final track = (_title, _artist);
-    if (_drawn == track) return;
-    final pieces = await draw(_title, _artist);
+    if (_dressed) return;
+    final pieces = await draw();
     _pieces = {
       for (final MapEntry(key: name, value: bytes) in pieces.entries)
         name: await _keep(directory, "skin_$name-", _hash(bytes), bytes),
     };
-    _drawn = track;
+    _dressed = true;
   }
 
   /// Writes a picture, and forgets all but the two newest of its kind: the

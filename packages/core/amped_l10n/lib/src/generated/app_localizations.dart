@@ -3519,7 +3519,7 @@ abstract class AppLocalizations {
   /// What the Skin home widget style looks like.
   ///
   /// In en, this message translates to:
-  /// **'The current skin\'s buttons, letters and window'**
+  /// **'Album art in the current skin\'s window frame'**
   String get homeWidgetStyleSkinHint;
 
   /// A home widget style: the device's colors.

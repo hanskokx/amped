@@ -2136,7 +2136,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetStyleSkinHint =>
-      'The current skin\'s buttons, letters and window';
+      'Album art in the current skin\'s window frame';
 
   @override
   String get homeWidgetStyleSystem => 'System';

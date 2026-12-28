@@ -57,8 +57,7 @@ with the system's media controls and the cover
 
 Android has three home screen widgets: the album art, playback controls over the
 blurred cover, and a player with both. They take the current skin's colors or
-the system's, or show the skin's main window with its own buttons to tap, the player with the
-cover in a small window beside it, as
+the system's, or, for the album art, sit in a window framed by the skin, as
 General preferences says. With Amped closed they keep the last
 track, and a button opens Amped.
 

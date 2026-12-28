@@ -66,14 +66,21 @@ object HomeWidgets {
         }
     }
 
-    private fun artwork(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews =
-        RemoteViews(context.packageName, R.layout.widget_artwork).apply {
+    private fun artwork(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews {
+        // In the skin's window where the snapshot has one.
+        val window = snapshot?.skin?.get("art")?.let { BitmapFactory.decodeFile(it) }
+        val layout =
+            if (window != null) R.layout.widget_artwork_skin else R.layout.widget_artwork
+        return RemoteViews(context.packageName, layout).apply {
+            if (window != null) setImageViewBitmap(R.id.widget_window, window)
             picture(context, this, R.id.widget_cover, snapshot?.cover)
+            setOnClickPendingIntent(android.R.id.background, openApp(context))
             setOnClickPendingIntent(R.id.widget_cover, openApp(context))
         }
+    }
 
     private fun controls(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews =
-        skinned(context, snapshot, cover = null) ?: RemoteViews(context.packageName, R.layout.widget_controls).apply {
+        RemoteViews(context.packageName, R.layout.widget_controls).apply {
             picture(context, this, R.id.widget_backdrop, snapshot?.backdrop)
             track(context, this, snapshot)
             // Over the darkened cover, in either style.
@@ -87,7 +94,6 @@ object HomeWidgets {
         }
 
     private fun player(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews {
-        skinned(context, snapshot, snapshot?.cover)?.let { return it }
         val amped = snapshot?.takeIf { it.amped }
         val layout =
             if (amped != null) R.layout.widget_player_amped else R.layout.widget_player
@@ -108,47 +114,6 @@ object HomeWidgets {
             }
             tint(this, R.id.widget_play_frame, amped.accent)
             tint(this, R.id.widget_play, amped.text)
-        }
-    }
-
-    /**
-     * The widget as the skin's main window, with the [cover] in its left
-     * display, or null when the snapshot has no window to show.
-     */
-    private fun skinned(
-        context: Context,
-        snapshot: HomeWidgetSnapshot?,
-        cover: String?,
-    ): RemoteViews? {
-        if (snapshot == null) return null
-        fun piece(name: String) = snapshot.skin[name]?.let { BitmapFactory.decodeFile(it) }
-        // With its window for the cover, where one is wanted and can be framed.
-        val docked = if (cover != null) piece("player") else null
-        val window = docked ?: piece("window") ?: return null
-        val layout = if (docked != null) R.layout.widget_skin_art else R.layout.widget_skin
-        return RemoteViews(context.packageName, layout).apply {
-            setImageViewBitmap(R.id.widget_window, window)
-            setContentDescription(
-                R.id.widget_window,
-                listOf(snapshot.title, snapshot.artist)
-                    .filter { it.isNotEmpty() }
-                    .joinToString()
-                    .ifEmpty { context.getString(R.string.home_widget_nothing) },
-            )
-            piece("state_" + shownState(snapshot))?.let {
-                setImageViewBitmap(R.id.widget_state, it)
-            }
-            if (docked != null) picture(context, this, R.id.widget_cover, cover)
-            setOnClickPendingIntent(android.R.id.background, openApp(context))
-            for ((id, command) in listOf(
-                R.id.widget_previous to "previous",
-                R.id.widget_play to "play",
-                R.id.widget_pause to "togglePlayPause",
-                R.id.widget_stop to "stop",
-                R.id.widget_next to "next",
-            )) {
-                setOnClickPendingIntent(id, command(context, command))
-            }
         }
     }
 

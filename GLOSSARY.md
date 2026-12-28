@@ -77,7 +77,7 @@ a Flutter widget.
 
 **Snapshot** (of the home widgets):
 What the app last told its home widgets (`HomeWidgetSnapshot`): the track, the
-pictures (with the skin's pieces in the Skin style) and the colors, saved where the system can read it while the app is
+pictures (and the skin's window frame in the Skin style) and the colors, saved where the system can read it while the app is
 closed.
 
 **Inserted disc**:

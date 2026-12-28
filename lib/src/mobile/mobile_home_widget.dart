@@ -146,11 +146,7 @@ class MobileHomeWidgets with WidgetsBindingObserver {
         "${(await getApplicationSupportDirectory()).path}/home_widget",
       ),
       fallback: readFallbackCover,
-      skin: (title, artist) => renderHomeWidgetSkin(
-        skins.current.classicData,
-        title: title,
-        artist: artist,
-      ),
+      skin: () => renderHomeWidgetSkin(skins.current.classicData),
       style: setting.value,
       colors: _colors,
     );

@@ -99,9 +99,9 @@ void main() {
     final to = HomeWidgetPublisher(
       folder: () async => folder,
       fallback: () async => fallback,
-      skin: (title, artist) async {
+      skin: () async {
         drawn++;
-        return {"track": Uint8List.fromList(utf8.encode(title))};
+        return {"art": Uint8List.fromList(utf8.encode("frame"))};
       },
       style: HomeWidgetStyle.amped,
       colors: colors,
@@ -111,10 +111,10 @@ void main() {
     expect(saved()["skin"], isEmpty);
 
     await to.setLook(style: HomeWidgetStyle.skin, colors: colors);
-    final track = (saved()["skin"]! as Map)["track"] as String;
-    expect(File(track).readAsStringSync(), "Song");
+    final art = (saved()["skin"]! as Map)["art"] as String;
+    expect(File(art).readAsStringSync(), "frame");
 
-    // Only a new track or a new look draws again.
+    // Only a new look draws again.
     await play(to);
     expect(drawn, 1);
     await to.setLook(style: HomeWidgetStyle.skin, colors: colors);
