@@ -72,6 +72,12 @@ abstract class VideoEngine extends ChangeNotifier {
   /// Shows the subtitle track [id], or none for `null`.
   void selectSubtitle(String? id) {}
 
+  /// The subtitle line for the app to draw over the picture, empty for none:
+  /// one the engine cannot draw itself.
+  ValueListenable<String> get drawnSubtitle => _noLine;
+
+  static final ValueNotifier<String> _noLine = ValueNotifier("");
+
   /// Adds subtitle files from beside the video as tracks of the loaded
   /// video. The [SubtitleFile.location]s are files on this machine.
   Future<void> addSubtitleFiles(List<SubtitleFile> files) async {}
@@ -185,6 +191,15 @@ Future<Map<String, String>> subtitleFontProperties(
 @visibleForTesting
 String playableAddress(String location) =>
     location.startsWith("content://") ? location.split("#").first : location;
+
+/// Whether [text] has characters outside the Latin, Greek and Cyrillic that
+/// the font given to libass on Android draws.
+@visibleForTesting
+bool needsDrawnSubtitle(String text) => _beyondRoboto.hasMatch(text);
+
+final RegExp _beyondRoboto = RegExp(
+  r"[^\u0000-\u052F\u1E00-\u20CF\u2100-\u214F]",
+);
 
 /// What to do about an error while playing.
 enum DecoderAnswer { retry, ignore, fail }
@@ -474,6 +489,10 @@ class MediaKitVideoEngine extends VideoEngine {
         ];
         notifyListeners();
       }),
+      if (Platform.isAndroid)
+        player.stream.subtitle.listen(
+          (lines) => _subtitleLine(player, lines.first),
+        ),
       player.stream.track.listen((track) {
         final audio = track.audio.id;
         _audioId = audio == "auto" || audio == "no" ? null : audio;
@@ -510,6 +529,33 @@ class MediaKitVideoEngine extends VideoEngine {
       unawaited(subscription.cancel());
     }
     _playback.clear();
+  }
+
+  @override
+  final ValueNotifier<String> drawnSubtitle = ValueNotifier("");
+
+  /// Whether the app draws the subtitles shown now, in place of libass.
+  bool _drawing = false;
+
+  /// libass on Android has the one font it was given and falls back to no
+  /// other, so a track with a script that font lacks is drawn by the app,
+  /// whose text has every font of the phone.
+  void _subtitleLine(Player player, String line) {
+    if (!_drawing) {
+      if (!needsDrawnSubtitle(line)) return;
+      _drawing = true;
+      final native = player.platform;
+      if (native is NativePlayer) {
+        unawaited(native.setProperty("sub-visibility", "no"));
+      }
+    }
+    drawnSubtitle.value = line;
+  }
+
+  /// Leaves the drawing to libass again, for another file or track.
+  void _stopDrawing() {
+    _drawing = false;
+    drawnSubtitle.value = "";
   }
 
   /// The decoding mpv was set to, while a file plays in software instead.
@@ -610,6 +656,8 @@ class MediaKitVideoEngine extends VideoEngine {
         // The subtitle files beside the video are added by the player
         // (they may be on a share), not found by mpv for local files only.
         await native.setProperty("sub-auto", "no");
+        if (_drawing) await native.setProperty("sub-visibility", "yes");
+        _stopDrawing();
         final decoding = _hardwareDecoding;
         if (decoding != null) {
           _hardwareDecoding = null;
@@ -834,6 +882,7 @@ class MediaKitVideoEngine extends VideoEngine {
         ? SubtitleTrack.no()
         : SubtitleTrack(option.id, option.title, option.language);
     _subtitleId = option?.id;
+    _stopDrawing();
     notifyListeners();
     unawaited(_showSubtitle(player, track));
   }
@@ -869,6 +918,7 @@ class MediaKitVideoEngine extends VideoEngine {
     _seekTarget = null;
     _subtitles = const [];
     _subtitleId = null;
+    _stopDrawing();
     _audio = const [];
     _audioId = null;
     _chapters = const [];
@@ -891,6 +941,7 @@ class MediaKitVideoEngine extends VideoEngine {
       _delete(File(path));
     }
     textureId.dispose();
+    drawnSubtitle.dispose();
     super.dispose();
   }
 }

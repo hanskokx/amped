@@ -89,6 +89,23 @@ void main() {
       expect(pressed, ["full", "tv", "misc"]);
     });
 
+    testWidgets("the bare strip does not cover the title", (tester) async {
+      await pump(
+        tester,
+        () => VideoWindow(
+          host: host,
+          content: const SizedBox(),
+          zoomButtons: false,
+          title: "Ab",
+          time: "0:01",
+        ),
+      );
+      expect(
+        find.text("Ab").hitTestable(at: Alignment.centerLeft),
+        findsOneWidget,
+      );
+    });
+
     testWidgets("omits the status line when it has nothing to say", (
       tester,
     ) async {

@@ -271,12 +271,64 @@ class VideoPicture extends StatelessWidget {
         return FittedBox(
           child: SizedBox.fromSize(
             size: size,
-            child: Texture(textureId: id, filterQuality: FilterQuality.medium),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Texture(textureId: id, filterQuality: FilterQuality.medium),
+                _DrawnSubtitle(video: video, pictureHeight: size.height),
+              ],
+            ),
           ),
         );
       },
     );
   }
+}
+
+/// The subtitle line the engine leaves to the app, sized to the picture.
+class _DrawnSubtitle extends StatelessWidget {
+  const _DrawnSubtitle({required this.video, required this.pictureHeight});
+
+  final VideoEngine video;
+  final double pictureHeight;
+
+  static final RegExp _rightToLeft = RegExp(
+    r"^[^A-Za-z\u00C0-\u052F]*[\u0590-\u08FF\uFB1D-\uFEFF]",
+  );
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: video.drawnSubtitle,
+    builder: (context, line, _) {
+      if (line.isEmpty) return const SizedBox.shrink();
+      return Align(
+        alignment: const Alignment(0, 0.92),
+        child: Text(
+          line,
+          textAlign: TextAlign.center,
+          textDirection: _rightToLeft.hasMatch(line)
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          style: TextStyle(
+            color: const Color(0xFFFFFFFF),
+            fontSize: pictureHeight * 0.055,
+            height: 1.25,
+            decoration: TextDecoration.none,
+            shadows: [
+              // An outline, as libass draws one.
+              for (final (x, y) in const [(-1, -1), (1, -1), (-1, 1), (1, 1)])
+                Shadow(
+                  offset:
+                      Offset(x.toDouble(), y.toDouble()) *
+                      (pictureHeight * 0.003),
+                  color: const Color(0xFF000000),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// The picture's class by its size, shown as a badge.

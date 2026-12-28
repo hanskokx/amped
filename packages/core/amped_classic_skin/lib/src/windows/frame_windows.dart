@@ -78,6 +78,17 @@ class VideoWindow extends StatelessWidget {
           bottom: videoWindowInsets.bottom,
           child: content,
         ),
+        // The frame has all five buttons painted on it: without 1x and 2x,
+        // the bare strip of the bottom bar covers them.
+        if (!zoomButtons)
+          Positioned(
+            left: 24,
+            top: size.height - 29,
+            child: CustomPaint(
+              size: const Size(60, 18),
+              painter: _BareStripPainter(video),
+            ),
+          ),
         // `draw_vw_info`: the playlist font in the minibrowser colours.
         if (title.isNotEmpty || time.isNotEmpty || badge.isNotEmpty)
           Positioned(
@@ -106,17 +117,6 @@ class VideoWindow extends StatelessWidget {
           rect: Rect.fromLTRB(0, 0, size.width, 14),
           cursor: SkinCursor.titleBar,
         ),
-        // The frame has all five buttons painted on it: without 1x and 2x,
-        // the bare strip of the bottom bar covers them.
-        if (!zoomButtons)
-          Positioned(
-            left: 24,
-            top: size.height - 29,
-            child: CustomPaint(
-              size: const Size(60, 18),
-              painter: _BareStripPainter(video),
-            ),
-          ),
         // Fullscreen, 1x, 2x, TV, misc (`draw_vw_mbuts`).
         for (final (slot, i)
             in (zoomButtons ? const [0, 1, 2, 3, 4] : const [0, 3, 4]).indexed)

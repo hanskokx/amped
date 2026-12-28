@@ -39,6 +39,27 @@ void main() {
     expect(playableAddress("/videos/a #1.mp4"), "/videos/a #1.mp4");
   });
 
+  test("lines the copied font cannot draw are drawn by the app", () {
+    for (final text in [
+      "",
+      "Plain line, “quoted” — and Ünïcode…",
+      "Ελληνικά, Русский",
+    ]) {
+      expect(needsDrawnSubtitle(text), isFalse, reason: text);
+    }
+    for (final text in [
+      "日本語",
+      "한국어",
+      "العربية",
+      "עברית",
+      "ไทย",
+      "हिन्दी",
+      "♪ la",
+    ]) {
+      expect(needsDrawnSubtitle(text), isTrue, reason: text);
+    }
+  });
+
   const failure = "Could not open codec.";
 
   test("a decoder that does not start is retried in software once", () {
