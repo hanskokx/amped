@@ -390,6 +390,21 @@ class BitmapDocument implements EditedFile {
   /// Whether the active layer is locked.
   bool get locked => _layers[_active].locked;
 
+  /// Whether what is drawn on has a linked partner: the active layer's mask
+  /// for its pixels, or its pixels for its mask.
+  bool get linkedPair =>
+      editingGroupMask == null && (_layers[_active].mask?.linked ?? false);
+
+  /// Draws on the linked partner of what is drawn on while [run] runs.
+  void onPartner(VoidCallback run) {
+    final (onMask, group) = (_onMask, _maskGroup);
+    _onMask = !editingMask;
+    _maskGroup = null;
+    run();
+    _onMask = onMask;
+    _maskGroup = group;
+  }
+
   /// Looks at the active mask as [view] says.
   MaskView get maskView => picks.view;
 

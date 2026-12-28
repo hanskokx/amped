@@ -482,6 +482,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
           }
         case PaintTool.move || PaintTool.direct:
           _grabArt(event.localPosition, x, y);
+          // With nothing picked, the move tool takes the whole layer.
+          if (_grab == null &&
+              _tool == PaintTool.move &&
+              _selection == null &&
+              _doc.art == null &&
+              _startTransform()) {
+            _moving = true;
+            _grabTransform(event.localPosition, x, y);
+          }
         case PaintTool.fill:
           final (x, y) = _at(event.localPosition);
           _doc

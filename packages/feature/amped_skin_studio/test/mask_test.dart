@@ -2,6 +2,7 @@ import "dart:typed_data";
 
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/graphics/pixel_transform.dart";
 import "package:amped_skin_studio/src/graphics/selection.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -146,5 +147,25 @@ void main() {
       (mask.enabled, mask.linked, mask.density, mask.feather),
       (false, false, 0.25, 3.0),
     );
+  });
+
+  test("a linked mask is transformed with its layer, an unlinked one not", () {
+    for (final linked in [true, false]) {
+      final doc = _doc()
+        ..addMask(from: _left())
+        ..setMask(linked: linked)
+        ..editingMask = false;
+      final moving = PixelTransform.of(
+        doc,
+        PixelSelection.rect(8, 8, const PixelRect(0, 0, 8, 8)),
+        erased: 0,
+      )!;
+      moving.apply(moving.frame.moved(const Offset(2, 0)));
+      final mask = doc.layers[1].mask!.pixels;
+      expect(mask[5], linked ? _white : _black, reason: "linked $linked");
+      expect(doc.editingMask, isFalse);
+      doc.undo();
+      expect(doc.layers[1].mask!.pixels[5], _black);
+    }
   });
 }

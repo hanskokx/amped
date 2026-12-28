@@ -22,11 +22,18 @@ class PixelTransform {
     if (bounds == null || document.locked || document.art != null) return null;
     final patch = document.copy(bounds, coverage: selection.coverage);
     if (patch == null) return null;
+    PixelPatch? partner;
+    if (document.linkedPair) {
+      document.onPartner(
+        () => partner = document.copy(bounds, coverage: selection.coverage),
+      );
+    }
     final transform = PixelTransform._(
       document,
       selection,
       bounds,
       patch,
+      partner,
       erased,
       ShapeArt.box(
         ShapeKind.rectangle,
@@ -48,6 +55,7 @@ class PixelTransform {
     this.source,
     this.from,
     this.patch,
+    this.partner,
     this.erased,
     this.frame,
   );
@@ -56,6 +64,9 @@ class PixelTransform {
   final PixelSelection source;
   final PixelRect from;
   final PixelPatch patch;
+
+  /// What is linked to the [patch], and moves with it.
+  final PixelPatch? partner;
 
   /// What is left where the pixels were taken from.
   final int erased;
@@ -81,6 +92,22 @@ class PixelTransform {
       document.beginStep();
       started = true;
     }
+    final picked = _draw(to, patch, erased);
+    if (partner case final partner?) {
+      document.onPartner(
+        // What a mask leaves behind shows; what pixels leave is clear.
+        () => _draw(to, partner, document.editingMask ? 0xFFFFFFFF : 0),
+      );
+    }
+    revision = document.revision;
+    return picked == null
+        ? null
+        : PixelSelection.masked(document.width, document.height, picked);
+  }
+
+  // Takes what was picked away and lays [patch] where [to] has it; how far
+  // each pixel is now picked, or null when none is.
+  Uint8List? _draw(ShapeArt to, PixelPatch patch, int erased) {
     document.erase(source, erased);
     final box = frame.box;
     final picked = Uint8List(document.width * document.height);
@@ -117,9 +144,6 @@ class PixelTransform {
         }
       }
     }
-    revision = document.revision;
-    return any
-        ? PixelSelection.masked(document.width, document.height, picked)
-        : null;
+    return any ? picked : null;
   }
 }

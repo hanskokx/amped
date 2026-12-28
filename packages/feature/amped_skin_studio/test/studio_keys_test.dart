@@ -74,6 +74,8 @@ final _keyTable = {
   (LogicalKeyboardKey.keyN, true, false): StudioCommandId.addLayer,
   (LogicalKeyboardKey.keyJ, false, false): StudioCommandId.duplicateLayer,
   (LogicalKeyboardKey.keyG, false, false): StudioCommandId.group,
+  (LogicalKeyboardKey.keyG, false, true): StudioCommandId.clippingMask,
+  (LogicalKeyboardKey.keyI, false, false): StudioCommandId.invertMask,
   (LogicalKeyboardKey.keyE, false, false): StudioCommandId.mergeDown,
   (LogicalKeyboardKey.keyE, true, false): StudioCommandId.flatten,
   (LogicalKeyboardKey.keyA, false, false): StudioCommandId.selectAll,
