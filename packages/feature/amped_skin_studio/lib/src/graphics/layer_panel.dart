@@ -11,6 +11,7 @@ import "package:material_ui/material_ui.dart";
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "layer_art.dart";
+import "layer_picks.dart";
 import "paint_state.dart";
 
 /// The layers of a picture, the top one first, to draw on one, hide, order,
@@ -38,18 +39,33 @@ class _LayerPanelState extends State<LayerPanel> {
 
   BitmapDocument get document => widget.document;
 
-  // The layers picked together, by their pixels, which stay theirs as they
-  // move.
-  final Set<Uint32List> _picked = Set.identity();
-  // What is being renamed: a layer's pixels or a group's id.
-  Object? _renaming;
+  LayerPicks get _picks => document.picks;
+  Set<Uint32List> get _picked => _picks.picked;
+  Object? get _renaming => _picks.renaming;
   // What was clicked a moment ago, so a second click renames it.
   Object? _clicked;
   Timer? _clickedFor;
   final FocusNode _focus = FocusNode();
 
+  void _renamed() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    _picks.addListener(_renamed);
+  }
+
+  @override
+  void didUpdateWidget(LayerPanel old) {
+    super.didUpdateWidget(old);
+    if (old.document == document) return;
+    old.document.picks.removeListener(_renamed);
+    _picks.addListener(_renamed);
+  }
+
   @override
   void dispose() {
+    _picks.removeListener(_renamed);
     _clickedFor?.cancel();
     _focus.dispose();
     super.dispose();
@@ -99,30 +115,10 @@ class _LayerPanelState extends State<LayerPanel> {
     if (_again(layers[i].pixels)) _rename(layers[i].pixels);
   }
 
-  void _rename(Object what) => setState(() => _renaming = what);
+  void _rename(Object what) => _picks.renaming = what;
 
-  // The layers picked, or the active one alone.
-  List<int> get _chosen {
-    final chosen = [
-      for (final (i, layer) in document.layers.indexed)
-        if (_picked.contains(layer.pixels)) i,
-    ];
-    return chosen.isEmpty ? [document.active] : chosen;
-  }
-
-  String _newGroupName(SkinStudioLocalizations l10n) =>
-      l10n.skinStudioGroupName(
-        document.layers.map((l) => l.group?.id).nonNulls.toSet().length + 1,
-      );
-
-  void _group(SkinStudioLocalizations l10n) {
-    final chosen = _chosen;
-    widget.onChange(
-      chosen.length > 1
-          ? () => document.groupLayers(chosen, _newGroupName(l10n))
-          : () => document.group(_newGroupName(l10n)),
-    );
-  }
+  void _group(SkinStudioLocalizations l10n) =>
+      widget.onChange(() => groupPicked(document, l10n));
 
   void _duplicate(SkinStudioLocalizations l10n) {
     final layer = document.layers[document.active];
@@ -401,7 +397,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 ? _NameField(
                     name: heading.name,
                     onDone: (name) {
-                      setState(() => _renaming = null);
+                      _picks.renaming = null;
                       if (name != null && name.isNotEmpty) {
                         change(() => document.renameGroup(heading.id, name));
                       }
@@ -426,7 +422,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 ? _NameField(
                     name: layerName(l10n, shown),
                     onDone: (name) {
-                      setState(() => _renaming = null);
+                      _picks.renaming = null;
                       // The name it was shown under is not one given to it.
                       if (name != null && name != layerName(l10n, shown)) {
                         change(() => document.renameLayer(i, name));
@@ -477,6 +473,20 @@ class _LayerPanelState extends State<LayerPanel> {
       },
       child: Focus(focusNode: _focus, child: list),
     );
+  }
+}
+
+/// Puts the layers picked in a new group, or the active one in the group of
+/// the one below it.
+void groupPicked(BitmapDocument document, SkinStudioLocalizations l10n) {
+  final chosen = document.picks.chosen(document);
+  final name = l10n.skinStudioGroupName(
+    document.layers.map((l) => l.group?.id).nonNulls.toSet().length + 1,
+  );
+  if (chosen.length > 1) {
+    document.groupLayers(chosen, name);
+  } else {
+    document.group(name);
   }
 }
 

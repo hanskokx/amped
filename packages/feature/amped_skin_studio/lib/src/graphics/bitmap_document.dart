@@ -9,6 +9,7 @@ import "package:image/image.dart" as img;
 
 import "edited_file.dart";
 import "layer_art.dart";
+import "layer_picks.dart";
 import "paint_state.dart";
 import "selection.dart";
 
@@ -185,6 +186,9 @@ typedef _Step = ({
 class BitmapDocument implements EditedFile {
   BitmapDocument._(this._width, this._height, Uint32List pixels, this.isPng)
     : _layers = [BitmapLayer(pixels)];
+
+  /// The layers picked together and the one being renamed.
+  final LayerPicks picks = LayerPicks();
 
   /// A bitmap of [width] by [height] pixels of [color].
   factory BitmapDocument.filled(

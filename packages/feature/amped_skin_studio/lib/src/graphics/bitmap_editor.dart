@@ -10,6 +10,8 @@ import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../commands/command_state.dart";
+import "../commands/studio_command_id.dart";
 import "../generated/skin_studio_localizations.dart";
 import "adjust_dialog.dart";
 import "adjustments.dart";
@@ -64,8 +66,16 @@ class BitmapEditor extends StatefulWidget {
     this.onShowSource,
     this.marks = const SkinMarks(),
     this.onMarks,
+    this.commands,
+    this.extraCommands = const {},
     super.key,
   });
+
+  /// Told what the editor can do, while this is the active pane's.
+  final EditorCommands? commands;
+
+  /// Commands of the file's own, published with the editor's.
+  final CommandStates extraCommands;
 
   final String path;
   final BitmapDocument document;
@@ -1270,6 +1280,106 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (chosen is EditorPanel) chosen.onToggle();
   }
 
+  // Whether there are parts to outline and name.
+  bool get _hasParts =>
+      _onSheet.isNotEmpty ||
+      classicSpots(
+        widget.path.split("/").last.split(".").first.toLowerCase(),
+      ).isNotEmpty;
+
+  CommandStates _commandStates() {
+    CommandState run(VoidCallback run, {bool when = true, bool? checked}) =>
+        CommandState(when ? run : null, checked: checked);
+    final selected = _selection != null;
+    final marks = widget.marks;
+    return {
+      StudioCommandId.undo: run(
+        _undo,
+        when: _transform != null || _doc.canUndo,
+      ),
+      StudioCommandId.redo: run(_redo, when: _doc.canRedo),
+      StudioCommandId.cut: run(_cut, when: selected),
+      StudioCommandId.copy: run(_copy, when: selected),
+      StudioCommandId.paste: run(_paste, when: widget.clipboard != null),
+      StudioCommandId.delete: run(
+        _clear,
+        when: selected || (_tool.arranges && _doc.art != null),
+      ),
+      StudioCommandId.selectAll: run(_selectAll),
+      StudioCommandId.deselect: run(_deselect, when: selected),
+      StudioCommandId.invert: run(_invert),
+      StudioCommandId.transform: run(_freeTransform, when: !_doc.locked),
+      // A cursor's frames are all of one size.
+      if (widget.onHotspot == null)
+        StudioCommandId.canvasSize: run(() => unawaited(_resizeCanvas())),
+      StudioCommandId.hueSaturation: run(
+        () => unawaited(_hueSaturation()),
+        when: !_doc.locked,
+      ),
+      StudioCommandId.replaceColor: run(
+        () => unawaited(_replaceColor()),
+        when: !_doc.locked,
+      ),
+      StudioCommandId.showInXml: run(
+        () => widget.onShowSource!(_sprite!),
+        when: widget.onShowSource != null && _sprite != null,
+      ),
+      StudioCommandId.zoomIn: run(
+        () => _zoomBy(1),
+        when: _zoom < BitmapEditor.maxZoom,
+      ),
+      StudioCommandId.zoomOut: run(() => _zoomBy(-1), when: _zoom > 1),
+      StudioCommandId.zoomFit: run(_fit),
+      StudioCommandId.grid: run(
+        () => setState(() => _grid = !_grid),
+        checked: _grid,
+      ),
+      if (_hasParts)
+        StudioCommandId.partMap: run(
+          () => _mark(map: !marks.map),
+          checked: marks.map,
+        ),
+      StudioCommandId.rulers: run(
+        () => _toggle("rulers"),
+        checked: widget.layout.isOpen("rulers"),
+      ),
+      StudioCommandId.guides: run(
+        () => _toggle("guides"),
+        checked: _guidesShown,
+      ),
+      StudioCommandId.snap: run(
+        () => widget.layout.setOn("snap", on: !widget.layout.isOn("snap")),
+        checked: widget.layout.isOn("snap"),
+      ),
+      StudioCommandId.clearGuides: run(
+        () => _mark(columns: const [], rows: const []),
+        when: marks.columns.isNotEmpty || marks.rows.isNotEmpty,
+      ),
+      ...widget.extraCommands,
+    };
+  }
+
+  // Tells the menus what can be done, once the frame is out.
+  void _publish() {
+    final commands = widget.commands;
+    if (commands == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.commands != commands) return;
+      commands.publish(this, _commandStates());
+    });
+  }
+
+  // What the Delete key does: clears what is selected, or else takes the
+  // picked shape's layer out.
+  void _clear() {
+    if (_selection != null) {
+      _delete();
+    } else if (_tool.arranges && _doc.art != null) {
+      setState(_doc.removeLayer);
+      widget.onChanged();
+    }
+  }
+
   void _toggle(String id) =>
       widget.layout.setOpen(id, open: !widget.layout.isOpen(id));
 
@@ -1443,14 +1553,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _paint.brushSize++;
     } else if ((event.logicalKey == LogicalKeyboardKey.delete ||
             event.logicalKey == LogicalKeyboardKey.backspace) &&
-        _selection != null) {
-      _delete();
-    } else if ((event.logicalKey == LogicalKeyboardKey.delete ||
-            event.logicalKey == LogicalKeyboardKey.backspace) &&
-        _tool.arranges &&
-        _doc.art != null) {
-      setState(_doc.removeLayer);
-      widget.onChanged();
+        (_selection != null || (_tool.arranges && _doc.art != null))) {
+      _clear();
     } else if (event.logicalKey == LogicalKeyboardKey.escape &&
         _selection != null) {
       setState(() => _selection = null);
@@ -1512,6 +1616,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   @override
   void didUpdateWidget(BitmapEditor old) {
     super.didUpdateWidget(old);
+    if (old.commands != widget.commands) old.commands?.withdraw(this);
     if (old.layout != widget.layout) {
       old.layout.removeListener(_relayout);
       widget.layout.addListener(_relayout);
@@ -1768,6 +1873,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   @override
   void dispose() {
+    widget.commands?.withdraw(this);
     _paint.removeListener(_repaint);
     widget.layout.removeListener(_relayout);
     _walk?.cancel();
@@ -1784,6 +1890,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final theme = Theme.of(context);
     final sprites = _onSheet;
     if (_transform?.stale ?? false) _keepTransform();
+    _publish();
     return CallbackShortcuts(
       bindings: {
         for (final meta in const [false, true])
