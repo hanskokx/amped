@@ -5,13 +5,19 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 
 /** Draws the home widgets from the saved snapshot. */
 object HomeWidgets {
-    private val widgets = listOf(ArtworkWidget::class.java)
+    private val widgets = listOf(
+        ArtworkWidget::class.java,
+        ControlsWidget::class.java,
+        PlayerWidget::class.java,
+    )
 
     /** Redraws every home widget there is on the home screen. */
     fun render(context: Context) {
@@ -21,6 +27,8 @@ object HomeWidgets {
             val ids = manager.getAppWidgetIds(ComponentName(context, widget))
             if (ids.isEmpty()) continue
             val views = when (widget) {
+                ControlsWidget::class.java -> controls(context, snapshot)
+                PlayerWidget::class.java -> player(context, snapshot)
                 else -> artwork(context, snapshot)
             }
             manager.updateAppWidget(ids, views)
@@ -63,6 +71,70 @@ object HomeWidgets {
             picture(context, this, R.id.widget_cover, snapshot?.cover)
             setOnClickPendingIntent(R.id.widget_cover, openApp(context))
         }
+
+    private fun controls(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews =
+        RemoteViews(context.packageName, R.layout.widget_controls).apply {
+            picture(context, this, R.id.widget_backdrop, snapshot?.backdrop)
+            track(context, this, snapshot)
+            // Over the darkened cover, in either style.
+            val accent =
+                if (snapshot?.amped == true) snapshot.onBackdrop else Color.WHITE
+            tint(this, R.id.widget_previous, Color.WHITE)
+            tint(this, R.id.widget_play, accent)
+            tint(this, R.id.widget_next, Color.WHITE)
+        }
+
+    private fun player(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews {
+        val amped = snapshot?.takeIf { it.amped }
+        val layout =
+            if (amped != null) R.layout.widget_player_amped else R.layout.widget_player
+        return RemoteViews(context.packageName, layout).apply {
+            picture(context, this, R.id.widget_cover, snapshot?.cover)
+            track(context, this, snapshot)
+            // The system's colors are the layout's own.
+            if (amped == null) return@apply
+            tint(this, R.id.widget_surface, amped.background)
+            setTextColor(R.id.widget_title, amped.text)
+            setTextColor(R.id.widget_artist, amped.text)
+            for (id in listOf(R.id.widget_previous, R.id.widget_play, R.id.widget_next)) {
+                tint(this, id, amped.accent)
+            }
+        }
+    }
+
+    /** The title, the artist and the buttons, and what a tap elsewhere does. */
+    private fun track(context: Context, views: RemoteViews, snapshot: HomeWidgetSnapshot?) {
+        val title = snapshot?.title.orEmpty()
+        val artist = snapshot?.artist.orEmpty()
+        views.setTextViewText(
+            R.id.widget_title,
+            title.ifEmpty { context.getString(R.string.home_widget_nothing) },
+        )
+        views.setTextViewText(R.id.widget_artist, artist)
+        views.setViewVisibility(
+            R.id.widget_artist,
+            if (artist.isEmpty()) View.GONE else View.VISIBLE,
+        )
+        val playing = shownState(snapshot) == "playing"
+        views.setImageViewResource(
+            R.id.widget_play,
+            if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+        )
+        views.setContentDescription(
+            R.id.widget_play,
+            context.getString(
+                if (playing) R.string.home_widget_pause else R.string.home_widget_play,
+            ),
+        )
+        views.setOnClickPendingIntent(android.R.id.background, openApp(context))
+        views.setOnClickPendingIntent(R.id.widget_previous, command(context, "previous"))
+        views.setOnClickPendingIntent(R.id.widget_play, command(context, "togglePlayPause"))
+        views.setOnClickPendingIntent(R.id.widget_next, command(context, "next"))
+    }
+
+    private fun tint(views: RemoteViews, id: Int, color: Int) {
+        views.setInt(id, "setColorFilter", color)
+    }
 
     private const val FLAGS =
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
