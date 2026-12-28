@@ -56,6 +56,17 @@ class Pen {
 
   bool get holds => _held != null;
 
+  /// The first point of the run being drawn, where a press at [at] would close
+  /// it; null where it would not.
+  Offset? closing(VectorPath path, Offset at, {required double reach}) {
+    final s = drawing;
+    if (s == null || s >= path.subpaths.length) return null;
+    final sub = path.subpaths[s];
+    if (sub.closed || sub.points.length < 2) return null;
+    final first = sub.points.first.at;
+    return (first - at).distance <= reach ? first : null;
+  }
+
   /// Presses at [at], in the picture's pixels, where points within [reach] are
   /// taken hold of. [move] drags points, [convert] turns a corner into a curve
   /// and back, and breaks a handle from its partner. [constrain] keeps a new

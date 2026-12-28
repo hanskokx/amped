@@ -16,11 +16,15 @@ class SelectionPainter extends CustomPainter {
     this.box = const [],
     this.knob,
     this.pen,
+    this.closing,
     this.bounds,
   }) : super(repaint: step);
 
   /// Around what is on the layer or group picked, in the picture's pixels.
   final Rect? bounds;
+
+  /// The point a click would close the path at.
+  final Offset? closing;
 
   /// The path shown for the pen to work.
   final VectorPath? pen;
@@ -137,12 +141,19 @@ class SelectionPainter extends CustomPainter {
     canvas.drawPath(line, blue);
     final white = Paint()..color = const Color(0xFFFFFFFF);
     for (final sub in pen.subpaths) {
-      for (final point in sub.points) {
+      for (final (i, point) in sub.points.indexed) {
         for (final handle in [?point.into, ?point.out]) {
           canvas
             ..drawLine(point.at * z, handle * z, blue)
             ..drawCircle(handle * z, 3, white)
             ..drawCircle(handle * z, 3, blue);
+        }
+        // The ends of a run left open are round, the points between square.
+        if (!sub.closed && (i == 0 || i == sub.points.length - 1)) {
+          canvas
+            ..drawCircle(point.at * z, 4, white)
+            ..drawCircle(point.at * z, 4, dark);
+          continue;
         }
         final knob = Rect.fromCenter(
           center: point.at * z,
@@ -154,11 +165,17 @@ class SelectionPainter extends CustomPainter {
           ..drawRect(knob, dark);
       }
     }
+    if (closing case final closing?) {
+      canvas
+        ..drawCircle(closing * z, 8, blue..strokeWidth = 2)
+        ..drawCircle(closing * z, 4, Paint()..color = blue.color);
+    }
   }
 
   @override
   bool shouldRepaint(SelectionPainter old) =>
       !identical(old.pen, pen) ||
+      old.closing != closing ||
       old.bounds != bounds ||
       old.selection != selection ||
       old.lasso.length != lasso.length ||

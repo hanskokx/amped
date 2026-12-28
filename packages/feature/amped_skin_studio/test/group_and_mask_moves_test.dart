@@ -330,4 +330,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(doc.maskView, MaskView.picture);
   });
+
+  test("a blank vector mask switches between revealing and hiding all", () {
+    final doc = BitmapDocument.filled(8, 8, _white, isPng: true)
+      ..addLayer("a")
+      ..fill(0, 0, _red)
+      ..addEmptyVectorMask(hide: true)
+      ..addEmptyVectorMask();
+    expect(doc.pixel(4, 4), _red);
+    doc.addEmptyVectorMask(hide: true);
+    expect(doc.pixel(4, 4), _white);
+    doc
+      ..setPenPath(_square(2, 6))
+      ..addEmptyVectorMask();
+    expect(doc.pixel(4, 4), _red);
+    expect(doc.pixel(0, 0), _white);
+  });
+
+  test("the pen says when a press would close the path", () {
+    final pen = Pen();
+    var path = const VectorPath([]);
+    for (final at in const [Offset(2, 2), Offset(9, 2), Offset(9, 9)]) {
+      path = pen.press(path, at, reach: 1);
+      pen.release();
+    }
+    expect(
+      pen.closing(path, const Offset(2.5, 2), reach: 1),
+      const Offset(2, 2),
+    );
+    expect(pen.closing(path, const Offset(5, 5), reach: 1), isNull);
+  });
 }

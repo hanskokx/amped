@@ -330,6 +330,104 @@ class _LayerPanelState extends State<LayerPanel> {
     }
   }
 
+  // What can be done with the mask of the layer at [i], or of [group].
+  Future<void> _maskMenu(
+    Offset at,
+    int i,
+    SkinStudioLocalizations l10n, {
+    required bool vector,
+    int? group,
+  }) async {
+    final mask = vector ? null : document.maskOf(group);
+    final drawn = vector ? document.vectorOf(group) : null;
+    if (group == null) {
+      // The menu acts on the layer it was opened on.
+      final layer = document.layers[i];
+      if (vector ? layer.vector == null : layer.mask == null) return;
+      widget.onChange(() => document.active = i);
+    }
+    final locked = document.layers[i].locked;
+    final enabled = vector
+        ? document.layers[i].vector?.enabled ?? drawn?.enabled ?? true
+        : mask?.enabled ?? document.layers[i].mask!.enabled;
+    final chosen = await showStudioMenu<Symbol>(
+      context: context,
+      at: at,
+      barrierLabel: l10n.skinStudioClose,
+      entries: [
+        if (vector)
+          StudioMenuEntry(value: #edit, label: l10n.skinStudioEditVectorMask)
+        else ...[
+          StudioMenuEntry(value: #edit, label: l10n.skinStudioEditMask),
+          StudioMenuEntry(value: #alone, label: l10n.skinStudioShowMaskOnly),
+          StudioMenuEntry(
+            value: #overlay,
+            label: l10n.skinStudioShowMaskOverlay,
+          ),
+        ],
+        StudioMenuEntry(
+          value: #enable,
+          label: enabled
+              ? l10n.skinStudioDisableMask
+              : l10n.skinStudioEnableMask,
+        ),
+        const StudioMenuEntry.separator(),
+        if (vector)
+          StudioMenuEntry(
+            value: #rasterize,
+            label: l10n.skinStudioRasterizeVectorMask,
+            enabled: !locked,
+          )
+        else if (group == null)
+          StudioMenuEntry(
+            value: #apply,
+            label: l10n.skinStudioApplyMask,
+            enabled: !locked,
+          ),
+        StudioMenuEntry(
+          value: #delete,
+          label: vector
+              ? l10n.skinStudioDeleteVectorMask
+              : l10n.skinStudioRemoveMask,
+          enabled: !locked,
+        ),
+      ],
+    );
+    if (!mounted || chosen == null) return;
+    if (group != null) _picks.group = group;
+    widget.onChange(() {
+      document.active = i;
+      void edit() => group == null
+          ? document.editingMask = true
+          : document.editGroupMask(group);
+      switch (chosen) {
+        case #edit when vector:
+          document.editVector(group: group);
+        case #edit:
+          edit();
+          document.maskView = MaskView.picture;
+        case #alone:
+          edit();
+          document.maskView = MaskView.mask;
+        case #overlay:
+          edit();
+          document.maskView = MaskView.overlay;
+        case #enable when vector:
+          document.setVectorMask(enabled: !enabled, group: group);
+        case #enable:
+          document.setMask(enabled: !enabled, group: group);
+        case #rasterize:
+          document.rasterizeVectorMask(group: group);
+        case #apply:
+          document.applyMask();
+        case #delete when vector:
+          document.removeVectorMask(group: group);
+        case #delete:
+          document.removeMask(group: group);
+      }
+    });
+  }
+
   Future<void> _groupMenu(
     Offset at,
     LayerGroup group,
@@ -520,6 +618,9 @@ class _LayerPanelState extends State<LayerPanel> {
             child: _GroupTile(
               index: i,
               selected: chosen?.id == heading.id,
+              onMaskMenu: (at, {required vector}) => unawaited(
+                _maskMenu(at, i, l10n, group: heading.id, vector: vector),
+              ),
               onLink: () => change(
                 () => document.setMask(
                   linked: !heading.mask!.linked,
@@ -616,6 +717,8 @@ class _LayerPanelState extends State<LayerPanel> {
                 document.active == i &&
                 document.editingVector &&
                 document.editingGroupVector == null,
+            onMaskMenu: (at, {required vector}) =>
+                unawaited(_maskMenu(at, i, l10n, vector: vector)),
             onLink: () => change(() {
               document
                 ..active = i
@@ -839,6 +942,7 @@ class _GroupTile extends StatelessWidget {
     required this.editingVector,
     required this.onPickVector,
     required this.index,
+    required this.onMaskMenu,
     required this.selected,
     required this.onLink,
     required this.onMaskDropped,
@@ -846,6 +950,9 @@ class _GroupTile extends StatelessWidget {
   });
 
   final bool selected;
+
+  /// A mask's thumbnail right-clicked; [vector] says which mask.
+  final void Function(Offset at, {required bool vector}) onMaskMenu;
 
   /// The group's top layer.
   final int index;
@@ -963,6 +1070,7 @@ class _GroupTile extends StatelessWidget {
                                 picked: editingMask,
                                 off: !mask.enabled,
                                 onTap: onPickMask,
+                                onMenu: (at) => onMaskMenu(at, vector: false),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -982,6 +1090,7 @@ class _GroupTile extends StatelessWidget {
                                 picked: editingVector,
                                 off: !vector.enabled,
                                 onTap: onPickVector,
+                                onMenu: (at) => onMaskMenu(at, vector: true),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1018,6 +1127,7 @@ class _LayerTile extends StatelessWidget {
     required this.onPickVector,
     required this.editingVector,
     required this.onLink,
+    required this.onMaskMenu,
     required this.onMaskDropped,
     required this.index,
     this.name,
@@ -1039,6 +1149,7 @@ class _LayerTile extends StatelessWidget {
   final bool editingVector;
   final VoidCallback onPickPixels;
   final VoidCallback onLink;
+  final void Function(Offset at, {required bool vector}) onMaskMenu;
 
   /// A mask was dropped on this layer.
   final ValueChanged<_Carried> onMaskDropped;
@@ -1077,6 +1188,7 @@ class _LayerRow extends StatelessWidget {
       :onPickVector,
       :editingVector,
       :onLink,
+      :onMaskMenu,
       :index,
     ) = tile;
     final theme = Theme.of(context);
@@ -1156,6 +1268,7 @@ class _LayerRow extends StatelessWidget {
                             picked: editingMask,
                             off: !mask.enabled,
                             onTap: onPickMask,
+                            onMenu: (at) => onMaskMenu(at, vector: false),
                           ),
                         ),
                       ],
@@ -1171,6 +1284,7 @@ class _LayerRow extends StatelessWidget {
                             picked: editingVector,
                             off: !vector.enabled,
                             onTap: onPickVector,
+                            onMenu: (at) => onMaskMenu(at, vector: true),
                           ),
                         ),
                       ],
@@ -1261,7 +1375,11 @@ class _Thumbnail extends StatelessWidget {
     required this.picked,
     required this.onTap,
     this.off = false,
+    this.onMenu,
   });
+
+  /// Opens what can be done with it, where it was right-clicked.
+  final ValueChanged<Offset>? onMenu;
 
   final String label;
   final Uint32List pixels;
@@ -1278,21 +1396,26 @@ class _Thumbnail extends StatelessWidget {
       button: true,
       selected: picked,
       label: label,
-      child: PlatformInkWell(
-        onTap: onTap,
-        child: Container(
-          width: 28,
-          height: 24,
-          padding: const EdgeInsets.all(1),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: picked ? theme.colorScheme.primary : theme.dividerColor,
-              width: picked ? 2 : 1,
+      child: GestureDetector(
+        onSecondaryTapUp: onMenu == null
+            ? null
+            : (details) => onMenu!(details.globalPosition),
+        child: PlatformInkWell(
+          onTap: onTap,
+          child: Container(
+            width: 28,
+            height: 24,
+            padding: const EdgeInsets.all(1),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: picked ? theme.colorScheme.primary : theme.dividerColor,
+                width: picked ? 2 : 1,
+              ),
             ),
-          ),
-          child: CustomPaint(
-            painter: _MaskPainter(pixels, width, height),
-            foregroundPainter: off ? _CrossPainter() : null,
+            child: CustomPaint(
+              painter: _MaskPainter(pixels, width, height),
+              foregroundPainter: off ? _CrossPainter() : null,
+            ),
           ),
         ),
       ),

@@ -1691,7 +1691,9 @@ class BitmapDocument implements EditedFile {
   /// Gives a group, or the active layer, a vector mask with nothing drawn yet,
   /// showing everything or, with [hide], nothing; the pen then draws in it.
   void addEmptyVectorMask({bool hide = false, int? group}) {
-    if (locked || vectorOf(group) != null) return;
+    // One with nothing drawn in it yet is made the other way.
+    final old = vectorOf(group);
+    if (locked || (old != null && (!old.blank || old.hides == hide))) return;
     _stepVector(group, VectorMask(const VectorPath([]), hides: hide));
     editVector(group: group);
   }

@@ -409,6 +409,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
     return _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
   }
 
+  // Where the path would close, with the pointer by its first point.
+  Offset? _closing() {
+    final path = _doc.penPath;
+    final hover = _hover;
+    if (_tool != PaintTool.pen || path == null || hover == null) return null;
+    return _pen.closing(path, _penAt(hover), reach: 8 / _zoom);
+  }
+
   // Where the pointer is for the pen: to the half pixel, off its own too.
   Offset _penAt(Offset position) => Offset(
     (position.dx / _zoom * 2).round() / 2,
@@ -2473,6 +2481,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                         ? _doc.penPath
                                         : null,
                                     bounds: _layerBounds(),
+                                    closing: _closing(),
                                     zoom: _zoom,
                                     step: _ants,
                                   ),

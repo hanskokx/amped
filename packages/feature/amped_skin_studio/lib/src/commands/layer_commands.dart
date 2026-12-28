@@ -142,11 +142,11 @@ CommandStates layerCommands(
     ),
     StudioCommandId.revealAllVectorMask: run(
       () => document.addEmptyVectorMask(group: target),
-      when: free && vector == null,
+      when: free && (vector == null || vector.blank && vector.hides),
     ),
     StudioCommandId.hideAllVectorMask: run(
       () => document.addEmptyVectorMask(hide: true, group: target),
-      when: free && vector == null,
+      when: free && (vector == null || vector.blank && !vector.hides),
     ),
     StudioCommandId.rasterizeVectorMask: run(
       () => document.rasterizeVectorMask(group: target),
