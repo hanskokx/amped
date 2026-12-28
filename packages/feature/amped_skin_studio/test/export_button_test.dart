@@ -60,6 +60,26 @@ void main() {
     expect(find.byTooltip(_hint), findsOneWidget);
   });
 
+  testWidgets("the note leaves Preview and Export where they are", (
+    tester,
+  ) async {
+    final (c, _) = await _open(tester);
+    Rect preview() => tester.getRect(
+      find.widgetWithText(StudioButton, "Preview").first,
+    );
+    final before = preview();
+    final note = tester.getRect(find.text("Not exported yet"));
+    expect(note.right, lessThan(before.left));
+    expect(tester.getRect(_button).left - before.right, 8);
+
+    c.markExported();
+    await tester.pumpAndSettle();
+    expect(preview(), before);
+    c.setText("notes.txt", "changed");
+    await tester.pumpAndSettle();
+    expect(preview(), before);
+  });
+
   testWidgets("a long name is cut short, not the note", (tester) async {
     final name = "A" * 60;
     await _open(tester, name: name);

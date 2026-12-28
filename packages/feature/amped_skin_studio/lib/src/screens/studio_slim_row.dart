@@ -64,13 +64,7 @@ class StudioSlimRow extends StatelessWidget {
               ],
             ),
           ),
-          StudioButton(
-            label: previewing
-                ? l10n.skinStudioStopPreview
-                : l10n.skinStudioPreview,
-            pressed: previewing,
-            onPressed: onPreview,
-          ),
+          // Before the buttons, which stay where they are as it comes and goes.
           if (note != null)
             ExcludeSemantics(
               child: Text(
@@ -78,6 +72,13 @@ class StudioSlimRow extends StatelessWidget {
                 style: AmpedText.rem(0.8, color: context.amped.accentSoft),
               ),
             ),
+          StudioButton(
+            label: previewing
+                ? l10n.skinStudioStopPreview
+                : l10n.skinStudioPreview,
+            pressed: previewing,
+            onPressed: onPreview,
+          ),
           PlatformTooltip(
             message: l10n.skinStudioExportHint,
             child: StudioButton(
