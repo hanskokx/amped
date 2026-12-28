@@ -2,6 +2,7 @@ import "dart:io";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_visualization/amped_visualization.dart";
 import "package:amped_visualization/src/screens/vis_page.dart";
@@ -209,14 +210,24 @@ void main() {
     final mine = vis.plugins.firstWhere(PresetStore.isUserPreset);
     await tester.tap(find.text("Mine").first);
     await tester.pump();
+    final button = find.widgetWithText(PlatformFilledButton, l.removeVisPreset);
+    expect(tester.widget<PlatformFilledButton>(button).destructive, isTrue);
     await tester.tap(find.text(l.removeVisPreset).last);
     await tester.pumpAndSettle();
     expect(find.text(l.removeVisPresetQuestion("Mine")), findsOneWidget);
+    expect(
+      tester
+          .widget<PlatformDialogButton>(
+            find.widgetWithText(PlatformDialogButton, l.removeAction),
+          )
+          .destructive,
+      isTrue,
+    );
     await tester.tap(find.text(l.cancel));
     await tester.pumpAndSettle();
     expect(calls.any((c) => c.startsWith("remove")), isFalse);
 
-    await tester.tap(find.byTooltip(l.removeVisPreset).first);
+    await tester.tap(find.text(l.removeVisPreset).last);
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.text(l.removeAction));

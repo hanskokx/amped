@@ -229,7 +229,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
   file, with its size, line height, letter spacing, ligatures and OpenType
   features set on the Studio page.
 
-## Unreleased
+## 0.8.0
 
 ### [all]
 
@@ -237,8 +237,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
   `.avz` or `.aviz` files; rename one to `.ampvis` to use it.
 - [all] Adding a Samba share lists the server's shares even when the list is
   long. A failure reading them is no longer blamed on the SMB version.
-- [all] Adding a skin whose name is only dots no longer deletes Amped's settings
-  and other skins.
 - [all] Some MP3s no longer show a length longer than they are, often twice
   as long, before they play.
 - [all] Modern skins no longer stretch some buttons over the text around them,
@@ -250,6 +248,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
   instead of showing blank blocks.
 - [all] Classic skins with notes beside their playlist colors now get those
   colors, instead of the defaults.
+- [all] Security fixes.
 
 ### [android]
 
@@ -277,10 +276,6 @@ notes. When a flag is removed, its entry moves to Unreleased.
   Linux.
 - [desktop] Preferences lists the most used pages first, and the system tray
   settings are on the General page. Disc ripping is on an Optical Discs page.
-- [desktop] A modern skin can no longer start programs or read files that aren't
-  its own.
-- [desktop] A web page can no longer make Amped run out of memory with a link
-  to the visualizer studio.
 
 ### [linux]
 

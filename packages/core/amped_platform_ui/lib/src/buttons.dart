@@ -16,6 +16,7 @@ class PlatformFilledButton extends StatelessWidget {
     this.style,
     this.autofocus = false,
     this.tint,
+    this.destructive = false,
     super.key,
   }) : icon = null,
        _emphasis = _Emphasis.filled;
@@ -27,6 +28,7 @@ class PlatformFilledButton extends StatelessWidget {
     this.style,
     this.autofocus = false,
     this.tint,
+    this.destructive = false,
     super.key,
   }) : child = label,
        _emphasis = _Emphasis.filled;
@@ -37,6 +39,7 @@ class PlatformFilledButton extends StatelessWidget {
     this.style,
     this.autofocus = false,
     this.tint,
+    this.destructive = false,
     super.key,
   }) : icon = null,
        _emphasis = _Emphasis.tonal;
@@ -48,6 +51,7 @@ class PlatformFilledButton extends StatelessWidget {
     this.style,
     this.autofocus = false,
     this.tint,
+    this.destructive = false,
     super.key,
   }) : child = label,
        _emphasis = _Emphasis.tonal;
@@ -62,9 +66,36 @@ class PlatformFilledButton extends StatelessWidget {
   /// The color of the glass, where the button is drawn as glass.
   final Color? tint;
 
+  /// Whether pressing it removes something: it is filled with the error color.
+  final bool destructive;
+
   @override
-  Widget build(BuildContext context) =>
-      _Button(_emphasis, onPressed, child, icon, style, autofocus, tint: tint);
+  Widget build(BuildContext context) {
+    var tint = this.tint;
+    var style = this.style;
+    if (destructive) {
+      final colors = Theme.of(context).colorScheme;
+      // Glass takes its color from the tint: a fill in the style would be
+      // drawn as Material's button.
+      if (PlatformLookScope.of(context) == PlatformLook.drawnGlass) {
+        tint = colors.error;
+      } else {
+        style = ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(colors.error),
+          foregroundColor: WidgetStatePropertyAll(colors.onError),
+        ).merge(style);
+      }
+    }
+    return _Button(
+      _emphasis,
+      onPressed,
+      child,
+      icon,
+      style,
+      autofocus,
+      tint: tint,
+    );
+  }
 }
 
 /// An [OutlinedButton] in the platform's look.
