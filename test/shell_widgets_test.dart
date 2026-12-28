@@ -80,14 +80,19 @@ void main() {
     var changes = 0;
     h.shell.sources.addListener(() => changes++);
     await tester.tap(find.text(text.skinBrowserRetry));
-    for (var i = 0; i < 50 && changes == 0; i++) {
-      await tester.pump();
+    await tester.pump();
+    // The list changes while the try is still on, so wait for its end: the
+    // button reads Retry again.
+    for (
+      var i = 0;
+      i < 500 && find.text(text.skinBrowserRetry).evaluate().isEmpty;
+      i++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
+      await tester.pump();
     }
-    await tester.pump();
-    await tester.pump();
     expect(changes, greaterThan(0));
     expect(h.shell.sources.errorOf("feed"), said);
     expect(find.text(text.skinBrowserRetry), findsOneWidget);

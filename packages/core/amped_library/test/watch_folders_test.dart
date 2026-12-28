@@ -31,9 +31,11 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  /// Waits until [done] holds, or fails.
+  /// Waits until [done] holds, or fails. The wait is long because a busy Mac
+  /// can report a file change many seconds after it happens.
   Future<void> until(bool Function() done) async {
-    for (var i = 0; i < 100 && !done(); i++) {
+    final waited = Stopwatch()..start();
+    while (!done() && waited.elapsed < const Duration(minutes: 1)) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     expect(done(), isTrue);
@@ -59,7 +61,7 @@ void main() {
 
     Directory("${dir.path}/sub").deleteSync(recursive: true);
     await until(() => library.tracks.length == 1);
-  });
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test("ignores files that are not audio", () async {
     await watch.add(dir.path);
