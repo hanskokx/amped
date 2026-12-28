@@ -2,4 +2,5 @@
 <resources>
     <color name="home_widget_background">#FFF9F8FC</color>
     <color name="home_widget_text">#FF1C1A22</color>
+    <color name="home_widget_button">#1A000000</color>
 </resources>

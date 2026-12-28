@@ -80,8 +80,10 @@ object HomeWidgets {
             val accent =
                 if (snapshot?.amped == true) snapshot.onBackdrop else Color.WHITE
             tint(this, R.id.widget_previous, Color.WHITE)
-            tint(this, R.id.widget_play, accent)
             tint(this, R.id.widget_next, Color.WHITE)
+            // Tinted glass, and a white icon that reads on the dark behind it.
+            tint(this, R.id.widget_play_frame, accent)
+            tint(this, R.id.widget_play, Color.WHITE)
         }
 
     private fun player(context: Context, snapshot: HomeWidgetSnapshot?): RemoteViews {
@@ -96,9 +98,15 @@ object HomeWidgets {
             tint(this, R.id.widget_surface, amped.background)
             setTextColor(R.id.widget_title, amped.text)
             setTextColor(R.id.widget_artist, amped.text)
-            for (id in listOf(R.id.widget_previous, R.id.widget_play, R.id.widget_next)) {
+            for (id in listOf(R.id.widget_previous, R.id.widget_next)) {
                 tint(this, id, amped.accent)
             }
+            // Their shapes are see-through, which tinting keeps.
+            for (id in listOf(R.id.widget_previous_frame, R.id.widget_next_frame)) {
+                tint(this, id, amped.text)
+            }
+            tint(this, R.id.widget_play_frame, amped.accent)
+            tint(this, R.id.widget_play, amped.text)
         }
     }
 
