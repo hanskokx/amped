@@ -138,7 +138,16 @@ class SelectionPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..color = const Color(0xFF2D8CFF);
-    canvas.drawPath(line, blue);
+    // Edged in white, so that it shows on a picture of its own color too.
+    canvas
+      ..drawPath(
+        line,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xCCFFFFFF),
+      )
+      ..drawPath(line, blue);
     final white = Paint()..color = const Color(0xFFFFFFFF);
     for (final sub in pen.subpaths) {
       for (final (i, point) in sub.points.indexed) {

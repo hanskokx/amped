@@ -1813,7 +1813,7 @@ abstract class SkinStudioLocalizations {
   /// Command that puts a picture from a file in the one being drawn, as a layer.
   ///
   /// In en, this message translates to:
-  /// **'Place image…'**
+  /// **'Place image...'**
   String get skinStudioPlaceImage;
 
   /// Layer styles: Bevel and emboss.
@@ -1957,7 +1957,7 @@ abstract class SkinStudioLocalizations {
   /// Layer styles: Layer style.
   ///
   /// In en, this message translates to:
-  /// **'Layer style…'**
+  /// **'Layer style...'**
   String get skinStudioLayerStyleCommand;
 
   /// Layer styles: Copy layer style.

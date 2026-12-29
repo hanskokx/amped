@@ -29,7 +29,7 @@ Future<BitmapDocument> _place(
   await tester.pumpAndSettle();
   await tester.tap(find.text("Document"));
   await tester.pumpAndSettle();
-  await tester.tap(find.text("Place image…"));
+  await tester.tap(find.text("Place image..."));
   await tester.pumpAndSettle();
   // The picture is read on another isolate, which only real time reaches.
   await tester.runAsync(

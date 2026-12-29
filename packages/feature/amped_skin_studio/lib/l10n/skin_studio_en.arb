@@ -1430,7 +1430,7 @@
       }
     }
   },
-  "skinStudioPlaceImage": "Place image…",
+  "skinStudioPlaceImage": "Place image...",
   "@skinStudioPlaceImage": {
     "description": "Command that puts a picture from a file in the one being drawn, as a layer."
   },
@@ -1526,7 +1526,7 @@
   "@skinStudioLayerStyle": {
     "description": "Layer styles: Layer style."
   },
-  "skinStudioLayerStyleCommand": "Layer style…",
+  "skinStudioLayerStyleCommand": "Layer style...",
   "@skinStudioLayerStyleCommand": {
     "description": "Layer styles: Layer style."
   },

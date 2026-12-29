@@ -183,7 +183,7 @@ void main() {
     expect(doc.layers[2].style, isNull);
     await menu("b", "Create clipping mask");
     expect(doc.layers[2].clipped, isTrue);
-    await menu("b", "Layer style…");
+    await menu("b", "Layer style...");
     await tester.tap(find.text("Cancel"));
     await tester.pumpAndSettle();
     expect(doc.layers[2].style, isNull);

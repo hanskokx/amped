@@ -40,7 +40,7 @@ Future<BitmapDocument> _panel(WidgetTester tester, BitmapDocument doc) async {
 /// Drags the row named [name] to [to].
 Future<void> _drag(WidgetTester tester, String name, Offset to) async {
   final drag = await tester.startGesture(
-    tester.getCenter(find.text(name)),
+    tester.getCenter(find.text(name).first),
     kind: PointerDeviceKind.mouse,
   );
   await tester.pump();
@@ -52,7 +52,7 @@ Future<void> _drag(WidgetTester tester, String name, Offset to) async {
 
 /// The middle of the upper or lower half of the row named [name].
 Offset _half(WidgetTester tester, String name, {required bool upper}) =>
-    tester.getCenter(find.text(name)) + Offset(0, upper ? -10 : 10);
+    tester.getCenter(find.text(name).first) + Offset(0, upper ? -10 : 10);
 
 Offset _button(WidgetTester tester, String tooltip) =>
     tester.getCenter(find.byTooltip(tooltip));

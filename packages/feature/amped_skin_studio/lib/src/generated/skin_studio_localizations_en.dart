@@ -1027,7 +1027,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
-  String get skinStudioPlaceImage => 'Place image…';
+  String get skinStudioPlaceImage => 'Place image...';
 
   @override
   String get skinStudioEffectBevel => 'Bevel and emboss';
@@ -1099,7 +1099,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioLayerStyle => 'Layer style';
 
   @override
-  String get skinStudioLayerStyleCommand => 'Layer style…';
+  String get skinStudioLayerStyleCommand => 'Layer style...';
 
   @override
   String get skinStudioCopyStyle => 'Copy layer style';

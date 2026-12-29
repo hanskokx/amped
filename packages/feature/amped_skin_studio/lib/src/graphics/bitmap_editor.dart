@@ -861,7 +861,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
   (int, int) _within(int x, int y) =>
       (x.clamp(0, _doc.width - 1), y.clamp(0, _doc.height - 1));
 
-  // Shift keeps a shape as wide as it is tall.
   // The shape dragged from one pixel to another. Shift keeps it as wide as it
   // is tall, and Alt draws it out from its middle.
   ShapeArt _shape((int, int) from, int x, int y) {
@@ -1848,9 +1847,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _repaint() => setState(_restyle);
 
+  // The Layer menu goes by the layers picked in the list.
   void _relayout() => setState(() {});
 
-  // The Layer menu goes by the layers picked in the list.
   // Whether the transform under way took the whole layer, and the one kept
   // last that did, with the pixels it left.
   bool _tookAll = false;
@@ -2683,7 +2682,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 }
 
-/// A drag of a shape or gradient: by one handle, or all of it.
 /// The canvas with a ruler along its top and left.
 class _Ruled extends StatelessWidget {
   const _Ruled({
@@ -2763,7 +2761,6 @@ class _Ruled extends StatelessWidget {
   );
 }
 
-/// The canvas, with what the file's editor puts under it.
 /// Says that what is drawn goes on the mask, and shows the mask by itself.
 class _MaskNotice extends StatelessWidget {
   const _MaskNotice({required this.alone, required this.onToggle});
@@ -2804,6 +2801,7 @@ class _MaskNotice extends StatelessWidget {
   }
 }
 
+/// The canvas, with what the file's editor puts under it.
 class _WithFooter extends StatelessWidget {
   const _WithFooter({
     required this.footer,
@@ -2831,7 +2829,13 @@ class _WithFooter extends StatelessWidget {
               children: [
                 child,
                 if (notice case final notice?)
-                  Positioned(left: 8, right: 8, bottom: 8, child: notice),
+                  // Clear of the ruler down the left.
+                  Positioned(
+                    left: 8 + rulerSize,
+                    right: 8,
+                    bottom: 8,
+                    child: notice,
+                  ),
               ],
             ),
           ),

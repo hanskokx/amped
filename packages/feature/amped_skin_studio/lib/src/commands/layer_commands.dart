@@ -215,10 +215,10 @@ CommandStates layerCommands(
           : l10n.skinStudioCreateClipping,
     ),
     StudioCommandId.layerStyle: CommandState(free ? onStyle : null),
-    StudioCommandId.copyLayerStyle: CommandState(
-      layer.style == null
-          ? null
-          : () => LayerStyle.copied = _activeLayer(document).style,
+    // Run as a change, so that the menus then offer to paste it.
+    StudioCommandId.copyLayerStyle: run(
+      () => LayerStyle.copied = _activeLayer(document).style,
+      when: layer.style != null,
     ),
     StudioCommandId.pasteLayerStyle: run(
       () => document.setStyle(LayerStyle.copied),

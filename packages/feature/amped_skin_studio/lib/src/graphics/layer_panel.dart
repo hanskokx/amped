@@ -555,7 +555,8 @@ class _LayerPanelState extends State<LayerPanel> {
       case #style:
         _style(i);
       case #copyStyle:
-        LayerStyle.copied = layer.style;
+        // As a change, so that the menus offer to paste it.
+        widget.onChange(() => LayerStyle.copied = layer.style);
       case #pasteStyle:
         _restyle(i, LayerStyle.copied);
       case #clearStyle:
@@ -1171,8 +1172,8 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 }
 
-/// Puts the layers picked in a new group, or the active one in the group of
-/// the one below it.
+/// Puts the layers picked in a new group, or the active one in a group of its
+/// own.
 void groupPicked(BitmapDocument document, SkinStudioLocalizations l10n) {
   final chosen = document.picks.chosen(document);
   final name = _newGroupName(document, l10n);
@@ -1291,7 +1292,7 @@ class _Indented extends StatelessWidget {
     // Deep groups stop moving in, to leave the row its width.
     if (depth == 0) return child;
     return Padding(
-      padding: EdgeInsets.only(left: min(depth, 4) * 16.0 - 4),
+      padding: EdgeInsets.only(left: min(depth, 4) * 12.0 - 2),
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
@@ -1891,9 +1892,12 @@ class _LayerRow extends StatelessWidget {
               Expanded(
                 child:
                     name ??
-                    Text(
-                      layerName(l10n, layer),
-                      overflow: TextOverflow.ellipsis,
+                    PlatformTooltip(
+                      message: layerName(l10n, layer),
+                      child: Text(
+                        layerName(l10n, layer),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
               ),
             ],
@@ -2078,9 +2082,8 @@ class _MaskPainter extends CustomPainter {
   bool shouldRepaint(_MaskPainter old) => true;
 }
 
-/// The active layer's opacity, set when the slider is let go, so a drag is one
-/// step to undo.
-/// How opaque the layer or group is, slid or typed.
+/// How opaque the layer or group is, slid or typed. A drag is set when the
+/// slider is let go, so that it is one step to undo.
 class _Opacity extends StatefulWidget {
   const _Opacity({required this.value, required this.onChanged, super.key});
 
