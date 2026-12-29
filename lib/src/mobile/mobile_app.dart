@@ -46,11 +46,31 @@ const List<SettingsMigrations> mobileSettingsMigrations = [
   SkinMigrations(),
 ];
 
+/// Keeps a log file that can be copied off the device when the app can't be
+/// used: on Android in its folder on shared storage, which `adb` reads.
+Future<void> _keepLogFile() async {
+  try {
+    final Directory? base = Platform.isAndroid
+        ? await getExternalStorageDirectory()
+        : await getApplicationSupportDirectory();
+    if (base == null) return;
+    await AppLogging.keepFile(Directory("${base.path}/logs"));
+  } on Object catch (error) {
+    Arcane.log(
+      "Could not keep a log file",
+      metadata: {"error": "$error"},
+      level: Level.warning,
+      module: "MobileApp",
+    );
+  }
+}
+
 /// Loads the saved state and starts the phone and tablet app: one screen,
 /// without the desktop app's windows.
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
+  await _keepLogFile();
   await AppInjector.init(migrations: mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
@@ -78,6 +98,19 @@ Future<void> runAmpedMobile() async {
     video: videoEngine,
   );
   player.version = (await PackageInfo.fromPlatform()).version;
+  Arcane.log(
+    "App started",
+    level: Level.info,
+    module: "MobileApp",
+    metadata: {
+      "version": player.version,
+      // Without one, the playback service started the app.
+      "window":
+          "${WidgetsBinding.instance.platformDispatcher.views.any(
+            (view) => !view.physicalSize.isEmpty,
+          )}",
+    },
+  );
   await player.loadEqualizer();
   await player.loadCrossfade();
   await player.loadAutoResume();
@@ -229,6 +262,12 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => Arcane.log(
+        "App lifecycle changed",
+        level: Level.info,
+        module: "MobileApp",
+        metadata: {"state": state.name},
+      ),
       // The last chance to save before the system may end the app.
       onHide: () => unawaited(widget.shell.save()),
       onResume: () {

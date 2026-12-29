@@ -435,6 +435,9 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screen = constraints.biggest;
+        // Started by the playback service, the app has no window yet: with
+        // no screen there is no scale to lay out by.
+        if (screen.isEmpty) return const SizedBox.shrink();
         // Windows are placed above the home indicator, and show under it as
         // they scroll by.
         final indicator = MediaQuery.viewPaddingOf(context).bottom;

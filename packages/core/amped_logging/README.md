@@ -37,11 +37,14 @@ Arcane.log(
 ```
 
 - `ConsoleInterface` prints to the console.
+- `MemoryInterface` keeps the latest events for a bug report.
+- `FileInterface` writes events to a capped log file; `AppLogging.keepFile`
+  registers it.
 - `redactingInterceptor` masks tokens, passwords and secret URLs in every
   event before any interface sees it. `redact` and `redactError`, which do
   the masking, are exported for anything else that shows a URL or an error.
-- `AppLogging.init` registers both and routes `debugPrint` and unhandled
-  errors through `Arcane.log`.
+- `AppLogging.init` registers the console and memory, and routes `debugPrint`,
+  framework errors and unhandled errors through `Arcane.log`.
 
 Messages are fixed text; the values they are about go in `metadata`, so logs
 can be searched and secrets masked.
