@@ -231,6 +231,12 @@ notes. When a flag is removed, its entry moves to Unreleased.
 
 ## Unreleased
 
+### [all]
+
+- [all] A new visualizer, **Odyssey**: one sheet of light that folds in 3D from
+  a black hole into a valley, a planet, a tunnel, a knot and silk, with no cut
+  between them. Amped shows it until you choose another.
+
 ### [android]
 
 - [android] Home screen widgets: album art, playback controls and a player, with your
