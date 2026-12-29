@@ -72,8 +72,11 @@ class TestSkinsHost extends ChangeNotifier implements SkinsPreferencesHost {
   @override
   String optionLabel(String label) => label;
 
+  /// The skins reported broken.
+  final List<(String, Uri?)> reports = [];
+
   @override
-  void reportBug() {}
+  void reportSkin(String name, {Uri? link}) => reports.add((name, link));
 
   @override
   void close() => closed++;

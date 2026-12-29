@@ -248,6 +248,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] Added a way for users to support future development
 - [desktop] The video window shows a picture of a television when no video is
   playing.
+- [desktop] The online skin browser lists modern and Audacious skins too, with
+  a filter for each kind.
+- [desktop] Report a broken skin from its preview or its page, with its link
+  and the log filled in.
 
 ### [ios]
 
@@ -263,6 +267,10 @@ notes. When a flag is removed, its entry moves to Unreleased.
   screen with a swipe.
 - [mobile] Add folders of videos to the Media Library.
 - [mobile] ADD FILE and Eject pick audio and video files together.
+
+### [web]
+
+- [web] Shows how to browse skins inside Amped.
 
 ## 0.8.0
 

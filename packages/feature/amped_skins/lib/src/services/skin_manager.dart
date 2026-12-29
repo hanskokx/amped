@@ -285,6 +285,7 @@ class SkinManager extends ArcaneService {
       Arcane.log(
         "Could not load the skin",
         metadata: {"name": active.name, "error": "$error"},
+        stackTrace: StackTrace.current,
         level: Level.warning,
         module: "SkinManager",
       );
@@ -543,6 +544,7 @@ class SkinManager extends ArcaneService {
     Uint8List bytes, {
     String? name,
     String? fileName,
+    Uri? source,
   }) async {
     SkinInfo info;
     try {
@@ -550,8 +552,20 @@ class SkinManager extends ArcaneService {
     } on FormatException {
       info = await _installBundle(bytes);
     }
+    if (source != null) {
+      await _store.setString("$_sourceKey${info.name}", "$source");
+    }
     if (!await apply(info)) throw SkinLoadException(info.name);
     return info;
+  }
+
+  static const String _sourceKey = "amped.skin_source.";
+
+  /// The page the skin [name] was downloaded from, for a report about it;
+  /// null when it did not come from the online browser.
+  Uri? sourceOf(String name) {
+    final source = _store.getString("$_sourceKey$name");
+    return source == null ? null : Uri.tryParse(source);
   }
 
   /// Installs the skins in the bundle [bytes] and returns the first. A skin
@@ -622,7 +636,14 @@ class SkinManager extends ArcaneService {
     try {
       if (directory == null) throw const FormatException("No skin folder");
       await WasabiSkinData.load(directory, name: info.name);
-    } on Object {
+    } on Object catch (error, stackTrace) {
+      Arcane.log(
+        "Could not load the modern skin",
+        metadata: {"name": info.name, "error": "$error"},
+        stackTrace: stackTrace,
+        level: Level.warning,
+        module: "SkinManager",
+      );
       await _registry.remove(info);
       throw const FormatException("Not a skin");
     }

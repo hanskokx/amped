@@ -289,8 +289,8 @@ class DialogRequests {
 
   /// Opens the issue page for a bug report and tells in a dialog that the log
   /// is on the clipboard.
-  Future<void> reportBug({required String locale}) async {
-    bugReportOpened = await BugReport.openForApp(locale: locale);
+  Future<void> reportBug({required String locale, SkinReport? skin}) async {
+    bugReportOpened = await BugReport.openForApp(locale: locale, skin: skin);
     if (_dialogs.windows.containsKey(AmpedDialog.bugReport)) {
       _dialogs.close(AmpedDialog.bugReport);
     }
