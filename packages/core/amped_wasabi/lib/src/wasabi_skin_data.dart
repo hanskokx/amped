@@ -2196,6 +2196,12 @@ class WasabiSkinData {
 
   /// The picture in the file at [path], or null when it cannot be read or
   /// [budget] has no room for its size.
+  static final Expando<bool> _opaquePictures = Expando();
+
+  /// Whether [bitmap]'s picture is of a kind without see-through pixels.
+  static bool isOpaquePicture(WasabiBitmap bitmap) =>
+      _opaquePictures[bitmap.source] ?? false;
+
   static Future<ui.Image?> _decode(String path, _PixelBudget budget) async {
     try {
       final bytes = pngWithoutGamma(await WasabiFiles.readBytesAsync(path));
@@ -2204,6 +2210,10 @@ class WasabiSkinData {
       if (!budget.take(descriptor.width, descriptor.height)) return null;
       final codec = await descriptor.instantiateCodec();
       final frame = await codec.getNextFrame();
+      // A JPEG starts with these two bytes.
+      if (bytes.length > 1 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
+        _opaquePictures[frame.image] = true;
+      }
       return frame.image;
     } on Object {
       return null;

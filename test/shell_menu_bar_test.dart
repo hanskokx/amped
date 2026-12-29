@@ -79,6 +79,16 @@ void main() {
     expect(h.shell.dialogManager.windows, contains(AmpedDialog.licenses));
   });
 
+  test("only what changed is sent to the menu bar again", () async {
+    await h.shell.menuBar.sync();
+    sent.clear();
+    await h.shell.menuBar.sync();
+    expect(sent, isEmpty);
+    await call("toggleAlwaysOnTop");
+    await h.shell.menuBar.sync();
+    expect(sent.map((c) => c.method).toSet(), {"setAlwaysOnTop"});
+  });
+
   test("what the menu bar shows is sent to it", () async {
     await h.shell.menuBar.sync();
     final methods = sent.map((c) => c.method).toList();

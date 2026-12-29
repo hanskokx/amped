@@ -87,6 +87,11 @@ entry with several tags goes under the group of its first tag.
   should be see-through.
 - [desktop] Resized modern skin windows are no longer cut off at their original
   size.
+- [desktop] Pictures in see-through modern skins no longer stick out of the
+  window with white corners.
+- [desktop] A modern skin's Close Side button now closes the side panel.
+- [desktop] Modern skins that animate constantly no longer keep rebuilding the
+  app's menus.
 - [desktop] Modern skin previews in file managers draw window frames and other
   tiled pieces that were missing.
 - [desktop] Modern skin previews in file managers no longer mix a skin's compact

@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:math" as math;
+import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:amped_skin/amped_skin.dart";
@@ -296,6 +297,95 @@ class _RegionClipper extends CustomClipper<Path> {
   bool shouldReclip(_RegionClipper oldClipper) =>
       oldClipper.region != region || !listEquals(oldClipper.cutouts, cutouts);
 }
+
+/// What [object] is cut to, in its own pixels, when it is a picture without
+/// see-through pixels that only decorates a see-through window: the window's
+/// outline, holes and all. Such a window is otherwise drawn as it is, so the
+/// picture's plain corners would stick out past it. Null for no cut.
+List<List<Offset>>? wasabiArtCut(
+  WasabiSkinData skin,
+  WasabiLayout layout,
+  WasabiObject object,
+) {
+  if (object.tag != "layer" ||
+      !object.ghost ||
+      !identical(object.parent, layout.root) ||
+      layout.root["desktopalpha"]?.trim() != "1") {
+    return null;
+  }
+  final bitmap = skin.bitmap(object["image"]);
+  if (bitmap == null || !WasabiSkinData.isOpaquePicture(bitmap)) return null;
+  final region = wasabiLayoutRegion(skin, layout);
+  if (region == null || region.isEmpty) return null;
+  final offset = wasabiObjectRect(object, layout.size, skin).topLeft;
+  return [
+    for (final polygon in _filledOutline(region, layout.size))
+      [for (final point in polygon) point - offset],
+  ];
+}
+
+/// [region]'s rectangles with every hole they enclose filled in.
+List<List<Offset>> _filledOutline(List<List<Offset>> region, Size size) {
+  final cached = _outlines[region];
+  if (cached != null) return cached;
+  final width = size.width.round();
+  final height = size.height.round();
+  final inside = RegionMask(width, height);
+  for (final polygon in region) {
+    inside.addRect(Rect.fromPoints(polygon[0], polygon[2]));
+  }
+  // What can be reached from the edges without crossing the region is
+  // outside; the rest is the window.
+  final covered = Uint8List(width * height);
+  for (final rect in inside.toRects()) {
+    for (var y = rect.top.toInt(); y < rect.bottom; y++) {
+      covered.fillRange(
+        y * width + rect.left.toInt(),
+        y * width + rect.right.toInt(),
+        1,
+      );
+    }
+  }
+  final outside = Uint8List(width * height);
+  final pending = <int>[];
+  void reach(int i) {
+    if (covered[i] == 0 && outside[i] == 0) {
+      outside[i] = 1;
+      pending.add(i);
+    }
+  }
+
+  for (var x = 0; x < width; x++) {
+    reach(x);
+    reach((height - 1) * width + x);
+  }
+  for (var y = 0; y < height; y++) {
+    reach(y * width);
+    reach(y * width + width - 1);
+  }
+  while (pending.isNotEmpty) {
+    final i = pending.removeLast();
+    if (i % width > 0) reach(i - 1);
+    if (i % width < width - 1) reach(i + 1);
+    if (i >= width) reach(i - width);
+    if (i < width * (height - 1)) reach(i + width);
+  }
+  final rects = <Rect>[];
+  for (var y = 0; y < height; y++) {
+    var start = -1;
+    for (var x = 0; x <= width; x++) {
+      final within = x < width && outside[y * width + x] == 0;
+      if (within && start < 0) start = x;
+      if (!within && start >= 0) {
+        rects.add(Rect.fromLTRB(start.toDouble(), y + 0.0, x + 0.0, y + 1.0));
+        start = -1;
+      }
+    }
+  }
+  return _outlines[region] = rectPolygons(rects);
+}
+
+final Expando<List<List<Offset>>> _outlines = Expando();
 
 /// The parts of [layout] its visible `sub2` layers cut out of the window
 /// region ([WasabiObject.subtractsFromWindow]), in layout pixels.
@@ -1483,7 +1573,10 @@ class _ObjectView extends StatelessWidget {
       "framedivider" => _FrameDividerView(object: object, size: size),
       "layer" || "animatedlayer" => _LayerRegionClip(
         object: object,
-        child: _LayerView(object: object, size: size),
+        child: _ArtCut(
+          object: object,
+          child: _LayerView(object: object, size: size),
+        ),
       ),
       "button" ||
       "togglebutton" ||
@@ -2467,6 +2560,27 @@ class _LayerRegionClip extends StatelessWidget {
     final region = _WasabiScope.of(context).scripts?.layerRegionOf(object);
     if (region == null) return child;
     return ClipPath(clipper: _RectsClipper(region), child: child);
+  }
+}
+
+/// Clips a layer as [wasabiArtCut] says, while desktop alpha is on.
+class _ArtCut extends StatelessWidget {
+  const _ArtCut({required this.object, required this.child});
+
+  final WasabiObject object;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _WasabiScope.of(context);
+    if (!(scope.scripts?.desktopAlpha ?? true)) return child;
+    final cut = wasabiArtCut(scope.skin, scope.layout, object);
+    if (cut == null) return child;
+    return ClipPath(
+      clipper: _RegionClipper(cut, const []),
+      clipBehavior: Clip.hardEdge,
+      child: child,
+    );
   }
 }
 
