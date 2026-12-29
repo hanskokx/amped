@@ -34,6 +34,14 @@ final picture = await renderSkinPicture(
 // the skin cannot be drawn. The work is done in another isolate.
 ```
 
+`skinCreator` reads who made a skin from its archive: a modern skin's
+`<author>`, or the `By:` or `Author:` line of a classic skin's readme. The
+file managers' details show it: on macOS through the Spotlight importer in
+`macos/SkinImporter`, which the app carries in `Contents/Library/Spotlight`. On
+Windows the same reader fills `System.Author` in Explorer's details pane, for
+an install for all users (the property system reads only the machine's
+registry, which `windows/installer/amped.iss` writes).
+
 ## The native source
 
 This package is not a repository of its own: it lives in the Amped app's

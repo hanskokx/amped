@@ -4,6 +4,7 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../controller/skin_studio_controller.dart";
 import "../generated/skin_studio_localizations.dart";
 
 /// What the files' menu does.
@@ -14,6 +15,11 @@ enum FileAction {
 
   /// One of the files a classic skin can have, named by the request's path.
   newClassic,
+
+  /// One or more fonts from outside the skin.
+  addFont,
+  newReadme,
+  newLicense,
   duplicate,
   rename,
   copy,
@@ -91,6 +97,8 @@ class SkinFileTree extends StatelessWidget {
     String folder = "",
   }) async {
     final l10n = SkinStudioLocalizations.of(context);
+    bool there(String name) =>
+        files.exists(folder.isEmpty ? name : "$folder/$name");
     final action = await showStudioMenu<(FileAction, String?)>(
       context: context,
       at: at,
@@ -121,6 +129,25 @@ class SkinFileTree extends StatelessWidget {
             iconData: Icons.note_add_outlined,
             label: l10n.skinStudioNewFile,
           ),
+        if (!classic)
+          StudioMenuEntry(
+            value: (FileAction.addFont, null),
+            iconData: Icons.text_fields,
+            label: l10n.skinStudioAddFont,
+          ),
+        const StudioMenuEntry.separator(),
+        StudioMenuEntry(
+          value: (FileAction.newReadme, null),
+          iconData: Icons.description_outlined,
+          label: l10n.skinStudioNewReadme,
+          enabled: !there(SkinStudioController.readmeName),
+        ),
+        StudioMenuEntry(
+          value: (FileAction.newLicense, null),
+          iconData: Icons.info_outline,
+          label: l10n.skinStudioNewLicense,
+          enabled: !there(SkinStudioController.licenseName),
+        ),
         const StudioMenuEntry.separator(),
         if (path != null) ...[
           StudioMenuEntry(
@@ -190,16 +217,13 @@ class SkinFileTree extends StatelessWidget {
                   tooltip: l10n.skinStudioNewFile,
                   icon: const PlatformGlyph(Icons.add, size: 18),
                   visualDensity: VisualDensity.compact,
-                  // Nothing left to make, where all of them are there.
-                  onPressed: classic && _classicFiles.every((f) => f.$2)
-                      ? null
-                      : () {
-                          final box = context.findRenderObject()! as RenderBox;
-                          _menu(
-                            context,
-                            box.localToGlobal(Offset(0, box.size.height)),
-                          );
-                        },
+                  onPressed: () {
+                    final box = context.findRenderObject()! as RenderBox;
+                    _menu(
+                      context,
+                      box.localToGlobal(Offset(0, box.size.height)),
+                    );
+                  },
                 ),
               ),
             ],

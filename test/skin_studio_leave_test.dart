@@ -32,6 +32,17 @@ class _Files implements FileActions {
   @override
   final _SaveDialogs dialogs = _SaveDialogs();
 
+  // What the open dialog answers.
+  List<String> picked = const [];
+
+  @override
+  Future<List<String>> openPanel(
+    String title, {
+    List<(String, List<String>)> types = const [],
+    bool folders = false,
+    bool multiple = true,
+  }) async => picked;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -237,6 +248,50 @@ System.onScriptLoaded() {
         )!.project.files.readText("skin.xml"),
         contains("<!-- more -->"),
       );
+    });
+  });
+
+  testWidgets("fonts are picked, or dropped on the studio's window", (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final folder = await Directory.systemTemp.createTemp("skin_studio");
+      addTearDown(() => folder.delete(recursive: true));
+      final font = File("${folder.path}/Pixel.ttf")
+        ..writeAsBytesSync([0, 1, 0, 0, 0]);
+      final files = _Files()..picked = [font.path];
+      final studio = SkinStudio(
+        store: MemoryKeyValueStore(),
+        files: files,
+        skins: _Skins(),
+        dialogs: _Dialogs(),
+        localizations: () => lookupAppLocalizations(const Locale("en")),
+        changed: () {},
+      );
+      addTearDown(() => studio.controller?.dispose());
+
+      expect((await studio.pickFonts()).single.$1, font.path);
+      // With no skin open a dropped font goes nowhere.
+      await studio.dropped(font.path);
+      expect(studio.controller, isNull);
+
+      await studio.adopt(SkinProject.blank(SkinKind.modern, "Mine"));
+      await studio.dropped(font.path);
+      expect(
+        studio.controller!.project.files.exists("fonts/Pixel.ttf"),
+        isTrue,
+      );
+
+      // Anything else dropped is opened.
+      final other = File("${folder.path}/other.ampskin")
+        ..writeAsBytesSync(
+          SkinStudioFile(SkinProject.blank(SkinKind.classic, "Other")).encode(),
+        );
+      final mine = studio.controller!;
+      final dropped = studio.dropped(other.path);
+      mine.answerLeave(LeaveAnswer.discard);
+      await dropped;
+      expect(studio.controller!.project.name, "Other");
     });
   });
 }

@@ -45,3 +45,13 @@ external int skinPreviewFit(
 
 @Native<Void Function(Pointer<SkinPreviewImage>)>(symbol: "skin_preview_free")
 external void skinPreviewFree(Pointer<SkinPreviewImage> image);
+
+@Native<Int32 Function(Pointer<Uint8>, Size, Pointer<Utf8>, Size)>(
+  symbol: "skin_preview_creator",
+)
+external int skinPreviewCreator(
+  Pointer<Uint8> archive,
+  int size,
+  Pointer<Utf8> out,
+  int outSize,
+);

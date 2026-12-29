@@ -9,6 +9,7 @@ import "classic_sheets.dart";
 import "image_size.dart";
 import "skin_files.dart";
 import "skin_issue.dart";
+import "skin_usage.dart";
 import "skin_xml_service.dart";
 import "starter/classic_starter.dart";
 import "xml_check.dart";
@@ -278,7 +279,14 @@ class SkinProject {
   /// Files are written in path order and with one fixed time, so the same
   /// project always gives the same bytes. [includeScriptSources] false leaves
   /// out the `.m` sources of a modern skin and keeps the compiled `.maki`.
-  Uint8List exportArchive({bool includeScriptSources = true}) {
+  /// [onlyUsed] leaves out the images and fonts of [unusedFiles], and takes
+  /// the declarations of those fonts out of the XML.
+  Uint8List exportArchive({
+    bool includeScriptSources = true,
+    bool onlyUsed = false,
+  }) {
+    final usage = onlyUsed ? _usage() : null;
+    final unused = {...?usage?.unused};
     final archive = Archive();
     final stale = _staleBinaries();
     for (final path in files.paths) {
@@ -287,15 +295,24 @@ class SkinProject {
           path.toLowerCase().endsWith(".m")) {
         continue;
       }
+      if (unused.contains(path)) continue;
       // A binary that is behind its source stays behind it in the archive,
       // so the skin is still known to be out of date when opened again.
       final time = stale.contains(path) ? _fixedTime - 2 : _fixedTime;
       archive.add(
-        ArchiveFile.bytes(path, files.read(path)!)..lastModTime = time,
+        ArchiveFile.bytes(path, usage?.rewritten[path] ?? files.read(path)!)
+          ..lastModTime = time,
       );
     }
     return Uint8List.fromList(ZipEncoder().encode(archive));
   }
+
+  /// The images and fonts of the project that the skin does not use.
+  List<String> unusedFiles() => _usage().unused;
+
+  SkinUsage _usage() => kind == SkinKind.classic
+      ? classicSkinUsage(files)
+      : modernSkinUsage(files);
 
   /// 2000-01-01, in seconds since the epoch.
   static const int _fixedTime = 946684800;

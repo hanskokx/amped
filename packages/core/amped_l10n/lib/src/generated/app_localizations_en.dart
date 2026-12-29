@@ -174,6 +174,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skinStudioCursorFiles => 'Cursor files';
 
   @override
+  String get skinStudioImportFontTitle => 'Add font';
+
+  @override
+  String get skinStudioFontFiles => 'Font files';
+
+  @override
   String get skinStudioOpenTitle => 'Open Skin';
 
   @override
