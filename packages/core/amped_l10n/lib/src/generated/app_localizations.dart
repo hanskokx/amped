@@ -3576,25 +3576,25 @@ abstract class AppLocalizations {
   /// **'Your device\'s accent color'**
   String get homeWidgetStyleSystemHint;
 
-  /// No description provided for @restoreWarningTitle.
+  /// Heading of the question before a backup replaces the current setup.
   ///
   /// In en, this message translates to:
   /// **'Restore this backup?'**
   String get restoreWarningTitle;
 
-  /// No description provided for @restoreWarningBody.
+  /// Under that heading: what a restore replaces and removes.
   ///
   /// In en, this message translates to:
   /// **'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed.'**
   String get restoreWarningBody;
 
-  /// No description provided for @restoreWarningNext.
+  /// Under that heading: when the restore happens, and that servers need signing in to again.
   ///
   /// In en, this message translates to:
   /// **'Amped restores it the next time it opens. You\'ll need to sign in to your servers again.'**
   String get restoreWarningNext;
 
-  /// No description provided for @restoreWarningDetails.
+  /// Under that heading: when and where the backup was made.
   ///
   /// In en, this message translates to:
   /// **'Backup from {date}, {time} · Amped {version} on {platform}'**
@@ -3605,133 +3605,133 @@ abstract class AppLocalizations {
     String platform,
   );
 
-  /// No description provided for @restoreAction.
+  /// The button that goes ahead with a restore.
   ///
   /// In en, this message translates to:
   /// **'Restore'**
   String get restoreAction;
 
-  /// No description provided for @restoreRestartTitle.
+  /// Heading once a restore waits for Amped to be opened again.
   ///
   /// In en, this message translates to:
   /// **'Restart to finish restoring'**
   String get restoreRestartTitle;
 
-  /// No description provided for @restoreFailedTitle.
+  /// Heading when a backup could not be restored.
   ///
   /// In en, this message translates to:
   /// **'Couldn’t restore'**
   String get restoreFailedTitle;
 
-  /// No description provided for @backupSaveFailedTitle.
+  /// Heading when a backup could not be made.
   ///
   /// In en, this message translates to:
   /// **'Couldn’t back up'**
   String get backupSaveFailedTitle;
 
-  /// No description provided for @restoreLater.
+  /// Button that puts off quitting to finish a restore.
   ///
   /// In en, this message translates to:
   /// **'Later'**
   String get restoreLater;
 
-  /// No description provided for @restoreQuit.
+  /// Button that quits Amped to finish a restore.
   ///
   /// In en, this message translates to:
   /// **'Quit Amped'**
   String get restoreQuit;
 
-  /// No description provided for @restoreRestartDesktop.
+  /// How to finish a restore where Amped can quit itself.
   ///
   /// In en, this message translates to:
   /// **'Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.'**
   String get restoreRestartDesktop;
 
-  /// No description provided for @restoreRestartMobile.
+  /// How to finish a restore where Amped can't quit itself.
   ///
   /// In en, this message translates to:
   /// **'Close Amped and open it again to finish restoring. Changes you make before then will be replaced.'**
   String get restoreRestartMobile;
 
-  /// No description provided for @restoreDone.
+  /// Heading once a backup has been restored.
   ///
   /// In en, this message translates to:
   /// **'Backup restored'**
   String get restoreDone;
 
-  /// No description provided for @restoreSignIn.
+  /// After a restore: passwords aren't in a backup.
   ///
   /// In en, this message translates to:
   /// **'Sign in to your servers again.'**
   String get restoreSignIn;
 
-  /// No description provided for @restoreMissingPaths.
+  /// Above the folders that restored entries are missing from.
   ///
   /// In en, this message translates to:
   /// **'These locations were not found:'**
   String get restoreMissingPaths;
 
-  /// No description provided for @restoreVideoFolders.
+  /// Above the video folders that may need to be added again.
   ///
   /// In en, this message translates to:
   /// **'Add these video folders again if they are missing:'**
   String get restoreVideoFolders;
 
-  /// No description provided for @restoreRolledBack.
+  /// A restore failed and nothing changed.
   ///
   /// In en, this message translates to:
   /// **'The backup could not be restored. Your previous setup is unchanged.'**
   String get restoreRolledBack;
 
-  /// No description provided for @restoreNotPutBack.
+  /// A restore failed and left the setup half changed; the copy's folder follows.
   ///
   /// In en, this message translates to:
   /// **'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:'**
   String get restoreNotPutBack;
 
-  /// No description provided for @backupTooLarge.
+  /// A setup or a backup over the size limit.
   ///
   /// In en, this message translates to:
   /// **'It is larger than the 512 MB Amped can restore.'**
   String get backupTooLarge;
 
-  /// No description provided for @backupTitle.
+  /// Title of the backup and restore dialogs.
   ///
   /// In en, this message translates to:
   /// **'Backup and restore'**
   String get backupTitle;
 
-  /// No description provided for @backupDamaged.
+  /// The chosen file is not a backup Amped can read.
   ///
   /// In en, this message translates to:
   /// **'This file is not a usable Amped backup.'**
   String get backupDamaged;
 
-  /// No description provided for @backupNewer.
+  /// The backup is from a later release.
   ///
   /// In en, this message translates to:
   /// **'This backup is from a newer version of Amped. Update Amped to restore it.'**
   String get backupNewer;
 
-  /// No description provided for @backupFailed.
+  /// A backup file could not be written.
   ///
   /// In en, this message translates to:
   /// **'The backup could not be saved.'**
   String get backupFailed;
 
-  /// No description provided for @backupSaveTitle.
+  /// Title of the save dialog for a backup.
   ///
   /// In en, this message translates to:
   /// **'Back up settings'**
   String get backupSaveTitle;
 
-  /// No description provided for @backupOpenTitle.
+  /// Title of the file picker for a backup.
   ///
   /// In en, this message translates to:
   /// **'Restore a backup'**
   String get backupOpenTitle;
 
-  /// No description provided for @backupFileType.
+  /// Name of the .ampcfg file type in file dialogs.
   ///
   /// In en, this message translates to:
   /// **'Amped backup'**

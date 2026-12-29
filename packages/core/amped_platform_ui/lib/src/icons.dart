@@ -1279,6 +1279,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.settings,
     YaruIcons.settings,
   ),
+  Icons.settings_backup_restore: (
+    CupertinoIcons.arrow_counterclockwise_circle,
+    FluentIcons.history,
+    YaruIcons.history,
+  ),
   Icons.share: (CupertinoIcons.share, FluentIcons.share, YaruIcons.share),
   Icons.shuffle: (
     CupertinoIcons.shuffle,
