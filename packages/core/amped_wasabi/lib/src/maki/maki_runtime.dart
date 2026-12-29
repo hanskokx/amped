@@ -170,6 +170,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     _albumArt = host.albumArt;
     host.addListener(_onHostChanged);
     _startSystems(List.of(_systems));
+    _tellSkinLoaded();
     // A CfgGroup hears its option's value as it starts (`CfgGroup::onInit`).
     for (final MapEntry(key: node, value: wrapper) in _wrappers.entries) {
       if (node.tag == "group" && _cfgOf(node) != null) {
@@ -242,6 +243,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     _loadIn(layout.root);
     host.addListener(_onHostChanged);
     _startSystems(List.of(_systems));
+    _tellSkinLoaded();
     _autoPlay(layout.root);
     layoutResized(layout);
   }
@@ -440,7 +442,13 @@ class WasabiScriptRuntime extends ChangeNotifier {
         containerVisibilityChanged(container.id, true);
       }
     }
-    // The skin is in place: a `new ColorMgr` is told (`onLoaded`).
+  }
+
+  /// The skin is in place: each `new ColorMgr` is told (`onLoaded`), once.
+  /// The classic player calls it as a skin loads, so a group made or a window
+  /// opened later does not bring it again (ClassicPro fills its Widgets
+  /// Manager from it).
+  void _tellSkinLoaded() {
     for (final manager in List.of(_colorManagers)) {
       vm.fire(manager, "onloaded");
     }
