@@ -154,6 +154,25 @@ void main() {
     expect(jsonEncode(backup.json("settings.json")), isNot(contains("secret")));
   });
 
+  test("an address in the middle of a text loses its login too", () async {
+    final from = MemoryKeyValueStore({
+      "amped.radio_favorites": [
+        jsonEncode({"name": "Mine (http://u:secret@radio/live?token=secret)"}),
+      ],
+      "amped.rip_template": "What? {artist} & {title}",
+    });
+    final into = MemoryKeyValueStore();
+
+    final backup = await backupOf(partFor(from));
+    await restore(into, backup);
+
+    expect(jsonEncode(backup.json("settings.json")), isNot(contains("secret")));
+    expect(
+      into.getString("amped.rip_template"),
+      "What? {artist} & {title}",
+    );
+  });
+
   test("paths in Amped's folder move with it", () async {
     final from = MemoryKeyValueStore({"amped.rip_folder": "/old/rips"});
     final into = MemoryKeyValueStore();

@@ -120,6 +120,21 @@ void main() {
     expect("${readLibraryRecords(path)}", isNot(contains("secret")));
   });
 
+  test("a bookmark's note is exported without credentials", () {
+    writeLibraryRecords(path, {"bookmarks": []});
+    final db = sqlite3.open(path)
+      ..execute(
+        "INSERT INTO bookmarks (id, location, title, kind, added_at, note) "
+        "VALUES ('1', '/a.mp3', 'A', 'track', 1, "
+        "'from http://u:secret@host/feed?token=secret part two')",
+      );
+    db.close();
+
+    final note = readLibraryRecords(path)["bookmarks"]!.single["note"];
+
+    expect(note, "from http://host/feed part two");
+  });
+
   test("unknown columns are ignored and missing ones get defaults", () {
     writeLibraryRecords(path, {
       "bookmarks": [

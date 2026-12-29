@@ -76,7 +76,7 @@ Map<String, List<Map<String, Object?>>> readLibraryRecords(
 
 Object? _cleaned(String column, Object? value) => switch ((column, value)) {
   ("location" || "path", final String text) => withoutSecrets(text),
-  ("title" || "artist" || "album" || "name", final String text) =>
+  ("title" || "artist" || "album" || "name" || "note", final String text) =>
     textWithoutSecrets(text),
   _ => value,
 };

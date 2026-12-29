@@ -8,8 +8,13 @@ import "portable_paths.dart";
 /// in Amped's folder relative to it. JSON text is cleaned string by string.
 String scrubText(String value, PortablePaths paths) => _mapText(
   value,
-  (text) => paths.pack(withoutSecrets(text)),
+  (text) => paths.pack(_withoutCredentials(text)),
 );
+
+/// [text] without the credentials of an address it is, or has inside it. A
+/// text with no address is left as written.
+String _withoutCredentials(String text) =>
+    text.contains("://") ? textWithoutSecrets(withoutSecrets(text)) : text;
 
 /// [value] from a backup, its paths in this machine's folder.
 String restoreText(String value, PortablePaths paths) =>
