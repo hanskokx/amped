@@ -191,5 +191,12 @@
   "studioFeaturesHint": "Tags the font understands, such as ss01 or zero; -tag turns one off.",
   "@studioFeaturesHint": {
     "description": "Under the OpenType features field."
-  }
+  },
+  "backupPageTitle": "Backup and restore",
+  "backupPageHint": "Save your setup to a file, or bring one back. Passwords are not included.",
+  "backupPageSummary": "Save or restore your setup",
+  "backupAction": "Back up…",
+  "backupActionHint": "Settings, playlists, library records, skins and presets.",
+  "restoreBackupAction": "Restore…",
+  "restoreBackupActionHint": "Overwrites your current settings."
 }

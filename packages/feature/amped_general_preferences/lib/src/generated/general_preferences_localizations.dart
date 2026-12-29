@@ -489,6 +489,48 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'Tags the font understands, such as ss01 or zero; -tag turns one off.'**
   String get studioFeaturesHint;
+
+  /// No description provided for @backupPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup and restore'**
+  String get backupPageTitle;
+
+  /// No description provided for @backupPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your setup to a file, or bring one back. Passwords are not included.'**
+  String get backupPageHint;
+
+  /// No description provided for @backupPageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or restore your setup'**
+  String get backupPageSummary;
+
+  /// No description provided for @backupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up…'**
+  String get backupAction;
+
+  /// No description provided for @backupActionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings, playlists, library records, skins and presets.'**
+  String get backupActionHint;
+
+  /// No description provided for @restoreBackupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore…'**
+  String get restoreBackupAction;
+
+  /// No description provided for @restoreBackupActionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrites your current settings.'**
+  String get restoreBackupActionHint;
 }
 
 class _GeneralPreferencesLocalizationsDelegate
