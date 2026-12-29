@@ -631,7 +631,9 @@ List<List<Offset>>? wasabiLayoutRegion(
   if (base == null) return null;
   final cache = _composedRegions[layout];
   final key = _regionKey(skin, layout);
-  if (key == null) return base;
+  // A background with no visible pixel is no shape: the window carries its
+  // own, as with desktop alpha.
+  if (key == null) return base.isEmpty ? null : base;
   if (cache != null && listEquals(cache.$1, key)) return cache.$2;
 
   final size = layout.size;
@@ -649,7 +651,10 @@ List<List<Offset>>? wasabiLayoutRegion(
     own,
     subtractor,
   )..subtract(subtractor);
-  final region = composed.isFull ? null : rectPolygons(composed.toRects());
+  final rects = composed.toRects();
+  final region = composed.isFull || (base.isEmpty && rects.isEmpty)
+      ? null
+      : rectPolygons(rects);
   _composedRegions[layout] = (key, region);
   return region;
 }

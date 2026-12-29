@@ -69,6 +69,8 @@ entry with several tags goes under the group of its first tag.
   open an empty playlist window.
 - [desktop] Modern skins that add buttons to the standard window frame now draw
   the window's contents.
+- [desktop] Modern skins with a fully see-through window background no longer
+  show a blank player.
 
 ### [ios]
 
