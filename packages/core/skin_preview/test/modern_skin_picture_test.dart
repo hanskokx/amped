@@ -86,6 +86,22 @@ void main() {
     expect(_pixel(picture, 1014, 10), _blue);
   });
 
+  test("a window that states only its smallest size is drawn that big", () {
+    final picture = _main(
+      """
+<elements><bitmap id="red" file="red.png"/></elements>
+<container id="main">
+  <layout id="normal" minimum_w="1024" minimum_h="30">
+    <layer image="red" x="0" y="0"/>
+  </layout>
+</container>""",
+      {"red.png": _png(1024, 30, _red)},
+    );
+
+    expect((picture.width, picture.height), (1024, 30));
+    expect(_pixel(picture, 10, 10), _red);
+  });
+
   test("a grid draws its ends and stretches its middle", () {
     final picture = _main(
       """

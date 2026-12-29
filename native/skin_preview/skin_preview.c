@@ -2731,6 +2731,10 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       }
     }
   }
+  // One that states only how small it may get is that big (no background to
+  // size it either).
+  if (w <= 0) w = object_int(&o, "minimum_w", 0);
+  if (h <= 0) h = object_int(&o, "minimum_h", 0);
   // A background a fraction of the layout's size is a placeholder (the
   // layers draw the window), not something to stretch over it.
   if (has_background && w > 0 && h > 0 && background.w * 4 < w &&
