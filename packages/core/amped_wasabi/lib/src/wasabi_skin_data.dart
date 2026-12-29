@@ -452,7 +452,7 @@ class WasabiObject {
   final List<WasabiObject> children;
 
   /// A group's or layout's `background` bitmap.
-  final WasabiBitmap? background;
+  WasabiBitmap? background;
 
   String? operator [](String name) => attributes[name];
 
@@ -1701,18 +1701,24 @@ class WasabiSkinData {
           root.attributes["w"] =
               "${math.max(_dialogWidth, root.optInt("minimum_w") ?? 0)}";
         }
-        final size = _layoutSize(root);
+        final size = _layoutSize(root, bitmaps);
         // A nested container is a script's helper window, sized when the
         // script shows it.
         if (size.isEmpty && !nested) continue;
+        // A see-through background with no visible pixel (Crystal Skin's)
+        // would leave nothing of the window: it draws its plain one.
+        final plain = builder.bitmapOf(child["background"]);
+        final drawn = root.background;
+        if (plain != null &&
+            drawn != null &&
+            drawn != plain &&
+            ((await alphaRects(drawn))?.isEmpty ?? false)) {
+          root.background = plain;
+        }
         // The window region is the pixels with any alpha of the picture the
-        // window draws with desktop alpha on, which is always: its
-        // `alphabackground` when it has one (its soft glow is part of the
-        // window), else the base texture (Layout::desktopAlpha_autoTurnOn).
-        final background =
-            builder.bitmapOf(child["alphabackground"]) ??
-            builder.bitmapOf(child["background"]) ??
-            root.background;
+        // window draws (an `alphabackground`'s soft glow is part of the
+        // window).
+        final background = root.background;
         if (background != null) {
           // Objects with `sysregion` add to (or cut from) the shape.
           for (final bitmap in _regionBitmaps(root, bitmaps)) {
@@ -2009,7 +2015,10 @@ class WasabiSkinData {
   /// How wide a dialog that states no width opens.
   static const int _dialogWidth = 320;
 
-  static ui.Size _layoutSize(WasabiObject layout) {
+  static ui.Size _layoutSize(
+    WasabiObject layout,
+    Map<String, WasabiBitmap> bitmaps,
+  ) {
     final w = layout.optInt("w") ?? layout.optInt("default_w");
     final h = layout.optInt("h") ?? layout.optInt("default_h");
     final background = layout.background;
@@ -2023,10 +2032,27 @@ class WasabiSkinData {
           .toDouble();
     }
 
-    return ui.Size(
-      side(w, background?.width.round(), layout.optInt("minimum_w")),
-      side(h, background?.height.round(), layout.optInt("minimum_h")),
+    final width = side(
+      w,
+      background?.width.round(),
+      layout.optInt("minimum_w"),
     );
+    var height = side(
+      h,
+      background?.height.round(),
+      layout.optInt("minimum_h"),
+    );
+    // A layout that gives a width but nothing to take a height from (Yaxay3's
+    // player) holds its art in layers: it reaches to the bottom of them.
+    if (height == 0 && width > 0) {
+      for (final layer in layout.children) {
+        if (layer.tag != "layer") continue;
+        final picture = bitmaps[layer["image"]?.toLowerCase()];
+        final tall = layer.optInt("h") ?? picture?.height.round() ?? 0;
+        height = math.max(height, ((layer.optInt("y") ?? 0) + tall).toDouble());
+      }
+    }
+    return ui.Size(width, height);
   }
 
   /// Reads [path] and expands its `<include>`s (paths relative to the
@@ -2411,13 +2437,14 @@ class _TreeBuilder {
       : bitmaps[aliases[id.toLowerCase()] ?? id.toLowerCase()];
 
   WasabiObject buildLayout(XmlNode layout) {
-    // With desktop alpha the original draws `alphabackground` when given.
+    // Naming `alphabackground` turns desktop alpha on, and the original then
+    // draws it (`Layout::setXuiParam`).
     final background =
         bitmapOf(layout["alphabackground"]) ?? bitmapOf(layout["background"]);
     _asOf = layoutOrder?[layout];
     final root = WasabiObject(
       "layout",
-      Map.of(layout.attributes),
+      _overlaid([layout.attributes]),
       _children(layout.children, const {}),
       background: background,
     );
@@ -2811,16 +2838,18 @@ class _TreeBuilder {
     }
     // The inheriting groupdef also takes the parent's own attributes, its
     // background among them (Resin's static frame has the base frame's).
-    final attributes = {
+    final attributes = _overlaid([
       if (parent != null && !stack.contains(inherited))
-        for (final MapEntry(:key, :value) in parent.attributes.entries)
-          if (key != "id" &&
-              key != "xuitag" &&
-              key != "inherit_group" &&
-              !key.startsWith("#"))
-            key: value,
-      ...def.attributes,
-    };
+        {
+          for (final MapEntry(:key, :value) in parent.attributes.entries)
+            if (key != "id" &&
+                key != "xuitag" &&
+                key != "inherit_group" &&
+                !key.startsWith("#"))
+              key: value,
+        },
+      def.attributes,
+    ]);
     // A use that says `fitparent="1"` fills its parent whatever place and
     // size the groupdef gives (ClassicPro's player area, whose groupdef is
     // 100 pixels high: its script makes the window taller when the area has
@@ -2830,7 +2859,7 @@ class _TreeBuilder {
         (key, _) => const {"x", "y", "w", "h"}.contains(key),
       );
     }
-    attributes.addAll(use);
+    _overlay(attributes, use);
     // The groupdef's id names the group unless the use gives it another;
     // an `instanceid` names this one instance (Amped Modern's title bars
     // tell their two streaks apart by it).
@@ -2846,6 +2875,28 @@ class _TreeBuilder {
     _embedXui(group, def["embed_xui"], use);
     _applyParams(group);
     return group;
+  }
+
+  /// [layers] as the parameters of one group, each set over the ones before.
+  static Map<String, String> _overlaid(List<Map<String, String>> layers) {
+    final attributes = <String, String>{};
+    for (final layer in layers) {
+      _overlay(attributes, layer);
+    }
+    return attributes;
+  }
+
+  /// Sets [params] on [attributes] in the order the XML names them. Naming a
+  /// `background` turns drawing it back on (`Group::setXuiParam`), so only a
+  /// `drawbackground` after it hides the picture.
+  static void _overlay(
+    Map<String, String> attributes,
+    Map<String, String> params,
+  ) {
+    for (final MapEntry(:key, :value) in params.entries) {
+      if (key == "background") attributes.remove("drawbackground");
+      attributes[key] = value;
+    }
   }
 
   /// The parameters a group (and any GuiObject) knows itself: the XML
