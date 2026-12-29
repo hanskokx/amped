@@ -72,6 +72,9 @@ void main() {
       find.textContaining("Could not place notes.png"),
       findsOneWidget,
     );
+    await tester.tap(find.byTooltip("Dismiss message"));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Could not place"), findsNothing);
   });
 
   testWidgets("escape takes a picture being placed back", (tester) async {

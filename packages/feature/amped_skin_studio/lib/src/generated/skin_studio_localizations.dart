@@ -2704,6 +2704,12 @@ abstract class SkinStudioLocalizations {
   /// **'Preview'**
   String get skinStudioPreviewStyle;
 
+  /// Tooltip of the button that takes away a message above the editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss message'**
+  String get skinStudioDismiss;
+
   /// Said when Place image cannot open the file picked at all.
   ///
   /// In en, this message translates to:

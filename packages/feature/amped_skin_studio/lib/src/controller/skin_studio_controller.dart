@@ -573,6 +573,9 @@ class SkinStudioController extends ChangeNotifier {
   void placeFailed(String path, String? file) =>
       _problem.value = (path: path, file: file ?? "", unread: false);
 
+  /// Takes away what [problem] says, once it has been read.
+  void dismissProblem() => _problem.value = null;
+
   /// Takes back what [placeFailed] said, once a picture has been placed.
   void placed() {
     if (!(_problem.value?.unread ?? true)) _problem.value = null;

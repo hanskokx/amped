@@ -1517,6 +1517,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioPreviewStyle => 'Preview';
 
   @override
+  String get skinStudioDismiss => 'Dismiss message';
+
+  @override
   String get skinStudioPickFailed => 'Could not open a picture to place.';
 
   @override

@@ -839,6 +839,13 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     }
   }
 
+  // Takes away the message shown: the studio's own, or else what could not be
+  // read.
+  void _dismiss(Object? problem) {
+    if (_status == null && problem != null) return _c.dismissProblem();
+    setState(() => _status = null);
+  }
+
   Future<void> _stopRun() async {
     _c.debug.detach();
     await widget.host.stopScripts();
@@ -1143,6 +1150,12 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                     }
                                                     return StudioFileHeader(
                                                       status: status,
+                                                      onDismiss:
+                                                          (status ?? "").isEmpty
+                                                          ? null
+                                                          : () => _dismiss(
+                                                              problem,
+                                                            ),
                                                       running: _c.running,
                                                       wrap: _c.wrapLines,
                                                       onWrap:
