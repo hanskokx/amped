@@ -1,5 +1,6 @@
 import "dart:convert";
 
+import "package:amped/src/app/album_art_picture.dart";
 import "package:amped/src/app/album_art_view.dart";
 import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/notification_view.dart";
@@ -197,6 +198,9 @@ void main() {
       ),
     );
     await tester.pump();
+    // Nothing is loaded, and the skin has no picture for that.
+    expect(find.byType(AlbumArtPicture), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     final menus = h.host.menus.length;
     // A primary press opens nothing.
     await tester.tapAt(const Offset(100, 100));

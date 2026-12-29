@@ -238,6 +238,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   between them. Amped shows it until you choose another.
 - [all] Back up your settings, playlists, library records, skins and presets to
   a file, and restore them, from Preferences.
+- [all] The Album Art window shows a picture when there is no cover: the
+  classic skin's own `notfound.bmp`, or else Amped's.
 
 ### [android]
 
@@ -254,6 +256,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [ios]
 
 - [ios] Playback controls show on the lock screen and in Control Center again.
+- [ios] Amped is on AltStore: add its source from the website to install Amped
+  and get its updates there.
 
 ### [mobile]
 
@@ -263,6 +267,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   screen with a swipe.
 - [mobile] Add folders of videos to the Media Library.
 - [mobile] ADD FILE and Eject pick audio and video files together.
+- [mobile] Drag the bottom edge of the Album Art window to make it shorter or
+  taller, and on tablets wider.
 
 ## 0.8.0
 

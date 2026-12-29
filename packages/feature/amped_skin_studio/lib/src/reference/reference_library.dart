@@ -5,6 +5,10 @@ import "package:flutter/services.dart";
 /// The guides for a modern skin, in the order they are listed: the name of each
 /// Markdown file under `assets/guides/<language>/`.
 const List<String> modernGuideIds = [
+  "modern-overview",
+  "modern-bitmaps",
+  "modern-windows",
+  "modern-controls",
   "script-anatomy",
   "events-and-handlers",
   "attaching-scripts",

@@ -1,6 +1,7 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../app/album_art_picture.dart";
 import "mobile_shell.dart";
 
 /// The playing item's cover inside the Album Art window, drawn at the
@@ -17,10 +18,11 @@ class MobileAlbumArtContent extends StatelessWidget {
       // The playlist's background, as on desktop.
       color: shell.skin?.pledit.normalBg ?? const Color(0xFF000000),
       child: SizedBox.expand(
-        child: RawImage(
-          image: shell.albumArt.image,
+        child: AlbumArtPicture(
+          cover: shell.albumArt.image,
+          skinPicture: shell.skin?.notFoundArt,
+          loading: shell.albumArt.loading,
           fit: BoxFit.contain,
-          filterQuality: FilterQuality.medium,
         ),
       ),
     ),
