@@ -9,6 +9,7 @@ export "src/menus/skins_menu.dart";
 export "src/preview/skin_previewer.dart";
 export "src/screens/skin_browser_page.dart"
     show SkinBrowserPage, skinsOnlinePreferences;
+export "src/screens/skin_bundle_picker.dart";
 export "src/screens/skin_load_failed.dart";
 export "src/screens/skins_pages.dart"
     show

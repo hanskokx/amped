@@ -533,6 +533,18 @@ class SkinManager extends ArcaneService {
     notifyListeners();
   }
 
+  /// The skins of the last bundle added, when it held more than one, for the
+  /// picker to offer. Each bundle puts a new list here.
+  ValueListenable<List<SkinInfo>> get addedBundle => _addedBundle;
+
+  final ValueNotifier<List<SkinInfo>> _addedBundle = ValueNotifier(const []);
+
+  @override
+  void dispose() {
+    _addedBundle.dispose();
+    super.dispose();
+  }
+
   /// Imports a skin archive and applies it immediately. An archive that is
   /// a bundle of skin archives has all its skins installed, and the first
   /// one applied.
@@ -599,6 +611,7 @@ class SkinManager extends ArcaneService {
     }
     // Applying the first does not announce the others when it is already on.
     notifyListeners();
+    if (installed.length > 1) _addedBundle.value = List.unmodifiable(installed);
     return installed.first;
   }
 

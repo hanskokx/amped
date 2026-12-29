@@ -331,6 +331,11 @@ The app's look, worn from a file. Three families: classic bitmap skins
 (`.wsz`), Audacious and Bamp skins (`.zip` and tarballs), and modern Wasabi
 skins (`.wal`).
 
+**Skin bundle**:
+An archive holding several skin archives, such as one skin in several colors.
+Adding one installs them all and shows a picker to choose which is worn. The app
+calls it a skin pack on screen.
+
 **Skin browser**:
 The online skins: the Internet Archive's collections of classic and of modern
 skins, and gnome-look.org's Audacious skins. On a computer all of them are

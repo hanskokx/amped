@@ -278,5 +278,30 @@
   "skinsOnlineHint": "Search the skin archive and install what you find.",
   "@skinsOnlineHint": {
     "description": "Line under the Browser skins page title."
+  },
+  "skinBundleHeading": "Skin pack",
+  "@skinBundleHeading": {
+    "description": "Heading of the picker of newly added skins, where no window title bar names it."
+  },
+  "skinBundleCount": "{count} skins",
+  "@skinBundleCount": {
+    "description": "Badge with how many skins the added pack holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinBundleHintClick": "Click a skin to use it.",
+  "@skinBundleHintClick": {
+    "description": "Line over the newly added skins, on a computer."
+  },
+  "skinBundleHintTap": "Tap a skin to use it.",
+  "@skinBundleHintTap": {
+    "description": "Line over the newly added skins, on a phone or tablet."
+  },
+  "skinBundleDone": "Done",
+  "@skinBundleDone": {
+    "description": "Button that closes the picker of newly added skins."
   }
 }

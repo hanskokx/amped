@@ -747,6 +747,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Loads what the last run left and starts keeping the playlist.
   Future<void> restore() async {
+    skins.addedBundle.addListener(_showSkinBundle);
+    _watchingSkinBundles = true;
     // The playlist names its streams before anything is restored or added.
     player.playlist.stationNames ??=
         _stationNames ??
@@ -782,6 +784,38 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     unawaited(postponedSignIn.restore());
   }
 
+  bool _watchingSkinBundles = false;
+  bool _skinBundleShown = false;
+
+  /// Shows the picker of the skins in a bundle just added, over the page on
+  /// top. One already up shows the new bundle by itself.
+  Future<void> _showSkinBundle() async {
+    if (_skinBundleShown) return;
+    _skinBundleShown = true;
+    final registry = await SkinRegistry.load(
+      await SkinManager.skinsDirectory(),
+    );
+    final context = navigatorKey.currentContext;
+    if (context != null && context.mounted) {
+      await showPlatformDialog<void>(
+        context: context,
+        builder: (context) => PlatformDialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480, maxHeight: 640),
+            child: SkinBundlePicker(
+              skins: skins,
+              previewer: SkinPreviewer(registry, SkinManager.defaultFormats),
+              titled: true,
+              onDone: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ),
+      );
+    }
+    _skinBundleShown = false;
+  }
+
   /// A phone can end the app at any moment, so the playlist is saved soon
   /// after it changes.
   void _saveSoon() {
@@ -797,6 +831,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    if (_watchingSkinBundles) skins.addedBundle.removeListener(_showSkinBundle);
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
     player.video?.removeListener(notifyListeners);

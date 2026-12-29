@@ -145,6 +145,12 @@ abstract class AppLocalizations {
   /// **'Skins'**
   String get skins;
 
+  /// Title of the window that lists the skins of a bundle just added.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin pack'**
+  String get skinBundleTitle;
+
   /// Top-level menu holding player options such as always on top and doublesize mode.
   ///
   /// In en, this message translates to:

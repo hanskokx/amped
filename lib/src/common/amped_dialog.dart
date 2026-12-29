@@ -80,6 +80,9 @@ final class AmpedDialog {
   /// The Radio explorer: browse the directory and play a station.
   static const radio = AmpedDialog("radio");
 
+  /// The skins of a bundle just added, to pick one from.
+  static const skinBundle = AmpedDialog("skinBundle");
+
   /// Jump to file (J): searches the playlist.
   static const searchPlaylist = AmpedDialog("searchPlaylist");
 

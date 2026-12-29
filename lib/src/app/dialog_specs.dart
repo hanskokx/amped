@@ -264,6 +264,19 @@ void registerAmpedDialogs(DialogRegistry registry) {
       ),
     )
     ..register(
+      AmpedDialog.skinBundle,
+      DialogSpec(
+        size: const Size(620, 520),
+        minSize: const Size(360, 280),
+        title: (text) => text.skinBundleTitle,
+        body: (shell, _) => SkinBundlePicker(
+          skins: shell.skins,
+          previewer: shell.skinPreviewer,
+          onDone: () => shell.dialogManager.close(AmpedDialog.skinBundle),
+        ),
+      ),
+    )
+    ..register(
       AmpedDialog.addPodcast,
       DialogSpec(
         size: const Size(520, 480),

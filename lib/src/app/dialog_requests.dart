@@ -290,6 +290,14 @@ class DialogRequests {
     _dialogs.open(AmpedDialog.addPodcast);
   }
 
+  /// Opens the picker of the skins in a bundle just added. One already open
+  /// shows the new bundle by itself.
+  void showSkinBundle() {
+    if (!_dialogs.windows.containsKey(AmpedDialog.skinBundle)) {
+      _dialogs.open(AmpedDialog.skinBundle);
+    }
+  }
+
   /// The server's podcast the unsubscribe dialog asks about.
   ServerPodcast? unsubscribeRequest;
 
