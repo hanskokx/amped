@@ -44,6 +44,12 @@ final class AmpedDialog {
   /// Whether to remove every track from the library.
   static const clearLibrary = AmpedDialog("clearLibrary");
 
+  /// Whether to overwrite the setup with a backup.
+  static const restoreBackup = AmpedDialog("restoreBackup");
+
+  /// What a backup or a restore has to say.
+  static const restoreResult = AmpedDialog("restoreResult");
+
   /// Searching for podcasts and subscribing to them, from the Media
   /// Library's plus button, or to the one picked from its search results.
   static const addPodcast = AmpedDialog("addPodcast");

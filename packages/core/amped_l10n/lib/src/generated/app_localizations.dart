@@ -3575,6 +3575,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your device\'s accent color'**
   String get homeWidgetStyleSystemHint;
+
+  /// No description provided for @restoreWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite current settings?'**
+  String get restoreWarningTitle;
+
+  /// No description provided for @restoreWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current settings, playlists, library records, skins and presets will be overwritten.'**
+  String get restoreWarningBody;
+
+  /// No description provided for @restoreWarningDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {date}, Amped {version} on {platform}'**
+  String restoreWarningDetails(String date, String version, String platform);
+
+  /// No description provided for @restoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreAction;
+
+  /// No description provided for @restoreRestartDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Amped and open it again to finish restoring.'**
+  String get restoreRestartDesktop;
+
+  /// No description provided for @restoreRestartMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Amped and open it again to finish restoring.'**
+  String get restoreRestartMobile;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get restoreDone;
+
+  /// No description provided for @restoreSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your servers again.'**
+  String get restoreSignIn;
+
+  /// No description provided for @restoreMissingPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'These locations were not found:'**
+  String get restoreMissingPaths;
+
+  /// No description provided for @restoreVideoFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Add these video folders again if they are missing:'**
+  String get restoreVideoFolders;
+
+  /// No description provided for @restoreRolledBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be restored. Your previous setup is unchanged.'**
+  String get restoreRolledBack;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup and restore'**
+  String get backupTitle;
+
+  /// No description provided for @backupDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a usable Amped backup.'**
+  String get backupDamaged;
+
+  /// No description provided for @backupNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from a newer version of Amped. Update Amped to restore it.'**
+  String get backupNewer;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be saved.'**
+  String get backupFailed;
+
+  /// No description provided for @backupSaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up settings'**
+  String get backupSaveTitle;
+
+  /// No description provided for @backupOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get backupOpenTitle;
+
+  /// No description provided for @backupFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped backup'**
+  String get backupFileType;
 }
 
 class _AppLocalizationsDelegate

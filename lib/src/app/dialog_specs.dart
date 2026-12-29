@@ -21,6 +21,8 @@ import "../dialogs/clear_library_page.dart";
 import "../dialogs/edit_metadata_page.dart";
 import "../dialogs/remote_login_page.dart";
 import "../dialogs/remove_source_page.dart";
+import "../dialogs/restore_backup_page.dart";
+import "../dialogs/restore_result_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../dialogs/unsubscribe_page.dart";
@@ -194,6 +196,34 @@ void registerAmpedDialogs(DialogRegistry registry) {
           watchFolders:
               shell.requests.clearLibraryRequest?.watchFolders ?? false,
           onAnswer: (clear) => shell.requests.answerClearLibrary(clear: clear),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.restoreBackup,
+      DialogSpec(
+        size: const Size(420, 240),
+        title: (text) => text.backupTitle,
+        body: (shell, _) => RestoreBackupPage(
+          key: ObjectKey(shell.requests.restoreBackupRequest),
+          details: shell.requests.restoreBackupRequest?.details ?? "",
+          onAnswer: (restore) =>
+              shell.requests.answerRestoreBackup(restore: restore),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.restoreResult,
+      DialogSpec(
+        size: const Size(460, 300),
+        title: (text) => text.backupTitle,
+        body: (shell, _) => RestoreResultPage(
+          key: ObjectKey(shell.requests.restoreNotice),
+          lines: shell.requests.restoreNotice?.lines ?? const [],
+          onClose: shell.requests.closeRestoreNotice,
+          onQuit: shell.requests.restoreNotice?.offersQuit ?? false
+              ? () => unawaited(shell.quitSequence.quit())
+              : null,
         ),
       ),
     )

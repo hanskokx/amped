@@ -44,6 +44,8 @@ import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
+import "backup_actions.dart";
+import "backup_parts.dart";
 import "bookmark_actions.dart";
 import "bookmark_menu.dart";
 import "cast_playback.dart";
@@ -772,6 +774,20 @@ class AmpedShell extends ChangeNotifier
     },
   );
 
+  /// "Back up" and "Restore".
+  late final BackupActions backup = BackupActions(
+    service: () async => backupService(
+      store: injector<KeyValueStore>(),
+      support: (await getApplicationSupportDirectory()).path,
+      appVersion: player.version,
+    ),
+    localizations: localizations,
+    pickFile: files.pickBackupFile,
+    savePath: files.saveBackupPath,
+    confirm: requests.promptRestoreBackup,
+    notify: requests.showRestoreNotice,
+  );
+
   /// What the information dialogs show and how they are answered.
   @override
   late final DialogRequests requests = DialogRequests(
@@ -917,6 +933,9 @@ class AmpedShell extends ChangeNotifier
     // Closed from its title bar: a Cancel.
     if (dialog == AmpedDialog.remoteLogin) requests.answerRemoteLogin(null);
     if (dialog == AmpedDialog.resume) requests.answerResume(resume: false);
+    if (dialog == AmpedDialog.restoreBackup) {
+      requests.answerRestoreBackup(restore: false);
+    }
     if (dialog == AmpedDialog.clearLibrary) {
       requests.answerClearLibrary(clear: false);
     }

@@ -112,6 +112,9 @@ Future<void> runAmpedMobile() async {
   );
   // After the first frame: reading the playlist's tags can take a while.
   shell.startUpdates();
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(shell.backup.showOutcome()),
+  );
   final Future<void> restored = shell.restore();
   unawaited(restored);
   // A home widget's command waits for the playlist it is about.

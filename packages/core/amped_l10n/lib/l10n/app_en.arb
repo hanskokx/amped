@@ -2862,5 +2862,36 @@
   "homeWidgetStyleSystemHint": "Your device's accent color",
   "@homeWidgetStyleSystemHint": {
     "description": "Under the System home widget style."
-  }
+  },
+  "restoreWarningTitle": "Overwrite current settings?",
+  "restoreWarningBody": "Your current settings, playlists, library records, skins and presets will be overwritten.",
+  "restoreWarningDetails": "Backup from {date}, Amped {version} on {platform}",
+  "@restoreWarningDetails": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreAction": "Restore",
+  "restoreRestartDesktop": "Quit Amped and open it again to finish restoring.",
+  "restoreRestartMobile": "Close Amped and open it again to finish restoring.",
+  "restoreDone": "Backup restored",
+  "restoreSignIn": "Sign in to your servers again.",
+  "restoreMissingPaths": "These locations were not found:",
+  "restoreVideoFolders": "Add these video folders again if they are missing:",
+  "restoreRolledBack": "The backup could not be restored. Your previous setup is unchanged.",
+  "backupTitle": "Backup and restore",
+  "backupDamaged": "This file is not a usable Amped backup.",
+  "backupNewer": "This backup is from a newer version of Amped. Update Amped to restore it.",
+  "backupFailed": "The backup could not be saved.",
+  "backupSaveTitle": "Back up settings",
+  "backupOpenTitle": "Restore a backup",
+  "backupFileType": "Amped backup"
 }

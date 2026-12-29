@@ -34,6 +34,7 @@ import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
 import "../app/amped_menus.dart";
+import "../app/backup_actions.dart";
 import "../app/bookmark_actions.dart";
 import "../app/bookmark_menu.dart";
 import "../app/cast_playback.dart";
@@ -54,6 +55,7 @@ import "cast_sheet_header.dart";
 import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
+import "mobile_backup.dart";
 import "mobile_bookmark_files.dart";
 import "mobile_device_music.dart";
 import "mobile_file_info.dart";
@@ -656,6 +658,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     if (SourceLocation.isSource(location)) return artworkOf(location);
     return await readArtwork(location) ?? await readCoverFile(location);
   }
+
+  /// "Back up" and "Restore".
+  late final BackupActions backup = mobileBackupActions(this);
 
   /// Asks which source to take each item from when several have it; null
   /// when the user cancelled.

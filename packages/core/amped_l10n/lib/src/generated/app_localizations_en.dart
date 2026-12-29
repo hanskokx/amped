@@ -2167,4 +2167,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetStyleSystemHint => 'Your device\'s accent color';
+
+  @override
+  String get restoreWarningTitle => 'Overwrite current settings?';
+
+  @override
+  String get restoreWarningBody =>
+      'Your current settings, playlists, library records, skins and presets will be overwritten.';
+
+  @override
+  String restoreWarningDetails(String date, String version, String platform) {
+    return 'Backup from $date, Amped $version on $platform';
+  }
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get restoreRestartDesktop =>
+      'Quit Amped and open it again to finish restoring.';
+
+  @override
+  String get restoreRestartMobile =>
+      'Close Amped and open it again to finish restoring.';
+
+  @override
+  String get restoreDone => 'Backup restored';
+
+  @override
+  String get restoreSignIn => 'Sign in to your servers again.';
+
+  @override
+  String get restoreMissingPaths => 'These locations were not found:';
+
+  @override
+  String get restoreVideoFolders =>
+      'Add these video folders again if they are missing:';
+
+  @override
+  String get restoreRolledBack =>
+      'The backup could not be restored. Your previous setup is unchanged.';
+
+  @override
+  String get backupTitle => 'Backup and restore';
+
+  @override
+  String get backupDamaged => 'This file is not a usable Amped backup.';
+
+  @override
+  String get backupNewer =>
+      'This backup is from a newer version of Amped. Update Amped to restore it.';
+
+  @override
+  String get backupFailed => 'The backup could not be saved.';
+
+  @override
+  String get backupSaveTitle => 'Back up settings';
+
+  @override
+  String get backupOpenTitle => 'Restore a backup';
+
+  @override
+  String get backupFileType => 'Amped backup';
 }

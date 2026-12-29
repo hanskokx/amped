@@ -56,6 +56,33 @@ void main() {
     await player.playlist.add(["/a.mp3", "/b.mp3", "http://radio.example/s"]);
   });
 
+  group("Restoring a backup", () {
+    test("asks, and closing the question means no", () async {
+      final first = requests.promptRestoreBackup("from today");
+      expect(requests.restoreBackupRequest?.details, "from today");
+      final second = requests.promptRestoreBackup("again");
+      expect(await first, isFalse);
+
+      requests.answerRestoreBackup(restore: true);
+
+      expect(await second, isTrue);
+    });
+
+    test("shows a notice until it is closed", () async {
+      await requests.showRestoreNotice((
+        title: "t",
+        lines: ["l"],
+        offersQuit: true,
+      ));
+      expect(requests.restoreNotice?.lines, ["l"]);
+      expect(dialogs.windows.keys, contains(AmpedDialog.restoreResult));
+
+      requests.closeRestoreNotice();
+
+      expect(dialogs.windows.keys, isNot(contains(AmpedDialog.restoreResult)));
+    });
+  });
+
   group("File Info", () {
     test("goes through the files one by one, and lists the URLs", () {
       requests.showFileInfo(["/a.mp3", "/b.mp3", "http://radio.example/s"]);

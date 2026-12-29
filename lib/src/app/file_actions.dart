@@ -216,6 +216,24 @@ class FileActions {
     if (result != null) await File(result.$1).writeAsString(text);
   }
 
+  FileType get backupFiles => (localizations.backupFileType, const ["ampcfg"]);
+
+  /// The backup the user picks to restore; null when cancelled.
+  Future<String?> pickBackupFile() async => (await openPanel(
+    localizations.backupOpenTitle,
+    types: [backupFiles],
+    multiple: false,
+  )).firstOrNull;
+
+  /// Where to save a backup suggested as [name]; null when cancelled.
+  Future<String?> saveBackupPath(String name) async => (await dialogs.save(
+    title: localizations.backupSaveTitle,
+    formatLabel: localizations.saveAsTypeLabel,
+    name: name,
+    types: [backupFiles],
+    owner: owner(),
+  ))?.$1;
+
   FileType get eqFiles => (localizations.eqFiles, ["eqf", "q1"]);
 
   /// EQ Presets > Load > From EQF... (`ID_LOAD_EQF`): applies the "Entry1"
