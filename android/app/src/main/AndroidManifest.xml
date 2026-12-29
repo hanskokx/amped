@@ -81,6 +81,28 @@
                 <data android:scheme="content"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
+            <!-- Backups, by the types the desktop app registers and by
+                 name. The stream of bytes above covers the rest. -->
+            <intent-filter android:label="Restore in Amped">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="application/x-amped-backup"/>
+            </intent-filter>
+            <intent-filter android:label="Restore in Amped">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:host="*"/>
+                <data android:mimeType="*/*"/>
+                <data android:pathPattern=".*\\.ampcfg"/>
+                <data android:pathPattern=".*\\..*\\.ampcfg"/>
+                <data android:pathPattern=".*\\..*\\..*\\.ampcfg"/>
+            </intent-filter>
             <!-- Playlists, which Android does know the types of. -->
             <intent-filter android:label="Play in Amped">
                 <action android:name="android.intent.action.VIEW"/>

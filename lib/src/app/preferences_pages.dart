@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_general_preferences/amped_general_preferences.dart";
@@ -164,6 +166,16 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       opticalDiscsPageSpec(
         settings: shell.ripSettings,
         chooseFolder: shell.chooseRipFolder,
+      ),
+    );
+  }
+  // Last, and not in a browser, which has no setup to carry.
+  if (!kIsWeb) {
+    registry.add(
+      backupPageSpec(
+        settings: shell.backupSettings,
+        onBackUp: () => unawaited(shell.backup.backUp()),
+        onRestore: () => unawaited(shell.backup.restore()),
       ),
     );
   }

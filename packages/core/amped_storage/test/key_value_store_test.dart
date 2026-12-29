@@ -3,6 +3,34 @@ import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
+  test("getValue returns each kind as saved", () async {
+    SharedPreferences.setMockInitialValues({
+      "b": true,
+      "i": 2,
+      "d": 1.5,
+      "s": "x",
+      "l": ["a", "b"],
+    });
+    final KeyValueStore saved = await SharedPreferencesStore.open();
+    final KeyValueStore memory = MemoryKeyValueStore({
+      "b": true,
+      "i": 2,
+      "d": 1.5,
+      "s": "x",
+      "l": ["a", "b"],
+    });
+
+    for (final store in [saved, memory]) {
+      expect(store.getValue("b"), isTrue);
+      expect(store.getValue("i"), 2);
+      expect(store.getValue("d"), 1.5);
+      expect(store.getValue("s"), "x");
+      expect(store.getValue("l"), isA<List<String>>());
+      expect(store.getValue("l"), ["a", "b"]);
+      expect(store.getValue("missing"), isNull);
+    }
+  });
+
   group("SharedPreferencesStore", () {
     test("reads what was saved before it opened", () async {
       SharedPreferences.setMockInitialValues({"a": true, "b": 2, "c": "x"});

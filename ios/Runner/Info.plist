@@ -11,6 +11,23 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
+			<string>Amped Backup</string>
+			<key>CFBundleTypeIconFiles</key>
+			<array>
+				<string>AmpedBackup-64.png</string>
+				<string>AmpedBackup-320.png</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.ampedplayer.amped.backup</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
 			<string>Amped Visualizer Preset (.ampvis)</string>
 			<key>CFBundleTypeIconFiles</key>
 			<array>
@@ -47,6 +64,28 @@
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ampedplayer.amped.backup</string>
+			<key>UTTypeDescription</key>
+			<string>Amped Backup</string>
+			<key>UTTypeIconFiles</key>
+			<array>
+				<string>AmpedBackup-64.png</string>
+				<string>AmpedBackup-320.png</string>
+			</array>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>ampcfg</string>
+				</array>
+			</dict>
+		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
 			<string>com.ampedplayer.amped.preset.ampvis</string>

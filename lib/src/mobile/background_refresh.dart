@@ -8,6 +8,8 @@ import "package:flutter/widgets.dart";
 import "package:path_provider/path_provider.dart";
 import "package:workmanager/workmanager.dart";
 
+import "../app/backup_parts.dart";
+
 /// Refreshes the remote sources when the app isn't running, on Android and
 /// iOS: the system wakes Amped up now and then, which looks at the sources
 /// that are set to be refreshed in the background and are due.
@@ -74,12 +76,28 @@ class BackgroundRefresh {
     }
   }
 
+  static Future<bool> _restorePending() async {
+    try {
+      final support = await getApplicationSupportDirectory();
+      return backupService(
+        store: MemoryKeyValueStore(),
+        support: support.path,
+      ).isPending;
+    } on Object {
+      // No support folder to look in, so nothing is waiting there.
+      return false;
+    }
+  }
+
   /// What the system's wake-up does: looks at the sources that are due, and
   /// keeps what it finds where the app finds it next time. Returns whether
   /// it worked (false asks the system to try again later).
   static Future<bool> run({
     LibrarySourceManager? manager,
+    Future<bool> Function() restorePending = _restorePending,
   }) async {
+    // What it would read is about to be replaced.
+    if (await restorePending()) return true;
     TagCache? cache;
     var own = false;
     var sources = manager;
