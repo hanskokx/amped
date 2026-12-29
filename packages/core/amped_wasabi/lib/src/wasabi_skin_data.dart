@@ -2849,12 +2849,15 @@ class _TreeBuilder {
     children.addAll(_children(def.children, stack));
     // `inherit_content="scripts"` keeps the scripts of the default definition
     // of the same group: the standard frames' script, which the classic player's own
-    // default skin supplies.
+    // default skin supplies. A script of the skin's own that is given no place
+    // for the content (buttons on the frame) runs beside it.
     final id = def["id"]?.toLowerCase();
     if ((def["inherit_content"]?.toLowerCase().contains("scripts") ?? false) &&
         id != null &&
         _defaultFrameParams.containsKey(id) &&
-        !children.any((c) => c.tag == "script")) {
+        !children.any(
+          (c) => c.tag == "script" && (c["param"]?.isNotEmpty ?? false),
+        )) {
       children.add(
         WasabiObject("script", {
           "id": "standardframe.script",

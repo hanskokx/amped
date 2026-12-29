@@ -67,6 +67,8 @@ entry with several tags goes under the group of its first tag.
   hide the tracks.
 - [desktop] Modern skins that bring their own component window frame no longer
   open an empty playlist window.
+- [desktop] Modern skins that add buttons to the standard window frame now draw
+  the window's contents.
 
 ### [ios]
 
