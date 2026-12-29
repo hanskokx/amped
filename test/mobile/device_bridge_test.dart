@@ -55,6 +55,7 @@ void main() {
       expect(call.method, "pickMedia");
       expect(call.arguments, {
         "videoExtensions": ["mp4"],
+        "audioExtensions": ["ape"],
       });
       return {
         "videos": ["/videos/a.mp4"],
@@ -63,14 +64,14 @@ void main() {
         "failed": 2,
       };
     });
-    final picked = await DeviceBridge(channel).pickMedia(["mp4"]);
+    final picked = await DeviceBridge(channel).pickMedia(["mp4"], ["ape"]);
     expect(picked.videos, ["/videos/a.mp4"]);
     expect(picked.files, ["/tmp/one.mp3"]);
     expect(picked.skipped, 1);
     expect(picked.failed, 2);
 
     messenger.setMockMethodCallHandler(channel, (call) async => null);
-    final none = await DeviceBridge(channel).pickMedia(["mp4"]);
+    final none = await DeviceBridge(channel).pickMedia(["mp4"], ["ape"]);
     expect([...none.videos, ...none.files], isEmpty);
   });
 

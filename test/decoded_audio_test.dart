@@ -123,7 +123,6 @@ void main() {
       "a.wv",
       "a.tta",
       "a.tak",
-      "a.ofr",
       "a.spx",
     ]) {
       expect(Playlist.isAudio(name), isTrue, reason: name);
@@ -132,6 +131,11 @@ void main() {
     for (final name in ["a.mp3", "a.wav", "a.flac", "a.opus", "a.txt"]) {
       expect(Playlist.needsDecoder(name), isFalse, reason: name);
     }
+  });
+
+  test("OptimFROG is not taken: the media engine cannot decode it", () {
+    expect(Playlist.isAudio("a.ofr"), isFalse);
+    expect(Playlist.needsDecoder("a.ofr"), isFalse);
   });
 
   test("Ogg Speex and Ogg FLAC are told from Vorbis by content", () {

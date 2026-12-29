@@ -14,7 +14,6 @@ enum AudioFormat implements ChipLabel {
   wavPack("WavPack"),
   tta("TTA"),
   tak("TAK"),
-  optimFrog("OptimFROG"),
   m3u("M3U"),
   pls("PLS");
 

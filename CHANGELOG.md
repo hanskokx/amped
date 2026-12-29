@@ -267,6 +267,7 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [mobile] ADD FILE and Eject pick audio and video files together.
 - [mobile] Drag the bottom edge of the Album Art window to make it shorter or
   taller, and on tablets wider.
+- [mobile] Play Ogg FLAC, Monkey's Audio, Musepack, WavPack, TTA and TAK files.
 
 ## 0.8.0
 

@@ -2,6 +2,7 @@ import "dart:io";
 import "dart:typed_data";
 
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_tags/amped_tags.dart";
 
 /// The name to import the skin in [bytes] under, which the picker handed
 /// over as [name]. Android's names its copy for the file's MIME type, so a
@@ -16,21 +17,30 @@ String pickedSkinName(String name, Uint8List bytes) {
       : name;
 }
 
-/// Whether the handheld app can play the file at [path]. It has no video,
-/// and the formats SoLoud can't decode are decoded by the video engine.
-bool isHandheldPlayable(String path) =>
-    isHandheldName(path) && !Playlist.needsDecoder(path);
+/// Whether the handheld app can play the file at [path]: by its name, and for
+/// an Ogg file by what is in it, as the phones have no Speex decoder.
+bool isHandheldPlayable(String path) {
+  if (!isHandheldName(path)) return false;
+  final extension = Playlist.extensionOf(path);
+  if (extension != "ogg" && extension != "oga") return true;
+  return detectFormat(path) != TagFormat.oggSpeex;
+}
 
 /// Whether the name of [path] is that of a sound the handheld app plays.
 bool isHandheldName(String path) => handheldExtensions.contains(
   Playlist.extensionOf(path),
 );
 
-/// The extensions of the sounds the handheld app plays.
-const Set<String> handheldExtensions = {
-  ...Playlist.audioExtensions,
-  ...Playlist.systemAudioExtensions,
-};
+/// The extensions of the sounds the handheld app plays. SoLoud can't decode
+/// [Playlist.decodedExtensions] itself; the video engine does it first, all
+/// but Speex, which the phones' builds of it have no decoder for.
+final Set<String> handheldExtensions = Set.unmodifiable(
+  {
+    ...Playlist.audioExtensions,
+    ...Playlist.decodedExtensions,
+    ...Playlist.systemAudioExtensions,
+  }.difference(const {"spx"}),
+);
 
 /// [location] as it is now. iOS moves the app's own folder when it updates the
 /// app, so a path under [support] saved earlier is looked for there.

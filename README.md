@@ -58,8 +58,11 @@ on the device:
 
 Changes made while the app was closed are picked up when it next looks. iOS only
 lends an app a folder picked in Files, so **Add folder** copies its music into
-the app there, as the file picker does with single files. The app takes MP3,
-WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
+the app there, as the file picker does with single files. The app takes every
+[audio format](#audio) below except Ogg Speex, which their media_kit builds
+cannot decode. Android's folders (**ADD DIR** and
+sources) show only the files the system counts as audio, which leaves out some,
+such as WavPack, TTA and Musepack; **ADD FILE** takes those. Music plays in the background,
 with the system's media controls and the cover
 ([`audio_service`](https://pub.dev/packages/audio_service)).
 
@@ -91,7 +94,6 @@ copies, so metadata edits there would not update the original songs.
 | WavPack        | `.wv`                   | media_kit | APEv2                  |
 | TTA            | `.tta`                  | media_kit | APEv2                  |
 | TAK            | `.tak`                  | media_kit | APEv2                  |
-| OptimFROG      | `.ofr`                  | media_kit | APEv2                  |
 
 SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, playback speed and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. URLs of media_kit formats are not supported.
 

@@ -36,6 +36,7 @@ class _Bridge implements DeviceBridge {
   Future<({List<String> videos, List<String> files, int skipped, int failed})>
   pickMedia(
     Iterable<String> videoExtensions,
+    Iterable<String> audioExtensions,
   ) async {
     if (fails case final Exception error) throw error;
     return media;
@@ -44,6 +45,15 @@ class _Bridge implements DeviceBridge {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// The first page of an Ogg stream that opens with [packet].
+List<int> _ogg(List<int> packet) => [
+  ..."OggS".codeUnits,
+  ...List.filled(22, 0),
+  1, // One segment,
+  packet.length,
+  ...packet,
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -214,6 +224,32 @@ void main() {
       expect(one.existsSync(), isFalse);
       expect(notes.existsSync(), isFalse);
       expect(messages, [text.mobileUnsupportedFiles(1)]);
+    });
+
+    test("sounds the video engine decodes are kept too", () async {
+      final flac = file("staged/flac.oga")
+        ..writeAsBytesSync(_ogg([0x7F, ..."FLAC".codeUnits]));
+      pick(files: [file("staged/one.ape").path, flac.path]);
+
+      await picker.addFiles();
+
+      expect(playlist(), [
+        endsWith("Music/one.ape"),
+        endsWith("Music/flac.oga"),
+      ]);
+      expect(messages, isEmpty);
+    });
+
+    test("Speex in an Ogg file is said to be unsupported", () async {
+      final speex = file("staged/speex.ogg")
+        ..writeAsBytesSync(_ogg("Speex   ".codeUnits));
+      pick(files: [speex.path]);
+
+      await picker.addFiles();
+
+      expect(playlist(), isEmpty);
+      expect(messages, [text.mobileUnsupportedFiles(1)]);
+      expect(File("${dir.path}/amped/Music/speex.ogg").existsSync(), isFalse);
     });
 
     test(

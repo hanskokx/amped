@@ -122,7 +122,10 @@ class MobileFilePicker {
   /// the videos where they are, then the copies it keeps of the sounds.
   Future<List<String>> pickMedia() async {
     try {
-      final picked = await bridge.pickMedia(Playlist.videoExtensions);
+      final picked = await bridge.pickMedia(
+        Playlist.videoExtensions,
+        handheldExtensions,
+      );
       var unsupported = picked.skipped;
       var failed = picked.failed;
       final kept = <String>[];
