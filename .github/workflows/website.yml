@@ -6,7 +6,8 @@ name: Website
 # new release only needs this workflow run again (the Release workflow does).
 # The studio is a Flutter web app (packages/feature/amped_vis_studio, hosted by
 # website/studio_app), built from the preset engine, its reference and the
-# bundled presets, so changes to those deploy the site too.
+# bundled presets, so changes to those deploy the site too. The skin guide is
+# written from the skin studio's reference and starter skin, so those do too.
 on:
   push:
     branches: [main]
@@ -14,6 +15,9 @@ on:
       - website/**
       - packages/core/amped_preset/**
       - packages/core/amped_lsp/**
+      - packages/core/amped_maki/**
+      - packages/core/amped_skin_project/**
+      - packages/feature/amped_skin_studio/assets/**
       - packages/core/amped_vis_api/**
       - packages/feature/amped_vis_studio/**
       - packages/core/amped_theme/**
@@ -55,6 +59,9 @@ jobs:
 
       - name: Activate Jaspr CLI
         run: dart pub global activate jaspr_cli 0.24.0-beta.2
+
+      - name: Draw the skin guide's pictures
+        run: dart run tool/skin_sheets.dart
 
       - name: release.json
         env:

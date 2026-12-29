@@ -40,9 +40,9 @@ handlers:
     secure: always
 
   # The other pages are each an index.html in a folder of their own.
-  - url: /(privacy|terms|studio)/?
+  - url: /(privacy|terms|studio|skin-guide)/?
     static_files: build/jaspr/\1/index.html
-    upload: build/jaspr/(privacy|terms|studio)/index\.html
+    upload: build/jaspr/(privacy|terms|studio|skin-guide)/index\.html
     expiration: 5m
     secure: always
 

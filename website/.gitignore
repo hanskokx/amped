@@ -32,6 +32,9 @@ migrate_working_dir/
 # Written by the deploy workflow from the latest GitHub release.
 /web/release.json
 
+# Written by tool/skin_sheets.dart for the skin guide.
+/web/skin_sheets/
+
 # Jaspr
 main.server.options.dart
 main.client.options.dart
