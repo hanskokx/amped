@@ -81,6 +81,12 @@ entry with several tags goes under the group of its first tag.
   are see-through by design.
 - [desktop] Modern skins that stretch across the screen no longer overlap
   themselves in previews.
+- [desktop] Modern skin previews in file managers draw window frames and other
+  tiled pieces that were missing.
+- [desktop] Modern skin previews in file managers no longer mix a skin's compact
+  window into its player.
+- [desktop] Full-width modern skin bars no longer pile their controls on top of
+  each other in file manager previews.
 
 ### [ios]
 
