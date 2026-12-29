@@ -268,6 +268,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   real playlist window.
 - [desktop] Modern skin previews follow a skin that switches to its player after
   an intro, instead of staying on the intro.
+- [desktop] Full-screen modern skins are no longer squeezed below their smallest
+  size in previews.
 
 ### [ios]
 

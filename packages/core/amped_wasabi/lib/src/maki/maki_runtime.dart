@@ -1236,8 +1236,13 @@ class WasabiScriptRuntime extends ChangeNotifier {
       if (value <= 0) return value;
       var limited = value;
       if (max != null && max > 0 && limited > max) limited = max;
-      if (min != null && limited < min) limited = min;
-      final fits = (screen / (scale <= 0 ? 1 : scale)).floor();
+      var fits = (screen / (scale <= 0 ? 1 : scale)).floor();
+      // A screen smaller than the minimum (a preview's) does not squeeze the
+      // window out of its design.
+      if (min != null) {
+        fits = math.max(fits, min);
+        if (limited < min) limited = min;
+      }
       if (fits > 0 && limited > fits) limited = fits;
       return limited;
     }
