@@ -1336,6 +1336,164 @@ class BitmapDocument implements EditedFile {
         : layer.copyWith(group: group);
   }
 
+  /// The layers in the group [id], from the bottom.
+  List<int> membersOf(int id) => [
+    for (final (i, layer) in _layers.indexed)
+      if (groupsOf(layer).any((g) => g.id == id)) i,
+  ];
+
+  /// Moves the layers at [indices] to where the layer at [at] is now, into the
+  /// groups [into]. With [whole], they are the group of that id, which stays
+  /// one. A locked layer stays where it is, and so do those moved with it.
+  void placeLayers(
+    Iterable<int> indices, {
+    required int at,
+    required List<LayerGroup> into,
+    int? whole,
+  }) {
+    final picked = indices.toSet().toList()..sort();
+    if (picked.isEmpty ||
+        picked.any((i) => _layers[i].locked) ||
+        into.any((group) => group.id == whole)) {
+      return;
+    }
+    final block = [
+      for (final i in picked)
+        _inGroups(_layers[i], [
+          ...into,
+          if (whole != null)
+            ...groupsOf(_layers[i]).skipWhile((g) => g.id != whole),
+        ]),
+    ];
+    final next = [
+      for (final (i, layer) in _layers.indexed)
+        if (!picked.contains(i)) layer,
+    ]..insertAll(at - picked.where((i) => i < at).length, block);
+    String nesting(BitmapLayer layer) =>
+        groupsOf(layer).map((g) => g.id).join(",");
+    final same = next.indexed.every(
+      (entry) =>
+          identical(entry.$2.pixels, _layers[entry.$1].pixels) &&
+          nesting(entry.$2) == nesting(_layers[entry.$1]),
+    );
+    if (same) return;
+    final active = _layers[_active].pixels;
+    _restack((layers) {
+      layers
+        ..clear()
+        ..addAll(next);
+      _active = layers.indexWhere((l) => identical(l.pixels, active));
+      _onMask = false;
+      // A layer with nothing left under it to be clipped to is let go.
+      for (var i = 0; i < layers.length; i++) {
+        if (layers[i].clipped && !canClip(i)) {
+          layers[i] = layers[i].copyWith(clipped: false);
+        }
+      }
+    });
+  }
+
+  /// Deletes the layers at [indices] as one step, where one is left and none
+  /// is locked.
+  void removeLayers(Iterable<int> indices) {
+    final gone = indices.toSet();
+    if (gone.isEmpty ||
+        gone.length >= _layers.length ||
+        gone.any((i) => _layers[i].locked)) {
+      return;
+    }
+    final at = gone.reduce(min);
+    _restack((layers) {
+      final kept = [
+        for (final (i, layer) in layers.indexed)
+          if (!gone.contains(i)) layer,
+      ];
+      layers
+        ..clear()
+        ..addAll(kept);
+      _active = max(0, min(at, layers.length) - 1);
+    });
+    _leaveMask();
+  }
+
+  // A layer with pixels of its own, so that the copy is told apart.
+  static BitmapLayer _copyOf(BitmapLayer layer, {String? name}) {
+    final mask = layer.mask;
+    return layer.copyWith(
+      pixels: Uint32List.fromList(layer.pixels),
+      mask: mask?.copyWith(pixels: Uint32List.fromList(mask.pixels)),
+      name: name,
+      locked: false,
+    );
+  }
+
+  /// Puts a copy of each layer at [indices] above it, called what [name] says.
+  void duplicateLayers(
+    Iterable<int> indices,
+    String Function(BitmapLayer) name,
+  ) {
+    final picked = indices.toSet().toList()..sort();
+    if (picked.isEmpty) return;
+    _restack((layers) {
+      for (final i in picked.reversed) {
+        layers.insert(i + 1, _copyOf(layers[i], name: name(layers[i])));
+        _active = i + 1;
+      }
+      // Each copy below the topmost pushed it up.
+      _active += picked.length - 1;
+      _onMask = false;
+    });
+  }
+
+  /// Puts a copy of the group [id], called [name], above it.
+  void duplicateGroup(int id, String name) {
+    final members = membersOf(id);
+    if (members.isEmpty) return;
+    var free = _nextGroup;
+    final ids = <int, int>{};
+    BitmapLayer renumbered(BitmapLayer layer) {
+      final groups = groupsOf(layer);
+      final from = groups.indexWhere((g) => g.id == id);
+      return _inGroups(_copyOf(layer), [
+        ...groups.take(from),
+        for (final g in groups.skip(from))
+          LayerGroup(
+            ids.putIfAbsent(g.id, () => free++),
+            name: g.id == id ? name : g.name,
+            visible: g.visible,
+            opacity: g.opacity,
+            mask: g.mask,
+            vector: g.vector,
+          ),
+      ]);
+    }
+
+    final copies = [for (final i in members) renumbered(_layers[i])];
+    _restack((layers) {
+      layers.insertAll(members.last + 1, copies);
+      _active = members.last + copies.length;
+      _onMask = false;
+    });
+  }
+
+  /// Puts the group [id], with what is in it, in a new group called [name].
+  void wrapGroup(int id, String name) {
+    final members = membersOf(id);
+    if (members.isEmpty) return;
+    final made = LayerGroup(_nextGroup, name: name);
+    _restack((layers) {
+      for (final i in members) {
+        final groups = groupsOf(layers[i]);
+        final from = groups.indexWhere((g) => g.id == id);
+        layers[i] = _inGroups(layers[i], [
+          ...groups.take(from),
+          made,
+          ...groups.skip(from),
+        ]);
+      }
+    });
+  }
+
   /// Takes the active layer out; the last one stays.
   void removeLayer() {
     if (_layers.length < 2 || locked) return;

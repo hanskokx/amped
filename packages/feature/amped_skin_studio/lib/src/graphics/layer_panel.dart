@@ -48,6 +48,10 @@ class _LayerPanelState extends State<LayerPanel> {
   Object? _clicked;
   Timer? _clickedFor;
   final FocusNode _focus = FocusNode();
+  final ScrollController _scroll = ScrollController();
+  // Where what is dragged would go, to be marked there.
+  ({Object row, _Drop drop})? _over;
+  EdgeDraggingAutoScroller? _scroller;
 
   void _renamed() => setState(() {
     // A layer being named has to be in the list.
@@ -80,6 +84,8 @@ class _LayerPanelState extends State<LayerPanel> {
       ..removeListener(_renamed)
       ..forgetRenaming();
     _clickedFor?.cancel();
+    _scroller?.stopAutoScroll();
+    _scroll.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -228,6 +234,129 @@ class _LayerPanelState extends State<LayerPanel> {
 
   void _rename(Object what) => _picks.renaming = what;
 
+  // What dragging the layer at [i] takes with it.
+  _Dragged _draggedLayer(int i) {
+    final layers = document.layers;
+    return (
+      layers: _picked.contains(layers[i].pixels)
+          ? _picks.chosen(document)
+          : [i],
+      group: null,
+    );
+  }
+
+  void _dragging(DragUpdateDetails details) {
+    if (!_scroll.hasClients) return;
+    final scrolled = _scroll.position.context;
+    if (scrolled is! ScrollableState) return;
+    _scroller ??= EdgeDraggingAutoScroller(scrolled, velocityScalar: 20);
+    _scroller!.startAutoScrollIfNecessary(
+      Rect.fromCenter(center: details.globalPosition, width: 1, height: 32),
+    );
+  }
+
+  void _dragEnded() {
+    _scroller?.stopAutoScroll();
+    if (_over != null && mounted) setState(() => _over = null);
+  }
+
+  void _mark(({Object row, _Drop drop})? over) {
+    if (over != _over) setState(() => _over = over);
+  }
+
+  // Puts what was dragged where it was dropped on the row of the layer at
+  // [i], or of the group [heading] whose top layer that is.
+  void _place(_Dragged dragged, _Drop drop, int i, LayerGroup? heading) {
+    final layers = document.layers;
+    final (at, into) = switch (heading) {
+      null => (drop == _Drop.above ? i + 1 : i, groupsOf(layers[i])),
+      final group => switch (drop) {
+        _Drop.above => (i + 1, group.path.sublist(0, group.path.length - 1)),
+        _Drop.into => (i + 1, group.path),
+        _Drop.below => (
+          document.membersOf(group.id).first,
+          group.path.sublist(0, group.path.length - 1),
+        ),
+      },
+    };
+    widget.onChange(
+      () => document.placeLayers(
+        dragged.layers,
+        at: at,
+        into: into,
+        whole: dragged.group,
+      ),
+    );
+  }
+
+  void _delete(Object dragged) {
+    widget.onChange(() {
+      switch (dragged) {
+        case (layers: _, group: final int group):
+          document.removeGroup(group);
+        case (layers: final List<int> layers, group: null):
+          document.removeLayers(layers);
+        case (:final int layer, :final int? group, :final bool vector):
+          document.active = layer;
+          if (vector) {
+            document.removeVectorMask(group: group);
+          } else {
+            document.removeMask(group: group);
+          }
+      }
+    });
+    _picks.group = null;
+  }
+
+  void _copy(_Dragged dragged, SkinStudioLocalizations l10n) {
+    widget.onChange(() {
+      if (dragged.group case final id?) {
+        final name = document.groupById(id)!.name;
+        document.duplicateGroup(id, l10n.skinStudioLayerCopy(name));
+      } else {
+        document.duplicateLayers(
+          dragged.layers,
+          (layer) => l10n.skinStudioLayerCopy(layerName(l10n, layer)),
+        );
+      }
+    });
+  }
+
+  void _wrap(_Dragged dragged, SkinStudioLocalizations l10n) {
+    final name = _newGroupName(document, l10n);
+    widget.onChange(() {
+      if (dragged.group case final id?) {
+        document.wrapGroup(id, name);
+      } else if (dragged.layers.length > 1) {
+        document.groupLayers(dragged.layers, name);
+      } else {
+        document
+          ..active = dragged.layers.single
+          ..group(name);
+      }
+    });
+  }
+
+  // A click on the line between two layers with Alt clips the upper one to
+  // the lower, or lets it go.
+  void _clipAt(PointerDownEvent event, int i, BuildContext row) {
+    if (!HardwareKeyboard.instance.isAltPressed) return;
+    final height = row.size!.height;
+    final y = event.localPosition.dy;
+    final upper = y > height - 6
+        ? i
+        : y < 6 && i + 1 < document.layers.length
+        ? i + 1
+        : null;
+    if (upper == null) return;
+    widget.onChange(
+      () => document.setClipped(
+        upper,
+        clipped: !document.layers[upper].clipped,
+      ),
+    );
+  }
+
   void _group(SkinStudioLocalizations l10n) =>
       widget.onChange(() => groupPicked(document, l10n));
 
@@ -282,6 +411,13 @@ class _LayerPanelState extends State<LayerPanel> {
           entry(#ungroup, l10n.skinStudioUngroup),
         ],
         const StudioMenuEntry.separator(),
+        entry(
+          #clip,
+          layer.clipped
+              ? l10n.skinStudioReleaseClipping
+              : l10n.skinStudioCreateClipping,
+          enabled: layer.clipped || document.canClip(i),
+        ),
         if (layer.mask == null)
           entry(#mask, l10n.skinStudioAddMask, enabled: !layer.locked)
         else ...[
@@ -315,6 +451,10 @@ class _LayerPanelState extends State<LayerPanel> {
         widget.onChange(document.ungroup);
       case #ungroup:
         _dissolve();
+      case #clip:
+        widget.onChange(
+          () => document.setClipped(i, clipped: !layer.clipped),
+        );
       case #mask:
         widget.onChange(document.addMask);
       case #apply:
@@ -477,8 +617,6 @@ class _LayerPanelState extends State<LayerPanel> {
       }
       if (!folded) rows.add((i, null, own.length));
     }
-    // Where a layer dragged to the row goes.
-    int target(int row) => rows[row.clamp(0, rows.length - 1)].$1;
     void change(VoidCallback run) => widget.onChange(run);
     final apple = switch (Theme.of(context).platform) {
       TargetPlatform.macOS || TargetPlatform.iOS => true,
@@ -557,135 +695,149 @@ class _LayerPanelState extends State<LayerPanel> {
                   );
                 },
         ),
-        _LayerButton(
-          tooltip: l10n.skinStudioGroupLayer,
-          icon: Icons.create_new_folder_outlined,
-          onPressed: () => _group(l10n),
+        _DropButton(
+          onDropped: (dragged) => _wrap(dragged, l10n),
+          child: _LayerButton(
+            tooltip: l10n.skinStudioGroupLayer,
+            icon: Icons.create_new_folder_outlined,
+            onPressed: () => _group(l10n),
+          ),
         ),
-        _LayerButton(
-          tooltip: l10n.skinStudioAddLayer,
-          icon: Icons.add,
-          onPressed: () {
-            _picks.group = null;
-            change(
-              () => document.addLayer(l10n.skinStudioLayerName(count + 1)),
-            );
-          },
+        _DropButton(
+          onDropped: (dragged) => _copy(dragged, l10n),
+          child: _LayerButton(
+            tooltip: l10n.skinStudioAddLayer,
+            icon: Icons.add,
+            onPressed: () {
+              _picks.group = null;
+              change(
+                () => document.addLayer(l10n.skinStudioLayerName(count + 1)),
+              );
+            },
+          ),
         ),
-        _LayerButton(
-          // With a mask being edited, the bin takes the mask.
-          tooltip: document.editingMask
-              ? l10n.skinStudioRemoveMask
-              : document.editingVector
-              ? l10n.skinStudioDeleteVectorMask
-              : chosen != null
-              ? l10n.skinStudioRemoveGroup
-              : l10n.skinStudioRemoveLayer,
-          icon: Icons.delete_outline,
-          onPressed: document.editingMask
-              ? () => change(
-                  () => document.removeMask(
-                    group: document.editingGroupMask,
-                  ),
-                )
-              : document.editingVector
-              ? () => change(
-                  () => document.removeVectorMask(
-                    group: document.editingGroupVector,
-                  ),
-                )
-              : chosen != null
-              ? () => change(() => document.removeGroup(chosen.id))
-              : count > 1 && !layer.locked
-              ? () => change(document.removeLayer)
-              : null,
+        _BinTarget(
+          onDropped: _delete,
+          child: _LayerButton(
+            // With a mask being edited, the bin takes the mask.
+            tooltip: document.editingMask
+                ? l10n.skinStudioRemoveMask
+                : document.editingVector
+                ? l10n.skinStudioDeleteVectorMask
+                : chosen != null
+                ? l10n.skinStudioRemoveGroup
+                : l10n.skinStudioRemoveLayer,
+            icon: Icons.delete_outline,
+            onPressed: document.editingMask
+                ? () => change(
+                    () => document.removeMask(
+                      group: document.editingGroupMask,
+                    ),
+                  )
+                : document.editingVector
+                ? () => change(
+                    () => document.removeVectorMask(
+                      group: document.editingGroupVector,
+                    ),
+                  )
+                : chosen != null
+                ? () => change(() => document.removeGroup(chosen.id))
+                : count > 1 && !layer.locked
+                ? () => change(document.removeLayer)
+                : null,
+          ),
         ),
       ],
     );
-    final list = PlatformReorderableListView.builder(
-      buildDefaultDragHandles: false,
+    final listed = ListView.builder(
+      controller: _scroll,
       itemCount: rows.length,
-      onReorderItem: (from, to) {
-        if (rows[from].$2 != null) return;
-        // Dropped just under an open folder's heading, a layer goes into it.
-        final others = [...rows]..removeAt(from);
-        final over = to > 0 ? others[to - 1].$2 : null;
-        change(
-          () => document.moveLayerTo(
-            rows[from].$1,
-            target(to),
-            into: over == null || _closed.contains(over.id) ? null : over.id,
-          ),
-        );
-      },
       itemBuilder: (context, row) {
         final (i, heading, depth) = rows[row];
         if (heading != null) {
+          final id = "layer group ${heading.id}";
           return _Indented(
-            key: ValueKey("layer group ${heading.id}"),
+            key: ValueKey(id),
             depth: depth,
-            child: _GroupTile(
-              index: i,
-              selected: chosen?.id == heading.id,
-              onMaskMenu: (at, {required vector}) => unawaited(
-                _maskMenu(at, i, l10n, group: heading.id, vector: vector),
-              ),
-              onLink: () => change(
-                () => document.setMask(
-                  linked: !heading.mask!.linked,
-                  group: heading.id,
-                ),
-              ),
-              onMaskDropped: (from) => change(
-                () => document.moveMask(
-                  from.layer,
-                  i,
-                  fromGroup: from.group,
-                  toGroup: heading.id,
-                  vector: from.vector,
-                  copy: HardwareKeyboard.instance.isAltPressed,
-                ),
-              ),
-              group: heading,
+            child: _Row(
+              dragged: _renaming == heading.id
+                  ? null
+                  : (layers: document.membersOf(heading.id), group: heading.id),
+              label: heading.name,
+              folder: true,
               closed: _closed.contains(heading.id),
-              onToggle: () => setState(() {
-                if (!_closed.remove(heading.id)) _closed.add(heading.id);
-              }),
-              onShow: () => change(
-                () => document.showGroup(heading.id, visible: !heading.visible),
+              mark: _over?.row == id ? _over!.drop : null,
+              onDrag: _dragging,
+              onDragEnd: _dragEnded,
+              onOver: (drop) =>
+                  _mark(drop == null ? null : (row: id, drop: drop)),
+              onDropped: (dragged, drop) => _place(dragged, drop, i, heading),
+              child: _GroupTile(
+                index: i,
+                selected: chosen?.id == heading.id,
+                onMaskMenu: (at, {required vector}) => unawaited(
+                  _maskMenu(at, i, l10n, group: heading.id, vector: vector),
+                ),
+                onLink: () => change(
+                  () => document.setMask(
+                    linked: !heading.mask!.linked,
+                    group: heading.id,
+                  ),
+                ),
+                onMaskDropped: (from) => change(
+                  () => document.moveMask(
+                    from.layer,
+                    i,
+                    fromGroup: from.group,
+                    toGroup: heading.id,
+                    vector: from.vector,
+                    copy: HardwareKeyboard.instance.isAltPressed,
+                  ),
+                ),
+                group: heading,
+                closed: _closed.contains(heading.id),
+                onToggle: () => setState(() {
+                  if (!_closed.remove(heading.id)) _closed.add(heading.id);
+                }),
+                onShow: () => change(
+                  () =>
+                      document.showGroup(heading.id, visible: !heading.visible),
+                ),
+                // Picking a group picks its top layer.
+                onPick: () {
+                  _focus.requestFocus();
+                  _picks.group = heading.id;
+                  // A group has no pixels: a mask drawn on is put down.
+                  change(
+                    () => document
+                      ..active = i
+                      ..editingMask = false,
+                  );
+                  if (_again(heading.id)) _rename(heading.id);
+                },
+                onMenu: (at) => unawaited(_groupMenu(at, heading, l10n)),
+                mask: heading.mask,
+                width: document.width,
+                height: document.height,
+                editingMask: document.editingGroupMask == heading.id,
+                onPickMask: () => _tapMask(i, group: heading.id),
+                vector: heading.vector,
+                editingVector: document.editingGroupVector == heading.id,
+                onPickVector: () => _tapVector(i, group: heading.id),
+                name: _renaming == heading.id
+                    ? _NameField(
+                        name: heading.name,
+                        onDone: (name) {
+                          _picks.renaming = null;
+                          if (name != null && name.isNotEmpty) {
+                            change(
+                              () => document.renameGroup(heading.id, name),
+                            );
+                          }
+                        },
+                      )
+                    : null,
               ),
-              // Picking a group picks its top layer.
-              onPick: () {
-                _focus.requestFocus();
-                _picks.group = heading.id;
-                // A group has no pixels: a mask drawn on is put down.
-                change(
-                  () => document
-                    ..active = i
-                    ..editingMask = false,
-                );
-                if (_again(heading.id)) _rename(heading.id);
-              },
-              onMenu: (at) => unawaited(_groupMenu(at, heading, l10n)),
-              mask: heading.mask,
-              width: document.width,
-              height: document.height,
-              editingMask: document.editingGroupMask == heading.id,
-              onPickMask: () => _tapMask(i, group: heading.id),
-              vector: heading.vector,
-              editingVector: document.editingGroupVector == heading.id,
-              onPickVector: () => _tapVector(i, group: heading.id),
-              name: _renaming == heading.id
-                  ? _NameField(
-                      name: heading.name,
-                      onDone: (name) {
-                        _picks.renaming = null;
-                        if (name != null && name.isNotEmpty) {
-                          change(() => document.renameGroup(heading.id, name));
-                        }
-                      },
-                    )
-                  : null,
             ),
           );
         }
@@ -750,19 +902,43 @@ class _LayerPanelState extends State<LayerPanel> {
             index: i,
           ),
         );
-        // A name being typed is not dragged.
+        final id = shown.pixels;
         return _Indented(
-          key: ObjectKey(shown.pixels),
+          key: ObjectKey(id),
           depth: depth,
-          child: renaming
-              ? tile
-              : ReorderableDragStartListener(
-                  index: row,
-                  enabled: !shown.locked,
-                  child: tile,
-                ),
+          child: _Row(
+            // A name being typed is not dragged.
+            dragged: renaming || shown.locked ? null : _draggedLayer(i),
+            label: layerName(l10n, shown),
+            mark: _over != null && identical(_over!.row, id)
+                ? _over!.drop
+                : null,
+            onDrag: _dragging,
+            onDragEnd: _dragEnded,
+            onOver: (drop) =>
+                _mark(drop == null ? null : (row: id, drop: drop)),
+            onDropped: (dragged, drop) => _place(dragged, drop, i, null),
+            child: Builder(
+              builder: (context) => Listener(
+                onPointerDown: (event) => _clipAt(event, i, context),
+                child: tile,
+              ),
+            ),
+          ),
         );
       },
+    );
+    // The room below the rows is the bottom of the stack, outside any group.
+    final list = DragTarget<_Dragged>(
+      onAcceptWithDetails: (details) => change(
+        () => document.placeLayers(
+          details.data.layers,
+          at: 0,
+          into: const [],
+          whole: details.data.group,
+        ),
+      ),
+      builder: (context, _, _) => listed,
     );
     return CallbackShortcuts(
       bindings: {
@@ -809,15 +985,20 @@ class _LayerPanelState extends State<LayerPanel> {
 /// the one below it.
 void groupPicked(BitmapDocument document, SkinStudioLocalizations l10n) {
   final chosen = document.picks.chosen(document);
-  final name = l10n.skinStudioGroupName(
-    document.layers.expand(groupsOf).map((g) => g.id).toSet().length + 1,
-  );
+  final name = _newGroupName(document, l10n);
   if (chosen.length > 1) {
     document.groupLayers(chosen, name);
   } else {
     document.group(name);
   }
 }
+
+String _newGroupName(
+  BitmapDocument document,
+  SkinStudioLocalizations l10n,
+) => l10n.skinStudioGroupName(
+  document.layers.expand(groupsOf).map((g) => g.id).toSet().length + 1,
+);
 
 /// What a layer is called: the name it was given, or else what it holds.
 String layerName(SkinStudioLocalizations l10n, BitmapLayer layer) =>
@@ -937,6 +1118,145 @@ class _Indented extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Layers being dragged, and the group they are when it is dragged as one.
+typedef _Dragged = ({List<int> layers, int? group});
+
+/// Where on a row something dragged would go.
+enum _Drop { above, into, below }
+
+/// A row that can be dragged, and dropped on to put what is dragged above it,
+/// below it or, on a folder, in it.
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.dragged,
+    required this.label,
+    required this.child,
+    required this.mark,
+    required this.onDrag,
+    required this.onDragEnd,
+    required this.onOver,
+    required this.onDropped,
+    this.folder = false,
+    this.closed = false,
+  });
+
+  /// What dragging it takes along; null where it cannot be dragged.
+  final _Dragged? dragged;
+  final String label;
+  final Widget child;
+  final _Drop? mark;
+  final ValueChanged<DragUpdateDetails> onDrag;
+  final VoidCallback onDragEnd;
+  final ValueChanged<_Drop?> onOver;
+  final void Function(_Dragged, _Drop) onDropped;
+  final bool folder;
+  final bool closed;
+
+  _Drop _where(BuildContext context, Offset at) {
+    final box = context.findRenderObject()! as RenderBox;
+    final part = box.globalToLocal(at).dy / box.size.height;
+    if (!folder) return part < 0.5 ? _Drop.above : _Drop.below;
+    if (part < 0.25) return _Drop.above;
+    // Under an open folder's heading is the top of what is in it.
+    return closed && part > 0.75 ? _Drop.below : _Drop.into;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DragTarget<_Dragged>(
+      onMove: (details) => onOver(_where(context, details.offset)),
+      onLeave: (_) => onOver(null),
+      onAcceptWithDetails: (details) {
+        final drop = _where(context, details.offset);
+        onOver(null);
+        onDropped(details.data, drop);
+      },
+      builder: (context, _, _) {
+        final line = BorderSide(color: theme.colorScheme.primary, width: 2);
+        final row = DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: switch (mark) {
+              _Drop.above => Border(top: line),
+              _Drop.below => Border(bottom: line),
+              _Drop.into => Border.fromBorderSide(line),
+              null => null,
+            },
+          ),
+          child: child,
+        );
+        final dragged = this.dragged;
+        if (dragged == null) return row;
+        return Draggable<_Dragged>(
+          data: dragged,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          onDragUpdate: onDrag,
+          onDragEnd: (_) => onDragEnd(),
+          onDraggableCanceled: (_, _) => onDragEnd(),
+          feedback: PlatformMaterial(
+            elevation: 4,
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Text(label),
+            ),
+          ),
+          childWhenDragging: Opacity(opacity: 0.4, child: row),
+          child: row,
+        );
+      },
+    );
+  }
+}
+
+/// A button along the bottom that layers can be dropped on.
+class _DropButton extends StatelessWidget {
+  const _DropButton({required this.onDropped, required this.child});
+
+  final ValueChanged<_Dragged> onDropped;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DragTarget<_Dragged>(
+    onAcceptWithDetails: (details) => onDropped(details.data),
+    builder: (context, over, _) =>
+        _DropHighlight(on: over.isNotEmpty, child: child),
+  );
+}
+
+/// The bin, which takes layers, folders and masks.
+class _BinTarget extends StatelessWidget {
+  const _BinTarget({required this.onDropped, required this.child});
+
+  final ValueChanged<Object> onDropped;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DragTarget<Object>(
+    onWillAcceptWithDetails: (details) =>
+        details.data is _Dragged || details.data is _Carried,
+    onAcceptWithDetails: (details) => onDropped(details.data),
+    builder: (context, over, _) =>
+        _DropHighlight(on: over.isNotEmpty, child: child),
+  );
+}
+
+class _DropHighlight extends StatelessWidget {
+  const _DropHighlight({required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: on
+        ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.3)
+        : const Color(0x00000000),
+    child: child,
+  );
 }
 
 class _GroupTile extends StatelessWidget {

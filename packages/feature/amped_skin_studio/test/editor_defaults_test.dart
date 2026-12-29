@@ -88,11 +88,12 @@ void main() {
         ),
       ),
     );
-    // The rows are the heading, b, a and the background: a goes up one, to
-    // between the heading and b.
-    tester
-        .widget<ReorderableListView>(find.byType(ReorderableListView))
-        .onReorderItem!(2, 1);
+    // Dropped on the lower half of the heading, a goes under it.
+    final drag = await tester.startGesture(tester.getCenter(find.text("a")));
+    await tester.pump();
+    await drag.moveTo(tester.getCenter(find.text("G")) + const Offset(0, 6));
+    await tester.pump();
+    await drag.up();
     await tester.pumpAndSettle();
     // Under the heading is the top of the folder.
     expect([for (final layer in doc.layers) layer.name].skip(1), ["b", "a"]);
