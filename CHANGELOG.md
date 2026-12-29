@@ -83,6 +83,10 @@ entry with several tags goes under the group of its first tag.
   themselves in previews.
 - [desktop] Modern skins no longer paint see-through rectangles as white blocks.
 - [desktop] Modern skins drawn on a plain dark window now keep their backdrop.
+- [desktop] Modern skins no longer show colored blocks where their pictures
+  should be see-through.
+- [desktop] Resized modern skin windows are no longer cut off at their original
+  size.
 - [desktop] Modern skin previews in file managers draw window frames and other
   tiled pieces that were missing.
 - [desktop] Modern skin previews in file managers no longer mix a skin's compact

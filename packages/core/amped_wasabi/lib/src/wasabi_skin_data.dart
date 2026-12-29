@@ -20,6 +20,7 @@ import "wasabi_gradient.dart";
 import "wasabi_kabukicho.dart";
 import "wasabi_path.dart";
 import "wasabi_playlist.dart" show wasabiComponentName;
+import "wasabi_png.dart";
 import "xml.dart";
 
 /// A bitmap element: a crop of a skin image (`<bitmap id file x y w h>`).
@@ -570,7 +571,7 @@ class WasabiLayout {
     required this.id,
     required this.root,
     required ui.Size size,
-    required this.region,
+    required this._region,
   }) : _initialSize = size;
 
   final String id;
@@ -601,7 +602,7 @@ class WasabiLayout {
     id: id,
     root: root.copy(),
     size: _initialSize,
-    region: region,
+    region: _region,
   );
 
   /// The window size of this layout; scripts may change it (`resize`,
@@ -669,11 +670,33 @@ class WasabiLayout {
   /// `redock`, or null when it did not animate.
   double? get redockSeconds => double.tryParse(root["#redockspeed"] ?? "");
 
+  /// The background's shape, in the background picture's own pixels.
+  final List<List<ui.Offset>>? _region;
+
+  List<List<ui.Offset>>? _stretched;
+  ui.Size? _stretchedTo;
+
   /// The window's shape: where the base texture is not fully transparent,
   /// as a list of polygons in layout pixels; null for a rectangular window.
   /// Everything the layout draws is clipped to it, as the original clips
-  /// the window to its region.
-  final List<List<ui.Offset>>? region;
+  /// the window to its region. It stretches to the window's size with the
+  /// background (`Group::ensureScaledRegValid`).
+  List<List<ui.Offset>>? get region {
+    final region = _region;
+    final from = root.background?.size;
+    final to = size;
+    if (region == null || from == null || from.isEmpty || from == to) {
+      return region;
+    }
+    if (_stretchedTo == to) return _stretched;
+    final sx = to.width / from.width;
+    final sy = to.height / from.height;
+    _stretchedTo = to;
+    return _stretched = [
+      for (final polygon in region)
+        [for (final p in polygon) ui.Offset(p.dx * sx, p.dy * sy)],
+    ];
+  }
 }
 
 /// A container: one skinned window and its layouts.
@@ -2175,7 +2198,7 @@ class WasabiSkinData {
   /// [budget] has no room for its size.
   static Future<ui.Image?> _decode(String path, _PixelBudget budget) async {
     try {
-      final bytes = await WasabiFiles.readBytesAsync(path);
+      final bytes = pngWithoutGamma(await WasabiFiles.readBytesAsync(path));
       final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
       final descriptor = await ui.ImageDescriptor.encoded(buffer);
       if (!budget.take(descriptor.width, descriptor.height)) return null;
