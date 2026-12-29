@@ -102,6 +102,63 @@ void main() {
     expect(_pixel(picture, 10, 10), _red);
   });
 
+  test("a window is never smaller than its smallest size", () {
+    final picture = _main(
+      """
+<elements>
+  <bitmap id="red" file="red.png"/>
+  <bitmap id="blue" file="blue.png"/>
+</elements>
+<container id="main">
+  <layout id="normal" background="red" minimum_w="1024" minimum_h="30">
+    <layer image="blue" x="-10" relatx="1" y="0"/>
+  </layout>
+</container>""",
+      {"red.png": _png(512, 30, _red), "blue.png": _png(10, 30, _blue)},
+    );
+
+    expect((picture.width, picture.height), (1024, 30));
+    expect(_pixel(picture, 1019, 10), _blue);
+  });
+
+  test("a window that states no size is as big as its layers", () {
+    final picture = _main(
+      """
+<elements><bitmap id="red" file="red.png"/></elements>
+<container id="main">
+  <layout id="normal"><layer image="red" x="0" y="0"/></layout>
+</container>""",
+      {"red.png": _png(1024, 30, _red)},
+    );
+
+    expect((picture.width, picture.height), (1024, 30));
+    expect(_pixel(picture, 10, 10), _red);
+  });
+
+  test("a standard frame the skin does not name draws its groups", () {
+    final picture = _main(
+      """
+<elements>
+  <bitmap id="red" file="red.png"/>
+  <bitmap id="blue" file="blue.png"/>
+</elements>
+<groupdef id="wasabi.standardframe.nostatusbar">
+  <layer image="red" x="0" y="0"/>
+</groupdef>
+<groupdef id="face"><layer image="blue" x="0" y="0"/></groupdef>
+<container id="main">
+  <layout id="normal" w="1024" h="60">
+    <Wasabi:StandardFrame:NoStatus x="0" y="0" w="1024" h="60" content="face"/>
+  </layout>
+</container>""",
+      {"red.png": _png(1024, 60, _red), "blue.png": _png(10, 10, _blue)},
+    );
+
+    expect(_pixel(picture, 500, 5), _red);
+    // The content sits inside the frame, where its default script puts it.
+    expect(_pixel(picture, 7, 17), _blue);
+  });
+
   test("a grid draws its ends and stretches its middle", () {
     final picture = _main(
       """

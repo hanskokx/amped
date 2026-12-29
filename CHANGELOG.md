@@ -92,6 +92,8 @@ entry with several tags goes under the group of its first tag.
   off.
 - [desktop] File previews show modern skins whose window states only a smallest
   size, instead of nothing.
+- [desktop] File previews draw modern skins' standard window frames, and no
+  longer crop windows smaller than their art.
 - [desktop] Modern skins that animate constantly no longer keep rebuilding the
   app's menus.
 - [desktop] Modern skin previews in file managers draw window frames and other
