@@ -145,8 +145,8 @@ class BackupActions {
     kind: NoticeKind.failed,
     lines: [
       switch (failure) {
-        BackupFailure.damaged ||
-        BackupFailure.tooLarge => localizations.backupDamaged,
+        BackupFailure.damaged => localizations.backupDamaged,
+        BackupFailure.tooLarge => localizations.backupTooLarge,
         BackupFailure.newerRelease => localizations.backupNewer,
         BackupFailure.writeFailed => localizations.backupFailed,
       },

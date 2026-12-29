@@ -22,12 +22,16 @@ class BackupService {
     required this.parts,
     required this.appVersion,
     String? platform,
+    this.maxBytes = maxBackupBytes,
   }) : platform = platform ?? Platform.operatingSystem;
 
   final String support;
   final List<BackupPart> parts;
   final String appVersion;
   final String platform;
+
+  /// The most a backup may unpack to.
+  final int maxBytes;
 
   String get _folder => "$support/amped/restore";
   File get _pending => File("$_folder/pending.ampcfg");
@@ -50,6 +54,10 @@ class BackupService {
       final writer = BackupWriter();
       for (final part in parts) {
         await part.export(writer);
+      }
+      // Better said now than when it is needed back.
+      if (writer.size > maxBytes) {
+        return const Result.error(BackupFailure.tooLarge);
       }
       final data = writer.encode(
         BackupManifest(
@@ -222,7 +230,7 @@ class BackupService {
   Future<Result<BackupReader, BackupFailure>> _read(File file) async {
     final Uint8List data;
     try {
-      if (await file.length() > maxBackupBytes) {
+      if (await file.length() > maxBytes) {
         return const Result.error(BackupFailure.tooLarge);
       }
       data = await file.readAsBytes();
@@ -230,7 +238,7 @@ class BackupService {
       _log("Could not read a backup", error);
       return const Result.error(BackupFailure.damaged);
     }
-    final opened = BackupReader.open(data);
+    final opened = BackupReader.open(data, maxBytes: maxBytes);
     if (opened.isFailure) return opened;
     for (final part in parts) {
       if (part.check(opened.value) case final failure?) {

@@ -173,6 +173,26 @@ void main() {
     );
   });
 
+  test("modern skins' options and download settings come along", () async {
+    final from = MemoryKeyValueStore({
+      "wasabi.private.Color Themes.Mine": "Blue",
+      "downloads.settings": '{"wifiOnly":true}',
+      "downloads.queue": "[]",
+      "downloads.pending": "[]",
+    });
+    final into = MemoryKeyValueStore();
+
+    await restore(into, await backupOf(partFor(from)));
+
+    expect(
+      into.keys,
+      unorderedEquals([
+        "wasabi.private.Color Themes.Mine",
+        "downloads.settings",
+      ]),
+    );
+  });
+
   test("paths in Amped's folder move with it", () async {
     final from = MemoryKeyValueStore({"amped.rip_folder": "/old/rips"});
     final into = MemoryKeyValueStore();

@@ -2242,6 +2242,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:';
 
   @override
+  String get backupTooLarge =>
+      'It is larger than the 512 MB Amped can restore.';
+
+  @override
   String get backupTitle => 'Backup and restore';
 
   @override

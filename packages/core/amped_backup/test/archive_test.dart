@@ -32,6 +32,19 @@ BackupFailure failureOf(Uint8List data, {int? maxBytes}) =>
             : BackupReader.open(data, maxBytes: maxBytes))
         .error;
 
+final Uint8List _noise = Uint8List.fromList([9, 8, 7, 6, 5, 4, 3, 2, 1, 42]);
+
+int _indexOf(Uint8List data, Uint8List part) {
+  for (var at = 0; at + part.length <= data.length; at++) {
+    var found = true;
+    for (var i = 0; i < part.length && found; i++) {
+      found = data[at + i] == part[i];
+    }
+    if (found) return at;
+  }
+  throw StateError("not there");
+}
+
 void main() {
   test("round trip keeps manifest, json and bytes", () {
     final writer = BackupWriter()
@@ -68,6 +81,21 @@ void main() {
         reason: name,
       );
     }
+  });
+
+  test("contents that don't match their checksum are damaged", () {
+    // Stored as it is, so this changes what the entry unpacks to.
+    final archive = Archive()
+      ..addFile(ArchiveFile.bytes("manifest.json", utf8.encode(manifestJson())))
+      ..addFile(
+        ArchiveFile.noCompress("files/skins/a.wsz", _noise.length, _noise),
+      );
+    final stored = Uint8List.fromList(ZipEncoder().encode(archive));
+    expect(BackupReader.open(stored).isSuccess, isTrue);
+    final at = _indexOf(stored, _noise);
+    stored[at] ^= 0xff;
+
+    expect(failureOf(stored), BackupFailure.damaged);
   });
 
   test("contents over maxBytes are tooLarge", () {

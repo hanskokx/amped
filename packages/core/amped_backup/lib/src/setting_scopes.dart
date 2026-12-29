@@ -35,6 +35,8 @@ const Map<String, SettingScope> _prefixes = {
   "amped.studio.": SettingScope.portable,
   "amped.skin_studio.": SettingScope.portable,
   "amped.skinStudio.": SettingScope.portable,
+  // What modern skins remember of their own options.
+  "wasabi.private.": SettingScope.portable,
 };
 
 const Map<String, SettingScope> _keys = {
@@ -44,6 +46,10 @@ const Map<String, SettingScope> _keys = {
   "amped.postponed_sign_in": SettingScope.never,
   "amped.library_refreshed": SettingScope.never,
   "amped.invalid": SettingScope.never,
+  "downloads.queue": SettingScope.never,
+  "downloads.pending": SettingScope.never,
+
+  "downloads.settings": SettingScope.portable,
 
   "amped.window_shade": SettingScope.portable,
   "amped.watch_folders": SettingScope.samePlatform,

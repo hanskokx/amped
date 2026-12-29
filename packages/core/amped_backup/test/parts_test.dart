@@ -125,6 +125,56 @@ void main() {
     },
   );
 
+  test("records of the wrong shape are turned down before staging", () async {
+    RecordsPart records({required bool tables}) => RecordsPart(
+      "library.json",
+      read: () => const {},
+      write: (_) {},
+      paths: PortablePaths(oldSupport),
+      tables: tables,
+    );
+    Future<BackupReader> holding(Object value) async {
+      final writer = BackupWriter()..json("library.json", value);
+      return BackupReader.open(
+        writer.encode(
+          BackupManifest(
+            appVersion: "1",
+            platform: "macos",
+            createdAt: DateTime.utc(2026),
+          ),
+        ),
+      ).value;
+    }
+
+    final rows = [
+      {"id": 1, "name": "a", "cover": null},
+    ];
+    for (final (tables, good) in [
+      (true, {"playlists": rows}),
+      (false, rows),
+    ]) {
+      final part = records(tables: tables);
+      expect(part.check(await holding(good)), isNull);
+      for (final bad in <Object>[
+        "rows",
+        [1],
+        {"playlists": "rows"},
+        {
+          "playlists": [
+            {"id": <Object>[]},
+          ],
+        },
+        if (tables) rows else {"playlists": rows},
+      ]) {
+        expect(
+          part.check(await holding(bad)),
+          BackupFailure.damaged,
+          reason: "$tables $bad",
+        );
+      }
+    }
+  });
+
   test("the playlist moves with the folder and loses credentials", () async {
     write(
       "$oldSupport/amped/Amped.m3u8",

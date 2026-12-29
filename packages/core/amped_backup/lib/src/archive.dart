@@ -25,6 +25,10 @@ class BackupWriter {
 
   void bytes(String name, Uint8List data) => _entries[name] = data;
 
+  /// How much the backup unpacks to, short of the manifest.
+  int get size =>
+      _entries.values.fold(0, (total, entry) => total + entry.length);
+
   /// The backup file's bytes.
   Uint8List encode(BackupManifest manifest) {
     final archive = Archive();
@@ -46,7 +50,7 @@ class BackupReader {
     int maxBytes = maxBackupBytes,
   }) {
     try {
-      final archive = ZipDecoder().decodeBytes(data);
+      final archive = ZipDecoder().decodeBytes(data, verify: true);
       var declared = 0;
       for (final file in archive.files) {
         if (_pointsOutside(file.name)) {

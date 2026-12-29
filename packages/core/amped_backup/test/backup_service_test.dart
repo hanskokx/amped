@@ -246,6 +246,20 @@ void main() {
     expect(report.videoFolders, ["Movies"]);
   });
 
+  test("a setup too large to restore is not backed up", () async {
+    final small = BackupService(
+      support: support,
+      parts: [one, two],
+      appVersion: "1.0",
+      maxBytes: 10,
+    );
+
+    final result = await small.create(file);
+
+    expect(result.error, BackupFailure.tooLarge);
+    expect(File(file).existsSync(), isFalse);
+  });
+
   test("a file that can't be written is writeFailed", () async {
     final result = await service().create("${temp.path}/none/\u0000/x");
 

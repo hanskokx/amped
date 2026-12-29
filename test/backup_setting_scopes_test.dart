@@ -5,7 +5,11 @@ import "package:flutter_test/flutter_test.dart";
 
 void main() {
   test("every key in the source is classified", () {
-    final literal = RegExp(r'"(amped\.[^"$]*)');
+    // The prefixes settings are named with.
+    final literal = RegExp(
+      r'"((?:amped\.|downloads\.(?:settings|queue|pending)|wasabi\.private\.)'
+      r'[^"$]*)',
+    );
     final sources = [
       Directory("lib"),
       for (final layer in Directory("packages").listSync())

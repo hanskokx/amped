@@ -1,4 +1,5 @@
 import "archive.dart";
+import "failure.dart";
 import "part.dart";
 import "portable_paths.dart";
 import "scrub.dart";
@@ -13,7 +14,35 @@ class RecordsPart extends BackupPart {
     required this.paths,
     this.locationColumns = const {},
     this.database,
+    this.tables = false,
   });
+
+  /// Whether the document holds rows by table, rather than the rows of one.
+  final bool tables;
+
+  @override
+  BackupFailure? check(BackupReader input) {
+    final records = input.json(name);
+    if (records == null) return null;
+    final valid = tables
+        ? records is Map<String, Object?> && records.values.every(_isRows)
+        : _isRows(records);
+    return valid ? null : BackupFailure.damaged;
+  }
+
+  static bool _isRows(Object? rows) =>
+      rows is List<Object?> &&
+      rows.every(
+        (row) =>
+            row is Map<String, Object?> &&
+            row.values.every(
+              (value) =>
+                  value == null ||
+                  value is num ||
+                  value is String ||
+                  value is bool,
+            ),
+      );
 
   /// The database the rows are in, which a failed restore puts back whole.
   final String? database;

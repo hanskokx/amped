@@ -3689,6 +3689,12 @@ abstract class AppLocalizations {
   /// **'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:'**
   String get restoreNotPutBack;
 
+  /// No description provided for @backupTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'It is larger than the 512 MB Amped can restore.'**
+  String get backupTooLarge;
+
   /// No description provided for @backupTitle.
   ///
   /// In en, this message translates to:
