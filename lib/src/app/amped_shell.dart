@@ -753,7 +753,7 @@ class AmpedShell extends ChangeNotifier
     closedByUser: _onDialogClosed,
     removed: _onDialogRemoved,
     mayClose: mayCloseDialog,
-    skinDropped: (path) => unawaited(skinStudio.openPath(path)),
+    skinDropped: (path) => unawaited(skinStudio.dropped(path)),
     studioDropped: (path) => visStudio.dropped(path),
     nativeOf: _platform.nativeOf,
     createWindow: _platform.createWindow,

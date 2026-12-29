@@ -32,6 +32,8 @@ dependencies:
     path: ../../core/amped_shared_ui
   amped_skin:
     path: ../../core/amped_skin
+  amped_skin_project:
+    path: ../../core/amped_skin_project
   amped_storage:
     path: ../../core/amped_storage
   amped_wasabi:

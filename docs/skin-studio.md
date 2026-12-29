@@ -29,6 +29,11 @@ and its name, or a classic skin with every bitmap the player draws, painted by
 `.ampskin`, a `.wsz`, a `.wal`, a `.zip` or a folder, also dropped on the
 window.
 
+The files panel makes new files, readmes and licenses (with starter text), and
+in a modern skin adds `.ttf` and `.otf` fonts, picked or dropped on the window
+(`addSkinFonts`): each is copied into `fonts/` or the chosen folder and
+declared with a `truetypefont` element in `skin.xml`.
+
 - **Studio projects.** Save writes a `.ampskin` file (`SkinStudioFile`): a
   zip with the skin's files under `skin/`, the layers of the pictures that
   have them and their masks under `layers/`, and `studio.json` with the kind,
@@ -65,8 +70,20 @@ never exported explains it once in a bar with its own export button.
 - Classic: a zip with the `.wsz` suffix, files at the archive root, names as
   the loaders expect (case preserved, lower-cased on read).
 - Modern: a zip with the `.wal` suffix, `skin.xml` at the root or in one top
-  folder, the compiled scripts included, sources optionally included
-  (default: yes, so the next author can read them).
+  folder, the compiled scripts included.
+- The studio's export packs only what the skin uses (`exportArchive(onlyUsed:
+  true)`, `skin_usage.dart`) and lists the rest in the console. The project
+  keeps every file.
+  - A classic skin: the pictures, cursors and text files the player reads by
+    name.
+  - A modern skin: what is reached from `skin.xml` through the file names in
+    its XML and compiled scripts, wildcards included. A declared TrueType font
+    also needs something to ask for its id, and goes with its declaration
+    otherwise. Script sources are not loaded, so they stay out.
+  - Where names cannot be known, more is kept: every file of a kind whose
+    suffix a script or the XML holds alone (a name built while running), and
+    the whole skin where it includes a plugin's XML (`@WINAMPPATH@Plugins`).
+  - A readme or license (`isSkinNotes`) is always kept.
 - Validation before export (`SkinProject.validate()`, listed in the studio's
   Problems list, each with a jump to its file): errors block Export, warnings
   do not. Save writes the project as it is.

@@ -104,6 +104,7 @@ entry with several tags goes under the group of its first tag.
   each other in file manager previews.
 - [desktop] A modern skin's Widgets Manager shows each widget's name and
   picture, and its position buttons work.
+- [desktop] A skin's license and readme files can be read beside its preview.
 
 ### [ios]
 
@@ -115,6 +116,8 @@ entry with several tags goes under the group of its first tag.
 
 - [macos] Say in the song title when a Speex file can't be played, instead of
   skipping it silently.
+- [macos] [windows] The file manager's details show who made a skin; on Windows,
+  when Amped is installed for all users.
 
 ### [mobile]
 

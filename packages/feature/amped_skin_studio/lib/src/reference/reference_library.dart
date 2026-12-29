@@ -9,6 +9,7 @@ const List<String> modernGuideIds = [
   "modern-bitmaps",
   "modern-windows",
   "modern-controls",
+  "modern-fonts",
   "script-anatomy",
   "events-and-handlers",
   "attaching-scripts",

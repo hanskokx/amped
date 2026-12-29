@@ -40,6 +40,20 @@ void main() {
     expect(again.exportState, ExportState.current);
   });
 
+  testWidgets("an export says what it left out", (tester) async {
+    final c = open(unsaved: false);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.tap(find.text("Export as skin"));
+    await tester.pumpAndSettle();
+    final line = c.consoleLines
+        .map((l) => l.text)
+        .singleWhere(
+          (text) => text.startsWith("Left out"),
+        );
+    expect(line, contains("notes.txt"));
+    expect(c.project.files.exists("notes.txt"), isTrue);
+  });
+
   testWidgets("a canceled export changes nothing", (tester) async {
     final c = open(unsaved: false);
     final host = FakeHost()..cancelExport = true;

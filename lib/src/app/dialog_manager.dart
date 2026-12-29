@@ -279,7 +279,7 @@ class DialogManager {
     } else if (dialog == AmpedDialog.skinStudio) {
       FileDrop.enable(
         controller,
-        extensions: const ["ampskin", "wsz", "wal", "zip"],
+        extensions: const ["ampskin", "wsz", "wal", "zip", "ttf", "otf"],
         directories: true,
         onDrop: _skinDropped,
       );

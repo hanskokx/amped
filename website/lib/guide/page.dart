@@ -29,7 +29,7 @@ Windows and Linux: open it from **Skins > Skin Studio...** or
 4. **Watch it.** The preview shows the skin as the player draws it.
 5. **Export as skin.** Saving keeps your project. Only **Export as skin** makes
    the file Amped can wear: a `.wsz` for a classic skin, a `.wal` for a modern
-   one.
+   one. It packs what the skin uses, plus its readme and license.
 
 The studio has this guide too, under its reference.
 """;

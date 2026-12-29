@@ -3598,3 +3598,177 @@ void skin_preview_free(SkinPreviewImage* image) {
   image->rgba = NULL;
   image->width = image->height = 0;
 }
+
+// --- Creator -----------------------------------------------------------------
+
+typedef struct {
+  size_t central;
+  int depth;
+} Readme;
+
+static int visit_readme(const char* name, size_t name_len, size_t central,
+                        void* context) {
+  static const char* const kReadmes[] = {
+      "readme",     "readme.txt",  "readme.md",  "readme.nfo",
+      "read me",    "read me.txt", "read_me.txt", "read-me.txt",
+  };
+  Readme* found = (Readme*)context;
+  size_t base;
+  int depth = path_depth(name, name_len, &base);
+  if (is_junk(name, name_len, base) || depth >= found->depth) return 0;
+  for (size_t i = 0; i < sizeof(kReadmes) / sizeof(kReadmes[0]); i++) {
+    if (!name_equals(name + base, name_len - base, kReadmes[i])) continue;
+    found->depth = depth;
+    found->central = central;
+    break;
+  }
+  return 0;
+}
+
+static int is_space(char c) {
+  return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+// The length of the UTF-8 sequence at `s`, or 0 where there is none.
+static size_t utf8_length(const uint8_t* s, size_t left) {
+  size_t n = s[0] < 0x80             ? 1
+             : (s[0] & 0xE0) == 0xC0 ? 2
+             : (s[0] & 0xF0) == 0xE0 ? 3
+             : (s[0] & 0xF8) == 0xF0 ? 4
+                                     : 0;
+  if (n == 0 || n > left) return 0;
+  for (size_t i = 1; i < n; i++) {
+    if ((s[i] & 0xC0) != 0x80) return 0;
+  }
+  return n;
+}
+
+// Copies the name at [text, text + length) to `out`, trimmed, with XML's
+// entities read where `xml`, and old Latin-1 text made UTF-8. Cut short at a
+// whole character where it does not fit.
+static int copy_name(const char* text, size_t length, int xml, char* out,
+                     size_t out_size) {
+  static const struct {
+    const char* name;
+    char value;
+  } kEntities[] = {{"&amp;", '&'},
+                   {"&lt;", '<'},
+                   {"&gt;", '>'},
+                   {"&quot;", '"'},
+                   {"&apos;", '\''}};
+  while (length > 0 && is_space(*text)) {
+    text++;
+    length--;
+  }
+  while (length > 0 && is_space(text[length - 1])) length--;
+  int utf8 = 1;
+  for (size_t i = 0; i < length;) {
+    size_t n = utf8_length((const uint8_t*)text + i, length - i);
+    if (n == 0) {
+      utf8 = 0;
+      break;
+    }
+    i += n;
+  }
+  size_t used = 0;
+  for (size_t i = 0; i < length;) {
+    char bytes[4];
+    size_t read = 1, n = 1;
+    bytes[0] = text[i];
+    if (utf8 && (uint8_t)text[i] >= 0x80) {
+      n = read = utf8_length((const uint8_t*)text + i, length - i);
+      memcpy(bytes, text + i, n);
+    } else if ((uint8_t)text[i] >= 0x80) {
+      bytes[0] = (char)(0xC0 | ((uint8_t)text[i] >> 6));
+      bytes[1] = (char)(0x80 | ((uint8_t)text[i] & 0x3F));
+      n = 2;
+    } else if (xml && text[i] == '&') {
+      for (size_t e = 0; e < sizeof(kEntities) / sizeof(kEntities[0]); e++) {
+        size_t size = strlen(kEntities[e].name);
+        if (size > length - i || memcmp(text + i, kEntities[e].name, size) != 0) {
+          continue;
+        }
+        bytes[0] = kEntities[e].value;
+        read = size;
+        break;
+      }
+    } else if ((uint8_t)text[i] < 0x20) {
+      bytes[0] = ' ';
+    }
+    if (used + n + 1 > out_size) break;
+    memcpy(out + used, bytes, n);
+    used += n;
+    i += read;
+  }
+  out[used] = 0;
+  return used > 0 ? 0 : -1;
+}
+
+// The first "By:" or "Author:" line of a readme, past any placeholder.
+static int readme_creator(const char* text, size_t size, char* out,
+                          size_t out_size) {
+  static const char* const kLabels[] = {"by:", "author:"};
+  const char* end = text + size;
+  if (size >= 3 && memcmp(text, "\xEF\xBB\xBF", 3) == 0) text += 3;
+  for (const char* line = text; line < end;) {
+    const char* next = line;
+    while (next < end && *next != '\n' && *next != '\r') next++;
+    const char* s = line;
+    while (s < next && is_space(*s)) s++;
+    for (size_t i = 0; i < sizeof(kLabels) / sizeof(kLabels[0]); i++) {
+      size_t label = strlen(kLabels[i]);
+      if ((size_t)(next - s) <= label || !name_equals(s, label, kLabels[i])) {
+        continue;
+      }
+      const char* value = s + label;
+      while (value < next && is_space(*value)) value++;
+      if (value < next && *value != '[' &&
+          copy_name(value, (size_t)(next - value), 0, out, out_size) == 0) {
+        return 0;
+      }
+    }
+    line = next + 1;
+  }
+  return -1;
+}
+
+static int zip_creator(const uint8_t* zip, size_t size, char* out,
+                       size_t out_size) {
+  SkinXml xml;
+  memset(&xml, 0, sizeof(xml));
+  xml.depth = INT_MAX;
+  if (zip_each(zip, size, visit_skin_xml, &xml) != 0) return -1;
+  Blob blob = {NULL, 0};
+  int result = -1;
+  if (xml.depth != INT_MAX) {
+    if (zip_extract(zip, size, xml.central, &blob) != 0) return -1;
+    char* text = (char*)blob.data;
+    blank_comments(text, blob.size);
+    g_work = WAL_BUDGET;
+    size_t length;
+    const char* author = element_text(text, text + blob.size, "author", &length);
+    if (author) result = copy_name(author, length, 1, out, out_size);
+  } else {
+    Readme readme = {0, INT_MAX};
+    if (zip_each(zip, size, visit_readme, &readme) == 0 &&
+        readme.depth != INT_MAX &&
+        zip_extract(zip, size, readme.central, &blob) == 0) {
+      result = readme_creator((const char*)blob.data, blob.size, out, out_size);
+    }
+  }
+  free(blob.data);
+  return result;
+}
+
+int skin_preview_creator(const uint8_t* skin, size_t size, char* out,
+                         size_t out_size) {
+  if (!out || out_size == 0) return -1;
+  out[0] = 0;
+  if (has_zip_end(skin, size)) return zip_creator(skin, size, out, out_size);
+  size_t fixed_size = 0;
+  uint8_t* fixed = repair_zip(skin, size, &fixed_size);
+  if (!fixed) return zip_creator(skin, size, out, out_size);
+  int result = zip_creator(fixed, fixed_size, out, out_size);
+  free(fixed);
+  return result;
+}

@@ -1,7 +1,10 @@
-// Explorer's preview pane handler (IPreviewHandler) and thumbnail provider
-// (IThumbnailProvider) for skins (.wsz, .wal), drawn by the shared
-// renderer in native/skin_preview. lib/src/platform/file_types.dart registers
-// the two classes for the current user.
+// Explorer's preview pane handler (IPreviewHandler), thumbnail provider
+// (IThumbnailProvider) and property handler (IPropertyStore: who made the
+// skin) for skins (.wsz, .wal), read by the shared code in
+// native/skin_preview. lib/src/platform/file_types.dart registers the first
+// two for the current user. The property system reads only the machine's
+// registry, so the installer registers the third, when installing for all
+// users.
 
 #include <windows.h>
 
@@ -9,10 +12,14 @@
 #include <new>
 #include <objbase.h>
 #include <propsys.h>
+#include <propvarutil.h>
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
 #include <thumbcache.h>
+// Defines PKEY_Author here rather than linking the library that does.
+#include <initguid.h>
+#include <propkey.h>
 
 #include <string.h>
 
@@ -26,6 +33,11 @@ static const CLSID kPreviewHandlerClsid = {
 static const CLSID kThumbnailProviderClsid = {
     0xbcff163f, 0x3a50, 0x41f1,
     {0xbb, 0x4a, 0x15, 0xb2, 0x29, 0x8a, 0x60, 0x3b}};
+
+// {3C7E1A52-8D4B-4F6A-9C21-5B0E7F2D9A14}
+static const CLSID kPropertyHandlerClsid = {
+    0x3c7e1a52, 0x8d4b, 0x4f6a,
+    {0x9c, 0x21, 0x5b, 0x0e, 0x7f, 0x2d, 0x9a, 0x14}};
 
 static LONG g_objects = 0;
 static LONG g_locks = 0;
@@ -396,6 +408,74 @@ class PreviewHandler : public IPreviewHandler,
 
 const wchar_t PreviewHandler::kWindowClass[] = L"AmpedSkinPreview";
 
+// --- Property handler --------------------------------------------------------
+
+// Who made the skin, as System.Author. Read only.
+class PropertyHandler : public IPropertyStore, public IInitializeWithStream {
+ public:
+  PropertyHandler() { InterlockedIncrement(&g_objects); }
+
+  // IUnknown
+  IFACEMETHODIMP QueryInterface(REFIID riid, void** object) override {
+    static const QITAB kInterfaces[] = {
+        QITABENT(PropertyHandler, IPropertyStore),
+        QITABENT(PropertyHandler, IInitializeWithStream),
+        {nullptr, 0},
+    };
+    return QISearch(this, kInterfaces, riid, object);
+  }
+  IFACEMETHODIMP_(ULONG) AddRef() override { return InterlockedIncrement(&refs_); }
+  IFACEMETHODIMP_(ULONG) Release() override {
+    ULONG refs = InterlockedDecrement(&refs_);
+    if (refs == 0) delete this;
+    return refs;
+  }
+
+  // IInitializeWithStream
+  IFACEMETHODIMP Initialize(IStream* stream, DWORD) override {
+    if (initialized_) return HRESULT_FROM_WIN32(ERROR_ALREADY_INITIALIZED);
+    initialized_ = true;
+    BYTE* data = nullptr;
+    ULONG size = 0;
+    if (!ReadStream(stream, &data, &size)) return E_FAIL;
+    char creator[512];
+    if (skin_preview_creator(data, size, creator, sizeof(creator)) == 0) {
+      MultiByteToWideChar(CP_UTF8, 0, creator, -1, creator_,
+                          ARRAYSIZE(creator_));
+    }
+    free(data);
+    return S_OK;
+  }
+
+  // IPropertyStore
+  IFACEMETHODIMP GetCount(DWORD* count) override {
+    *count = creator_[0] ? 1 : 0;
+    return S_OK;
+  }
+  IFACEMETHODIMP GetAt(DWORD index, PROPERTYKEY* key) override {
+    if (index != 0 || !creator_[0]) return E_INVALIDARG;
+    *key = PKEY_Author;
+    return S_OK;
+  }
+  IFACEMETHODIMP GetValue(REFPROPERTYKEY key, PROPVARIANT* value) override {
+    PropVariantInit(value);
+    if (!creator_[0] || !IsEqualPropertyKey(key, PKEY_Author)) return S_OK;
+    PCWSTR names[] = {creator_};
+    return InitPropVariantFromStringVector(names, 1, value);
+  }
+  IFACEMETHODIMP SetValue(REFPROPERTYKEY, REFPROPVARIANT) override {
+    return STG_E_ACCESSDENIED;
+  }
+  IFACEMETHODIMP Commit() override { return STG_E_ACCESSDENIED; }
+
+ private:
+  ~PropertyHandler() { InterlockedDecrement(&g_objects); }
+
+  LONG refs_ = 1;
+  bool initialized_ = false;
+  WCHAR creator_[512] = {};
+};
+
 // --- Class factory -----------------------------------------------------------
 
 template <typename T>
@@ -434,6 +514,7 @@ class ClassFactory : public IClassFactory {
 
 ClassFactory<PreviewHandler> g_preview_factory;
 ClassFactory<ThumbnailProvider> g_thumbnail_factory;
+ClassFactory<PropertyHandler> g_property_factory;
 
 }  // namespace
 
@@ -451,6 +532,9 @@ STDAPI DllGetClassObject(REFCLSID clsid, REFIID riid, void** object) {
   }
   if (IsEqualCLSID(clsid, kThumbnailProviderClsid)) {
     return g_thumbnail_factory.QueryInterface(riid, object);
+  }
+  if (IsEqualCLSID(clsid, kPropertyHandlerClsid)) {
+    return g_property_factory.QueryInterface(riid, object);
   }
   *object = nullptr;
   return CLASS_E_CLASSNOTAVAILABLE;
