@@ -101,6 +101,9 @@ class LayerEffect {
     ),
   };
 
+  /// The most a shadow can fall, or an effect spread, in pixels.
+  static const double maxReach = 100;
+
   final EffectKind kind;
   final bool enabled;
 
@@ -174,11 +177,12 @@ class LayerEffect {
       color: json["color"] as int? ?? start.color,
       color2: json["color2"] as int? ?? start.color2,
       blend: LayerBlend.values.asNameMap()[json["blend"]] ?? start.blend,
-      opacity: number("opacity", start.opacity),
+      opacity: number("opacity", start.opacity).clamp(0, 1),
       angle: number("angle", start.angle),
-      distance: number("distance", start.distance),
-      size: number("size", start.size),
-      spread: number("spread", start.spread),
+      // A file can say anything; these decide how much work drawing is.
+      distance: number("distance", start.distance).clamp(0, maxReach),
+      size: number("size", start.size).clamp(0, maxReach),
+      spread: number("spread", start.spread).clamp(0, 1),
       position:
           StrokePosition.values.asNameMap()[json["position"]] ?? start.position,
     );
@@ -272,7 +276,82 @@ typedef StyledLayer = ({
 });
 
 /// Draws [style] on [pixels], of which [mask] shows a part; null for all.
+///
+/// Only the part of the picture the effects can reach is worked on, so that
+/// the cost goes with what the layer covers.
 StyledLayer drawStyle(
+  LayerStyle style,
+  Uint32List pixels,
+  Uint8List? mask,
+  int width,
+  int height,
+) {
+  var left = width, top = height, right = 0, bottom = 0;
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final i = y * width + x;
+      if (pixels[i] >>> 24 == 0 || mask?[i] == 0) continue;
+      left = min(left, x);
+      right = max(right, x + 1);
+      top = min(top, y);
+      bottom = max(bottom, y + 1);
+    }
+  }
+  final reach = style.shown.fold<int>(
+    0,
+    (most, e) => max(most, (e.size * 2 + e.distance).ceil() + 4),
+  );
+  left = max(0, left - reach);
+  top = max(0, top - reach);
+  right = min(width, right + reach);
+  bottom = min(height, bottom + reach);
+  final across = right - left, down = bottom - top;
+  // Nothing covered, or too much of the picture to gain anything.
+  if (across <= 0 || down <= 0 || across * down >= width * height) {
+    return drawStyleWhole(style, pixels, mask, width, height);
+  }
+  Uint32List cut(Uint32List from) => Uint32List.fromList([
+    for (var y = top; y < bottom; y++)
+      ...Uint32List.sublistView(from, y * width + left, y * width + right),
+  ]);
+  Uint32List put(Uint32List part, Uint32List onto) {
+    for (var y = 0; y < down; y++) {
+      final start = (y + top) * width + left;
+      onto.setRange(start, start + across, part, y * across);
+    }
+    return onto;
+  }
+
+  final drawn = drawStyleWhole(
+    style,
+    cut(pixels),
+    mask == null
+        ? null
+        : Uint8List.fromList([
+            for (var y = top; y < bottom; y++)
+              ...Uint8List.sublistView(
+                mask,
+                y * width + left,
+                y * width + right,
+              ),
+          ]),
+    across,
+    down,
+  );
+  List<StylePass> placed(List<StylePass> passes) => [
+    for (final pass in passes)
+      (pixels: put(pass.pixels, Uint32List(width * height)), blend: pass.blend),
+  ];
+  return (
+    behind: placed(drawn.behind),
+    content: put(drawn.content, Uint32List(width * height)),
+    over: placed(drawn.over),
+  );
+}
+
+/// [drawStyle], worked out over all of the picture.
+@visibleForTesting
+StyledLayer drawStyleWhole(
   LayerStyle style,
   Uint32List pixels,
   Uint8List? mask,

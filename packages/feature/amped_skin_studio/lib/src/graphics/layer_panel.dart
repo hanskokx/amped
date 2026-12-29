@@ -25,8 +25,12 @@ class LayerPanel extends StatefulWidget {
   const LayerPanel({
     required this.document,
     required this.onChange,
+    this.onPreview,
     super.key,
   });
+
+  /// Shows a change being tried, without writing it; [onChange] where null.
+  final ValueChanged<VoidCallback>? onPreview;
 
   final BitmapDocument document;
 
@@ -255,6 +259,11 @@ class _LayerPanelState extends State<LayerPanel> {
         context,
         document: document,
         onChange: widget.onChange,
+        onPreview: widget.onPreview ?? widget.onChange,
+        name: layerName(
+          SkinStudioLocalizations.of(context),
+          document.layers[i],
+        ),
         kind: kind,
       ),
     );

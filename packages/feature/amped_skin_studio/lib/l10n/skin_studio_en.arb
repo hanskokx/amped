@@ -2084,6 +2084,19 @@
       }
     }
   },
+  "skinStudioLayerStyleTitle": "Layer style: {name}",
+  "@skinStudioLayerStyleTitle": {
+    "description": "Title of the layer style dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioPreviewStyle": "Preview",
+  "@skinStudioPreviewStyle": {
+    "description": "Switch that shows the chosen effects on the picture."
+  },
   "skinStudioPlaceFailed": "Could not place {name}. It is not a picture the studio can read.",
   "@skinStudioPlaceFailed": {
     "description": "Said when Place image cannot read the file picked.",

@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:math";
 
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
@@ -28,11 +29,14 @@ String effectName(SkinStudioLocalizations l10n, EffectKind kind) =>
 
 /// Chooses the effects of the active layer, beside the picture, which shows
 /// them as they are chosen. With [kind], that effect is turned on and its
-/// settings shown. Kept, they are one step to undo.
+/// settings shown. Kept, they are one step to undo. [onPreview] shows a change
+/// without writing it, and [onChange] writes what is kept.
 Future<void> showLayerStyle(
   BuildContext context, {
   required BitmapDocument document,
   required ValueChanged<VoidCallback> onChange,
+  required ValueChanged<VoidCallback> onPreview,
+  required String name,
   EffectKind? kind,
 }) async {
   if (document.locked) return;
@@ -41,7 +45,7 @@ Future<void> showLayerStyle(
   var chosen = before;
   void preview(LayerStyle? style) {
     chosen = style;
-    onChange(() => document.previewStyle(index, style));
+    onPreview(() => document.previewStyle(index, style));
   }
 
   final l10n = SkinStudioLocalizations.of(context);
@@ -56,9 +60,14 @@ Future<void> showLayerStyle(
           delegates: const [SkinStudioLocalizations.delegate],
           child: StudioBrightness(
             child: _StyleDialog(
+              name: name,
               style: before,
               kind: kind,
-              onPreview: preview,
+              // With the preview off, the picture is as it was.
+              onPreview: (style, {required shown}) {
+                preview(shown ? style : before);
+                chosen = style;
+              },
             ),
           ),
         ),
@@ -77,14 +86,17 @@ Future<void> showLayerStyle(
 
 class _StyleDialog extends StatefulWidget {
   const _StyleDialog({
+    required this.name,
     required this.style,
     required this.kind,
     required this.onPreview,
   });
 
+  /// The layer's name, for the title.
+  final String name;
   final LayerStyle? style;
   final EffectKind? kind;
-  final ValueChanged<LayerStyle?> onPreview;
+  final void Function(LayerStyle?, {required bool shown}) onPreview;
 
   @override
   State<_StyleDialog> createState() => _StyleDialogState();
@@ -106,13 +118,20 @@ class _StyleDialogState extends State<_StyleDialog> {
     }
   }
 
+  bool _previewing = true;
+
   void _put(LayerEffect effect) {
     setState(() {
       _effects = {..._effects, effect.kind: effect};
       _shown = effect.kind;
     });
-    widget.onPreview(LayerStyle(_effects));
+    _show();
   }
+
+  void _show() => widget.onPreview(
+    _effects.isEmpty ? widget.style : LayerStyle(_effects),
+    shown: _previewing,
+  );
 
   void _turn(EffectKind kind, {required bool on}) => _put(
     (_effects[kind] ?? LayerEffect.of(kind)).copyWith(enabled: on),
@@ -165,6 +184,7 @@ class _StyleDialogState extends State<_StyleDialog> {
                 _put(effect.copyWith(blend: blend, enabled: true)),
           ),
         _Setting(
+          "%",
           l10n.skinStudioOpacityLabel,
           effect.opacity * 100,
           100,
@@ -175,6 +195,7 @@ class _StyleDialogState extends State<_StyleDialog> {
             kind == EffectKind.bevel ||
             kind == EffectKind.gradientOverlay)
           _Setting(
+            "°",
             l10n.skinStudioEffectAngle,
             effect.angle,
             360,
@@ -182,6 +203,7 @@ class _StyleDialogState extends State<_StyleDialog> {
           ),
         if (shadow || kind == EffectKind.satin)
           _Setting(
+            "px",
             l10n.skinStudioEffectDistance,
             effect.distance,
             30,
@@ -189,6 +211,7 @@ class _StyleDialogState extends State<_StyleDialog> {
           ),
         if (!overlay)
           _Setting(
+            "px",
             l10n.skinStudioEffectSize,
             effect.size,
             30,
@@ -196,6 +219,7 @@ class _StyleDialogState extends State<_StyleDialog> {
           ),
         if (shadow || glow)
           _Setting(
+            "%",
             l10n.skinStudioEffectSpread,
             effect.spread * 100,
             100,
@@ -283,7 +307,12 @@ class _StyleDialogState extends State<_StyleDialog> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 12,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Text(
+                        l10n.skinStudioLayerStyleTitle(widget.name),
+                        style: theme.textTheme.titleMedium,
+                      ),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 12,
@@ -296,6 +325,15 @@ class _StyleDialogState extends State<_StyleDialog> {
                         mainAxisAlignment: MainAxisAlignment.end,
                         spacing: 8,
                         children: [
+                          PlatformCheckbox(
+                            value: _previewing,
+                            onChanged: (on) {
+                              setState(() => _previewing = on ?? true);
+                              _show();
+                            },
+                          ),
+                          Text(l10n.skinStudioPreviewStyle),
+                          const Spacer(),
                           StudioButton(
                             label: l10n.skinStudioCancel,
                             onPressed: () => Navigator.of(context).pop(false),
@@ -303,6 +341,7 @@ class _StyleDialogState extends State<_StyleDialog> {
                           StudioButton(
                             label: l10n.skinStudioOk,
                             autofocus: true,
+                            primary: true,
                             onPressed: () => Navigator.of(context).pop(true),
                           ),
                         ],
@@ -370,30 +409,95 @@ class _ColorSetting extends StatelessWidget {
   );
 }
 
-/// A number of an effect, slid.
-class _Setting extends StatelessWidget {
-  const _Setting(this.label, this.value, this.max, this.onChanged);
+/// A number of an effect, slid or typed.
+class _Setting extends StatefulWidget {
+  const _Setting(this.unit, this.label, this.value, this.max, this.onChanged);
 
+  final String unit;
   final String label;
   final double value;
   final int max;
   final ValueChanged<double> onChanged;
 
   @override
+  State<_Setting> createState() => _SettingState();
+}
+
+class _SettingState extends State<_Setting> {
+  late final _text = TextEditingController(text: _shown);
+  final _focus = FocusNode();
+
+  String get _shown => "${widget.value.round()}";
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _text.text = _shown;
+    });
+  }
+
+  @override
+  void didUpdateWidget(_Setting old) {
+    super.didUpdateWidget(old);
+    if (!_focus.hasFocus || int.tryParse(_text.text) != widget.value.round()) {
+      _text.text = _shown;
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        SkinStudioLocalizations.of(
-          context,
-        ).skinStudioColorPart(label, value.round()),
-      ),
-      StudioSlider(
-        value: value.round().clamp(0, max),
-        min: 0,
-        max: max,
-        semanticLabel: label,
-        onChanged: (v) => onChanged(v.toDouble()),
+      Text(widget.label),
+      Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: StudioSlider(
+              value: widget.value.round().clamp(0, widget.max),
+              min: 0,
+              max: widget.max,
+              semanticLabel: widget.label,
+              onChanged: (v) => widget.onChanged(v.toDouble()),
+            ),
+          ),
+          SizedBox(
+            width: 64,
+            child: PlatformTextField(
+              key: ValueKey(("effect number", widget.label)),
+              controller: _text,
+              focusNode: _focus,
+              style: AmpedText.rem(0.8, color: context.amped.text),
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              // Taken as it is typed, so that OK keeps it.
+              onChanged: (text) {
+                final typed = int.tryParse(text);
+                if (typed != null) {
+                  widget.onChanged(min(typed, widget.max).toDouble());
+                }
+              },
+              decoration: InputDecoration(
+                isDense: true,
+                suffixText: widget.unit,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 6,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     ],
   );

@@ -1,3 +1,5 @@
+import "dart:typed_data";
+
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/layer_style.dart";
@@ -170,5 +172,41 @@ void main() {
     expect(other.loadLayers(read.layers["main.bmp"]!), isTrue);
     expect(other.layers[1].style, doc.layers[1].style);
     expect(other.pixel(6, 10), _blue);
+  });
+
+  test("drawing only near what a layer covers changes nothing", () {
+    const side = 64;
+    final pixels = Uint32List(side * side);
+    for (var y = 20; y < 26; y++) {
+      for (var x = 30; x < 37; x++) {
+        pixels[y * side + x] = 0xFF336699;
+      }
+    }
+    final style = LayerStyle({
+      for (final kind in EffectKind.values) kind: LayerEffect.of(kind),
+    });
+    final near = drawStyle(style, pixels, null, side, side);
+    final whole = drawStyleWhole(style, pixels, null, side, side);
+    List<int> seen(Uint32List p) => [for (final c in p) c >>> 24 == 0 ? 0 : c];
+    expect(seen(near.content), seen(whole.content));
+    for (final (a, b) in [
+      (near.behind, whole.behind),
+      (near.over, whole.over),
+    ]) {
+      expect(a, hasLength(b.length));
+      for (var i = 0; i < a.length; i++) {
+        expect(seen(a[i].pixels), seen(b[i].pixels), reason: "pass $i");
+      }
+    }
+  });
+
+  test("numbers from a file are kept within reason", () {
+    final style = LayerStyle.fromJson({
+      "effects": {
+        "dropShadow": {"size": 1e9, "distance": -5, "opacity": 7},
+      },
+    })!;
+    final shadow = style.effects[EffectKind.dropShadow]!;
+    expect((shadow.size, shadow.distance, shadow.opacity), (100, 0, 1));
   });
 }

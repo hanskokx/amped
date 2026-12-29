@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:math";
 
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
@@ -287,6 +288,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
             showLayerStyle(
               context,
               document: layered,
+              onPreview: setState,
+              name: layerName(l10n, layered.layers[layered.active]),
               onChange: (change) {
                 setState(change);
                 unawaited(_drawn(_drawnPath!));
@@ -444,8 +447,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
       double? contentHeight,
       DockableToolbarDockEdge edge = DockableToolbarDockEdge.right,
       bool Function()? when,
+      double? share,
     }) => EditorPanel(
       when: when,
+      share: share,
       edge: edge,
       id: id,
       title: title,
@@ -459,6 +464,11 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     final windows = _c.project.kind == SkinKind.classic
         ? windowsOf(_sheetName(shown))
         : const <ClassicWindow>[];
+    // The layers are given their rows and buttons before the preview grows,
+    // which in a short window is left little more than its heading. Both are
+    // about how tall the side is.
+    final room = max(96.0, MediaQuery.sizeOf(context).height - 230);
+    final previewRoom = max(48.0, min(room - 340, room / 2));
     return [
       panel(
         "color",
@@ -492,8 +502,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         "layers",
         l10n.skinStudioLayers,
         Icons.layers_outlined,
+        share: room - previewRoom,
         (context) => LayerPanel(
           document: picture,
+          onPreview: setState,
           onChange: (change) {
             setState(change);
             unawaited(_drawn(shown));
@@ -505,6 +517,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         l10n.skinStudioPicturePreview,
         Icons.visibility_outlined,
         height: windows.isNotEmpty && _c.windowShown ? 300 : 160,
+        share: previewRoom,
         (context) => _PicturePanel(
           controller: _c,
           view: _view,
@@ -1382,77 +1395,82 @@ class _PicturePanel extends StatelessWidget {
     final l10n = SkinStudioLocalizations.of(context);
     final whole = windows.isNotEmpty && controller.windowShown;
     final cursor = this.cursor;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (windows.isNotEmpty)
-          Align(
-            alignment: Alignment.centerRight,
-            child: PlatformIconButton(
-              tooltip: l10n.skinStudioShowWindow,
-              isSelected: whole,
-              icon: const PlatformGlyph(Icons.web_asset, size: 18),
-              visualDensity: VisualDensity.compact,
-              onPressed: controller.toggleWindow,
-            ),
-          ),
-        Expanded(
-          child: whole
-              ? ClassicWindowView(
-                  listColors: controller.listColors,
-                  windows: windows,
-                  sheet: (name) {
-                    final at = controller.sheetPath(name);
-                    return at == null ? null : controller.bitmapFor(at);
-                  },
-                  picked: controller.linkedRegion(sheet),
-                  cursor: (name) {
-                    final files = controller.project.files;
-                    final at =
-                        files.resolve("$name.ani") ??
-                        files.resolve("$name.cur");
-                    final art = at == null
-                        ? null
-                        : controller.cursorFor(at)?.art;
-                    return art == null
-                        ? null
-                        : (
-                            picture: art.picture,
-                            x: art.hotspotX,
-                            y: art.hotspotY,
-                          );
-                  },
-                  onPick: (sprite) {
-                    final at = controller.sheetPath(sprite.sheet);
-                    if (at == null) return;
-                    controller
-                      ..open(at)
-                      ..pickRegion(at, sprite.id);
-                  },
-                )
-              : ListenableBuilder(
-                  listenable: view,
-                  builder: (context, _) =>
-                      cursor == null ||
-                          ViewportPainter(view.visible, picture).zoomed
-                      ? PicturePreview(picture: picture, view: view)
-                      : Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: FittedBox(
-                            child: CursorPreview(
-                              frames: [
-                                for (var i = 0; i < cursor.length; i++)
-                                  (
-                                    cursor.artAt(i).picture,
-                                    cursor.jiffiesAt(i),
+    return LayoutBuilder(
+      // Given way to the panels above it, there is no room for anything.
+      builder: (context, constraints) => constraints.maxHeight < 64
+          ? const SizedBox.shrink()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (windows.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: PlatformIconButton(
+                      tooltip: l10n.skinStudioShowWindow,
+                      isSelected: whole,
+                      icon: const PlatformGlyph(Icons.web_asset, size: 18),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: controller.toggleWindow,
+                    ),
+                  ),
+                Expanded(
+                  child: whole
+                      ? ClassicWindowView(
+                          listColors: controller.listColors,
+                          windows: windows,
+                          sheet: (name) {
+                            final at = controller.sheetPath(name);
+                            return at == null ? null : controller.bitmapFor(at);
+                          },
+                          picked: controller.linkedRegion(sheet),
+                          cursor: (name) {
+                            final files = controller.project.files;
+                            final at =
+                                files.resolve("$name.ani") ??
+                                files.resolve("$name.cur");
+                            final art = at == null
+                                ? null
+                                : controller.cursorFor(at)?.art;
+                            return art == null
+                                ? null
+                                : (
+                                    picture: art.picture,
+                                    x: art.hotspotX,
+                                    y: art.hotspotY,
+                                  );
+                          },
+                          onPick: (sprite) {
+                            final at = controller.sheetPath(sprite.sheet);
+                            if (at == null) return;
+                            controller
+                              ..open(at)
+                              ..pickRegion(at, sprite.id);
+                          },
+                        )
+                      : ListenableBuilder(
+                          listenable: view,
+                          builder: (context, _) =>
+                              cursor == null ||
+                                  ViewportPainter(view.visible, picture).zoomed
+                              ? PicturePreview(picture: picture, view: view)
+                              : Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: FittedBox(
+                                    child: CursorPreview(
+                                      frames: [
+                                        for (var i = 0; i < cursor.length; i++)
+                                          (
+                                            cursor.artAt(i).picture,
+                                            cursor.jiffiesAt(i),
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                              ],
-                            ),
-                          ),
+                                ),
                         ),
                 ),
-        ),
-      ],
+              ],
+            ),
     );
   }
 }

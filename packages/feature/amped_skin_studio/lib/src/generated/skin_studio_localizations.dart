@@ -2692,6 +2692,18 @@ abstract class SkinStudioLocalizations {
   /// **'Remove {name} from recent skins'**
   String skinStudioWelcomeForget(String name);
 
+  /// Title of the layer style dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer style: {name}'**
+  String skinStudioLayerStyleTitle(String name);
+
+  /// Switch that shows the chosen effects on the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get skinStudioPreviewStyle;
+
   /// Said when Place image cannot read the file picked.
   ///
   /// In en, this message translates to:

@@ -1509,6 +1509,14 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String skinStudioLayerStyleTitle(String name) {
+    return 'Layer style: $name';
+  }
+
+  @override
+  String get skinStudioPreviewStyle => 'Preview';
+
+  @override
   String skinStudioPlaceFailed(String name) {
     return 'Could not place $name. It is not a picture the studio can read.';
   }
