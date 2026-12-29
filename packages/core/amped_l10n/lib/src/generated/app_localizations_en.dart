@@ -37,6 +37,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skins => 'Skins';
 
   @override
+  String get skinBundleTitle => 'Choose a skin';
+
+  @override
   String get options => 'Options';
 
   @override

@@ -223,4 +223,12 @@ class SkinsLocalizationsEn extends SkinsLocalizations {
   @override
   String get skinsOnlineHint =>
       'Search the skin archive and install what you find.';
+
+  @override
+  String skinBundleAdded(int count) {
+    return '$count skins added';
+  }
+
+  @override
+  String get skinBundleDone => 'Done';
 }

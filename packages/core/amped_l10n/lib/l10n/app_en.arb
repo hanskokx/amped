@@ -36,6 +36,10 @@
   "@skins": {
     "description": "Top-level menu that lists installed skins and skin tools."
   },
+  "skinBundleTitle": "Choose a skin",
+  "@skinBundleTitle": {
+    "description": "Title of the window that lists the skins of a bundle just added."
+  },
   "options": "Options",
   "@options": {
     "description": "Top-level menu holding player options such as always on top and doublesize mode."

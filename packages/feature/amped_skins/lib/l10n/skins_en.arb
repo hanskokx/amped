@@ -278,5 +278,18 @@
   "skinsOnlineHint": "Search the skin archive and install what you find.",
   "@skinsOnlineHint": {
     "description": "Line under the Browser skins page title."
+  },
+  "skinBundleAdded": "{count} skins added",
+  "@skinBundleAdded": {
+    "description": "Heading of the picker shown after adding an archive that holds several skins.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skinBundleDone": "Done",
+  "@skinBundleDone": {
+    "description": "Button that closes the picker of newly added skins."
   }
 }

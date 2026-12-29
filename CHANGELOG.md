@@ -30,6 +30,8 @@ entry with several tags goes under the group of its first tag.
   a file, and restore them, from Preferences.
 - [all] The Album Art window shows a picture when there is no cover: the
   classic skin's own `notfound.bmp`, or else Amped's.
+- [all] Adding an archive that holds several skins now shows them all, so you
+  can pick one.
 
 ### [android]
 

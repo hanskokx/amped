@@ -1157,6 +1157,7 @@ class AmpedShell extends ChangeNotifier
     watchFolders.addListener(_refreshAvailability);
     skins.addListener(_onSkinChanged);
     skins.addListener(menuBar.syncSoon);
+    skins.addedBundle.addListener(_onSkinBundleAdded);
     if (skin is ModernSkin) unawaited(modernScripts.start());
     ampedChannel.setMethodCallHandler(menuBar.handleCall);
     notifications.add(const NotificationsStarted());
@@ -1265,6 +1266,7 @@ class AmpedShell extends ChangeNotifier
     skins.removeListener(_onSkinChanged);
     modernScripts.stop();
     skins.removeListener(menuBar.syncSoon);
+    skins.addedBundle.removeListener(_onSkinBundleAdded);
     dock.dispose();
     super.dispose();
   }
@@ -1307,6 +1309,8 @@ class AmpedShell extends ChangeNotifier
     SkinWindow.pl => player.plShade,
     _ => false,
   };
+
+  void _onSkinBundleAdded() => requests.showSkinBundle();
 
   void _onSkinChanged() {
     modernScripts.skinChanged();

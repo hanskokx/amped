@@ -486,6 +486,18 @@ abstract class SkinsLocalizations {
   /// In en, this message translates to:
   /// **'Search the skin archive and install what you find.'**
   String get skinsOnlineHint;
+
+  /// Heading of the picker shown after adding an archive that holds several skins.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} skins added'**
+  String skinBundleAdded(int count);
+
+  /// Button that closes the picker of newly added skins.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get skinBundleDone;
 }
 
 class _SkinsLocalizationsDelegate
