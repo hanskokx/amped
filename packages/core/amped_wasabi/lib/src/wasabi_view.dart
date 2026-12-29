@@ -772,6 +772,13 @@ RegionMask _ownRegion(
     _ => null,
   };
   if (object.tag == "group" && bitmap == null) return mask;
+  // A shaped layer whose picture the skin lacks has no region at all
+  // (Layer::makeRegion).
+  if (object.tag == "layer" &&
+      bitmap == null &&
+      object["rectrgn"]?.trim() != "1") {
+    return mask;
+  }
   final rects = bitmap == null ? null : skin.bitmapRegion(bitmap);
   if (bitmap == null || rects == null) {
     mask.addRect(rect);
