@@ -1,6 +1,7 @@
 import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/screens/skin_studio_view.dart";
 import "package:amped_skin_studio/src/screens/split_drop.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -252,9 +253,24 @@ void main() {
     await tester.pump();
     expect(find.text("Save your changes?"), findsOneWidget);
     expect(find.text("1 file has changes that aren’t saved."), findsOneWidget);
+    // It stands in the middle of the window, over everything else dimmed.
+    final window = tester.getCenter(find.byType(SkinStudioView));
+    final box = tester.getCenter(find.byKey(const ValueKey("leave dialog")));
+    expect((box - window).distance, lessThan(1));
+    expect(
+      tester.getSize(find.byType(ModalBarrier).last),
+      tester.getSize(find.byType(SkinStudioView)),
+    );
+    await tester.tap(find.text("Preview"), warnIfMissed: false);
+    expect(c.previewing, isFalse, reason: "nothing behind is pressed");
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(await answer, LeaveAnswer.cancel);
+    final second = c.askToLeave();
+    await tester.pump();
     await tester.tap(find.text("Don’t save"));
     await tester.pump();
-    expect(await answer, LeaveAnswer.discard);
+    expect(await second, LeaveAnswer.discard);
     expect(find.text("Save your changes?"), findsNothing);
     final again = c.askToLeave();
     await tester.pump();
