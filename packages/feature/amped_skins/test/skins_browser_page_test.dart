@@ -70,7 +70,7 @@ class _Host extends ChangeNotifier implements SkinsPreferencesHost {
   }
 
   @override
-  void reportBug() {}
+  void reportSkin(String name, {Uri? link}) {}
 
   @override
   void close() => closed++;

@@ -17,7 +17,7 @@ enum SkinFormat {
         "scripts, so they behave as their authors meant them to. ClassicPro "
         "skins work too. Desktop only: macOS, Windows and Linux.",
     linkLabel: "Browse modern skins",
-    url: "https://winampheritage.com/skins",
+    url: "https://archive.org/details/winampskinsmodern",
   ),
   audacious(
     title: "Audacious",
