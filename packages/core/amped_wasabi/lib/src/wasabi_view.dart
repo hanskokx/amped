@@ -1103,7 +1103,19 @@ class _GroupStack extends StatelessWidget {
     // its parent's alpha): Graviton fades four visualizations in and out
     // as groups.
     final groupAlpha = group.tag == "layout" ? 255 : scope.alphaOf(group);
-    final stack = Stack(
+    // The playlist and the Media Library are windows the skin's own window
+    // hosts, so the groups around them do not cut them off: a skin reaches
+    // past its group by the width of the borders the classic player's
+    // playlist had.
+    final bounds = Offset.zero & size;
+    var reach = bounds;
+    for (final child in group.children) {
+      if (_isWindow(child) && _shows(child)) {
+        reach = reach.expandToInclude(wasabiObjectRect(child, size, skin));
+      }
+    }
+    final clipped = group.tag != "layout" && reach == bounds;
+    Widget stack = Stack(
       // A group is a window of its own, so what its objects draw outside it
       // is cut off (BaseWnd children clip to their parent). Amped Modern's
       // video/vis frame relies on it: its bottom edge sits above its top
@@ -1111,7 +1123,7 @@ class _GroupStack extends StatelessWidget {
       // group's edge can fall inside a screen pixel, and a hard cut then
       // drops its share of that pixel, leaving a see-through line between it
       // and the group beside it.
-      clipBehavior: group.tag == "layout" ? Clip.none : Clip.antiAlias,
+      clipBehavior: clipped ? Clip.antiAlias : Clip.none,
       children: [
         if (background != null)
           Positioned.fill(
@@ -1141,6 +1153,9 @@ class _GroupStack extends StatelessWidget {
             ),
       ],
     );
+    if (!clipped && group.tag != "layout") {
+      stack = ClipRect(clipper: _ReachClipper(reach), child: stack);
+    }
     // A group whose background is only its shape (`drawbackground="0"`), or
     // that has a `regionop="and"` child, shows only where that picture is
     // opaque: Catwoman's EQ drawer slides out of a pocket-shaped mask, and
@@ -1169,14 +1184,15 @@ class _GroupStack extends StatelessWidget {
   /// their skin draws around them, but skins (Amped Modern's library) list
   /// their `<component>` before a frame's group, which would paint over it.
   static List<WasabiObject> _paintOrder(List<WasabiObject> children) {
-    bool isWindow(WasabiObject child) =>
-        const {"pl", "ml"}.contains(wasabiComponentName(child));
-    if (!children.any(isWindow)) return children;
+    if (!children.any(_isWindow)) return children;
     return [
-      ...children.where((child) => !isWindow(child)),
-      ...children.where(isWindow),
+      ...children.where((child) => !_isWindow(child)),
+      ...children.where(_isWindow),
     ];
   }
+
+  static bool _isWindow(WasabiObject child) =>
+      const {"pl", "ml"}.contains(wasabiComponentName(child));
 
   static bool _isDrawn(String tag) => const {
     "layer",
@@ -1756,11 +1772,28 @@ class _RectView extends StatelessWidget {
         scope.skin.color(object["color"], group: object["gammagroup"]) ??
         const Color(0xFFFFFFFF);
     final edges = (object["edges"] ?? "left|right|top|bottom").toLowerCase();
+    // A rect that only gives a bare window its shape: what nothing paints
+    // inside that shape is black in the classic player, not see-through.
+    final parent = object.parent;
+    if (parent != null &&
+        parent.tag == "layout" &&
+        parent.background == null &&
+        parent["desktopalpha"]?.trim() != "1" &&
+        object["color"] == null &&
+        object["sysregion"]?.trim() == "1" &&
+        object.intAttr("filled") == 0) {
+      return IgnorePointer(
+        child: ColoredBox(
+          color: const Color(0xFF000000),
+          child: SizedBox.fromSize(size: size),
+        ),
+      );
+    }
     return IgnorePointer(
       child: CustomPaint(
         size: size,
         painter: _RectPainter(
-          color: color,
+          color: color.withAlpha(scope.alphaOf(object)),
           filled: object.intAttr("filled") != 0,
           thickness: math.max(1, object.intAttr("thickness")),
           left: edges.contains("left"),
@@ -2405,6 +2438,19 @@ class _FxPainter extends CustomPainter {
       oldDelegate.image != image ||
       oldDelegate.mesh != mesh ||
       oldDelegate.alpha != alpha;
+}
+
+/// Clips to [rect], which may reach outside the widget.
+class _ReachClipper extends CustomClipper<Rect> {
+  const _ReachClipper(this.rect);
+
+  final Rect rect;
+
+  @override
+  Rect getClip(Size size) => rect;
+
+  @override
+  bool shouldReclip(_ReachClipper oldClipper) => oldClipper.rect != rect;
 }
 
 /// Clips a layer to the region a script gave it from a map

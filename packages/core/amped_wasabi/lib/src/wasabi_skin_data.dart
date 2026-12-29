@@ -1769,6 +1769,16 @@ class WasabiSkinData {
           ),
         );
       }
+      // A layout whose groups the skin never defines opens an empty window
+      // (a misspelled frame in the first of a component window's layouts):
+      // the next one is shown.
+      bool empty(WasabiLayout layout) =>
+          layout.root.children.isNotEmpty &&
+          layout.root.children.every(
+            (c) =>
+                c.tag == "group" && !groupDefs.containsKey(c.id.toLowerCase()),
+          );
+      if (!layouts.every(empty)) layouts.removeWhere(empty);
       if (layouts.isEmpty) return null;
       final x = int.tryParse(node["default_x"] ?? "");
       final y = int.tryParse(node["default_y"] ?? "");
