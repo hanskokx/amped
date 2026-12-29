@@ -4253,10 +4253,17 @@ class _TextViewState extends State<_TextView>
     } else if (!moving && _ticker.isActive) {
       _ticker.stop();
     }
+    // `Text::onPaint` centers only for `center` and `bottom`, and when the
+    // text names no `valign`; any other value, such as `middle`, is none it
+    // knows, and the text stays at the top.
+    final centered = switch (object["valign"]?.toLowerCase()) {
+      null || "center" || "bottom" => true,
+      _ => false,
+    };
     final y =
-        (object["valign"]?.toLowerCase() == "top"
-            ? 0.0
-            : ((widget.size.height - height) / 2).truncateToDouble()) +
+        (centered
+            ? ((widget.size.height - height) / 2).truncateToDouble()
+            : 0.0) +
         object.intAttr("offsety");
     final paint = CustomPaint(
       size: widget.size,

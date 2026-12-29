@@ -250,6 +250,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] Added a way for users to support future development
 - [desktop] The video window shows a picture of a television when no video is
   playing.
+- [desktop] Modern skin texts with an unknown vertical alignment sit at the top of
+  their box, so tall time displays are no longer cut off.
 
 ### [ios]
 
