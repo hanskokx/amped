@@ -266,6 +266,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   show a blank player.
 - [desktop] Modern skins whose media library is labeled as the playlist now open a
   real playlist window.
+- [desktop] Modern skin previews follow a skin that switches to its player after
+  an intro, instead of staying on the intro.
 
 ### [ios]
 
