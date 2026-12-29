@@ -1210,13 +1210,13 @@ class BitmapDocument implements EditedFile {
   void addArt(LayerArt art) =>
       _insert(BitmapLayer(art.render(width, height), art: art));
 
-  // Above the active layer, in its group.
   // What was added is what commands act on, not what was picked before.
   void _unpick() {
     picks.picked.clear();
     picks.group = null;
   }
 
+  // Above the active layer, in its group.
   void _insert(BitmapLayer layer) => _restack((layers) {
     _unpick();
     final group = layers[_active].group;
