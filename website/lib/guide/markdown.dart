@@ -19,9 +19,16 @@ List<({String? markdown, String? sheet})> guideParts(String markdown) {
 /// The HTML of a guide's Markdown, set into the page: its headings go one level
 /// down, under the page's own, and a link to another guide goes to it on this
 /// page.
-String guideHtml(String markdown) => md.markdownToHtml(
-  markdown
-      .replaceAllMapped(RegExp("^(#{1,3}) ", multiLine: true), (m) => "#${m[1]} ")
-      .replaceAllMapped(RegExp(r"\]\(([a-z-]+)\)"), (m) => "](${Links.skinGuide}#${m[1]})"),
-  extensionSet: md.ExtensionSet.gitHubWeb,
-);
+/// The lines of a code block are joined by character references, for Jaspr
+/// indents each new line of raw HTML, and a `pre` would show that.
+String guideHtml(String markdown) => md
+    .markdownToHtml(
+      markdown
+          .replaceAllMapped(RegExp("^(#{1,3}) ", multiLine: true), (m) => "#${m[1]} ")
+          .replaceAllMapped(RegExp(r"\]\(([a-z-]+)\)"), (m) => "](${Links.skinGuide}#${m[1]})"),
+      extensionSet: md.ExtensionSet.gitHubWeb,
+    )
+    .replaceAllMapped(
+      RegExp("<pre>.*?</pre>", dotAll: true),
+      (m) => m[0]!.replaceAll("\n", "&#10;"),
+    );

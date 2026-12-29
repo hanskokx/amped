@@ -19,6 +19,10 @@ abstract class SkinReference {
 
   /// The guides of a modern skin that the classic ones don't list.
   static const List<String> modernGuides = [
+    "modern-overview",
+    "modern-bitmaps",
+    "modern-windows",
+    "modern-controls",
     "script-anatomy",
     "events-and-handlers",
     "attaching-scripts",
