@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:io";
 import "dart:ui" show Locale;
 
@@ -133,6 +134,46 @@ void main() {
       expect(title.value, isNull);
     },
   );
+
+  testWidgets("a shown text takes the title for a few seconds", (tester) async {
+    notices.show("Saved");
+    expect(title.value, "Saved");
+
+    await tester.pump(const Duration(seconds: 4));
+
+    expect(title.value, isNull);
+  });
+
+  testWidgets("a sort that takes a while says so until it ends", (
+    tester,
+  ) async {
+    // Long enough a list to be sorted in another isolate, which cannot answer
+    // while only the test's clock moves.
+    await tester.runAsync(
+      () => player.playlist.add([
+        for (var i = 0; i < 2000; i++) "http://radio.example/$i",
+      ]),
+    );
+    var sorted = false;
+    unawaited(
+      player.playlist.sort(PlaylistSort.title).then((_) => sorted = true),
+    );
+    notices.playlistChanged();
+
+    expect(title.value, isNull);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(title.value, notices.localizations.sortingPlaylist);
+
+    while (!sorted) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    notices.playlistChanged();
+
+    expect(title.value, isNull);
+  });
 
   group("a file on disk", () {
     late Directory dir;
