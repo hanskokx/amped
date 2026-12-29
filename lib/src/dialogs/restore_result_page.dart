@@ -3,7 +3,7 @@ import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../app/backup_actions.dart";
+import "../common/notice_kind.dart";
 
 /// What a backup or a restore has to say: a heading under an emblem, then a
 /// line each.

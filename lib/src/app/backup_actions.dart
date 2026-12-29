@@ -2,6 +2,10 @@ import "package:amped_backup/amped_backup.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:path/path.dart" as p;
 
+import "../common/notice_kind.dart";
+
+export "../common/notice_kind.dart";
+
 /// Something to tell the user about a backup or a restore.
 typedef RestoreNotice = ({
   String title,
@@ -9,10 +13,6 @@ typedef RestoreNotice = ({
   List<String> lines,
   bool offersQuit,
 });
-
-/// What a [RestoreNotice] is about: a restore waiting for Amped to open again,
-/// one that is done, or something that went wrong.
-enum NoticeKind { restart, done, failed }
 
 const Map<String, String> _platformNames = {
   "android": "Android",
