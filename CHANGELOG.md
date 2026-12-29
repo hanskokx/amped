@@ -100,6 +100,8 @@ entry with several tags goes under the group of its first tag.
   window into its player.
 - [desktop] Full-width modern skin bars no longer pile their controls on top of
   each other in file manager previews.
+- [desktop] A modern skin's Widgets Manager shows each widget's name and
+  picture, and its position buttons work.
 
 ### [ios]
 
