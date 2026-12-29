@@ -254,6 +254,17 @@ What a cast device is, as far as it says, which picks its icon in the cast
 list (`CastDeviceKind`): a TV, a speaker or a group of them for a Chromecast,
 and a receiver for FCast, which does not say.
 
+### Backups
+
+**Backup**:
+One `.ampcfg` file holding a setup: settings, the library's and playlists'
+records, and the skins, presets and fonts the user added. It holds no passwords
+and no media.
+
+**Restore**:
+Replacing the current setup with a backup's. It is staged, then applied at the
+next start.
+
 ### Bookmarks
 
 **Bookmark**:
