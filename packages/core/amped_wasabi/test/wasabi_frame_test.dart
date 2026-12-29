@@ -102,7 +102,7 @@ void main() {
 <groupdef id="b"/>
 <container id="main"><layout id="normal" w="200" h="100">
   <Wasabi:Frame id="f" x="0" y="0" w="200" h="100" left="a" right="b"
-      width="60" from="r"/>
+      width="60" from="r" minwidth="20"/>
 </layout></container>
 </WasabiXML>''');
     final skin = await WasabiSkinData.load(dir);
@@ -120,5 +120,13 @@ void main() {
 
     expect(splitter.invoke(runtime.vm, "getposition", const []), 25);
     expect(frame.children[0]["w"], "25");
+
+    // The limit is the mouse's: a script closes the panel with 0 (a "Close
+    // Side" button), and it stays closed in the next run.
+    splitter.invoke(runtime.vm, "setposition", [0]);
+    expect(frame.children[0]["w"], "0");
+    runtime.frameDragStart(frame);
+    runtime.frameDragBy(frame, 0);
+    expect(frame.children[0]["w"], "20");
   });
 }

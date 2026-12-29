@@ -1023,7 +1023,11 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// frame's own size).
   void frameDragBy(WasabiObject frame, double delta) {
     final fromEnd = frame["#frame.fromend"] == "1";
-    _setFrameSize(frame, _frameDragStart + (fromEnd ? -delta : delta));
+    _setFrameSize(
+      frame,
+      _frameDragStart + (fromEnd ? -delta : delta),
+      dragged: true,
+    );
   }
 
   /// The drag ended: the divider's place is kept for the skin
@@ -1040,7 +1044,15 @@ class WasabiScriptRuntime extends ChangeNotifier {
 
   static const String _frameSection = "amped.frames";
 
-  void _setFrameSize(WasabiObject frame, double wanted) {
+  /// Gives the sized side of [frame] [wanted] pixels, up to `maxwidth`.
+  /// `minwidth` holds for a divider [dragged] with the mouse; a script can
+  /// close a side that is sized from the right or the bottom altogether
+  /// (`FrameWnd::onResize`).
+  void _setFrameSize(
+    WasabiObject frame,
+    double wanted, {
+    bool dragged = false,
+  }) {
     final stacked = frame["#frame.stacked"] == "1";
     final bounds = rectOf(frame);
     final total = stacked ? bounds.height : bounds.width;
@@ -1049,7 +1061,9 @@ class WasabiScriptRuntime extends ChangeNotifier {
     final realMin = min < 0 ? total + min : min.toDouble();
     final realMax = max <= 0 ? total + max : max.toDouble();
     var size = math.min(wanted, realMax);
-    size = math.max(size, realMin);
+    if (dragged || frame["#frame.fromend"] != "1") {
+      size = math.max(size, realMin);
+    }
     size = math.max(0, size);
     layoutWasabiFrame(frame, size.round());
     changed();
