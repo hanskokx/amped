@@ -14,6 +14,8 @@ import "../extensions/skin_views.dart";
 import "../generated/skins_localizations.dart";
 import "../preview/skin_previewer.dart";
 import "skin_load_failed.dart";
+import "skin_notes.dart";
+import "skin_text_box.dart";
 
 /// The Installed page of the Preferences dialog, under Skins.
 const PreferencesPage skinsInstalledPreferences = PreferencesPage(
@@ -302,6 +304,7 @@ class _SkinDetails extends StatelessWidget {
             ),
           ),
         SkinComments(comment: field("comment"), collapsible: false),
+        SkinNotes(directory: info.directory),
         if (!info.isBundled)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -875,6 +878,14 @@ class _SkinPreviewState extends State<SkinPreview> {
               builder: (context, _) =>
                   SkinComments(comment: controller.skin?.info["comment"]),
             ),
+          if (widget.showComments)
+            // Scrolls where the panel has no room for all of it.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 180),
+              child: SingleChildScrollView(
+                child: SkinNotes(directory: widget.info.directory),
+              ),
+            ),
         ],
       ),
     );
@@ -908,9 +919,8 @@ class _Enlargeable extends StatelessWidget {
   }
 }
 
-/// The comments the skin's author wrote (a modern skin's `<comment>`), below
-/// its preview. Nothing shows when there are none.
-class SkinComments extends StatefulWidget {
+/// The author's comments on a skin; nothing where there are none.
+class SkinComments extends StatelessWidget {
   const SkinComments({
     required this.comment,
     this.collapsible = true,
@@ -924,72 +934,11 @@ class SkinComments extends StatefulWidget {
   final bool collapsible;
 
   @override
-  State<SkinComments> createState() => _SkinCommentsState();
-}
-
-class _SkinCommentsState extends State<SkinComments> {
-  bool _expanded = true;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = widget.comment?.trim();
-    if (text == null || text.isEmpty) return const SizedBox.shrink();
-    final l10n = SkinsLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.dividerColor),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PlatformInkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: widget.collapsible
-                  ? () => setState(() => _expanded = !_expanded)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.skinComments,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                    ),
-                    if (widget.collapsible)
-                      PlatformGlyph(
-                        _expanded ? Icons.expand_less : Icons.expand_more,
-                        size: 18,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (_expanded)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 120),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                  child: PlatformSelectableText(
-                    text,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SkinTextBox(
+    title: SkinsLocalizations.of(context).skinComments,
+    text: comment,
+    collapsible: collapsible,
+  );
 }
 
 /// The settings of the selected modern skin, with its preview: the options

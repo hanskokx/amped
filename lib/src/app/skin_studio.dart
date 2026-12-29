@@ -11,7 +11,7 @@ import "package:amped_skins/amped_skins.dart" show SkinManager;
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/services.dart";
-import "package:flutter/widgets.dart" show WidgetsBinding;
+import "package:flutter/widgets.dart" show Locale, WidgetsBinding;
 import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
@@ -149,6 +149,38 @@ class SkinStudio implements SkinStudioHost {
     final path = picked.firstOrNull;
     if (path == null) return null;
     return (path, await File(path).readAsBytes());
+  }
+
+  @override
+  Future<List<(String, Uint8List)>> pickFonts() async {
+    final text = _localizations();
+    final picked = await files.openPanel(
+      text.skinStudioImportFontTitle,
+      types: [
+        (text.skinStudioFontFiles, const ["ttf", "otf"]),
+      ],
+      multiple: true,
+    );
+    return [for (final path in picked) (path, await File(path).readAsBytes())];
+  }
+
+  /// A file or folder dropped on the studio's window: a font joins the skin,
+  /// anything else is opened.
+  Future<void> dropped(String path) async {
+    final lower = path.toLowerCase();
+    if (!skinFontSuffixes.any(lower.endsWith)) {
+      await openPath(path);
+      return;
+    }
+    final bytes = await File(path).readAsBytes();
+    final current = controller;
+    // With no skin open there is nothing to add it to.
+    if (current == null) return;
+    addSkinFonts(
+      current,
+      lookupSkinStudioLocalizations(Locale(_localizations().localeName)),
+      [(path, bytes)],
+    );
   }
 
   @override

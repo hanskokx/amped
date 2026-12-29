@@ -221,6 +221,14 @@
   "@skinStudioCursorFiles": {
     "description": "Name of the file type in the dialog that picks a cursor file."
   },
+  "skinStudioImportFontTitle": "Add font",
+  "@skinStudioImportFontTitle": {
+    "description": "Title of the dialog that picks font files."
+  },
+  "skinStudioFontFiles": "Font files",
+  "@skinStudioFontFiles": {
+    "description": "Name of the file type in the dialog that picks font files."
+  },
   "skinStudioOpenTitle": "Open Skin",
   "@skinStudioOpenTitle": {
     "description": "Title of the file dialog that picks a skin to open in the skin studio."

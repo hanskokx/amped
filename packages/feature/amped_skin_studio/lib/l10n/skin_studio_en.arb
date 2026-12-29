@@ -1316,6 +1316,52 @@
   "@skinStudioNewFile": {
     "description": "Menu entry and button that make a file."
   },
+  "skinStudioAddFont": "Add font…",
+  "@skinStudioAddFont": {
+    "description": "Menu entry that brings font files into a modern skin."
+  },
+  "skinStudioNewReadme": "New readme",
+  "@skinStudioNewReadme": {
+    "description": "Menu entry that makes a readme file."
+  },
+  "skinStudioNewLicense": "New license",
+  "@skinStudioNewLicense": {
+    "description": "Menu entry that makes a license file."
+  },
+  "skinStudioFontAdded": "Added {path} and declared it in skin.xml.",
+  "@skinStudioFontAdded": {
+    "description": "Console line after a font is added.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioNotAFont": "{name} is not a TrueType or OpenType font.",
+  "@skinStudioNotAFont": {
+    "description": "Console line for a file that cannot be added as a font.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skinStudioFontsModernOnly": "Only a modern skin can have its own fonts.",
+  "@skinStudioFontsModernOnly": {
+    "description": "Console line when fonts are dropped on a classic skin."
+  },
+  "skinStudioLeftOut": "{count, plural, one{Left out 1 unused file: {files}} other{Left out {count} unused files: {files}}}",
+  "@skinStudioLeftOut": {
+    "description": "Console line after an export, naming the files not packed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "files": {
+        "type": "String"
+      }
+    }
+  },
   "skinStudioDuplicate": "Duplicate",
   "@skinStudioDuplicate": {
     "description": "Menu entry that copies a file beside itself."

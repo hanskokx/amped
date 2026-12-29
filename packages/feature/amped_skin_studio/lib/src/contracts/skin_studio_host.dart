@@ -96,6 +96,10 @@ abstract interface class SkinStudioHost {
   /// cancel.
   Future<(String, Uint8List)?> pickCursor();
 
+  /// The `.ttf` and `.otf` files the user picks, with their names; none when
+  /// they cancel.
+  Future<List<(String, Uint8List)>> pickFonts();
+
   /// Saves the project file, asking where when it has none. False when that
   /// was cancelled.
   Future<bool> save(SkinStudioFile file);

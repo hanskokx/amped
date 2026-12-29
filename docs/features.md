@@ -155,7 +155,8 @@ renders the page through `PreferencesGroupsPage` or its own content, so the
 dialogs can register it. Pages with their own content (Skins and
 its two children, Visualizers, Media Sources) keep a bespoke builder
 but take the same header and styling. The Skins page shows the skin that is
-on, not a list: a live preview with its author, version and comments, and for
+on, not a list: a live preview with its author, version, comments and its
+license and readme files, and for
 a modern skin its options and color themes with an Apply button (the same
 preview controller and `commitModernChanges` the Installed page uses). Picking
 another skin stays on Installed.

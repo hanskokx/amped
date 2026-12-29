@@ -20,6 +20,7 @@ import "../controller/skin_studio_controller.dart";
 import "../editor/code_editor.dart";
 import "../editor/diff_dialog.dart";
 import "../editor/line_diff.dart";
+import "../flow/skin_fonts_flow.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/bitmap_editor.dart";
@@ -637,6 +638,17 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           l10n.skinStudioNewFile,
           folder.isEmpty ? "" : "$folder/",
         );
+      case FileAction.addFont:
+        final controller = _c;
+        final picked = await widget.host.pickFonts();
+        if (!mounted || _c != controller) return;
+        addSkinFonts(controller, l10n, picked, folder: folder);
+      case FileAction.newReadme:
+      case FileAction.newLicense:
+        final name = action == FileAction.newReadme
+            ? SkinStudioController.readmeName
+            : SkinStudioController.licenseName;
+        _c.createFile(folder.isEmpty ? name : "$folder/$name");
       case FileAction.duplicate:
         _c.duplicateFile(path!);
       case FileAction.copy:
@@ -783,7 +795,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     }
     setState(() => _status = null);
     final controller = _c;
-    final Uint8List bytes = controller.project.exportArchive();
+    final Uint8List bytes = controller.project.exportArchive(onlyUsed: true);
+    final unused = controller.project.unusedFiles();
     // Of what is packed: the skin can change while the dialog is open.
     final packed = controller.project.fingerprint;
     final exported = await widget.host.export(
@@ -793,6 +806,11 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     // Another project may have opened while the dialog was up.
     if (!exported || !mounted || _c != controller) return;
     controller.markExported(packed);
+    if (unused.isNotEmpty) {
+      controller.log(
+        l10n.skinStudioLeftOut(unused.length, unused.join(", ")),
+      );
+    }
     // With changes unsaved, the next save carries it.
     if (!controller.hasUnsavedChanges) {
       await widget.host.keep(controller.snapshot());

@@ -25,6 +25,7 @@ abstract class SkinReference {
     "modern-bitmaps",
     "modern-windows",
     "modern-controls",
+    "modern-fonts",
     "script-anatomy",
     "events-and-handlers",
     "attaching-scripts",

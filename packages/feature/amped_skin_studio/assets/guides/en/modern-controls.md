@@ -62,13 +62,8 @@ shows the title and length and scrolls when they don't fit.
 `fontsize` sets the size, `color` the color, `align` is `left`, `center` or
 `right`, and `forceupcase="1"` writes capitals.
 
-For your own lettering, `font` names a font element:
-
-* `truetypefont` with a `file` in the skin. A text that names no font of the
-  skin is drawn in Arial.
-* `bitmapfont` with a `file`, `charwidth` and `charheight`: a picture of
-  characters laid out like the classic `text` bitmap, described in
-  [The main window](classic-main).
+For your own lettering, `font` names a font element: see
+[Fonts](modern-fonts).
 
 ## The visualizer
 

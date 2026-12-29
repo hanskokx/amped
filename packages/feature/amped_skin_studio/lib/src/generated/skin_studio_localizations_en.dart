@@ -949,6 +949,40 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioNewFile => 'New file';
 
   @override
+  String get skinStudioAddFont => 'Add font…';
+
+  @override
+  String get skinStudioNewReadme => 'New readme';
+
+  @override
+  String get skinStudioNewLicense => 'New license';
+
+  @override
+  String skinStudioFontAdded(String path) {
+    return 'Added $path and declared it in skin.xml.';
+  }
+
+  @override
+  String skinStudioNotAFont(String name) {
+    return '$name is not a TrueType or OpenType font.';
+  }
+
+  @override
+  String get skinStudioFontsModernOnly =>
+      'Only a modern skin can have its own fonts.';
+
+  @override
+  String skinStudioLeftOut(int count, String files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Left out $count unused files: $files',
+      one: 'Left out 1 unused file: $files',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get skinStudioDuplicate => 'Duplicate';
 
   @override

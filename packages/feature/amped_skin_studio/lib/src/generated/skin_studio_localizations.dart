@@ -1666,6 +1666,48 @@ abstract class SkinStudioLocalizations {
   /// **'New file'**
   String get skinStudioNewFile;
 
+  /// Menu entry that brings font files into a modern skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add font…'**
+  String get skinStudioAddFont;
+
+  /// Menu entry that makes a readme file.
+  ///
+  /// In en, this message translates to:
+  /// **'New readme'**
+  String get skinStudioNewReadme;
+
+  /// Menu entry that makes a license file.
+  ///
+  /// In en, this message translates to:
+  /// **'New license'**
+  String get skinStudioNewLicense;
+
+  /// Console line after a font is added.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {path} and declared it in skin.xml.'**
+  String skinStudioFontAdded(String path);
+
+  /// Console line for a file that cannot be added as a font.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not a TrueType or OpenType font.'**
+  String skinStudioNotAFont(String name);
+
+  /// Console line when fonts are dropped on a classic skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a modern skin can have its own fonts.'**
+  String get skinStudioFontsModernOnly;
+
+  /// Console line after an export, naming the files not packed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Left out 1 unused file: {files}} other{Left out {count} unused files: {files}}}'**
+  String skinStudioLeftOut(int count, String files);
+
   /// Menu entry that copies a file beside itself.
   ///
   /// In en, this message translates to:

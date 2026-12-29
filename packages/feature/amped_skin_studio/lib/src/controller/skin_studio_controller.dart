@@ -680,7 +680,12 @@ class SkinStudioController extends ChangeNotifier {
     final clean = SkinFiles.normalize(path.trim());
     if (clean == null || project.files.exists(clean)) return null;
     final lower = clean.toLowerCase();
-    final start = lower.endsWith(".m")
+    final base = lower.split("/").last;
+    final start = base == readmeName
+        ? newReadme(project.name)
+        : base == licenseName
+        ? newLicense(project.name, DateTime.now().year)
+        : lower.endsWith(".m")
         ? newScript
         : lower.endsWith(".xml")
         ? newXml
@@ -700,6 +705,56 @@ class SkinStudioController extends ChangeNotifier {
     }
     return clean;
   }
+
+  /// The names of the readme and license the studio makes. An export always
+  /// keeps them.
+  static const String readmeName = "readme.txt";
+  static const String licenseName = "license.txt";
+
+  /// What a new readme of the skin [name] holds, to build on.
+  static String newReadme(String name) =>
+      """
+$name
+${"=" * name.length}
+
+By: [your name]
+Version: 1.0
+
+About
+-----
+[A sentence or two about the skin and what it was inspired by.]
+
+Installing
+----------
+Open the skin file with Amped, or pick it in the skin browser.
+
+Credits
+-------
+[Fonts, pictures and code made by others, with their authors and licenses.]
+
+Changes
+-------
+1.0: First release.
+""";
+
+  /// What a new license of the skin [name] holds, to build on.
+  static String newLicense(String name, int year) =>
+      """
+$name
+Copyright (c) $year [your name]
+
+You may use this skin and share unchanged copies of it, free of charge, as
+long as this notice and the readme go with it.
+
+You may change it for your own use. Ask before sharing a changed version, or
+using its pictures in another skin.
+
+You may not sell it.
+
+Fonts and other work by others keep their own licenses; see the readme.
+
+This skin comes as it is, with no warranty of any kind.
+""";
 
   /// What a new script holds; it compiles as it is.
   static const String newScript = """
@@ -844,7 +899,12 @@ System.onScriptLoaded() {
   }
 
   /// Puts a new file of [bytes] in the project, unsaved, and opens it.
-  void addFile(String path, Uint8List bytes, {bool keepLayers = false}) {
+  void addFile(
+    String path,
+    Uint8List bytes, {
+    bool keepLayers = false,
+    bool show = true,
+  }) {
     final kept = project.files.resolve(path) ?? path;
     _edited.remove(kept);
     _savedEdited.remove(kept);
@@ -852,7 +912,45 @@ System.onScriptLoaded() {
     _removed.remove(kept);
     project.files.write(kept, bytes);
     _dirty.add(kept);
-    open(kept);
+    if (show) {
+      open(kept);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Brings the font [files] (their names or paths outside the skin, and their
+  /// bytes) into [folder], declares each in `skin.xml` and shows it. Gives the
+  /// paths they have in the skin, and the names of those that are no font.
+  /// A classic skin can have none.
+  ({List<String> added, List<String> rejected}) addFonts(
+    List<(String, Uint8List)> files, {
+    String folder = "",
+  }) {
+    final added = <String>[];
+    final rejected = <String>[];
+    if (project.kind != SkinKind.modern)
+      return (added: added, rejected: rejected);
+    for (final (source, bytes) in files) {
+      // A name that can stand in an XML attribute.
+      final name = source
+          .split(RegExp(r"[/\\]"))
+          .last
+          .replaceAll(RegExp("[<>\"'&]"), "_");
+      if (!skinFontSuffixes.any(name.toLowerCase().endsWith) ||
+          !isSkinFontData(bytes)) {
+        rejected.add(name);
+        continue;
+      }
+      final path = _free("${folder.isEmpty ? "fonts" : folder}/$name");
+      addFile(path, bytes, show: false);
+      added.add(path);
+      final xml = skinXmlWithFont(project.files, path);
+      if (xml != null) setText(project.files.resolve("skin.xml")!, xml);
+    }
+    final skinXml = project.files.resolve("skin.xml");
+    if (added.isNotEmpty && skinXml != null) open(skinXml);
+    return (added: added, rejected: rejected);
   }
 
   /// Draws a new cursor at [path], 32 pixels each way and see-through, or

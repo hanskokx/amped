@@ -29,6 +29,25 @@ enum SkinPictureLayout {
   stack,
 }
 
+/// Who made the skin in the zip [archive], as the file managers show it: a
+/// modern skin's author, or a classic skin's readme "By:" line. Null when the
+/// skin does not say.
+String? skinCreator(Uint8List archive) {
+  const room = 512;
+  final bytes = calloc<Uint8>(archive.isEmpty ? 1 : archive.length);
+  final out = calloc<Uint8>(room).cast<Utf8>();
+  try {
+    bytes.asTypedList(archive.length).setAll(0, archive);
+    return skinPreviewCreator(bytes, archive.length, out, room) == 0
+        ? out.toDartString()
+        : null;
+  } finally {
+    calloc
+      ..free(bytes)
+      ..free(out);
+  }
+}
+
 /// The picture of the skin extracted in [directory] (null for the base
 /// skin the app carries), the longest side [size] pixels. Shows [title] in
 /// the song title display. Null when the skin cannot be drawn.

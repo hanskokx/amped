@@ -113,6 +113,7 @@ class FakeHost implements SkinStudioHost {
   final List<SkinProject> adopted = [];
 
   List<Uint8List> images = [];
+  List<(String, Uint8List)> fonts = [];
   (String, Uint8List)? cursor;
 
   @override
@@ -120,6 +121,9 @@ class FakeHost implements SkinStudioHost {
 
   @override
   Future<List<Uint8List>> pickImages() async => images;
+
+  @override
+  Future<List<(String, Uint8List)>> pickFonts() async => fonts;
 
   (String, Uint8List)? picture;
 
