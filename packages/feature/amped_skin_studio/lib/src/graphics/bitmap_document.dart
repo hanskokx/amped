@@ -323,6 +323,7 @@ typedef _Step = ({
   int height,
   (int, int) origin,
   VectorPath? workPath,
+  List<Uint32List> picked,
 });
 
 /// A skin's bitmap as pixels that can be drawn on, with undo and redo.
@@ -433,6 +434,7 @@ class BitmapDocument implements EditedFile {
     height: _height,
     origin: _origin,
     workPath: _workPath,
+    picked: [...picks.picked],
   );
 
   // What is drawn on: the active layer's pixels, or a mask.
@@ -927,6 +929,7 @@ class BitmapDocument implements EditedFile {
     final step = _undo.last;
     _layers = step.layers;
     _active = step.active;
+    _repick(step);
     _own();
     _revision++;
   }
@@ -979,7 +982,16 @@ class BitmapDocument implements EditedFile {
     _height = step.height;
     _origin = step.origin;
     _workPath = step.workPath;
+    _repick(step);
     _revision++;
+  }
+
+  // The layers picked at [step], by the pixels they had then.
+  void _repick(_Step step) {
+    picks.picked
+      ..clear()
+      ..addAll(step.picked);
+    picks.changed();
   }
 
   /// Makes the canvas [width] by [height], with what was at its first pixel now
@@ -1345,7 +1357,9 @@ class BitmapDocument implements EditedFile {
         _layers[from].locked) {
       return;
     }
+    final before = _layers;
     _restack((layers) {
+      final moving = layers[from].pixels;
       layers.insert(to, layers.removeAt(from));
       _active = to;
       _onMask = false;
@@ -1365,6 +1379,7 @@ class BitmapDocument implements EditedFile {
           );
         }
       }
+      _reclip(before, layers, Set.identity()..add(moving));
     });
   }
 
@@ -1488,7 +1503,8 @@ class BitmapDocument implements EditedFile {
 
   // Keeps clipping right after [before] became [after] with the layers of
   // [moved] put where they are. One whose base is gone is let go rather than
-  // clipped to another, and one put in among clipped layers joins them.
+  // clipped to another, and one put in among clipped layers joins them. A
+  // base never becomes clipped, and neither does the bottom layer.
   void _reclip(
     List<BitmapLayer> before,
     List<BitmapLayer> after,
@@ -1503,17 +1519,21 @@ class BitmapDocument implements EditedFile {
         base = layer.pixels;
       }
     }
+    final wereBases = Set<Uint32List>.identity()..addAll(bases.values);
+    // Whether a moved layer may become one of those clipped around it.
+    bool joins(Uint32List pixels) =>
+        moved.contains(pixels) && !wereBases.contains(pixels);
     bool found(int i) {
       final had = bases[after[i].pixels];
-      // A layer new to the picture is clipped to what it came with, or to
-      // what it is put on.
+      // A layer new to the picture stays clipped to what it came with, or
+      // among the clipped layers it is put in.
       if (had == null) {
         return i > 0 &&
             (after[i - 1].clipped || moved.contains(after[i - 1].pixels));
       }
       for (var j = i - 1; j >= 0; j--) {
         if (identical(after[j].pixels, had)) return true;
-        if (!after[j].clipped && !moved.contains(after[j].pixels)) break;
+        if (!after[j].clipped && !joins(after[j].pixels)) break;
       }
       return false;
     }
@@ -1524,9 +1544,9 @@ class BitmapDocument implements EditedFile {
       }
     }
     for (var i = after.length - 1; i > 0; i--) {
-      if (after[i].clipped || !moved.contains(after[i].pixels)) continue;
+      if (after[i].clipped || !joins(after[i].pixels)) continue;
       var above = i + 1;
-      while (above < after.length && moved.contains(after[above].pixels)) {
+      while (above < after.length && joins(after[above].pixels)) {
         above++;
       }
       if (above < after.length && after[above].clipped) {
@@ -1561,12 +1581,31 @@ class BitmapDocument implements EditedFile {
     final copies = [
       for (final i in picked) _copyOf(_layers[i], name: name(_layers[i])),
     ];
-    _restack((layers) {
-      for (var at = picked.length - 1; at >= 0; at--) {
-        layers.insert(picked[at] + 1, copies[at]);
+    // A copy goes right above its layer, but one of a base, and those of the
+    // layers clipped to it, go above all that is clipped to the original.
+    final after = <int, List<BitmapLayer>>{};
+    var base = 0;
+    var top = 0;
+    for (var i = 0; i < _layers.length; i++) {
+      if (!_layers[i].clipped) base = i;
+      final at = picked.indexOf(i);
+      if (at < 0) continue;
+      top = i;
+      if (picked.contains(base)) {
+        top = base;
+        while (top + 1 < _layers.length && _layers[top + 1].clipped) {
+          top++;
+        }
       }
-      // The top copy, above all the others below it.
-      _active = picked.last + picked.length;
+      (after[top] ??= []).add(copies[at]);
+    }
+    _restack((layers) {
+      for (final at in after.keys.toList()..sort((a, b) => b - a)) {
+        layers.insertAll(at + 1, after[at]!);
+      }
+      _active = layers.indexWhere(
+        (layer) => identical(layer.pixels, copies.last.pixels),
+      );
       _onMask = false;
     });
     if (copies.length > 1) {

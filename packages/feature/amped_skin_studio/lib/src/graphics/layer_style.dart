@@ -237,7 +237,9 @@ class LayerStyle {
   Map<String, Object?> toJson() => {
     if (!visible) "visible": false,
     "effects": {
-      for (final effect in effects.values) effect.kind.name: effect._toJson(),
+      // In one order, so that the same style is always written the same.
+      for (final kind in EffectKind.values)
+        if (effects[kind] case final effect?) kind.name: effect._toJson(),
     },
   };
 

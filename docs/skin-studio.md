@@ -310,7 +310,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Placing images.** Document > Place image puts a `.png`, `.gif`, `.bmp` or
   JPEG file on a layer of its own, in the middle and made smaller if it does
   not fit, with the transform box out to move and size it; Escape takes it back
-  out. A file that cannot be read is reported.
+  out, also after other layers were changed from the panel meanwhile. A file
+  that cannot be read is reported.
 - **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
   outlined in the foreground color and, filled, with the background color
   inside. Shift keeps it as wide as it is tall and Alt draws it from its
@@ -390,7 +391,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   picture with its masks, opacity and blend. Both are in one group, and a layer
   added among clipped ones is clipped too. Alt-click the line between two
   layers to clip the upper one or let it go. A layer put among clipped ones
-  joins them, and those whose base is deleted or moved away are let go.
+  joins them, and those whose base is deleted or moved away are let go. A base
+  never becomes clipped, and a copy of one goes above what is clipped to it.
 - **Layer styles** (`LayerStyle`) draw effects from what a layer covers,
   through its masks, without changing its pixels: bevel and emboss, stroke,
   inner shadow, inner glow, satin, color and gradient overlay, outer glow and

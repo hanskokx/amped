@@ -2704,6 +2704,12 @@ abstract class SkinStudioLocalizations {
   /// **'Preview'**
   String get skinStudioPreviewStyle;
 
+  /// Said when Place image cannot open the file picked at all.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open a picture to place.'**
+  String get skinStudioPickFailed;
+
   /// Said when Place image cannot read the file picked.
   ///
   /// In en, this message translates to:

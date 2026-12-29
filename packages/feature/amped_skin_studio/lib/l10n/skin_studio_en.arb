@@ -2097,6 +2097,10 @@
   "@skinStudioPreviewStyle": {
     "description": "Switch that shows the chosen effects on the picture."
   },
+  "skinStudioPickFailed": "Could not open a picture to place.",
+  "@skinStudioPickFailed": {
+    "description": "Said when Place image cannot open the file picked at all."
+  },
   "skinStudioPlaceFailed": "Could not place {name}. It is not a picture the studio can read.",
   "@skinStudioPlaceFailed": {
     "description": "Said when Place image cannot read the file picked.",

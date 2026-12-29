@@ -1517,6 +1517,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioPreviewStyle => 'Preview';
 
   @override
+  String get skinStudioPickFailed => 'Could not open a picture to place.';
+
+  @override
   String skinStudioPlaceFailed(String name) {
     return 'Could not place $name. It is not a picture the studio can read.';
   }

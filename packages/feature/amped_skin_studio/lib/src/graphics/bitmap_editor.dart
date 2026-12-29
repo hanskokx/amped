@@ -72,6 +72,7 @@ class BitmapEditor extends StatefulWidget {
     this.extraCommands = const {},
     this.pickPicture,
     this.onPlaceFailed,
+    this.onPlaced,
     super.key,
   });
 
@@ -119,6 +120,9 @@ class BitmapEditor extends StatefulWidget {
   /// Told the name of a picture that could not be placed; null where not even
   /// the picking of one worked.
   final ValueChanged<String?>? onPlaceFailed;
+
+  /// Called when a picture was placed.
+  final VoidCallback? onPlaced;
 
   /// The frame before this one, shown faintly under it.
   final List<(BitmapDocument, double)> onion;
@@ -1006,7 +1010,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _selection = _tookAll ? null : transform.source;
       if (placing) {
         if (transform.started) _doc.forgetStep();
-        _doc.forgetStep();
+        // With other edits since, only the placed layer goes.
+        if (_editedBeside) {
+          _doc.removeLayers([_doc.active]);
+        } else {
+          _doc.forgetStep();
+        }
       } else if (transform.started) {
         _doc.undo();
       }
@@ -1856,6 +1865,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Whether what is transformed is a picture just placed.
   bool _placing = false;
+
+  // The pixels of the layer being placed, and whether the picture was changed
+  // beside it since.
+  Uint32List? _placed;
+  bool _editedBeside = false;
   PixelTransform? _whole;
   Uint32List? _wholeLeft;
 
@@ -2131,8 +2145,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
       // The selection is only to hold the picture while it is placed.
       _tookAll = true;
       _placing = true;
+      _placed = _doc.layers[_doc.active].pixels;
+      _editedBeside = false;
       _march();
     });
+    widget.onPlaced?.call();
     widget.onChanged();
   }
 
@@ -2292,7 +2309,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
-    if (_transform?.stale ?? false) _keepTransform();
+    if (_transform case final transform? when transform.stale) {
+      // A picture being placed stays in hand through an edit to other layers,
+      // made from the panel; anything else keeps it as it is.
+      if (_placing &&
+          !transform.started &&
+          !_doc.locked &&
+          identical(_doc.layers[_doc.active].pixels, _placed)) {
+        transform.revision = _doc.revision;
+        _editedBeside = true;
+      } else {
+        _keepTransform();
+      }
+    }
     _publish();
     return Focus(
       focusNode: _focus,

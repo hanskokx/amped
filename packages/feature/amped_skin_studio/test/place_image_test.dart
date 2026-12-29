@@ -18,6 +18,7 @@ Future<BitmapDocument> _place(
   WidgetTester tester,
   (String, Uint8List) picked, {
   LogicalKeyboardKey key = LogicalKeyboardKey.enter,
+  void Function(BitmapDocument)? beside,
 }) async {
   final c = SkinStudioController(sampleProject(), unsaved: true);
   addTearDown(c.dispose);
@@ -36,6 +37,11 @@ Future<BitmapDocument> _place(
     () => Future<void>.delayed(const Duration(milliseconds: 500)),
   );
   await tester.pumpAndSettle();
+  if (beside != null) {
+    beside(c.bitmapFor("art.png")!);
+    c.bitmapFor("art.png")!.picks.changed();
+    await tester.pumpAndSettle();
+  }
   await tester.sendKeyEvent(key);
   await tester.pumpAndSettle();
   return c.bitmapFor("art.png")!;
@@ -77,5 +83,18 @@ void main() {
     expect(doc.layers, hasLength(1));
     expect((doc.canUndo, doc.canRedo), (false, false));
     expect(doc.picks.selection, isNull);
+  });
+
+  testWidgets("escape takes only the placed layer back after another edit", (
+    tester,
+  ) async {
+    final doc = await _place(
+      tester,
+      ("logo.png", _png(4, 4)),
+      key: LogicalKeyboardKey.escape,
+      beside: (doc) => doc.lockLayer(0, locked: true),
+    );
+    expect(doc.layers, hasLength(1));
+    expect(doc.layers.single.locked, isTrue);
   });
 }

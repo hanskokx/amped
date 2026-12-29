@@ -573,6 +573,11 @@ class SkinStudioController extends ChangeNotifier {
   void placeFailed(String path, String? file) =>
       _problem.value = (path: path, file: file ?? "", unread: false);
 
+  /// Takes back what [placeFailed] said, once a picture has been placed.
+  void placed() {
+    if (!(_problem.value?.unread ?? true)) _problem.value = null;
+  }
+
   /// The cursor of [path] to edit; null for a file that is not a readable
   /// `.cur` or `.ani`.
   CursorDocument? cursorFor(String path) => _editedFor(path, (bytes) {

@@ -1127,6 +1127,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                             ? l10n.skinStudioLayersUnread(
                                                                 problem.file,
                                                               )
+                                                            : problem
+                                                                  .file
+                                                                  .isEmpty
+                                                            ? l10n.skinStudioPickFailed
                                                             : l10n.skinStudioPlaceFailed(
                                                                 problem.file,
                                                               ));
@@ -2009,6 +2013,7 @@ class _FileArea extends StatelessWidget {
         onCopy: (patch) => controller.clipboard = patch,
         pickPicture: pickPicture,
         onPlaceFailed: (file) => controller.placeFailed(path, file),
+        onPlaced: controller.placed,
         paint: controller.paint,
         onShowColors: onShowColors,
         onChanged: () => onDrawn(path),
