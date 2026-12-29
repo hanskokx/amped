@@ -1,0 +1,201 @@
+amped-preset 1
+name: Odyssey
+author: Amped
+description: One sheet of light that folds from a black hole into a valley, a planet, a tunnel, a knot and silk.
+title: on
+
+choice colors "Colors" "Drifting" | "Ember" | "Ion" | "Nebula" = "Drifting"
+slider hold "Seconds per style" 6..60 = 14
+toggle on_beat "Change on a beat" = on
+slider speed "Speed" 25..200 = 100
+slider gain "Sensitivity" 25..400 = 100
+slider glow "Glow" 0..100 = 55
+toggle shocks "Shockwaves on beats" = on
+toggle stars "Stars" = on
+
+// Everything is drawn from one sheet: 23 strands of 96 points. A style is a
+// way to fold it in space. Three are objects (0 black hole, 1 planet, 2 knot)
+// and three are spaces (0 valley, 1 tunnel, 2 silk), and each change goes from
+// one kind to the other: every point slides from its place in the object to
+// its place in the space or back, one strand after the other. The kind that
+// isn't seen picks its next style. The viewer is at z = 3, looking toward
+// lower z.
+
+[init]
+object = 0
+space = floor(rand() * 3)
+// Which kind is shown, 1 for a space, and how far the sheet has come to it.
+in_space = 0
+moved = 0
+clock = 0
+hue = rand()
+turn = 0
+travel = 0
+pulse = 0
+loud = 0
+// How far the last beat's shockwave has come over the sheet.
+front = 2
+
+[frame]
+boost = gain / 100
+pace = dt * speed / 100
+pulse = max(beat, pulse * exp(-dt * 4))
+loud += (clamp((bass + mid) * boost, 0, 1) - loud) * min(1, dt * 6)
+
+clock += dt
+due = clock > hold + 4 or (on_beat and beat and clock > hold)
+clock = if(due, 0, clock)
+in_space = if(due, not in_space, in_space)
+object = if(due and not in_space, (object + 1 + floor(rand() * 2)) % 3, object)
+space = if(due and in_space, (space + 1 + floor(rand() * 2)) % 3, space)
+moved = clamp(moved + dt / 4.5 * (2 * in_space - 1), 0, 1)
+halfway = sin(pi * moved)
+
+hue += dt * 0.012
+turn += pace * (0.35 + 0.5 * loud)
+travel += pace * (0.16 + 0.16 * loud)
+spin_c = cos(turn)
+spin_s = sin(turn)
+gas = turn * 9
+ease = exp(-dt * 4)
+
+front = if(beat, -0.1, front + dt * 1.9)
+
+// How much of the black hole there is, and the size of its shadow, which
+// needs no drawing: no light of the disc's far side is seen there.
+holed = object == 0
+whole = holed * (1 - smoothstep(0.15, 0.85, moved))
+hole = 0.125
+fit = clamp(xmax / 1.45, 0.69, 1)
+shadow = hole * 2.598 * fit * whole
+
+// How far the object leans toward the viewer, and the camera's roll.
+lean = if(holed, 0.2 + 0.09 * sin(time * 0.11), 0.45 + 0.3 * sin(time * 0.17))
+lean_c = cos(lean)
+lean_s = sin(lean)
+roll = -0.2 * whole + 0.14 * sin(time * 0.073)
+roll_c = cos(roll)
+roll_s = sin(roll)
+
+fade = 0.45 + glow * 0.0042 + 0.06 * halfway
+dim = 0.003
+// Trails add up, so each picture gives less the longer they last.
+share = 2.4 * (1 - fade)
+
+cold = select(colors, hsv(hue, 0.92, 0.9), rgb(0.85, 0.16, 0.03), rgb(0.08, 0.22, 0.95), rgb(0.5, 0.08, 0.85))
+warm = select(colors, hsv(hue + 0.12, 0.75, 1), rgb(1, 0.5, 0.12), rgb(0.2, 0.68, 1), rgb(1, 0.26, 0.55))
+hot = select(colors, hsv(hue + 0.2, 0.2, 1), rgb(1, 0.9, 0.72), rgb(0.85, 0.97, 1), rgb(1, 0.85, 0.8))
+title_color = hot
+
+[warp]
+grid: 24x18
+// The glow drifts outward, and curls while the sheet changes.
+pull = 1 - 0.006 * dt * 60 * (1 + 2 * pulse)
+curl = 0.012 * dt * 60 * halfway
+sx = x * pull + y * curl
+sy = y * pull - x * curl
+
+[shape sky]
+points: 300
+draw: dots
+blend: add
+// Stars pass slowly behind; the black hole pushes their light aside.
+seed = fract(sin(n * 12.9898) * 43758.5453)
+seed_b = fract(sin(n * 78.233) * 12543.123)
+star_x = (fract(seed + time * 0.0035) * 2 - 1) * (xmax + 0.1)
+star_y = (seed_b * 2 - 1) * (ymax + 0.1)
+away = max(sqrt(star_x * star_x + star_y * star_y), 0.001)
+bent = (away + sqrt(away * away + 5 * shadow * shadow)) / 2 / away
+x = star_x * bent
+y = star_y * bent
+color = mix(hot, rgb(0.75, 0.85, 1), seed_b)
+bright = fract(seed * 91.7) ^ 5
+alpha = share * (0.2 + 0.8 * bright) * (0.75 + 0.25 * sin(time * 2 + n))
+size = 0.003 + 0.004 * bright
+visible = stars
+
+[shape sheet]
+points: 2208
+blend: add
+keep: live, past, was
+u = floor(n / 96) / 22
+v = n % 96 / 95
+w = 2 * v - 1
+move = v == 0
+a = v * tau
+c = cos(a)
+s = sin(a)
+
+// "live" is the strand's own note, from low to high.
+live = max(clamp(spec(0.002 + 0.6 * u * u) * (0.9 + 5 * u) * boost, 0, 1) ^ 0.7, live * ease)
+// In the valley and the tunnel, strands come from afar, again and again. Each
+// takes the spectrum along when it sets off, and keeps it all the way.
+near = fract(u + travel)
+side = abs(w)
+low = 1 - side
+past = if(near < was or frame < 2, clamp(spec(0.004 + 0.3 * low ^ 1.4) * (1 + 8 * low) * boost, 0, 1) ^ 0.7, past)
+was = near
+shock = shocks * exp(-60 * (u - front) ^ 2)
+
+// The object: its size here (the disc's radius, the planet's, the knot's
+// band), an angle (the planet's latitude, the winding of the band), and the
+// place as a distance along the axis and two across it.
+big = select(object, hole * (3 + 7.6 * u), 0.64 + 0.1 * live + 0.08 * shock + 0.16 * wave(side) * boost, 0.3 + 0.16 * live + 0.1 * shock)
+angle = select(object, 0, (u - 0.5) * 2.8, 3 * a + u * 2.2 + turn * 2)
+across = big * cos(angle)
+high = select(object, hole * (0.7 * shock * u + 0.5 * live * u), big * sin(angle), big * sin(angle))
+deep = select(object, big * s, across * (s * spin_c + c * spin_s), (0.66 + across) * 2 * s * c)
+object_x = select(object, big * c, across * (c * spin_c - s * spin_s), (0.66 + across) * (1 - 2 * s * s))
+
+// The space: how far the strand has come, or the twist of the silk.
+twist = v * 3.4 + turn
+ribbon = 1.5 * u - 0.75
+wall = 0.62 + 0.45 * past
+space_x = select(space, w * 3, wall * c + sin(near * 4 + turn) * (1 - near) * 1.4, w * (xmax + 0.6))
+space_y = select(space, past * (0.3 + side) - 0.65, wall * s + cos(near * 3 + turn) * (1 - near) * 0.9, ribbon * cos(twist) + wave(v) * boost * (0.25 + 0.6 * u))
+space_z = if(space < 2, 11.4 * near - 9, ribbon * sin(twist))
+
+blend = smoothstep(0, 1, moved * 1.7 - 0.7 * u)
+px = mix(object_x, space_x, blend)
+py = mix(high * lean_c - deep * lean_s, space_y, blend)
+pz = mix(high * lean_s + deep * lean_c, space_z, blend)
+
+// Gravity decides where a point of the disc is seen: Beloborodov's
+// approximation for light leaving a black hole, 1 - cos(a) = (1 - cos(p)) *
+// (1 - hole / r), where p is the angle between the point and the viewer, seen
+// from the hole, and a the angle the light sets off at. It lifts the far side
+// of the disc into view over the shadow. Without a hole it changes nothing.
+mass = holed * (1 - blend)
+flat = px * px + py * py
+out = sqrt(flat + pz * pz)
+curve = max(0.3, 1 - mass * hole / out)
+leave = 1 - (1 - pz / out) * curve
+view = fit * 3 / (3 - pz) * if(mass, mix(1, out * sqrt((1 - leave * leave) / curve / flat), mass), 1)
+x = view * (px * roll_c - py * roll_s)
+y = view * (px * roll_s + py * roll_c)
+
+flying = if(space < 2, blend, 0)
+// The side of the disc that comes toward the viewer is brighter.
+heat = (0.2 + 0.9 * mix(live, past, flying) + 0.7 * shock) * (0.8 + 0.3 * sin(6 * a + gas * (1 - u) + u * 60)) * (1 - mass * 0.45 * c) ^ 2.2
+color = mix(mix(cold, warm, heat * 1.5), hot, heat - 0.6)
+// What is far away is faint. A strand that travels is unseen when it goes back
+// to where it set off, from the moment it starts to leave the object.
+alpha = share * min(heat, 1.4) * mix(clamp(0.8 + pz * 0.5, 0.25, 1.2), 1, flying) * mix(1, min(1, 8 * near * (1 - near)), min(1, flying * 12))
+size = clamp(0.008 * view, 0.003, 0.02)
+
+[shape halo]
+points: 512
+blend: add
+// Light that went around the hole before it left: a ring that carries the
+// waveform, and under it the thin second image of the disc.
+second = n >= 256
+spot = (n % 256) / 255 * tau
+move = n % 256 == 0
+below = max(0, -sin(spot))
+r = shadow * (1.015 + if(second, 0.05 + 0.13 * below, 0.02 * pulse)) + wave(1 - abs((n % 256) / 255 * 2 - 1)) * boost * 0.027 * whole
+x = r * cos(spot + roll)
+y = r * sin(spot + roll)
+color = mix(warm, hot, if(second, 0.2, 0.8))
+alpha = whole * share * (1 - 0.55 * cos(spot)) * if(second, 0.75 * below, 0.6 + 0.5 * loud)
+size = if(second, 0.012, 0.007)
+visible = whole > 0.01

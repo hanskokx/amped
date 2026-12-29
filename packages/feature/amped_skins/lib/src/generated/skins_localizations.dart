@@ -127,12 +127,6 @@ abstract class SkinsLocalizations {
   /// **'No skins found.'**
   String get skinBrowserNoResults;
 
-  /// Message shown when the online skin library can't be reached. {error} is the technical reason.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t reach the skin library: {error}'**
-  String skinBrowserError(String error);
-
   /// Tooltip of the button that picks the order of the skins in the online skin browser.
   ///
   /// In en, this message translates to:
@@ -169,11 +163,83 @@ abstract class SkinsLocalizations {
   /// **'Newest'**
   String get skinSortNewest;
 
+  /// Tooltip of the button that picks which kind of skin the online skin browser lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get skinBrowserFilter;
+
+  /// Filter of the online skin browser: classic and modern skins.
+  ///
+  /// In en, this message translates to:
+  /// **'All skins'**
+  String get skinKindAll;
+
+  /// Filter of the online skin browser: only classic skins.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic skins'**
+  String get skinKindClassic;
+
+  /// Filter of the online skin browser: only modern skins.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern skins'**
+  String get skinKindModern;
+
+  /// Filter of the online skin browser: only skins for the Audacious player.
+  ///
+  /// In en, this message translates to:
+  /// **'Audacious skins'**
+  String get skinKindAudacious;
+
+  /// Credit and disclaimer of the online skin browser on a computer, which has two sources. It contains the texts of skinBrowserCreditLink and skinBrowserCreditGnomeLink, which are shown as links.
+  ///
+  /// In en, this message translates to:
+  /// **'Skins are third-party content from archive.org and gnome-look.org, provided as is. We don\'t review or endorse them and aren\'t responsible for them. Use at your own risk.'**
+  String get skinBrowserCreditDesktop;
+
+  /// The part of the desktop credit line that is a link to the page of Audacious skins. It must appear in skinBrowserCreditDesktop exactly.
+  ///
+  /// In en, this message translates to:
+  /// **'gnome-look.org'**
+  String get skinBrowserCreditGnomeLink;
+
+  /// The online skin browser cannot list skins because there is no internet connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect to the internet. Check your connection and try again.'**
+  String get skinBrowserOffline;
+
+  /// The online skin browser cannot list skins although there is an internet connection: the sites they come from do not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'The skin sources can\'t be reached right now. Try again later.'**
+  String get skinBrowserUnreachable;
+
+  /// Credit and disclaimer of the online skin browser when gnome-look.org is its only source. It contains the text of skinBrowserCreditGnomeLink, which is shown as a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Skins are third-party content from gnome-look.org, provided as is. We don\'t review or endorse them and aren\'t responsible for them. Use at your own risk.'**
+  String get skinBrowserCreditGnome;
+
+  /// Button that opens a bug report about a skin that does not work right.
+  ///
+  /// In en, this message translates to:
+  /// **'Report broken skin'**
+  String get skinReportBroken;
+
   /// Sort order of the online skin browser: skins in a shuffled order.
   ///
   /// In en, this message translates to:
   /// **'Random'**
   String get skinSortRandom;
+
+  /// Tooltip of the button that retries a skin whose download failed. {error} is the technical reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the skin library: {error}'**
+  String skinBrowserError(String error);
 
   /// Button that retries loading the online skin library after a failure.
   ///

@@ -181,6 +181,15 @@ void main() {
     expect(manager.current.info.name, chosen);
   });
 
+  test("a downloaded skin remembers the page it came from", () async {
+    final manager = await SkinManager.load(store: store);
+    addTearDown(manager.dispose);
+    final page = Uri.parse("https://archive.org/details/a");
+    await manager.importArchive(classic, fileName: "Mine.wsz", source: page);
+    expect(manager.sourceOf("Mine"), page);
+    expect(manager.sourceOf("Amped Classic"), isNull);
+  });
+
   test("an imported skin is installed, applied, listed and removed", () async {
     final manager = await SkinManager.load(store: store);
     addTearDown(manager.dispose);

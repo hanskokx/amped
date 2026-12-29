@@ -209,10 +209,11 @@ class _ActiveSkin extends StatelessWidget {
     );
     final controller_ = controller;
     final details = controller_ == null
-        ? _SkinDetails(info: info, fields: const {})
+        ? _SkinDetails(host: host, info: info, fields: const {})
         : ListenableBuilder(
             listenable: controller_,
             builder: (context, _) => _SkinDetails(
+              host: host,
               info: info,
               fields: controller_.skin?.info ?? const {},
             ),
@@ -254,8 +255,13 @@ class _ActiveSkin extends StatelessWidget {
 /// What a skin says of itself: its name, its kind, and the author, version,
 /// homepage and comments its description gives, where it gives them.
 class _SkinDetails extends StatelessWidget {
-  const _SkinDetails({required this.info, required this.fields});
+  const _SkinDetails({
+    required this.host,
+    required this.info,
+    required this.fields,
+  });
 
+  final SkinsPreferencesHost host;
   final SkinInfo info;
 
   /// The skin's own `<skininfo>` fields.
@@ -296,6 +302,17 @@ class _SkinDetails extends StatelessWidget {
             ),
           ),
         SkinComments(comment: field("comment"), collapsible: false),
+        if (!info.isBundled)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: PlatformTextButton(
+              onPressed: () => host.reportSkin(
+                info.name,
+                link: host.skins.sourceOf(info.name),
+              ),
+              child: Text(l10n.skinReportBroken),
+            ),
+          ),
       ],
     );
   }
@@ -449,9 +466,12 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
     await showSkinLoadFailed(
       context,
       selected.name,
-      onReportBug: host.reportBug,
+      onReportBug: () => _report(selected.name),
     );
   }
+
+  void _report(String name) =>
+      host.reportSkin(name, link: host.skins.sourceOf(name));
 
   void _close() => host.close();
 
@@ -566,6 +586,13 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                                     label: localizations.skinStudioMenu,
                                     icon: Icons.brush_outlined,
                                     onPressed: open,
+                                  ),
+                                // A skin that ships with the app is reported
+                                // as any bug is.
+                                if (!selected.isBundled)
+                                  PlatformTextButton(
+                                    onPressed: () => _report(selected.name),
+                                    child: Text(l10n.skinReportBroken),
                                   ),
                               ],
                             ),

@@ -13,6 +13,7 @@ it is and keep its size.
 | Equalizer | `eqmain`, `eq_ex` |
 | Playlist | `pledit` |
 | Video and other windows | `video`, `gen` |
+| Album Art, with no cover (optional) | `notfound` |
 | Kept, not drawn by Amped | `genex`, `mb`, `avs` |
 
 | Text file | What it sets |
@@ -30,7 +31,8 @@ Cursors are `.cur` or `.ani` files. See [Cursors](cursors).
 - A file a skin leaves out is drawn from the player's base skin, so start with
   any one bitmap. Two exceptions help: without `balance` the balance slider is
   drawn from `volume`, and without `gen` a frame is made from the colors of
-  `pledit`.
+  `pledit`. `notfound` is the one bitmap the base skin does not have: see
+  [Other windows](classic-other-windows).
 - A `.bmp` has no transparency. What should seem see-through is painted to
   match what lies under it, usually that part of `main`.
 - A pressed, lit or inactive state is a second picture somewhere on the sheet.

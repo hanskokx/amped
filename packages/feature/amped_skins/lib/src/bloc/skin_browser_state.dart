@@ -18,6 +18,9 @@ class SkinBrowserState with SkinBrowserStateMappable {
     this.error,
     this.query = "",
     this.sort = SkinSort.popular,
+    this.kind = SkinKind.all,
+    this.down = const {},
+    this.offline = false,
   });
 
   final List<ArchiveSkin> skins;
@@ -41,6 +44,21 @@ class SkinBrowserState with SkinBrowserStateMappable {
   final AppError? error;
   final String query;
   final SkinSort sort;
+
+  /// Which kind of skin was picked. A handheld lists classic ones regardless.
+  final SkinKind kind;
+
+  /// The kinds whose source did not answer when last asked.
+  final Set<SkinKind> down;
+
+  /// Whether [error] is from having no connection to the internet at all.
+  final bool offline;
+
+  /// The kinds that have a source to show, in the filter's order.
+  List<SkinKind> get available => [
+    for (final kind in SkinKind.sources)
+      if (!down.contains(kind)) kind,
+  ];
 
   bool get hasMore => next < total;
 }

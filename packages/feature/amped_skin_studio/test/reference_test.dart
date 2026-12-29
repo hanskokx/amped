@@ -147,6 +147,13 @@ void main() {
     expect(shown, classicSpriteSheets.toSet()..remove("nums_ex"));
   });
 
+  test("the classic guides tell how to make the picture for no cover", () {
+    expect(
+      library.guide("classic-other-windows")!.markdown,
+      allOf(contains("notfound.bmp"), contains("New file")),
+    );
+  });
+
   testWidgets("a classic skin has its own guides, with pictures to point at", (
     tester,
   ) async {

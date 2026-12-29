@@ -320,6 +320,15 @@ The app's look, worn from a file. Three families: classic bitmap skins
 (`.wsz`), Audacious and Bamp skins (`.zip` and tarballs), and modern Wasabi
 skins (`.wal`).
 
+**Skin browser**:
+The online skins: the Internet Archive's collections of classic and of modern
+skins, and gnome-look.org's Audacious skins. On a computer all of them are
+listed with the three kinds taking turns, and a filter narrows the list and its
+search to one kind; phones and tablets list classic skins only. A source that
+does not answer, or lists nothing, is left out of the list, the filter and the
+credit until it answers again. A skin can be reported broken: a bug report with the page it came
+from and the log.
+
 **Station names**:
 The name a radio stream in the playlist takes in place of its stream
 address. The `amped_playlist` feature declares the `StationNames` contract;

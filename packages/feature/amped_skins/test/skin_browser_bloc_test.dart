@@ -11,6 +11,12 @@ class _Library extends ArchiveSkinLibrary {
 
   final List<ArchiveSkin> skins;
   final List<String> queries = [];
+  final List<SkinKind> kinds = [];
+  bool online = true;
+  Set<SkinKind> down = const {};
+
+  @override
+  Future<bool> isOnline() async => online;
   bool failBrowse = false;
   bool failDownload = false;
 
@@ -29,11 +35,16 @@ class _Library extends ArchiveSkinLibrary {
   Future<ArchiveSkinPage> browse({
     String query = "",
     SkinSort sort = SkinSort.popular,
+    SkinKind kind = SkinKind.all,
     int offset = 0,
   }) async {
+    kinds.add(kind);
     queries.add(query);
     if (failBrowse) throw const ArchiveLibraryException("Archive is down");
-    return ArchiveSkinPage(skins, skins.length);
+    if (kind != SkinKind.all && down.contains(kind)) {
+      throw const ArchiveLibraryException("Gone");
+    }
+    return ArchiveSkinPage(skins, skins.length, down: down);
   }
 
   @override
@@ -54,7 +65,7 @@ void main() {
     installed = [];
     final bloc = SkinBrowserBloc(
       api: SkinArchiveApi(library),
-      install: (bytes, {name, fileName}) async {
+      install: (bytes, {name, fileName, source}) async {
         installed.add(fileName);
         throw const FormatException("not a skin");
       },
@@ -115,6 +126,69 @@ void main() {
     final bloc = make(classicOnly: true);
     await bloc.loadPage(reset: true);
     expect(bloc.state.skins.map((s) => s.id), ["a"]);
+  });
+
+  test("a handheld asks the archive for classic skins only", () async {
+    final bloc = make(classicOnly: true);
+    await bloc.loadPage(reset: true);
+    expect(library.kinds, [SkinKind.classic]);
+  });
+
+  test("filtering by kind starts the listing over", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    final done = bloc.stream.firstWhere((s) => !s.loading);
+    bloc.add(const SkinBrowserFiltered(SkinKind.modern));
+    await done;
+    expect(bloc.state.kind, SkinKind.modern);
+    expect(library.kinds, [SkinKind.all, SkinKind.modern]);
+    // The same kind again is not a new listing.
+    bloc.add(const SkinBrowserFiltered(SkinKind.modern));
+    await Future<void>.delayed(Duration.zero);
+    expect(library.kinds, hasLength(2));
+  });
+
+  test(
+    "a source that is down is no longer offered, until it answers",
+    () async {
+      final bloc = make();
+      library.down = {SkinKind.audacious};
+      await bloc.loadPage(reset: true);
+      expect(bloc.state.available, [SkinKind.classic, SkinKind.modern]);
+      library.down = const {};
+      await bloc.loadPage(reset: true);
+      expect(bloc.state.available, hasLength(3));
+    },
+  );
+
+  test("picking a kind whose source went away falls back to all", () async {
+    final bloc = make();
+    await bloc.loadPage(reset: true);
+    library.down = {SkinKind.modern};
+    final done = bloc.stream.firstWhere((s) => !s.loading);
+    bloc.add(const SkinBrowserFiltered(SkinKind.modern));
+    await done;
+    expect(bloc.state.kind, SkinKind.all);
+    expect(bloc.state.error, isNull);
+    expect(bloc.state.available, isNot(contains(SkinKind.modern)));
+  });
+
+  test("with every source down, none is offered", () async {
+    final bloc = make();
+    library.failBrowse = true;
+    await bloc.loadPage(reset: true);
+    expect(bloc.state.offline, isFalse);
+    expect(bloc.state.available, isEmpty);
+  });
+
+  test("being offline is told apart from the sources being down", () async {
+    final bloc = make();
+    library
+      ..failBrowse = true
+      ..online = false;
+    await bloc.loadPage(reset: true);
+    expect(bloc.state.offline, isTrue);
+    expect(bloc.state.available, hasLength(3));
   });
 
   test("a listing that can't be fetched is an error", () async {

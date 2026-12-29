@@ -341,6 +341,8 @@ class SkinProject {
     "video",
     "gen",
     "genex",
+    // The Album Art window's picture for what has no cover.
+    "notfound",
   };
 
   // In the order the loader looks for them.

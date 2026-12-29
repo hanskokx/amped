@@ -19,6 +19,21 @@ before it.
 
 {sheet:gen}
 
+## notfound
+
+The picture the Album Art window shows for what has no cover. The window's
+frame comes from `gen`; this is what goes inside it. It is optional: without
+it, Amped shows its own picture.
+
+Unlike the other bitmaps it has no pieces and no fixed size. The whole of it
+is shown, scaled to fit the window in its own shape, or stretched to fill it
+on a computer with "Lock aspect ratio" off. A square of 256 x 256 fills the
+window at its usual size.
+
+To make one, choose New file, name it `notfound.bmp` and give it its size,
+then paint it in the drawing editor. A `notfound.png` or `notfound.jpg` works
+too.
+
 ## genex, mb and avs
 
 Amped draws nothing from these, and keeps them in the skin as they are. They

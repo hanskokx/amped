@@ -63,6 +63,8 @@ jobs:
             website:
               - .github/workflows/ci.yml
               - website/**
+              - tool/release/altstore_source.py
+              - tool/release/altstore_source_test.py
               - packages/core/amped_preset/**
               - packages/core/amped_lsp/**
               - packages/core/amped_vis_api/**
@@ -163,6 +165,8 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: AltStore source
+        run: python3 ../tool/release/altstore_source_test.py
       - run: dart pub get
       - name: Links resolve
         run: dart run tool/check_links.dart

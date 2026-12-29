@@ -46,6 +46,18 @@ class SkinBrowserSorted extends SkinBrowserEvent
   final SkinSort sort;
 }
 
+/// The kind of skin to list changed.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class SkinBrowserFiltered extends SkinBrowserEvent
+    with SkinBrowserFilteredMappable {
+  const SkinBrowserFiltered(this.kind);
+
+  final SkinKind kind;
+}
+
 /// The user wants [skin] installed.
 @MappableClass(
   generateMethods:

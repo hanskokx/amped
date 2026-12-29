@@ -21,6 +21,14 @@ entry with several tags goes under the group of its first tag.
 
 ## Unreleased
 
+### [all]
+
+- [all] A new visualizer, **Odyssey**: one sheet of light that folds in 3D from
+  a black hole into a valley, a planet, a tunnel, a knot and silk, with no cut
+  between them. Amped shows it until you choose another.
+- [all] The Album Art window shows a picture when there is no cover: the
+  classic skin's own `notfound.bmp`, or else Amped's.
+
 ### [android]
 
 - [android] Home screen widgets: album art, playback controls and a player, with your
@@ -32,6 +40,10 @@ entry with several tags goes under the group of its first tag.
 - [desktop] Added a way for users to support future development
 - [desktop] The video window shows a picture of a television when no video is
   playing.
+- [desktop] The online skin browser lists modern and Audacious skins too, with
+  a filter for each kind.
+- [desktop] Report a broken skin from its preview or its page, with its link
+  and the log filled in.
 - [desktop] Added a skin studio, allowing users to make both classic and modern
   skins.
 - [desktop] [web] The Visualizer Studio's hover card shows the comments written
@@ -47,6 +59,8 @@ entry with several tags goes under the group of its first tag.
 ### [ios]
 
 - [ios] Playback controls show on the lock screen and in Control Center again.
+- [ios] Amped is on AltStore: add its source from the website to install Amped
+  and get its updates there.
 
 ### [mobile]
 
@@ -56,6 +70,12 @@ entry with several tags goes under the group of its first tag.
   screen with a swipe.
 - [mobile] Add folders of videos to the Media Library.
 - [mobile] ADD FILE and Eject pick audio and video files together.
+- [mobile] Drag the bottom edge of the Album Art window to make it shorter or
+  taller, and on tablets wider.
+
+### [web]
+
+- [web] Shows how to browse skins inside Amped.
 
 ## 0.8.0
 
