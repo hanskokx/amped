@@ -17,7 +17,6 @@ import "package:window_dock/window_dock.dart";
 import "../common/amped_dialog.dart";
 import "amped_shell.dart" show ampedChannel;
 import "dialog_manager.dart";
-import "feature_flags.dart";
 import "file_actions.dart";
 import "studio_menu_bar.dart";
 
@@ -51,7 +50,6 @@ class SkinStudio implements SkinStudioHost {
   /// Opens the studio window, or brings it forward. With no skin open it shows
   /// the start page.
   void openWindow() {
-    if (!AmpedFeature.skinStudio.isAvailable) return;
     dialogs.open(AmpedDialog.skinStudio);
     _changed();
   }
@@ -216,7 +214,6 @@ class SkinStudio implements SkinStudioHost {
   /// Opens the project file at [path] that the system handed over, bringing
   /// the studio's window up.
   Future<void> openProject(String path) async {
-    if (!AmpedFeature.skinStudio.isAvailable) return;
     openWindow();
     await openPath(path);
   }

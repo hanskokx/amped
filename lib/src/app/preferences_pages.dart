@@ -21,7 +21,6 @@ import "../platform/file_types.dart";
 import "../platform/skin_icons.dart";
 import "../player/player_vis_source.dart";
 import "amped_shell.dart";
-import "feature_flags.dart";
 
 /// The update settings on the General page; a store's copy is updated by the
 /// store, so it has none.
@@ -60,9 +59,6 @@ List<PreferenceGroup> skinFileGroups(
 /// where it goes and gives it what it shows.
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
-  final openSkinStudio = AmpedFeature.skinStudio.isAvailable
-      ? shell.openSkinStudio
-      : null;
   final skinIcons = canShowSkinIcons
       ? SkinIcons(injector<KeyValueStore>())
       : null;
@@ -117,14 +113,14 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
     ..add(
       skinsOverviewPageSpec(
         host: shell.skinsHost,
-        onOpenStudio: openSkinStudio,
+        onOpenStudio: shell.openSkinStudio,
       ),
     )
     ..add(
       skinsBrowserPageSpec(
         host: shell.skinsHost,
         onAddSkin: shell.skinInstaller.addSkins,
-        onOpenStudio: openSkinStudio,
+        onOpenStudio: shell.openSkinStudio,
       ),
       under: skinsPreferences,
     )
