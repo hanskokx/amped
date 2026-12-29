@@ -236,6 +236,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] A new visualizer, **Odyssey**: one sheet of light that folds in 3D from
   a black hole into a valley, a planet, a tunnel, a knot and silk, with no cut
   between them. Amped shows it until you choose another.
+- [all] The Album Art window shows a picture when there is no cover: the
+  classic skin's own `notfound.bmp`, or else Amped's.
 
 ### [android]
 
