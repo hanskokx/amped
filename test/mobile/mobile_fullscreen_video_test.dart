@@ -1,4 +1,5 @@
 import "package:amped/src/mobile/mobile_fullscreen_video.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -91,6 +92,46 @@ void main() {
     await tester.tap(find.byTooltip("Exit full screen"));
     await tester.pumpAndSettle();
     expect(fullscreen, findsNothing);
+  });
+
+  testWidgets("the controls seek and step through the playlist", (
+    tester,
+  ) async {
+    await start(tester);
+    // Videos only, so stepping stays in full screen.
+    await tester.runAsync(() async {
+      harness.player.playlist.clear();
+      await harness.player.playlist.add(["/movies/a.mp4", "/movies/b.mp4"]);
+    });
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump();
+
+    final slider = find.byType(PlatformSlider);
+    if (slider.evaluate().isNotEmpty) {
+      tester.widget<PlatformSlider>(slider).onChanged!(5);
+      await tester.pump();
+      expect(harness.player.elapsedSec, 5);
+    }
+    String? playing() => harness.player.playlist.currentEntry?.location;
+    Future<void> press(String button) async {
+      await tester.tap(find.byTooltip(button));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+    }
+
+    await press("Next");
+    expect(playing(), "/movies/b.mp4");
+    await press("Previous");
+    expect(playing(), "/movies/a.mp4");
+    expect(fullscreen, findsOneWidget);
+    // Ends the player's clock, which would outlast the test.
+    harness.player.stop();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets("swiping up does nothing while no video plays", (tester) async {

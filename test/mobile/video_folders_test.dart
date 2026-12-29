@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_sources_page.dart";
@@ -162,6 +164,106 @@ void main() {
     await tester.pumpWidget(h.app(MobileSourcesPage(shell: h.shell)));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text("Films"), findsOneWidget);
+  });
+
+  testWidgets("a listed folder is refreshed and removed from its menu", (
+    tester,
+  ) async {
+    bridge
+      ..picked = (id: "/a", name: "Films")
+      ..files["/a"] = ["/a/one.mp4"];
+    final h = (await tester.runAsync(
+      () => MobileHarness.start(bridge: bridge),
+    ))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    final text = h.shell.localizations;
+    Future<void> wait() async {
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.runAsync(h.shell.videoFolders.add);
+    await tester.pumpWidget(
+      h.app(Scaffold(body: MobileLibraryView(shell: h.shell))),
+    );
+    await wait();
+    await tester.tap(find.text("Videos"));
+    await wait();
+
+    Future<void> choose(String label) async {
+      await tester.tap(find.byIcon(Icons.more_horiz).first);
+      await wait();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(label));
+      await wait();
+    }
+
+    bridge.reads = 0;
+    await choose(text.mlMenuRefreshSource);
+    expect(bridge.reads, 1);
+
+    await choose(text.libraryRemoveSource);
+    await tester.tap(find.text(text.libraryRemoveSource).last);
+    await wait();
+    expect(h.shell.videoFolders.folders, isEmpty);
+  });
+
+  testWidgets("the sources page adds a folder and takes it away", (
+    tester,
+  ) async {
+    bridge
+      ..picked = (id: "/a", name: "Films")
+      ..files["/a"] = [];
+    final h = (await tester.runAsync(
+      () => MobileHarness.start(bridge: bridge),
+    ))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    final text = h.shell.localizations;
+    Future<void> wait() async {
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(h.app(const SizedBox()));
+    unawaited(
+      h.shell.navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => MobileSourcesPage(shell: h.shell, adding: true),
+        ),
+      ),
+    );
+    await wait();
+    await tester.tap(find.text(text.mobileVideoFolder));
+    await wait();
+    expect(h.shell.videoFolders.folders, hasLength(1));
+    // A page that is only for adding closes once it has one.
+    expect(find.byType(MobileSourcesPage), findsNothing);
+  });
+
+  testWidgets("a listed folder is taken away on the sources page", (
+    tester,
+  ) async {
+    bridge
+      ..picked = (id: "/a", name: "Films")
+      ..files["/a"] = [];
+    final h = (await tester.runAsync(
+      () => MobileHarness.start(bridge: bridge),
+    ))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    final text = h.shell.localizations;
+    Future<void> wait() async {
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.runAsync(h.shell.videoFolders.add);
+    await tester.pumpWidget(h.app(MobileSourcesPage(shell: h.shell)));
+    await wait();
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await wait();
+    await tester.tap(find.text(text.libraryRemoveSource).last);
+    await wait();
+    expect(h.shell.videoFolders.folders, isEmpty);
   });
 
   testWidgets("a folder added while the library shows is listed", (

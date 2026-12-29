@@ -1,8 +1,9 @@
-import "dart:ui" show Size;
 
 import "package:amped/src/mobile/mobile_video_window.dart";
 import "package:amped/src/mobile/mobile_window_stack.dart";
+import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart";
+import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
 import "../shell_fakes.dart";
@@ -59,6 +60,42 @@ void main() {
       await harness.player.playIndex(0);
       harness.shell.toggle(SkinWindow.video);
       expect(harness.player.playing, isTrue);
+    });
+
+    testWidgets("the window names the video, and offers full screen", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        harness.app(
+          Center(
+            child: SizedBox(
+              width: 550,
+              height: 404,
+              child: MobileVideoWindow(shell: harness.shell),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final window = find.byType(VideoWindow);
+      expect(tester.widget<VideoWindow>(window).onFullscreen, isNull);
+
+      await tester.runAsync(() => harness.player.playIndex(0));
+      video.active = true;
+      await tester.pump();
+      final shown = tester.widget<VideoWindow>(window);
+      expect(shown.title, isNotEmpty);
+      expect(shown.badge, isNotEmpty);
+      expect(shown.zoomButtons, isFalse);
+      expect(shown.onFullscreen, isNotNull);
+
+      shown.onMisc!();
+      await tester.pumpAndSettle();
+      expect(
+        find.text(harness.shell.localizations.videoSubtitles),
+        findsWidgets,
+      );
+      await tester.pumpWidget(const SizedBox());
     });
 
     test("a new picture size is passed on to the screen", () async {
