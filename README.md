@@ -59,8 +59,7 @@ on the device:
 Changes made while the app was closed are picked up when it next looks. iOS only
 lends an app a folder picked in Files, so **Add folder** copies its music into
 the app there, as the file picker does with single files. The app takes every
-[audio format](#audio) below except Ogg Speex, which their media_kit builds
-cannot decode. Android's folders (**ADD DIR** and
+[audio format](#audio) below except Ogg Speex. Android's folders (**ADD DIR** and
 sources) show only the files the system counts as audio, which leaves out some,
 such as WavPack, TTA and Musepack; **ADD FILE** takes those. Music plays in the background,
 with the system's media controls and the cover
@@ -87,7 +86,7 @@ copies, so metadata edits there would not update the original songs.
 | Ogg Vorbis     | `.ogg`, `.oga`          | SoLoud    | Vorbis comments        |
 | Opus           | `.opus`, `.ogg`, `.oga` | SoLoud    | Vorbis comments        |
 | AAC            | `.m4a`, `.m4b`, `.aac`  | see below | MP4 tags (read only), covers |
-| Ogg Speex      | `.spx`, `.ogg`, `.oga`  | media_kit | Vorbis comments        |
+| Ogg Speex      | `.spx`, `.ogg`, `.oga`  | media_kit (Windows and Linux) | Vorbis comments        |
 | Ogg FLAC       | `.oga`, `.ogg`          | media_kit | Vorbis comments        |
 | Monkey's Audio | `.ape`, `.mac`          | media_kit | APEv2                  |
 | Musepack       | `.mpc`, `.mp+`, `.mpp`  | media_kit | APEv2                  |
@@ -95,7 +94,7 @@ copies, so metadata edits there would not update the original songs.
 | TTA            | `.tta`                  | media_kit | APEv2                  |
 | TAK            | `.tak`                  | media_kit | APEv2                  |
 
-SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, playback speed and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. URLs of media_kit formats are not supported.
+SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, playback speed and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. Ogg Speex plays on Windows and Linux only: the media_kit builds for macOS, iOS and Android have no decoder for it. URLs of media_kit formats are not supported.
 
 On a computer, media_kit also plays AAC. A song is decoded first, like the formats above. An audiobook (`.m4b`), or an `.m4a` or `.aac` file over 30 MB, plays straight from the file instead, without the equalizer, visualizations or crossfade, so that hours of sound are not written to disk. On a phone or tablet, SoLoud plays AAC itself.
 

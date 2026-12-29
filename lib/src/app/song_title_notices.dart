@@ -4,13 +4,15 @@ import "dart:io";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_tags/amped_tags.dart";
 import "package:flutter/foundation.dart" show ValueNotifier;
 
 import "../player/player_state.dart";
 
 /// What the song title says besides the song: that the playlist is being
 /// sorted, how the copy of a track on a network share is coming along, and
-/// why a track won't open in a folder macOS keeps Amped out of. Each notice
+/// why macOS won't play a track: Speex, or a folder it keeps Amped out of.
+/// Each notice
 /// takes the title only when no control is showing text of its own, and
 /// gives it back when it ends.
 class SongTitleNotices {
@@ -113,6 +115,24 @@ class SongTitleNotices {
     if (current != null && current != _bufferingNotice) return;
     _bufferingNotice = text;
     title.value = text;
+  }
+
+  /// macOS: says why a track won't play, where that is known. Returns whether
+  /// playback should stop there rather than go on to the next track.
+  Future<bool> explainUnplayable(PlaylistEntry entry, int index) async {
+    // Its media_kit build has no Speex decoder. The tracks after may play.
+    if (!entry.isUrl && _isSpeex(entry.location)) {
+      show(localizations.macSpeexUnsupported);
+      return false;
+    }
+    return explainRefusedFolder(entry, index);
+  }
+
+  bool _isSpeex(String path) {
+    final extension = Playlist.extensionOf(path);
+    if (extension == "spx") return true;
+    if (extension != "ogg" && extension != "oga") return false;
+    return detectFormat(path) == TagFormat.oggSpeex;
   }
 
   /// macOS: a track that won't open may be in a folder (Documents, an

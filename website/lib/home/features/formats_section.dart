@@ -30,8 +30,8 @@ class FormatsSection extends StatelessComponent {
         const Note(
           p([
             Component.text(
-              "Phones and tablets play every audio format here except Speex, "
-              "plus AAC (M4A and M4B).",
+              "Speex plays on Windows and Linux only. Phones and tablets play "
+              "every other audio format here, plus AAC (M4A and M4B).",
             ),
           ]),
         ),

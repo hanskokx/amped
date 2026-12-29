@@ -257,6 +257,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [ios] Amped is on AltStore: add its source from the website to install Amped
   and get its updates there.
 
+### [macos]
+
+- [macos] Say in the song title when a Speex file can't be played, instead of
+  skipping it silently.
+
 ### [mobile]
 
 - [mobile] On tablets and phones held sideways, opening a window such as the
