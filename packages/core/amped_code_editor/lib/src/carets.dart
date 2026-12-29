@@ -1,12 +1,12 @@
 import "dart:async";
 import "dart:math";
 
+import "package:amped_highlight/amped_highlight.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 
 import "commands.dart";
-import "language.dart";
 
 /// Where a caret can be sent.
 enum CaretMotion {

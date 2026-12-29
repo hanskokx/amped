@@ -7,6 +7,8 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  amped_highlight:
+    path: ../packages/core/amped_highlight
   amped_maki:
     path: ../packages/core/amped_maki
   amped_preset:

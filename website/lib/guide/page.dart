@@ -5,14 +5,17 @@ import "package:jaspr/dom.dart";
 import "package:jaspr/jaspr.dart";
 
 import "classes.dart";
+import "highlight.dart";
 import "markdown.dart";
 import "reference.dart";
 import "sheet_figure.dart";
 
-/// How to make a skin with the skin studio: getting started, then the studio's
-/// reference.
+/// How to make a skin with the skin studio: getting started, or with a [kind]
+/// the studio's reference for that kind of skin.
 class SkinGuidePage extends StatelessComponent {
-  const SkinGuidePage({super.key});
+  const SkinGuidePage({this.kind, super.key});
+
+  final SkinKind? kind;
 
   static const String _start = """
 Amped's **Skin Studio** is where skins are made. It is part of Amped on macOS,
@@ -36,12 +39,14 @@ The studio has this guide too, under its reference.
 
   @override
   Component build(BuildContext context) {
+    final SkinKind? kind = this.kind;
+    final String title = kind == null ? "How to make a skin" : kind.title;
     final Map<String, String> guides = {
-      for (final String id in [...SkinReference.classicGuides, ...SkinReference.modernGuides])
-        id: SkinReference.guide(id),
+      for (final SkinKind each in SkinKind.values)
+        for (final String id in each.guides) id: SkinReference.guide(id),
     };
     return Component.fragment([
-      const Document.head(title: "Amped - How to make a skin"),
+      Document.head(title: "Amped - $title"),
       article(
         classes: "skin-guide",
         styles: Wrap.styles.combine(
@@ -51,40 +56,58 @@ The studio has this guide too, under its reference.
           ),
         ),
         [
-          const h1([Component.text("How to make a skin")]),
-          RawText(guideHtml(_start)),
-          nav([
-            const h2([Component.text("Classic skins")]),
-            _contents(guides, SkinReference.classicGuides),
-            const h2([Component.text("Modern skins")]),
-            _contents(guides, SkinReference.modernGuides, more: const [("maki-classes", "Maki classes")]),
-          ]),
-          for (final MapEntry(key: id, value: markdown) in guides.entries)
-            section(id: id, [
-              for (final part in guideParts(markdown))
-                if (part.sheet case final String sheet) SheetFigure(sheet) else RawText(guideHtml(part.markdown!)),
+          h1([Component.text(title)]),
+          if (kind == null) ...[
+            RawText(guideHtml(_start, page: Links.skinGuide)),
+            nav([
+              for (final SkinKind each in SkinKind.values) ...[
+                h2([
+                  a(href: each.path, [Component.text(each.title)]),
+                ]),
+                _contents(guides, each),
+              ],
             ]),
-          const section(id: "maki-classes", [
-            h2([Component.text("Maki classes")]),
-            p([Component.text("Everything a script can use. Pick a class to see its events and functions.")]),
-            MakiClassReference(),
-          ]),
+          ] else ...[
+            p([
+              const a(href: Links.skinGuide, [Component.text("Getting started")]),
+              for (final SkinKind other in SkinKind.values)
+                if (other != kind) ...[
+                  const Component.text(" · "),
+                  a(href: other.path, [Component.text(other.title)]),
+                ],
+            ]),
+            nav([_contents(guides, kind)]),
+            for (final String id in kind.guides)
+              section(id: id, [
+                for (final part in guideParts(guides[id]!))
+                  if (part.sheet case final String sheet)
+                    SheetFigure(sheet)
+                  else
+                    RawText(guideHtml(part.markdown!, page: kind.path)),
+              ]),
+            if (kind == SkinKind.modern)
+              const section(id: "maki-classes", [
+                h2([Component.text("Maki classes")]),
+                p([Component.text("Everything a script can use. Pick a class to see its events and functions.")]),
+                MakiClassReference(),
+              ]),
+          ],
         ],
       ),
     ]);
   }
 
-  /// Links to the guides in [ids], by their first headings.
-  Component _contents(Map<String, String> guides, List<String> ids, {List<(String, String)> more = const []}) {
+  /// Links to the guides of [kind], by their first headings.
+  Component _contents(Map<String, String> guides, SkinKind kind) {
     return ul([
       for (final (String id, String title) in [
-        for (final String id in ids) (id, guides[id]!.split("\n").first.replaceFirst("# ", "").trim()),
-        ...more,
+        for (final String id in kind.guides) (id, guides[id]!.split("\n").first.replaceFirst("# ", "").trim()),
+        if (kind == SkinKind.modern) ("maki-classes", "Maki classes"),
       ])
         li([
           // The page's address is named, for a bare "#id" would be read from
           // the site's root.
-          a(href: "${Links.skinGuide}#$id", [Component.text(title)]),
+          a(href: "${kind.path}#$id", [Component.text(title)]),
         ]),
     ]);
   }
@@ -143,5 +166,6 @@ The studio has this guide too, under its reference.
       ),
     ),
     css(".maki-class summary").styles(cursor: Cursor.pointer, fontWeight: FontWeight.w700),
+    ...highlightStyles,
   ];
 }
