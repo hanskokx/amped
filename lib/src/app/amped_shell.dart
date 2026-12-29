@@ -722,6 +722,7 @@ class AmpedShell extends ChangeNotifier
     channel: ampedChannel,
     owner: () => windowState.controllers[SkinWindow.main],
     installSkin: (path) => skinInstaller.install(path),
+    restoreBackup: (path) => backup.restore(path),
     addPreset: addVisPreset,
     appLink: openAppLink,
     discTracks: openedDiscTracks,

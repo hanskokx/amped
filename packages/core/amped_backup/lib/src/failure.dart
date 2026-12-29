@@ -12,3 +12,10 @@ enum BackupFailure {
   /// The file or the setup could not be written.
   writeFailed,
 }
+
+/// The extension of a backup file, without the dot.
+const String backupExtension = "ampcfg";
+
+/// Whether [path] names a backup file.
+bool isBackupFile(String path) =>
+    path.toLowerCase().endsWith(".$backupExtension");

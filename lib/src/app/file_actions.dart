@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 import "dart:math";
 
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -32,6 +33,7 @@ class FileActions {
     required this._installSkin,
     required this._addPreset,
     this._appLink,
+    this._restoreBackup,
     this._discTracks,
     this._openProject,
     bool viaChannel = false,
@@ -55,6 +57,9 @@ class FileActions {
   /// The tracks to play for [path] when the system handed over a disc (a
   /// mount folder, a drive letter, a device), or null when it is no disc.
   final Future<List<String>?> Function(String path)? _discTracks;
+
+  /// Offers to restore a backup.
+  final Future<void> Function(String path)? _restoreBackup;
 
   /// Opens a skin studio project.
   final Future<void> Function(String path)? _openProject;
@@ -216,7 +221,8 @@ class FileActions {
     if (result != null) await File(result.$1).writeAsString(text);
   }
 
-  FileType get backupFiles => (localizations.backupFileType, const ["ampcfg"]);
+  FileType get backupFiles =>
+      (localizations.backupFileType, const [backupExtension]);
 
   /// The backup the user picks to restore; null when cancelled.
   Future<String?> pickBackupFile() async => (await openPanel(
@@ -352,6 +358,8 @@ class FileActions {
       if (path.startsWith("amped:")) {
         final link = Uri.tryParse(path);
         if (link != null) await _appLink?.call(link);
+      } else if (isBackupFile(path)) {
+        await _restoreBackup?.call(path);
       } else if (Preset.isPresetFile(path)) {
         await _addPreset(path);
       } else if (path.toLowerCase().endsWith(skinStudioFileSuffix)) {
@@ -460,6 +468,7 @@ class FileActions {
         "tbz2",
         "gz",
         "bz2",
+        backupExtension,
         Preset.extension,
         ...openableExtensions,
       ],
