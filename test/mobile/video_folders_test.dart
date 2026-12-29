@@ -5,6 +5,7 @@ import "package:amped/src/mobile/video_folders.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 
 import "mobile_harness.dart";
 
@@ -124,5 +125,28 @@ void main() {
     await tester.pumpWidget(h.app(MobileSourcesPage(shell: h.shell)));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text("Films"), findsOneWidget);
+  });
+
+  testWidgets("a folder added while the library shows is listed", (
+    tester,
+  ) async {
+    bridge
+      ..picked = (id: "/a", name: "Films")
+      ..files["/a"] = ["/a/one.mp4"];
+    final h = (await tester.runAsync(
+      () => MobileHarness.start(bridge: bridge),
+    ))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    await tester.pumpWidget(
+      h.app(Scaffold(body: MobileLibraryView(shell: h.shell))),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final empty = find.text(h.shell.localizations.mobileAddMediaSource);
+    expect(empty, findsOneWidget);
+
+    await tester.runAsync(h.shell.videoFolders.add);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(empty, findsNothing);
   });
 }

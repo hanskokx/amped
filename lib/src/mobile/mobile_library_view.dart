@@ -632,6 +632,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       shell.player.playlist,
       shell.libraryPreferencesChanged,
       ?shell.music,
+      shell.videoFolders,
     ]),
     builder: (context, _) {
       final colors = _colors;
@@ -698,10 +699,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                               section.kind == LibrarySourceKind.radio,
                         ) &&
                         shell.savedPlaylists.playlists.isEmpty &&
-                        // A phone lists none of videos.
-                        shell.bookmarks.all.every(
-                          (b) => b.kind == BookmarkKind.video,
-                        )) {
+                        shell.bookmarks.all.isEmpty) {
                       return Column(
                         children: [
                           if (denied) allow,

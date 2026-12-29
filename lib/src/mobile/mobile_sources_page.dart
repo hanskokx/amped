@@ -229,13 +229,6 @@ class MobileSourcesView extends StatelessWidget {
               ),
           ],
           localChoices: [
-            if (editing == null)
-              SourceChoice.icon(
-                icon: Icons.video_library,
-                title: text.mobileVideoFolder,
-                description: text.mobileVideoFolderHint,
-                onTap: () => unawaited(_addVideoFolder(context)),
-              ),
             // Also when only adding: with no source yet, this is the way in.
             if (editing == null && music is FolderMusic)
               SourceChoice.icon(
@@ -243,6 +236,13 @@ class MobileSourcesView extends StatelessWidget {
                 title: text.mobileFolderSource,
                 description: text.mobileFolderSourceHint,
                 onTap: () => unawaited(_addFolder(context, music)),
+              ),
+            if (editing == null)
+              SourceChoice.icon(
+                icon: Icons.video_library,
+                title: text.mobileVideoFolder,
+                description: text.mobileVideoFolderHint,
+                onTap: () => unawaited(_addVideoFolder(context)),
               ),
           ],
         );
