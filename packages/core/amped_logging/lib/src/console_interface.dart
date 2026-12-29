@@ -12,6 +12,8 @@ class ConsoleInterface extends LoggingInterface {
   ConsoleInterface({this.output, this.minimumLevel = Level.debug})
     : _logger = l.Logger(
         level: _toLoggerLevel(minimumLevel),
+        // The default filter drops everything in a release build.
+        filter: l.ProductionFilter(),
         output: output == null ? null : _Output(output),
         printer: l.PrettyPrinter(
           methodCount: 0,

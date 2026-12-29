@@ -132,7 +132,8 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
       SkinBrowserPage.spec(
         library: ArchiveSkinLibrary(),
         install: shell.skins.importArchive,
-        onReportBug: shell.skinsHost.reportBug,
+        onReportSkin: (name, link) =>
+            shell.skinsHost.reportSkin(name, link: link),
       ),
       under: skinsPreferences,
     )

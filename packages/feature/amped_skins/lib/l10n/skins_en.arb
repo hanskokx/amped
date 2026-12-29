@@ -24,15 +24,6 @@
   "@skinBrowserNoResults": {
     "description": "Message shown when a search in the online skin browser finds nothing."
   },
-  "skinBrowserError": "Couldn't reach the skin library: {error}",
-  "@skinBrowserError": {
-    "description": "Message shown when the online skin library can't be reached. {error} is the technical reason.",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "skinBrowserSort": "Sort",
   "@skinBrowserSort": {
     "description": "Tooltip of the button that picks the order of the skins in the online skin browser."
@@ -57,9 +48,62 @@
   "@skinSortNewest": {
     "description": "Sort order of the online skin browser: the most recently added skins first."
   },
+  "skinBrowserFilter": "Filter",
+  "@skinBrowserFilter": {
+    "description": "Tooltip of the button that picks which kind of skin the online skin browser lists."
+  },
+  "skinKindAll": "All skins",
+  "@skinKindAll": {
+    "description": "Filter of the online skin browser: classic and modern skins."
+  },
+  "skinKindClassic": "Classic skins",
+  "@skinKindClassic": {
+    "description": "Filter of the online skin browser: only classic skins."
+  },
+  "skinKindModern": "Modern skins",
+  "@skinKindModern": {
+    "description": "Filter of the online skin browser: only modern skins."
+  },
+  "skinKindAudacious": "Audacious skins",
+  "@skinKindAudacious": {
+    "description": "Filter of the online skin browser: only skins for the Audacious player."
+  },
+  "skinBrowserCreditDesktop": "Skins are third-party content from archive.org and gnome-look.org, provided as is. We don't review or endorse them and aren't responsible for them. Use at your own risk.",
+  "@skinBrowserCreditDesktop": {
+    "description": "Credit and disclaimer of the online skin browser on a computer, which has two sources. It contains the texts of skinBrowserCreditLink and skinBrowserCreditGnomeLink, which are shown as links."
+  },
+  "skinBrowserCreditGnomeLink": "gnome-look.org",
+  "@skinBrowserCreditGnomeLink": {
+    "description": "The part of the desktop credit line that is a link to the page of Audacious skins. It must appear in skinBrowserCreditDesktop exactly."
+  },
+  "skinBrowserOffline": "Can't connect to the internet. Check your connection and try again.",
+  "@skinBrowserOffline": {
+    "description": "The online skin browser cannot list skins because there is no internet connection."
+  },
+  "skinBrowserUnreachable": "The skin sources can't be reached right now. Try again later.",
+  "@skinBrowserUnreachable": {
+    "description": "The online skin browser cannot list skins although there is an internet connection: the sites they come from do not answer."
+  },
+  "skinBrowserCreditGnome": "Skins are third-party content from gnome-look.org, provided as is. We don't review or endorse them and aren't responsible for them. Use at your own risk.",
+  "@skinBrowserCreditGnome": {
+    "description": "Credit and disclaimer of the online skin browser when gnome-look.org is its only source. It contains the text of skinBrowserCreditGnomeLink, which is shown as a link."
+  },
+  "skinReportBroken": "Report broken skin",
+  "@skinReportBroken": {
+    "description": "Button that opens a bug report about a skin that does not work right."
+  },
   "skinSortRandom": "Random",
   "@skinSortRandom": {
     "description": "Sort order of the online skin browser: skins in a shuffled order."
+  },
+  "skinBrowserError": "Couldn't reach the skin library: {error}",
+  "@skinBrowserError": {
+    "description": "Tooltip of the button that retries a skin whose download failed. {error} is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "skinBrowserRetry": "Retry",
   "@skinBrowserRetry": {
