@@ -57,6 +57,8 @@ entry with several tags goes under the group of its first tag.
 - [desktop] The studios' editors can use any installed font or a loaded font
   file, with its size, line height, letter spacing, ligatures and OpenType
   features set on the Studio page.
+- [desktop] Modern skin texts with an unknown vertical alignment sit at the top of
+  their box, so tall time displays are no longer cut off.
 
 ### [ios]
 
