@@ -2470,7 +2470,12 @@ class _TreeBuilder {
     _asOf = layoutOrder?[layout];
     final root = WasabiObject(
       "layout",
-      _overlaid([layout.attributes]),
+      // Such a window is drawn as it is, not cut to its background's shape
+      // (Sonara's display fills the hole in the middle of its own).
+      _overlaid([
+        if (layout["alphabackground"] != null) const {"desktopalpha": "1"},
+        layout.attributes,
+      ]),
       _children(layout.children, const {}),
       background: background,
     );

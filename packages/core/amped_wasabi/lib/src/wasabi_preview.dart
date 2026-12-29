@@ -75,8 +75,10 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
     };
   }
 
+  /// A desktop of the era's usual size: a skin that stretches to the screen
+  /// (Lithium's bar) overlaps itself on a narrower one.
   @override
-  ui.Rect get viewport => const ui.Rect.fromLTWH(0, 0, 640, 480);
+  ui.Rect get viewport => const ui.Rect.fromLTWH(0, 0, 1024, 768);
 
   @override
   double layoutScale(String container) => 1;

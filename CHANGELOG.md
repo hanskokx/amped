@@ -77,6 +77,10 @@ entry with several tags goes under the group of its first tag.
   an intro, instead of staying on the intro.
 - [desktop] Full-screen modern skins are no longer squeezed below their smallest
   size in previews.
+- [desktop] Modern skin previews no longer cut the middle out of windows that
+  are see-through by design.
+- [desktop] Modern skins that stretch across the screen no longer overlap
+  themselves in previews.
 
 ### [ios]
 
