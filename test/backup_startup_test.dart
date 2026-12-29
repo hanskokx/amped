@@ -9,6 +9,20 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
+  test("a phone's backup carries the list phones keep", () {
+    List<String> lists({required bool phone}) => [
+      for (final part in backupParts(
+        store: MemoryKeyValueStore(),
+        support: "/s",
+        phone: phone,
+      ))
+        ...part.files.where((path) => path.contains("/amped/Amped.")),
+    ];
+
+    expect(lists(phone: true), ["/s/amped/Amped.pls"]);
+    expect(lists(phone: false), ["/s/amped/Amped.m3u8"]);
+  });
+
   late Directory temp;
 
   setUp(() => temp = Directory.systemTemp.createTempSync("startup"));

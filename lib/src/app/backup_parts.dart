@@ -21,7 +21,12 @@ const Map<String, int> knownSettingsVersions = {
 List<BackupPart> backupParts({
   required KeyValueStore store,
   required String support,
+  bool? phone,
 }) {
+  // Phones keep the current playlist in a list of another kind.
+  final list = phone ?? (Platform.isAndroid || Platform.isIOS)
+      ? "Amped.pls"
+      : "Amped.m3u8";
   final paths = PortablePaths(support);
   final library = "$support/amped/tags.sqlite";
   final discs = "$support/amped/discs.sqlite";
@@ -50,7 +55,7 @@ List<BackupPart> backupParts({
     FilesPart.folder("files/fonts", Directory("$support/studio_fonts")),
     FilesPart.playlist(
       "playlist.m3u8",
-      File("$support/amped/Amped.m3u8"),
+      File("$support/amped/$list"),
       paths,
     ),
   ];

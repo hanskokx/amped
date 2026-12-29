@@ -89,7 +89,8 @@ class _PlaylistPart extends FilesPart {
 
   @override
   Future<void> export(BackupWriter out) async {
-    final text = file.existsSync() ? await file.readAsString() : "";
+    var text = file.existsSync() ? await file.readAsString() : "";
+    if (_isPls) text = _m3u(text);
     out.bytes(
       name,
       utf8.encode(
@@ -108,9 +109,51 @@ class _PlaylistPart extends FilesPart {
     final data = input.bytes(name);
     if (data == null) return;
     await file.parent.create(recursive: true);
-    await file.writeAsString(
-      _eachLine(utf8.decode(data), context.paths.unpack),
-    );
+    final text = _eachLine(utf8.decode(data), context.paths.unpack);
+    await file.writeAsString(_isPls ? _pls(text) : text);
+  }
+
+  /// Phones keep their list as `.pls`; a backup always holds `.m3u8`, so that
+  /// it restores on either.
+  bool get _isPls => file.path.toLowerCase().endsWith(".pls");
+
+  /// The `.pls` list [text] as `.m3u8`, its paths made absolute.
+  String _m3u(String text) {
+    final items = ListFiles.parse(text, isPls: true, folder: file.parent.path);
+    return [
+      "#EXTM3U",
+      for (final item in items) ...[
+        if (item.title case final title?)
+          "#EXTINF:${item.duration?.inSeconds ?? -1},$title",
+        item.location,
+      ],
+      "",
+    ].join("\n");
+  }
+
+  /// The `.m3u8` list [text] as `.pls`, naming the files below the list's
+  /// folder relative to it: iOS moves the app's folder when it updates it.
+  String _pls(String text) {
+    final items = ListFiles.parse(text, isPls: false);
+    final folder = "${file.parent.path}/";
+    final lines = ["[playlist]"];
+    for (final (index, item) in items.indexed) {
+      final number = index + 1;
+      final location = item.location.startsWith(folder)
+          ? item.location.substring(folder.length)
+          : item.location;
+      lines.add("File$number=$location");
+      if (item.title case final title?) {
+        lines
+          ..add("Title$number=$title")
+          ..add("Length$number=${item.duration?.inSeconds ?? -1}");
+      }
+    }
+    lines
+      ..add("NumberOfEntries=${items.length}")
+      ..add("Version=2")
+      ..add("");
+    return lines.join("\r\n");
   }
 
   String _eachLine(String text, String Function(String) change) =>

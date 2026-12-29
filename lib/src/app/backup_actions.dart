@@ -27,6 +27,7 @@ const Map<String, String> _platformNames = {
 class BackupActions {
   BackupActions({
     required this.service,
+    required this.save,
     required this.localizations,
     required this.pickFile,
     required this.savePath,
@@ -37,6 +38,9 @@ class BackupActions {
   });
 
   final Future<BackupService> Function() service;
+
+  /// Writes what is only in memory, so that the backup holds it.
+  final Future<void> Function() save;
   final AppLocalizations localizations;
 
   /// The backup to restore; null when cancelled.
@@ -59,6 +63,7 @@ class BackupActions {
   Future<void> backUp() async {
     final path = await savePath("Amped backup ${_day(now())}.ampcfg");
     if (path == null) return;
+    await save();
     final made = await (await service()).create(path);
     if (made.isFailure) {
       return _fail(localizations.backupSaveFailedTitle, made.error);

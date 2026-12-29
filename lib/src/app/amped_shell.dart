@@ -782,6 +782,7 @@ class AmpedShell extends ChangeNotifier
       support: (await getApplicationSupportDirectory()).path,
       appVersion: player.version,
     ),
+    save: () => persistence.savePlaylist(player.playlist),
     localizations: localizations,
     pickFile: files.pickBackupFile,
     savePath: files.saveBackupPath,

@@ -92,6 +92,39 @@ void main() {
     expect(written, isFalse);
   });
 
+  test(
+    "a phone's .pls list and a desktop's carry over to each other",
+    () async {
+      FilesPart phone(String support) => FilesPart.playlist(
+        "playlist.m3u8",
+        File("$support/amped/Amped.pls"),
+        PortablePaths(support),
+      );
+      write(
+        "$oldSupport/amped/Amped.pls",
+        "[playlist]\r\nFile1=Music/b.mp3\r\nTitle1=Bee\r\nLength1=3\r\n"
+            "File2=https://u:secret@host/a\r\nNumberOfEntries=2\r\n",
+      );
+
+      final fromPhone = await backupOf([phone(oldSupport)]);
+      await restore(playlist(newSupport), fromPhone);
+
+      final list = File("$newSupport/amped/Amped.m3u8").readAsStringSync();
+      expect(list, contains("#EXTINF:3,Bee\n$newSupport/amped/Music/b.mp3\n"));
+      expect(list, contains("https://host/a"));
+      expect(list, isNot(contains("secret")));
+
+      await restore(phone(newSupport), await backupOf([playlist(newSupport)]));
+
+      final pls = File("$newSupport/amped/Amped.pls").readAsStringSync();
+      expect(pls, startsWith("[playlist]\r\n"));
+      // Below its own folder, so that the app's folder may move.
+      expect(pls, contains("File1=Music/b.mp3\r\nTitle1=Bee\r\nLength1=3\r\n"));
+      expect(pls, contains("File2=https://host/a\r\n"));
+      expect(pls, contains("NumberOfEntries=2\r\nVersion=2\r\n"));
+    },
+  );
+
   test("the playlist moves with the folder and loses credentials", () async {
     write(
       "$oldSupport/amped/Amped.m3u8",

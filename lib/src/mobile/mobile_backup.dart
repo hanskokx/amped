@@ -21,6 +21,7 @@ BackupActions mobileBackupActions(MobileShell shell) => BackupActions(
     support: (await getApplicationSupportDirectory()).path,
     appVersion: shell.player.version,
   ),
+  save: shell.save,
   localizations: shell.localizations,
   // Any file: Android hands one over under whatever type its keeper says.
   pickFile: () async => (await openFile(

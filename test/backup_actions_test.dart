@@ -42,7 +42,9 @@ void main() {
     String? picked,
     bool phone = false,
     bool cancelSave = false,
+    Future<void> Function()? save,
   }) => BackupActions(
+    save: save ?? () async {},
     service: () async => service(),
     localizations: localizations,
     pickFile: () async => picked,
@@ -66,6 +68,18 @@ void main() {
     await actions(phone: true).backUp();
     expect(shared, [backup()]);
     expect(notices, isEmpty);
+  });
+
+  test("what is playing now is saved before it is backed up", () async {
+    await actions(
+      save: () => store.setString("amped.themeMode", "light"),
+    ).backUp();
+
+    store = MemoryKeyValueStore();
+    await actions().restore(backup());
+    await restoreAtStartup(store, const [], support: temp.path);
+
+    expect(store.getString("amped.themeMode"), "light");
   });
 
   test("a cancelled save does nothing", () async {
