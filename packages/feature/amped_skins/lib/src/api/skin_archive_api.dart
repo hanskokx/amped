@@ -4,23 +4,32 @@ import "package:amped_core/amped_core.dart";
 
 import "archive_skin_library.dart";
 
-/// The Internet Archive's skin collection, with every call's outcome as a
+/// The Internet Archive's skin collections, with every call's outcome as a
 /// `Result`.
 class SkinArchiveApi {
   SkinArchiveApi(this._library);
 
   final ArchiveSkinLibrary _library;
 
-  /// Skins matching [query], or all of them when blank, in the order [sort],
-  /// starting at the skin with index [offset].
+  /// Skins of [kind] matching [query], or all of them when blank, in the order
+  /// [sort], starting at the skin with index [offset].
   Future<Result<ArchiveSkinPage, AppError>> browse({
     required String query,
     required SkinSort sort,
+    required SkinKind kind,
     required int offset,
   }) => guard(
-    () => _library.browse(query: query, sort: sort, offset: offset),
+    () => _library.browse(
+      query: query,
+      sort: sort,
+      kind: kind,
+      offset: offset,
+    ),
     map: _mapException,
   );
+
+  /// Whether the internet answers at all.
+  Future<bool> isOnline() => _library.isOnline();
 
   /// The skin's archive.
   Future<Result<Uint8List, AppError>> download(ArchiveSkin skin) =>

@@ -54,12 +54,14 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     Uint8List bytes, {
     String? name,
     String? fileName,
+    Uri? source,
   }) async {
     try {
       final info = await _skins.importArchive(
         bytes,
         name: name,
         fileName: fileName,
+        source: source,
       );
       // The skin is in use now; say so, as the grid only shows a check.
       if (mounted) {
@@ -84,9 +86,12 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
     }
   }
 
-  Future<void> _reportBug() async {
+  Future<void> _reportSkin(String name, Uri? link) async {
     final text = widget.shell.localizations;
-    if (!await BugReport.openForApp(locale: text.localeName)) {
+    if (!await BugReport.openForApp(
+      locale: text.localeName,
+      skin: (name: name, link: link),
+    )) {
       widget.shell.showMessage(text.aboutReportBugFailed);
     }
   }
@@ -94,7 +99,7 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
   Future<void> _loadFailed(String name) => showSkinLoadFailed(
     context,
     name,
-    onReportBug: () => unawaited(_reportBug()),
+    onReportBug: () => unawaited(_reportSkin(name, _skins.sourceOf(name))),
   );
 
   Future<void> _run(Future<void> Function() action) async {
@@ -207,7 +212,8 @@ class _MobileSkinsPageState extends State<MobileSkinsPage> {
                         child: SkinBrowserPage(
                           library: _library,
                           install: _download,
-                          onReportBug: () => unawaited(_reportBug()),
+                          onReportSkin: (name, link) =>
+                              unawaited(_reportSkin(name, link)),
                           handheld: true,
                         ),
                       ),

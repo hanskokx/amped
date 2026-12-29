@@ -29,6 +29,19 @@ void main() {
     expect(body, contains("the full log is on the clipboard"));
   });
 
+  test("a broken skin's report names it and asks what is wrong", () {
+    final uri = BugReport.newIssue(
+      environment: environment,
+      logs: "Could not load the skin\n",
+      skin: (name: "Alpha", link: Uri.parse("https://archive.org/details/a")),
+    );
+    expect(uri.queryParameters["title"], "Broken skin: Alpha");
+    final body = uri.queryParameters["body"]!;
+    expect(body, contains("Link: https://archive.org/details/a"));
+    expect(body, contains("What is wrong with it?"));
+    expect(body, contains("Could not load the skin"));
+  });
+
   test("an empty log is still a report", () {
     final uri = BugReport.newIssue(environment: environment, logs: "");
     expect(uri.queryParameters["body"], contains("(empty)"));

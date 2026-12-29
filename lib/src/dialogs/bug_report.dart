@@ -1,12 +1,15 @@
 import "dart:io";
 
-import "package:amped_logging/amped_logging.dart" show AppLogging;
+import "package:amped_logging/amped_logging.dart";
 import "package:flutter/services.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:url_launcher/url_launcher.dart";
 
 /// The short git commit the build was made from, passed at build time with
 /// `--dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD)`.
+/// The skin a report is about, with the page it was downloaded from.
+typedef SkinReport = ({String name, Uri? link});
+
 const String gitCommit = String.fromEnvironment("AMPED_GIT_COMMIT");
 
 /// A bug report for the issue tracker: a new issue with the environment and
@@ -19,6 +22,16 @@ abstract final class BugReport {
   /// The longest address the issue form takes (GitHub refuses about 8,000
   /// characters).
   static const int maxUrlLength = 7000;
+
+  static const String _whatHappened =
+      "**What happened?**\n\n"
+      "<!-- Describe the problem and how to reproduce it. -->\n\n";
+
+  static String _whatIsBroken(SkinReport skin) =>
+      "**Skin**\n- Name: ${skin.name}\n"
+      "- Link: ${skin.link ?? "not downloaded from the skin browser"}\n\n"
+      "**What is wrong with it?**\n\n"
+      "<!-- What looks or behaves wrong, and anything else that helps. -->\n\n";
 
   /// What the report says about the machine and the build.
   static String environment({
@@ -40,16 +53,19 @@ abstract final class BugReport {
 
   /// The address of a new issue for [environment] and [logs]. [logs] is cut
   /// from the start to fit the address, keeping the latest lines.
-  static Uri newIssue({required String environment, required String logs}) {
+  static Uri newIssue({
+    required String environment,
+    required String logs,
+    SkinReport? skin,
+  }) {
     const cut = "[earlier lines cut; the full log is on the clipboard]\n";
     Uri build(String log) => Uri.parse(issues).replace(
       path: "/hanskokx/amped/issues/new",
       queryParameters: {
         "labels": "bug",
-        "title": "Bug: ",
+        "title": skin == null ? "Bug: " : "Broken skin: ${skin.name}",
         "body":
-            "**What happened?**\n\n"
-            "<!-- Describe the problem and how to reproduce it. -->\n\n"
+            "${skin == null ? _whatHappened : _whatIsBroken(skin)}"
             "**Environment**\n$environment\n\n"
             "<details>\n<summary>Log</summary>\n\n"
             "```\n$log```\n\n</details>\n",
@@ -79,12 +95,13 @@ abstract final class BugReport {
   static Future<bool> open({
     required String environment,
     required String logs,
+    SkinReport? skin,
   }) async {
     await Clipboard.setData(
       ClipboardData(text: "Environment\n$environment\n\nLog\n$logs"),
     );
     return launchUrl(
-      newIssue(environment: environment, logs: logs),
+      newIssue(environment: environment, logs: logs, skin: skin),
       mode: LaunchMode.externalApplication,
     );
   }
@@ -92,7 +109,18 @@ abstract final class BugReport {
   /// Opens the issue page for this build with the latest log lines filled
   /// in, as [open] does. [locale] is the language tag the app shows.
   /// Returns whether the page opened.
-  static Future<bool> openForApp({required String locale}) async {
+  static Future<bool> openForApp({
+    required String locale,
+    SkinReport? skin,
+  }) async {
+    if (skin != null) {
+      Arcane.log(
+        "Broken skin reported",
+        metadata: {"name": skin.name, "link": "${skin.link}"},
+        level: Level.info,
+        module: "BugReport",
+      );
+    }
     final info = await PackageInfo.fromPlatform();
     return open(
       environment: environment(
@@ -102,6 +130,7 @@ abstract final class BugReport {
         locale: locale,
       ),
       logs: AppLogging.recent.text,
+      skin: skin,
     );
   }
 }
