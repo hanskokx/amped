@@ -91,7 +91,9 @@ System.onScriptLoaded() {
     expect(text, contains("frac:0.25;"));
     expect(text, contains("year:71;"));
     expect(text, contains("int:3;"));
-    expect(text, matches(RegExp(r"width:[1-9]\d*;")));
+    // Five test-font characters of 10.5 pixels, and the 4 the original adds
+    // (`Text::getTextWidth`): ClassicPro sizes its tabs by it.
+    expect(text, contains("width:57;"));
     final tabs = runtime.find(layout.root, "tabs")!;
     expect(tabs["#page"], "1");
     expect(tabs.children[1].visible, isTrue);
