@@ -1,6 +1,8 @@
 import "package:amped_website/common/components/glow.dart";
 import "package:amped_website/common/components/site_footer.dart";
 import "package:amped_website/common/components/site_header.dart";
+import "package:amped_website/common/links.dart";
+import "package:amped_website/guide/page.dart";
 import "package:amped_website/home/home.dart";
 import "package:jaspr/dom.dart";
 import "package:jaspr/jaspr.dart";
@@ -8,8 +10,8 @@ import "package:jaspr/jaspr.dart";
 import "legal.dart";
 import "studio/page.dart";
 
-/// The Amped website: the landing page, the visualizer studio, or one of the
-/// legal pages.
+/// The Amped website: the landing page, the visualizer studio, the skin guide,
+/// or one of the legal pages.
 class App extends StatelessComponent {
   const App({super.key});
 
@@ -28,11 +30,20 @@ class App extends StatelessComponent {
     final String route = path.startsWith("/") ? path : "/$path";
     final LegalPage? legal = legalPages[route];
     final bool studio = route == studioPath || route == "$studioPath/";
+    final bool guide = route == Links.skinGuide || route == "${Links.skinGuide}/";
+    final bool home = legal == null && !studio && !guide;
     return div([
       if (!studio) const Glow(),
-      SiteHeader(home: legal == null && !studio, studio: studio, studioPath: studioPath),
-      if (studio) const StudioPage() else if (legal != null) legal else const Home(studioPath: studioPath),
-      SiteFooter(trademarks: legal == null && !studio),
+      SiteHeader(home: home, studio: studio, studioPath: studioPath),
+      if (studio)
+        const StudioPage()
+      else if (guide)
+        const SkinGuidePage()
+      else if (legal != null)
+        legal
+      else
+        const Home(studioPath: studioPath),
+      SiteFooter(trademarks: home),
     ]);
   }
 }

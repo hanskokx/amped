@@ -11,5 +11,9 @@ abstract class Links {
   static const String webOsMuseum = "https://appcatalog.webosarchive.org/showMuseumDetails.php?app=1005879";
   static const String webOsSource = "$repository/tree/experimental/webos-support";
   static const buyMeACoffee = "https://buymeacoffee.com/amped.player";
+
+  /// The site's own page on making skins.
+  static const String skinGuide = "/skin-guide";
+
   static const String vilyaSoftworks = "https://www.vilya-softworks.com/";
 }

@@ -521,6 +521,11 @@ member is for from `assets/reference/<language>/members.json`, keyed
 `Class.member`; a member without a description shows its signature alone. Only
 English is written.
 
+The website's `/skin-guide` page (`website/lib/guide`) is written from the same
+guides, descriptions and starter skin while the site is built, after
+`tool/skin_sheets.dart` has drawn the pictures. A new guide is listed there too,
+in `SkinReference`.
+
 ## Cursors
 
 `amped_cursor` models a cursor as `CursorImage` (RGBA pixels, size,
