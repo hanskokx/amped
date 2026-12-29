@@ -64,6 +64,11 @@ entry with several tags goes under the group of its first tag.
 - [ios] Amped is on AltStore: add its source from the website to install Amped
   and get its updates there.
 
+### [macos]
+
+- [macos] Say in the song title when a Speex file can't be played, instead of
+  skipping it silently.
+
 ### [mobile]
 
 - [mobile] On tablets and phones held sideways, opening a window such as the
@@ -76,6 +81,7 @@ entry with several tags goes under the group of its first tag.
   taller, and on tablets wider.
 - [mobile] Double-tap the main window's small visualization to open the
   visualizer full screen.
+- [mobile] Play Ogg FLAC, Monkey's Audio, Musepack, WavPack, TTA and TAK files.
 
 ### [web]
 

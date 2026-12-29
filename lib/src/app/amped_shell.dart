@@ -1114,8 +1114,7 @@ class AmpedShell extends ChangeNotifier
         : sources.artwork(location);
     player.keepsPlace = sources.keepsProgress;
     player.resumeOffer = _offerResume;
-    if (Platform.isMacOS)
-      player.onUnreadable = titleNotices.explainRefusedFolder;
+    if (Platform.isMacOS) player.onUnreadable = titleNotices.explainUnplayable;
     player.cast = chromecast;
     player.castFollow = () {
       final target = chromecast.current;

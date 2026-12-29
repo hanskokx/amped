@@ -1592,6 +1592,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileNeedsAccess => 'Amped needs permission to read your music.';
 
   @override
+  String get macSpeexUnsupported => 'macOS can\'t play Speex files.';
+
+  @override
   String macFolderAccessNeeded(String folder) {
     return 'Amped isn\'t allowed to read \"$folder\". Allow it in System Settings > Privacy & Security > Files and Folders.';
   }

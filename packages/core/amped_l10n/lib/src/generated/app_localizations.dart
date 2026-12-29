@@ -2736,6 +2736,12 @@ abstract class AppLocalizations {
   /// **'Amped needs permission to read your music.'**
   String get mobileNeedsAccess;
 
+  /// macOS app: shown in the song title when a Speex track is skipped because it can't be decoded there.
+  ///
+  /// In en, this message translates to:
+  /// **'macOS can\'t play Speex files.'**
+  String get macSpeexUnsupported;
+
   /// macOS app: shown in the song title when a track can't be played because macOS refused Amped access to its folder.
   ///
   /// In en, this message translates to:

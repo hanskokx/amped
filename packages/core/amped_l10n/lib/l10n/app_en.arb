@@ -2088,6 +2088,10 @@
   "@mobileNeedsAccess": {
     "description": "Phone and tablet app: shown when access to music was refused."
   },
+  "macSpeexUnsupported": "macOS can't play Speex files.",
+  "@macSpeexUnsupported": {
+    "description": "macOS app: shown in the song title when a Speex track is skipped because it can't be decoded there."
+  },
   "macFolderAccessNeeded": "Amped isn't allowed to read \"{folder}\". Allow it in System Settings > Privacy & Security > Files and Folders.",
   "@macFolderAccessNeeded": {
     "description": "macOS app: shown in the song title when a track can't be played because macOS refused Amped access to its folder.",

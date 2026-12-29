@@ -70,9 +70,11 @@ class DeviceBridge {
   Future<({List<String> videos, List<String> files, int skipped, int failed})>
   pickMedia(
     Iterable<String> videoExtensions,
+    Iterable<String> audioExtensions,
   ) async {
     final picked = await channel.invokeMapMethod<String, Object?>("pickMedia", {
       "videoExtensions": videoExtensions.toList(),
+      "audioExtensions": audioExtensions.toList(),
     });
     List<String> list(String key) =>
         (picked?[key] as List<Object?>?)?.cast<String>() ?? const [];
