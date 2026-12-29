@@ -2293,7 +2293,10 @@ class WasabiSkinData {
         final below = _below(parts, folder);
         if (below != null) return _findFile(folder, below.join("/"));
       }
-      return null;
+      // Windows does not take a leading `/` for a root, so the classic
+      // player looks for such a file below the one naming it.
+      if (!file.startsWith("/")) return null;
+      relative = relative.substring(1);
     }
     final bases = preferDir ? [dir, root] : [root, dir];
     for (final base in bases) {
@@ -2512,6 +2515,7 @@ class _TreeBuilder {
           ].join(";");
           return group;
         }
+        if (_unframed(node, stack) case final unframed?) return unframed;
         if (node.tag == "componentbucket") {
           final items = _bucketItems(node, stack);
           if (items.isNotEmpty) {
@@ -2602,6 +2606,24 @@ class _TreeBuilder {
     }
     layoutWasabiFrame(frame, size);
     return frame;
+  }
+
+  /// A standard frame the skin does not define, which the classic player
+  /// takes from its own built-in skin: its content group alone, where that
+  /// frame would put it. Null for any other tag, or one with no content.
+  WasabiObject? _unframed(XmlNode node, Set<String> stack) {
+    final params = _defaultFrameParams[_defaultXuiIds[node.tag]]?.split(",");
+    final content = node["content"];
+    if (params == null || content == null) return null;
+    const keys = ["x", "y", "w", "h", "relatx", "relaty", "relatw", "relath"];
+    final placed = _build(
+      XmlNode("group", {
+        "id": content,
+        for (final (i, key) in keys.indexed) key: params[i],
+      }),
+      stack,
+    );
+    return WasabiObject("group", Map.of(node.attributes), [?placed]);
   }
 
   /// The controls Wasabi draws itself (`<Wasabi:Text>`, `Button`,
