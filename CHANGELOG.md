@@ -65,6 +65,8 @@ entry with several tags goes under the group of its first tag.
   tracks into a narrow column.
 - [desktop] Modern skins no longer draw their window frame over the playlist and
   hide the tracks.
+- [desktop] Modern skins that bring their own component window frame no longer
+  open an empty playlist window.
 
 ### [ios]
 
