@@ -31,6 +31,9 @@ class _FolderPart extends FilesPart {
   final Directory folder;
 
   @override
+  Iterable<String> get files => [folder.path];
+
+  @override
   Future<void> export(BackupWriter out) async {
     out.bytes("$name/$_marker", utf8.encode(""));
     if (!folder.existsSync()) return;
@@ -68,6 +71,9 @@ class _PlaylistPart extends FilesPart {
   final String name;
   final File file;
   final PortablePaths paths;
+
+  @override
+  Iterable<String> get files => [file.path];
 
   @override
   Iterable<String> locations(BackupReader input, RestoreContext context) {

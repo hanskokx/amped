@@ -4,13 +4,37 @@ import "package:amped_backup/amped_backup.dart";
 import "package:flutter_test/flutter_test.dart";
 
 class TextPart extends BackupPart {
-  TextPart(this.name, this.value, {this.failOn});
+  TextPart(
+    this.name,
+    this.value, {
+    this.failOn,
+    this.failRevert = false,
+    this.failSnapshot = false,
+  });
 
   final String name;
   String value;
 
   /// Restoring this value throws.
   final String? failOn;
+
+  /// Putting the value back throws.
+  final bool failRevert;
+
+  /// Copying the value first throws.
+  final bool failSnapshot;
+
+  @override
+  Future<void> snapshot(Directory into) async {
+    if (failSnapshot) throw const FileSystemException("disk full");
+    File("${into.path}/$name").writeAsStringSync(value);
+  }
+
+  @override
+  Future<void> revert(Directory from) async {
+    if (failRevert) throw const FileSystemException("locked");
+    value = File("${from.path}/$name").readAsStringSync();
+  }
 
   @override
   Future<void> export(BackupWriter out) async => out.json(name, [value]);
@@ -24,14 +48,14 @@ class TextPart extends BackupPart {
 }
 
 class _Places extends BackupPart {
-  _Places(this.files, this.videos);
+  _Places(this.found, this.videos);
 
-  final List<String> files;
+  final List<String> found;
   final List<String> videos;
 
   @override
   Iterable<String> locations(BackupReader input, RestoreContext context) =>
-      files;
+      found;
 
   @override
   Iterable<String> videoFolders(BackupReader input) => videos;
@@ -81,21 +105,14 @@ void main() {
     expect(manifest.platform, "macos");
   });
 
-  test(
-    "stage keeps the file and a safety backup and changes nothing",
-    () async {
-      await saveThenChange();
+  test("stage keeps the file and changes nothing", () async {
+    await saveThenChange();
 
-      expect((await service().stage(file)).isSuccess, isTrue);
+    expect((await service().stage(file)).isSuccess, isTrue);
 
-      expect(service().isPending, isTrue);
-      expect(
-        File("$support/amped/restore/before-restore.ampcfg").existsSync(),
-        isTrue,
-      );
-      expect(one.value, "now1");
-    },
-  );
+    expect(service().isPending, isTrue);
+    expect(one.value, "now1");
+  });
 
   test("apply restores and removes the pending file", () async {
     await saveThenChange();
@@ -111,26 +128,68 @@ void main() {
     expect(await service().applyPending(), isNull);
   });
 
-  test("a part that throws rolls every part back", () async {
+  test(
+    "a part that throws puts back the setup as it was at the start",
+    () async {
+      await saveThenChange();
+      two = TextPart("two.json", "now2", failOn: "saved2");
+      await service().stage(file);
+      // Changed after staging, before the restart.
+      one.value = "later1";
+
+      expect(await service().applyPending(), RestoreOutcome.rolledBack);
+
+      expect([one.value, two.value], ["later1", "now2"]);
+      expect(service().isPending, isFalse);
+    },
+  );
+
+  test("a failed rollback is reported and not tried forever", () async {
+    await saveThenChange();
+    one = TextPart("one.json", "now1", failRevert: true);
+    two = TextPart("two.json", "now2", failOn: "saved2");
+    await service().stage(file);
+
+    expect(await service().applyPending(), RestoreOutcome.failed);
+
+    expect(service().isPending, isFalse);
+    expect(await service().applyPending(), isNull);
+    // The other parts are still put back, and the copy is kept.
+    final report = (await service().takeOutcome())!;
+    expect(report.outcome, RestoreOutcome.failed);
+    expect(File("${report.safetyFolder}/1/two.json").existsSync(), isTrue);
+  });
+
+  test("an apply cut short keeps the copy it took first", () async {
     await saveThenChange();
     two = TextPart("two.json", "now2", failOn: "saved2");
     await service().stage(file);
+    // As a start that was ended half way through would leave it.
+    final copy = Directory("$support/amped/restore/before")
+      ..createSync(recursive: true);
+    File("${copy.path}/0/one.json")
+      ..createSync(recursive: true)
+      ..writeAsStringSync("original1");
+    File("${copy.path}/1/two.json")
+      ..createSync(recursive: true)
+      ..writeAsStringSync("original2");
+    File("${copy.path}/complete").createSync();
+    one.value = "half";
+
+    expect(await service().applyPending(), RestoreOutcome.rolledBack);
+
+    expect([one.value, two.value], ["original1", "original2"]);
+  });
+
+  test("a setup that can't be copied first is left untouched", () async {
+    await saveThenChange();
+    await service().stage(file);
+    two = TextPart("two.json", "now2", failSnapshot: true);
 
     expect(await service().applyPending(), RestoreOutcome.rolledBack);
 
     expect([one.value, two.value], ["now1", "now2"]);
     expect(service().isPending, isFalse);
-  });
-
-  test("a failed rollback keeps the restore pending", () async {
-    await saveThenChange();
-    await service().stage(file);
-    File("$support/amped/restore/before-restore.ampcfg").deleteSync();
-    two = TextPart("two.json", "now2", failOn: "saved2");
-
-    expect(await service().applyPending(), isNull);
-
-    expect(service().isPending, isTrue);
   });
 
   test("a damaged file is not staged", () async {

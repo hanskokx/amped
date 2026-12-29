@@ -1,3 +1,6 @@
+import "dart:convert";
+import "dart:io";
+
 import "package:amped_storage/amped_storage.dart";
 
 import "archive.dart";
@@ -23,6 +26,71 @@ class SettingsPart extends BackupPart {
   final Map<String, int> knownVersions;
 
   final PortablePaths paths;
+
+  static const String _copy = "settings.json";
+
+  /// Every setting a restore could touch, as it is now.
+  @override
+  Future<void> snapshot(Directory into) async {
+    final values = <String, Object?>{
+      for (final key in _store.keys)
+        if (settingScope(key) case final scope?
+            when scope != SettingScope.never)
+          if (_entryOf(_store.getValue(key), (text) => text) case final entry?)
+            key: entry,
+    };
+    await File("${into.path}/$_copy").writeAsString(jsonEncode(values));
+  }
+
+  @override
+  Future<void> revert(Directory from) async {
+    final values = jsonDecode(
+      await File("${from.path}/$_copy").readAsString(),
+    ) as Map<String, Object?>;
+    for (final key in _store.keys.toList()) {
+      if (settingScope(key) case final scope?
+          when scope != SettingScope.never) {
+        await _store.remove(key);
+      }
+    }
+    for (final MapEntry(:key, value: entry) in values.entries) {
+      await _set(key, _valueOf(entry), (text) => text);
+    }
+  }
+
+  static Map<String, Object>? _entryOf(
+    Object? value,
+    String Function(String) text,
+  ) => switch (value) {
+    final bool value => {"type": "bool", "value": value},
+    final int value => {"type": "int", "value": value},
+    final double value => {"type": "double", "value": value},
+    final String value => {"type": "string", "value": text(value)},
+    final List<String> value => {
+      "type": "stringList",
+      "value": [for (final item in value) text(item)],
+    },
+    _ => null,
+  };
+
+  Future<void> _set(
+    String key,
+    Object? value,
+    String Function(String) text,
+  ) async {
+    switch (value) {
+      case final bool value:
+        await _store.setBool(key, value);
+      case final int value:
+        await _store.setInt(key, value);
+      case final double value:
+        await _store.setDouble(key, value);
+      case final String value:
+        await _store.setString(key, text(value));
+      case final List<String> value:
+        await _store.setStringList(key, [for (final item in value) text(item)]);
+    }
+  }
 
   @override
   BackupFailure? check(BackupReader input) {
@@ -75,20 +143,10 @@ class SettingsPart extends BackupPart {
     for (final key in _store.keys.toList()..sort()) {
       final scope = settingScope(key);
       if (scope == null || scope == SettingScope.never) continue;
-      final entry = switch (_store.getValue(key)) {
-        final bool value => {"type": "bool", "value": value},
-        final int value => {"type": "int", "value": value},
-        final double value => {"type": "double", "value": value},
-        final String value => {
-          "type": "string",
-          "value": scrubText(value, paths),
-        },
-        final List<String> value => {
-          "type": "stringList",
-          "value": [for (final item in value) scrubText(item, paths)],
-        },
-        _ => null,
-      };
+      final entry = _entryOf(
+        _store.getValue(key),
+        (text) => scrubText(text, paths),
+      );
       if (entry != null) document[key] = entry;
     }
     out.json(_name, document);
@@ -110,20 +168,11 @@ class SettingsPart extends BackupPart {
     }
     for (final MapEntry(:key, value: entry) in document.entries) {
       if (!replaced(key)) continue;
-      switch (_valueOf(entry)) {
-        case final bool value:
-          await _store.setBool(key, value);
-        case final int value:
-          await _store.setInt(key, value);
-        case final double value:
-          await _store.setDouble(key, value);
-        case final String value:
-          await _store.setString(key, restoreText(value, context.paths));
-        case final List<String> value:
-          await _store.setStringList(key, [
-            for (final item in value) restoreText(item, context.paths),
-          ]);
-      }
+      await _set(
+        key,
+        _valueOf(entry),
+        (text) => restoreText(text, context.paths),
+      );
     }
   }
 

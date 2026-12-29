@@ -114,6 +114,12 @@ class BackupActions {
         lines: [localizations.restoreRolledBack],
         offersQuit: false,
       ),
+      RestoreOutcome.failed => (
+        title: localizations.restoreFailedTitle,
+        kind: NoticeKind.failed,
+        lines: [localizations.restoreNotPutBack, report.safetyFolder],
+        offersQuit: false,
+      ),
       RestoreOutcome.applied => (
         title: localizations.restoreDone,
         kind: NoticeKind.done,

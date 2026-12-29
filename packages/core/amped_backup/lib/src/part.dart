@@ -1,4 +1,7 @@
+import "dart:io";
+
 import "archive.dart";
+import "copy.dart";
 import "failure.dart";
 import "portable_paths.dart";
 
@@ -14,6 +17,25 @@ class RestoreContext {
 
 /// One kind of thing a backup carries.
 abstract class BackupPart {
+  /// The files and folders this part replaces, which may not exist.
+  Iterable<String> get files => const [];
+
+  /// Copies what is here now into [into], to [revert] to should a restore
+  /// fail. Unlike [export], nothing is cleaned or left out.
+  Future<void> snapshot(Directory into) async {
+    for (final (index, path) in files.indexed) {
+      await copyEntity(path, "${into.path}/$index");
+    }
+  }
+
+  /// Puts back what [snapshot] copied into [from].
+  Future<void> revert(Directory from) async {
+    for (final (index, path) in files.indexed) {
+      await deleteEntity(path);
+      await copyEntity("${from.path}/$index", path);
+    }
+  }
+
   /// Why [input] can't be restored here; null when it can. Asked of every part
   /// before any of them restores.
   BackupFailure? check(BackupReader input) => null;

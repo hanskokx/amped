@@ -3683,6 +3683,12 @@ abstract class AppLocalizations {
   /// **'The backup could not be restored. Your previous setup is unchanged.'**
   String get restoreRolledBack;
 
+  /// No description provided for @restoreNotPutBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:'**
+  String get restoreNotPutBack;
+
   /// No description provided for @backupTitle.
   ///
   /// In en, this message translates to:

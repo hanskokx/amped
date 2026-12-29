@@ -153,6 +153,19 @@ void main() {
     expect(lines.last, localizations.restoreSignIn);
   });
 
+  test("a setup that could not be put back says where its copy is", () async {
+    File("${temp.path}/amped/restore/outcome.json")
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        '{"outcome":"failed","missing":[],"videoFolders":[],'
+        '"safetyFolder":"/copy"}',
+      );
+
+    await actions().showOutcome();
+
+    expect(notices.single.lines, [localizations.restoreNotPutBack, "/copy"]);
+  });
+
   test("a rolled back restore says so", () async {
     final report = File("${temp.path}/amped/restore/outcome.json")
       ..createSync(recursive: true)

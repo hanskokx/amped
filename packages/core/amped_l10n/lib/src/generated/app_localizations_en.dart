@@ -2238,6 +2238,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The backup could not be restored. Your previous setup is unchanged.';
 
   @override
+  String get restoreNotPutBack =>
+      'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:';
+
+  @override
   String get backupTitle => 'Backup and restore';
 
   @override

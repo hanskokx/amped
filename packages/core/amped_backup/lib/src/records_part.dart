@@ -12,7 +12,17 @@ class RecordsPart extends BackupPart {
     required this._write,
     required this.paths,
     this.locationColumns = const {},
+    this.database,
   });
+
+  /// The database the rows are in, which a failed restore puts back whole.
+  final String? database;
+
+  @override
+  Iterable<String> get files => [
+    if (database case final path?)
+      for (final suffix in ["", "-wal", "-shm", "-journal"]) "$path$suffix",
+  ];
 
   /// The document's name, such as `library.json`.
   final String name;

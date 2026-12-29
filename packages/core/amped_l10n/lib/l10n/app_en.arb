@@ -2898,6 +2898,7 @@
   "restoreMissingPaths": "These locations were not found:",
   "restoreVideoFolders": "Add these video folders again if they are missing:",
   "restoreRolledBack": "The backup could not be restored. Your previous setup is unchanged.",
+  "restoreNotPutBack": "The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:",
   "backupTitle": "Backup and restore",
   "backupDamaged": "This file is not a usable Amped backup.",
   "backupNewer": "This backup is from a newer version of Amped. Update Amped to restore it.",

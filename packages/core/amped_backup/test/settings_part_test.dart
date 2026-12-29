@@ -1,4 +1,5 @@
 import "dart:convert";
+import "dart:io";
 
 import "package:amped_backup/amped_backup.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -38,6 +39,31 @@ Future<void> restore(
 );
 
 void main() {
+  test("reverting gives back every setting as it was, logins too", () async {
+    final temp = Directory.systemTemp.createTempSync("settings");
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final store = MemoryKeyValueStore({
+      "amped.radio_favorites": ["http://me:pw@host/stream"],
+      "amped.eq_preamp": 2.0,
+      "amped.remote.one": "kept",
+    });
+    final part = partFor(store);
+
+    await part.snapshot(temp);
+    await store.setStringList("amped.radio_favorites", []);
+    await store.remove("amped.eq_preamp");
+    await store.setString("amped.themeMode", "light");
+    await part.revert(temp);
+
+    expect(
+      store.getValue("amped.radio_favorites"),
+      ["http://me:pw@host/stream"],
+    );
+    expect(store.getDouble("amped.eq_preamp"), 2.0);
+    expect(store.getValue("amped.themeMode"), isNull);
+    expect(store.getValue("amped.remote.one"), "kept");
+  });
+
   test("each kind of value round trips", () async {
     final from = MemoryKeyValueStore({
       "amped.auto_resume": true,
