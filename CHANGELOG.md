@@ -246,6 +246,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 ### [ios]
 
 - [ios] Playback controls show on the lock screen and in Control Center again.
+- [ios] Amped is on AltStore: add its source from the website to install Amped
+  and get its updates there.
 
 ### [mobile]
 
