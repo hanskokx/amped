@@ -2169,27 +2169,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeWidgetStyleSystemHint => 'Your device\'s accent color';
 
   @override
-  String get restoreWarningTitle => 'Overwrite current settings?';
+  String get restoreWarningTitle => 'Restore this backup?';
 
   @override
   String get restoreWarningBody =>
-      'Your current settings, playlists, library records, skins and presets will be overwritten.';
+      'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed.';
 
   @override
-  String restoreWarningDetails(String date, String version, String platform) {
-    return 'Backup from $date, Amped $version on $platform';
+  String get restoreWarningNext =>
+      'Amped restores it the next time it opens. You\'ll need to sign in to your servers again.';
+
+  @override
+  String restoreWarningDetails(
+    DateTime date,
+    DateTime time,
+    String version,
+    String platform,
+  ) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+    final intl.DateFormat timeDateFormat = intl.DateFormat.jm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Backup from $dateString, $timeString · Amped $version on $platform';
   }
 
   @override
   String get restoreAction => 'Restore';
 
   @override
+  String get restoreRestartTitle => 'Restart to finish restoring';
+
+  @override
+  String get restoreFailedTitle => 'Couldn’t restore';
+
+  @override
+  String get backupSaveFailedTitle => 'Couldn’t back up';
+
+  @override
+  String get restoreLater => 'Later';
+
+  @override
+  String get restoreQuit => 'Quit Amped';
+
+  @override
   String get restoreRestartDesktop =>
-      'Quit Amped and open it again to finish restoring.';
+      'Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.';
 
   @override
   String get restoreRestartMobile =>
-      'Close Amped and open it again to finish restoring.';
+      'Close Amped and open it again to finish restoring. Changes you make before then will be replaced.';
 
   @override
   String get restoreDone => 'Backup restored';

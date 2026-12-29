@@ -1,3 +1,4 @@
+import "package:amped/src/app/backup_actions.dart";
 import "package:amped/src/mobile/mobile_backup.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -45,6 +46,7 @@ void main() {
     await pump(tester);
     final shown = showNotice(context, (
       title: "t",
+      kind: NoticeKind.done,
       lines: ["finished"],
       offersQuit: false,
     ));

@@ -69,6 +69,8 @@ Future<void> showNotice(BuildContext context, RestoreNotice notice) =>
       context: context,
       builder: (context) => PlatformDialog(
         content: RestoreResultPage(
+          title: notice.title,
+          kind: notice.kind,
           lines: notice.lines,
           onClose: () => Navigator.of(context).pop(),
         ),

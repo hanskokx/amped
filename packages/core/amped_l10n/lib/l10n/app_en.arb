@@ -2863,13 +2863,19 @@
   "@homeWidgetStyleSystemHint": {
     "description": "Under the System home widget style."
   },
-  "restoreWarningTitle": "Overwrite current settings?",
-  "restoreWarningBody": "Your current settings, playlists, library records, skins and presets will be overwritten.",
-  "restoreWarningDetails": "Backup from {date}, Amped {version} on {platform}",
+  "restoreWarningTitle": "Restore this backup?",
+  "restoreWarningBody": "Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed.",
+  "restoreWarningNext": "Amped restores it the next time it opens. You'll need to sign in to your servers again.",
+  "restoreWarningDetails": "Backup from {date}, {time} · Amped {version} on {platform}",
   "@restoreWarningDetails": {
     "placeholders": {
       "date": {
-        "type": "String"
+        "type": "DateTime",
+        "format": "yMMMd"
+      },
+      "time": {
+        "type": "DateTime",
+        "format": "jm"
       },
       "version": {
         "type": "String"
@@ -2880,8 +2886,13 @@
     }
   },
   "restoreAction": "Restore",
-  "restoreRestartDesktop": "Quit Amped and open it again to finish restoring.",
-  "restoreRestartMobile": "Close Amped and open it again to finish restoring.",
+  "restoreRestartTitle": "Restart to finish restoring",
+  "restoreFailedTitle": "Couldn’t restore",
+  "backupSaveFailedTitle": "Couldn’t back up",
+  "restoreLater": "Later",
+  "restoreQuit": "Quit Amped",
+  "restoreRestartDesktop": "Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.",
+  "restoreRestartMobile": "Close Amped and open it again to finish restoring. Changes you make before then will be replaced.",
   "restoreDone": "Backup restored",
   "restoreSignIn": "Sign in to your servers again.",
   "restoreMissingPaths": "These locations were not found:",

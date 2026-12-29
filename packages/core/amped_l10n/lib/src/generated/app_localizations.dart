@@ -3579,20 +3579,31 @@ abstract class AppLocalizations {
   /// No description provided for @restoreWarningTitle.
   ///
   /// In en, this message translates to:
-  /// **'Overwrite current settings?'**
+  /// **'Restore this backup?'**
   String get restoreWarningTitle;
 
   /// No description provided for @restoreWarningBody.
   ///
   /// In en, this message translates to:
-  /// **'Your current settings, playlists, library records, skins and presets will be overwritten.'**
+  /// **'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed.'**
   String get restoreWarningBody;
+
+  /// No description provided for @restoreWarningNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped restores it the next time it opens. You\'ll need to sign in to your servers again.'**
+  String get restoreWarningNext;
 
   /// No description provided for @restoreWarningDetails.
   ///
   /// In en, this message translates to:
-  /// **'Backup from {date}, Amped {version} on {platform}'**
-  String restoreWarningDetails(String date, String version, String platform);
+  /// **'Backup from {date}, {time} · Amped {version} on {platform}'**
+  String restoreWarningDetails(
+    DateTime date,
+    DateTime time,
+    String version,
+    String platform,
+  );
 
   /// No description provided for @restoreAction.
   ///
@@ -3600,16 +3611,46 @@ abstract class AppLocalizations {
   /// **'Restore'**
   String get restoreAction;
 
+  /// No description provided for @restoreRestartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to finish restoring'**
+  String get restoreRestartTitle;
+
+  /// No description provided for @restoreFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t restore'**
+  String get restoreFailedTitle;
+
+  /// No description provided for @backupSaveFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t back up'**
+  String get backupSaveFailedTitle;
+
+  /// No description provided for @restoreLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get restoreLater;
+
+  /// No description provided for @restoreQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Amped'**
+  String get restoreQuit;
+
   /// No description provided for @restoreRestartDesktop.
   ///
   /// In en, this message translates to:
-  /// **'Quit Amped and open it again to finish restoring.'**
+  /// **'Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.'**
   String get restoreRestartDesktop;
 
   /// No description provided for @restoreRestartMobile.
   ///
   /// In en, this message translates to:
-  /// **'Close Amped and open it again to finish restoring.'**
+  /// **'Close Amped and open it again to finish restoring. Changes you make before then will be replaced.'**
   String get restoreRestartMobile;
 
   /// No description provided for @restoreDone.

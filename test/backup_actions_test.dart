@@ -25,6 +25,10 @@ void main() {
     shared = [];
     answer = true;
     localizations = await AppLocalizations.delegate.load(const Locale("en"));
+    // As the app does, which is what reads the names of months in.
+    for (final delegate in AppLocalizations.localizationsDelegates) {
+      await delegate.load(const Locale("en"));
+    }
   });
   tearDown(() => temp.deleteSync(recursive: true));
 
@@ -77,7 +81,14 @@ void main() {
 
     await actions(picked: backup()).restore();
 
-    expect(asked.single, contains("Amped 2.0"));
+    final lines = asked.single.split("\n");
+    expect(lines.first, "Amped backup 2026-12-29.ampcfg");
+    // The day it was made, in words, with the time.
+    expect(
+      lines.last,
+      matches(r"^Backup from \w{3} \d{1,2}, \d{4}, \d{1,2}:\d\d\s[AP]M · "),
+    );
+    expect(lines.last, contains("Amped 2.0 on "));
     expect(service().isPending, isFalse);
     expect(notices, isEmpty);
   });
@@ -88,6 +99,8 @@ void main() {
     await actions().restore(backup());
 
     expect(service().isPending, isTrue);
+    expect(notices.single.title, "Restart to finish restoring");
+    expect(notices.single.kind, NoticeKind.restart);
     expect(
       notices.single.lines,
       [localizations.restoreRestartDesktop],
@@ -104,6 +117,10 @@ void main() {
     await actions().restore(backup());
 
     expect(asked, isEmpty);
+    expect(notices.map((notice) => (notice.title, notice.kind)), [
+      ("Couldn’t restore", NoticeKind.failed),
+      ("Couldn’t restore", NoticeKind.failed),
+    ]);
     expect(notices.map((notice) => notice.lines.single), [
       localizations.backupDamaged,
       localizations.backupNewer,
@@ -129,6 +146,7 @@ void main() {
 
     await actions().showOutcome();
 
+    expect(notices.single.kind, NoticeKind.done);
     final lines = notices.single.lines;
     expect(lines, contains("${temp.path}/gone (1)"));
     expect(lines, contains("Movies"));
@@ -144,6 +162,7 @@ void main() {
 
     await actions().showOutcome();
 
+    expect(notices.single.title, "Couldn’t restore");
     expect(notices.single.lines, [localizations.restoreRolledBack]);
     expect(report.existsSync(), isFalse);
   });

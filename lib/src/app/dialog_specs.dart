@@ -26,6 +26,7 @@ import "../dialogs/restore_result_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../dialogs/unsubscribe_page.dart";
+import "backup_actions.dart";
 import "bookmark_menu.dart";
 import "dialog_registry.dart";
 import "dialog_windows.dart";
@@ -202,11 +203,12 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.restoreBackup,
       DialogSpec(
-        size: const Size(420, 240),
+        size: const Size(420, 360),
         title: (text) => text.backupTitle,
         body: (shell, _) => RestoreBackupPage(
           key: ObjectKey(shell.requests.restoreBackupRequest),
           details: shell.requests.restoreBackupRequest?.details ?? "",
+          fill: true,
           onAnswer: (restore) =>
               shell.requests.answerRestoreBackup(restore: restore),
         ),
@@ -215,11 +217,14 @@ void registerAmpedDialogs(DialogRegistry registry) {
     ..register(
       AmpedDialog.restoreResult,
       DialogSpec(
-        size: const Size(460, 300),
+        size: const Size(420, 300),
         title: (text) => text.backupTitle,
         body: (shell, _) => RestoreResultPage(
           key: ObjectKey(shell.requests.restoreNotice),
+          title: shell.requests.restoreNotice?.title ?? "",
+          kind: shell.requests.restoreNotice?.kind ?? NoticeKind.done,
           lines: shell.requests.restoreNotice?.lines ?? const [],
+          fill: true,
           onClose: shell.requests.closeRestoreNotice,
           onQuit: shell.requests.restoreNotice?.offersQuit ?? false
               ? () => unawaited(shell.quitSequence.quit())

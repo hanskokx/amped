@@ -1,8 +1,18 @@
 import "package:amped_backup/amped_backup.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:path/path.dart" as p;
 
 /// Something to tell the user about a backup or a restore.
-typedef RestoreNotice = ({String title, List<String> lines, bool offersQuit});
+typedef RestoreNotice = ({
+  String title,
+  NoticeKind kind,
+  List<String> lines,
+  bool offersQuit,
+});
+
+/// What a [RestoreNotice] is about: a restore waiting for Amped to open again,
+/// one that is done, or something that went wrong.
+enum NoticeKind { restart, done, failed }
 
 const Map<String, String> _platformNames = {
   "android": "Android",
@@ -39,7 +49,8 @@ class BackupActions {
   /// where it is already where the user put it.
   final Future<void> Function(String path)? share;
 
-  /// Whether to overwrite the setup with the backup [details] describes.
+  /// Whether to overwrite the setup with the backup [details] describes: its
+  /// file's name, then when and where it was made.
   final Future<bool> Function(String details) confirm;
 
   final Future<void> Function(RestoreNotice notice) notify;
@@ -49,7 +60,9 @@ class BackupActions {
     final path = await savePath("Amped backup ${_day(now())}.ampcfg");
     if (path == null) return;
     final made = await (await service()).create(path);
-    if (made.isFailure) return _fail(made.error);
+    if (made.isFailure) {
+      return _fail(localizations.backupSaveFailedTitle, made.error);
+    }
     await share?.call(path);
   }
 
@@ -60,20 +73,26 @@ class BackupActions {
     if (file == null) return;
     final backups = await service();
     final inspected = await backups.inspect(file);
-    if (inspected.isFailure) return _fail(inspected.error);
+    if (inspected.isFailure) {
+      return _fail(localizations.restoreFailedTitle, inspected.error);
+    }
     final manifest = inspected.value;
-    final agreed = await confirm(
-      localizations.restoreWarningDetails(
-        _day(manifest.createdAt.toLocal()),
-        manifest.appVersion,
-        _platformNames[manifest.platform] ?? manifest.platform,
-      ),
+    final made = manifest.createdAt.toLocal();
+    final from = localizations.restoreWarningDetails(
+      made,
+      made,
+      manifest.appVersion,
+      _platformNames[manifest.platform] ?? manifest.platform,
     );
+    final agreed = await confirm("${p.basename(file)}\n$from");
     if (!agreed) return;
     final staged = await backups.stage(file);
-    if (staged.isFailure) return _fail(staged.error);
+    if (staged.isFailure) {
+      return _fail(localizations.restoreFailedTitle, staged.error);
+    }
     await notify((
-      title: localizations.backupTitle,
+      title: localizations.restoreRestartTitle,
+      kind: NoticeKind.restart,
       lines: [
         if (share == null)
           localizations.restoreRestartDesktop
@@ -90,12 +109,14 @@ class BackupActions {
     if (report == null) return;
     await notify(switch (report.outcome) {
       RestoreOutcome.rolledBack => (
-        title: localizations.backupTitle,
+        title: localizations.restoreFailedTitle,
+        kind: NoticeKind.failed,
         lines: [localizations.restoreRolledBack],
         offersQuit: false,
       ),
       RestoreOutcome.applied => (
         title: localizations.restoreDone,
+        kind: NoticeKind.done,
         lines: [
           if (report.missing.isNotEmpty) localizations.restoreMissingPaths,
           for (final (:folder, :count) in report.missing) "$folder ($count)",
@@ -108,8 +129,9 @@ class BackupActions {
     });
   }
 
-  Future<void> _fail(BackupFailure failure) => notify((
-    title: localizations.backupTitle,
+  Future<void> _fail(String title, BackupFailure failure) => notify((
+    title: title,
+    kind: NoticeKind.failed,
     lines: [
       switch (failure) {
         BackupFailure.damaged ||

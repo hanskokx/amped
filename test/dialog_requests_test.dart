@@ -1,5 +1,6 @@
 import "dart:typed_data";
 
+import "package:amped/src/app/backup_actions.dart";
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/common/amped_dialog.dart";
@@ -71,6 +72,7 @@ void main() {
     test("shows a notice until it is closed", () async {
       await requests.showRestoreNotice((
         title: "t",
+        kind: NoticeKind.done,
         lines: ["l"],
         offersQuit: true,
       ));
