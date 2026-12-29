@@ -87,8 +87,6 @@ entry with several tags goes under the group of its first tag.
   should be see-through.
 - [desktop] Resized modern skin windows are no longer cut off at their original
   size.
-- [desktop] Pictures in see-through modern skins no longer stick out of the
-  window with white corners.
 - [desktop] A modern skin's Close Side button now closes the side panel.
 - [desktop] Tab labels and large rating stars in modern skins are no longer cut
   off.
