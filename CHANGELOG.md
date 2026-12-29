@@ -71,6 +71,8 @@ entry with several tags goes under the group of its first tag.
   the window's contents.
 - [desktop] Modern skins with a fully see-through window background no longer
   show a blank player.
+- [desktop] Modern skins whose media library is labeled as the playlist now open a
+  real playlist window.
 
 ### [ios]
 
