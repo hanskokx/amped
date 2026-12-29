@@ -80,7 +80,7 @@ class BookmarkFile {
       for (final folder in folders)
         {
           "id": folder.id,
-          "name": _textWithoutSecrets(folder.name),
+          "name": textWithoutSecrets(folder.name),
           "kind": folder.kind.name,
         },
     ],
@@ -89,14 +89,14 @@ class BookmarkFile {
         {
           "location": withoutSecrets(bookmark.location),
           // An item without a name is titled with its address.
-          "title": _textWithoutSecrets(bookmark.title),
+          "title": textWithoutSecrets(bookmark.title),
           "artist": switch (bookmark.artist) {
-            final artist? => _textWithoutSecrets(artist),
+            final artist? => textWithoutSecrets(artist),
             null => null,
           },
           "duration_ms": bookmark.duration?.inMilliseconds,
           "position_ms": bookmark.position?.inMilliseconds,
-          "note": _textWithoutSecrets(bookmark.note),
+          "note": textWithoutSecrets(bookmark.note),
           "folder": bookmark.folderId,
           "kind": bookmark.kind.name,
           "added": bookmark.added.toUtc().toIso8601String(),
@@ -220,7 +220,7 @@ String withoutSecrets(String address) {
 }
 
 /// [text], such as a title, with every address in it [withoutSecrets].
-String _textWithoutSecrets(String text) =>
+String textWithoutSecrets(String text) =>
     // A password that is not escaped may have a space in it.
     _withoutLogins(text, _authorityInText).replaceAllMapped(_word, (match) {
       final word = match[0]!;

@@ -1592,6 +1592,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileNeedsAccess => 'Amped needs permission to read your music.';
 
   @override
+  String get macSpeexUnsupported => 'macOS can\'t play Speex files.';
+
+  @override
   String macFolderAccessNeeded(String folder) {
     return 'Amped isn\'t allowed to read \"$folder\". Allow it in System Settings > Privacy & Security > Files and Folders.';
   }
@@ -2167,4 +2170,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetStyleSystemHint => 'Your device\'s accent color';
+
+  @override
+  String get restoreWarningTitle => 'Restore this backup?';
+
+  @override
+  String get restoreWarningBody =>
+      'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed, though skins stay unless the backup holds all of them.';
+
+  @override
+  String get restoreWarningNext =>
+      'Amped restores it the next time it opens. You\'ll need to sign in to your servers again.';
+
+  @override
+  String restoreWarningDetails(
+    DateTime date,
+    DateTime time,
+    String version,
+    String platform,
+  ) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+    final intl.DateFormat timeDateFormat = intl.DateFormat.jm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Backup from $dateString, $timeString · Amped $version on $platform';
+  }
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get restoreRestartTitle => 'Restart to finish restoring';
+
+  @override
+  String get restoreFailedTitle => 'Couldn’t restore';
+
+  @override
+  String get backupSaveFailedTitle => 'Couldn’t back up';
+
+  @override
+  String get restoreLater => 'Later';
+
+  @override
+  String get restoreQuit => 'Quit Amped';
+
+  @override
+  String get restoreRestartDesktop =>
+      'Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.';
+
+  @override
+  String get restoreRestartMobile =>
+      'Close Amped and open it again to finish restoring. Changes you make before then will be replaced.';
+
+  @override
+  String get restoreDone => 'Backup restored';
+
+  @override
+  String get restoreSignIn => 'Sign in to your servers again.';
+
+  @override
+  String get restoreMissingPaths => 'These locations were not found:';
+
+  @override
+  String get restoreVideoFolders =>
+      'Add these video folders again if they are missing:';
+
+  @override
+  String get restoreRolledBack =>
+      'The backup could not be restored. Your previous setup is unchanged.';
+
+  @override
+  String get restoreNotPutBack =>
+      'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:';
+
+  @override
+  String get backupTooLarge =>
+      'It is larger than the 512 MB Amped can restore.';
+
+  @override
+  String get backupTitle => 'Backup and restore';
+
+  @override
+  String get backupDamaged => 'This file is not a usable Amped backup.';
+
+  @override
+  String get backupNewer =>
+      'This backup is from a newer version of Amped. Update Amped to restore it.';
+
+  @override
+  String get backupFailed => 'The backup could not be saved.';
+
+  @override
+  String get backupSaveTitle => 'Back up settings';
+
+  @override
+  String get backupOpenTitle => 'Restore a backup';
+
+  @override
+  String get backupFileType => 'Amped backup';
 }

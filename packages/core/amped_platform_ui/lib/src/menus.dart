@@ -12,7 +12,7 @@ import "rows.dart";
 
 /// Whether [look] draws its own menus; the others' are Material's, in the
 /// look's theme.
-bool _ownMenus(PlatformLook look) =>
+bool drawsOwnMenus(PlatformLook look) =>
     look == PlatformLook.drawnGlass || look == PlatformLook.fluent;
 
 /// A button with a menu of actions. It takes what [PopupMenuButton] takes, of
@@ -77,7 +77,7 @@ class PlatformPopupMenuButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_ownMenus(PlatformLookScope.of(context))) {
+    if (drawsOwnMenus(PlatformLookScope.of(context))) {
       return _MenuTrigger<T>(this);
     }
     return PopupMenuButton<T>(
@@ -262,6 +262,16 @@ class _Check extends StatelessWidget {
   );
 }
 
+/// Leaves the Material menu with nothing to see, around a look's surface.
+const MenuStyle bareMenuStyle = MenuStyle(
+  backgroundColor: WidgetStatePropertyAll(Color(0x00000000)),
+  surfaceTintColor: WidgetStatePropertyAll(Color(0x00000000)),
+  shadowColor: WidgetStatePropertyAll(Color(0x00000000)),
+  elevation: WidgetStatePropertyAll(0),
+  side: WidgetStatePropertyAll(BorderSide.none),
+  padding: WidgetStatePropertyAll(EdgeInsets.zero),
+);
+
 /// A button or other anchor with a menu of its own, on the look's own surface.
 class PlatformMenuAnchor extends StatelessWidget {
   const PlatformMenuAnchor({
@@ -281,29 +291,19 @@ class PlatformMenuAnchor extends StatelessWidget {
   final bool useRootOverlay;
   final bool consumeOutsideTap;
 
-  /// Leaves the Material menu with nothing to see, around the look's surface.
-  static const MenuStyle _bare = MenuStyle(
-    backgroundColor: WidgetStatePropertyAll(Color(0x00000000)),
-    surfaceTintColor: WidgetStatePropertyAll(Color(0x00000000)),
-    shadowColor: WidgetStatePropertyAll(Color(0x00000000)),
-    elevation: WidgetStatePropertyAll(0),
-    side: WidgetStatePropertyAll(BorderSide.none),
-    padding: WidgetStatePropertyAll(EdgeInsets.zero),
-  );
-
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
-    final own = _ownMenus(look);
+    final own = drawsOwnMenus(look);
     return MenuAnchor(
       builder: builder,
       controller: controller,
-      style: own ? _bare.merge(style) : style,
+      style: own ? bareMenuStyle.merge(style) : style,
       useRootOverlay: useRootOverlay,
       consumeOutsideTap: consumeOutsideTap,
       menuChildren: own && menuChildren.isNotEmpty
           ? [
-              _MenuSurface(
+              MenuSurface(
                 look: look,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -318,8 +318,8 @@ class PlatformMenuAnchor extends StatelessWidget {
 }
 
 /// The surface of a menu of Windows' or Apple's look: Acrylic or glass.
-class _MenuSurface extends StatelessWidget {
-  const _MenuSurface({required this.look, required this.child});
+class MenuSurface extends StatelessWidget {
+  const MenuSurface({super.key, required this.look, required this.child});
 
   final PlatformLook look;
   final Widget child;
@@ -431,7 +431,7 @@ Future<T?> showPlatformMenu<T>({
   BoxConstraints? constraints,
 }) {
   final look = PlatformLookScope.of(context);
-  if (!_ownMenus(look)) {
+  if (!drawsOwnMenus(look)) {
     return showMenu<T>(
       context: context,
       position: position,
@@ -497,7 +497,7 @@ class _MenuRoute<T> extends PopupRoute<T> {
           child: ConstrainedBox(
             constraints: constraints ?? const BoxConstraints(minWidth: 180),
             child: IntrinsicWidth(
-              child: _MenuSurface(
+              child: MenuSurface(
                 look: look,
                 child: SingleChildScrollView(
                   child: Column(

@@ -58,14 +58,18 @@ void main() {
     expect(pickedSkinName("skin.bin", other), "skin.bin");
   });
 
-  test("videos and formats the video engine decodes are not played", () {
-    Playlist.soLoudPlaysSystemAudio = true;
-    addTearDown(() => Playlist.soLoudPlaysSystemAudio = false);
-    expect(isHandheldPlayable("/m/a.mp3"), isTrue);
-    expect(isHandheldPlayable("/m/a.flac"), isTrue);
-    // The phone's own decoders play these.
-    expect(isHandheldPlayable("/m/a.m4a"), isTrue);
-    expect(isHandheldPlayable("/m/a.mp4"), isFalse);
-    expect(isHandheldPlayable("/m/a.ape"), isFalse);
+  test("videos are not sounds, formats the video engine decodes are", () {
+    expect(isHandheldName("/m/a.mp3"), isTrue);
+    expect(isHandheldName("/m/a.flac"), isTrue);
+    expect(isHandheldName("/m/a.m4a"), isTrue);
+    expect(isHandheldName("/m/a.mp4"), isFalse);
+    for (final extension in Playlist.decodedExtensions) {
+      // The phones' video engine has no Speex decoder.
+      expect(
+        isHandheldName("/m/a.$extension"),
+        extension != "spx",
+        reason: extension,
+      );
+    }
   });
 }

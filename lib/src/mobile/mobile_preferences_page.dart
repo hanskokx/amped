@@ -228,6 +228,7 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
             listenable: Listenable.merge([
               shell,
               shell.player,
+              shell.backupSettings,
               shell.libraryPreferencesChanged,
               injector<AppearanceService>(),
               injector<HomeWidgetStyleSetting>(),

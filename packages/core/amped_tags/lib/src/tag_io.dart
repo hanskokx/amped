@@ -86,12 +86,10 @@ const List<String> _apeTaggedExtensions = [
   ".wv",
   ".tak",
   ".tta",
-  ".ofr",
-  ".ofs",
 ];
 
 /// Whether a file starting with [head] is one of the formats tagged with
-/// APEv2: Monkey's Audio, Musepack, WavPack, TTA, TAK or OptimFROG, by
+/// APEv2: Monkey's Audio, Musepack, WavPack, TTA or TAK, by
 /// their signatures or, failing that, the extension of [path].
 bool _isApeTaggedHead(List<int> head, String path) {
   if (hasAscii(head, 0, "MAC ") ||
@@ -99,8 +97,7 @@ bool _isApeTaggedHead(List<int> head, String path) {
       hasAscii(head, 0, "MP+") ||
       hasAscii(head, 0, "wvpk") ||
       hasAscii(head, 0, "TTA1") ||
-      hasAscii(head, 0, "tBaK") ||
-      hasAscii(head, 0, "OFR ")) {
+      hasAscii(head, 0, "tBaK")) {
     return true;
   }
   final lower = path.toLowerCase();

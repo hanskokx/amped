@@ -3,6 +3,7 @@ import "dart:typed_data";
 
 import "package:amped_maki/amped_maki_core.dart";
 import "package:archive/archive.dart";
+import "package:crypto/crypto.dart";
 
 import "classic_sheets.dart";
 import "image_size.dart";
@@ -68,6 +69,26 @@ class SkinProject {
   /// The skin's name as the person calls it.
   String name;
   final SkinFiles files;
+
+  // A file's bytes are copied when written and never changed, so one hashed
+  // once stays hashed, and a change costs only the file it was made to.
+  static final Expando<List<int>> _hashes = Expando();
+
+  /// Tells one state of the skin's files from another: their paths and bytes,
+  /// not their times.
+  String get fingerprint {
+    final all = BytesBuilder(copy: false);
+    // Each part after its length, so that no two sets of files run together.
+    void add(List<int> part) => all
+      ..add(utf8.encode("${part.length}:"))
+      ..add(part);
+    for (final path in files.paths) {
+      add(utf8.encode(path));
+      final bytes = files.read(path)!;
+      add(_hashes[bytes] ??= sha1.convert(bytes).bytes);
+    }
+    return sha1.convert(all.takeBytes()).toString();
+  }
 
   /// A skin to start from. A modern one has the `skin.xml` every modern skin
   /// starts from, with its name; a classic one has a plain picture for every

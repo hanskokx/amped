@@ -24,6 +24,24 @@ class MemoryInterface extends LoggingInterface {
     _size = 0;
   }
 
+  /// The text kept for one event: when it was, how bad and what it says.
+  static String entry(
+    String message, {
+    Map<String, Object?>? metadata,
+    Level? level,
+    StackTrace? stackTrace,
+    Object? extra,
+  }) {
+    final Object? error = metadata?["error"] ?? extra;
+    return [
+      DateTime.now().toIso8601String(),
+      (level ?? Level.debug).name.toUpperCase(),
+      ConsoleInterface.format(message, metadata),
+      if (error != null && metadata?["error"] == null) "$error",
+      if (stackTrace != null) "$stackTrace",
+    ].join("\n");
+  }
+
   @override
   void log(
     String message, {
@@ -32,14 +50,13 @@ class MemoryInterface extends LoggingInterface {
     StackTrace? stackTrace,
     Object? extra,
   }) {
-    final Object? error = metadata?["error"] ?? extra;
-    final String entry = [
-      DateTime.now().toIso8601String(),
-      (level ?? Level.debug).name.toUpperCase(),
-      ConsoleInterface.format(message, metadata),
-      if (error != null && metadata?["error"] == null) "$error",
-      if (stackTrace != null) "$stackTrace",
-    ].join("\n");
+    final String entry = MemoryInterface.entry(
+      message,
+      metadata: metadata,
+      level: level,
+      stackTrace: stackTrace,
+      extra: extra,
+    );
     _entries.addLast(entry);
     _size += entry.length + 1;
     while (_size > maxCharacters && _entries.length > 1) {

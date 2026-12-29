@@ -14,6 +14,12 @@ class _Library extends ArchiveSkinLibrary {
   /// While set, browsing fails with it.
   Object? failure;
   final List<String> queries = [];
+  final List<SkinKind> kinds = [];
+  bool online = true;
+  Set<SkinKind> down = const {};
+
+  @override
+  Future<bool> isOnline() async => online;
   final List<SkinSort> sorts = [];
   final List<String> downloaded = [];
   bool failDownload = false;
@@ -22,15 +28,17 @@ class _Library extends ArchiveSkinLibrary {
   Future<ArchiveSkinPage> browse({
     String query = "",
     SkinSort sort = SkinSort.popular,
+    SkinKind kind = SkinKind.all,
     int offset = 0,
   }) async {
+    kinds.add(kind);
     queries.add(query);
     sorts.add(sort);
     final error = failure;
     if (error != null) throw Exception("$error");
     final list = query.isEmpty || query == "none" ? skins : <ArchiveSkin>[];
     final shown = query == "none" ? <ArchiveSkin>[] : list;
-    return ArchiveSkinPage(shown, shown.length);
+    return ArchiveSkinPage(shown, shown.length, down: down);
   }
 
   @override
@@ -71,7 +79,7 @@ void main() {
           body: SkinBrowserPage(
             library: library,
             handheld: handheld,
-            install: (bytes, {name, fileName}) async {
+            install: (bytes, {name, fileName, source}) async {
               installs?.add(fileName);
               return throw const FormatException("not a skin");
             },
@@ -102,6 +110,21 @@ void main() {
       expect(find.text("Alpha"), findsOneWidget);
     });
 
+    testWidgets("$where, offline and unreachable read differently", (
+      tester,
+    ) async {
+      final library = _Library([_skin("a", "Alpha")])
+        ..failure = Exception("no network")
+        ..online = false;
+      await pump(tester, library, handheld: handheld);
+      expect(find.text(l.skinBrowserOffline), findsOneWidget);
+
+      library.online = true;
+      await tester.tap(find.text(l.skinBrowserRetry));
+      await tester.pumpAndSettle();
+      expect(find.text(l.skinBrowserUnreachable), findsOneWidget);
+    });
+
     testWidgets("$where, a search with no matches says so; clearing "
         "it brings the skins back", (tester) async {
       final library = _Library([_skin("a", "Alpha")]);
@@ -130,6 +153,33 @@ void main() {
       expect(find.text(l.skinBrowserNoResults), findsNothing);
     });
   }
+
+  testWidgets("a source that is down leaves the filter and the credit", (
+    tester,
+  ) async {
+    final library = _Library([_skin("a", "Alpha")])
+      ..down = {SkinKind.audacious};
+    await pump(tester, library, handheld: false);
+
+    expect(find.textContaining("gnome-look.org"), findsNothing);
+    expect(find.textContaining("archive.org"), findsOneWidget);
+    await tester.tap(find.byTooltip(l.skinBrowserFilter));
+    await tester.pumpAndSettle();
+    expect(find.text(l.skinKindModern), findsOneWidget);
+    expect(find.text(l.skinKindAudacious), findsNothing);
+  });
+
+  testWidgets("with only gnome-look left, there is nothing to filter", (
+    tester,
+  ) async {
+    final library = _Library([_skin("a", "Alpha")])
+      ..down = {SkinKind.classic, SkinKind.modern};
+    await pump(tester, library, handheld: false);
+
+    expect(find.byTooltip(l.skinBrowserFilter), findsNothing);
+    expect(find.textContaining("gnome-look.org"), findsOneWidget);
+    expect(find.textContaining("archive.org"), findsNothing);
+  });
 
   testWidgets("on a handheld, the sort button sorts and the grid refreshes", (
     tester,

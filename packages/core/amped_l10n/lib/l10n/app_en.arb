@@ -2088,6 +2088,10 @@
   "@mobileNeedsAccess": {
     "description": "Phone and tablet app: shown when access to music was refused."
   },
+  "macSpeexUnsupported": "macOS can't play Speex files.",
+  "@macSpeexUnsupported": {
+    "description": "macOS app: shown in the song title when a Speex track is skipped because it can't be decoded there."
+  },
   "macFolderAccessNeeded": "Amped isn't allowed to read \"{folder}\". Allow it in System Settings > Privacy & Security > Files and Folders.",
   "@macFolderAccessNeeded": {
     "description": "macOS app: shown in the song title when a track can't be played because macOS refused Amped access to its folder.",
@@ -2862,5 +2866,125 @@
   "homeWidgetStyleSystemHint": "Your device's accent color",
   "@homeWidgetStyleSystemHint": {
     "description": "Under the System home widget style."
+  },
+  "restoreWarningTitle": "Restore this backup?",
+  "@restoreWarningTitle": {
+    "description": "Heading of the question before a backup replaces the current setup."
+  },
+  "restoreWarningBody": "Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed, though skins stay unless the backup holds all of them.",
+  "@restoreWarningBody": {
+    "description": "Under that heading: what a restore replaces and removes."
+  },
+  "restoreWarningNext": "Amped restores it the next time it opens. You'll need to sign in to your servers again.",
+  "@restoreWarningNext": {
+    "description": "Under that heading: when the restore happens, and that servers need signing in to again."
+  },
+  "restoreWarningDetails": "Backup from {date}, {time} · Amped {version} on {platform}",
+  "@restoreWarningDetails": {
+    "description": "Under that heading: when and where the backup was made.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      },
+      "time": {
+        "type": "DateTime",
+        "format": "jm"
+      },
+      "version": {
+        "type": "String"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreAction": "Restore",
+  "@restoreAction": {
+    "description": "The button that goes ahead with a restore."
+  },
+  "restoreRestartTitle": "Restart to finish restoring",
+  "@restoreRestartTitle": {
+    "description": "Heading once a restore waits for Amped to be opened again."
+  },
+  "restoreFailedTitle": "Couldn’t restore",
+  "@restoreFailedTitle": {
+    "description": "Heading when a backup could not be restored."
+  },
+  "backupSaveFailedTitle": "Couldn’t back up",
+  "@backupSaveFailedTitle": {
+    "description": "Heading when a backup could not be made."
+  },
+  "restoreLater": "Later",
+  "@restoreLater": {
+    "description": "Button that puts off quitting to finish a restore."
+  },
+  "restoreQuit": "Quit Amped",
+  "@restoreQuit": {
+    "description": "Button that quits Amped to finish a restore."
+  },
+  "restoreRestartDesktop": "Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.",
+  "@restoreRestartDesktop": {
+    "description": "How to finish a restore where Amped can quit itself."
+  },
+  "restoreRestartMobile": "Close Amped and open it again to finish restoring. Changes you make before then will be replaced.",
+  "@restoreRestartMobile": {
+    "description": "How to finish a restore where Amped can't quit itself."
+  },
+  "restoreDone": "Backup restored",
+  "@restoreDone": {
+    "description": "Heading once a backup has been restored."
+  },
+  "restoreSignIn": "Sign in to your servers again.",
+  "@restoreSignIn": {
+    "description": "After a restore: passwords aren't in a backup."
+  },
+  "restoreMissingPaths": "These locations were not found:",
+  "@restoreMissingPaths": {
+    "description": "Above the folders that restored entries are missing from."
+  },
+  "restoreVideoFolders": "Add these video folders again if they are missing:",
+  "@restoreVideoFolders": {
+    "description": "Above the video folders that may need to be added again."
+  },
+  "restoreRolledBack": "The backup could not be restored. Your previous setup is unchanged.",
+  "@restoreRolledBack": {
+    "description": "A restore failed and nothing changed."
+  },
+  "restoreNotPutBack": "The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:",
+  "@restoreNotPutBack": {
+    "description": "A restore failed and left the setup half changed; the copy's folder follows."
+  },
+  "backupTooLarge": "It is larger than the 512 MB Amped can restore.",
+  "@backupTooLarge": {
+    "description": "A setup or a backup over the size limit."
+  },
+  "backupTitle": "Backup and restore",
+  "@backupTitle": {
+    "description": "Title of the backup and restore dialogs."
+  },
+  "backupDamaged": "This file is not a usable Amped backup.",
+  "@backupDamaged": {
+    "description": "The chosen file is not a backup Amped can read."
+  },
+  "backupNewer": "This backup is from a newer version of Amped. Update Amped to restore it.",
+  "@backupNewer": {
+    "description": "The backup is from a later release."
+  },
+  "backupFailed": "The backup could not be saved.",
+  "@backupFailed": {
+    "description": "A backup file could not be written."
+  },
+  "backupSaveTitle": "Back up settings",
+  "@backupSaveTitle": {
+    "description": "Title of the save dialog for a backup."
+  },
+  "backupOpenTitle": "Restore a backup",
+  "@backupOpenTitle": {
+    "description": "Title of the file picker for a backup."
+  },
+  "backupFileType": "Amped backup",
+  "@backupFileType": {
+    "description": "Name of the .ampcfg file type in file dialogs."
   }
 }

@@ -402,7 +402,7 @@ class CodeCarets extends ChangeNotifier {
       case LogicalKeyboardKey.slash:
         command((v) => toggleComment(v, comments()));
       case LogicalKeyboardKey.keyC || LogicalKeyboardKey.keyX:
-        return _copy(cut: key == LogicalKeyboardKey.keyX);
+        return copy(cut: key == LogicalKeyboardKey.keyX);
       case LogicalKeyboardKey.keyA:
         clear();
         return false;
@@ -412,9 +412,10 @@ class CodeCarets extends ChangeNotifier {
     return true;
   }
 
-  // Copies every selection, a line each; with one caret and nothing selected,
-  // its whole line.
-  bool _copy({required bool cut}) {
+  /// Copies, or cuts, what a plain text field would not: every selection, a
+  /// line each, and with one caret and nothing selected its whole line. False
+  /// where the field's own copy will do.
+  bool copy({required bool cut}) {
     final source = text.text;
     if (several) {
       final selections = all..sort((a, b) => a.start - b.start);

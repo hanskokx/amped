@@ -32,17 +32,19 @@ const double _handheldTileHeight = 196;
 const double _handheldTileMaxWidth = 150;
 
 /// The online skin browser: a searchable, sortable grid of the Internet
-/// Archive's skin collection. Hovering a skin dims it under Preview and
+/// Archive's classic and modern skins and gnome-look.org's Audacious skins,
+/// which a filter can narrow to one kind. Hovering a skin dims it under Preview and
 /// Download buttons; clicking it opens a preview that the arrow keys step
 /// through.
 ///
 /// On a phone or tablet ([handheld]) the download buttons always show, a
-/// swipe steps through the preview, and modern skins are left out.
+/// swipe steps through the preview, and only classic skins are listed, so there
+/// is no filter.
 class SkinBrowserPage extends StatefulWidget {
   const SkinBrowserPage({
     required this.library,
     required this.install,
-    this.onReportBug,
+    this.onReportSkin,
     this.handheld = false,
     super.key,
   });
@@ -50,15 +52,16 @@ class SkinBrowserPage extends StatefulWidget {
   final ArchiveSkinLibrary library;
   final SkinInstallFn install;
 
-  /// Opens a bug report, offered when a downloaded skin does not load.
-  final VoidCallback? onReportBug;
+  /// Opens a bug report about a skin: offered in its preview, and when it is
+  /// downloaded and does not load.
+  final void Function(String name, Uri link)? onReportSkin;
   final bool handheld;
 
   /// The page as the Preferences dialog lists it.
   static PreferencesPageSpec spec({
     required ArchiveSkinLibrary library,
     required SkinInstallFn install,
-    VoidCallback? onReportBug,
+    void Function(String name, Uri link)? onReportSkin,
   }) => PreferencesPageSpec(
     page: skinsOnlinePreferences,
     title: (localizations) => localizations.skinsOnline,
@@ -67,7 +70,7 @@ class SkinBrowserPage extends StatefulWidget {
       child: SkinBrowserPage(
         library: library,
         install: install,
-        onReportBug: onReportBug,
+        onReportSkin: onReportSkin,
       ),
     ),
   );
@@ -115,6 +118,23 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
+  Future<void> _runFilter(SkinKind kind) async {
+    if (kind != _model.state.kind) {
+      final done = _model.stream.firstWhere((s) => !s.loading);
+      _model.add(SkinBrowserFiltered(kind));
+      await done;
+    }
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  static String _kindLabel(SkinsLocalizations text, SkinKind kind) =>
+      switch (kind) {
+        SkinKind.all => text.skinKindAll,
+        SkinKind.classic => text.skinKindClassic,
+        SkinKind.modern => text.skinKindModern,
+        SkinKind.audacious => text.skinKindAudacious,
+      };
+
   static String _sortLabel(SkinsLocalizations text, SkinSort sort) =>
       switch (sort) {
         SkinSort.popular => text.skinSortPopular,
@@ -139,11 +159,23 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
   /// Says so when a downloaded skin could not be put on: a tile's button has
   /// only a tooltip, which is easy to miss.
   void _reportLoadFailures() {
-    for (final failure in _model.state.failed.values) {
+    for (final MapEntry(key: id, value: failure)
+        in _model.state.failed.entries) {
       if (failure.cause case SkinLoadException(:final name)
           when _reported.add(failure)) {
+        final link = _model.state.skins
+            .where((skin) => skin.id == id)
+            .firstOrNull
+            ?.pageUrl;
+        final report = widget.onReportSkin;
         unawaited(
-          showSkinLoadFailed(context, name, onReportBug: widget.onReportBug),
+          showSkinLoadFailed(
+            context,
+            name,
+            onReportBug: report == null || link == null
+                ? null
+                : () => report(name, link),
+          ),
         );
       }
     }
@@ -223,6 +255,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
         position: preview,
         swipe: widget.handheld,
         fullScreen: widget.handheld,
+        onReportSkin: widget.onReportSkin,
       ),
     );
     if (!mounted) return;
@@ -368,9 +401,11 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                           children: [
                                             Expanded(
                                               child: Text(
-                                                localizations.skinBrowserError(
-                                                  "$error",
-                                                ),
+                                                _model.state.offline
+                                                    ? localizations
+                                                          .skinBrowserOffline
+                                                    : localizations
+                                                          .skinBrowserUnreachable,
                                                 style: TextStyle(
                                                   color:
                                                       scheme.onErrorContainer,
@@ -417,7 +452,7 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                         horizontal: _gridPadding,
                         vertical: 8,
                       ),
-                      child: _Credit(),
+                      child: _Credit(sources: [SkinKind.classic]),
                     ),
                   ],
                 );
@@ -460,6 +495,19 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                                     unawaited(_runSearch(text)),
                               ),
                             ),
+                            if (_model.state.available.length > 1)
+                              PlatformMenuButton<SkinKind>(
+                                tooltip: l10n.skinBrowserFilter,
+                                icon: Icons.filter_list,
+                                values: [
+                                  SkinKind.all,
+                                  ..._model.state.available,
+                                ],
+                                label: (kind) => _kindLabel(l10n, kind),
+                                selected: _model.state.kind,
+                                onSelected: (kind) =>
+                                    unawaited(_runFilter(kind)),
+                              ),
                             PlatformMenuButton<SkinSort>(
                               tooltip: l10n.skinBrowserSort,
                               icon: Icons.sort,
@@ -526,7 +574,9 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              l10n.skinBrowserError("$error"),
+                              _model.state.offline
+                                  ? l10n.skinBrowserOffline
+                                  : l10n.skinBrowserUnreachable,
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.error,
                               ),
@@ -547,7 +597,9 @@ class _SkinBrowserPageState extends State<SkinBrowserPage> {
                     padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
-                        const Expanded(child: _Credit()),
+                        Expanded(
+                          child: _Credit(sources: _model.state.available),
+                        ),
                         if (_model.state.loading)
                           const SizedBox.square(
                             dimension: 18,
@@ -619,32 +671,40 @@ class _FloatingSearchBar extends StatelessWidget {
   }
 }
 
-/// Where the skins come from, with the archive's name as a link that opens
-/// its page in the browser.
+/// Where the skins come from, with each site's name as a link that opens its
+/// page in the browser. Only the sites that answer are named.
 class _Credit extends StatefulWidget {
-  const _Credit();
+  const _Credit({required this.sources});
+
+  /// The kinds listed.
+  final List<SkinKind> sources;
 
   @override
   State<_Credit> createState() => _CreditState();
 }
 
 class _CreditState extends State<_Credit> {
-  final _tap = TapGestureRecognizer();
+  final _archive = TapGestureRecognizer();
+  final _gnomeLook = TapGestureRecognizer();
+
+  static void _open(Uri url) =>
+      unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
 
   @override
   void initState() {
     super.initState();
-    _tap.onTap = () => unawaited(
-      launchUrl(
-        ArchiveSkinLibrary.collectionUrl,
-        mode: LaunchMode.externalApplication,
-      ),
+    _archive.onTap = () => _open(
+      widget.sources.contains(SkinKind.classic)
+          ? ArchiveSkinLibrary.collectionUrl
+          : ArchiveSkinLibrary.modernCollectionUrl,
     );
+    _gnomeLook.onTap = () => _open(ArchiveSkinLibrary.gnomeLookUrl);
   }
 
   @override
   void dispose() {
-    _tap.dispose();
+    _archive.dispose();
+    _gnomeLook.dispose();
     super.dispose();
   }
 
@@ -652,34 +712,50 @@ class _CreditState extends State<_Credit> {
   Widget build(BuildContext context) {
     final localizations = SkinsLocalizations.of(context);
     final style = Theme.of(context).textTheme.bodySmall;
-    final text = localizations.skinBrowserCredit;
-    final link = localizations.skinBrowserCreditLink;
-    final at = text.indexOf(link);
-    // A translation that leaves the link out reads as plain text.
-    final message = at < 0
-        ? Text(text, style: style)
-        : Text.rich(
-            TextSpan(
-              style: style,
-              children: [
-                TextSpan(text: text.substring(0, at)),
-                TextSpan(
-                  text: link,
-                  recognizer: _tap,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-                TextSpan(text: text.substring(at + link.length)),
-              ],
-            ),
-          );
+    final linkStyle = TextStyle(
+      color: Theme.of(context).colorScheme.primary,
+      decoration: TextDecoration.underline,
+    );
+    final archive =
+        widget.sources.contains(SkinKind.classic) ||
+        widget.sources.contains(SkinKind.modern);
+    final gnomeLook = widget.sources.contains(SkinKind.audacious);
+    if (!archive && !gnomeLook) return const SizedBox.shrink();
+    final text = archive && gnomeLook
+        ? localizations.skinBrowserCreditDesktop
+        : archive
+        ? localizations.skinBrowserCredit
+        : localizations.skinBrowserCreditGnome;
+    final links = {
+      if (archive) localizations.skinBrowserCreditLink: _archive,
+      if (gnomeLook) localizations.skinBrowserCreditGnomeLink: _gnomeLook,
+    };
+    // A translation that leaves a link out reads as plain text there.
+    final spans = <TextSpan>[];
+    text.splitMapJoin(
+      RegExp(links.keys.map(RegExp.escape).join("|")),
+      onMatch: (match) {
+        spans.add(
+          TextSpan(
+            text: match[0],
+            recognizer: links[match[0]],
+            style: linkStyle,
+          ),
+        );
+        return "";
+      },
+      onNonMatch: (plain) {
+        spans.add(TextSpan(text: plain));
+        return "";
+      },
+    );
     return Row(
       children: [
         PlatformGlyph(Icons.info_outline, size: 16, color: style?.color),
         const SizedBox(width: 8),
-        Expanded(child: message),
+        Expanded(
+          child: Text.rich(TextSpan(style: style, children: spans)),
+        ),
       ],
     );
   }
@@ -989,6 +1065,7 @@ class _SkinPreview extends StatefulWidget {
     required this.position,
     required this.swipe,
     required this.fullScreen,
+    this.onReportSkin,
   });
 
   final SkinBrowserBloc model;
@@ -999,6 +1076,8 @@ class _SkinPreview extends StatefulWidget {
 
   /// Whether tapping the picture opens it full screen.
   final bool fullScreen;
+
+  final void Function(String name, Uri link)? onReportSkin;
 
   @override
   State<_SkinPreview> createState() => _SkinPreviewState();
@@ -1129,10 +1208,29 @@ class _SkinPreviewState extends State<_SkinPreview> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: Center(
-                                    child: _DownloadButton(
-                                      model: model,
-                                      skin: skin,
-                                      labeled: true,
+                                    child: Wrap(
+                                      alignment: WrapAlignment.center,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 8,
+                                      children: [
+                                        _DownloadButton(
+                                          model: model,
+                                          skin: skin,
+                                          labeled: true,
+                                        ),
+                                        if (widget.onReportSkin
+                                            case final report?)
+                                          PlatformTextButton(
+                                            onPressed: () {
+                                              Navigator.of(context).pop();
+                                              report(skin.title, skin.pageUrl);
+                                            },
+                                            child: Text(
+                                              localizations.skinReportBroken,
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ),

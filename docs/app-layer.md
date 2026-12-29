@@ -54,14 +54,6 @@ and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`,
 `FileActions`), skins and visualization (`SkinInstaller`, `VisController`,
 `VisStudio`, `SkinStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
 
-A part of the app that is built but not yet for everyone is behind a flag in
-`Arcane.features`: `AmpedFeature` in `feature_flags.dart` lists them, and
-`AmpedFeature.configure` switches them on in a debug build and in a release
-built with `--dart-define=AMPED_FEATURES=<name>,...`. The skin studio
-(`AmpedFeature.skinStudio`) is the one flag now. A flag is removed, with its
-check, when its feature is released; its changelog entry waits under `## Future`
-and moves to Unreleased in that pull request.
-
 Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileSheets`, `MobilePresets`, `MobileVisualizer`, `MobileNavigator`,
 `MobileFilePicker`, `MobileSavedPlaylists`, `MobileDeviceMusic` and
@@ -245,6 +237,14 @@ dark as Preferences says (`followMenuBrightness`,
 `lib/src/app/system_appearance.dart`), except a Linux tray menu, which the
 desktop's panel draws. On macOS the setting is the whole app's appearance, so
 title bars follow it too.
+
+On macOS the skin studio's menus take over the menu bar while its window is in
+front. `StudioMenuBar` (`lib/src/app/studio_menu_bar.dart`) sends them with
+`setDocumentMenus`, and `macos/Runner/DocumentMenus.swift` adds File, Edit,
+Document, Layer, Select and View, puts the studio's entries into Window and
+Help, hides the player's Edit and View and takes back the keys the studio uses.
+Sending nothing restores the player's menus. A pick comes back as
+`documentMenu`.
 
 ## Known gaps in the look
 

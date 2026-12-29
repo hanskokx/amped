@@ -11,6 +11,7 @@ import "package:url_launcher/url_launcher.dart";
 import "../common/amped_dialog.dart";
 import "../dialogs/bug_report.dart";
 import "../player/player_state.dart";
+import "backup_actions.dart";
 import "dialog_manager.dart";
 
 /// What the File Info, Edit Metadata and network sign-in dialogs are asked
@@ -231,6 +232,50 @@ class DialogRequests {
     }
   }
 
+  /// What the restore warning is about, while it is open.
+  ({String details})? restoreBackupRequest;
+  Completer<bool>? _restoreBackupAnswer;
+
+  /// Asks whether to overwrite the setup with the backup [details] describes;
+  /// false when not, which is also what closing the window means.
+  Future<bool> promptRestoreBackup(String details) {
+    final answer = _restoreBackupAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(false);
+    final next = _restoreBackupAnswer = Completer<bool>();
+    restoreBackupRequest = (details: details);
+    if (_dialogs.windows.containsKey(AmpedDialog.restoreBackup)) {
+      _dialogs.close(AmpedDialog.restoreBackup);
+    }
+    _dialogs.open(AmpedDialog.restoreBackup);
+    return next.future;
+  }
+
+  /// The restore warning was answered.
+  void answerRestoreBackup({required bool restore}) {
+    final answer = _restoreBackupAnswer;
+    if (answer != null && !answer.isCompleted) answer.complete(restore);
+    if (_dialogs.windows.containsKey(AmpedDialog.restoreBackup)) {
+      _dialogs.close(AmpedDialog.restoreBackup);
+    }
+  }
+
+  /// What the restore result window says, while it is open.
+  RestoreNotice? restoreNotice;
+
+  Future<void> showRestoreNotice(RestoreNotice notice) async {
+    restoreNotice = notice;
+    if (_dialogs.windows.containsKey(AmpedDialog.restoreResult)) {
+      _dialogs.close(AmpedDialog.restoreResult);
+    }
+    _dialogs.open(AmpedDialog.restoreResult);
+  }
+
+  void closeRestoreNotice() {
+    if (_dialogs.windows.containsKey(AmpedDialog.restoreResult)) {
+      _dialogs.close(AmpedDialog.restoreResult);
+    }
+  }
+
   /// What the add-podcast dialog was opened for, while it is open: the
   /// podcast to subscribe to at once, or none to search for one.
   ({PodcastSearchResult? initial})? addPodcastRequest;
@@ -289,8 +334,8 @@ class DialogRequests {
 
   /// Opens the issue page for a bug report and tells in a dialog that the log
   /// is on the clipboard.
-  Future<void> reportBug({required String locale}) async {
-    bugReportOpened = await BugReport.openForApp(locale: locale);
+  Future<void> reportBug({required String locale, SkinReport? skin}) async {
+    bugReportOpened = await BugReport.openForApp(locale: locale, skin: skin);
     if (_dialogs.windows.containsKey(AmpedDialog.bugReport)) {
       _dialogs.close(AmpedDialog.bugReport);
     }

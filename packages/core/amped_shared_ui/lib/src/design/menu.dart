@@ -351,8 +351,12 @@ class StudioDropdown<T> extends StatefulWidget {
     this.semanticLabel,
     this.leading,
     this.enabled = true,
+    this.dense = false,
     super.key,
   });
+
+  /// Whether it is lower, for a panel short of room.
+  final bool dense;
 
   /// Whether it opens: one that doesn't is dimmed.
   final bool enabled;
@@ -422,10 +426,10 @@ class _StudioDropdownState<T> extends State<StudioDropdown<T>> {
             builder: (context, state) => Opacity(
               opacity: state.enabled ? 1 : 0.45,
               child: Container(
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
+                constraints: BoxConstraints(minHeight: widget.dense ? 28 : 36),
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.dense ? 10 : 14,
+                  vertical: widget.dense ? 2 : 6,
                 ),
                 decoration: BoxDecoration(
                   color: open

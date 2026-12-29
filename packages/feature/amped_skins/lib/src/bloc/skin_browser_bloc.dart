@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:dart_mappable/dart_mappable.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -18,6 +19,7 @@ typedef SkinInstallFn = Future<SkinInfo> Function(
   Uint8List bytes, {
   String? name,
   String? fileName,
+  Uri? source,
 });
 
 /// The online skin browser: pages of the Internet Archive's skins, searched,
@@ -33,6 +35,7 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
       (event, emit) => _search(event.text, emit),
     );
     on<SkinBrowserSorted>(_onSorted);
+    on<SkinBrowserFiltered>(_onFiltered);
     on<SkinBrowserDownloaded>(_onDownloaded);
   }
 
@@ -91,11 +94,20 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
     return _load(emit, reset: true, sort: event.sort);
   }
 
+  Future<void> _onFiltered(
+    SkinBrowserFiltered event,
+    Emitter<SkinBrowserState> emit,
+  ) {
+    if (event.kind == state.kind) return Future.value();
+    return _load(emit, reset: true, kind: event.kind);
+  }
+
   Future<void> _load(
     Emitter<SkinBrowserState> emit, {
     required bool reset,
     String? query,
     SkinSort? sort,
+    SkinKind? kind,
   }) async {
     // A request that was queued before the last page came in may find
     // there is nothing left.
@@ -111,6 +123,7 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
         next: reset ? 0 : state.next,
         query: query ?? state.query,
         sort: sort ?? state.sort,
+        kind: kind ?? state.kind,
         loading: true,
         error: null,
       ),
@@ -119,11 +132,33 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
     final result = await _api.browse(
       query: state.query,
       sort: state.sort,
+      kind: classicOnly ? SkinKind.classic : state.kind,
       offset: from,
     );
     if (generation != _generation) return;
     if (result.isFailure) {
-      emit(state.copyWith(loading: false, error: result.error));
+      final online = await _api.isOnline();
+      if (generation != _generation) return;
+      final picked = classicOnly ? SkinKind.all : state.kind;
+      // The picked kind's source is down: go back to the others.
+      if (online && from == 0 && picked != SkinKind.all) {
+        final down = {...state.down, picked};
+        if (down.length < SkinKind.sources.length) {
+          emit(state.copyWith(down: down));
+          return _load(emit, reset: true, kind: SkinKind.all);
+        }
+      }
+      emit(
+        state.copyWith(
+          loading: false,
+          error: result.error,
+          offline: !online,
+          // With every source down, none is offered.
+          down: online && from == 0 && picked == SkinKind.all && !classicOnly
+              ? SkinKind.sources
+              : state.down,
+        ),
+      );
       return;
     }
     final page = result.value;
@@ -141,6 +176,14 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
         next: next,
         // A page that gets no further is the last, whatever the count says.
         total: next > from ? page.total : next,
+        // A first page says which sources answer.
+        down: from > 0
+            ? state.down
+            : !classicOnly && state.kind == SkinKind.all
+            ? page.down
+            : state.down.difference({
+                classicOnly ? SkinKind.classic : state.kind,
+              }),
         loading: false,
       ),
     );
@@ -160,16 +203,31 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
     );
     final downloaded = await _api.download(skin);
     AppError? failure = downloaded.isFailure ? downloaded.error : null;
+    if (failure != null) {
+      Arcane.log(
+        "Could not download the skin",
+        metadata: {"skin": "${skin.pageUrl}", "error": "$failure"},
+        level: Level.warning,
+        module: "SkinBrowser",
+      );
+    }
     if (failure == null) {
       try {
         await _install(
           downloaded.value,
           name: skin.title,
           fileName: skin.installFileName,
+          source: skin.pageUrl,
         );
       } on Object catch (error) {
         // Installing runs code of the app's, whatever it throws is a failure
         // to install.
+        Arcane.log(
+          "Could not install the skin",
+          metadata: {"skin": "${skin.pageUrl}", "error": "$error"},
+          level: Level.warning,
+          module: "SkinBrowser",
+        );
         failure = UnexpectedError("$error", cause: error);
       }
     }

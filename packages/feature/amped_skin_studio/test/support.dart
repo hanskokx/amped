@@ -1,5 +1,6 @@
 import "dart:typed_data";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
@@ -9,7 +10,22 @@ import "package:material_ui/material_ui.dart";
 
 class FakeHost implements SkinStudioHost {
   @override
-  final MemoryKeyValueStore store = MemoryKeyValueStore();
+  // Past the first opening of the reference: the pointer at it bobs for good,
+  // which would keep a test from ever settling.
+  final MemoryKeyValueStore store = MemoryKeyValueStore()
+    ..setString("amped.skin_studio.layout", '{"on":["reference seen"]}');
+
+  @override
+  bool hasSystemMenus = false;
+
+  @override
+  bool isFront = true;
+
+  /// What was last shown in the system's menu bar.
+  List<MenuStripMenu>? menus;
+
+  @override
+  void showMenus(List<MenuStripMenu>? shown) => menus = shown;
 
   int saves = 0;
   final List<(Uint8List, String)> exports = [];
@@ -105,6 +121,11 @@ class FakeHost implements SkinStudioHost {
   @override
   Future<List<Uint8List>> pickImages() async => images;
 
+  (String, Uint8List)? picture;
+
+  @override
+  Future<(String, Uint8List)?> pickPicture() async => picture;
+
   @override
   Future<void> adopt(SkinProject project) async => adopted.add(project);
 
@@ -119,8 +140,25 @@ class FakeHost implements SkinStudioHost {
   bool cancelSave = false;
 
   @override
-  Future<void> export(Uint8List bytes, String fileName) async =>
-      exports.add((bytes, fileName));
+  Future<bool> export(Uint8List bytes, String fileName) async {
+    if (cancelExport) return false;
+    exports.add((bytes, fileName));
+    onExport?.call();
+    await exporting;
+    return true;
+  }
+
+  /// What happens while the export's dialog is open.
+  VoidCallback? onExport;
+
+  /// What the export waits for before it answers.
+  Future<void>? exporting;
+
+  bool cancelExport = false;
+  final List<SkinStudioFile> keeps = [];
+
+  @override
+  Future<void> keep(SkinStudioFile file) async => keeps.add(file);
 }
 
 const goodScript = """
@@ -172,13 +210,44 @@ Finder tabLabel(String label) => find.descendant(
   matching: find.text(label),
 );
 
-/// Picks [label] in the drawing editor's View menu: the grid, the outlines
-/// or a panel.
+/// The name of a menu of the menu bar.
+Finder menuName(String name) => find.descendant(
+  of: find.byType(PlatformMenuStrip),
+  matching: find.text(name),
+);
+
+/// A line of an open menu; a panel may be titled like it.
+Finder menuLine(String label) => find
+    .descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is MenuItemButton || w is SubmenuButton,
+      ),
+      matching: find.text(label),
+    )
+    .last;
+
+/// Picks the line at [path] in the [menu] of the menu bar.
+Future<void> pickMenu(
+  WidgetTester tester,
+  String menu,
+  List<String> path,
+) async {
+  await tester.tap(menuName(menu));
+  await tester.pumpAndSettle();
+  for (final label in path) {
+    await tester.tap(menuLine(label));
+    await tester.pumpAndSettle();
+  }
+}
+
+/// Opens the command palette from the View menu.
+Future<void> openPalette(WidgetTester tester) =>
+    pickMenu(tester, "View", ["Command palette..."]);
+
+/// Picks [label] in the View menu or, for a panel, the Window menu.
 Future<void> pickView(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip("View"));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(label).last);
-  await tester.pumpAndSettle();
+  const panels = {"Color", "Properties", "Layers", "Preview"};
+  await pickMenu(tester, panels.contains(label) ? "Window" : "View", [label]);
 }
 
 /// Shows the console in the panel under the editor.

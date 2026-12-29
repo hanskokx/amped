@@ -1,7 +1,10 @@
+import "dart:io";
+
 import "package:arcane_framework/arcane_framework.dart";
 import "package:flutter/foundation.dart";
 
 import "console_interface.dart";
+import "file_interface.dart";
 import "memory_interface.dart";
 import "redacting_interceptor.dart";
 
@@ -12,17 +15,44 @@ abstract class AppLogging {
   static final MemoryInterface recent = MemoryInterface();
 
   /// Registers the console and [redactingInterceptor], which masks tokens and
-  /// secrets in every event, and routes
-  /// `debugPrint` and unhandled errors through [Arcane.log] so what Flutter
-  /// itself prints (windowing, framework errors) is masked too. Amped code
-  /// never calls `debugPrint`.
+  /// secrets in every event, and routes `debugPrint`, framework errors and
+  /// unhandled errors through [Arcane.log] so what Flutter itself reports is
+  /// masked and kept too. Amped code never calls `debugPrint`. A release
+  /// build's console takes warnings and errors only.
   static Future<void> init() async {
     Arcane.logger.reset();
     Arcane.logger.interceptors.add(redactingInterceptor);
-    await Arcane.logger.registerInterface(ConsoleInterface());
+    await Arcane.logger.registerInterface(
+      ConsoleInterface(
+        minimumLevel: kReleaseMode ? Level.warning : Level.debug,
+      ),
+    );
     recent.clear();
     await Arcane.logger.registerInterface(recent);
     _routeDebugPrint();
+    _routeFrameworkErrors();
+  }
+
+  /// Also writes events from info up to a file in [folder]: see
+  /// [FileInterface].
+  static Future<void> keepFile(Directory folder) async {
+    await folder.create(recursive: true);
+    await Arcane.logger.registerInterface(FileInterface(folder));
+  }
+
+  static void _routeFrameworkErrors() {
+    final present = FlutterError.onError;
+    FlutterError.onError = (details) {
+      Arcane.log(
+        "Framework error",
+        level: details.silent ? Level.debug : Level.error,
+        module: "Flutter",
+        skipAutodetection: true,
+        metadata: {"error": details.exceptionAsString()},
+        stackTrace: details.stack,
+      );
+      present?.call(details);
+    };
   }
 
   static void _routeDebugPrint() {

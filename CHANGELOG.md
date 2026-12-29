@@ -19,216 +19,6 @@ Under `## Unreleased`, entries sit in the group of their platform, under a
 the bottom of its group, so a new entry goes at the end of its group. An
 entry with several tags goes under the group of its first tag.
 
-## Future
-
-Changes that are built but behind a feature flag (`AmpedFeature` in
-`lib/src/app/feature_flags.dart`) are listed here, with their platform tags, and
-not under a version: nobody can use them yet, so they stay out of the release
-notes. When a flag is removed, its entry moves to Unreleased.
-
-- [desktop] In the Skin Studio, Ctrl or Cmd click a file name or an id in a
-  skin's XML to go to it. Links, in XML and scripts, are underlined while the
-  key is held over them.
-- [desktop] The Skin Studio's hover cards are colored as code and say more: your
-  own comments, what a class or a member is for, and, in a skin's XML, what a
-  link leads to.
-- [desktop] The Skin Studio's code editor has a line at column 80 and a button
-  that wraps long lines.
-- [desktop] The Skin Studio's pencil, eraser and line brushes have a hardness,
-  from a hard edge to a soft one, and the pointer outlines the brush.
-- [desktop] The Skin Studio's reference follows the kind of skin you are
-  making. For classic skins it has new guides to every window, bitmap and text
-  file, with each bitmap shown and its pieces outlined. Click a piece in the
-  picture or its row in the list to mark it in both.
-- [desktop] The Skin Studio gains layer groups and layer masks, and its
-  project files keep them along with editable shapes and gradients.
-- [desktop] Shapes in the Skin Studio stay editable on layers of their own:
-  move and resize them, drag single corners, round corners and draw from the
-  middle. A new gradient tool stays editable too.
-- [desktop] The Skin Studio gains a brush size and shape, a fill tolerance,
-  elliptical, lasso and magic wand selections with marching ants, and tool
-  flyouts you can press, drag over and release.
-- [desktop] The Skin Studio's color picker keeps your own swatches, has a
-  number to type beside every slider, copies and pastes colors, and picks
-  transparent.
-- [desktop] In the Skin Studio a mouse's wheel and a trackpad pinch zoom a
-  picture, the pointer shows the tool, and the preview window names the part
-  under the pointer and shows the skin's cursor there.
-- [desktop] The Skin Studio's panels can be stacked as tabs and pulled apart,
-  and resized by dragging the line between them. A short panel scrolls instead
-  of cutting anything off, and a docked toolbar's grip shows when pointed at.
-- [desktop] The Skin Studio looks like the Visualizer Studio: the same
-  colors, tabs, buttons, fields, sliders, menus and code colors.
-- [desktop] In the Skin Studio the command palette floats and opens with Ctrl
-  or Cmd+P, the file list can be hidden, a drawing has no problems panel, the
-  drawing editor has a View menu, zoom controls at the right and quieter panels,
-  an animated cursor's frames are under the picture, and a cursor's hotspot can
-  be dragged.
-- [desktop] The Skin Studio's preview shows a classic skin with a song loaded
-  and stopped at 0:00 and a playlist of example songs, opens compressed bitmaps,
-  draws the playlist's right side correctly, and its button closes it again.
-- [desktop] Bitmaps saved by the Skin Studio load in the player.
-- [desktop] The Skin Studio has a new layout: one dock at the right, a
-  Problems and console panel that collapses, buttons for the shown file under
-  the tabs, a code editor that fills its pane, and a drawing editor with its
-  tools beside a centered picture and a Fit button for the zoom.
-- [desktop] The Skin Studio's file list makes new scripts, XML and other files,
-  and duplicates, renames, copies, pastes and deletes them.
-- [desktop] The Window menu has a Studio submenu for the Skin Studio and the
-  Visualizer Studio, and the Skins pages of Preferences have a button for the
-  Skin Studio.
-- [desktop] The Skin Studio's docked toolbars fill the edge they are on.
-- [desktop] The Skin Studio's drawing editor draws rounded rectangles,
-  ellipses, triangles and hexagons, outlined or filled; has foreground and
-  background colors; reorders layers by dragging; and has a preview that fits
-  its panel and moves the canvas.
-- [desktop] The Skin Studio's drawing editor has toolbars and Color, Layers,
-  Preview and window panels that dock to its edges or float, and stay where
-  they are left.
-- [desktop] The Skin Studio has a color picker with a wheel, swatches, RGB, HSL
-  and HSV sliders, a hex field and recently used colors.
-- [desktop] The Skin Studio names the parts of a classic skin's `eq_ex`, `gen`
-  and `video` bitmaps, and a skin turned into a modern one has its equalizer's
-  sliders.
-- [desktop] The Skin Studio's tabs are dragged to reorder them, mark files with
-  errors and reuse one tab for files that are only looked at. The preview, the
-  console and the reference can each be opened in a tab and split like a file.
-- [desktop] The Skin Studio shows a classic skin's bitmap beside the window it
-  builds, goes from a part of a modern skin's picture to the XML that cuts it
-  and back, and keeps the layers of each cursor frame.
-- [desktop] The Skin Studio colors a modern skin's XML, completes its elements,
-  attributes, ids and file names, and marks a file it names that is not
-  there.
-- [desktop] The Skin Studio's editor shows the parameters of the function being
-  called, lists every use of a name, has an outline of the open script and a
-  command palette, and can go to any name declared in the skin's scripts.
-- [desktop] The Skin Studio's reference has how-to guides (a script's parts,
-  events, attaching a script, animation, drawers, classic bitmaps and cursors)
-  and says what many of the language's functions and events are for. Links in a
-  studio's reference now open when tapped.
-- [desktop] A Skin Studio opens from the Skins menu. It opens a skin
-  (a `.wsz` or `.wal` file, or a folder) or starts a new modern one, shows its
-  files in tabs, and edits Maki scripts with colors, problems underlined as you
-  type, completion, a formatter and a reference of the language. Two files can
-  be shown at once, side by side or one above the other, with a bar to resize
-  them. Compile writes the script's `.maki`, Preview puts the skin on in the
-  player without choosing it, and Save and Export write the skin back as an
-  archive. Closing the studio, or opening another skin, asks about changes that
-  are not saved. A Console beside the problems lists what the studio did:
-  compile results, and the preview starting and stopping. A skin's `.bmp` and
-  `.png` images can be drawn on, pixel by pixel, with fill, selection, copy and
-  paste, undo, and the named parts of a classic skin's images to jump to. A
-  classic skin can be turned into a modern one, and a modern skin that only
-  redraws the classic windows into a classic one. Cursors, still and animated,
-  can be drawn: the hotspot, the frames and their timing, PNG import and a
-  moving preview, with a list of every cursor a classic skin can change.
-  A debugger stops the previewed skin's scripts at breakpoints set on line
-  numbers, steps through them and shows the call stack, variables and watches.
-- [desktop] The Skin Studio's New asks for a classic or a modern skin, and a
-  new classic skin starts with plain pictures of its own for every part of the
-  player, ready to be drawn over. Export first checks the skin (files its XML
-  names, scripts that do not compile or were changed since they were compiled,
-  classic pictures that are too small, a missing name) and lists what it finds
-  under Problems; errors stop the export, warnings do not.
-- [desktop] The Skin Studio's editor finds and replaces, pairs brackets and
-  quotes and marks the matching one, comments and indents lines with a key,
-  says what a name is when pointed at, goes to where it is declared (F12, or a
-  Ctrl or Cmd click), and opens a file by typing some of its name (Ctrl or Cmd
-  and P).
-- [desktop] The Skin Studio opens a skin dropped on its window, and Open asks
-  for a skin file or a folder. A split is of two tabs: drag one off the tab bar
-  onto a half of the editor, and drag it back to end the split.
-- [desktop] The Skin Studio saves its work as a project (`.ampskin`, with the
-  skull icon), which keeps the skin, the layers of its pictures, the open tabs
-  and the breakpoints; Export makes the `.wsz` or `.wal`. A skin that was
-  opened is no longer written over by Save. Pictures can have layers, to add,
-  remove, reorder, hide and set the opacity of.
-- [desktop] In the Skin Studio layers and groups are renamed by double-clicking,
-  several are picked with Shift or Ctrl or Cmd and grouped with Ctrl or Cmd+G,
-  layers can be locked, a mask shows as a thumbnail and dims what it hides while
-  it is drawn on, and a shape's layer is named for its shape.
-- [desktop] The Skin Studio has a selection arrow and a direct selection arrow,
-  and a selected shape can be turned by the handles around it.
-- [desktop] The Skin Studio's tools are ordered and grouped as Photoshop's are,
-  with clearer icons and Photoshop's keys (V, A, M, L, W, I, B, E, G and U, with
-  Shift for the next of a group), and a selection's marching ants march.
-- [desktop] In the Skin Studio a cursor opens as large as it fits, its frames sit
-  under the picture alone, the code editor marks the caret's line and has no box
-  around it, the cursors a skin has are listed first, and the button that
-  switched between graphics and code is gone.
-- [desktop] The Skin Studio's drawing editors have a Properties panel: the
-  selected shape's place, size, turn, stroke, fill and the rounding of each
-  corner, or a gradient's ends and colors, all to be typed over.
-- [desktop] The Skin Studio's move tool drags picked pixels, Ctrl or Cmd and T
-  stretches and turns them, Ctrl or Cmd with A, D, Shift I and X selects all,
-  none or the rest and cuts, and a drag with Space held moves the view.
-- [desktop] Skin Studio layers can be duplicated (Ctrl or Cmd and J), merged
-  down (E) and flattened (Shift and E), by key or from the layer menu.
-- [desktop] The Skin Studio's code editor folds blocks, draws indentation
-  guides, goes to a line, moves, copies and deletes lines, and picks the next
-  occurrence of a word.
-- [desktop] Animated cursors in the Skin Studio play and step on the canvas,
-  their frames drag to reorder, reverse, run forward and back and share a
-  time, and the onion skin shows frames before and after.
-- [desktop] The Skin Studio searches and replaces across every file of a skin
-  (Ctrl or Cmd, Shift and H), and F2 renames a script's name everywhere.
-- [desktop] The Skin Studio's picture editor shifts hue, saturation and
-  lightness (Ctrl or Cmd and U) and replaces a color, with a live preview.
-- [desktop] Skin Studio layers have blend modes, strokes can be mirrored across
-  the middle, and a text tool draws words on a layer of their own.
-- [desktop] A long script in the Skin Studio has a minimap, in the code's colors
-  with its errors and warnings marked, and a command compares a file with its
-  saved text.
-- [desktop] The Skin Studio's view menu keeps checks in a column of their own
-  under headings, bars and the side rail are grouped, tool flyouts show their
-  keys, the color wheel is smaller, and importing frames is in the toolbar.
-- [desktop] The Skin Studio's code editors take Visual Studio Code's keys,
-  several carets and block selection. Format is now Shift+Alt+F,
-  Ctrl or Cmd+Shift+F searches every file, and go to line is Ctrl+G.
-- [desktop] The Skin Studio opens on a start page: start a classic or a modern skin, or reopen a recent one.
-- [desktop] The Skin Studio reports broken XML, such as a `skin.xml` pasted twice
-  or a tag that is never closed, as you type and when you export.
-- [desktop] A script in the Skin Studio has a Run button, which runs it even where
-  the skin doesn't load it yet and shows its output in the Console. Output also
-  shows there while the skin is previewed.
-- [desktop] Code and function signatures in the studios' reference are colored as
-  in the editor.
-- [desktop] The Skin Studio's menus have icons, and Delete is set apart and
-  colored as something that destroys.
-- [desktop] A new skin in the Skin Studio asks for its name and place first, and
-  Ctrl or Cmd+S then saves the file shown there without asking.
-- [desktop] The Skin Studio asks before closing a tab or quitting Amped would
-  lose changes.
-- [desktop] The Skin Studio's search across files takes regular expressions.
-- [desktop] Rename a script's name or a skin's id everywhere it is written,
-  from the right-click menu, Ctrl or Cmd+. or F2.
-- [desktop] A new modern skin in the Skin Studio starts as a copy of Amped
-  Modern, to build on.
-- [desktop] The Skin Studio's drawing editor has rulers and guides to snap
-  drawing to, and a part map that names where each piece of a skin goes. Both
-  are kept per file in the studio project.
-- [desktop] In the Skin Studio a picture's canvas can be resized with the
-  picture pinned in place, a new picture asks for its size, and Shift and a
-  click draws a straight line from the last point.
-- [desktop] The Skin Studio colors a classic skin's `pledit.txt` and
-  `viscolor.txt`, shows a swatch beside each color that opens a color picker,
-  and explains each part when you point at it.
-- [desktop] The Skin Studio's Format button also sets out a skin's XML.
-- [desktop] The Skin Studio's blend mode and onion skin lists are as compact as
-  its menus, and a collapsed panel's button is a chevron turned on its side.
-- [desktop] In the Skin Studio's scripts, a function called without an object
-  has a hover card, and Ctrl or Cmd and a click on a built-in function opens its
-  class in the reference.
-- [desktop] [web] The Visualizer Studio's hover card shows the comments written
-  at a declaration.
-- [desktop] [web] The studios' editors color more kinds of names apart.
-- [desktop] A Studio page in Preferences sets the studios' brightness and the
-  code editor's light and dark themes, with Kabukichō (after Victoria Drake),
-  Darcula and Solarized built in, and imports VS Code color themes.
-- [desktop] The studios' editors can use any installed font or a loaded font
-  file, with its size, line height, letter spacing, ligatures and OpenType
-  features set on the Studio page.
-
 ## Unreleased
 
 ### [all]
@@ -236,6 +26,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [all] A new visualizer, **Odyssey**: one sheet of light that folds in 3D from
   a black hole into a valley, a planet, a tunnel, a knot and silk, with no cut
   between them. Amped shows it until you choose another.
+- [all] Back up your settings, playlists, library records, skins and presets to
+  a file, and restore them, from Preferences.
 - [all] The Album Art window shows a picture when there is no cover: the
   classic skin's own `notfound.bmp`, or else Amped's.
 
@@ -250,6 +42,21 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [desktop] Added a way for users to support future development
 - [desktop] The video window shows a picture of a television when no video is
   playing.
+- [desktop] The online skin browser lists modern and Audacious skins too, with
+  a filter for each kind.
+- [desktop] Report a broken skin from its preview or its page, with its link
+  and the log filled in.
+- [desktop] Added a skin studio, allowing users to make both classic and modern
+  skins.
+- [desktop] [web] The Visualizer Studio's hover card shows the comments written
+  at a declaration.
+- [desktop] [web] The studios' editors color more kinds of names apart.
+- [desktop] A Studio page in Preferences sets the studios' brightness and the
+  code editor's light and dark themes, with Kabukichō (after Victoria Drake),
+  Darcula and Solarized built in, and imports VS Code color themes.
+- [desktop] The studios' editors can use any installed font or a loaded font
+  file, with its size, line height, letter spacing, ligatures and OpenType
+  features set on the Studio page.
 - [desktop] Modern skin texts with an unknown vertical alignment sit at the top of
   their box, so tall time displays are no longer cut off.
 - [desktop] Modern skins with an empty, missing or cut-off player or playlist
@@ -281,6 +88,11 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [ios] Amped is on AltStore: add its source from the website to install Amped
   and get its updates there.
 
+### [macos]
+
+- [macos] Say in the song title when a Speex file can't be played, instead of
+  skipping it silently.
+
 ### [mobile]
 
 - [mobile] On tablets and phones held sideways, opening a window such as the
@@ -291,6 +103,13 @@ notes. When a flag is removed, its entry moves to Unreleased.
 - [mobile] ADD FILE and Eject pick audio and video files together.
 - [mobile] Drag the bottom edge of the Album Art window to make it shorter or
   taller, and on tablets wider.
+- [mobile] Double-tap the main window's small visualization to open the
+  visualizer full screen.
+- [mobile] Play Ogg FLAC, Monkey's Audio, Musepack, WavPack, TTA and TAK files.
+
+### [web]
+
+- [web] Shows how to browse skins inside Amped.
 
 ## 0.8.0
 

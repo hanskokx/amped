@@ -39,19 +39,13 @@ class ToolPointer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badged = switch (tool) {
-      PaintTool.eraser ||
-      PaintTool.fill ||
-      PaintTool.picker ||
-      PaintTool.hotspot ||
-      PaintTool.gradient ||
-      PaintTool.wand ||
-      PaintTool.lasso ||
-      PaintTool.pencil => true,
-      _ => false,
-    };
+    // The arrows say which they are by themselves.
+    final badged = !tool.arranges;
     final outlined = switch (tool) {
-      PaintTool.pencil || PaintTool.eraser || PaintTool.line => true,
+      PaintTool.pencil ||
+      PaintTool.brush ||
+      PaintTool.eraser ||
+      PaintTool.line => true,
       _ => false,
     };
     final at = this.at;
@@ -60,6 +54,7 @@ class ToolPointer extends StatelessWidget {
       cursor: switch (tool) {
         PaintTool.move => SystemMouseCursors.move,
         PaintTool.direct => SystemMouseCursors.basic,
+        PaintTool.text => SystemMouseCursors.text,
         _ => SystemMouseCursors.precise,
       },
       onHover: (event) => onHover(event.localPosition),
@@ -76,7 +71,8 @@ class ToolPointer extends StatelessWidget {
               height: brushSize * pixelSize,
               child: IgnorePointer(
                 child: BrushOutline(
-                  round: brushRound && brushSize > 1,
+                  round:
+                      (brushRound || tool == PaintTool.brush) && brushSize > 1,
                   hardness: brushSize > 1 ? brushHardness : 1,
                 ),
               ),

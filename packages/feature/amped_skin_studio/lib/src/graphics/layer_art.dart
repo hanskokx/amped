@@ -45,8 +45,16 @@ sealed class LayerArt {
         );
       }
       if (json["type"] == "gradient") {
+        // "cover" holds how far each pixel is picked; "within" whether it is.
+        final cover = json["cover"] as String?;
         final within = json["within"] as String?;
-        final mask = within == null ? null : base64Decode(within);
+        final mask = cover != null
+            ? base64Decode(cover)
+            : within == null
+            ? null
+            : Uint8List.fromList([
+                for (final v in base64Decode(within)) v == 0 ? 0 : 255,
+              ]);
         if (mask != null && mask.length != width * height) return null;
         return GradientArt(
           from: point(json["from"]),
@@ -441,7 +449,11 @@ class GradientArt extends LayerArt {
     "start": start,
     "end": end,
     "radial": radial,
-    if (within != null) "within": base64Encode(within!.mask),
+    if (within case final within?)
+      if (within.mask.every((v) => v == 0 || v == 255))
+        "within": base64Encode([for (final v in within.mask) v == 0 ? 0 : 1])
+      else
+        "cover": base64Encode(within.mask),
   };
 
   @override
@@ -458,14 +470,17 @@ class GradientArt extends LayerArt {
     final length = line.distance;
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
-        if (within != null && !within!.contains(x, y)) continue;
+        final coverage = within?.coverage(x, y) ?? 255;
+        if (coverage == 0) continue;
         final at = Offset(x + 0.5, y + 0.5) - from;
         final t = length == 0
             ? 0.0
             : radial
             ? at.distance / length
             : (at.dx * line.dx + at.dy * line.dy) / (length * length);
-        out[y * width + x] = _mix(t.clamp(0, 1));
+        final color = _mix(t.clamp(0, 1));
+        final alpha = ((color >>> 24) * coverage / 255).round();
+        out[y * width + x] = (color & 0x00FFFFFF) | alpha << 24;
       }
     }
     return out;

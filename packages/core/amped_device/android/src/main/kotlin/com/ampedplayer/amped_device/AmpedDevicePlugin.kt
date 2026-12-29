@@ -20,6 +20,7 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -164,7 +165,11 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
                 result.success(null)
             }
             "pickMedia" ->
-                pickMedia(call.argument<List<String>>("videoExtensions")!!, result)
+                pickMedia(
+                    call.argument<List<String>>("videoExtensions")!!,
+                    call.argument<List<String>>("audioExtensions")!!,
+                    result,
+                )
             "pickVideoFolder" -> pickVideoFolder(result)
             "videoFolderFiles" ->
                 videoFolderFiles(
@@ -208,7 +213,11 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     }
 
     /// The system's picker for audio and video files.
-    private fun pickMedia(videoExtensions: List<String>, result: MethodChannel.Result) {
+    private fun pickMedia(
+        videoExtensions: List<String>,
+        audioExtensions: List<String>,
+        result: MethodChannel.Result,
+    ) {
         val current = activity
         if (current == null || mediaResult != null) {
             result.success(null)
@@ -223,7 +232,16 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
                     .setType("*/*")
                     .putExtra(
                         Intent.EXTRA_MIME_TYPES,
-                        arrayOf("audio/*", "video/*", "application/ogg"),
+                        // Not every format Amped plays is audio to Android: it
+                        // has no type for some, such as WavPack, and another
+                        // for others (.mpc is a certificate to it). A file that
+                        // is none of them is counted as unsupported.
+                        (
+                            listOf("audio/*", "video/*", "application/ogg", "application/octet-stream") +
+                                audioExtensions.mapNotNull(
+                                    MimeTypeMap.getSingleton()::getMimeTypeFromExtension,
+                                )
+                        ).distinct().toTypedArray(),
                     )
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),
                 MEDIA_PICK_REQUEST,

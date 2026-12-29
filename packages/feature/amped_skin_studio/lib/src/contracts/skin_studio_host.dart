@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:typed_data";
 
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -24,6 +25,16 @@ abstract interface class SkinStudioHost {
   /// The settings, for where the studio's toolbars and panels are and which
   /// skins it had lately.
   KeyValueStore get store;
+
+  /// Whether the studio's window is the active one.
+  bool get isFront;
+
+  /// Whether [showMenus] puts the menus in the system's menu bar.
+  bool get hasSystemMenus;
+
+  /// Shows [menus] there while the studio's window is in front; null takes
+  /// them away.
+  void showMenus(List<MenuStripMenu>? menus);
 
   /// Asks the person for a skin to open and shows it in the studio. The name
   /// of the one picked when it could not be opened, else null.
@@ -77,6 +88,10 @@ abstract interface class SkinStudioHost {
   /// picked; none when they cancel.
   Future<List<Uint8List>> pickImages();
 
+  /// The picture the user picks to be placed in the one being drawn, with its
+  /// name; null when they cancel.
+  Future<(String, Uint8List)?> pickPicture();
+
   /// The `.cur` or `.ani` file the user picks, with its name; null when they
   /// cancel.
   Future<(String, Uint8List)?> pickCursor();
@@ -85,6 +100,10 @@ abstract interface class SkinStudioHost {
   /// was cancelled.
   Future<bool> save(SkinStudioFile file);
 
-  /// Offers the person the packed skin [bytes] as a file named [fileName].
-  Future<void> export(Uint8List bytes, String fileName);
+  /// Offers the person the packed skin [bytes] as a file named [fileName];
+  /// false where they gave up.
+  Future<bool> export(Uint8List bytes, String fileName);
+
+  /// Writes the project file again if there is one; never asks where.
+  Future<void> keep(SkinStudioFile file);
 }

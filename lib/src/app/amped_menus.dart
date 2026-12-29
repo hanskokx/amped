@@ -23,7 +23,6 @@ import "../main_window/presets_window.dart";
 import "../player/player_state.dart";
 import "../player/video_engine.dart" show TrackOption;
 import "bookmark_menu.dart";
-import "feature_flags.dart";
 import "menu_host.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
@@ -235,12 +234,11 @@ abstract final class AmpedMenus {
 
   /// The studios, by the key the macOS menu bar names each with.
   static List<(String, String, void Function())> studios(SkinMenus shell) => [
-    if (AmpedFeature.skinStudio.isAvailable)
-      (
-        "skin",
-        shell.localizations.skinStudioWindowTitle,
-        shell.openSkinStudio,
-      ),
+    (
+      "skin",
+      shell.localizations.skinStudioWindowTitle,
+      shell.openSkinStudio,
+    ),
     ("vis", shell.localizations.visStudioTitle, shell.openVisStudio),
   ];
 
@@ -469,9 +467,7 @@ abstract final class AmpedMenus {
     onOpenBrowser: shell.openSkinBrowser,
     onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
     onLoadFailed: shell.reportSkinLoadFailure,
-    onOpenStudio: AmpedFeature.skinStudio.isAvailable
-        ? shell.openSkinStudio
-        : null,
+    onOpenStudio: shell.openSkinStudio,
   );
 
   static List<NativeMenuItem> colorThemes(SkinMenus shell) =>

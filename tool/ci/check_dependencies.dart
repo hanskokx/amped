@@ -53,6 +53,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_soundcloud": Layer.core,
   "amped_subsonic": Layer.core,
   "amped_audacious_skin": Layer.core,
+  "amped_backup": Layer.core,
   "amped_bamp_skin": Layer.core,
   "amped_classic_skin": Layer.core,
   "amped_wasabi": Layer.core,

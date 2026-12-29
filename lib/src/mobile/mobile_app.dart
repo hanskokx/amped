@@ -16,6 +16,7 @@ import "package:package_info_plus/package_info_plus.dart";
 import "package:path_provider/path_provider.dart";
 
 import "../app/app_injector.dart";
+import "../app/backup_parts.dart";
 import "../app/fallback_cover.dart";
 import "../app/media_session.dart";
 import "../app/now_playing.dart";
@@ -46,12 +47,33 @@ const List<SettingsMigrations> mobileSettingsMigrations = [
   SkinMigrations(),
 ];
 
+/// Keeps a log file that can be copied off the device when the app can't be
+/// used: on Android in its folder on shared storage, which `adb` reads.
+Future<void> _keepLogFile() async {
+  try {
+    final Directory? base = Platform.isAndroid
+        ? await getExternalStorageDirectory()
+        : await getApplicationSupportDirectory();
+    if (base == null) return;
+    await AppLogging.keepFile(Directory("${base.path}/logs"));
+  } on Object catch (error) {
+    Arcane.log(
+      "Could not keep a log file",
+      metadata: {"error": "$error"},
+      level: Level.warning,
+      module: "MobileApp",
+    );
+  }
+}
+
 /// Loads the saved state and starts the phone and tablet app: one screen,
 /// without the desktop app's windows.
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
+  await _keepLogFile();
   await AppInjector.init(migrations: mobileSettingsMigrations);
+  await restoreAtStartup(injector<KeyValueStore>(), mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -78,6 +100,19 @@ Future<void> runAmpedMobile() async {
     video: videoEngine,
   );
   player.version = (await PackageInfo.fromPlatform()).version;
+  Arcane.log(
+    "App started",
+    level: Level.info,
+    module: "MobileApp",
+    metadata: {
+      "version": player.version,
+      // Without one, the playback service started the app.
+      "window":
+          "${WidgetsBinding.instance.platformDispatcher.views.any(
+            (view) => !view.physicalSize.isEmpty,
+          )}",
+    },
+  );
   await player.loadEqualizer();
   await player.loadCrossfade();
   await player.loadAutoResume();
@@ -110,6 +145,9 @@ Future<void> runAmpedMobile() async {
   );
   // After the first frame: reading the playlist's tags can take a while.
   shell.startUpdates();
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(shell.backup.showOutcome()),
+  );
   final Future<void> restored = shell.restore();
   unawaited(restored);
   // A home widget's command waits for the playlist it is about.
@@ -229,6 +267,12 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => Arcane.log(
+        "App lifecycle changed",
+        level: Level.info,
+        module: "MobileApp",
+        metadata: {"state": state.name},
+      ),
       // The last chance to save before the system may end the app.
       onHide: () => unawaited(widget.shell.save()),
       onResume: () {

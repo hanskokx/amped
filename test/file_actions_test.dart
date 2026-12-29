@@ -45,6 +45,7 @@ void main() {
   late List<String> skins;
   late List<String> projects;
   late List<String> presets;
+  late List<String> restored;
   late List<Uri> links;
   late List<MethodCall> calls;
   late Map<String, List<String>> discs;
@@ -58,6 +59,7 @@ void main() {
     skins = [];
     projects = [];
     presets = [];
+    restored = [];
     links = [];
     calls = [];
     discs = {};
@@ -77,6 +79,7 @@ void main() {
       owner: () => null,
       installSkin: (path) async => skins.add(path),
       addPreset: (path) async => presets.add(path),
+      restoreBackup: (path) async => restored.add(path),
       appLink: (link) async => links.add(link),
       discTracks: (path) async => discs[path],
       openProject: (path) async => projects.add(path),
@@ -116,6 +119,27 @@ void main() {
     await files.openPaths(["/skins/mine.ampskin"], play: true);
     expect(projects, ["/skins/mine.ampskin"]);
     expect(skins, isEmpty);
+  });
+
+  test("a backup is restored, not played or installed", () async {
+    await files.openPaths(["/b/one.ampcfg", "/b/two.AMPCFG"], play: true);
+
+    expect(restored, ["/b/one.ampcfg", "/b/two.AMPCFG"]);
+    expect(presets, isEmpty);
+    expect(skins, isEmpty);
+    expect(player.playlist.entries, isEmpty);
+  });
+
+  test("a backup is picked and saved where the user says", () async {
+    reply = (_) => ["/b/one.ampcfg"];
+    expect(await files.pickBackupFile(), "/b/one.ampcfg");
+    reply = (_) => <String>[];
+    expect(await files.pickBackupFile(), isNull);
+
+    reply = (_) => {"path": "/b/new.ampcfg", "format": 0};
+    expect(await files.saveBackupPath("new.ampcfg"), "/b/new.ampcfg");
+    reply = (_) => null;
+    expect(await files.saveBackupPath("new.ampcfg"), isNull);
   });
 
   group("openPaths", () {

@@ -151,6 +151,22 @@ void main() {
     expect(paths.where((path) => File(path).existsSync()), isEmpty);
   });
 
+  test("an opened backup is restored, not added as a preset", () async {
+    final count = shell.vis.plugins.length;
+    final path = openedFile("all.ampcfg", "backup");
+    opened = [path];
+    final restored = <String>[];
+
+    await openFilesFromOutside(
+      shell,
+      restore: (file) async => restored.add(File(file).readAsStringSync()),
+    );
+
+    expect(restored, ["backup"]);
+    expect(shell.vis.plugins, hasLength(count));
+    expect(File(path).existsSync(), isFalse);
+  });
+
   test(
     "an opened playlist is imported and played from what it can reach",
     () async {

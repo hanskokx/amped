@@ -1,5 +1,6 @@
 import "dart:typed_data";
 
+import "package:amped/src/app/backup_actions.dart";
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/common/amped_dialog.dart";
@@ -54,6 +55,34 @@ void main() {
     player = PlayerState(store: MemoryKeyValueStore(), engine: QuietEngine());
     requests = DialogRequests(player: player, dialogs: dialogs);
     await player.playlist.add(["/a.mp3", "/b.mp3", "http://radio.example/s"]);
+  });
+
+  group("Restoring a backup", () {
+    test("asks, and closing the question means no", () async {
+      final first = requests.promptRestoreBackup("from today");
+      expect(requests.restoreBackupRequest?.details, "from today");
+      final second = requests.promptRestoreBackup("again");
+      expect(await first, isFalse);
+
+      requests.answerRestoreBackup(restore: true);
+
+      expect(await second, isTrue);
+    });
+
+    test("shows a notice until it is closed", () async {
+      await requests.showRestoreNotice((
+        title: "t",
+        kind: NoticeKind.done,
+        lines: ["l"],
+        offersQuit: true,
+      ));
+      expect(requests.restoreNotice?.lines, ["l"]);
+      expect(dialogs.windows.keys, contains(AmpedDialog.restoreResult));
+
+      requests.closeRestoreNotice();
+
+      expect(dialogs.windows.keys, isNot(contains(AmpedDialog.restoreResult)));
+    });
   });
 
   group("File Info", () {

@@ -20,6 +20,7 @@ class EditorPanel {
     this.contentHeight,
     this.edge = DockableToolbarDockEdge.right,
     this.when,
+    this.share,
   });
 
   final String id;
@@ -45,6 +46,10 @@ class EditorPanel {
 
   /// Whether there is anything for it to show now; null where there always is.
   final bool Function()? when;
+
+  /// Its part of the height of a side, beside the other panels', until they
+  /// are resized; null where they are shared evenly.
+  final double? share;
 }
 
 /// A toolbar of the drawing editor, laid out along the edge it is at.
@@ -162,7 +167,7 @@ class _Toolbars extends StatelessWidget {
               contentHeight: panel.contentHeight,
               initialPlacement: surface.layout.placementOf(
                 panel.id,
-                _docked(panel.edge),
+                _docked(panel.edge).copyWith(flex: panel.share),
               ),
               onPlacementChanged: (p) => surface.layout.place(panel.id, p),
               onClose: panel.onToggle,

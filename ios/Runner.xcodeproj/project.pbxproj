@@ -27,6 +27,10 @@
 		A1B2C3D4E5F60718290066B1 /* AmpedPlaylist-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */; };
 		A1B2C3D4E5F60718290067B1 /* AmpedPlaylist-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */; };
 		A1B2C3D4E5F60718290068B1 /* AmpedPlaylist-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290068F1 /* AmpedPlaylist-320@2x.png */; };
+		A1B2C3D4E5F60718290070B1 /* AmpedBackup-64.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290070F1 /* AmpedBackup-64.png */; };
+		A1B2C3D4E5F60718290071B1 /* AmpedBackup-64@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290071F1 /* AmpedBackup-64@2x.png */; };
+		A1B2C3D4E5F60718290072B1 /* AmpedBackup-320.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290072F1 /* AmpedBackup-320.png */; };
+		A1B2C3D4E5F60718290073B1 /* AmpedBackup-320@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718290073F1 /* AmpedBackup-320@2x.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -81,6 +85,10 @@
 		A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-64@2x.png"; path = "DocumentIcons/AmpedPlaylist-64@2x.png"; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-320.png"; path = "DocumentIcons/AmpedPlaylist-320.png"; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718290068F1 /* AmpedPlaylist-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedPlaylist-320@2x.png"; path = "DocumentIcons/AmpedPlaylist-320@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290070F1 /* AmpedBackup-64.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedBackup-64.png"; path = "DocumentIcons/AmpedBackup-64.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290071F1 /* AmpedBackup-64@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedBackup-64@2x.png"; path = "DocumentIcons/AmpedBackup-64@2x.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290072F1 /* AmpedBackup-320.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedBackup-320.png"; path = "DocumentIcons/AmpedBackup-320.png"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718290073F1 /* AmpedBackup-320@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "AmpedBackup-320@2x.png"; path = "DocumentIcons/AmpedBackup-320@2x.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -156,6 +164,10 @@
 				A1B2C3D4E5F60718290066F1 /* AmpedPlaylist-64@2x.png */,
 				A1B2C3D4E5F60718290067F1 /* AmpedPlaylist-320.png */,
 				A1B2C3D4E5F60718290068F1 /* AmpedPlaylist-320@2x.png */,
+				A1B2C3D4E5F60718290070F1 /* AmpedBackup-64.png */,
+				A1B2C3D4E5F60718290071F1 /* AmpedBackup-64@2x.png */,
+				A1B2C3D4E5F60718290072F1 /* AmpedBackup-320.png */,
+				A1B2C3D4E5F60718290073F1 /* AmpedBackup-320@2x.png */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -271,6 +283,10 @@
 				A1B2C3D4E5F60718290066B1 /* AmpedPlaylist-64@2x.png in Resources */,
 				A1B2C3D4E5F60718290067B1 /* AmpedPlaylist-320.png in Resources */,
 				A1B2C3D4E5F60718290068B1 /* AmpedPlaylist-320@2x.png in Resources */,
+				A1B2C3D4E5F60718290070B1 /* AmpedBackup-64.png in Resources */,
+				A1B2C3D4E5F60718290071B1 /* AmpedBackup-64@2x.png in Resources */,
+				A1B2C3D4E5F60718290072B1 /* AmpedBackup-320.png in Resources */,
+				A1B2C3D4E5F60718290073B1 /* AmpedBackup-320@2x.png in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

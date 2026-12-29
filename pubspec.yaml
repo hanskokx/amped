@@ -10,6 +10,7 @@ environment:
 workspace:
   - packages/core/amped_audacious_skin
   - packages/core/amped_audiobookshelf
+  - packages/core/amped_backup
   - packages/core/amped_bamp_skin
   - packages/core/amped_classic_skin
   - packages/core/amped_code_editor
@@ -74,6 +75,8 @@ dependencies:
     path: packages/feature/amped_audio_cd
   amped_audiobookshelf:
     path: packages/core/amped_audiobookshelf
+  amped_backup:
+    path: packages/core/amped_backup
   amped_classic_skin:
     path: packages/core/amped_classic_skin
   amped_code_editor:

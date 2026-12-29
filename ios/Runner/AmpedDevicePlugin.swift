@@ -98,7 +98,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       result(nil)
     case "pickMedia":
       pickMedia(
-        videoExtensions: arguments["videoExtensions"] as? [String] ?? [], result)
+        videoExtensions: arguments["videoExtensions"] as? [String] ?? [],
+        audioExtensions: arguments["audioExtensions"] as? [String] ?? [], result)
     case "pickFolder":
       pickFolder(
         destination: arguments["destination"] as? String ?? "",
@@ -499,7 +500,9 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     Self.openFolders.removeValue(forKey: id)?.stopAccessingSecurityScopedResource()
   }
 
-  private func pickMedia(videoExtensions: [String], _ result: @escaping FlutterResult) {
+  private func pickMedia(
+    videoExtensions: [String], audioExtensions: [String], _ result: @escaping FlutterResult
+  ) {
     guard mediaResult == nil, folderResult == nil, let presenter = topController() else {
       result(nil)
       return
@@ -507,9 +510,10 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     mediaResult = result
     self.videoExtensions = Set(videoExtensions)
     // iOS counts few of them as movies, .mkv not among them, so each
-    // extension is asked for too.
+    // extension is asked for too. Nor as audio are Monkey's Audio and the
+    // other formats the video engine decodes.
     let types = [UTType.audio, .movie]
-      + videoExtensions.compactMap { UTType(filenameExtension: $0) }
+      + (videoExtensions + audioExtensions).compactMap { UTType(filenameExtension: $0) }
     // Not as copies: a video is played where it is.
     let picker = UIDocumentPickerViewController(
       forOpeningContentTypes: types, asCopy: false)

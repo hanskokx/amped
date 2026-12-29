@@ -57,3 +57,30 @@ a key dropped), the feature that owns the setting says so in a
 - The system's background refresh opens its own store and does not run the
   migrator. A step that changes a key it reads (`amped.library_sources`,
   `amped.library_refreshed`) must be added there as well.
+
+## Backup and restore
+
+`amped_backup` saves the whole setup to one `.ampcfg` file, a zip of JSON
+documents and the user's own files; `docs/schemas/` describes the documents of
+each format. `backupParts` in `lib/src/app/backup_parts.dart` says what a backup
+carries. Credentials never go in, nor do media, downloads or caches.
+
+Skins go as the user chooses on the page: all of them, which a restore puts in
+place of the ones there; only the one that is on, which is added to them; or
+none. When the skin a backup has on won't be available where it is restored
+(left out, or a modern one on a phone), the chosen skin there stays.
+
+A restore is staged while Amped runs, with a safety backup of the setup beside
+it, and applied at the next start by the one running copy, before anything
+reads a setting or opens a database. A part that fails puts the previous setup
+back.
+
+- **A new setting** is listed in `setting_scopes.dart`: portable, same platform
+  only, or never. A test fails until it is, and an unlisted key in a backup is
+  ignored.
+- **A new settings migration step** raises its feature's number in
+  `knownSettingsVersions`. A backup with a later step than Amped knows is
+  refused.
+- **A change to the file's layout** raises `backupFormatVersion`, adds a step to
+  `formatUpgrades` and a schema, and keeps a sample of the new format in
+  `test/fixtures/backup/`. A released sample is never written again.

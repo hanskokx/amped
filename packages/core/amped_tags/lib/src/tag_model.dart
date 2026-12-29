@@ -57,8 +57,7 @@ enum TagFormat {
   oggFlac,
   wav,
 
-  /// Monkey's Audio, Musepack, WavPack, TTA, TAK and OptimFROG, whose tags
-  /// are APEv2.
+  /// Monkey's Audio, Musepack, WavPack, TTA and TAK, whose tags are APEv2.
   apeTagged,
 
   /// MPEG-4 (M4A, M4B, MP4, MOV), whose tags are read but not written.

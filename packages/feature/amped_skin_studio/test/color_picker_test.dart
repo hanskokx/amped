@@ -51,6 +51,30 @@ void main() {
     expect(paint.color & 0xFF, lessThan(8));
   });
 
+  testWidgets("the sliders show the color they make, beside the one before", (
+    tester,
+  ) async {
+    final paint = await _pump(tester);
+    paint.color = 0xFF336699;
+    final preview = find.byKey(const ValueKey("color preview"));
+    await tester.pump();
+    expect(preview, findsNothing, reason: "the wheel shows it itself");
+    for (final mode in ["RGB", "HSL", "HSV"]) {
+      await tester.tap(find.text(mode));
+      await tester.pump();
+      final shown = tester
+          .widgetList<ColoredBox>(
+            find.descendant(of: preview, matching: find.byType(ColoredBox)),
+          )
+          .map((box) => box.color.toARGB32());
+      expect(shown, [0xFF336699, paint.previous], reason: mode);
+      expect(
+        tester.getTopLeft(preview).dy,
+        greaterThan(tester.getBottomLeft(find.text(mode)).dy),
+      );
+    }
+  });
+
   testWidgets("a color is typed, slid to and taken from swatches", (
     tester,
   ) async {

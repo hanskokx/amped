@@ -2,8 +2,6 @@ import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
-import "../generated/skin_studio_localizations.dart";
-
 /// The [items] whose [label] has the letters of [query] in order, the ones
 /// where [name] holds it as typed first, then in the order of the labels.
 List<T> matching<T>(
@@ -43,30 +41,6 @@ List<String> matchingFiles(Iterable<String> paths, String query) => matching(
   label: (p) => p,
   name: (p) => p.split("/").last,
 );
-
-/// A field that opens a file of the skin by typing some of its name.
-class QuickOpen extends StatelessWidget {
-  const QuickOpen({
-    required this.paths,
-    required this.onOpen,
-    required this.onClose,
-    super.key,
-  });
-
-  final List<String> paths;
-  final ValueChanged<String> onOpen;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) => QuickPick<String>(
-    items: paths,
-    label: (p) => p,
-    name: (p) => p.split("/").last,
-    hint: SkinStudioLocalizations.of(context).skinStudioQuickOpen,
-    onPick: onOpen,
-    onClose: onClose,
-  );
-}
 
 /// A field over a list that picks one of [items] by typing some of it: the
 /// arrows move, Enter picks and Escape closes.
