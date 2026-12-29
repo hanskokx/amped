@@ -185,6 +185,38 @@ class _ColorPickerState extends State<ColorPicker> {
         ),
     ];
 
+    // The sliders have no picture of their own of the color they make.
+    final sliding = [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          key: const ValueKey("color preview"),
+          children: [
+            Expanded(
+              child: ColoredBox(
+                color: Color(paint.edited),
+                child: const SizedBox(height: 28),
+              ),
+            ),
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: l10n.skinStudioPreviousColor,
+                child: GestureDetector(
+                  onTap: () => paint.edited = widget.before ?? paint.previous,
+                  child: ColoredBox(
+                    color: Color(widget.before ?? paint.previous),
+                    child: const SizedBox(height: 28),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      ...slides,
+    ];
+
     final body = switch (_mode) {
       // The wheel takes the room the slider under it leaves.
       ColorMode.wheel => Column(
@@ -224,7 +256,7 @@ class _ColorPickerState extends State<ColorPicker> {
           ],
         ),
       ),
-      _ => SingleChildScrollView(child: Column(children: slides)),
+      _ => SingleChildScrollView(child: Column(children: sliding)),
     };
 
     final picker = Column(
