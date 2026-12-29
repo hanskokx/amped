@@ -1594,6 +1594,32 @@ static int same_id(const char* a, size_t a_len, const char* b, size_t b_len) {
 
 // The last element `name` in [from, end) whose id is `id`, as the skin
 // loader lets later definitions replace earlier ones.
+// The `<layout>` being drawn. A group defined again after it, for a later
+// layout that shows the group, is that layout's own (Sonara's compact window);
+// otherwise the last definition counts, as in the original player.
+static THREAD_LOCAL const char* g_layout = NULL;
+
+// Whether a `<layout>` after `from` shows the group `id`.
+static int shown_later(const char* from, const char* end, const char* id,
+                       size_t id_len) {
+  const char *tag, *tag_end;
+  for (const char* s = from; (tag = find_tag(s, end, "layout", &tag_end));
+       s = tag_end) {
+    const char* at = tag;
+    Element layout, child;
+    if (!next_element(&at, end, &layout) || !layout.body) continue;
+    for (const char* c = layout.body;
+         next_element(&c, layout.body_end, &child);) {
+      size_t length = 0;
+      const char* v = attribute(child.tag, child.tag_end, "id", &length);
+      if (is_element(&child, "group") && v && same_id(v, length, id, id_len)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 static int find_by_id(const char* from, const char* end, const char* name,
                       const char* id, size_t id_len, Element* out) {
   const char *tag, *tag_end;
@@ -1603,6 +1629,10 @@ static int find_by_id(const char* from, const char* end, const char* name,
     size_t length = 0;
     const char* v = attribute(tag, tag_end, "id", &length);
     if (!v || !same_id(v, length, id, id_len)) continue;
+    if (found && g_layout && tag > g_layout && strcmp(name, "groupdef") == 0 &&
+        shown_later(tag_end, end, id, id_len)) {
+      continue;
+    }
     const char* at = tag;
     found = next_element(&at, end, out);
   }
@@ -2066,6 +2096,15 @@ static int holds_playlist(const Element* e) {
 }
 
 
+// The screen a script stretches a window to when the layout gives no size
+// (Lithium's bar): wide enough that its two ends do not meet, and no wider,
+// as the picture is shrunk to fit.
+#define SCREEN_WIDTH 900
+
+// While such a window is drawn, the width of the layout's groups that span
+// it: they are stretched with the window.
+static THREAD_LOCAL int g_stretched_from = 0;
+
 // The menu bar's alignment (menualign.maki): while a groupdef whose script
 // lists groups in its `param` is drawn, each of those groups is placed after
 // the one before, as wide as its `autowidthsource` label.
@@ -2233,6 +2272,42 @@ static int has_and_child(const Element* def) {
   return 0;
 }
 
+// A `<grid>` in the rectangle (x, y, w, h): up to nine bitmaps, the corners at
+// their size and the edges and `middle` stretched between them. As the app's
+// _GridPainter.
+static void draw_grid(Wal* wal, Bitmap* canvas, const Element* e, int x, int y,
+                      int w, int h, int alpha) {
+  static const char* const kCells[9] = {
+      "topleft",    "top",    "topright",   "left",        "middle",
+      "right",      "bottomleft", "bottom", "bottomright"};
+  Sprite cell[9];
+  int has[9], cw[9], ch[9];
+  for (int i = 0; i < 9; i++) {
+    size_t length = 0;
+    const char* v = attribute(e->tag, e->tag_end, kCells[i], &length);
+    has[i] = wal_bitmap(wal, v, v ? length : 0, &cell[i]) == 0;
+    cw[i] = has[i] ? cell[i].w : 0;
+    ch[i] = has[i] ? cell[i].h : 0;
+  }
+  // Each cell's left, top, right and bottom inside the grid.
+  const int box[9][4] = {
+      {0, 0, cw[0], ch[0]},
+      {cw[0], 0, w - cw[2], ch[1]},
+      {w - cw[2], 0, w, ch[2]},
+      {0, ch[0], cw[3], h - ch[6]},
+      {cw[3], ch[1], w - cw[5], h - ch[7]},
+      {w - cw[5], ch[1], w, h - ch[8]},
+      {0, h - ch[6], cw[6], h},
+      {cw[6], h - ch[7], w - cw[8], h},
+      {w - cw[8], h - ch[8], w, h},
+  };
+  for (int i = 0; i < 9; i++) {
+    if (!has[i]) continue;
+    draw_sprite(canvas, &cell[i], x + box[i][0], y + box[i][1],
+                box[i][2] - box[i][0], box[i][3] - box[i][1], alpha, 0);
+  }
+}
+
 // Draws the children of a layout or groupdef in [body, body_end), XML order,
 // in the parent rectangle (x, y, w, h). As the app's wasabi_view.dart:
 // layers, buttons and groups, without what scripts or the player would show.
@@ -2254,6 +2329,22 @@ static void draw_children(Wal* wal, Bitmap* canvas, const char* body,
       lw = lw != kUnset ? place(lw, object_int(&list, "relatw", 0), w) : w - lx;
       lh = lh != kUnset ? place(lh, object_int(&list, "relath", 0), h) : h - ly;
       draw_sample_playlist(wal, canvas, x + lx, y + ly, lw, lh);
+      continue;
+    }
+    if (is_element(&e, "grid")) {
+      Object grid = {&e, NULL};
+      if (object_int(&grid, "visible", 1) == 0) continue;
+      int gx = place(object_int(&grid, "x", 0), object_int(&grid, "relatx", 0), w);
+      int gy = place(object_int(&grid, "y", 0), object_int(&grid, "relaty", 0), h);
+      int gw = place(object_int(&grid, "w", 0), object_int(&grid, "relatw", 0), w);
+      int gh = place(object_int(&grid, "h", 0), object_int(&grid, "relath", 0), h);
+      if (object_int(&grid, "fitparent", 0) == 1) {
+        gx = gy = 0;
+        gw = w;
+        gh = h;
+      }
+      draw_grid(wal, canvas, &e, x + gx, y + gy, gw, gh,
+                object_int(&grid, "alpha", 255));
       continue;
     }
     Element def;
@@ -2322,6 +2413,10 @@ static void draw_children(Wal* wal, Bitmap* canvas, const char* body,
                           : h - oy;
     if (ow < 0) ow = 0;
     if (oh < 0) oh = 0;
+    if (group && depth == 0 && ox == 0 && g_stretched_from > 0 &&
+        ow == g_stretched_from) {
+      ow = w;
+    }
     if (group && !xui && g_streak_left) {
       size_t id_len = 0;
       const char* id = attribute(e.tag, e.tag_end, "instanceid", &id_len);
@@ -2540,6 +2635,8 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
     }
   }
   if (!found) return -1;
+  g_stretched_from = 0;
+  g_layout = layout.tag;
   size_t length = 0;
   const char* v;
   Sprite background, base;
@@ -2628,6 +2725,10 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
     if (extent_w > w * 4 && extent_h >= h && extent_w <= 4096 && extent_h <= 4096) {
       w = extent_w;
       if (extent_h > h) h = extent_h;
+      if (w < SCREEN_WIDTH) {
+        g_stretched_from = w;
+        w = SCREEN_WIDTH;
+      }
     }
   }
   // A background a fraction of the layout's size is a placeholder (the
@@ -2684,6 +2785,7 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       result = 0;
     }
   }
+  g_layout = NULL;
   return result;
 }
 
