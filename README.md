@@ -37,11 +37,14 @@ least 600 points on its shorter side, the windows stop at double size over the
 icon's gradient. A long press on a playlist track starts selecting; Android's
 Back or the SEL button deselects. It shows classic and Bamp skins only.
 
-ADD FILE and Eject ask for audio or video files. Audio is copied into the app;
-a video is played where it is. A video opens the Video window: swipe up on the
+ADD FILE and Eject pick audio and video files together. Audio is copied into the
+app; a video is played where it is. A video opens the Video window: swipe up on the
 picture (or use its full-screen button) to fill the screen, turned to the
 picture's shape, and swipe down to return. The screen stays on while it plays.
-Folders add music only.
+ADD DIR adds music only. Folders of videos are added under **Add source** (Video
+folder), as many as wanted, and listed in the Media Library's Videos section;
+their videos are played where they are, without the permission to read all of
+the phone's videos.
 
 The Media Library holds the remote sources (Plex, Jellyfin, Subsonic/Navidrome,
 SoundCloud, Audiobookshelf, podcasts, and Samba and WebDAV shares) and the music

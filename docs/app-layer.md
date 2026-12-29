@@ -78,10 +78,16 @@ leaves on a swipe down, on Back, or when no video plays any more.
 (`DeviceBridge.setVideoAwake`). On an iPhone a video takes the audio session
 over, so `MobileVideoRecovery` opens the music output again after it.
 
-A picked video is not copied. On Android its location is the file's `content:`
+A file picker takes audio and video together (`DeviceBridge.pickMedia`): the
+sounds are copied into the app. A picked video is not copied. On Android its location is the file's `content:`
 address with the name after a `#` (`playableAddress` drops it for the player),
 and the app keeps the permission to read it; on an iPhone it is the file's
 path, reopened on each launch through a saved bookmark.
+
+`VideoFolders` holds the folders of videos, each picked with the system's folder
+picker, which is all the access asked for. The system lists a folder's videos
+(`videoFolderFiles`) on launch and when the app returns to the front, and each
+folder is a source in the Media Library's Videos section.
 
 On Android, libass cannot see the phone's fonts and falls back to none, so it is
 given a copy of Roboto; a track with a script Roboto lacks is drawn by the app
