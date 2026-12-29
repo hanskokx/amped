@@ -1,4 +1,6 @@
+import "package:amped_shared_ui/design.dart" show StudioSlider;
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/graphics/color_picker.dart";
 import "package:amped_skin_studio/src/graphics/layer_panel.dart";
 import "package:amped_skin_studio/src/graphics/layer_style.dart";
 import "package:flutter/gestures.dart";
@@ -98,5 +100,92 @@ void main() {
     await tester.tap(find.byTooltip("Collapse effects"));
     await tester.pumpAndSettle();
     expect(find.text("Effects"), findsNothing);
+  });
+
+  testWidgets("every effect has its settings", (tester) async {
+    tester.view.physicalSize = const Size(1600, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final doc = await _panel(tester);
+    await _open(tester);
+    for (final (name, kind) in [
+      ("Bevel and emboss", EffectKind.bevel),
+      ("Stroke", EffectKind.stroke),
+      ("Inner shadow", EffectKind.innerShadow),
+      ("Inner glow", EffectKind.innerGlow),
+      ("Satin", EffectKind.satin),
+      ("Color overlay", EffectKind.colorOverlay),
+      ("Gradient overlay", EffectKind.gradientOverlay),
+      ("Outer glow", EffectKind.outerGlow),
+      ("Drop shadow", EffectKind.dropShadow),
+    ]) {
+      await tester.tap(find.text(name).first);
+      await tester.pumpAndSettle();
+      final sliders = find.descendant(
+        of: find.byType(Dialog).evaluate().isEmpty
+            ? find.byType(SingleChildScrollView).last
+            : find.byType(Dialog),
+        matching: find.byType(StudioSlider),
+      );
+      for (var i = 0; i < sliders.evaluate().length; i++) {
+        await tester.drag(sliders.at(i), const Offset(30, 0));
+        await tester.pump();
+      }
+      expect(doc.layers[1].style!.effects[kind]!.enabled, isTrue);
+    }
+    // A color is chosen beside its swatch, and an effect turned off again.
+    await tester.tap(find.bySemanticsLabel(RegExp("^Color #")));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(ColorPicker),
+            matching: find.byType(EditableText),
+          )
+          .first,
+      "#336699",
+    );
+    await tester.tapAt(const Offset(5, 1700));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip("Turn off Drop shadow"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("OK"));
+    await tester.pumpAndSettle();
+    final style = doc.layers[1].style!;
+    expect(style.effects[EffectKind.dropShadow]!.color, 0xFF336699);
+    expect(style.effects[EffectKind.dropShadow]!.enabled, isFalse);
+  });
+
+  testWidgets("a style is copied, pasted and cleared from a layer's menu", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final doc = await _panel(tester);
+    doc.setStyle(
+      LayerStyle({EffectKind.stroke: LayerEffect.of(EffectKind.stroke)}),
+    );
+    await _open(tester);
+    await tester.tap(find.text("OK"));
+    await tester.pumpAndSettle();
+    Future<void> menu(String layer, String line) async {
+      await tester.tap(find.text(layer), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(line).last);
+      await tester.pumpAndSettle();
+    }
+
+    await menu("a", "Copy layer style");
+    await menu("b", "Paste layer style");
+    expect(doc.layers[2].style, doc.layers[1].style);
+    await menu("b", "Clear layer style");
+    expect(doc.layers[2].style, isNull);
+    await menu("b", "Create clipping mask");
+    expect(doc.layers[2].clipped, isTrue);
+    await menu("b", "Layer style…");
+    await tester.tap(find.text("Cancel"));
+    await tester.pumpAndSettle();
+    expect(doc.layers[2].style, isNull);
   });
 }
