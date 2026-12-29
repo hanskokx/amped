@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped/src/app/backup_actions.dart";
 import "package:amped/src/mobile/mobile_backup.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -40,6 +42,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await restore, isFalse);
+  });
+
+  testWidgets("a restore that needs a restart offers to quit", (tester) async {
+    await pump(tester);
+    var quit = 0;
+    unawaited(
+      showNotice(
+        context,
+        (
+          title: "t",
+          kind: NoticeKind.restart,
+          lines: ["reopen"],
+          offersQuit: true,
+        ),
+        quit: () => quit++,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Quit Amped"));
+
+    expect(quit, 1);
   });
 
   testWidgets("a notice closes", (tester) async {

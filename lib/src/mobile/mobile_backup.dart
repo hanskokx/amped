@@ -41,13 +41,24 @@ BackupActions mobileBackupActions(MobileShell shell) => BackupActions(
     return "${folder.path}/$name";
   },
   share: shell.bridge.shareFile,
+  // Android keeps Amped running for its music, through Back, Home and a
+  // swipe, so only ending it gets a restore applied.
+  canQuit: Platform.isAndroid,
   confirm: (details) async {
     final context = shell.navigatorKey.currentContext;
     return context != null && await confirmRestore(context, details);
   },
   notify: (notice) async {
     final context = shell.navigatorKey.currentContext;
-    if (context != null) await showNotice(context, notice);
+    if (context == null) return;
+    await showNotice(
+      context,
+      notice,
+      quit: () {
+        shell.player.stop();
+        exit(0);
+      },
+    );
   },
 );
 
@@ -65,15 +76,20 @@ Future<bool> confirmRestore(BuildContext context, String details) async {
   return agreed ?? false;
 }
 
-Future<void> showNotice(BuildContext context, RestoreNotice notice) =>
-    showPlatformDialog<void>(
-      context: context,
-      builder: (context) => PlatformDialog(
-        content: RestoreResultPage(
-          title: notice.title,
-          kind: notice.kind,
-          lines: notice.lines,
-          onClose: () => Navigator.of(context).pop(),
-        ),
-      ),
-    );
+/// Shows [notice]; [quit] ends Amped, where the notice offers that.
+Future<void> showNotice(
+  BuildContext context,
+  RestoreNotice notice, {
+  VoidCallback? quit,
+}) => showPlatformDialog<void>(
+  context: context,
+  builder: (context) => PlatformDialog(
+    content: RestoreResultPage(
+      title: notice.title,
+      kind: notice.kind,
+      lines: notice.lines,
+      onClose: () => Navigator.of(context).pop(),
+      onQuit: notice.offersQuit ? quit : null,
+    ),
+  ),
+);

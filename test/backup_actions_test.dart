@@ -42,6 +42,7 @@ void main() {
     String? picked,
     bool phone = false,
     bool cancelSave = false,
+    bool? canQuit,
     Future<void> Function()? save,
   }) => BackupActions(
     save: save ?? () async {},
@@ -50,6 +51,7 @@ void main() {
     pickFile: () async => picked,
     savePath: (name) async => cancelSave ? null : "${temp.path}/$name",
     share: phone ? (path) async => shared.add(path) : null,
+    canQuit: canQuit,
     confirm: (details) async {
       asked.add(details);
       return answer;
@@ -118,6 +120,21 @@ void main() {
     expect(
       notices.single.lines,
       [localizations.restoreRestartDesktop],
+    );
+  });
+
+  test("a phone that can quit is offered to, as music keeps it", () async {
+    await actions().backUp();
+
+    await actions(phone: true, canQuit: true).restore(backup());
+    await actions(phone: true).restore(backup());
+
+    expect(
+      notices.map((notice) => (notice.offersQuit, notice.lines.single)),
+      [
+        (true, localizations.restoreRestartDesktop),
+        (false, localizations.restoreRestartMobile),
+      ],
     );
   });
 

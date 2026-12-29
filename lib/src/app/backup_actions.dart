@@ -34,8 +34,9 @@ class BackupActions {
     required this.confirm,
     required this.notify,
     this.share,
+    bool? canQuit,
     this.now = DateTime.now,
-  });
+  }) : canQuit = canQuit ?? share == null;
 
   final Future<BackupService> Function() service;
 
@@ -52,6 +53,10 @@ class BackupActions {
   /// Offers the written backup to other apps, on phones; null on the desktop,
   /// where it is already where the user put it.
   final Future<void> Function(String path)? share;
+
+  /// Whether Amped can end itself, so that a restore is applied when it opens
+  /// again. An iPhone's apps can't; swiping one away ends it.
+  final bool canQuit;
 
   /// Whether to overwrite the setup with the backup [details] describes: its
   /// file's name, then when and where it was made.
@@ -99,12 +104,12 @@ class BackupActions {
       title: localizations.restoreRestartTitle,
       kind: NoticeKind.restart,
       lines: [
-        if (share == null)
+        if (canQuit)
           localizations.restoreRestartDesktop
         else
           localizations.restoreRestartMobile,
       ],
-      offersQuit: share == null,
+      offersQuit: canQuit,
     ));
   }
 
