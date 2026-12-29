@@ -35,6 +35,8 @@ const Map<String, SettingScope> _prefixes = {
   "amped.studio.": SettingScope.portable,
   "amped.skin_studio.": SettingScope.portable,
   "amped.skinStudio.": SettingScope.portable,
+  // The page each downloaded skin came from, by the skin's name.
+  "amped.skin_source.": SettingScope.portable,
   // What modern skins remember of their own options.
   "wasabi.private.": SettingScope.portable,
 };
