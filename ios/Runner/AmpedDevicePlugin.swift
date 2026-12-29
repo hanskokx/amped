@@ -491,9 +491,13 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     }
     mediaResult = result
     self.videoExtensions = Set(videoExtensions)
+    // iOS counts few of them as movies, .mkv not among them, so each
+    // extension is asked for too.
+    let types = [UTType.audio, .movie]
+      + videoExtensions.compactMap { UTType(filenameExtension: $0) }
     // Not as copies: a video is played where it is.
     let picker = UIDocumentPickerViewController(
-      forOpeningContentTypes: [.audio, .movie], asCopy: false)
+      forOpeningContentTypes: types, asCopy: false)
     picker.allowsMultipleSelection = true
     picker.delegate = self
     presenter.present(picker, animated: true)
