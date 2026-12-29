@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
@@ -6,7 +8,7 @@ import "../generated/skin_studio_localizations.dart";
 
 /// What an empty pane shows: a paintbrush, and for somebody new the way to
 /// the reference, with an arrow to where it stays.
-class NothingOpen extends StatelessWidget {
+class NothingOpen extends StatefulWidget {
   const NothingOpen({this.onReference, super.key});
 
   /// Opens the reference; null while it is open, when there is nothing to
@@ -14,106 +16,149 @@ class NothingOpen extends StatelessWidget {
   final VoidCallback? onReference;
 
   @override
+  State<NothingOpen> createState() => _NothingOpenState();
+}
+
+class _NothingOpenState extends State<NothingOpen> {
+  // The pane and the line the arrow leaves from, found as it is painted.
+  final GlobalKey _pane = GlobalKey();
+  final GlobalKey _from = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final open = onReference;
+        final open = widget.onReference;
         // A small pane has no room for the arrow between it and its corner.
         final roomy =
-            constraints.maxWidth >= 480 && constraints.maxHeight >= 420;
-        return Stack(
-          children: [
-            if (open != null && roomy)
-              Positioned(
-                left: constraints.maxWidth / 2 + 130,
-                right: 8,
-                top: 12,
-                bottom: constraints.maxHeight / 2 - 150,
-                child: CustomPaint(
-                  painter: _ArrowPainter(context.amped.accentSoft),
-                ),
-              ),
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 12,
-                  children: [
-                    CustomPaint(
-                      size: const Size.square(160),
-                      painter: _BrushPainter(
-                        context.amped.accentSoft,
-                        context.amped.hot,
-                      ),
+            constraints.maxWidth >= 480 && constraints.maxHeight >= 300;
+        return CustomPaint(
+          key: _pane,
+          foregroundPainter: open != null && roomy
+              ? _ArrowPainter(
+                  context.amped.accentSoftest,
+                  pane: _pane,
+                  from: _from,
+                )
+              : null,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  CustomPaint(
+                    size: const Size.square(160),
+                    painter: _BrushPainter(
+                      context.amped.accentSoft,
+                      context.amped.hot,
                     ),
+                  ),
+                  Text(
+                    l10n.skinStudioNothingOpen,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (open != null) ...[
                     Text(
-                      l10n.skinStudioNothingOpen,
+                      key: _from,
+                      l10n.skinStudioNewToStudio,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium,
                     ),
-                    if (open != null) ...[
-                      Text(
-                        l10n.skinStudioNewToStudio,
-                        textAlign: TextAlign.center,
-                      ),
-                      PlatformTextButton(
-                        onPressed: open,
-                        child: Text(l10n.skinStudioOpenReference),
-                      ),
-                    ],
+                    PlatformTextButton(
+                      onPressed: open,
+                      child: Text(l10n.skinStudioOpenReference),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
-          ],
+          ),
         );
       },
     );
   }
 }
 
-/// A curve from the middle up into the corner where the reference is.
+/// A dashed line from the end of the words to the reference's button, beside
+/// the top right corner of the pane, with a loop on the way.
 class _ArrowPainter extends CustomPainter {
-  const _ArrowPainter(this.color);
+  const _ArrowPainter(this.color, {required this.pane, required this.from});
 
   final Color color;
+  final GlobalKey pane;
+  final GlobalKey from;
+
+  // How far down the pane the middle of the button is.
+  static const double _button = 23;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width < 40 || size.height < 40) return;
-    final tip = Offset(size.width, 10);
-    final turn = Offset(size.width * 0.85, size.height * 0.75);
+    final words = from.currentContext?.findRenderObject();
+    final around = pane.currentContext?.findRenderObject();
+    if (words is! RenderBox || around == null) return;
+    final box = words.localToGlobal(Offset.zero, ancestor: around) & words.size;
+    final start = Offset(box.right + 12, box.center.dy);
+    final tip = Offset(size.width - 3, _button);
+    final (across, up) = (tip.dx - start.dx, start.dy - tip.dy);
+    if (across < 60 || up < 80) return;
+    // The loop is crossed where the line comes to it and leaves it.
+    final loop = Offset(start.dx + across * 0.55, start.dy - up * 0.28);
+    final r = min(34.0, across * 0.2);
+    final into = loop + Offset(r * 0.25, 0);
+    final out = loop - Offset(r * 0.25, 0);
+    final lean = Offset(r, -r * 0.7);
     final curve = Path()
-      ..moveTo(0, size.height)
-      ..quadraticBezierTo(turn.dx, turn.dy, tip.dx, tip.dy);
+      ..moveTo(start.dx, start.dy)
+      ..cubicTo(
+        start.dx + across * 0.25,
+        start.dy,
+        into.dx - lean.dx,
+        into.dy - lean.dy,
+        into.dx,
+        into.dy,
+      )
+      ..cubicTo(
+        into.dx + lean.dx * 1.6,
+        into.dy + lean.dy * 2.2,
+        out.dx - lean.dx * 1.6,
+        out.dy + lean.dy * 2.2,
+        out.dx,
+        out.dy,
+      )
+      // On to the button, which it comes to from the left.
+      ..cubicTo(
+        out.dx + lean.dx * 1.6,
+        out.dy - lean.dy * 1.6,
+        tip.dx - across * 0.3,
+        tip.dy,
+        tip.dx,
+        tip.dy,
+      );
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
       ..color = color;
     for (final metric in curve.computeMetrics()) {
-      for (var at = 0.0; at < metric.length - 6; at += 16) {
-        canvas.drawPath(metric.extractPath(at, at + 9), line);
+      for (var at = 0.0; at < metric.length - 10; at += 12) {
+        canvas.drawPath(metric.extractPath(at, at + 6), line);
       }
     }
-    // The head lies along the curve where it ends.
-    final along = tip - turn;
-    final back = along / along.distance * 14;
-    final side = Offset(-back.dy, back.dx) * 0.6;
     canvas.drawPath(
       Path()
-        ..moveTo(tip.dx - back.dx + side.dx, tip.dy - back.dy + side.dy)
+        ..moveTo(tip.dx - 10, tip.dy - 7)
         ..lineTo(tip.dx, tip.dy)
-        ..lineTo(tip.dx - back.dx - side.dx, tip.dy - back.dy - side.dy),
+        ..lineTo(tip.dx - 10, tip.dy + 7),
       line,
     );
   }
 
   @override
-  bool shouldRepaint(_ArrowPainter old) => old.color != color;
+  bool shouldRepaint(_ArrowPainter old) => true;
 }
 
 /// A paintbrush in square pixels, in the app's colors.
