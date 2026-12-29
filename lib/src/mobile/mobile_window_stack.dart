@@ -157,13 +157,6 @@ class WindowSpec {
     this.width,
   }) : resizable = true;
 
-  /// A window that isn't resizable but gives up height for a short column.
-  const WindowSpec.shrinkable({required this.height, required this.minHeight})
-    : resized = null,
-      resizable = false,
-      fills = null,
-      width = null;
-
   final double height, minHeight;
   final double? resized;
   final bool resizable;
@@ -259,8 +252,7 @@ class StackMetrics {
         maximumHeight(window),
       );
     }
-    if (singleColumn) return spec.height;
-    return max(spec.minHeight, min(spec.height, columnHeight));
+    return spec.height;
   }
 
   /// Moves what doesn't fit under the rest of its column to the top of the

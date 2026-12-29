@@ -834,6 +834,29 @@ void main() {
       expect(rect(tester, _vis).height, moreOrLessEquals(116 * scale));
     });
 
+    testWidgets("the album art resizes down to the main window's height", (
+      tester,
+    ) async {
+      shell.setOpen(_art, true);
+      await pump(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey("resize-albumArt")));
+      await tester.pumpAndSettle();
+      final scale = scaleOf(tester);
+      final before = rect(tester, _art);
+      expect(before.height, moreOrLessEquals(290 * scale));
+
+      await stretch(tester, _art, const Offset(60, -500));
+      expect(rect(tester, _art).height, moreOrLessEquals(116 * scale));
+      expect(rect(tester, _art).width, before.width);
+      expect(shell.albumArtSize, const Size(275, 116));
+
+      await stretch(tester, _art, const Offset(0, 100));
+      expect(
+        rect(tester, _art).height,
+        moreOrLessEquals(116 * scale + 100, epsilon: 2 * scale),
+      );
+    });
+
     testWidgets("the library is at least twice as tall as the main window", (
       tester,
     ) async {
@@ -868,10 +891,12 @@ void main() {
       ("a tablet on its side", tablet),
     ]) {
       testWidgets("on $name, windows widen to two columns", (tester) async {
-        shell.setOpen(_vis, true);
+        shell
+          ..setOpen(_vis, true)
+          ..setOpen(_art, true);
         await pump(tester, screen: screen);
         final column = rect(tester, _main).width;
-        for (final which in [_pl, _vis]) {
+        for (final which in [_pl, _vis, _art]) {
           await tester.ensureVisible(
             find.byKey(ValueKey("resize-${which.name}")),
           );
