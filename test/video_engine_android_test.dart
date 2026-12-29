@@ -42,6 +42,11 @@ void main() {
       playableAddress("/old/a.mp4", {"/old/a.mp4": "/new/b.mp4"}),
       "/new/b.mp4",
     );
+    // And a folder's files by where the folder is now.
+    expect(
+      playableAddress("/old/dir/sub/a.mp4", {"/old/dir/": "/new/dir/"}),
+      "/new/dir/sub/a.mp4",
+    );
   });
 
   test("lines the copied font cannot draw are drawn by the app", () {

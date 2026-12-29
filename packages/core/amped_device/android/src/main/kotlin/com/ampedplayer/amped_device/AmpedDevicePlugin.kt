@@ -43,6 +43,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     private var activity: Activity? = null
     private var mediaResult: MethodChannel.Result? = null
     private var videoExtensions: Set<String> = emptySet()
+    private var videoFolderResult: MethodChannel.Result? = null
     private var audioAccessResult: MethodChannel.Result? = null
     private var tagWriteResult: MethodChannel.Result? = null
     private var tagWritePath: String? = null
@@ -71,6 +72,10 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         PluginRegistry.ActivityResultListener { requestCode, resultCode, data ->
             if (requestCode == MEDIA_PICK_REQUEST) {
                 onMediaPicked(resultCode, data)
+                return@ActivityResultListener true
+            }
+            if (requestCode == VIDEO_FOLDER_REQUEST) {
+                onVideoFolderPicked(resultCode, data)
                 return@ActivityResultListener true
             }
             if (requestCode != TAG_WRITE_REQUEST) return@ActivityResultListener false
@@ -104,6 +109,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         // Nothing is left to answer a question that waited on this window.
         mediaResult?.success(null)
         mediaResult = null
+        videoFolderResult?.success(null)
+        videoFolderResult = null
         audioAccessResult?.success(false)
         audioAccessResult = null
         tagWriteResult?.error(
@@ -154,6 +161,17 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             }
             "pickMedia" ->
                 pickMedia(call.argument<List<String>>("videoExtensions")!!, result)
+            "pickVideoFolder" -> pickVideoFolder(result)
+            "videoFolderFiles" ->
+                videoFolderFiles(
+                    Uri.parse(call.argument<String>("id")!!),
+                    call.argument<List<String>>("extensions")!!.toSet(),
+                    result,
+                )
+            "forgetVideoFolder" -> {
+                forgetVideoFolder(Uri.parse(call.argument<String>("id")!!))
+                result.success(null)
+            }
             "installApk" -> installApk(File(call.argument<String>("path")!!), result)
             else -> result.notImplemented()
         }
@@ -279,6 +297,105 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             // Readable until the app closes.
             Log.w("AmpedDevice", "Could not keep access to a picked video", e)
         }
+    }
+
+    private fun pickVideoFolder(result: MethodChannel.Result) {
+        val current = activity
+        if (current == null || videoFolderResult != null) {
+            result.success(null)
+            return
+        }
+        videoFolderResult = result
+        try {
+            current.startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),
+                VIDEO_FOLDER_REQUEST,
+            )
+        } catch (e: ActivityNotFoundException) {
+            videoFolderResult = null
+            result.error("pick_video_folder", e.message, null)
+        }
+    }
+
+    private fun onVideoFolderPicked(resultCode: Int, data: Intent?) {
+        val result = videoFolderResult ?: return
+        videoFolderResult = null
+        val tree = data?.data
+        if (resultCode != Activity.RESULT_OK || tree == null) {
+            result.success(null)
+            return
+        }
+        keepReading(tree)
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val name =
+            displayName(DocumentsContract.buildDocumentUriUsingTree(tree, rootId))
+                ?: rootId.substringAfterLast('/').substringAfterLast(':')
+        result.success(mapOf("id" to tree.toString(), "name" to name))
+    }
+
+    private fun videoFolderFiles(
+        tree: Uri,
+        extensions: Set<String>,
+        result: MethodChannel.Result,
+    ) {
+        Thread {
+            val found =
+                try {
+                    listVideos(tree, extensions)
+                } catch (e: Exception) {
+                    // Gone, no longer granted, or the provider failed.
+                    Log.w("AmpedDevice", "Could not read a video folder", e)
+                    null
+                }
+            Handler(Looper.getMainLooper()).post { result.success(found) }
+        }.start()
+    }
+
+    /// The videos under [tree] as their content address and, after a `#`,
+    /// their name.
+    private fun listVideos(tree: Uri, extensions: Set<String>): List<String> {
+        val found = mutableListOf<String>()
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val folders = ArrayDeque(listOf(rootId))
+        val seen = mutableSetOf(rootId)
+        while (folders.isNotEmpty()) {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+                tree,
+                folders.removeFirst(),
+            )
+            val rows = context.contentResolver.query(children, columns, null, null, null)
+                ?: throw IllegalStateException("The provider gave no listing")
+            rows.use {
+                while (it.moveToNext()) {
+                    val id = it.getString(0) ?: continue
+                    val name = it.getString(1) ?: continue
+                    if (name.startsWith(".")) continue
+                    if (it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        if (seen.add(id)) folders.add(id)
+                    } else if (name.substringAfterLast('.', "").lowercase() in extensions) {
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                        found.add("$uri#${Uri.encode(name)}")
+                    }
+                }
+            }
+        }
+        return found
+    }
+
+    private fun forgetVideoFolder(tree: Uri) {
+        val grant = context.contentResolver.persistedUriPermissions
+            .firstOrNull { it.uri == tree }
+        // A grant to write is the tag editor's, which keeps it.
+        if (grant == null || grant.isWritePermission) return
+        context.contentResolver.releasePersistableUriPermission(
+            tree,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
     }
 
     private fun displayName(uri: Uri): String? =
@@ -649,6 +766,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         private const val AUDIO_REQUEST = 7401
         private const val TAG_WRITE_REQUEST = 7402
         private const val MEDIA_PICK_REQUEST = 7404
+        private const val VIDEO_FOLDER_REQUEST = 7405
         private const val EXTERNAL_STORAGE_AUTHORITY =
             "com.android.externalstorage.documents"
     }

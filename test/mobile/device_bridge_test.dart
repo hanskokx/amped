@@ -72,6 +72,31 @@ void main() {
     expect([...none.videos, ...none.files], isEmpty);
   });
 
+  test("picks, reads and forgets a video folder", () async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        "pickVideoFolder" => {"id": "/a", "name": "Films"},
+        "videoFolderFiles" => ["/a/one.mp4"],
+        _ => null,
+      };
+    });
+    final bridge = DeviceBridge(channel);
+    expect(await bridge.pickVideoFolder(), (id: "/a", name: "Films"));
+    expect(await bridge.videoFolderFiles("/a", ["mp4"]), ["/a/one.mp4"]);
+    await bridge.forgetVideoFolder("/a");
+    expect(calls, [
+      "pickVideoFolder",
+      "videoFolderFiles",
+      "forgetVideoFolder",
+    ]);
+
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    expect(await bridge.pickVideoFolder(), isNull);
+    expect(await bridge.videoFolderFiles("/a", ["mp4"]), isNull);
+  });
+
   test("hears where picked videos have moved to", () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, "movedVideos");

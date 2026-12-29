@@ -228,6 +228,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
       onResume: () {
         // Music may have come or gone while the app was out of sight.
         unawaited(widget.shell.music?.rescan());
+        unawaited(widget.shell.videoFolders.rescan());
         unawaited(widget.shell.postponedSignIn.ask());
       },
     );

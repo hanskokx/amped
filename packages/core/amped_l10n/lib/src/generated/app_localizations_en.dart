@@ -1531,6 +1531,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Music in a folder, kept up to date as it changes';
 
   @override
+  String get mobileVideoFolder => 'Video folder';
+
+  @override
+  String get mobileVideoFolderHint =>
+      'Videos in a folder you choose, played where they are';
+
+  @override
+  String get mobileAddVideoFolderRow => 'Add video folder...';
+
+  @override
+  String get mobileNoVideosInFolder =>
+      'There\'s no video Amped can play in that folder.';
+
+  @override
+  String get mobileVideoFolderUnreachable =>
+      'This folder can\'t be reached right now.';
+
+  @override
   String get mobileMusicLibrary => 'Music library';
 
   @override

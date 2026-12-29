@@ -79,6 +79,7 @@ import "mobile_window_state.dart";
 import "nsd_lookup.dart";
 import "postponed_sign_in.dart";
 import "source_choice_dialog.dart";
+import "video_folders.dart";
 import "video_keep_awake.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
@@ -523,6 +524,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Android; null elsewhere.
   DeviceMusic? get music => device.music;
 
+  /// The folders of videos the user picked.
+  late final VideoFolders videoFolders = VideoFolders(
+    bridge,
+    store: sources.store,
+  );
+
   /// The address to play [location] from: a file of a Music library song, or
   /// what a remote source gives.
   Future<String> resolveLocation(String location) =>
@@ -759,6 +766,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       }
       unawaited(folders.load());
     }
+    unawaited(videoFolders.load());
     player.playlist.addListener(_saveSoon);
     unawaited(postponedSignIn.restore());
   }

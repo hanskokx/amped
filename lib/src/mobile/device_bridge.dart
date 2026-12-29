@@ -81,6 +81,31 @@ class DeviceBridge {
     );
   }
 
+  /// Asks for a folder of videos, to be read where it is from then on; null
+  /// when none was picked.
+  Future<({String id, String name})?> pickVideoFolder() async {
+    final picked = await channel.invokeMapMethod<String, String>(
+      "pickVideoFolder",
+    );
+    final id = picked?["id"];
+    final name = picked?["name"];
+    return id == null || name == null ? null : (id: id, name: name);
+  }
+
+  /// The videos in the folder [id] and those inside it, as playlist
+  /// locations, with a name in [extensions]; null when it can't be read.
+  Future<List<String>?> videoFolderFiles(
+    String id,
+    Iterable<String> extensions,
+  ) => channel.invokeListMethod<String>("videoFolderFiles", {
+    "id": id,
+    "extensions": extensions.toList(),
+  });
+
+  /// Gives up the access to the folder [id].
+  Future<void> forgetVideoFolder(String id) =>
+      channel.invokeMethod<void>("forgetVideoFolder", {"id": id});
+
   /// iOS: where picked videos that were renamed or moved are now, by the path
   /// they were picked at.
   Future<Map<String, String>> movedVideos() async {

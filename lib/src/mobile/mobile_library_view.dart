@@ -23,6 +23,7 @@ import "mobile_library_frame.dart";
 import "mobile_library_menus.dart";
 import "mobile_shell.dart";
 import "mobile_sources_page.dart";
+import "video_folders.dart";
 
 /// The id of the tree's section of the music on the phone itself.
 const deviceSectionId = "device";
@@ -96,10 +97,37 @@ List<LibrarySourceSection> mobileSections(
             ),
         ],
       ),
+    _videoSection(shell),
     ..._serverSections(shell, onAddSource),
     _radioSection(shell),
   ];
 }
+
+/// The folders of videos on the phone.
+LibrarySourceSection _videoSection(MobileShell shell) => LibrarySourceSection(
+  id: videosSectionId,
+  kind: LibrarySourceKind.videos,
+  sources: [
+    for (final folder in shell.videoFolders.folders)
+      LibrarySource(
+        id: "$videoSourcePrefix${folder.id}",
+        label: folder.name,
+        library: folder.library,
+        icon: Icons.folder,
+        hasMenu: true,
+        emptyMessage: folder.reachable
+            ? shell.localizations.mobileNoVideosInFolder
+            : shell.localizations.mobileVideoFolderUnreachable,
+      ),
+  ],
+  actions: [
+    LibrarySectionAction(
+      shell.localizations.mobileAddVideoFolderRow,
+      () => unawaited(shell.videoFolders.add()),
+      icon: Icons.add,
+    ),
+  ],
+);
 
 /// The radio: one page that lists the directory, with the stations kept as
 /// favorites pinned above its genres.
@@ -423,6 +451,24 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     final id = source.id.startsWith(bookSourcePrefix)
         ? source.id.substring(bookSourcePrefix.length)
         : source.id;
+    if (_videoFolder(source.id) case final folder?) {
+      _menu([
+        NativeMenuItem(
+          label: text.mlMenuRefreshSource,
+          onSelected: () => unawaited(shell.videoFolders.rescan()),
+        ),
+        NativeMenuItem(
+          label: text.libraryRemoveSource,
+          onSelected: () => unawaited(
+            _confirmRemove(
+              text.mobileRemoveFolderConfirm(folder.name),
+              () => shell.videoFolders.remove(folder.id),
+            ),
+          ),
+        ),
+      ], header: MenuHeading.icon(title: folder.name, icon: Icons.folder));
+      return;
+    }
     final server = shell.sources.remotes.where((r) => r.id == id).firstOrNull;
     if (server == null) return;
     _menu(
@@ -453,6 +499,11 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       ),
     );
   }
+
+  /// The video folder the source [id] lists, or null.
+  VideoFolder? _videoFolder(String id) => shell.videoFolders.folders
+      .where((folder) => "$videoSourcePrefix${folder.id}" == id)
+      .firstOrNull;
 
   /// Opens the dialog that searches for podcasts and subscribes to them, or
   /// that subscribes to [initial], a podcast the library's search found.
@@ -519,7 +570,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   Future<void> _refresh(String id) async {
     final isBooks = id.startsWith(bookSourcePrefix);
     final server = isBooks ? id.substring(bookSourcePrefix.length) : id;
-    if (id == musicSourceId || id.startsWith(folderSourcePrefix)) {
+    if (_videoFolder(id) != null) {
+      await shell.videoFolders.rescan();
+    } else if (id == musicSourceId || id.startsWith(folderSourcePrefix)) {
       final music = shell.music;
       if (music is MusicAppLibrary && !(music.allowed ?? false)) {
         await music.load();

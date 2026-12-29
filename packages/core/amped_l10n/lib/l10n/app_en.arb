@@ -2011,6 +2011,26 @@
   "@mobileFolderSourceHint": {
     "description": "Android app: what a folder source brings."
   },
+  "mobileVideoFolder": "Video folder",
+  "@mobileVideoFolder": {
+    "description": "Phone and tablet app: kind of source that is a folder of videos."
+  },
+  "mobileVideoFolderHint": "Videos in a folder you choose, played where they are",
+  "@mobileVideoFolderHint": {
+    "description": "Phone and tablet app: what a video folder source brings."
+  },
+  "mobileAddVideoFolderRow": "Add video folder...",
+  "@mobileAddVideoFolderRow": {
+    "description": "Phone and tablet app: row in the list of video folders that opens the folder picker."
+  },
+  "mobileNoVideosInFolder": "There's no video Amped can play in that folder.",
+  "@mobileNoVideosInFolder": {
+    "description": "Phone and tablet app: shown for a video folder with nothing in it."
+  },
+  "mobileVideoFolderUnreachable": "This folder can't be reached right now.",
+  "@mobileVideoFolderUnreachable": {
+    "description": "Phone and tablet app: shown for a video folder that can't be read."
+  },
   "mobileMusicLibrary": "Music library",
   "@mobileMusicLibrary": {
     "description": "iOS app: kind of source that is the Music app's library."

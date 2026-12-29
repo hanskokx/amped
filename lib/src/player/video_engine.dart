@@ -192,9 +192,17 @@ Future<Map<String, String>> subtitleFontProperties(
 String playableAddress(
   String location, [
   Map<String, String> moved = const {},
-]) => location.startsWith("content://")
-    ? location.split("#").first
-    : moved[location] ?? location;
+]) {
+  if (location.startsWith("content://")) return location.split("#").first;
+  if (moved[location] case final now?) return now;
+  // A folder that moved, named with a closing slash.
+  for (final MapEntry(:key, :value) in moved.entries) {
+    if (key.endsWith("/") && location.startsWith(key)) {
+      return "$value${location.substring(key.length)}";
+    }
+  }
+  return location;
+}
 
 /// libass on Android has the one font it was given and falls back to no
 /// other, so from the first line with a script that font lacks, the app draws

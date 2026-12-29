@@ -2628,6 +2628,36 @@ abstract class AppLocalizations {
   /// **'Music in a folder, kept up to date as it changes'**
   String get mobileFolderSourceHint;
 
+  /// Phone and tablet app: kind of source that is a folder of videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Video folder'**
+  String get mobileVideoFolder;
+
+  /// Phone and tablet app: what a video folder source brings.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos in a folder you choose, played where they are'**
+  String get mobileVideoFolderHint;
+
+  /// Phone and tablet app: row in the list of video folders that opens the folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add video folder...'**
+  String get mobileAddVideoFolderRow;
+
+  /// Phone and tablet app: shown for a video folder with nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no video Amped can play in that folder.'**
+  String get mobileNoVideosInFolder;
+
+  /// Phone and tablet app: shown for a video folder that can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder can\'t be reached right now.'**
+  String get mobileVideoFolderUnreachable;
+
   /// iOS app: kind of source that is the Music app's library.
   ///
   /// In en, this message translates to:
