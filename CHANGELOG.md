@@ -57,6 +57,53 @@ entry with several tags goes under the group of its first tag.
 - [desktop] The studios' editors can use any installed font or a loaded font
   file, with its size, line height, letter spacing, ligatures and OpenType
   features set on the Studio page.
+- [desktop] Modern skin texts with an unknown vertical alignment sit at the top of
+  their box, so tall time displays are no longer cut off.
+- [desktop] Modern skins with an empty, missing or cut-off player or playlist
+  window now draw it in full.
+- [desktop] Modern skins whose playlist has a side pane no longer squeeze the
+  tracks into a narrow column.
+- [desktop] Modern skins no longer draw their window frame over the playlist and
+  hide the tracks.
+- [desktop] Modern skins that bring their own component window frame no longer
+  open an empty playlist window.
+- [desktop] Modern skins that add buttons to the standard window frame now draw
+  the window's contents.
+- [desktop] Modern skins with a fully see-through window background no longer
+  show a blank player.
+- [desktop] Modern skins whose media library is labeled as the playlist now open a
+  real playlist window.
+- [desktop] Modern skin previews follow a skin that switches to its player after
+  an intro, instead of staying on the intro.
+- [desktop] Full-screen modern skins are no longer squeezed below their smallest
+  size in previews.
+- [desktop] Modern skin previews no longer cut the middle out of windows that
+  are see-through by design.
+- [desktop] Modern skins that stretch across the screen no longer overlap
+  themselves in previews.
+- [desktop] Modern skins no longer paint see-through rectangles as white blocks.
+- [desktop] Modern skins drawn on a plain dark window now keep their backdrop.
+- [desktop] Modern skins no longer show colored blocks where their pictures
+  should be see-through.
+- [desktop] Resized modern skin windows are no longer cut off at their original
+  size.
+- [desktop] A modern skin's Close Side button now closes the side panel.
+- [desktop] Tab labels and large rating stars in modern skins are no longer cut
+  off.
+- [desktop] File previews show modern skins whose window states only a smallest
+  size, instead of nothing.
+- [desktop] File previews draw modern skins' standard window frames, and no
+  longer crop windows smaller than their art.
+- [desktop] Modern skins that animate constantly no longer keep rebuilding the
+  app's menus.
+- [desktop] Modern skin previews in file managers draw window frames and other
+  tiled pieces that were missing.
+- [desktop] Modern skin previews in file managers no longer mix a skin's compact
+  window into its player.
+- [desktop] Full-width modern skin bars no longer pile their controls on top of
+  each other in file manager previews.
+- [desktop] A modern skin's Widgets Manager shows each widget's name and
+  picture, and its position buttons work.
 
 ### [ios]
 

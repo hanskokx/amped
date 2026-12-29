@@ -49,7 +49,7 @@ void main() {
       expect(host.playlistItemLengthMs(0), 196000);
       expect(host.playlistCurrent, 0);
       expect(host.lengthMs, greaterThan(host.positionMs));
-      expect(host.viewport.size, const Size(640, 480));
+      expect(host.viewport.size, const Size(1024, 768));
       expect(host.layoutScale("main"), 1);
       expect(host.sliderValue("SEEK", null), 0.5);
       expect(host.isActive("PLAY", null), isFalse);

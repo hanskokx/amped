@@ -170,6 +170,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     _albumArt = host.albumArt;
     host.addListener(_onHostChanged);
     _startSystems(List.of(_systems));
+    _tellSkinLoaded();
     // A CfgGroup hears its option's value as it starts (`CfgGroup::onInit`).
     for (final MapEntry(key: node, value: wrapper) in _wrappers.entries) {
       if (node.tag == "group" && _cfgOf(node) != null) {
@@ -242,6 +243,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     _loadIn(layout.root);
     host.addListener(_onHostChanged);
     _startSystems(List.of(_systems));
+    _tellSkinLoaded();
     _autoPlay(layout.root);
     layoutResized(layout);
   }
@@ -440,7 +442,13 @@ class WasabiScriptRuntime extends ChangeNotifier {
         containerVisibilityChanged(container.id, true);
       }
     }
-    // The skin is in place: a `new ColorMgr` is told (`onLoaded`).
+  }
+
+  /// The skin is in place: each `new ColorMgr` is told (`onLoaded`), once.
+  /// The classic player calls it as a skin loads, so a group made or a window
+  /// opened later does not bring it again (ClassicPro fills its Widgets
+  /// Manager from it).
+  void _tellSkinLoaded() {
     for (final manager in List.of(_colorManagers)) {
       vm.fire(manager, "onloaded");
     }
@@ -1023,7 +1031,11 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// frame's own size).
   void frameDragBy(WasabiObject frame, double delta) {
     final fromEnd = frame["#frame.fromend"] == "1";
-    _setFrameSize(frame, _frameDragStart + (fromEnd ? -delta : delta));
+    _setFrameSize(
+      frame,
+      _frameDragStart + (fromEnd ? -delta : delta),
+      dragged: true,
+    );
   }
 
   /// The drag ended: the divider's place is kept for the skin
@@ -1040,7 +1052,15 @@ class WasabiScriptRuntime extends ChangeNotifier {
 
   static const String _frameSection = "amped.frames";
 
-  void _setFrameSize(WasabiObject frame, double wanted) {
+  /// Gives the sized side of [frame] [wanted] pixels, up to `maxwidth`.
+  /// `minwidth` holds for a divider [dragged] with the mouse; a script can
+  /// close a side that is sized from the right or the bottom altogether
+  /// (`FrameWnd::onResize`).
+  void _setFrameSize(
+    WasabiObject frame,
+    double wanted, {
+    bool dragged = false,
+  }) {
     final stacked = frame["#frame.stacked"] == "1";
     final bounds = rectOf(frame);
     final total = stacked ? bounds.height : bounds.width;
@@ -1049,7 +1069,9 @@ class WasabiScriptRuntime extends ChangeNotifier {
     final realMin = min < 0 ? total + min : min.toDouble();
     final realMax = max <= 0 ? total + max : max.toDouble();
     var size = math.min(wanted, realMax);
-    size = math.max(size, realMin);
+    if (dragged || frame["#frame.fromend"] != "1") {
+      size = math.max(size, realMin);
+    }
     size = math.max(0, size);
     layoutWasabiFrame(frame, size.round());
     changed();
@@ -1236,8 +1258,13 @@ class WasabiScriptRuntime extends ChangeNotifier {
       if (value <= 0) return value;
       var limited = value;
       if (max != null && max > 0 && limited > max) limited = max;
-      if (min != null && limited < min) limited = min;
-      final fits = (screen / (scale <= 0 ? 1 : scale)).floor();
+      var fits = (screen / (scale <= 0 ? 1 : scale)).floor();
+      // A screen smaller than the minimum (a preview's) does not squeeze the
+      // window out of its design.
+      if (min != null) {
+        fits = math.max(fits, min);
+        if (limited < min) limited = min;
+      }
       if (fits > 0 && limited > fits) limited = fits;
       return limited;
     }
@@ -2682,11 +2709,11 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "gettextwidth":
         final text = node["#text"] ?? node["text"] ?? node["default"] ?? "";
         if (text.isEmpty) return 0;
+        // The text and 4 pixels, without the paddings `getAutoWidth` adds.
         return math
             .max(
               0,
               wasabiTextAutoWidth(node, skin) -
-                  4 -
                   node.intAttr("leftpadding") -
                   node.intAttr("rightpadding"),
             )
@@ -2858,6 +2885,14 @@ class WasabiScriptRuntime extends ChangeNotifier {
         return null;
       case "getcurcfgval":
         return _curCfgVal(node);
+      // A `Wasabi:Frame`'s position is its divider's (ScriptFrame), which
+      // is kept like one dragged there (FrameWnd::setDividerPosNoCfg).
+      case "getposition" when node["#frame"] == "1":
+        return int.tryParse(node["#frame.size"] ?? "") ?? 0;
+      case "setposition" when node["#frame"] == "1":
+        _setFrameSize(node, n(0).toDouble());
+        frameDragEnd(node);
+        return null;
       // Sliders.
       case "getposition":
         final value =
