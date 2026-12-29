@@ -1159,16 +1159,17 @@ class _GroupStack extends StatelessWidget {
         : Opacity(opacity: groupAlpha / 255, child: body);
   }
 
-  /// The children in paint order. The Media Library is a window of its
-  /// own in the classic player, in front of the frame its skin draws around it, but
-  /// Amped Modern lists its `<component>` before that frame's group, which
-  /// would paint over it.
+  /// The children in paint order. The playlist and the Media Library are
+  /// windows of their own in the classic player, in front of the artwork
+  /// their skin draws around them, but skins (Amped Modern's library) list
+  /// their `<component>` before a frame's group, which would paint over it.
   static List<WasabiObject> _paintOrder(List<WasabiObject> children) {
-    bool isLibrary(WasabiObject child) => wasabiComponentName(child) == "ml";
-    if (!children.any(isLibrary)) return children;
+    bool isWindow(WasabiObject child) =>
+        const {"pl", "ml"}.contains(wasabiComponentName(child));
+    if (!children.any(isWindow)) return children;
     return [
-      ...children.where((child) => !isLibrary(child)),
-      ...children.where(isLibrary),
+      ...children.where((child) => !isWindow(child)),
+      ...children.where(isWindow),
     ];
   }
 
