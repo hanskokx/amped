@@ -537,11 +537,11 @@ class SkinStudioController extends ChangeNotifier {
   /// The tool and color the pictures are drawn with.
   final PaintState paint = PaintState();
 
-  /// The pixels copied in a bitmap, to paste in this or another one.
-  PixelPatch? get clipboard => _clipboard;
-  PixelPatch? _clipboard;
+  /// The pixels or layers copied in a bitmap, to paste in this or another one.
+  Copied? get clipboard => _clipboard;
+  Copied? _clipboard;
 
-  set clipboard(PixelPatch? patch) {
+  set clipboard(Copied? patch) {
     _clipboard = patch;
     notifyListeners();
   }

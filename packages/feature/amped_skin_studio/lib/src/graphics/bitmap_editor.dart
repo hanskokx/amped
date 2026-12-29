@@ -25,6 +25,7 @@ import "drawing_surface.dart";
 import "flyout.dart";
 import "guides.dart";
 import "layer_art.dart";
+import "layer_panel.dart";
 import "layer_picks.dart";
 import "paint_state.dart";
 import "pen_tool.dart";
@@ -106,8 +107,8 @@ class BitmapEditor extends StatefulWidget {
   final VoidCallback? onShowColors;
 
   /// What was copied, in this bitmap or another.
-  final PixelPatch? clipboard;
-  final ValueChanged<PixelPatch> onCopy;
+  final Copied? clipboard;
+  final ValueChanged<Copied> onCopy;
 
   /// The frame before this one, shown faintly under it.
   final List<(BitmapDocument, double)> onion;
@@ -1231,10 +1232,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _cut() {
-    if (_selection == null) return;
     _keepTransform();
+    if (_selection != null) {
+      _copy();
+      _delete();
+      return;
+    }
+    if (!_canCutLayers) return;
     _copy();
-    _delete();
+    final (:layers, :group) = _copiedLayers();
+    setState(() {
+      group == null ? _doc.removeLayers(layers) : _doc.removeGroup(group);
+      _doc.picks.group = null;
+    });
+    widget.onChanged();
   }
 
   void _pan(Offset by) {
@@ -1463,8 +1474,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
         when: _transform != null || _doc.canUndo,
       ),
       StudioCommandId.redo: run(_redo, when: _doc.canRedo),
-      StudioCommandId.cut: run(_cut, when: selected),
-      StudioCommandId.copy: run(_copy, when: selected),
+      StudioCommandId.cut: run(_cut, when: selected || _canCutLayers),
+      StudioCommandId.copy: run(_copy),
       StudioCommandId.paste: run(_paste, when: widget.clipboard != null),
       StudioCommandId.delete: run(
         _clear,
@@ -1975,24 +1986,69 @@ class _BitmapEditorState extends State<BitmapEditor> {
     widget.onChanged();
   }
 
+  // What is selected, or with nothing selected the layers picked, whole.
   void _copy() {
     final selection = _selection;
     final bounds = selection?.bounds;
-    if (selection == null || bounds == null) return;
-    final patch = _doc.copy(bounds, coverage: selection.coverage);
-    if (patch != null) widget.onCopy(patch);
+    if (selection == null || bounds == null) {
+      final (:layers, :group) = _copiedLayers();
+      final l10n = SkinStudioLocalizations.of(context);
+      widget.onCopy(
+        _doc.copyLayers(
+          layers,
+          (layer) => layerName(l10n, layer),
+          whole: group,
+        ),
+      );
+    } else {
+      final patch = _doc.copy(bounds, coverage: selection.coverage);
+      if (patch != null) widget.onCopy(patch);
+    }
     setState(() {});
   }
 
+  ({List<int> layers, int? group}) _copiedLayers() {
+    final group = _doc.picks.group;
+    if (group != null && _doc.groupById(group) != null) {
+      return (layers: _doc.membersOf(group), group: group);
+    }
+    return (layers: _doc.picks.chosen(_doc), group: null);
+  }
+
+  // Whether the layers picked can be taken out of the picture.
+  bool get _canCutLayers {
+    final (:layers, group: _) = _copiedLayers();
+    return layers.length < _doc.layers.length &&
+        !layers.any((i) => _doc.layers[i].locked);
+  }
+
   void _paste() {
-    final patch = widget.clipboard;
-    if (patch == null) return;
+    final copied = widget.clipboard;
+    if (copied == null) return;
     _keepTransform();
-    final at = _selection?.bounds;
+    final l10n = SkinStudioLocalizations.of(context);
     setState(() {
-      _doc
-        ..beginStep()
-        ..paste(patch, at?.left ?? 0, at?.top ?? 0);
+      switch (copied) {
+        case CopiedLayers():
+          _doc.picks.group = null;
+          _doc.insertLayers(copied);
+        case PixelPatch():
+          final at = _selection?.bounds;
+          final (x, y) = (at?.left ?? 0, at?.top ?? 0);
+          // Onto a mask that is drawn on, or else as a layer of its own.
+          if (_doc.editingMask) {
+            _doc
+              ..beginStep()
+              ..paste(copied, x, y);
+          } else {
+            _doc.pasteAsLayer(
+              copied,
+              x,
+              y,
+              l10n.skinStudioLayerName(_doc.layers.length + 1),
+            );
+          }
+      }
     });
     widget.onChanged();
   }
@@ -2322,7 +2378,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                 PlatformIconButton(
                   tooltip: l10n.skinStudioCopy,
                   icon: const PlatformGlyph(Icons.copy, size: 18),
-                  onPressed: _selection == null ? null : _copy,
+                  onPressed: _copy,
                 ),
                 PlatformIconButton(
                   tooltip: l10n.skinStudioPaste,

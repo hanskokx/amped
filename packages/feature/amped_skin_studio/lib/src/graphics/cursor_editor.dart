@@ -47,8 +47,8 @@ class CursorEditor extends StatefulWidget {
 
   /// Called after every finished change, for the file to be written.
   final VoidCallback onChanged;
-  final PixelPatch? clipboard;
-  final ValueChanged<PixelPatch> onCopy;
+  final Copied? clipboard;
+  final ValueChanged<Copied> onCopy;
 
   /// The tool and color drawn with, and how the color picker is brought up.
   final PaintState paint;

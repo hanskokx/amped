@@ -47,8 +47,25 @@ class PixelRect {
   int get hashCode => Object.hash(left, top, width, height);
 }
 
+/// What was copied from a picture, to be pasted again.
+sealed class Copied {
+  const Copied();
+}
+
+/// Layers copied whole, with the groups that were copied with them.
+class CopiedLayers extends Copied {
+  const CopiedLayers(this.layers, this.width, this.height);
+
+  /// From the bottom; a group of a layer here is one copied as a whole.
+  final List<BitmapLayer> layers;
+
+  /// The size of the picture they were in.
+  final int width;
+  final int height;
+}
+
 /// Pixels cut out of a bitmap, to be pasted again.
-class PixelPatch {
+class PixelPatch extends Copied {
   const PixelPatch(this.width, this.height, this.pixels, [this.mask]);
 
   final int width;
@@ -1494,6 +1511,84 @@ class BitmapDocument implements EditedFile {
     });
   }
 
+  /// The layers at [indices], to be pasted; with [whole], they are the group
+  /// of that id. [name] is what each is called.
+  CopiedLayers copyLayers(
+    Iterable<int> indices,
+    String Function(BitmapLayer) name, {
+    int? whole,
+  }) {
+    final picked = indices.toSet().toList()..sort();
+    return CopiedLayers(
+      [
+        for (final i in picked)
+          _inGroups(
+            _copyOf(_layers[i], name: name(_layers[i])),
+            whole == null
+                ? const []
+                : groupsOf(
+                    _layers[i],
+                  ).skipWhile((g) => g.id != whole).toList(),
+          ),
+      ],
+      width,
+      height,
+    );
+  }
+
+  /// Puts what was [copied] above the active layer, in the groups it is in,
+  /// from the top left corner of this picture.
+  void insertLayers(CopiedLayers copied) {
+    if (copied.layers.isEmpty) return;
+    final from = (copied.width, copied.height);
+    final resized = from != (width, height);
+    Uint32List fit(Uint32List pixels, int blank) =>
+        _shifted(pixels, from, (width, height), (0, 0), blank);
+    LayerMask? fitted(LayerMask? mask) => mask?.copyWith(
+      pixels: resized
+          ? fit(mask.pixels, 0xFFFFFFFF)
+          : Uint32List.fromList(mask.pixels),
+    );
+    var free = _nextGroup;
+    final ids = <int, int>{};
+    final outer = groupsOf(_layers[_active]);
+    final made = [
+      for (final layer in copied.layers)
+        _inGroups(
+          layer.copyWith(
+            pixels: resized
+                ? fit(layer.pixels, 0)
+                : Uint32List.fromList(layer.pixels),
+            mask: fitted(layer.mask),
+            // A shape or gradient is drawn for one size of picture.
+            dropArt: resized,
+          ),
+          [
+            ...outer,
+            for (final g in groupsOf(layer))
+              LayerGroup(
+                ids.putIfAbsent(g.id, () => free++),
+                name: g.name,
+                visible: g.visible,
+                opacity: g.opacity,
+                mask: fitted(g.mask),
+                vector: g.vector,
+              ),
+          ],
+        ),
+    ];
+    _restack((layers) {
+      layers.insertAll(_active + 1, made);
+      _active += made.length;
+      _onMask = false;
+      for (var i = 0; i < layers.length; i++) {
+        if (layers[i].clipped && !canClip(i)) {
+          layers[i] = layers[i].copyWith(clipped: false);
+        }
+      }
+    });
+  }
+
   /// Takes the active layer out; the last one stays.
   void removeLayer() {
     if (_layers.length < 2 || locked) return;
@@ -2603,6 +2698,23 @@ class BitmapDocument implements EditedFile {
         );
       }
     }
+  }
+
+  /// Puts [patch] on a new layer called [name], its corner at the pixel, as
+  /// one step.
+  void pasteAsLayer(PixelPatch patch, int x, int y, String name) {
+    final pixels = Uint32List(width * height);
+    for (var py = max(0, -y); py < min(patch.height, height - y); py++) {
+      for (var px = max(0, -x); px < min(patch.width, width - x); px++) {
+        final i = py * patch.width + px;
+        final color = patch.pixels[i];
+        // What was only partly selected comes partly clear.
+        final alpha = (color >>> 24) * (patch.mask?[i] ?? 255) ~/ 255;
+        pixels[(y + py) * width + x + px] =
+            (color & 0x00FFFFFF) | (alpha << 24);
+      }
+    }
+    addPixels(pixels, name);
   }
 
   /// The colors used most, the most used first.

@@ -61,12 +61,14 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets("copy needs a selection", (tester) async {
+  testWidgets("copy takes the layer with nothing selected, and cut needs "
+      "another to be left", (tester) async {
     final commands = EditorCommands();
     await pump(tester, editor(commands));
-    expect(state(commands, StudioCommandId.copy)!.run, isNull);
-    await run(tester, commands, StudioCommandId.selectAll);
     expect(state(commands, StudioCommandId.copy)!.run, isNotNull);
+    expect(state(commands, StudioCommandId.cut)!.run, isNull);
+    await run(tester, commands, StudioCommandId.selectAll);
+    expect(state(commands, StudioCommandId.cut)!.run, isNotNull);
   });
 
   testWidgets("undo follows the document", (tester) async {
