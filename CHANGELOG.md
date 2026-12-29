@@ -63,6 +63,8 @@ entry with several tags goes under the group of its first tag.
   window now draw it in full.
 - [desktop] Modern skins whose playlist has a side pane no longer squeeze the
   tracks into a narrow column.
+- [desktop] Modern skins no longer draw their window frame over the playlist and
+  hide the tracks.
 
 ### [ios]
 
