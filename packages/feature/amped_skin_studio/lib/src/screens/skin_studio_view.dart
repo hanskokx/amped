@@ -1093,36 +1093,59 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                       ),
                                                     ),
                                                   ),
-                                                if (SkinStudioController.isText(
-                                                      _c.activePath ?? "",
-                                                    ) ||
-                                                    (_status ?? "").isNotEmpty)
-                                                  StudioFileHeader(
-                                                    status: _status,
-                                                    running: _c.running,
-                                                    wrap: _c.wrapLines,
-                                                    onWrap:
-                                                        SkinStudioController.isText(
+                                                ValueListenableBuilder(
+                                                  valueListenable: _c.problem,
+                                                  builder: (context, problem, _) {
+                                                    final status =
+                                                        _status ??
+                                                        (problem == null ||
+                                                                problem.path !=
+                                                                    _c.activePath
+                                                            ? null
+                                                            : problem.unread
+                                                            ? l10n.skinStudioLayersUnread(
+                                                                problem.file,
+                                                              )
+                                                            : l10n.skinStudioPlaceFailed(
+                                                                problem.file,
+                                                              ));
+                                                    if (!SkinStudioController.isText(
                                                           _c.activePath ?? "",
-                                                        )
-                                                        ? () => _c.wrapLines =
-                                                              !_c.wrapLines
-                                                        : null,
-                                                    onRun: script || _c.running
-                                                        ? () => _toggleRun(l10n)
-                                                        : null,
-                                                    onCompile: script
-                                                        ? () => _compile(l10n)
-                                                        : null,
-                                                    onFormat:
-                                                        SkinStudioController.canFormat(
-                                                          _c.activePath ?? "",
-                                                        )
-                                                        ? () => _c.format(
-                                                            _c.activePath!,
+                                                        ) &&
+                                                        (status ?? "")
+                                                            .isEmpty) {
+                                                      return const SizedBox.shrink();
+                                                    }
+                                                    return StudioFileHeader(
+                                                      status: status,
+                                                      running: _c.running,
+                                                      wrap: _c.wrapLines,
+                                                      onWrap:
+                                                          SkinStudioController.isText(
+                                                            _c.activePath ?? "",
                                                           )
-                                                        : null,
-                                                  ),
+                                                          ? () => _c.wrapLines =
+                                                                !_c.wrapLines
+                                                          : null,
+                                                      onRun:
+                                                          script || _c.running
+                                                          ? () =>
+                                                                _toggleRun(l10n)
+                                                          : null,
+                                                      onCompile: script
+                                                          ? () => _compile(l10n)
+                                                          : null,
+                                                      onFormat:
+                                                          SkinStudioController.canFormat(
+                                                            _c.activePath ?? "",
+                                                          )
+                                                          ? () => _c.format(
+                                                              _c.activePath!,
+                                                            )
+                                                          : null,
+                                                    );
+                                                  },
+                                                ),
                                                 Expanded(
                                                   child: SplitDrop(
                                                     accepts: _c.canDock,
@@ -1964,6 +1987,7 @@ class _FileArea extends StatelessWidget {
         clipboard: controller.clipboard,
         onCopy: (patch) => controller.clipboard = patch,
         pickPicture: pickPicture,
+        onPlaceFailed: (file) => controller.placeFailed(path, file),
         paint: controller.paint,
         onShowColors: onShowColors,
         onChanged: () => onDrawn(path),

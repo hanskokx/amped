@@ -461,8 +461,8 @@ class SkinStudioFile {
         ),
         _ => null,
       };
-      final groupMasks = <int, SkinMask?>{};
-      SkinLayerGroup? group(Object? json) {
+      // Group ids start over in each picture, so each has its own masks.
+      SkinLayerGroup? group(Object? json, Map<int, SkinMask?> masks) {
         if (json is! Map<String, Object?>) return null;
         final id = json["id"]! as int;
         return SkinLayerGroup(
@@ -470,8 +470,8 @@ class SkinStudioFile {
           name: json["name"]! as String,
           visible: json["visible"]! as bool,
           opacity: (json["opacity"]! as num).toDouble(),
-          mask: groupMasks.putIfAbsent(id, () => mask(json["mask"])),
-          parent: group(json["parent"]),
+          mask: masks.putIfAbsent(id, () => mask(json["mask"])),
+          parent: group(json["parent"], masks),
           vector: SkinVectorMask._fromJson(json["vector"]),
         );
       }
@@ -485,22 +485,24 @@ class SkinStudioFile {
         layers: {
           for (final MapEntry(key: path, value: stack) in layered.entries)
             path: [
-              for (final layer in (stack! as List).cast<Map<String, Object?>>())
-                SkinLayer(
-                  name: layer["name"]! as String,
-                  visible: layer["visible"]! as bool,
-                  locked: layer["locked"] == true,
-                  opacity: (layer["opacity"]! as num).toDouble(),
-                  png: entries[layer["file"]]!.content,
-                  mask: mask(layer["mask"]),
-                  clipped: layer["clipped"] == true,
-                  vector: SkinVectorMask._fromJson(layer["vector"]),
-                  workPath: layer["workPath"] as Map<String, Object?>?,
-                  group: group(layer["group"]),
-                  art: layer["art"] as Map<String, Object?>?,
-                  style: layer["style"] as Map<String, Object?>?,
-                  blend: layer["blend"] as String?,
-                ),
+              for (final groupMasks in [<int, SkinMask?>{}])
+                for (final layer
+                    in (stack! as List).cast<Map<String, Object?>>())
+                  SkinLayer(
+                    name: layer["name"]! as String,
+                    visible: layer["visible"]! as bool,
+                    locked: layer["locked"] == true,
+                    opacity: (layer["opacity"]! as num).toDouble(),
+                    png: entries[layer["file"]]!.content,
+                    mask: mask(layer["mask"]),
+                    clipped: layer["clipped"] == true,
+                    vector: SkinVectorMask._fromJson(layer["vector"]),
+                    workPath: layer["workPath"] as Map<String, Object?>?,
+                    group: group(layer["group"], groupMasks),
+                    art: layer["art"] as Map<String, Object?>?,
+                    style: layer["style"] as Map<String, Object?>?,
+                    blend: layer["blend"] as String?,
+                  ),
             ],
         },
         marks: {

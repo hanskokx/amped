@@ -2692,6 +2692,18 @@ abstract class SkinStudioLocalizations {
   /// **'Remove {name} from recent skins'**
   String skinStudioWelcomeForget(String name);
 
+  /// Said when Place image cannot read the file picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not place {name}. It is not a picture the studio can read.'**
+  String skinStudioPlaceFailed(String name);
+
+  /// Said when a picture's stored layers cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'The layers of {name} could not be read, so it opened flattened. Saving it drops them.'**
+  String skinStudioLayersUnread(String name);
+
   /// Said when a skin cannot be opened.
   ///
   /// In en, this message translates to:

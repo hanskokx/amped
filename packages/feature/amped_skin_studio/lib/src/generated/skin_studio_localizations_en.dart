@@ -1509,6 +1509,16 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String skinStudioPlaceFailed(String name) {
+    return 'Could not place $name. It is not a picture the studio can read.';
+  }
+
+  @override
+  String skinStudioLayersUnread(String name) {
+    return 'The layers of $name could not be read, so it opened flattened. Saving it drops them.';
+  }
+
+  @override
   String skinStudioWelcomeOpenFailed(String name) {
     return 'Could not open $name. It may have been moved, or it is not a skin.';
   }

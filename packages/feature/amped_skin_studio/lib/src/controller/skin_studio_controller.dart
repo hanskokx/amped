@@ -551,9 +551,27 @@ class SkinStudioController extends ChangeNotifier {
   BitmapDocument? bitmapFor(String path) => _editedFor(path, (bytes) {
     final document = BitmapDocument.decode(path, bytes);
     final layers = _layers[path];
-    if (document != null && layers != null) document.loadLayers(layers);
+    if (document != null && layers != null && !document.loadLayers(layers)) {
+      // Pictures are opened while the screen is built, too soon to say so.
+      scheduleMicrotask(
+        () => _problem.value = (path: path, file: path, unread: true),
+      );
+    }
     return document;
   });
+
+  /// The last thing that could not be read, to tell the person: the file it
+  /// concerns, and [unread] for a picture that opened flat because its stored
+  /// layers could not be read, rather than a picture that was not placed.
+  ValueListenable<({String path, String file, bool unread})?> get problem =>
+      _problem;
+
+  final ValueNotifier<({String path, String file, bool unread})?> _problem =
+      ValueNotifier(null);
+
+  /// Says that [file] could not be placed in the picture at [path].
+  void placeFailed(String path, String? file) =>
+      _problem.value = (path: path, file: file ?? "", unread: false);
 
   /// The cursor of [path] to edit; null for a file that is not a readable
   /// `.cur` or `.ani`.
@@ -638,6 +656,8 @@ class SkinStudioController extends ChangeNotifier {
           a[i].vector != b[i].vector ||
           jsonEncode(a[i].workPath) != jsonEncode(b[i].workPath) ||
           a[i].group != b[i].group ||
+          a[i].blend != b[i].blend ||
+          jsonEncode(a[i].style) != jsonEncode(b[i].style) ||
           jsonEncode(a[i].art) != jsonEncode(b[i].art)) {
         return false;
       }

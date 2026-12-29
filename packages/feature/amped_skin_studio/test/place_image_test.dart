@@ -16,8 +16,9 @@ Uint8List _png(int width, int height) => img.encodePng(
 
 Future<BitmapDocument> _place(
   WidgetTester tester,
-  (String, Uint8List) picked,
-) async {
+  (String, Uint8List) picked, {
+  LogicalKeyboardKey key = LogicalKeyboardKey.enter,
+}) async {
   final c = SkinStudioController(sampleProject(), unsaved: true);
   addTearDown(c.dispose);
   final host = FakeHost()..picture = picked;
@@ -30,7 +31,12 @@ Future<BitmapDocument> _place(
   await tester.pumpAndSettle();
   await tester.tap(find.text("Place image…"));
   await tester.pumpAndSettle();
-  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  // The picture is read on another isolate, which only real time reaches.
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 500)),
+  );
+  await tester.pumpAndSettle();
+  await tester.sendKeyEvent(key);
   await tester.pumpAndSettle();
   return c.bitmapFor("art.png")!;
 }
@@ -56,5 +62,20 @@ void main() {
   testWidgets("a file that is no picture places nothing", (tester) async {
     final doc = await _place(tester, ("notes.png", Uint8List.fromList([1, 2])));
     expect(doc.layers, hasLength(1));
+    expect(
+      find.textContaining("Could not place notes.png"),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets("escape takes a picture being placed back", (tester) async {
+    final doc = await _place(
+      tester,
+      ("logo.png", _png(4, 4)),
+      key: LogicalKeyboardKey.escape,
+    );
+    expect(doc.layers, hasLength(1));
+    expect((doc.canUndo, doc.canRedo), (false, false));
+    expect(doc.picks.selection, isNull);
   });
 }

@@ -6,6 +6,7 @@ import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -70,6 +71,7 @@ class BitmapEditor extends StatefulWidget {
     this.commands,
     this.extraCommands = const {},
     this.pickPicture,
+    this.onPlaceFailed,
     super.key,
   });
 
@@ -113,6 +115,10 @@ class BitmapEditor extends StatefulWidget {
 
   /// Asks for a picture file to place as a layer.
   final Future<(String, Uint8List)?> Function()? pickPicture;
+
+  /// Told the name of a picture that could not be placed; null where not even
+  /// the picking of one worked.
+  final ValueChanged<String?>? onPlaceFailed;
 
   /// The frame before this one, shown faintly under it.
   final List<(BitmapDocument, double)> onion;
@@ -970,6 +976,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final transform = _transform;
     _transform = null;
     _moving = false;
+    _placing = false;
     if (transform == null) return;
     _whole = null;
     if (!_tookAll) return;
@@ -986,14 +993,21 @@ class _BitmapEditorState extends State<BitmapEditor> {
   void _dropTransform() {
     final transform = _transform;
     if (transform == null) return;
+    // Escape while placing takes the layer back too, as if it was never placed.
+    final placing = _placing;
     setState(() {
       _keepTransform();
       _whole = null;
       _selection = _tookAll ? null : transform.source;
-      if (transform.started) _doc.undo();
+      if (placing) {
+        if (transform.started) _doc.forgetStep();
+        _doc.forgetStep();
+      } else if (transform.started) {
+        _doc.undo();
+      }
     });
     _march();
-    if (transform.started) widget.onChanged();
+    if (transform.started || placing) widget.onChanged();
   }
 
   // A corner stretches, beside a corner or the knob turns, inside moves.
@@ -1828,6 +1842,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
   // Whether the transform under way took the whole layer, and the one kept
   // last that did, with the pixels it left.
   bool _tookAll = false;
+
+  // Whether what is transformed is a picture just placed.
+  bool _placing = false;
   PixelTransform? _whole;
   Uint32List? _wholeLeft;
 
@@ -2062,22 +2079,47 @@ class _BitmapEditorState extends State<BitmapEditor> {
   // Puts a picture from a file on a layer of its own, in the middle and no
   // larger than this one, ready to be moved and sized.
   Future<void> _place() async {
-    final picked = await widget.pickPicture!();
-    if (picked == null || !mounted) return;
-    final (file, bytes) = picked;
-    final dot = file.lastIndexOf(".");
+    // The picker can outlast this editor, and the picture still goes where it
+    // was asked for.
+    final document = _doc;
+    final changed = widget.onChanged;
+    final failed = widget.onPlaceFailed;
+    String? file;
+    PixelPatch? patch;
+    try {
+      final picked = await widget.pickPicture!();
+      if (picked == null) return;
+      file = picked.$1;
+      patch = await compute(BitmapDocument.readPicture, (
+        picked.$2,
+        document.width,
+        document.height,
+      ));
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack),
+      );
+    }
+    if (patch == null) {
+      failed?.call(file);
+      return;
+    }
+    final dot = file!.lastIndexOf(".");
+    final name = dot > 0 ? file.substring(0, dot) : file;
+    if (!mounted) {
+      document.placePatch(patch, name);
+      changed();
+      return;
+    }
     _keepTransform();
-    final placed = _doc.placePicture(
-      bytes,
-      dot > 0 ? file.substring(0, dot) : file,
-    );
-    if (placed == null) return;
+    final placed = _doc.placePatch(patch, name);
     setState(() {
       _doc.picks.group = null;
       _selection = PixelSelection.rect(_doc.width, _doc.height, placed);
       _startTransform();
       // The selection is only to hold the picture while it is placed.
       _tookAll = true;
+      _placing = true;
       _march();
     });
     widget.onChanged();

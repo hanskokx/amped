@@ -2766,10 +2766,11 @@ class BitmapDocument implements EditedFile {
     addPixels(pixels, name);
   }
 
-  /// Puts the picture in [bytes] on a new layer called [name], in the middle,
-  /// made smaller where it does not fit. Where it went; null for bytes that
-  /// are no picture.
-  PixelRect? placePicture(Uint8List bytes, String name) {
+  /// The picture in [bytes], made smaller where it does not fit [width] by
+  /// [height]; null for bytes that are no picture. It is slow for a large one,
+  /// so it takes what an isolate can be given.
+  static PixelPatch? readPicture((Uint8List, int, int) asked) {
+    final (bytes, width, height) = asked;
     img.Image? picture;
     try {
       picture = img.decodeImage(bytes);
@@ -2792,16 +2793,23 @@ class BitmapDocument implements EditedFile {
     final rgba = picture
         .convert(format: img.Format.uint8, numChannels: 4, alpha: 255)
         .getBytes(order: img.ChannelOrder.rgba);
-    final patch = PixelPatch(
+    return PixelPatch(
       picture.width,
       picture.height,
       _argb(rgba, opaque: false),
     );
+  }
+
+  /// Puts [patch] on a new layer called [name], in the middle. Where it went.
+  PixelRect placePatch(PixelPatch patch, String name) {
     final left = (width - patch.width) ~/ 2;
     final top = (height - patch.height) ~/ 2;
     pasteAsLayer(patch, left, top, name);
     return PixelRect(left, top, patch.width, patch.height);
   }
+
+  /// Takes back the last step so that [redo] does not bring it again.
+  void forgetStep() => _step(_undo, []);
 
   /// The colors used most, the most used first.
   List<int> palette([int limit = 24]) {
