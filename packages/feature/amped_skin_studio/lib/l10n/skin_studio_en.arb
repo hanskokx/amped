@@ -2494,9 +2494,5 @@
   "skinStudioNewToStudio": "New to the studio? The reference explains every file.",
   "@skinStudioNewToStudio": {
     "description": "Line on an empty pane, pointing newcomers to the reference."
-  },
-  "skinStudioOpenReference": "Open the reference",
-  "@skinStudioOpenReference": {
-    "description": "Button on an empty pane."
   }
 }

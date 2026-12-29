@@ -1,4 +1,3 @@
-import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -7,14 +6,11 @@ import "../generated/skin_studio_localizations.dart";
 /// What an empty pane shows: a paintbrush, and for somebody new the way to
 /// the reference.
 class NothingOpen extends StatelessWidget {
-  const NothingOpen({this.onReference, this.point = false, super.key});
-
-  /// Opens the reference; null while it is open.
-  final VoidCallback? onReference;
+  const NothingOpen({this.pointAtReference = false, super.key});
 
   /// Whether to point at the reference's button, beside the top right corner:
-  /// for somebody who has not opened it yet.
-  final bool point;
+  /// for somebody who has not opened it yet, while no panel stands between.
+  final bool pointAtReference;
 
   // How far down the pane the middle of the button is.
   static const double _button = 23;
@@ -23,7 +19,6 @@ class NothingOpen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
-    final open = onReference;
     return Stack(
       children: [
         Center(
@@ -45,21 +40,16 @@ class NothingOpen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium,
                 ),
-                if (open != null) ...[
+                if (pointAtReference)
                   Text(
                     l10n.skinStudioNewToStudio,
                     textAlign: TextAlign.center,
                   ),
-                  PlatformTextButton(
-                    onPressed: open,
-                    child: Text(l10n.skinStudioOpenReference),
-                  ),
-                ],
               ],
             ),
           ),
         ),
-        if (open != null && point)
+        if (pointAtReference)
           const Positioned(
             right: 6,
             top: _button - ReferencePointer.height / 2,

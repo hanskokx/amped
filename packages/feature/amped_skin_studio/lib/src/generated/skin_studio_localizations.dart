@@ -3255,12 +3255,6 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'New to the studio? The reference explains every file.'**
   String get skinStudioNewToStudio;
-
-  /// Button on an empty pane.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the reference'**
-  String get skinStudioOpenReference;
 }
 
 class _SkinStudioLocalizationsDelegate

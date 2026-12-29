@@ -120,8 +120,8 @@ void main() {
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     expect(find.byType(NothingOpen), findsOneWidget);
-    await tester.tap(find.text("Open the reference"));
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
     await tester.pumpAndSettle();
-    expect(find.text("Open the reference"), findsNothing);
+    expect(find.textContaining("New to the studio?"), findsNothing);
   });
 }

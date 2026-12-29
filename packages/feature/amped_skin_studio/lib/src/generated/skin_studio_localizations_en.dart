@@ -1806,7 +1806,4 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   @override
   String get skinStudioNewToStudio =>
       'New to the studio? The reference explains every file.';
-
-  @override
-  String get skinStudioOpenReference => 'Open the reference';
 }

@@ -1,6 +1,7 @@
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/screens/nothing_open.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 
 import "support.dart";
 
@@ -15,7 +16,7 @@ void main() {
     await pumpStudio(tester, c, host);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(ReferencePointer), findsOneWidget);
-    await tester.tap(find.text("Open the reference"));
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
     await tester.pumpAndSettle();
     expect(find.byType(ReferencePointer), findsNothing);
     expect(

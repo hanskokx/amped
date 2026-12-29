@@ -1184,15 +1184,11 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                       onCompile: () =>
                                                           _compile(l10n),
                                                       onDrawn: _drawn,
-                                                      onReference:
-                                                          _shownDock ==
-                                                              DockPanel
-                                                                  .reference
-                                                          ? null
-                                                          : () => _show(
-                                                              DockPanel
-                                                                  .reference,
-                                                            ),
+                                                      pointAtReference:
+                                                          _shownDock == null &&
+                                                          !_layout.isOn(
+                                                            _referenceSeen,
+                                                          ),
                                                       pickImages: widget
                                                           .host
                                                           .pickImages,
@@ -1682,7 +1678,7 @@ class _Workspace extends StatelessWidget {
     required this.onDrawn,
     required this.pickImages,
     required this.pickPicture,
-    required this.onReference,
+    required this.pointAtReference,
     required this.describe,
     required this.describeClass,
     required this.request,
@@ -1708,8 +1704,8 @@ class _Workspace extends StatelessWidget {
   final Future<List<Uint8List>> Function() pickImages;
   final Future<(String, Uint8List)?> Function() pickPicture;
 
-  /// Opens the reference; null while it is open.
-  final VoidCallback? onReference;
+  /// Whether an empty pane points at the reference's button.
+  final bool pointAtReference;
   final String? Function(String className, String member) describe;
   final String? Function(String className) describeClass;
   final EditorRequest? request;
@@ -1739,7 +1735,7 @@ class _Workspace extends StatelessWidget {
         onDrawn: onDrawn,
         pickImages: pickImages,
         pickPicture: pickPicture,
-        onReference: onReference,
+        pointAtReference: pointAtReference,
         describe: describe,
         describeClass: describeClass,
         request: request,
@@ -1779,7 +1775,7 @@ class _Workspace extends StatelessWidget {
                   onDrawn: onDrawn,
                   pickImages: pickImages,
                   pickPicture: pickPicture,
-                  onReference: onReference,
+                  pointAtReference: pointAtReference,
                   describe: describe,
                   describeClass: describeClass,
                   request: request,
@@ -1874,7 +1870,7 @@ class _FileArea extends StatelessWidget {
     required this.onDrawn,
     required this.pickImages,
     required this.pickPicture,
-    required this.onReference,
+    required this.pointAtReference,
     required this.describe,
     required this.describeClass,
     required this.request,
@@ -1911,18 +1907,15 @@ class _FileArea extends StatelessWidget {
   final Future<List<Uint8List>> Function() pickImages;
   final Future<(String, Uint8List)?> Function() pickPicture;
 
-  /// Opens the reference; null while it is open.
-  final VoidCallback? onReference;
+  /// Whether an empty pane points at the reference's button.
+  final bool pointAtReference;
 
   @override
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final path = this.path;
     if (path == null) {
-      return NothingOpen(
-        onReference: onReference,
-        point: !layout.isOn(_SkinStudioViewState._referenceSeen),
-      );
+      return NothingOpen(pointAtReference: pointAtReference);
     }
     switch (StudioPanel.of(path)) {
       case StudioPanel.preview:
