@@ -1407,11 +1407,17 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count files weren\'t added: videos and some audio formats don\'t play on phones and tablets.',
-      one: '1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.',
+          '$count files weren\'t added: their formats don\'t play on phones and tablets.',
+      one: '1 file wasn\'t added: its format doesn\'t play on phones and tablets.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get mobileFolderNotAdded => 'That folder couldn\'t be added.';
+
+  @override
+  String get mobileExitFullScreen => 'Exit full screen';
 
   @override
   String get mobileImportFailed => 'The file couldn\'t be added.';
@@ -1529,6 +1535,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mobileFolderSourceHint =>
       'Music in a folder, kept up to date as it changes';
+
+  @override
+  String get mobileVideoFolder => 'Video folder';
+
+  @override
+  String get mobileVideoFolderHint =>
+      'Videos in a folder you choose, played where they are';
+
+  @override
+  String get mobileAddVideoFolderRow => 'Add video folder...';
+
+  @override
+  String get mobileNoVideosInFolder =>
+      'There\'s no video Amped can play in that folder.';
+
+  @override
+  String get mobileVideoFolderUnreachable =>
+      'This folder can\'t be reached right now.';
 
   @override
   String get mobileMusicLibrary => 'Music library';

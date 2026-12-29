@@ -29,6 +29,7 @@ class MobileWindowState {
   Size visSize = SkinWindow.vis.defaultSize;
   Size albumArtSize = SkinWindow.albumArt.defaultSize;
   Size librarySize = SkinWindow.library.defaultSize;
+  Size videoSize = SkinWindow.video.defaultSize;
 
   static const _libraryOpenKey = "amped.mobile_library_open";
   static const _visOpenKey = "amped.mobile_vis_open";
@@ -107,6 +108,7 @@ class MobileWindowState {
     SkinWindow.vis => visSize,
     SkinWindow.albumArt => albumArtSize,
     SkinWindow.library => librarySize,
+    SkinWindow.video => videoSize,
     _ => window.defaultSize,
   };
 
@@ -122,6 +124,9 @@ class MobileWindowState {
         player.setAlbumArtOpen(open);
       case SkinWindow.library:
         setLibraryOpen(open);
+      case SkinWindow.video:
+        // Closing it may stop the video, as on a computer.
+        open ? player.setVideoOpen(true) : player.closeVideoWindow();
       default:
         // The main window stays, and there are no other windows.
         break;
@@ -135,6 +140,7 @@ class MobileWindowState {
     SkinWindow.vis => visOpen,
     SkinWindow.albumArt => player.albumArtOpen,
     SkinWindow.library => libraryOpen,
+    SkinWindow.video => player.videoOpen,
     _ => false,
   };
 

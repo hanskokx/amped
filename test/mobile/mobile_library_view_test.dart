@@ -259,14 +259,13 @@ void main() {
     final tabs = find.byType(ReorderableList);
     // A tab scrolled far enough off isn't found until it is swiped back.
     if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        finder,
-        -100,
-        scrollable: find.descendant(
-          of: tabs,
-          matching: find.byType(Scrollable),
-        ),
+      final scrollable = find.descendant(
+        of: tabs,
+        matching: find.byType(Scrollable),
       );
+      tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+      await tester.pump();
+      await tester.scrollUntilVisible(finder, 100, scrollable: scrollable);
     }
     await tester.ensureVisible(finder);
     // A list's items move when it is laid out again.

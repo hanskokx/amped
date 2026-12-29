@@ -227,9 +227,10 @@ another look from the `AMPED_LOOK` environment variable (`drawnGlass`,
 **Settings.** The keys are unchanged where a setting already existed.
 `amped.auto_resume` (default on) is whether podcasts and audiobooks continue
 where they were left without asking; `amped.video_auto_resume` (default on)
-is the same for videos, desktop only, so the shell's `_offerResume` picks by
-`Playlist.isVideo`. A phone plays no video and so keeps a single setting for
-every entry. When either is off, Amped asks before continuing. The library's
+is the same for videos, so the shell's `_offerResume` picks by
+`Playlist.isVideo`. A phone has no Video preferences page, so there videos
+keep the video settings' defaults. When either is off, Amped asks before
+continuing. The library's
 sorting and filtering is one `LibraryViewSettings` object
 (`amped.library_view`) shared by the Media Library window, the desktop page
 and the phone's page, and each notifies the other through the shell's

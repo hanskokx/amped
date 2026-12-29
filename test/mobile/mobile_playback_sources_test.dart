@@ -362,6 +362,19 @@ void main() {
       expect(answer, const Duration(minutes: 5));
     });
 
+    testWidgets("a video follows the video setting", (tester) async {
+      await show(tester);
+      sources.resume["film.mp4"] = const Duration(minutes: 7);
+      Duration? answer;
+      unawaited(
+        playback
+            .offerResume(PlaylistEntry("film.mp4"))
+            .then((value) => answer = value),
+      );
+      await tester.pumpAndSettle();
+      expect(answer, const Duration(minutes: 7));
+    });
+
     testWidgets("and Start over takes none", (tester) async {
       await show(tester);
       var answered = false;

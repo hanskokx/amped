@@ -11,6 +11,7 @@ import "package:flutter/foundation.dart";
 /// The windows of the player on a phone or tablet.
 const List<SkinWindow> stackWindows = [
   SkinWindow.main,
+  SkinWindow.video,
   SkinWindow.eq,
   SkinWindow.pl,
   SkinWindow.vis,
@@ -28,7 +29,7 @@ class WindowStack extends ChangeNotifier {
   /// for until it is given a size. Without a playlist to fill the column, the
   /// visualizer does.
   static const List<List<SkinWindow>> defaultColumns = [
-    [SkinWindow.main, SkinWindow.eq],
+    [SkinWindow.main, SkinWindow.video, SkinWindow.eq],
     [SkinWindow.pl, SkinWindow.vis],
     [SkinWindow.albumArt],
     [SkinWindow.library],

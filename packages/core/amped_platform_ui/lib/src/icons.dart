@@ -692,6 +692,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.update_restore,
     YaruIcons.update,
   ),
+  Icons.video_library: (
+    CupertinoIcons.film_fill,
+    FluentIcons.video,
+    YaruIcons.video,
+  ),
   Icons.video_library_outlined: (
     CupertinoIcons.film,
     FluentIcons.video,

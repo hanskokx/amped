@@ -110,7 +110,7 @@ class MobileMenus {
       ClassicMenu.playlistAdd => [
         NativeMenuItem(
           label: text.addFiles,
-          onSelected: () => unawaited(picking.addFiles()),
+          onSelected: picking.addFiles,
         ),
         NativeMenuItem(
           label: text.addFolder,
@@ -180,6 +180,11 @@ class MobileMenus {
         label: text.playlistEditor,
         checked: player.plOpen,
         onSelected: () => windowState.toggle(SkinWindow.pl),
+      ),
+      NativeMenuItem(
+        label: text.video,
+        checked: player.videoOpen,
+        onSelected: () => windowState.toggle(SkinWindow.video),
       ),
       NativeMenuItem(
         label: text.albumArt,
@@ -292,6 +297,7 @@ class MobileMenus {
   Map<String, IconData> get mainIcons => {
     localizations.equalizer: Icons.equalizer,
     localizations.playlistEditor: Icons.queue_music,
+    localizations.video: Icons.movie,
     localizations.albumArt: Icons.album,
     localizations.visualizerTitle: Icons.graphic_eq,
     localizations.mediaLibrary: Icons.library_music,

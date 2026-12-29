@@ -1856,7 +1856,7 @@
   "@mobileNotAvailable": {
     "description": "Phone and tablet app: shown for a control whose feature only the desktop app has."
   },
-  "mobileUnsupportedFiles": "{count, plural, =1{1 file wasn't added: videos and some audio formats don't play on phones and tablets.} other{{count} files weren't added: videos and some audio formats don't play on phones and tablets.}}",
+  "mobileUnsupportedFiles": "{count, plural, =1{1 file wasn't added: its format doesn't play on phones and tablets.} other{{count} files weren't added: their formats don't play on phones and tablets.}}",
   "@mobileUnsupportedFiles": {
     "description": "Phone and tablet app: shown when picked files were left out of the playlist.",
     "placeholders": {
@@ -1864,6 +1864,14 @@
         "type": "int"
       }
     }
+  },
+  "mobileFolderNotAdded": "That folder couldn't be added.",
+  "@mobileFolderNotAdded": {
+    "description": "Phone and tablet app: shown when a picked video folder could not be added."
+  },
+  "mobileExitFullScreen": "Exit full screen",
+  "@mobileExitFullScreen": {
+    "description": "Phone and tablet app: full-screen video control that returns to the video window."
   },
   "mobileImportFailed": "The file couldn't be added.",
   "@mobileImportFailed": {
@@ -2010,6 +2018,26 @@
   "mobileFolderSourceHint": "Music in a folder, kept up to date as it changes",
   "@mobileFolderSourceHint": {
     "description": "Android app: what a folder source brings."
+  },
+  "mobileVideoFolder": "Video folder",
+  "@mobileVideoFolder": {
+    "description": "Phone and tablet app: kind of source that is a folder of videos."
+  },
+  "mobileVideoFolderHint": "Videos in a folder you choose, played where they are",
+  "@mobileVideoFolderHint": {
+    "description": "Phone and tablet app: what a video folder source brings."
+  },
+  "mobileAddVideoFolderRow": "Add video folder...",
+  "@mobileAddVideoFolderRow": {
+    "description": "Phone and tablet app: row in the list of video folders that opens the folder picker."
+  },
+  "mobileNoVideosInFolder": "There's no video Amped can play in that folder.",
+  "@mobileNoVideosInFolder": {
+    "description": "Phone and tablet app: shown for a video folder with nothing in it."
+  },
+  "mobileVideoFolderUnreachable": "This folder can't be reached right now.",
+  "@mobileVideoFolderUnreachable": {
+    "description": "Phone and tablet app: shown for a video folder that can't be read."
   },
   "mobileMusicLibrary": "Music library",
   "@mobileMusicLibrary": {

@@ -14,6 +14,7 @@ import "mobile_menu_guide.dart";
 import "mobile_player_screen.dart";
 import "mobile_scaled_window.dart";
 import "mobile_shell.dart";
+import "mobile_video_window.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
 
@@ -175,6 +176,9 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               resized: height(window),
               fills: layout.fill,
               width: width(window),
+            ),
+            SkinWindow.video => WindowSpec.fixed(
+              mobileVideoHeight(main.width, player.video?.videoSize),
             ),
             _ => WindowSpec.fixed(_shell.baseSize(window).height),
           },
@@ -613,6 +617,8 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
           _shell.albumArtSize = size;
         case SkinWindow.library:
           _shell.librarySize = size;
+        case SkinWindow.video:
+          _shell.videoWindowSize = size;
         default:
           break;
       }
@@ -812,6 +818,7 @@ class _StackedWindow extends StatelessWidget {
                   SkinWindow.eq => EqWindow(host: shell),
                   SkinWindow.pl => PlWindow(host: shell),
                   SkinWindow.vis => MobileVisWindow(shell: shell),
+                  SkinWindow.video => MobileVideoWindow(shell: shell),
                   _ => MobileAlbumArtFrame(shell),
                 },
               ),

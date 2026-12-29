@@ -33,6 +33,7 @@ import "package:path_provider/path_provider.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/amped_menus.dart";
 import "../app/bookmark_actions.dart";
 import "../app/bookmark_menu.dart";
 import "../app/cast_playback.dart";
@@ -57,6 +58,7 @@ import "mobile_bookmark_files.dart";
 import "mobile_device_music.dart";
 import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
+import "mobile_fullscreen_video.dart";
 import "mobile_library_view.dart" show phoneLibrarySettings;
 import "mobile_menu_sheet.dart";
 import "mobile_menus.dart";
@@ -77,6 +79,8 @@ import "mobile_window_state.dart";
 import "nsd_lookup.dart";
 import "postponed_sign_in.dart";
 import "source_choice_dialog.dart";
+import "video_folders.dart";
+import "video_keep_awake.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
@@ -111,9 +115,27 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
            ) {
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
+    // A new picture size changes the Video window's height.
+    player.video?.addListener(notifyListeners);
+    _videoWasOpen = player.videoOpen;
+    player.addListener(_revealOpenedVideo);
+    _videoAwake = VideoKeepAwake(player, setAwake: this.bridge.setVideoAwake);
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
     _startCasting(cast);
+  }
+
+  bool _videoWasOpen = false;
+  late final VideoKeepAwake _videoAwake;
+
+  /// Scrolls the Video window into view when it opens.
+  void _revealOpenedVideo() {
+    final opened = player.videoOpen && !_videoWasOpen;
+    _videoWasOpen = player.videoOpen;
+    if (!opened) return;
+    revealRequest
+      ..value = null
+      ..value = SkinWindow.video;
   }
 
   /// Whether this is an iPhone or iPad. It plays elsewhere through AirPlay
@@ -502,6 +524,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Android; null elsewhere.
   DeviceMusic? get music => device.music;
 
+  /// The folders of videos the user picked.
+  late final VideoFolders videoFolders = VideoFolders(
+    bridge,
+    store: sources.store,
+  )..onAddFailed = () => showMessage(localizations.mobileFolderNotAdded);
+
   /// The address to play [location] from: a file of a Music library song, or
   /// what a remote source gives.
   Future<String> resolveLocation(String location) =>
@@ -738,6 +766,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       }
       unawaited(folders.load());
     }
+    unawaited(videoFolders.load());
     player.playlist.addListener(_saveSoon);
     unawaited(postponedSignIn.restore());
   }
@@ -759,6 +788,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     _saveTimer?.cancel();
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
+    player.video?.removeListener(notifyListeners);
+    player.removeListener(_revealOpenedVideo);
+    _videoAwake.dispose();
     player.removeListener(playbackSources.loadPlayingRating);
     _castAwake?.dispose();
     chromecast?.removeListener(_sayCastFailure);
@@ -812,6 +844,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   set albumArtSize(Size value) => windowState.albumArtSize = value;
   Size get librarySize => windowState.librarySize;
   set librarySize(Size value) => windowState.librarySize = value;
+  Size get videoWindowSize => windowState.videoSize;
+  set videoWindowSize(Size value) => windowState.videoSize = value;
 
   /// Where the player's windows are.
   final WindowStack windows = WindowStack();
@@ -937,6 +971,23 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
             : const {},
       ),
     );
+  }
+
+  /// The audio and subtitle tracks of the playing video.
+  void showVideoTracks() => unawaited(
+    showItems(
+      AmpedMenus.videoTracks(
+        player,
+        localizations,
+        onFullscreen: showFullscreenVideo,
+      ),
+    ),
+  );
+
+  /// Fills the screen with the playing video.
+  void showFullscreenVideo() {
+    if (!player.videoPlaying) return;
+    unawaited(pushPage((_) => MobileFullscreenVideo(shell: this)));
   }
 
   Future<void> showItems(

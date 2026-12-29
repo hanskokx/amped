@@ -5,6 +5,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:file_selector/file_selector.dart" as picker;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
@@ -117,41 +118,50 @@ class MobileFilePicker {
     if (folder != null) await folders.add(folder, kind: kind);
   }
 
-  /// Picks tracks, keeps copies of them and returns the copies' paths.
-  Future<List<String>> pickTracks() async {
+  /// The audio and video files the user picks, in one go, that Amped plays:
+  /// the videos where they are, then the copies it keeps of the sounds.
+  Future<List<String>> pickMedia() async {
     try {
-      final picked = await picker.openFiles(
-        acceptedTypeGroups: const [
-          picker.XTypeGroup(
-            label: "audio",
-            mimeTypes: ["audio/*", "application/ogg"],
-            uniformTypeIdentifiers: ["public.audio"],
-          ),
-        ],
-      );
-      if (picked.isEmpty) return const [];
-      final support = await getApplicationSupportDirectory();
-      final store = ImportedTracks(Directory("${support.path}/amped/Music"));
+      final picked = await bridge.pickMedia(Playlist.videoExtensions);
+      var unsupported = picked.skipped;
+      var failed = picked.failed;
       final kept = <String>[];
-      var unsupported = 0;
-      for (final file in picked) {
-        // By name first: the check by content reads the picked file.
-        if (!isHandheldName(file.name)) {
-          unsupported++;
-          continue;
-        }
-        final path = await store.keep(file.path, file.name);
-        if (isHandheldPlayable(path)) {
-          kept.add(path);
-        } else {
-          unsupported++;
-          await File(path).delete();
+      if (picked.files.isNotEmpty) {
+        final support = await getApplicationSupportDirectory();
+        final store = ImportedTracks(Directory("${support.path}/amped/Music"));
+        for (final staged in picked.files) {
+          final name = staged.split("/").last;
+          try {
+            // By name first: the check by content reads the file.
+            if (isHandheldName(name)) {
+              final path = await store.keep(staged, name);
+              if (isHandheldPlayable(path)) {
+                kept.add(path);
+              } else {
+                unsupported++;
+                await File(path).delete();
+              }
+            } else {
+              unsupported++;
+            }
+            await File(staged).delete();
+          } on Object catch (error) {
+            // The others picked with it are still added.
+            failed++;
+            Arcane.log(
+              "Could not add a picked file",
+              metadata: {"error": "$error"},
+              level: Level.warning,
+              module: "MobileFilePicker",
+            );
+          }
         }
       }
       if (unsupported > 0) {
         _showMessage(localizations.mobileUnsupportedFiles(unsupported));
       }
-      return kept;
+      if (failed > 0) _showMessage(localizations.mobileFilesFailed(failed));
+      return [...picked.videos, ...kept];
     } on Object catch (error) {
       Arcane.log(
         "Could not add the picked files",
@@ -164,9 +174,9 @@ class MobileFilePicker {
     }
   }
 
-  /// Eject: the picked tracks replace the playlist and play.
+  /// Picked files replace the playlist and play.
   Future<void> openFiles() async {
-    final tracks = await pickTracks();
+    final tracks = await pickMedia();
     if (tracks.isEmpty) return;
     player.stop();
     player.playlist.clear();
@@ -175,7 +185,7 @@ class MobileFilePicker {
   }
 
   Future<void> addFiles() async {
-    final tracks = await pickTracks();
+    final tracks = await pickMedia();
     if (tracks.isNotEmpty) await player.playlist.add(tracks);
   }
 

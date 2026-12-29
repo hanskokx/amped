@@ -67,6 +67,39 @@ Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileFilePicker`, `MobileSavedPlaylists`, `MobileDeviceMusic` and
 `MobilePlaybackSources`.
 
+### Video on a phone
+
+`MobileVideoWindow` is the classic Video window in the window stack, as tall as
+the picture's shape asks, without the 1x and 2x buttons. A swipe up on it
+(`MobileVideoGestures`) or its full-screen button pushes
+`MobileFullscreenVideo`, which asks the screen to turn to the picture's shape
+(an iPad that allows multitasking ignores that) and leaves on a swipe down, on
+Back, by the exit button in its controls, or when no video plays any more.
+`VideoKeepAwake` holds the screen on while one plays
+(`DeviceBridge.setVideoAwake`). A video plays on when the app goes out of sight
+or the phone locks. On an iPhone a video takes the audio session over, so
+`MobileVideoRecovery` opens the music output again after it, once Amped plays
+something: opening it earlier would stop another app's sound.
+
+A file picker takes audio and video together (`DeviceBridge.pickMedia`): the
+sounds are copied into the app. A picked video is not copied. On Android its
+location is the file's `content:` address with the name after a `#`
+(`playableAddress` drops it for the player), and the app keeps the permission to
+read it; on an iPhone it is the file's path, reopened on each launch through a
+saved bookmark.
+
+`VideoFolders` holds the folders of videos, each picked with the system's folder
+picker, which is all the access asked for. The system lists a folder's videos
+(`videoFolderFiles`) on launch and when the app returns to the front, and each
+folder is a source in the Media Library's Videos section. On an iPhone a folder
+that could not be opened is tried again each time it is read.
+
+On Android, libass cannot see the phone's fonts and falls back to none, so it is
+given a copy of Roboto; a track with a script Roboto lacks is drawn by the app
+over the picture instead (`VideoEngine.drawnSubtitle`), without the track's own
+styling. A file the hardware decoder fails to start on is opened again in
+software (`DecoderFallback`).
+
 ### Playing elsewhere from a phone
 
 The main menu sends what is playing to another device. On iOS it offers

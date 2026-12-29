@@ -2463,8 +2463,20 @@ abstract class AppLocalizations {
   /// Phone and tablet app: shown when picked files were left out of the playlist.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.} other{{count} files weren\'t added: videos and some audio formats don\'t play on phones and tablets.}}'**
+  /// **'{count, plural, =1{1 file wasn\'t added: its format doesn\'t play on phones and tablets.} other{{count} files weren\'t added: their formats don\'t play on phones and tablets.}}'**
   String mobileUnsupportedFiles(int count);
+
+  /// Phone and tablet app: shown when a picked video folder could not be added.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder couldn\'t be added.'**
+  String get mobileFolderNotAdded;
+
+  /// Phone and tablet app: full-screen video control that returns to the video window.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get mobileExitFullScreen;
 
   /// Phone and tablet app: shown when picked files could not be copied into the app.
   ///
@@ -2627,6 +2639,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Music in a folder, kept up to date as it changes'**
   String get mobileFolderSourceHint;
+
+  /// Phone and tablet app: kind of source that is a folder of videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Video folder'**
+  String get mobileVideoFolder;
+
+  /// Phone and tablet app: what a video folder source brings.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos in a folder you choose, played where they are'**
+  String get mobileVideoFolderHint;
+
+  /// Phone and tablet app: row in the list of video folders that opens the folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add video folder...'**
+  String get mobileAddVideoFolderRow;
+
+  /// Phone and tablet app: shown for a video folder with nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no video Amped can play in that folder.'**
+  String get mobileNoVideosInFolder;
+
+  /// Phone and tablet app: shown for a video folder that can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder can\'t be reached right now.'**
+  String get mobileVideoFolderUnreachable;
 
   /// iOS app: kind of source that is the Music app's library.
   ///

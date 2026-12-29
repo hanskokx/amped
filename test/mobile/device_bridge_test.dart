@@ -37,6 +37,81 @@ void main() {
     expect(calls.single.arguments, {"awake": true});
   });
 
+  test("asks the phone to stay awake for a video", () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+
+    await DeviceBridge(channel).setVideoAwake(true);
+
+    expect(calls.single.method, "videoAwake");
+    expect(calls.single.arguments, {"awake": true});
+  });
+
+  test("picks media: videos where they are, sounds as copies", () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, "pickMedia");
+      expect(call.arguments, {
+        "videoExtensions": ["mp4"],
+      });
+      return {
+        "videos": ["/videos/a.mp4"],
+        "files": ["/tmp/one.mp3"],
+        "skipped": 1,
+        "failed": 2,
+      };
+    });
+    final picked = await DeviceBridge(channel).pickMedia(["mp4"]);
+    expect(picked.videos, ["/videos/a.mp4"]);
+    expect(picked.files, ["/tmp/one.mp3"]);
+    expect(picked.skipped, 1);
+    expect(picked.failed, 2);
+
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    final none = await DeviceBridge(channel).pickMedia(["mp4"]);
+    expect([...none.videos, ...none.files], isEmpty);
+  });
+
+  test("picks, reads and forgets a video folder", () async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        "pickVideoFolder" => {"id": "/a", "name": "Films"},
+        "videoFolderFiles" => ["/a/one.mp4"],
+        _ => null,
+      };
+    });
+    final bridge = DeviceBridge(channel);
+    expect(await bridge.pickVideoFolder(), (id: "/a", name: "Films"));
+    expect(await bridge.videoFolderFiles("/a", ["mp4"]), ["/a/one.mp4"]);
+    await bridge.forgetVideoFolder("/a");
+    expect(calls, [
+      "pickVideoFolder",
+      "videoFolderFiles",
+      "forgetVideoFolder",
+    ]);
+
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    expect(await bridge.pickVideoFolder(), isNull);
+    expect(await bridge.videoFolderFiles("/a", ["mp4"]), isNull);
+  });
+
+  test("hears where picked videos have moved to", () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, "movedVideos");
+      return {"/old/a.mp4": "/new/a.mp4"};
+    });
+    expect(await DeviceBridge(channel).movedVideos(), {
+      "/old/a.mp4": "/new/a.mp4",
+    });
+
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    expect(await DeviceBridge(channel).movedVideos(), isEmpty);
+  });
+
   test("asks the phone to dim its screen", () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

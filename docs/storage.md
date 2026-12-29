@@ -22,6 +22,16 @@ kept as the file's own text in `amped.studio.themes`, and read again from it.
 The studios read them from `StudioSettings.shared`, which the app sets except
 in a browser, where they keep Amped's own look.
 
+## A phone's videos
+
+`VideoFolders` keeps its folders in `amped.video_folders`, each as the system's
+name for it and its own name. Android remembers the access to a picked folder or
+video itself. iOS needs a bookmark for each, which the device plugin keeps in
+the app's defaults (`amped.video_folder_bookmarks`, `amped.picked_videos`) and
+opens again on each launch. `ios/Runner/PrivacyInfo.xcprivacy` declares that
+use of the defaults, and the reading of file dates that clears old staged copies,
+as the App Store asks.
+
 ## Settings migrations
 
 When a release changes how a setting is kept (a key renamed, a value reshaped,

@@ -23,8 +23,10 @@ import "../app/skin_tint.dart";
 import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
+import "../player/video_engine.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
+import "device_bridge.dart";
 import "mobile_audio_focus.dart";
 import "mobile_home_widget.dart";
 import "mobile_media_session.dart";
@@ -34,6 +36,7 @@ import "mobile_player_screen.dart";
 import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
+import "mobile_video_recovery.dart";
 
 /// What the features of the phone and tablet app say about the saved settings
 /// of their earlier releases.
@@ -59,6 +62,10 @@ Future<void> runAmpedMobile() async {
   );
 
   final KeyValueStore store = injector<KeyValueStore>();
+  final videoEngine = MediaKitVideoEngine();
+  if (Platform.isIOS) {
+    videoEngine.movedFiles = await DeviceBridge().movedVideos();
+  }
   final PlayerState player = PlayerState(
     store: store,
     eqOpen: PlayerState.loadEqOpen(store, fallback: true),
@@ -68,12 +75,14 @@ Future<void> runAmpedMobile() async {
     windowShade: PlayerState.loadWindowShade(store),
     eqShade: PlayerState.loadEqShade(store),
     plShade: PlayerState.loadPlShade(store),
+    video: videoEngine,
   );
   player.version = (await PackageInfo.fromPlatform()).version;
   await player.loadEqualizer();
   await player.loadCrossfade();
   await player.loadAutoResume();
   await player.loadClassicVis();
+  await player.loadVideoOptions();
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);
@@ -111,6 +120,12 @@ Future<void> runAmpedMobile() async {
   void openFiles() => unawaited(
     restored.whenComplete(() => openFilesFromOutside(shell)),
   );
+  if (Platform.isIOS) {
+    // A folder opened again may be found somewhere else.
+    shell.videoFolders.onRescanned = () async {
+      videoEngine.movedFiles = await shell.bridge.movedVideos();
+    };
+  }
   shell.bridge.onFilesOpened = openFiles;
   // After the frame, so there is a screen to say how it went on.
   WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());
@@ -168,6 +183,16 @@ Future<Future<void> Function()?> _startMediaSession(MobileShell shell) async {
     handler.onCommand = nowPlaying.handleCommand;
     await MobileAudioFocus(shell.player, await AudioSession.instance).start();
     await MobileSystemVolume(shell.player).start();
+    if (Platform.isIOS) {
+      final session = await AudioSession.instance;
+      MobileVideoRecovery(
+        shell.player,
+        reopen: () async {
+          await session.setActive(true);
+          await shell.player.engine.reopenOutput();
+        },
+      );
+    }
     if (widgets == null) return null;
     final player = nowPlaying.player;
     return () => widgets.publisher.connect(
@@ -209,6 +234,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
       onResume: () {
         // Music may have come or gone while the app was out of sight.
         unawaited(widget.shell.music?.rescan());
+        unawaited(widget.shell.videoFolders.rescan());
         unawaited(widget.shell.postponedSignIn.ask());
       },
     );

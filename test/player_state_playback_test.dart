@@ -375,6 +375,19 @@ void main() {
       expect(video.played, isEmpty);
     });
 
+    test("a phone plays a media server's .m4a with its own decoder", () async {
+      MediaFiles.soLoudPlaysSystemAudio = true;
+      addTearDown(() => MediaFiles.soLoudPlaysSystemAudio = false);
+      SourceLocation.shareResolver = (_) async => null;
+      SourceLocation.resolver = (_) async => "https://plex/song.m4a";
+      addTearDown(() => SourceLocation.resolver = null);
+      await state.playlist.add([track("song.m4a")]);
+
+      await state.playIndex(0);
+
+      expect(video.played, isEmpty);
+    });
+
     test("a media server's .m4a is neither copied nor faded into", () async {
       SourceLocation.shareResolver = (_) async => null;
       SourceLocation.resolver = (_) async => "https://plex/song.m4a";
