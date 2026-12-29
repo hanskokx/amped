@@ -17,6 +17,8 @@ import "skin_formats.dart";
 import "skin_text.dart";
 import "text_font.dart";
 
+const _notFoundArtFile = "notfound.bmp";
+
 /// Names of the bitmaps that make up a classic skin, mirroring the file
 /// list the original loader scans for (`draw_LBitmap` in `draw.cpp`).
 const baseSkinFiles = <String>[
@@ -296,6 +298,20 @@ Future<ClassicSkinData> _buildSkin(
     if (overlay) clearOverlayColor(bmp);
     images[fname] = await bmpToUiImage(bmp);
     own.add(fname);
+  }
+  // The picture for what has no cover (gen_classicart). Not one of
+  // [baseSkinFiles]: on its own it makes no skin.
+  for (final extension in skinImageExtensions) {
+    final source = files["notfound.$extension"];
+    if (source == null) continue;
+    try {
+      images[_notFoundArtFile] = await bmpToUiImage(
+        await decodeSkinBitmap(Uint8List.fromList(source)),
+      );
+      break;
+    } catch (_) {
+      // not a picture
+    }
   }
   // A skin without its own balance.bmp draws the balance slider from its
   // volume.bmp, as the original does.
