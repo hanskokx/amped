@@ -2701,11 +2701,11 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "gettextwidth":
         final text = node["#text"] ?? node["text"] ?? node["default"] ?? "";
         if (text.isEmpty) return 0;
+        // The text and 4 pixels, without the paddings `getAutoWidth` adds.
         return math
             .max(
               0,
               wasabiTextAutoWidth(node, skin) -
-                  4 -
                   node.intAttr("leftpadding") -
                   node.intAttr("rightpadding"),
             )

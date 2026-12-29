@@ -4288,11 +4288,23 @@ class _TextViewState extends State<_TextView>
     final color = skin.color(object["color"]) ?? const Color(0xFFFFFFFF);
     final alpha = scope.alphaOf(object);
     final bitmapFont = skin.bitmapFont(object["font"]);
-    final style = _textStyle(
+    // `Text::onPaint` centers only for `center` and `bottom`, and when the
+    // text names no `valign`; any other value, such as `middle`, is none it
+    // knows, and the text stays at the top.
+    final centered = switch (object["valign"]?.toLowerCase()) {
+      null || "center" || "bottom" => true,
+      _ => false,
+    };
+    var style = _textStyle(
       object,
       skin,
       color.withAlpha(color.a == 1 ? alpha : (color.a * alpha).round()),
     );
+    // Text at the top of its box is as deep in it as the font's cell puts
+    // it (GDI draws the whole cell). Squeezed to the font's size, a large
+    // text loses its top to a box placed for the cell (ClassicPro's rating
+    // asterisks, drawn from 5 pixels above their group).
+    if (!centered) style = style.copyWith(height: ui.kTextHeightNone);
     // A shadow given as numbers is in the `Text backgrounds` gamma group
     // (Text::Text); a color element is in its own.
     final shadowColor = skin.color(
@@ -4426,13 +4438,6 @@ class _TextViewState extends State<_TextView>
     } else if (!moving && _ticker.isActive) {
       _ticker.stop();
     }
-    // `Text::onPaint` centers only for `center` and `bottom`, and when the
-    // text names no `valign`; any other value, such as `middle`, is none it
-    // knows, and the text stays at the top.
-    final centered = switch (object["valign"]?.toLowerCase()) {
-      null || "center" || "bottom" => true,
-      _ => false,
-    };
     final y =
         (centered
             ? ((widget.size.height - height) / 2).truncateToDouble()
