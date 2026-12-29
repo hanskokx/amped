@@ -115,6 +115,7 @@ LibrarySourceSection _videoSection(MobileShell shell) => LibrarySourceSection(
         library: folder.library,
         icon: Icons.folder,
         hasMenu: true,
+        plainVideos: true,
         emptyMessage: folder.reachable
             ? shell.localizations.mobileNoVideosInFolder
             : shell.localizations.mobileVideoFolderUnreachable,

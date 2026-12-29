@@ -120,6 +120,8 @@ void main() {
     ).singleWhere((s) => s.id == videosSectionId);
     expect(section.kind, LibrarySourceKind.videos);
     expect(section.sources.single.label, "Films");
+    // A list of videos, with no artists or albums to pick from.
+    expect(section.sources.single.plainVideos, isTrue);
     expect(section.sources.single.library!.tracks.single.path, "/a/one.mp4");
 
     await tester.pumpWidget(h.app(MobileSourcesPage(shell: h.shell)));
