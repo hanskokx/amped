@@ -18,6 +18,7 @@ workspace:
   - packages/core/amped_lame
   - packages/core/amped_lsp
   - packages/core/amped_disc
+  - packages/core/amped_home_widget
   - packages/feature/amped_audio_cd
   - packages/core/amped_downloads
   - packages/core/amped_fallback_fonts
@@ -89,6 +90,8 @@ dependencies:
     path: packages/feature/amped_file_info
   amped_general_preferences:
     path: packages/feature/amped_general_preferences
+  amped_home_widget:
+    path: packages/core/amped_home_widget
   amped_l10n:
     path: packages/core/amped_l10n
   amped_library:

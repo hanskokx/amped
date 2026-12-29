@@ -2802,5 +2802,37 @@
   "skinIconsHint": "Your file manager may keep the old icons until you restart it.",
   "@skinIconsHint": {
     "description": "Preferences, General: under the switch for picture icons of skin files."
+  },
+  "homeWidgetGroup": "Home widgets",
+  "@homeWidgetGroup": {
+    "description": "Preferences, General: the heading for the settings of the home screen widgets."
+  },
+  "homeWidgetStyle": "Style",
+  "@homeWidgetStyle": {
+    "description": "Preferences, General: which colors the home screen widgets use."
+  },
+  "homeWidgetStyleAmped": "Amped theme",
+  "@homeWidgetStyleAmped": {
+    "description": "A home widget style: the app's own colors."
+  },
+  "homeWidgetStyleAmpedHint": "Accent from the current skin, or Amped's own theme",
+  "@homeWidgetStyleAmpedHint": {
+    "description": "Under the Amped theme home widget style."
+  },
+  "homeWidgetStyleSkin": "Skin",
+  "@homeWidgetStyleSkin": {
+    "description": "The home widget style drawn with the current skin's pictures."
+  },
+  "homeWidgetStyleSkinHint": "Album art in the current skin's window frame",
+  "@homeWidgetStyleSkinHint": {
+    "description": "What the Skin home widget style looks like."
+  },
+  "homeWidgetStyleSystem": "System",
+  "@homeWidgetStyleSystem": {
+    "description": "A home widget style: the device's colors."
+  },
+  "homeWidgetStyleSystemHint": "Your device's accent color",
+  "@homeWidgetStyleSystemHint": {
+    "description": "Under the System home widget style."
   }
 }

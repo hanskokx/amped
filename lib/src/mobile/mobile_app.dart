@@ -17,6 +17,7 @@ import "package:path_provider/path_provider.dart";
 
 import "../app/app_injector.dart";
 import "../app/fallback_cover.dart";
+import "../app/media_session.dart";
 import "../app/now_playing.dart";
 import "../app/skin_tint.dart";
 import "../app/system_appearance.dart";
@@ -25,6 +26,7 @@ import "../player/player_state.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
 import "mobile_audio_focus.dart";
+import "mobile_home_widget.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
 import "mobile_opened_files.dart";
@@ -90,7 +92,7 @@ Future<void> runAmpedMobile() async {
   await shell.vis.load();
   await shell.loadWindows();
   shell.visualizer.attach();
-  await _startMediaSession(shell);
+  final connectHomeWidgets = await _startMediaSession(shell);
   runApp(
     ArcaneApp(
       services: MobileServices.services,
@@ -101,6 +103,8 @@ Future<void> runAmpedMobile() async {
   shell.startUpdates();
   final Future<void> restored = shell.restore();
   unawaited(restored);
+  // A home widget's command waits for the playlist it is about.
+  unawaited(restored.whenComplete(() => connectHomeWidgets?.call()));
   // Files opened with Amped, whether that started it or it was running. They
   // wait for what was restored, which would otherwise take a playlist's
   // place.
@@ -115,7 +119,10 @@ Future<void> runAmpedMobile() async {
 /// Hands the player to the system, which lets it play in the background with
 /// the media notification and the lock screen's controls. The app still
 /// starts if that fails.
-Future<void> _startMediaSession(MobileShell shell) async {
+///
+/// Returns what starts taking the home widgets' commands, where there are
+/// home widgets.
+Future<Future<void> Function()?> _startMediaSession(MobileShell shell) async {
   try {
     final handler = await AudioService.init(
       builder: AmpedAudioHandler.new,
@@ -132,14 +139,28 @@ Future<void> _startMediaSession(MobileShell shell) async {
         artDownscaleHeight: 512,
       ),
     );
+    final MediaSession system = MobileMediaSession(
+      handler,
+      artFolder: () async =>
+          Directory("${(await getTemporaryDirectory()).path}/amped_covers"),
+    );
+    final MobileHomeWidgets? widgets = Platform.isAndroid
+        ? MobileHomeWidgets(
+            skins: shell.skins,
+            appearance: injector<AppearanceService>(),
+            setting: injector<HomeWidgetStyleSetting>(),
+          )
+        : null;
+    widgets?.start();
     final nowPlaying = NowPlaying(
       shell.player,
       const MethodChannel("amped"),
-      session: MobileMediaSession(
-        handler,
-        artFolder: () async =>
-            Directory("${(await getTemporaryDirectory()).path}/amped_covers"),
-      ),
+      session: widgets == null
+          ? system
+          : CombinedMediaSession([
+              system,
+              HomeWidgetSession(widgets.publisher),
+            ]),
       readCover: shell.readCover,
       // An AirPlay receiver takes its picture from here.
       readFallback: shell.airPlay ? readFallbackCover : null,
@@ -147,6 +168,14 @@ Future<void> _startMediaSession(MobileShell shell) async {
     handler.onCommand = nowPlaying.handleCommand;
     await MobileAudioFocus(shell.player, await AudioSession.instance).start();
     await MobileSystemVolume(shell.player).start();
+    if (widgets == null) return null;
+    final player = nowPlaying.player;
+    return () => widgets.publisher.connect(
+      homeWidgetCommands(
+        nowPlaying.handleCommand,
+        stopped: () => !player.playing && !player.paused,
+      ),
+    );
   } on Object catch (error) {
     Arcane.log(
       "Could not start the media session",
@@ -154,6 +183,7 @@ Future<void> _startMediaSession(MobileShell shell) async {
       level: Level.warning,
       module: "MobileApp",
     );
+    return null;
   }
 }
 

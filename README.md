@@ -55,6 +55,12 @@ WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
 with the system's media controls and the cover
 ([`audio_service`](https://pub.dev/packages/audio_service)).
 
+Android has three home screen widgets: the album art, playback controls over the
+blurred cover, and a player with both. The controls and the player sit over the blurred cover, with the
+skin's accent or the system's, and the album art can have a window framed by
+the skin, as General preferences says. With Amped closed they keep the last
+track, and a button opens Amped.
+
 File Info is read-only on iOS: tracks from Files and the Music library are
 copies, so metadata edits there would not update the original songs.
 

@@ -1399,6 +1399,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.remove,
     YaruIcons.zoom_out,
   ),
+  Icons.widgets_outlined: (
+    CupertinoIcons.square_grid_2x2,
+    FluentIcons.grid_view_medium,
+    YaruIcons.app_grid,
+  ),
 };
 
 /// What an icon stands for; each platform draws it from its own set.
