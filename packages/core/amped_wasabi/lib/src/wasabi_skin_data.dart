@@ -1767,6 +1767,17 @@ class WasabiSkinData {
       );
     }
 
+    // The group the classic player's component windows hold, which skins with
+    // their own frame name without defining.
+    if (!groupDefs.containsKey("component.content.group")) {
+      for (final node in parseXmlFragment('''
+<groupdef id="component.content.group">
+  <windowholder x="0" y="0" w="0" relatw="1" h="0" relath="1" hold="@ALL@"/>
+</groupdef>''')) {
+        groupDefs["component.content.group"] = node;
+      }
+    }
+
     XmlNode? frameNode;
     for (final (node, nested) in containerNodes) {
       final hold = (node["hold"] ?? "").toLowerCase();
@@ -1781,14 +1792,6 @@ class WasabiSkinData {
     // gives none but does draw standard frames.
     if (frameNode == null &&
         groupDefs.containsKey("wasabi.standardframe.statusbar")) {
-      if (!groupDefs.containsKey("component.content.group")) {
-        for (final node in parseXmlFragment('''
-<groupdef id="component.content.group">
-  <windowholder x="0" y="0" w="0" relatw="1" h="0" relath="1" hold="@ALL@"/>
-</groupdef>''')) {
-          groupDefs["component.content.group"] = node;
-        }
-      }
       frameNode = parseXmlFragment('''
 <container id="resizable_status" name=":componenttitle" dynamic="1" hold="@all@">
   <layout id="normal" minimum_h="116" minimum_w="275">

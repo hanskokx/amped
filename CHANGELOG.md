@@ -258,6 +258,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   tracks into a narrow column.
 - [desktop] Modern skins no longer draw their window frame over the playlist and
   hide the tracks.
+- [desktop] Modern skins that bring their own component window frame no longer
+  open an empty playlist window.
 
 ### [ios]
 
