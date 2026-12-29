@@ -23,3 +23,4 @@ export "src/screens/rip_preferences_page.dart"
 export "src/services/audio_cd_service.dart";
 export "src/settings/rip_settings.dart";
 export "src/store/disc_metadata_store.dart";
+export "src/store/disc_records.dart";

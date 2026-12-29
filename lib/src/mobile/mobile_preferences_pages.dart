@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_core/amped_core.dart";
 import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -179,6 +181,21 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
             ),
         ],
       ),
+    MobilePreferencePage(
+      spec: backupPageSpec(
+        settings: shell.backupSettings,
+        onBackUp: () => unawaited(shell.backup.backUp()),
+        onRestore: () => unawaited(shell.backup.restore()),
+      ),
+      hint: backupPageHint,
+      summary: backupPageSummary,
+      groups: (localizations) => backupPreferences(
+        settings: shell.backupSettings,
+        onBackUp: () => unawaited(shell.backup.backUp()),
+        onRestore: () => unawaited(shell.backup.restore()),
+        localizations: localizations,
+      ),
+    ),
   ];
 }
 

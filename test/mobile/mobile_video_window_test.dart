@@ -1,4 +1,3 @@
-
 import "package:amped/src/mobile/mobile_video_window.dart";
 import "package:amped/src/mobile/mobile_window_stack.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";

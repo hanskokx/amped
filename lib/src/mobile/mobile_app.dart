@@ -16,6 +16,7 @@ import "package:package_info_plus/package_info_plus.dart";
 import "package:path_provider/path_provider.dart";
 
 import "../app/app_injector.dart";
+import "../app/backup_parts.dart";
 import "../app/fallback_cover.dart";
 import "../app/media_session.dart";
 import "../app/now_playing.dart";
@@ -72,6 +73,7 @@ Future<void> runAmpedMobile() async {
   await AppLogging.init();
   await _keepLogFile();
   await AppInjector.init(migrations: mobileSettingsMigrations);
+  await restoreAtStartup(injector<KeyValueStore>(), mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -143,6 +145,9 @@ Future<void> runAmpedMobile() async {
   );
   // After the first frame: reading the playlist's tags can take a while.
   shell.startUpdates();
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(shell.backup.showOutcome()),
+  );
   final Future<void> restored = shell.restore();
   unawaited(restored);
   // A home widget's command waits for the playlist it is about.

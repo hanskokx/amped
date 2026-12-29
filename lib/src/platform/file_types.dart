@@ -1,6 +1,7 @@
 import "dart:ffi";
 import "dart:io";
 
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -28,12 +29,12 @@ import "legacy_data.dart";
 // Android shows no icons that apps give their file types.
 // Then raise [_registrationVersion], so that Windows and Linux take it up.
 //
-// A skin studio project has the skull icon. The guitar icon ships too, ready
-// for another file type: AmpedGuitar.icns on macOS, guitar.ico beside the
-// Windows ones, and guitar_*.png in assets/icons.
+// A skin studio project has the skull icon, and a backup the guitar:
+// AmpedGuitar.icns on macOS, guitar.ico beside the Windows ones, guitar_*.png
+// in assets/icons, and ios/Runner/DocumentIcons/AmpedBackup-*.png.
 
 /// Bumped when what [registerFileTypes] writes changes.
-const int _registrationVersion = 15;
+const int _registrationVersion = 16;
 
 const List<String> _playlistExtensions = ["m3u", "m3u8", "pls"];
 const List<String> _skinExtensions = ["wsz", "wal"];
@@ -404,8 +405,16 @@ void _registerWindows(String executable) {
   _setValue("$project\\shell", null, "open");
   _setValue("$project\\shell\\open\\command", null, '$exe "%1"');
 
+  // IDI_GUITAR (106) of the executable.
+  const backup = "Amped.Backup";
+  _setValue(backup, null, "Amped backup");
+  _setValue("$backup\\DefaultIcon", null, "$exe,-106");
+  _setValue("$backup\\shell", null, "open");
+  _setValue("$backup\\shell\\open\\command", null, '$exe "%1"');
+
   for (final (extensions, progId) in [
     (_playlistExtensions, playlist),
+    ([backupExtension], backup),
     for (final type in windowsSkinTypes) ([type.extension], type.progId),
     ([_projectExtension], project),
     for (final extension in _presetTypes.keys)
@@ -508,6 +517,12 @@ final String _mimeInfo =
     <icon name="amped-skin-project"/>
     <glob pattern="*.$_projectExtension"/>
   </mime-type>
+  <mime-type type="$_backupType">
+    <comment>Amped backup</comment>
+    <sub-class-of type="application/zip"/>
+    <icon name="amped-backup"/>
+    <glob pattern="*.$backupExtension"/>
+  </mime-type>
   <mime-type type="audio/x-mpegurl">
     <icon name="amped-playlist"/>
     <glob pattern="*.m3u"/>
@@ -536,6 +551,7 @@ const String _classicSkinType = "application/x-amped-skin";
 const String _modernSkinType = "application/x-amped-modern-skin";
 const List<String> _skinTypes = [_classicSkinType, _modernSkinType];
 const String _projectType = "application/x-amped-skin-project";
+const String _backupType = "application/x-amped-backup";
 final List<String> _presetMimeTypes = [
   for (final extension in _presetTypes.keys) _presetMimeType(extension),
 ];
@@ -593,7 +609,7 @@ Icon=$_desktopId
 StartupWMClass=$_desktopId
 Terminal=false
 Categories=AudioVideo;Audio;Video;Player;
-MimeType=${[..._playlistTypes, ..._skinTypes, _projectType, ..._presetMimeTypes, ..._audioTypes, ..._videoTypes].join(";")};
+MimeType=${[..._playlistTypes, ..._skinTypes, _projectType, _backupType, ..._presetMimeTypes, ..._audioTypes, ..._videoTypes].join(";")};
 Actions=Enqueue;
 
 [Desktop Action Enqueue]
@@ -618,6 +634,7 @@ Future<void> _registerLinux(String executable) async {
       ("amped-playlist", "document"),
       ("amped-skin", "document"),
       ("amped-skin-project", "skull"),
+      ("amped-backup", "guitar"),
       for (final extension in _presetTypes.keys)
         ("amped-preset-$extension", "preset_$extension"),
     ]) {
@@ -688,7 +705,12 @@ Future<void> _registerLinux(String executable) async {
   await run("gtk-update-icon-cache", ["-f", "-t", "$data/icons/hicolor"]);
   // Skins and presets are ours; playlists only when nothing else claims them.
   const desktop = "$_desktopId.desktop";
-  for (final type in [..._skinTypes, _projectType, ..._presetMimeTypes]) {
+  for (final type in [
+    ..._skinTypes,
+    _projectType,
+    _backupType,
+    ..._presetMimeTypes,
+  ]) {
     await run("xdg-mime", ["default", desktop, type]);
   }
   for (final type in _playlistTypes) {

@@ -78,6 +78,16 @@ class MemoryDiscMetadataStore implements DiscMetadataStore {
   void close() {}
 }
 
+/// Creates the table discs are kept in.
+const String discsTable = """
+  CREATE TABLE IF NOT EXISTS discs (
+    disc_id TEXT NOT NULL PRIMARY KEY,
+    found TEXT,
+    cover BLOB,
+    edits TEXT
+  )
+""";
+
 /// A [DiscMetadataStore] in an SQLite file. The rows are a few hundred bytes
 /// and a cover, read once when a disc is put in, so the calls are made on the
 /// caller's isolate.
@@ -92,15 +102,7 @@ class SqliteDiscMetadataStore implements DiscMetadataStore {
   static SqliteDiscMetadataStore? tryOpen(String path) {
     try {
       if (path != ":memory:") File(path).parent.createSync(recursive: true);
-      final db = sqlite3.open(path)
-        ..execute("""
-          CREATE TABLE IF NOT EXISTS discs (
-            disc_id TEXT NOT NULL PRIMARY KEY,
-            found TEXT,
-            cover BLOB,
-            edits TEXT
-          )
-        """);
+      final db = sqlite3.open(path)..execute(discsTable);
       return SqliteDiscMetadataStore._(db);
     } on Object catch (error) {
       Arcane.log(

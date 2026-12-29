@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
@@ -44,6 +45,8 @@ import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
+import "backup_actions.dart";
+import "backup_parts.dart";
 import "bookmark_actions.dart";
 import "bookmark_menu.dart";
 import "cast_playback.dart";
@@ -720,6 +723,7 @@ class AmpedShell extends ChangeNotifier
     channel: ampedChannel,
     owner: () => windowState.controllers[SkinWindow.main],
     installSkin: (path) => skinInstaller.install(path),
+    restoreBackup: (path) => backup.restore(path),
     addPreset: addVisPreset,
     appLink: openAppLink,
     discTracks: openedDiscTracks,
@@ -770,6 +774,26 @@ class AmpedShell extends ChangeNotifier
       ),
       AppDestination.preferences || AppDestination.about => null,
     },
+  );
+
+  /// Which skins a backup takes along.
+  late final BackupSettings backupSettings = BackupSettings(
+    injector<KeyValueStore>(),
+  );
+
+  /// "Back up" and "Restore".
+  late final BackupActions backup = BackupActions(
+    service: () async => backupService(
+      store: injector<KeyValueStore>(),
+      support: (await getApplicationSupportDirectory()).path,
+      appVersion: player.version,
+    ),
+    save: () => persistence.savePlaylist(player.playlist),
+    localizations: localizations,
+    pickFile: files.pickBackupFile,
+    savePath: files.saveBackupPath,
+    confirm: requests.promptRestoreBackup,
+    notify: requests.showRestoreNotice,
   );
 
   /// What the information dialogs show and how they are answered.
@@ -917,6 +941,9 @@ class AmpedShell extends ChangeNotifier
     // Closed from its title bar: a Cancel.
     if (dialog == AmpedDialog.remoteLogin) requests.answerRemoteLogin(null);
     if (dialog == AmpedDialog.resume) requests.answerResume(resume: false);
+    if (dialog == AmpedDialog.restoreBackup) {
+      requests.answerRestoreBackup(restore: false);
+    }
     if (dialog == AmpedDialog.clearLibrary) {
       requests.answerClearLibrary(clear: false);
     }

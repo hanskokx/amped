@@ -122,19 +122,23 @@ void main() {
     await tester.pump();
   }
 
-  test("the phone's pages are General, Media Sources, Media Library, Audio "
-      "and Downloads, with no video, notifications, tray or updates", () {
-    final pages = [for (final spec in shell.preferencePages.pages) spec.page];
+  test(
+    "the phone's pages are General, Media Sources, Media Library, Audio, "
+    "Downloads and Backup, with no video, notifications, tray or updates",
+    () {
+      final pages = [for (final spec in shell.preferencePages.pages) spec.page];
 
-    expect(pages, [
-      generalPage,
-      mediaSourcesPreferences,
-      mediaLibraryPage,
-      audioPage,
-      downloadsPreferences,
-    ]);
-    expect(shell.preferences.page, generalPage);
-  });
+      expect(pages, [
+        generalPage,
+        mediaSourcesPreferences,
+        mediaLibraryPage,
+        audioPage,
+        downloadsPreferences,
+        backupPage,
+      ]);
+      expect(shell.preferences.page, generalPage);
+    },
+  );
 
   test("the phone's Audio groups are the desktop's, from the same builder", () {
     final groups = audioPreferences(

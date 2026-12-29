@@ -22,6 +22,7 @@ import "src/app/album_art_view.dart";
 import "src/app/amped_menus.dart";
 import "src/app/amped_shell.dart";
 import "src/app/app_injector.dart";
+import "src/app/backup_parts.dart";
 import "src/app/desktop_services.dart";
 import "src/app/dialog_windows.dart";
 import "src/app/feature_flags.dart";
@@ -85,6 +86,9 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     instance = await SingleInstance.claim(launch);
     if (instance == null) exit(0);
   }
+
+  // After the claim: a second copy must not restore under a running one.
+  await restoreAtStartup(injector<KeyValueStore>(), desktopSettingsMigrations);
 
   SkinPointerClaim.claim = WindowDragArea.claimPointer;
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;
@@ -166,6 +170,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(shell.initializeSystemTrayMenu());
     unawaited(shell.offerStartupRecovery());
+    unawaited(shell.backup.showOutcome());
   });
   unawaited(registerFileTypes());
 }

@@ -219,4 +219,36 @@ class GeneralPreferencesLocalizationsEn
   @override
   String get studioFeaturesHint =>
       'Tags the font understands, such as ss01 or zero; -tag turns one off.';
+
+  @override
+  String get backupPageTitle => 'Backup and restore';
+
+  @override
+  String get backupPageHint =>
+      'Save your setup to a file, or bring one back. Passwords are not included.';
+
+  @override
+  String get backupPageSummary => 'Save or restore your setup';
+
+  @override
+  String get backupSkinsGroup => 'Skins to back up';
+
+  @override
+  String get backupAllSkins => 'Include all installed skins';
+
+  @override
+  String get backupCurrentSkin => 'Include current skin';
+
+  @override
+  String get backupAction => 'Back up…';
+
+  @override
+  String get backupActionHint =>
+      'Settings, playlists, library records, skins and presets.';
+
+  @override
+  String get restoreBackupAction => 'Restore…';
+
+  @override
+  String get restoreBackupActionHint => 'Overwrites your current settings.';
 }
