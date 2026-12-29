@@ -1,0 +1,9 @@
+/// A whole Amped setup in one `.ampcfg` file: what goes in it, how it is read,
+/// and how a restore is staged and applied.
+library;
+
+export "src/archive.dart";
+export "src/failure.dart";
+export "src/manifest.dart";
+export "src/part.dart";
+export "src/portable_paths.dart";
