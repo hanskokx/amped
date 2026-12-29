@@ -37,6 +37,11 @@ void main() {
       "content://media/document/video%3A42",
     );
     expect(playableAddress("/videos/a #1.mp4"), "/videos/a #1.mp4");
+    // An iPhone says where a picked file has gone since.
+    expect(
+      playableAddress("/old/a.mp4", {"/old/a.mp4": "/new/b.mp4"}),
+      "/new/b.mp4",
+    );
   });
 
   test("lines the copied font cannot draw are drawn by the app", () {
@@ -58,6 +63,27 @@ void main() {
     ]) {
       expect(needsDrawnSubtitle(text), isTrue, reason: text);
     }
+  });
+
+  test("the app takes over subtitles, and hands libass back after", () {
+    final visible = <bool>[];
+    final drawing = SubtitleDrawing(setLibassVisible: visible.add);
+    drawing.line("Plain");
+    expect(visible, isEmpty);
+    expect(drawing.drawn.value, "");
+
+    drawing.line("日本語");
+    drawing.line("Plain again");
+    // libass may have been shown again meanwhile, by a change of track.
+    expect(visible, [false, false]);
+    expect(drawing.drawn.value, "Plain again");
+
+    drawing.stop();
+    expect(visible.last, isTrue);
+    expect(drawing.drawn.value, "");
+    visible.clear();
+    drawing.stop();
+    expect(visible, isEmpty);
   });
 
   const failure = "Could not open codec.";

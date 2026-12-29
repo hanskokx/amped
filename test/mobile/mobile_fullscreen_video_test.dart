@@ -99,6 +99,19 @@ void main() {
     expect(fullscreen, findsNothing);
   });
 
+  testWidgets("a stop while Back is leaving keeps the player", (tester) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    harness.shell.navigatorKey.currentState!.pop();
+    await tester.pump(const Duration(milliseconds: 50));
+    harness.player.stop();
+    await tester.pumpAndSettle();
+    expect(picture, findsOneWidget);
+  });
+
   testWidgets("it leaves for a sound track", (tester) async {
     await start(tester);
     await pumpPicture(tester);

@@ -122,8 +122,10 @@ class _MobileFullscreenVideoState extends State<MobileFullscreenVideo> {
 
   void _leave() {
     if (_leaving || !mounted) return;
-    _leaving = true;
     final route = ModalRoute.of(context)!;
+    // Already on its way out, by Back.
+    if (!route.isActive) return;
+    _leaving = true;
     // A sheet may be open above this page.
     Navigator.of(context)
       ..popUntil((other) => other == route)

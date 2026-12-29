@@ -257,7 +257,10 @@ class MobilePlaybackSources {
     if (position == null || position < const Duration(seconds: 10)) {
       return null;
     }
-    if (player.autoResume) return position;
+    final auto = Playlist.isVideo(entry.location)
+        ? player.videoAutoResume
+        : player.autoResume;
+    if (auto) return position;
     // In the background there is nobody to ask, and the music must go on:
     // it continues where it was left.
     final context = _dialogContext;

@@ -774,6 +774,8 @@ class PlayerState extends ArcaneService
     // file, an audiobook on this machine or a network share.
     final sourceAudio =
         video != null &&
+        // A phone's own decoders play it.
+        !MediaFiles.soLoudPlaysSystemAudio &&
         share == null &&
         SourceLocation.playsInVideoEngine(entry.location);
     final isFile =

@@ -235,13 +235,19 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     }
 
     private fun displayName(uri: Uri): String? =
-        context.contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null,
-        )?.use { if (it.moveToFirst()) it.getString(0) else null }
+        try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (e: Exception) {
+            // A document provider can throw anything.
+            Log.w("AmpedDevice", "Could not read the name of a picked video", e)
+            null
+        }
 
     /// Keeps the screen on while a video plays.
     private fun setVideoAwake(awake: Boolean) {

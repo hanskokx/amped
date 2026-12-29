@@ -67,6 +67,17 @@ class DeviceBridge {
   Future<List<String>> pickVideos() async =>
       await channel.invokeListMethod<String>("pickVideos") ?? const [];
 
+  /// iOS: where picked videos that were renamed or moved are now, by the path
+  /// they were picked at.
+  Future<Map<String, String>> movedVideos() async {
+    try {
+      return await channel.invokeMapMethod<String, String>("movedVideos") ??
+          const {};
+    } on MissingPluginException {
+      return const {};
+    }
+  }
+
   /// Holds the screen on for a video, or lets it sleep.
   Future<void> setVideoAwake(bool awake) =>
       channel.invokeMethod<void>("videoAwake", {"awake": awake});

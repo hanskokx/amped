@@ -696,6 +696,11 @@ void main() {
     // format no device plays goes nowhere.
     expect(VideoCastController.canCast("/v/a.mkv"), isTrue);
     expect(VideoCastController.canCast("/v/a.avi"), isFalse);
+    // A video picked on Android is no address a device can read.
+    expect(
+      VideoCastController.canCast("content://media/video/1#a.mp4"),
+      isFalse,
+    );
   });
 
   test("a network share's items cannot be cast", () {

@@ -84,6 +84,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       Self.openedFiles = []
     case "shareFile":
       shareFile(path: arguments["path"] as? String ?? "", result)
+    case "movedVideos":
+      result(Self.moved)
     case "pickVideos":
       pickVideos(result)
     case "pickFolder":
@@ -350,6 +352,7 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
 
   /// The bookmarks of the videos played where they are, by their path.
   private static let videoBookmarks = "amped.picked_videos"
+  private static var moved: [String: String] = [:]
 
   /// iOS lets the app read a picked file again only through its bookmark,
   /// which has to be opened on each launch.
@@ -357,6 +360,7 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     let defaults = UserDefaults.standard
     let saved = defaults.dictionary(forKey: videoBookmarks) as? [String: Data] ?? [:]
     var kept: [String: Data] = [:]
+    moved = [:]
     for (path, bookmark) in saved {
       var stale = false
       guard
@@ -369,6 +373,11 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       }
       _ = url.startAccessingSecurityScopedResource()
       kept[path] = stale ? (try? url.bookmarkData()) ?? bookmark : bookmark
+      // Renamed or moved since: the playlist still names the old path.
+      if url.path != path {
+        moved[path] = url.path
+        kept[url.path] = kept[path]
+      }
     }
     defaults.set(kept, forKey: videoBookmarks)
   }

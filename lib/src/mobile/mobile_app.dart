@@ -26,6 +26,7 @@ import "../player/player_state.dart";
 import "../player/video_engine.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
+import "device_bridge.dart";
 import "mobile_audio_focus.dart";
 import "mobile_home_widget.dart";
 import "mobile_media_session.dart";
@@ -61,6 +62,10 @@ Future<void> runAmpedMobile() async {
   );
 
   final KeyValueStore store = injector<KeyValueStore>();
+  final videoEngine = MediaKitVideoEngine();
+  if (Platform.isIOS) {
+    videoEngine.movedFiles = await DeviceBridge().movedVideos();
+  }
   final PlayerState player = PlayerState(
     store: store,
     eqOpen: PlayerState.loadEqOpen(store, fallback: true),
@@ -70,7 +75,7 @@ Future<void> runAmpedMobile() async {
     windowShade: PlayerState.loadWindowShade(store),
     eqShade: PlayerState.loadEqShade(store),
     plShade: PlayerState.loadPlShade(store),
-    video: MediaKitVideoEngine(),
+    video: videoEngine,
   );
   player.version = (await PackageInfo.fromPlatform()).version;
   await player.loadEqualizer();

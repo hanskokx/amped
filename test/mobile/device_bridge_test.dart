@@ -61,6 +61,19 @@ void main() {
     expect(await DeviceBridge(channel).pickVideos(), isEmpty);
   });
 
+  test("hears where picked videos have moved to", () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, "movedVideos");
+      return {"/old/a.mp4": "/new/a.mp4"};
+    });
+    expect(await DeviceBridge(channel).movedVideos(), {
+      "/old/a.mp4": "/new/a.mp4",
+    });
+
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    expect(await DeviceBridge(channel).movedVideos(), isEmpty);
+  });
+
   test("asks the phone to dim its screen", () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
