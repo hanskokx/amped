@@ -8,14 +8,17 @@ void main() {
   late MobileHarness harness;
   late MobileVideoRecovery recovery;
   var reopened = 0;
+  var sounding = true;
 
   setUp(() async {
     reopened = 0;
+    sounding = true;
     harness = await MobileHarness.start(video: FakeVideoEngine());
     recovery = MobileVideoRecovery(
       harness.player,
       reopen: () async => reopened++,
       delay: const Duration(milliseconds: 20),
+      sounding: () => sounding,
     );
     await harness.player.playlist.add([
       "/movies/a.mp4",
@@ -51,6 +54,24 @@ void main() {
     await harness.player.playIndex(1);
     await wait();
     expect(reopened, 0);
+  });
+
+  // Opening it takes the sound from whatever else is playing.
+  test("not while nothing of Amped's plays, until something does", () async {
+    await harness.player.playIndex(0);
+    sounding = false;
+    harness.player.stop();
+    await wait();
+    expect(reopened, 0);
+
+    sounding = true;
+    harness.player.toggleShuffle();
+    await pumpEventQueue();
+    expect(reopened, 1);
+
+    harness.player.toggleShuffle();
+    await pumpEventQueue();
+    expect(reopened, 1);
   });
 
   test("not when no video played", () async {

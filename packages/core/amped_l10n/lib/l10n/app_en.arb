@@ -1865,6 +1865,14 @@
       }
     }
   },
+  "mobileFolderNotAdded": "That folder couldn't be added.",
+  "@mobileFolderNotAdded": {
+    "description": "Phone and tablet app: shown when a picked video folder could not be added."
+  },
+  "mobileExitFullScreen": "Exit full screen",
+  "@mobileExitFullScreen": {
+    "description": "Phone and tablet app: full-screen video control that returns to the video window."
+  },
   "mobileImportFailed": "The file couldn't be added.",
   "@mobileImportFailed": {
     "description": "Phone and tablet app: shown when picked files could not be copied into the app."

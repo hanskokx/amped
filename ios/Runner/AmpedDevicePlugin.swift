@@ -407,19 +407,23 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     let defaults = UserDefaults.standard
     var saved = defaults.dictionary(forKey: folderBookmarks) as? [String: Data] ?? [:]
     openFolders = [:]
-    for (path, bookmark) in saved {
-      var stale = false
-      guard
-        let url = try? URL(
-          resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale)
-      else { continue }
-      _ = url.startAccessingSecurityScopedResource()
-      openFolders[path] = url
-      if stale { saved[path] = (try? url.bookmarkData()) ?? bookmark }
-      // The playlist may name files at the folder's old path.
-      if url.path != path { moved[path + "/"] = url.path + "/" }
-    }
+    for path in saved.keys { _ = openFolder(path, &saved) }
     defaults.set(saved, forKey: folderBookmarks)
+  }
+
+  /// Opens the folder picked at [path] through its bookmark; nil while it
+  /// can't be, as when its drive or provider is away.
+  private static func openFolder(_ path: String, _ saved: inout [String: Data]) -> URL? {
+    var stale = false
+    guard let bookmark = saved[path],
+      let url = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale)
+    else { return nil }
+    _ = url.startAccessingSecurityScopedResource()
+    openFolders[path] = url
+    if stale { saved[path] = (try? url.bookmarkData()) ?? bookmark }
+    // The playlist may name files at the folder's old path.
+    if url.path != path { moved[path + "/"] = url.path + "/" }
+    return url
   }
 
   private func pickVideoFolder(_ result: @escaping FlutterResult) {
@@ -439,7 +443,10 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     // Held until the app closes, for its videos to be played.
     _ = url.startAccessingSecurityScopedResource()
     guard let bookmark = try? url.bookmarkData() else {
-      result(nil)
+      result(
+        FlutterError(
+          code: "pick_video_folder", message: "No access to the folder could be kept.",
+          details: nil))
       return
     }
     var saved =
@@ -453,7 +460,15 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   private func videoFolderFiles(
     id: String, extensions: [String], _ result: @escaping FlutterResult
   ) {
-    guard let folder = Self.openFolders[id] else {
+    var opened = Self.openFolders[id]
+    if opened == nil {
+      // It may be back since the app started.
+      var saved =
+        UserDefaults.standard.dictionary(forKey: Self.folderBookmarks) as? [String: Data] ?? [:]
+      opened = Self.openFolder(id, &saved)
+      UserDefaults.standard.set(saved, forKey: Self.folderBookmarks)
+    }
+    guard let folder = opened else {
       result(nil)
       return
     }
@@ -512,6 +527,7 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     var saved =
       UserDefaults.standard.dictionary(forKey: Self.videoBookmarks) as? [String: Data] ?? [:]
     var skipped = 0
+    var failed = 0
     for url in urls {
       if extensions.contains(url.pathExtension.lowercased()) {
         // Held until the app closes, for the playlist to play it.
@@ -529,8 +545,17 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     DispatchQueue.global(qos: .userInitiated).async {
       let files = FileManager.default
       let staging = files.temporaryDirectory.appendingPathComponent("picked")
-      // What an earlier pick left behind.
-      try? files.removeItem(at: staging)
+      // What a pick long ago left behind; a recent one may still be copying.
+      let stale = Date(timeIntervalSinceNow: -24 * 60 * 60)
+      let left =
+        (try? files.contentsOfDirectory(
+          at: staging, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+      for old in left {
+        let changed = try? old.resourceValues(forKeys: [.contentModificationDateKey])
+        if (changed?.contentModificationDate ?? .distantPast) < stale {
+          try? files.removeItem(at: old)
+        }
+      }
       var copies: [String] = []
       for url in sounds {
         let scoped = url.startAccessingSecurityScopedResource()
@@ -546,10 +571,10 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
             done = true
           } catch {}
         }
-        if done { copies.append(copy.path) } else { skipped += 1 }
+        if done { copies.append(copy.path) } else { failed += 1 }
       }
       DispatchQueue.main.async {
-        result(["videos": videos, "files": copies, "skipped": skipped])
+        result(["videos": videos, "files": copies, "skipped": skipped, "failed": failed])
       }
     }
   }

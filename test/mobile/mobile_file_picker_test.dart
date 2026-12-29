@@ -24,15 +24,17 @@ class _Bridge implements DeviceBridge {
     Iterable<String> extensions,
   ) async => folder;
 
-  ({List<String> videos, List<String> files, int skipped}) media = (
+  ({List<String> videos, List<String> files, int skipped, int failed}) media = (
     videos: const [],
     files: const [],
     skipped: 0,
+    failed: 0,
   );
   Exception? fails;
 
   @override
-  Future<({List<String> videos, List<String> files, int skipped})> pickMedia(
+  Future<({List<String> videos, List<String> files, int skipped, int failed})>
+  pickMedia(
     Iterable<String> videoExtensions,
   ) async {
     if (fails case final Exception error) throw error;
@@ -189,7 +191,13 @@ void main() {
       List<String> videos = const [],
       List<String> files = const [],
       int skipped = 0,
-    }) => bridge.media = (videos: videos, files: files, skipped: skipped);
+      int failed = 0,
+    }) => bridge.media = (
+      videos: videos,
+      files: files,
+      skipped: skipped,
+      failed: failed,
+    );
     final text = lookupAppLocalizations(const Locale("en"));
     List<String> playlist() => [
       for (final entry in player.playlist.entries) entry.location,
@@ -227,6 +235,20 @@ void main() {
         expect(messages, [text.mobileUnsupportedFiles(2)]);
       },
     );
+
+    test("one that can't be copied in does not lose the others", () async {
+      pick(
+        videos: ["/v/a.mp4"],
+        files: ["${dir.path}/gone/two.mp3", file("staged/one.mp3").path],
+        failed: 1,
+      );
+
+      await picker.addFiles();
+
+      expect(playlist().first, "/v/a.mp4");
+      expect(playlist().last, endsWith("one.mp3"));
+      expect(messages, [text.mobileFilesFailed(2)]);
+    });
 
     test("eject replaces the playlist with what is picked", () async {
       await player.playlist.add(["/old.mp3"]);

@@ -528,7 +528,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   late final VideoFolders videoFolders = VideoFolders(
     bridge,
     store: sources.store,
-  );
+  )..onAddFailed = () => showMessage(localizations.mobileFolderNotAdded);
 
   /// The address to play [location] from: a file of a Music library song, or
   /// what a remote source gives.

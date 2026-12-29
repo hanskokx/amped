@@ -226,6 +226,13 @@ class _MobileFullscreenVideoState extends State<MobileFullscreenVideo> {
                                 icon: const PlatformGlyph(Icons.subtitles),
                                 onPressed: shell.showVideoTracks,
                               ),
+                              PlatformIconButton(
+                                tooltip: text.mobileExitFullScreen,
+                                icon: const PlatformGlyph(
+                                  Icons.fullscreen_exit,
+                                ),
+                                onPressed: _leave,
+                              ),
                             ],
                           ),
                         ],

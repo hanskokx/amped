@@ -60,12 +60,14 @@ void main() {
         "videos": ["/videos/a.mp4"],
         "files": ["/tmp/one.mp3"],
         "skipped": 1,
+        "failed": 2,
       };
     });
     final picked = await DeviceBridge(channel).pickMedia(["mp4"]);
     expect(picked.videos, ["/videos/a.mp4"]);
     expect(picked.files, ["/tmp/one.mp3"]);
     expect(picked.skipped, 1);
+    expect(picked.failed, 2);
 
     messenger.setMockMethodCallHandler(channel, (call) async => null);
     final none = await DeviceBridge(channel).pickMedia(["mp4"]);

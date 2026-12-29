@@ -28,7 +28,8 @@ in a browser, where they keep Amped's own look.
 name for it and its own name. Android remembers the access to a picked folder or
 video itself. iOS needs a bookmark for each, which the device plugin keeps in
 the app's defaults (`amped.video_folder_bookmarks`, `amped.picked_videos`) and
-opens again on each launch.
+opens again on each launch. `ios/Runner/PrivacyInfo.xcprivacy` declares that
+use of the defaults, as the App Store asks.
 
 ## Settings migrations
 

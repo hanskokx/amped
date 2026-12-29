@@ -1414,6 +1414,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mobileFolderNotAdded => 'That folder couldn\'t be added.';
+
+  @override
+  String get mobileExitFullScreen => 'Exit full screen';
+
+  @override
   String get mobileImportFailed => 'The file couldn\'t be added.';
 
   @override

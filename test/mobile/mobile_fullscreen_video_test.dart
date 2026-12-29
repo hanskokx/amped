@@ -80,6 +80,19 @@ void main() {
     expect(orientations.last, <String>[]);
   });
 
+  testWidgets("the controls have a way out", (tester) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    await tester.tap(fullscreen);
+    await tester.pump();
+    await tester.tap(find.byTooltip("Exit full screen"));
+    await tester.pumpAndSettle();
+    expect(fullscreen, findsNothing);
+  });
+
   testWidgets("swiping up does nothing while no video plays", (tester) async {
     await start(tester);
     await pumpPicture(tester);

@@ -124,30 +124,43 @@ class MobileFilePicker {
     try {
       final picked = await bridge.pickMedia(Playlist.videoExtensions);
       var unsupported = picked.skipped;
+      var failed = picked.failed;
       final kept = <String>[];
       if (picked.files.isNotEmpty) {
         final support = await getApplicationSupportDirectory();
         final store = ImportedTracks(Directory("${support.path}/amped/Music"));
         for (final staged in picked.files) {
           final name = staged.split("/").last;
-          // By name first: the check by content reads the file.
-          if (isHandheldName(name)) {
-            final path = await store.keep(staged, name);
-            if (isHandheldPlayable(path)) {
-              kept.add(path);
+          try {
+            // By name first: the check by content reads the file.
+            if (isHandheldName(name)) {
+              final path = await store.keep(staged, name);
+              if (isHandheldPlayable(path)) {
+                kept.add(path);
+              } else {
+                unsupported++;
+                await File(path).delete();
+              }
             } else {
               unsupported++;
-              await File(path).delete();
             }
-          } else {
-            unsupported++;
+            await File(staged).delete();
+          } on Object catch (error) {
+            // The others picked with it are still added.
+            failed++;
+            Arcane.log(
+              "Could not add a picked file",
+              metadata: {"error": "$error"},
+              level: Level.warning,
+              module: "MobileFilePicker",
+            );
           }
-          await File(staged).delete();
         }
       }
       if (unsupported > 0) {
         _showMessage(localizations.mobileUnsupportedFiles(unsupported));
       }
+      if (failed > 0) _showMessage(localizations.mobileFilesFailed(failed));
       return [...picked.videos, ...kept];
     } on Object catch (error) {
       Arcane.log(

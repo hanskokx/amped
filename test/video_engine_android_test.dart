@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:io";
 
 import "package:amped/src/player/video_engine.dart";
@@ -100,6 +101,39 @@ void main() {
     expect(fallback.answer(failure), DecoderAnswer.ignore);
     fallback.reopened();
     expect(fallback.answer(failure), DecoderAnswer.fail);
+  });
+
+  test("no fallback where it is not wanted", () {
+    final fallback = DecoderFallback(canRetry: false);
+    expect(fallback.answer(failure), DecoderAnswer.fail);
+  });
+
+  group("the wait for a first picture", () {
+    Future<bool> over(PictureWait wait) async {
+      var done = false;
+      unawaited(wait.done.then((_) => done = true));
+      await pumpEventQueue();
+      return done;
+    }
+
+    test("ends once the picture has a width", () async {
+      final wait = PictureWait()..width(null);
+      expect(await over(wait), isFalse);
+      wait.width(1920);
+      expect(await over(wait), isTrue);
+    });
+
+    test("ends for a file with sound alone", () async {
+      final wait = PictureWait()..tracks(video: 0, audio: 0);
+      expect(await over(wait), isFalse);
+      wait.tracks(video: 0, audio: 1);
+      expect(await over(wait), isTrue);
+    });
+
+    test("ends when the video is stopped", () async {
+      final wait = PictureWait()..cancel();
+      expect(await over(wait), isTrue);
+    });
   });
 
   test("another error is not for the fallback", () {

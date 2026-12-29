@@ -39,7 +39,7 @@ Back or the SEL button deselects. It shows classic and Bamp skins only.
 
 ADD FILE and Eject pick audio and video files together. Audio is copied into the
 app; a video is played where it is. A video opens the Video window: swipe up on the
-picture (or use its full-screen button) to fill the screen, turned to the
+picture (or use its full-screen button) to fill the screen, which a phone turns to the
 picture's shape, and swipe down to return. The screen stays on while it plays.
 ADD DIR adds music only. Folders of videos are added under **Add source** (Video
 folder), as many as wanted, and listed in the Media Library's Videos section;

@@ -13,15 +13,23 @@ class _Bridge extends DeviceBridge {
   ({String id, String name})? picked;
   final Map<String, List<String>?> files = {};
   final List<String> forgotten = [];
+  int reads = 0;
+  bool pickFails = false;
 
   @override
-  Future<({String id, String name})?> pickVideoFolder() async => picked;
+  Future<({String id, String name})?> pickVideoFolder() async {
+    if (pickFails) throw Exception("no bookmark");
+    return picked;
+  }
 
   @override
   Future<List<String>?> videoFolderFiles(
     String id,
     Iterable<String> extensions,
-  ) async => files[id];
+  ) async {
+    reads++;
+    return files[id];
+  }
 
   @override
   Future<void> forgetVideoFolder(String id) async => forgotten.add(id);
@@ -72,6 +80,33 @@ void main() {
     bridge.picked = (id: "/b", name: "b");
     await videos.add();
     expect([for (final f in videos.folders) f.id], ["/a", "/b"]);
+  });
+
+  test("a folder that can't be added is said so", () async {
+    var said = 0;
+    videos.onAddFailed = () => said++;
+    expect(await videos.add(), isFalse);
+    expect(said, 0);
+    bridge.pickFails = true;
+    expect(await videos.add(), isFalse);
+    expect(said, 1);
+  });
+
+  test("a second rescan joins the one running", () async {
+    var after = 0;
+    videos.onRescanned = () async => after++;
+    bridge
+      ..picked = (id: "/a", name: "a")
+      ..files["/a"] = [];
+    await videos.add();
+    bridge.reads = 0;
+
+    await Future.wait([videos.rescan(), videos.rescan()]);
+    expect(bridge.reads, 1);
+    expect(after, 1);
+
+    await videos.rescan();
+    expect(bridge.reads, 2);
   });
 
   test("none picked adds nothing", () async {

@@ -6,6 +6,9 @@ import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
 import "package:media_kit/media_kit.dart";
+// media_kit keeps its content address cache to itself.
+// ignore: implementation_imports
+import "package:media_kit/src/player/native/utils/android_content_uri_provider.dart";
 import "package:media_kit_video/media_kit_video.dart";
 
 import "subtitle_files.dart";
@@ -251,6 +254,11 @@ enum DecoderAnswer { retry, ignore, fail }
 /// (MPEG-4 is one); software decoding plays it.
 @visibleForTesting
 class DecoderFallback {
+  DecoderFallback({this.canRetry = true});
+
+  /// Whether a failed decoder is tried again at all.
+  final bool canRetry;
+
   static final RegExp _startFailure = RegExp(
     "could not open codec",
     caseSensitive: false,
@@ -260,7 +268,7 @@ class DecoderFallback {
   bool _reopening = false;
 
   DecoderAnswer answer(String error) {
-    if (!_startFailure.hasMatch(error)) return DecoderAnswer.fail;
+    if (!canRetry || !_startFailure.hasMatch(error)) return DecoderAnswer.fail;
     if (_reopening) return DecoderAnswer.ignore;
     if (_retried) return DecoderAnswer.fail;
     _retried = _reopening = true;
@@ -269,6 +277,27 @@ class DecoderFallback {
 
   /// The file is open again, so a further failure is the second attempt's.
   void reopened() => _reopening = false;
+}
+
+/// The wait for a loaded file's first picture.
+class PictureWait {
+  final Completer<void> _done = Completer<void>();
+
+  Future<void> get done => _done.future;
+
+  void width(int? width) {
+    if ((width ?? 0) > 0) cancel();
+  }
+
+  /// A file with sound and no picture stream never has one.
+  void tracks({required int video, required int audio}) {
+    if (video == 0 && audio > 0) cancel();
+  }
+
+  /// Nothing is waited for any more.
+  void cancel() {
+    if (!_done.isCompleted) _done.complete();
+  }
 }
 
 /// [VideoEngine] on media_kit (libmpv).
@@ -591,6 +620,22 @@ class MediaKitVideoEngine extends VideoEngine {
   @override
   ValueListenable<String> get drawnSubtitle => _drawing.drawn;
 
+  /// The wait of the latest [play], which a [stop] ends.
+  PictureWait? _picture;
+
+  /// mpv's address for [location].
+  String _address(String location) {
+    final address = playableAddress(location, movedFiles);
+    // media_kit remembers that a content address could not be opened, and
+    // never tries it again unless that is forgotten.
+    if (Platform.isAndroid &&
+        address.startsWith("content:") &&
+        AndroidContentUriProvider.openFileDescriptorSync(address) <= 0) {
+      AndroidContentUriProvider.closeFileDescriptorSync(address);
+    }
+    return address;
+  }
+
   /// Where files picked on an iPhone are now, by the path they were picked
   /// at.
   Map<String, String> movedFiles = const {};
@@ -618,7 +663,7 @@ class MediaKitVideoEngine extends VideoEngine {
       _hardwareDecoding ??= hardware;
       await native.setProperty("hwdec", "no");
       if (request != _request) return;
-      await player.open(Media(playableAddress(location, movedFiles)));
+      await player.open(Media(_address(location)));
     } on Object catch (error) {
       Arcane.log(
         "Could not play the video",
@@ -643,9 +688,10 @@ class MediaKitVideoEngine extends VideoEngine {
     await _endPlayback();
     final player = _ensurePlayer();
     final length = Completer<Duration?>();
-    final fallback = DecoderFallback();
-    // Completes once there is a picture.
-    final picture = Completer<void>();
+    // Only an Android decoder is known to fail after the file has loaded.
+    final fallback = DecoderFallback(canRetry: Platform.isAndroid);
+    _picture?.cancel();
+    final picture = _picture = PictureWait();
     _playback.addAll([
       player.stream.duration.listen((value) {
         if (value > Duration.zero && !length.isCompleted) {
@@ -681,8 +727,13 @@ class MediaKitVideoEngine extends VideoEngine {
         );
         if (!length.isCompleted) length.complete(null);
       }),
-      player.stream.width.listen((width) {
-        if ((width ?? 0) > 0 && !picture.isCompleted) picture.complete();
+      player.stream.width.listen(picture.width),
+      player.stream.tracks.listen((tracks) {
+        bool real(String id) => id != "auto" && id != "no";
+        picture.tracks(
+          video: tracks.video.where((t) => real(t.id)).length,
+          audio: tracks.audio.where((t) => real(t.id)).length,
+        );
       }),
       player.stream.completed.listen((completed) {
         if (completed && request == _request && _active) onFinished();
@@ -710,18 +761,30 @@ class MediaKitVideoEngine extends VideoEngine {
           await native.setProperty("hwdec", decoding);
         }
         if (Platform.isAndroid) {
-          final font = await subtitleFontProperties(
-            await _folder(),
-            File("/system/fonts/Roboto-Regular.ttf"),
-          );
-          for (final property in font.entries) {
-            await native.setProperty(property.key, property.value);
+          // Without the font the video still plays.
+          try {
+            final font = await subtitleFontProperties(
+              await _folder(),
+              File("/system/fonts/Roboto-Regular.ttf"),
+            );
+            for (final property in font.entries) {
+              await native.setProperty(property.key, property.value);
+            }
+          } on Object catch (error) {
+            Arcane.log(
+              "Could not set up the subtitle font",
+              level: Level.warning,
+              module: "VideoEngine",
+              metadata: {"error": "$error"},
+            );
           }
         }
       }
       await player.setVolume(volume * 100);
       await player.setRate(speed);
-      await player.open(Media(playableAddress(location, movedFiles)));
+      // Stopped or superseded meanwhile: opening would sound it anyway.
+      if (request != _request) return null;
+      await player.open(Media(_address(location)));
       total = await length.future.timeout(
         _openTimeout,
         onTimeout: () => Duration.zero,
@@ -730,7 +793,7 @@ class MediaKitVideoEngine extends VideoEngine {
       // is then opened again from the start: the caller's seek and subtitle
       // files wait for that.
       if (Platform.isAndroid && total != null) {
-        await picture.future.timeout(_pictureTimeout, onTimeout: () {});
+        await picture.done.timeout(_pictureTimeout, onTimeout: () {});
       }
     } on Object catch (error) {
       Arcane.log(
@@ -961,7 +1024,8 @@ class MediaKitVideoEngine extends VideoEngine {
 
   @override
   Future<void> stop() async {
-    _request++;
+    final request = ++_request;
+    _picture?.cancel();
     await _abandonExtraction();
     await _endPlayback();
     _seekTarget = null;
@@ -971,11 +1035,13 @@ class MediaKitVideoEngine extends VideoEngine {
     _audio = const [];
     _audioId = null;
     _chapters = const [];
-    if (!_active) return;
-    _active = false;
-    _size = null;
-    notifyListeners();
-    await _player?.stop();
+    if (_active) {
+      _active = false;
+      _size = null;
+      notifyListeners();
+    }
+    // Also while a file is still loading, which sounds already.
+    if (request == _request) await _player?.stop();
   }
 
   @override

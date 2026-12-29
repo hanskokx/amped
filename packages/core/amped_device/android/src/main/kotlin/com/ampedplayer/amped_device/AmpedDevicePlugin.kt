@@ -43,6 +43,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     private var activity: Activity? = null
     private var mediaResult: MethodChannel.Result? = null
     private var videoExtensions: Set<String> = emptySet()
+    private var videoAwake = false
     private var videoFolderResult: MethodChannel.Result? = null
     private var audioAccessResult: MethodChannel.Result? = null
     private var tagWriteResult: MethodChannel.Result? = null
@@ -102,6 +103,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         activity = binding.activity
         binding.addRequestPermissionsResultListener(permissionListener)
         binding.addActivityResultListener(documentTreeListener)
+        // A recreated window does not keep the flag.
+        if (videoAwake) setVideoAwake(true)
     }
 
     override fun onDetachedFromActivity() {
@@ -123,7 +126,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        activity = binding.activity
+        // A new binding, which has none of the listeners.
+        onAttachedToActivity(binding)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
@@ -246,8 +250,21 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         val extensions = videoExtensions
         // Names are queried and sounds copied, which a cloud provider makes slow.
         Thread {
-            val picked = sortPicked(uris, extensions)
-            Handler(Looper.getMainLooper()).post { result.success(picked) }
+            val picked =
+                try {
+                    sortPicked(uris, extensions)
+                } catch (e: Exception) {
+                    // A document provider can throw anything.
+                    Log.w("AmpedDevice", "Could not take the picked files", e)
+                    null
+                }
+            Handler(Looper.getMainLooper()).post {
+                if (picked == null) {
+                    result.error("pick_media", "Could not take the files.", null)
+                } else {
+                    result.success(picked)
+                }
+            }
         }.start()
     }
 
@@ -257,9 +274,12 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         val videos = mutableListOf<String>()
         val files = mutableListOf<String>()
         var skipped = 0
+        var failed = 0
         val staging = File(context.cacheDir, "picked")
-        // What an earlier pick left behind.
-        staging.deleteRecursively()
+        // What a pick long ago left behind; a recent one may still be copying.
+        val stale = System.currentTimeMillis() - STALE_STAGING_MS
+        staging.listFiles()?.filter { it.lastModified() < stale }
+            ?.forEach { it.deleteRecursively() }
         for (uri in uris) {
             val name = displayName(uri) ?: uri.lastPathSegment ?: "file"
             if (name.substringAfterLast('.', "").lowercase() in videoExtensions) {
@@ -281,10 +301,15 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
                 files.add(copy.path)
             } catch (e: Exception) {
                 Log.w("AmpedDevice", "Could not copy a picked file", e)
-                skipped++
+                failed++
             }
         }
-        return mapOf("videos" to videos, "files" to files, "skipped" to skipped)
+        return mapOf(
+            "videos" to videos,
+            "files" to files,
+            "skipped" to skipped,
+            "failed" to failed,
+        )
     }
 
     private fun keepReading(uri: Uri) {
@@ -364,12 +389,18 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         val folders = ArrayDeque(listOf(rootId))
         val seen = mutableSetOf(rootId)
         while (folders.isNotEmpty()) {
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(
-                tree,
-                folders.removeFirst(),
-            )
-            val rows = context.contentResolver.query(children, columns, null, null, null)
-                ?: throw IllegalStateException("The provider gave no listing")
+            val folder = folders.removeFirst()
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
+            val rows =
+                try {
+                    context.contentResolver.query(children, columns, null, null, null)
+                        ?: throw IllegalStateException("The provider gave no listing")
+                } catch (e: Exception) {
+                    // Only the picked folder itself must be readable.
+                    if (folder == rootId) throw e
+                    Log.w("AmpedDevice", "Could not read a folder inside", e)
+                    continue
+                }
             rows.use {
                 while (it.moveToNext()) {
                     val id = it.getString(0) ?: continue
@@ -415,6 +446,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
 
     /// Keeps the screen on while a video plays.
     private fun setVideoAwake(awake: Boolean) {
+        videoAwake = awake
         val window = activity?.window ?: return
         if (awake) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -767,6 +799,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         private const val TAG_WRITE_REQUEST = 7402
         private const val MEDIA_PICK_REQUEST = 7404
         private const val VIDEO_FOLDER_REQUEST = 7405
+        private const val STALE_STAGING_MS = 24L * 60 * 60 * 1000
         private const val EXTERNAL_STORAGE_AUTHORITY =
             "com.android.externalstorage.documents"
     }

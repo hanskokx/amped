@@ -120,6 +120,12 @@ Future<void> runAmpedMobile() async {
   void openFiles() => unawaited(
     restored.whenComplete(() => openFilesFromOutside(shell)),
   );
+  if (Platform.isIOS) {
+    // A folder opened again may be found somewhere else.
+    shell.videoFolders.onRescanned = () async {
+      videoEngine.movedFiles = await shell.bridge.movedVideos();
+    };
+  }
   shell.bridge.onFilesOpened = openFiles;
   // After the frame, so there is a screen to say how it went on.
   WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());

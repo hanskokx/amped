@@ -53,10 +53,26 @@ class VideoFolders extends ChangeNotifier {
     await rescan();
   }
 
-  /// Reads every folder again.
-  Future<void> rescan() async {
+  /// Called when [add] failed, though a folder may have been picked.
+  VoidCallback? onAddFailed;
+
+  /// Called after every folder was read again, which may have found one moved.
+  Future<void> Function()? onRescanned;
+
+  Future<void>? _scan;
+
+  /// Reads every folder again; asked while that runs, waits for it.
+  Future<void> rescan() =>
+      _scan ??= _readAll().whenComplete(() => _scan = null);
+
+  Future<void> _readAll() async {
     for (final folder in folders) {
       await _read(folder);
+    }
+    try {
+      await onRescanned?.call();
+    } on Object catch (error) {
+      _log("Could not take note of the video folders", error);
     }
   }
 
@@ -76,6 +92,7 @@ class VideoFolders extends ChangeNotifier {
       return true;
     } on Object catch (error) {
       _log("Could not add the video folder", error);
+      onAddFailed?.call();
       return false;
     }
   }

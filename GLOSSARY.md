@@ -187,6 +187,10 @@ A file of a video type that has a picture (an MP4 with only sound is not one).
 It is shown with what the `.nfo` beside it says, as Kodi and Jellyfin write
 them, else with its MP4 tags.
 
+**Video folder**:
+On a phone or tablet, a folder of videos the user picked, listed in the Media
+Library's Videos section. Its videos are played where they are.
+
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:
 the source shown, or the sources of the episodes a combined source lists. A

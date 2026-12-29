@@ -65,8 +65,10 @@ class DeviceBridge {
   /// name in [videoExtensions], are playlist locations: they are played where
   /// they are, not copied, and a content address carries the file's name after
   /// a `#`. The other `files` are copies the caller takes over and removes.
-  /// `skipped` counts videos of a format Amped doesn't play.
-  Future<({List<String> videos, List<String> files, int skipped})> pickMedia(
+  /// `skipped` counts videos of a format Amped doesn't play, and `failed`
+  /// the sounds that could not be copied.
+  Future<({List<String> videos, List<String> files, int skipped, int failed})>
+  pickMedia(
     Iterable<String> videoExtensions,
   ) async {
     final picked = await channel.invokeMapMethod<String, Object?>("pickMedia", {
@@ -78,6 +80,7 @@ class DeviceBridge {
       videos: list("videos"),
       files: list("files"),
       skipped: picked?["skipped"] as int? ?? 0,
+      failed: picked?["failed"] as int? ?? 0,
     );
   }
 
