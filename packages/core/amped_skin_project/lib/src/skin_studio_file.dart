@@ -125,6 +125,7 @@ class SkinLayer {
     this.group,
     this.art,
     this.blend,
+    this.style,
     this.clipped = false,
     this.vector,
     this.workPath,
@@ -163,6 +164,9 @@ class SkinLayer {
   /// The name of how the layer mixes with those under it; null for plainly
   /// over them.
   final String? blend;
+
+  /// The effects drawn on it, as the studio wrote them; null for none.
+  final Map<String, Object?>? style;
 }
 
 /// A group of layers, hidden and faded together.
@@ -344,6 +348,7 @@ class SkinStudioFile {
               if (layer.art != null) "art": layer.art,
               if (layer.locked) "locked": true,
               if (layer.blend != null) "blend": layer.blend,
+              if (layer.style != null) "style": layer.style,
               "name": layer.name,
               "visible": layer.visible,
               "opacity": layer.opacity,
@@ -397,6 +402,7 @@ class SkinStudioFile {
                 l.group?.parent != null ||
                 l.group?.mask != null ||
                 l.vector != null ||
+                l.style != null ||
                 l.group?.vector != null ||
                 l.workPath != null ||
                 // A gradient over a soft selection.
@@ -492,6 +498,7 @@ class SkinStudioFile {
                   workPath: layer["workPath"] as Map<String, Object?>?,
                   group: group(layer["group"]),
                   art: layer["art"] as Map<String, Object?>?,
+                  style: layer["style"] as Map<String, Object?>?,
                   blend: layer["blend"] as String?,
                 ),
             ],

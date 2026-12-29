@@ -11,6 +11,7 @@ import "edited_file.dart";
 import "layer_art.dart";
 import "layer_mask.dart";
 import "layer_picks.dart";
+import "layer_style.dart";
 import "paint_state.dart";
 import "selection.dart";
 import "vector_path.dart";
@@ -193,6 +194,7 @@ class BitmapLayer {
     this.group,
     this.locked = false,
     this.blend = LayerBlend.normal,
+    this.style,
   });
 
   final Uint32List pixels;
@@ -222,6 +224,9 @@ class BitmapLayer {
 
   final LayerBlend blend;
 
+  /// The effects drawn round and on it; null for none.
+  final LayerStyle? style;
+
   BitmapLayer copyWith({
     Uint32List? pixels,
     String? name,
@@ -238,6 +243,8 @@ class BitmapLayer {
     LayerArt? art,
     bool dropArt = false,
     LayerBlend? blend,
+    LayerStyle? style,
+    bool dropStyle = false,
   }) => BitmapLayer(
     pixels ?? this.pixels,
     name: name ?? this.name,
@@ -250,6 +257,7 @@ class BitmapLayer {
     clipped: clipped ?? this.clipped,
     group: ungrouped ? null : group ?? this.group,
     blend: blend ?? this.blend,
+    style: dropStyle ? null : style ?? this.style,
   );
 }
 
@@ -538,6 +546,7 @@ class BitmapDocument implements EditedFile {
       :clipped,
       :group,
       :blend,
+      :style,
     ) = _layers[0];
     return _layers.length > 1 ||
         !visible ||
@@ -547,7 +556,8 @@ class BitmapDocument implements EditedFile {
         vector != null ||
         clipped ||
         group != null ||
-        blend != LayerBlend.normal;
+        blend != LayerBlend.normal ||
+        style != null;
   }
 
   /// Changes whenever the pixels do, so a view can tell.
@@ -797,18 +807,33 @@ class BitmapDocument implements EditedFile {
   void _lay(BitmapLayer layer, Uint32List out, [Uint8List? within]) {
     if (!layer.visible) return;
     final shows = _shows(layer.mask, layer.vector);
-    final blend = layer.blend;
-    for (var i = 0; i < out.length; i++) {
-      var amount = layer.opacity;
-      if (shows != null) amount *= shows[i] / 255;
-      if (within != null) amount *= within[i] / 255;
-      out[i] = _over(
-        blend == LayerBlend.normal
-            ? layer.pixels[i]
-            : _blended(blend, layer.pixels[i], out[i]),
-        amount,
-        out[i],
-      );
+    void lay(Uint32List pixels, LayerBlend blend, [Uint8List? shows]) {
+      for (var i = 0; i < out.length; i++) {
+        var amount = layer.opacity;
+        if (shows != null) amount *= shows[i] / 255;
+        if (within != null) amount *= within[i] / 255;
+        out[i] = _over(
+          blend == LayerBlend.normal
+              ? pixels[i]
+              : _blended(blend, pixels[i], out[i]),
+          amount,
+          out[i],
+        );
+      }
+    }
+
+    final style = layer.style;
+    if (style == null || style.shown.isEmpty) {
+      lay(layer.pixels, layer.blend, shows);
+      return;
+    }
+    final drawn = drawStyle(style, layer.pixels, shows, width, height);
+    for (final pass in drawn.behind) {
+      lay(pass.pixels, pass.blend);
+    }
+    lay(drawn.content, layer.blend);
+    for (final pass in drawn.over) {
+      lay(pass.pixels, pass.blend);
     }
   }
 
@@ -1624,6 +1649,28 @@ class BitmapDocument implements EditedFile {
     (layers) => layers[index] = layers[index].copyWith(visible: visible),
   );
 
+  /// Gives the active layer the effects in [style], or with null none.
+  void setStyle(LayerStyle? style) {
+    if (locked || _layers[_active].style == style) return;
+    _restack(
+      (layers) => layers[_active] = layers[_active].copyWith(
+        style: style,
+        dropStyle: style == null,
+      ),
+    );
+  }
+
+  /// Shows [style] on the layer at [index] without a step to undo, while it is
+  /// being chosen; the one it had is put back before it is set.
+  void previewStyle(int index, LayerStyle? style) {
+    _layers = [..._layers]
+      ..[index] = _layers[index].copyWith(
+        style: style,
+        dropStyle: style == null,
+      );
+    _revision++;
+  }
+
   void setBlend(LayerBlend blend) {
     if (locked || blend == _layers[_active].blend) return;
     _restack(
@@ -2273,6 +2320,7 @@ class BitmapDocument implements EditedFile {
         group: _savedGroup(layer.group),
         art: layer.art?.toJson(),
         blend: layer.blend == LayerBlend.normal ? null : layer.blend.name,
+        style: layer.style?.toJson(),
       ),
   ];
 
@@ -2400,6 +2448,7 @@ class BitmapDocument implements EditedFile {
           group: group == null ? null : loadGroup(group),
           blend:
               LayerBlend.values.asNameMap()[layer.blend] ?? LayerBlend.normal,
+          style: layer.style == null ? null : LayerStyle.fromJson(layer.style!),
           art: layer.art == null
               ? null
               : LayerArt.fromJson(layer.art!, width, height),
