@@ -100,13 +100,11 @@ void main() {
     expect(doc.layers[2].group?.id, doc.layers[1].group!.id);
   });
 
-  testWidgets("the part map shows with the select tool, not over a mask", (
+  testWidgets("the part map is shown with any tool, but not over a mask", (
     tester,
   ) async {
     final c = await _open(tester, "main.bmp", (275, 116));
-    expect(_painter(tester).parts, isEmpty);
-    c.paint.tool = PaintTool.select;
-    await tester.pumpAndSettle();
+    expect(c.paint.tool, PaintTool.brush);
     expect(_painter(tester).parts, isNotEmpty);
     final doc = c.bitmapFor("main.bmp")!
       ..addMask()

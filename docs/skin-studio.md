@@ -246,10 +246,9 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   bitmap or the pieces a modern skin's XML cuts, and in another color, on
   `main`, `eqmain` and `pledit`, the places where the player draws over them
   (`classicSpots`). It is read from the tables, not the pixels, so it stays when
-  everything is erased. The boxes are drawn while the rectangle marquee, whose
-  click picks a part, is in hand, and never over a mask shown alone. A part too
-  small for its name, or hidden, is named beside the zoom while the pointer is
-  over it.
+  everything is erased. A box too small for its name is named beside the zoom
+  while the pointer is over it. The boxes are never drawn over a mask shown
+  alone.
 - **Rulers and guides.** Rulers in picture pixels run along the top and left
   (Ctrl or Cmd+R). Dragging from one makes a guide on a pixel edge; the move
   tool moves it, and dropping it off the picture removes it (Ctrl or Cmd+;

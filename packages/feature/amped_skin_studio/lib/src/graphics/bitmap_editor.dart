@@ -2495,14 +2495,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                     revision: _doc.revision,
                                     zoom: _zoom,
                                     grid: _grid && _zoom >= 4,
-                                    // A click picks a part with the
-                                    // rectangle marquee, so that is when
-                                    // they are drawn.
-                                    parts:
-                                        _tool == PaintTool.select &&
-                                            _doc.maskView != MaskView.mask
-                                        ? _parts
-                                        : const [],
+                                    parts: _doc.maskView == MaskView.mask
+                                        ? const []
+                                        : _parts,
                                     outline: theme.colorScheme.primary,
                                     spotOutline: const Color(0xFFFFB300),
                                     columns: _shownGuides(level: false),
