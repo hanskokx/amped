@@ -161,7 +161,8 @@ The window has, from the edges in:
   deletes the focused file. Renaming does not rewrite the XML that names the
   file; the problems list shows what is then missing. In a classic skin, + offers only the
   files a classic player reads, those already there greyed out, and is off once
-  all are. An empty pane shows a paintbrush and points to the reference.
+  all are. An empty pane shows a paintbrush and offers the reference; until the
+  reference has been opened once, a small bobbing arrow points at its button.
 - In the middle the tabs, a line of what can be done with the shown file
   (Compile for a script, Format for a script or XML) with what was last said about it, and the
   editor. A tab dragged near a side of the editor shows its file in that half

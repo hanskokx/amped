@@ -10,7 +10,10 @@ import "package:material_ui/material_ui.dart";
 
 class FakeHost implements SkinStudioHost {
   @override
-  final MemoryKeyValueStore store = MemoryKeyValueStore();
+  // Past the first opening of the reference: the pointer at it bobs for good,
+  // which would keep a test from ever settling.
+  final MemoryKeyValueStore store = MemoryKeyValueStore()
+    ..setString("amped.skin_studio.layout", '{"on":["reference seen"]}');
 
   @override
   bool hasSystemMenus = false;

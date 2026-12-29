@@ -251,9 +251,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         when: _c.canSplit,
       ),
       StudioCommandId.unsplit: run(_c.unsplit, when: _c.splitPair != null),
-      StudioCommandId.guide: run(
-        () => setState(() => _dock = DockPanel.reference),
-      ),
+      StudioCommandId.guide: run(() => _show(DockPanel.reference)),
       StudioCommandId.preview: CommandState(
         () => unawaited(_togglePreview(l10n)),
         label: _c.previewing ? l10n.skinStudioStopPreview : null,
@@ -404,7 +402,17 @@ class _SkinStudioViewState extends State<SkinStudioView> {
 
   // Opens [panel], or closes it if it is the one shown.
   void _toggle(DockPanel panel) =>
-      setState(() => _dock = _shownDock == panel ? null : panel);
+      _shownDock == panel ? setState(() => _dock = null) : _show(panel);
+
+  // Once the reference has been opened, nothing points at it again.
+  void _show(DockPanel panel) {
+    if (panel == DockPanel.reference) {
+      _layout.setOn(_referenceSeen, on: true);
+    }
+    setState(() => _dock = panel);
+  }
+
+  static const String _referenceSeen = "reference seen";
 
   // The pane the panels are in: the last one that shows a drawing.
   String? get _panelPath {
@@ -1181,10 +1189,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                               DockPanel
                                                                   .reference
                                                           ? null
-                                                          : () => setState(
-                                                              () => _dock =
-                                                                  DockPanel
-                                                                      .reference,
+                                                          : () => _show(
+                                                              DockPanel
+                                                                  .reference,
                                                             ),
                                                       pickImages: widget
                                                           .host
@@ -1912,7 +1919,10 @@ class _FileArea extends StatelessWidget {
     final l10n = SkinStudioLocalizations.of(context);
     final path = this.path;
     if (path == null) {
-      return NothingOpen(onReference: onReference);
+      return NothingOpen(
+        onReference: onReference,
+        point: !layout.isOn(_SkinStudioViewState._referenceSeen),
+      );
     }
     switch (StudioPanel.of(path)) {
       case StudioPanel.preview:
