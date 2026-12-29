@@ -41,7 +41,8 @@ import java.util.UUID
 class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     private lateinit var context: Context
     private var activity: Activity? = null
-    private var videoResult: MethodChannel.Result? = null
+    private var mediaResult: MethodChannel.Result? = null
+    private var videoExtensions: Set<String> = emptySet()
     private var audioAccessResult: MethodChannel.Result? = null
     private var tagWriteResult: MethodChannel.Result? = null
     private var tagWritePath: String? = null
@@ -68,8 +69,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
 
     private val documentTreeListener =
         PluginRegistry.ActivityResultListener { requestCode, resultCode, data ->
-            if (requestCode == VIDEO_PICK_REQUEST) {
-                onVideosPicked(resultCode, data)
+            if (requestCode == MEDIA_PICK_REQUEST) {
+                onMediaPicked(resultCode, data)
                 return@ActivityResultListener true
             }
             if (requestCode != TAG_WRITE_REQUEST) return@ActivityResultListener false
@@ -101,8 +102,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     override fun onDetachedFromActivity() {
         activity = null
         // Nothing is left to answer a question that waited on this window.
-        videoResult?.success(emptyList<String>())
-        videoResult = null
+        mediaResult?.success(null)
+        mediaResult = null
         audioAccessResult?.success(false)
         audioAccessResult = null
         tagWriteResult?.error(
@@ -151,7 +152,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
                 setVideoAwake(call.argument<Boolean>("awake") == true)
                 result.success(null)
             }
-            "pickVideos" -> pickVideos(result)
+            "pickMedia" ->
+                pickMedia(call.argument<List<String>>("videoExtensions")!!, result)
             "installApk" -> installApk(File(call.argument<String>("path")!!), result)
             else -> result.notImplemented()
         }
@@ -183,35 +185,38 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         }
     }
 
-    /// The system's picker for video files that stay where they are.
-    private fun pickVideos(result: MethodChannel.Result) {
+    /// The system's picker for audio and video files.
+    private fun pickMedia(videoExtensions: List<String>, result: MethodChannel.Result) {
         val current = activity
-        if (current == null || videoResult != null) {
-            result.success(emptyList<String>())
+        if (current == null || mediaResult != null) {
+            result.success(null)
             return
         }
-        videoResult = result
+        mediaResult = result
+        this.videoExtensions = videoExtensions.toSet()
         try {
             current.startActivityForResult(
                 Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("video/*")
+                    .setType("*/*")
+                    .putExtra(
+                        Intent.EXTRA_MIME_TYPES,
+                        arrayOf("audio/*", "video/*", "application/ogg"),
+                    )
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),
-                VIDEO_PICK_REQUEST,
+                MEDIA_PICK_REQUEST,
             )
         } catch (e: ActivityNotFoundException) {
-            videoResult = null
-            result.error("pick_videos", e.message, null)
+            mediaResult = null
+            result.error("pick_media", e.message, null)
         }
     }
 
-    /// Answers with each picked file as its content address and, after a `#`,
-    /// its name, keeping the right to read it across restarts.
-    private fun onVideosPicked(resultCode: Int, data: Intent?) {
-        val result = videoResult ?: return
-        videoResult = null
+    private fun onMediaPicked(resultCode: Int, data: Intent?) {
+        val result = mediaResult ?: return
+        mediaResult = null
         if (resultCode != Activity.RESULT_OK || data == null) {
-            result.success(emptyList<String>())
+            result.success(null)
             return
         }
         val clip = data.clipData
@@ -220,18 +225,60 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         } else {
             listOfNotNull(data.data)
         }
-        result.success(uris.map { uri ->
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            } catch (e: SecurityException) {
-                // Readable until the app closes.
-                Log.w("AmpedDevice", "Could not keep access to a picked video", e)
+        val extensions = videoExtensions
+        // Names are queried and sounds copied, which a cloud provider makes slow.
+        Thread {
+            val picked = sortPicked(uris, extensions)
+            Handler(Looper.getMainLooper()).post { result.success(picked) }
+        }.start()
+    }
+
+    /// The videos as their content address and, after a `#`, their name,
+    /// keeping the right to read them across restarts; the rest as copies.
+    private fun sortPicked(uris: List<Uri>, videoExtensions: Set<String>): Map<String, Any> {
+        val videos = mutableListOf<String>()
+        val files = mutableListOf<String>()
+        var skipped = 0
+        val staging = File(context.cacheDir, "picked")
+        // What an earlier pick left behind.
+        staging.deleteRecursively()
+        for (uri in uris) {
+            val name = displayName(uri) ?: uri.lastPathSegment ?: "file"
+            if (name.substringAfterLast('.', "").lowercase() in videoExtensions) {
+                keepReading(uri)
+                videos.add("$uri#${Uri.encode(name)}")
+                continue
             }
-            "$uri#${Uri.encode(displayName(uri) ?: uri.lastPathSegment ?: "video")}"
-        })
+            if (context.contentResolver.getType(uri)?.startsWith("video/") == true) {
+                skipped++
+                continue
+            }
+            try {
+                val folder = File(staging, UUID.randomUUID().toString())
+                folder.mkdirs()
+                val copy = File(folder, name.replace('/', '_'))
+                context.contentResolver.openInputStream(uri)!!.use { input ->
+                    copy.outputStream().use { input.copyTo(it) }
+                }
+                files.add(copy.path)
+            } catch (e: Exception) {
+                Log.w("AmpedDevice", "Could not copy a picked file", e)
+                skipped++
+            }
+        }
+        return mapOf("videos" to videos, "files" to files, "skipped" to skipped)
+    }
+
+    private fun keepReading(uri: Uri) {
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (e: SecurityException) {
+            // Readable until the app closes.
+            Log.w("AmpedDevice", "Could not keep access to a picked video", e)
+        }
     }
 
     private fun displayName(uri: Uri): String? =
@@ -245,7 +292,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             )?.use { if (it.moveToFirst()) it.getString(0) else null }
         } catch (e: Exception) {
             // A document provider can throw anything.
-            Log.w("AmpedDevice", "Could not read the name of a picked video", e)
+            Log.w("AmpedDevice", "Could not read the name of a picked file", e)
             null
         }
 
@@ -601,7 +648,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
 
         private const val AUDIO_REQUEST = 7401
         private const val TAG_WRITE_REQUEST = 7402
-        private const val VIDEO_PICK_REQUEST = 7404
+        private const val MEDIA_PICK_REQUEST = 7404
         private const val EXTERNAL_STORAGE_AUTHORITY =
             "com.android.externalstorage.documents"
     }

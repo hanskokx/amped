@@ -86,8 +86,9 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
       shareFile(path: arguments["path"] as? String ?? "", result)
     case "movedVideos":
       result(Self.moved)
-    case "pickVideos":
-      pickVideos(result)
+    case "pickMedia":
+      pickMedia(
+        videoExtensions: arguments["videoExtensions"] as? [String] ?? [], result)
     case "pickFolder":
       pickFolder(
         destination: arguments["destination"] as? String ?? "",
@@ -348,7 +349,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
 
   // MARK: - Videos
 
-  private var videoResult: FlutterResult?
+  private var mediaResult: FlutterResult?
+  private var videoExtensions: Set<String> = []
 
   /// The bookmarks of the videos played where they are, by their path.
   private static let videoBookmarks = "amped.picked_videos"
@@ -382,30 +384,70 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     defaults.set(kept, forKey: videoBookmarks)
   }
 
-  private func pickVideos(_ result: @escaping FlutterResult) {
-    guard videoResult == nil, folderResult == nil, let presenter = topController() else {
-      result([String]())
+  private func pickMedia(videoExtensions: [String], _ result: @escaping FlutterResult) {
+    guard mediaResult == nil, folderResult == nil, let presenter = topController() else {
+      result(nil)
       return
     }
-    videoResult = result
+    mediaResult = result
+    self.videoExtensions = Set(videoExtensions)
+    // Not as copies: a video is played where it is.
     let picker = UIDocumentPickerViewController(
-      forOpeningContentTypes: [.movie], asCopy: false)
+      forOpeningContentTypes: [.audio, .movie], asCopy: false)
     picker.allowsMultipleSelection = true
     picker.delegate = self
     presenter.present(picker, animated: true)
   }
 
-  private func videosPicked(_ urls: [URL], _ result: FlutterResult) {
-    let defaults = UserDefaults.standard
+  /// Videos are bookmarked where they are; sounds are copied for the app to
+  /// take over.
+  private func mediaPicked(_ urls: [URL], _ result: @escaping FlutterResult) {
+    let extensions = videoExtensions
+    var videos: [String] = []
+    var sounds: [URL] = []
     var saved =
-      defaults.dictionary(forKey: Self.videoBookmarks) as? [String: Data] ?? [:]
+      UserDefaults.standard.dictionary(forKey: Self.videoBookmarks) as? [String: Data] ?? [:]
+    var skipped = 0
     for url in urls {
-      // Held until the app closes, for the playlist to play it.
-      _ = url.startAccessingSecurityScopedResource()
-      if let bookmark = try? url.bookmarkData() { saved[url.path] = bookmark }
+      if extensions.contains(url.pathExtension.lowercased()) {
+        // Held until the app closes, for the playlist to play it.
+        _ = url.startAccessingSecurityScopedResource()
+        if let bookmark = try? url.bookmarkData() { saved[url.path] = bookmark }
+        videos.append(url.path)
+      } else if UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) == true {
+        skipped += 1
+      } else {
+        sounds.append(url)
+      }
     }
-    defaults.set(saved, forKey: Self.videoBookmarks)
-    result(urls.map(\.path))
+    UserDefaults.standard.set(saved, forKey: Self.videoBookmarks)
+    // Reading fetches a file that is still in the cloud.
+    DispatchQueue.global(qos: .userInitiated).async {
+      let files = FileManager.default
+      let staging = files.temporaryDirectory.appendingPathComponent("picked")
+      // What an earlier pick left behind.
+      try? files.removeItem(at: staging)
+      var copies: [String] = []
+      for url in sounds {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let folder = staging.appendingPathComponent(UUID().uuidString)
+        let copy = folder.appendingPathComponent(url.lastPathComponent)
+        var error: NSError?
+        var done = false
+        NSFileCoordinator().coordinate(readingItemAt: url, error: &error) { readable in
+          do {
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+            try files.copyItem(at: readable, to: copy)
+            done = true
+          } catch {}
+        }
+        if done { copies.append(copy.path) } else { skipped += 1 }
+      }
+      DispatchQueue.main.async {
+        result(["videos": videos, "files": copies, "skipped": skipped])
+      }
+    }
   }
 
   private func topController() -> UIViewController? {
@@ -421,8 +463,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     folderResult?(nil)
     folderResult = nil
-    videoResult?([String]())
-    videoResult = nil
+    mediaResult?(nil)
+    mediaResult = nil
   }
 
   /// iOS lends the folder only while this runs, so its tracks are copied
@@ -430,9 +472,9 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
   func documentPicker(
     _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
   ) {
-    if let result = videoResult {
-      videoResult = nil
-      videosPicked(urls, result)
+    if let result = mediaResult {
+      mediaResult = nil
+      mediaPicked(urls, result)
       return
     }
     guard let result = folderResult else { return }

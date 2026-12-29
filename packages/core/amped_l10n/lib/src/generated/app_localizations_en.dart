@@ -1402,12 +1402,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This isn\'t available on phones and tablets yet.';
 
   @override
-  String get mobileAudioFiles => 'Audio file(s)';
-
-  @override
-  String get mobileVideoFiles => 'Video file(s)';
-
-  @override
   String mobileUnsupportedFiles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

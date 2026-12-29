@@ -24,10 +24,20 @@ class _Bridge implements DeviceBridge {
     Iterable<String> extensions,
   ) async => folder;
 
-  List<String> videos = [];
+  ({List<String> videos, List<String> files, int skipped}) media = (
+    videos: const [],
+    files: const [],
+    skipped: 0,
+  );
+  Exception? fails;
 
   @override
-  Future<List<String>> pickVideos() async => videos;
+  Future<({List<String> videos, List<String> files, int skipped})> pickMedia(
+    Iterable<String> videoExtensions,
+  ) async {
+    if (fails case final Exception error) throw error;
+    return media;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -45,8 +55,6 @@ void main() {
   late List<Object?> picked;
   late BuildContext? context;
 
-  var chooseVideo = false;
-
   MobileFilePicker make({bool ios = false}) => MobileFilePicker(
     player: player,
     bridge: bridge,
@@ -57,7 +65,6 @@ void main() {
     accessNeeded: () => messages.add("access"),
     context: () => context,
     play: (locations) async => played.add(locations),
-    ask: (audio, video) => chooseVideo ? video() : audio(),
     ios: ios,
   );
 
@@ -68,7 +75,6 @@ void main() {
     messages = [];
     played = [];
     picked = [];
-    chooseVideo = false;
     context = null;
     picker = make();
     // The system's file chooser, answered with what a test sets.
@@ -179,42 +185,70 @@ void main() {
   });
 
   group("files", () {
-    test("only the sounds are kept, the rest counted", () async {
-      final one = file("src/one.mp3");
-      final text = file("src/readme.txt");
-      picked = [one.path, text.path];
-      final kept = await picker.pickTracks();
-      expect(kept.single, endsWith("one.mp3"));
-      expect(kept.single, isNot(one.path));
-      expect(messages, [
-        lookupAppLocalizations(const Locale("en")).mobileUnsupportedFiles(1),
-      ]);
+    void pick({
+      List<String> videos = const [],
+      List<String> files = const [],
+      int skipped = 0,
+    }) => bridge.media = (videos: videos, files: files, skipped: skipped);
+    final text = lookupAppLocalizations(const Locale("en"));
+    List<String> playlist() => [
+      for (final entry in player.playlist.entries) entry.location,
+    ];
+
+    test("sounds are copied in and their staged copies removed", () async {
+      final one = file("staged/one.mp3");
+      final notes = file("staged/readme.txt");
+      pick(files: [one.path, notes.path]);
+
+      await picker.addFiles();
+
+      expect(playlist().single, endsWith("Music/one.mp3"));
+      expect(one.existsSync(), isFalse);
+      expect(notes.existsSync(), isFalse);
+      expect(messages, [text.mobileUnsupportedFiles(1)]);
     });
 
-    test("none picked is nothing", () async {
-      expect(await picker.pickTracks(), isEmpty);
+    test(
+      "videos and sounds are picked together, videos left where they are",
+      () async {
+        pick(
+          videos: ["content://media/document/video%3A42#clip.mp4", "/v/b.mkv"],
+          files: [file("staged/one.mp3").path],
+          skipped: 2,
+        );
+
+        await picker.addFiles();
+
+        expect(playlist().take(2), [
+          "content://media/document/video%3A42#clip.mp4",
+          "/v/b.mkv",
+        ]);
+        expect(playlist().last, endsWith("one.mp3"));
+        expect(messages, [text.mobileUnsupportedFiles(2)]);
+      },
+    );
+
+    test("eject replaces the playlist with what is picked", () async {
+      await player.playlist.add(["/old.mp3"]);
+      pick(videos: ["/v/a.mp4"]);
+
+      await picker.openFiles();
+
+      expect(playlist(), ["/v/a.mp4"]);
+    });
+
+    test("none picked changes nothing", () async {
+      await player.playlist.add(["/old.mp3"]);
       await picker.openFiles();
       await picker.addFiles();
-      expect(player.playlist.isEmpty, isTrue);
+      expect(playlist(), ["/old.mp3"]);
+      expect(messages, isEmpty);
     });
 
     test("the chooser failing is said", () async {
-      picked = [PlatformException(code: "x")];
-      expect(await picker.pickTracks(), isEmpty);
-      expect(messages, [
-        lookupAppLocalizations(const Locale("en")).mobileImportFailed,
-      ]);
-    });
-
-    test("add puts them on the playlist, open replaces it", () async {
-      picked = [file("src/one.mp3").path];
+      bridge.fails = PlatformException(code: "x");
       await picker.addFiles();
-      expect(player.playlist.length, 1);
-      picked = [file("src/two.mp3").path];
-      await picker.openFiles();
-      await pumpEventQueue();
-      expect(player.playlist.length, 1);
-      expect(player.playlist.entryAt(0).location, endsWith("two.mp3"));
+      expect(messages, [text.mobileImportFailed]);
     });
   });
 
@@ -274,47 +308,5 @@ void main() {
       await tester.runAsync(pumpEventQueue);
       expect(player.playlist.length, 1);
     });
-  });
-
-  test("videos go on the playlist where they are", () async {
-    bridge.videos = [
-      "content://media/document/video%3A42#clip.mp4",
-      "/videos/b.mkv",
-      "content://media/document/video%3A43#notes.xyz",
-    ];
-
-    await picker.addVideos();
-
-    expect(
-      [for (final entry in player.playlist.entries) entry.location],
-      bridge.videos.take(2),
-    );
-    expect(messages, [
-      lookupAppLocalizations(const Locale("en")).mobileUnsupportedFiles(1),
-    ]);
-  });
-
-  test("adding and eject ask for audio or video", () async {
-    chooseVideo = true;
-    bridge.videos = ["/videos/a.mp4"];
-    picker.addChosen();
-    await pumpEventQueue();
-    expect(player.playlist.length, 1);
-
-    bridge.videos = ["/videos/b.mp4"];
-    picker.openChosen();
-    await pumpEventQueue();
-    expect(player.playlist.length, 1);
-    expect(player.playlist.entryAt(0).location, "/videos/b.mp4");
-
-    chooseVideo = false;
-    picked = [File("${dir.path}/one.mp3").path];
-    File("${dir.path}/one.mp3").writeAsStringSync("x");
-    picker.addChosen();
-    // The audio is copied into the app first.
-    for (var i = 0; i < 50 && player.playlist.length < 2; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-    expect(player.playlist.length, 2);
   });
 }

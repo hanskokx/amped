@@ -61,11 +61,25 @@ class DeviceBridge {
   Future<void> setCastAwake(bool awake) =>
       channel.invokeMethod<void>("castAwake", {"awake": awake});
 
-  /// The video files the user picks, as playlist locations: they are played
-  /// where they are, not copied. A content address carries the file's name
-  /// after a `#`. Empty when nothing was picked.
-  Future<List<String>> pickVideos() async =>
-      await channel.invokeListMethod<String>("pickVideos") ?? const [];
+  /// The audio and video files the user picks. The `videos`, those with a
+  /// name in [videoExtensions], are playlist locations: they are played where
+  /// they are, not copied, and a content address carries the file's name after
+  /// a `#`. The other `files` are copies the caller takes over and removes.
+  /// `skipped` counts videos of a format Amped doesn't play.
+  Future<({List<String> videos, List<String> files, int skipped})> pickMedia(
+    Iterable<String> videoExtensions,
+  ) async {
+    final picked = await channel.invokeMapMethod<String, Object?>("pickMedia", {
+      "videoExtensions": videoExtensions.toList(),
+    });
+    List<String> list(String key) =>
+        (picked?[key] as List<Object?>?)?.cast<String>() ?? const [];
+    return (
+      videos: list("videos"),
+      files: list("files"),
+      skipped: picked?["skipped"] as int? ?? 0,
+    );
+  }
 
   /// iOS: where picked videos that were renamed or moved are now, by the path
   /// they were picked at.

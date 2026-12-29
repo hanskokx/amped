@@ -1213,33 +1213,15 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     showMessage: showMessage,
     accessNeeded: _accessNeeded,
     context: () => _context,
-    ask: (audio, video) => unawaited(
-      showItems(
-        [
-          NativeMenuItem(
-            label: localizations.mobileAudioFiles,
-            onSelected: audio,
-          ),
-          NativeMenuItem(
-            label: localizations.mobileVideoFiles,
-            onSelected: video,
-          ),
-        ],
-        icons: {
-          localizations.mobileAudioFiles: Icons.audiotrack,
-          localizations.mobileVideoFiles: Icons.movie,
-        },
-      ),
-    ),
     play: playTracks,
   );
 
   /// Eject: the picked tracks replace the playlist and play.
   @override
-  Future<void> openFiles() async => picking.openChosen();
+  Future<void> openFiles() => picking.openFiles();
 
   @override
-  Future<void> addFiles() async => picking.addChosen();
+  Future<void> addFiles() => picking.addFiles();
 
   @override
   Future<void> addUrl() => picking.addUrl();

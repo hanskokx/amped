@@ -28,7 +28,6 @@ class MobileFilePicker {
     required this._accessNeeded,
     required this._context,
     required this._play,
-    required this._ask,
     bool? ios,
   }) : _ios = ios ?? Platform.isIOS;
 
@@ -119,41 +118,37 @@ class MobileFilePicker {
     if (folder != null) await folders.add(folder, kind: kind);
   }
 
-  /// Picks tracks, keeps copies of them and returns the copies' paths.
-  Future<List<String>> pickTracks() async {
+  /// The audio and video files the user picks, in one go, that Amped plays:
+  /// the videos where they are, then the copies it keeps of the sounds.
+  Future<List<String>> pickMedia() async {
     try {
-      final picked = await picker.openFiles(
-        acceptedTypeGroups: const [
-          picker.XTypeGroup(
-            label: "audio",
-            mimeTypes: ["audio/*", "application/ogg"],
-            uniformTypeIdentifiers: ["public.audio"],
-          ),
-        ],
-      );
-      if (picked.isEmpty) return const [];
-      final support = await getApplicationSupportDirectory();
-      final store = ImportedTracks(Directory("${support.path}/amped/Music"));
+      final picked = await bridge.pickMedia(Playlist.videoExtensions);
+      var unsupported = picked.skipped;
       final kept = <String>[];
-      var unsupported = 0;
-      for (final file in picked) {
-        // By name first: the check by content reads the picked file.
-        if (!isHandheldName(file.name)) {
-          unsupported++;
-          continue;
-        }
-        final path = await store.keep(file.path, file.name);
-        if (isHandheldPlayable(path)) {
-          kept.add(path);
-        } else {
-          unsupported++;
-          await File(path).delete();
+      if (picked.files.isNotEmpty) {
+        final support = await getApplicationSupportDirectory();
+        final store = ImportedTracks(Directory("${support.path}/amped/Music"));
+        for (final staged in picked.files) {
+          final name = staged.split("/").last;
+          // By name first: the check by content reads the file.
+          if (isHandheldName(name)) {
+            final path = await store.keep(staged, name);
+            if (isHandheldPlayable(path)) {
+              kept.add(path);
+            } else {
+              unsupported++;
+              await File(path).delete();
+            }
+          } else {
+            unsupported++;
+          }
+          await File(staged).delete();
         }
       }
       if (unsupported > 0) {
         _showMessage(localizations.mobileUnsupportedFiles(unsupported));
       }
-      return kept;
+      return [...picked.videos, ...kept];
     } on Object catch (error) {
       Arcane.log(
         "Could not add the picked files",
@@ -166,31 +161,9 @@ class MobileFilePicker {
     }
   }
 
-  /// Asks whether to pick audio or video files, and runs the answer; neither
-  /// when the question is left.
-  final void Function(VoidCallback audio, VoidCallback video) _ask;
-
-  /// Eject: asks what kind, then the picked tracks replace the playlist.
-  void openChosen() =>
-      _ask(() => unawaited(openFiles()), () => unawaited(openVideos()));
-
-  /// Asks what kind, then adds the picked tracks.
-  void addChosen() =>
-      _ask(() => unawaited(addFiles()), () => unawaited(addVideos()));
-
-  /// Video files that the user picks replace the playlist and play.
-  Future<void> openVideos() async {
-    final videos = await pickVideos();
-    if (videos.isEmpty) return;
-    player.stop();
-    player.playlist.clear();
-    await player.playlist.add(videos);
-    await player.playIndex(0);
-  }
-
-  /// Picked audio replaces the playlist and plays.
+  /// Picked files replace the playlist and play.
   Future<void> openFiles() async {
-    final tracks = await pickTracks();
+    final tracks = await pickMedia();
     if (tracks.isEmpty) return;
     player.stop();
     player.playlist.clear();
@@ -199,40 +172,8 @@ class MobileFilePicker {
   }
 
   Future<void> addFiles() async {
-    final tracks = await pickTracks();
+    final tracks = await pickMedia();
     if (tracks.isNotEmpty) await player.playlist.add(tracks);
-  }
-
-  /// Adds video files the user picks to the playlist, to play where they are.
-  Future<void> addVideos() async {
-    final videos = await pickVideos();
-    if (videos.isNotEmpty) await player.playlist.add(videos);
-  }
-
-  /// The video files the user picks that Amped plays.
-  Future<List<String>> pickVideos() async {
-    try {
-      final picked = await bridge.pickVideos();
-      final videos = [
-        for (final location in picked)
-          if (Playlist.isVideo(location)) location,
-      ];
-      if (videos.length < picked.length) {
-        _showMessage(
-          localizations.mobileUnsupportedFiles(picked.length - videos.length),
-        );
-      }
-      return videos;
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not add the picked videos",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "MobileFilePicker",
-      );
-      _showMessage(localizations.mobileImportFailed);
-      return const [];
-    }
   }
 
   Future<void> addUrl() async {

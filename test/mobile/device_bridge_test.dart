@@ -50,15 +50,26 @@ void main() {
     expect(calls.single.arguments, {"awake": true});
   });
 
-  test("picks video files where they are", () async {
+  test("picks media: videos where they are, sounds as copies", () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
-      expect(call.method, "pickVideos");
-      return ["/videos/a.mp4"];
+      expect(call.method, "pickMedia");
+      expect(call.arguments, {
+        "videoExtensions": ["mp4"],
+      });
+      return {
+        "videos": ["/videos/a.mp4"],
+        "files": ["/tmp/one.mp3"],
+        "skipped": 1,
+      };
     });
-    expect(await DeviceBridge(channel).pickVideos(), ["/videos/a.mp4"]);
+    final picked = await DeviceBridge(channel).pickMedia(["mp4"]);
+    expect(picked.videos, ["/videos/a.mp4"]);
+    expect(picked.files, ["/tmp/one.mp3"]);
+    expect(picked.skipped, 1);
 
     messenger.setMockMethodCallHandler(channel, (call) async => null);
-    expect(await DeviceBridge(channel).pickVideos(), isEmpty);
+    final none = await DeviceBridge(channel).pickMedia(["mp4"]);
+    expect([...none.videos, ...none.files], isEmpty);
   });
 
   test("hears where picked videos have moved to", () async {

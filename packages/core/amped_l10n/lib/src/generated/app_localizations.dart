@@ -2460,18 +2460,6 @@ abstract class AppLocalizations {
   /// **'This isn\'t available on phones and tablets yet.'**
   String get mobileNotAvailable;
 
-  /// Phone and tablet app: the choice, on adding or opening files, to pick audio.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio file(s)'**
-  String get mobileAudioFiles;
-
-  /// Phone and tablet app: the choice, on adding or opening files, to pick videos.
-  ///
-  /// In en, this message translates to:
-  /// **'Video file(s)'**
-  String get mobileVideoFiles;
-
   /// Phone and tablet app: shown when picked files were left out of the playlist.
   ///
   /// In en, this message translates to:
