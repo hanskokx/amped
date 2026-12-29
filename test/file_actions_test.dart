@@ -130,6 +130,18 @@ void main() {
     expect(player.playlist.entries, isEmpty);
   });
 
+  test("a backup is picked and saved where the user says", () async {
+    reply = (_) => ["/b/one.ampcfg"];
+    expect(await files.pickBackupFile(), "/b/one.ampcfg");
+    reply = (_) => <String>[];
+    expect(await files.pickBackupFile(), isNull);
+
+    reply = (_) => {"path": "/b/new.ampcfg", "format": 0};
+    expect(await files.saveBackupPath("new.ampcfg"), "/b/new.ampcfg");
+    reply = (_) => null;
+    expect(await files.saveBackupPath("new.ampcfg"), isNull);
+  });
+
   group("openPaths", () {
     test(
       "installs skins, adds presets, follows links, plays the rest",
