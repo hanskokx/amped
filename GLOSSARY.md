@@ -420,6 +420,10 @@ can be inside another.
 Grays on a layer or group that hide it where they are dark, without changing
 its pixels.
 
+**Layer style** (skin studio):
+Effects, such as a drop shadow or a stroke, drawn from what a layer covers
+without changing its pixels.
+
 **Clipping mask** (skin studio):
 A layer showing only where the one it is clipped to does.
 

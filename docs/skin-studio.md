@@ -32,10 +32,11 @@ window.
 - **Studio projects.** Save writes a `.ampskin` file (`SkinStudioFile`): a
   zip with the skin's files under `skin/`, the layers of the pictures that
   have them and their masks under `layers/`, and `studio.json` with the kind,
-  name, file times, open tabs and breakpoints, each layer's groups, art, masks
-  and paths, and each picture's guides and part map switch. The file says
+  name, file times, open tabs and breakpoints, each layer's groups, art, masks,
+  styles and paths, and each picture's guides and part map switch. The file says
   version 2 only when it holds what version 1 cannot (groups inside groups,
-  clipping, mask settings, group or vector masks, a work path), so that an
+  clipping, mask settings, group or vector masks, a work path, layer styles),
+  so that an
   older studio refuses it rather than losing that; both are read. A picture
   among the skin's files is always its layers laid over each other, so Export
   and Preview read nothing else.
@@ -49,7 +50,8 @@ window.
   script's binary, and keeps every other file as last saved; deleted and renamed
   files are written as such with it. "Save all" writes everything. Closing a changed tab asks to save, to put the file back as
   saved (one never saved is removed), or to stay. Leaving the project, closing
-  the window and quitting the app (`QuitSequence`) ask about all of them.
+  the window and quitting the app (`QuitSequence`) ask about all of them, in a
+  dialog over the dimmed window.
 
 ## Export and validation
 
@@ -299,6 +301,14 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   pixels leave what they are moved over. A whole layer moved past the edge
   comes back when moved again, until something else changes the picture. A drag
   with Space held moves the view.
+- **Copy and paste.** With pixels selected, Copy takes them from the active
+  layer and Paste puts them on a new layer (on the mask, while one is drawn
+  on). With nothing selected, Copy and Cut take the layers picked, or the group
+  picked, whole, with their masks, styles and groups; they paste above the
+  active layer, in this picture or another, from its top left corner.
+- **Placing images.** Document > Place image puts a `.png`, `.gif`, `.bmp` or
+  JPEG file on a layer of its own, in the middle and made smaller if it does
+  not fit, with the transform box out to move and size it.
 - **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
   outlined in the foreground color and, filled, with the background color
   inside. Shift keeps it as wide as it is tall and Alt draws it from its
@@ -318,7 +328,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   white. Erasing on the bottom layer of a picture without transparency leaves
   the background color. The picker (`ColorPicker`) changes the chosen one on a
   wheel, from swatches or by RGB, HSL or HSV sliders, each with a number to
-  type, with the color before and those used lately. Its value field reads
+  type, under a swatch of the color they make beside the one before, with the
+  color before and those used lately. Its value field reads
   hex, `rgb()`, `hsl()` or `transparent` (`parseColor`), with buttons to copy
   and paste, and a checked swatch picks transparent, which is black on the
   bottom layer of a bitmap. The person's own swatches are added with the `+`
@@ -327,9 +338,12 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   picker mode (`PaintState`) are shared by every drawing editor.
 - **Layers.** The panel is laid out as Photoshop's: the blend and the opacity,
   slid or typed, at the top; the list; and along the bottom a button each for a
-  mask, a group, a new layer and the bin, which takes the mask being edited,
-  the group picked or else the layer. Rows are dragged to reorder and hidden
-  with their eye. A hidden layer is left out of the file the skin is exported
+  style, a mask, a group, a new layer and the bin, which takes the mask being
+  edited, the group picked or else the layer. Rows and folders are dragged to
+  reorder or into a folder, several picked rows together; dropped on the bin
+  they are deleted, on New layer copied and on the folder button grouped, and
+  a mask or an effect dropped on the bin is removed. Rows are hidden with their
+  eye. A hidden layer is left out of the file the skin is exported
   with; opacity is applied to it. With the move tool out and nothing selected,
   a box is drawn around what is on the layer or group picked.
 - **Layer groups.** Group puts the layer in a new group to itself, inside the
@@ -371,7 +385,16 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Clipping masks.** A clipped layer shows only where the layer under it that
   is not clipped does, mixed with that layer's colors, which then lie on the
   picture with its masks, opacity and blend. Both are in one group, and a layer
-  added among clipped ones is clipped too.
+  added among clipped ones is clipped too. Alt-click the line between two
+  layers to clip the upper one or let it go.
+- **Layer styles** (`LayerStyle`) draw effects from what a layer covers,
+  through its masks, without changing its pixels: bevel and emboss, stroke,
+  inner shadow, inner glow, satin, color and gradient overlay, outer glow and
+  drop shadow. The dialog (double-click a layer's thumbnail, the style button,
+  or Layer > Layer style) previews them and keeps them as one step. A styled
+  layer lists them under it, each with an eye. A style is copied to other
+  layers. Merging or flattening turns effects into pixels, and Export sees
+  them. Groups have no styles, and there is no pattern overlay.
 - **Paths** (`VectorPath`) are drawn with the pen (P): a click makes a corner,
   a drag a curve, and a click on the first point closes the run; Enter or
   Escape ends one left open, a click on an end of it takes it up again and

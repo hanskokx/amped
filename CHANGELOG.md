@@ -42,6 +42,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   making. For classic skins it has new guides to every window, bitmap and text
   file, with each bitmap shown and its pieces outlined. Click a piece in the
   picture or its row in the list to mark it in both.
+- [desktop] The Skin Studio gains layer styles, places images as layers, and
+  copies and pastes whole layers.
 - [desktop] The Skin Studio gains a pen tool with vector masks, soft and
   feathered selections, clipping masks, and groups inside groups.
 - [desktop] The Skin Studio gains layer groups and layer masks, and its
