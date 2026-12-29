@@ -264,6 +264,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   the window's contents.
 - [desktop] Modern skins with a fully see-through window background no longer
   show a blank player.
+- [desktop] Modern skins whose media library is labeled as the playlist now open a
+  real playlist window.
 
 ### [ios]
 

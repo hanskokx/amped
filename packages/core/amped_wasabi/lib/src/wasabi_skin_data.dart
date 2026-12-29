@@ -987,11 +987,30 @@ class WasabiSkinData {
       if (found != null) return found;
     }
     for (final candidate in containers) {
-      if (candidate.component case final guid? when guids.contains(guid)) {
-        return candidate;
-      }
+      if (_isTagged(candidate, kind, guids)) return candidate;
     }
     return null;
+  }
+
+  /// Whether [container]'s component guid marks it as the [kind] window.
+  /// A window that holds only other components is mislabeled (a media
+  /// library tagged `guid:pl`), whatever its guid says.
+  static bool _isTagged(
+    WasabiContainer container,
+    String kind,
+    List<String> guids,
+  ) {
+    if (!guids.contains(container.component)) return false;
+    final held = <String>{};
+    void visit(WasabiObject object) {
+      if (wasabiComponentName(object) case final name?) held.add(name);
+      object.children.forEach(visit);
+    }
+
+    for (final layout in container.layouts) {
+      visit(layout.root);
+    }
+    return held.isEmpty || held.contains(kind == "library" ? "ml" : kind);
   }
 
   /// The skin's Album Art window: Amped Modern's `amped.albumart` (or `winamp.albumart`, as
@@ -1805,11 +1824,10 @@ class WasabiSkinData {
     // skins) goes in a copy of its component frame, as the classic player makes one for
     // each component it holds (`hold="@all@"`, `guid:default`).
     if (frameNode != null) {
-      bool has(List<String> ids, List<String> guids) => containers.any(
-        (c) =>
-            ids.contains(c.id) ||
-            (c.component != null && guids.contains(c.component)),
-      );
+      bool has(String kind, List<String> ids, List<String> guids) =>
+          containers.any(
+            (c) => ids.contains(c.id) || _isTagged(c, kind, guids),
+          );
       const frames = {
         "pl": ("guid:pl", Size(275, 232), "Playlist Editor"),
         "library": ("guid:ml", Size(500, 348), "Media Library"),
@@ -1819,7 +1837,7 @@ class WasabiSkinData {
       for (final MapEntry(key: kind, value: (guid, size, title))
           in frames.entries) {
         final (ids, guids) = wasabiWindowContainers[kind]!;
-        if (has(ids, guids)) continue;
+        if (has(kind, ids, guids)) continue;
         final copy = await buildContainer(
           frameNode,
           false,
