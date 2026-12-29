@@ -30,8 +30,9 @@ about the user, and asks MusicBrainz for one request a second.
 ## Names and logos
 
 The names and logos of Audiobookshelf, Jellyfin, Navidrome, Plex and SoundCloud
-(`packages/core/amped_library/assets/images/logos`) belong to their owners. Amped's license grants no rights
-to them.
+(`packages/core/amped_library/assets/images/logos`) belong to their owners, as does AltStore's badge
+(`website/web/images/altstore-badge.png`). Amped's license grants no rights to
+them.
 
 ## Dependencies
 
