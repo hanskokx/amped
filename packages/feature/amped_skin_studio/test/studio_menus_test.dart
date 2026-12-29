@@ -106,6 +106,7 @@ void main() {
         },
     ];
     expect(document(DocumentKind.picture), [
+      "placeImage",
       "canvasSize",
       "hueSaturation",
       "replaceColor",
