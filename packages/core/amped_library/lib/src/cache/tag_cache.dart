@@ -9,8 +9,11 @@ import "package:flutter/foundation.dart";
 import "package:sqlite3/sqlite3.dart";
 
 import "../classes/bookmark.dart";
+import "../classes/bookmark_file.dart";
 
 export "package:amped_media_source/amped_media_source.dart" show TrackTags;
+
+part "library_records.dart";
 
 /// Tags already read from files, kept so that a file is read only once.
 /// Like the classic player's cached `#EXTINF` titles, a cached row is trusted: the file
@@ -945,32 +948,7 @@ void _serve((SendPort, String, int) args) {
           genres TEXT,
           read_at INTEGER NOT NULL
         )""");
-      // Kept when the tag schema changes: the library is the user's own.
-      db.execute("""
-        CREATE TABLE IF NOT EXISTS library (
-          path TEXT NOT NULL PRIMARY KEY,
-          added_at INTEGER NOT NULL
-        )""");
-      // Also the user's own: where they stopped each podcast episode.
-      db.execute("""
-        CREATE TABLE IF NOT EXISTS playback_progress (
-          location TEXT NOT NULL PRIMARY KEY,
-          position_ms INTEGER NOT NULL,
-          duration_ms INTEGER NOT NULL,
-          finished INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL
-        )""");
-      // Also the user's own: how often each item was played.
-      db.execute("""
-        CREATE TABLE IF NOT EXISTS play_stats (
-          location TEXT NOT NULL PRIMARY KEY,
-          kind TEXT NOT NULL,
-          title TEXT,
-          artist TEXT,
-          album TEXT,
-          plays INTEGER NOT NULL,
-          last_played INTEGER NOT NULL
-        )""");
+      _ensureUserTables(db);
       db.execute("""
         CREATE TABLE IF NOT EXISTS artwork (
           path TEXT NOT NULL PRIMARY KEY,
@@ -1286,15 +1264,48 @@ Map<String, int> _selectRatings(Database db) {
   };
 }
 
-/// Saves or removes ratings. The table (the user's own, so kept when the tag
-/// schema changes) is made when something is first rated, so a database
-/// without ratings takes no room for them.
-void _setRatings(Database db, List<String> locations, int stars) {
+/// Creates the tables of what is the user's own, so kept when the tag schema
+/// changes.
+void _ensureUserTables(Database db) {
+  // Kept when the tag schema changes: the library is the user's own.
   db.execute("""
+    CREATE TABLE IF NOT EXISTS library (
+      path TEXT NOT NULL PRIMARY KEY,
+      added_at INTEGER NOT NULL
+    )""");
+  // Also the user's own: where they stopped each podcast episode.
+  db.execute("""
+    CREATE TABLE IF NOT EXISTS playback_progress (
+      location TEXT NOT NULL PRIMARY KEY,
+      position_ms INTEGER NOT NULL,
+      duration_ms INTEGER NOT NULL,
+      finished INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )""");
+  // Also the user's own: how often each item was played.
+  db.execute("""
+    CREATE TABLE IF NOT EXISTS play_stats (
+      location TEXT NOT NULL PRIMARY KEY,
+      kind TEXT NOT NULL,
+      title TEXT,
+      artist TEXT,
+      album TEXT,
+      plays INTEGER NOT NULL,
+      last_played INTEGER NOT NULL
+    )""");
+}
+
+void _ensureRatingsTable(Database db) => db.execute("""
         CREATE TABLE IF NOT EXISTS ratings (
           location TEXT NOT NULL PRIMARY KEY,
           rating INTEGER NOT NULL
         )""");
+
+/// Saves or removes ratings. The table (the user's own, so kept when the tag
+/// schema changes) is made when something is first rated, so a database
+/// without ratings takes no room for them.
+void _setRatings(Database db, List<String> locations, int stars) {
+  _ensureRatingsTable(db);
   final statement = db.prepare(
     stars > 0
         ? "INSERT OR REPLACE INTO ratings (location, rating) VALUES (?, ?)"
