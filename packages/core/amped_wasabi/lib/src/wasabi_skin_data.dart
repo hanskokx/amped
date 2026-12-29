@@ -1399,7 +1399,9 @@ class WasabiSkinData {
             if (node["file"] case final file?) {
               scriptFiles.add((file, node["#dir"] ?? root));
             }
-            if (topLevel) {
+            // One in a container but outside its layouts belongs to no
+            // group, like one outside every container.
+            if (topLevel || inContainer) {
               scripts.add(
                 WasabiObject("script", Map.of(node.attributes), const []),
               );
