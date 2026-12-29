@@ -748,7 +748,7 @@ class AmpedShell extends ChangeNotifier
     changed: notifyListeners,
     closedByUser: _onDialogClosed,
     removed: _onDialogRemoved,
-    mayClose: _mayCloseDialog,
+    mayClose: mayCloseDialog,
     skinDropped: (path) => unawaited(skinStudio.openPath(path)),
     studioDropped: (path) => visStudio.dropped(path),
     nativeOf: _platform.nativeOf,
@@ -928,10 +928,14 @@ class AmpedShell extends ChangeNotifier
     if (dialog == AmpedDialog.editDisc) requests.closeEditDisc();
   }
 
-  /// Whether the user may close [dialog]'s window now: the studio's stays
-  /// while it asks about unsaved changes.
-  bool _mayCloseDialog(AmpedDialog dialog) =>
-      dialog != AmpedDialog.visStudio || visStudio.mayClose();
+  /// Whether the user may close [dialog]'s window now: a studio's stays while
+  /// it asks about unsaved changes.
+  @visibleForTesting
+  bool mayCloseDialog(AmpedDialog dialog) => switch (dialog) {
+    AmpedDialog.visStudio => visStudio.mayClose(),
+    AmpedDialog.skinStudio => skinStudio.mayClose(),
+    _ => true,
+  };
 
   /// A dialog is out of the open ones: a fullscreen window gives the screen
   /// back.
