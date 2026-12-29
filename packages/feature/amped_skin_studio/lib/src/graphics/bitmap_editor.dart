@@ -69,6 +69,7 @@ class BitmapEditor extends StatefulWidget {
     this.onMarks,
     this.commands,
     this.extraCommands = const {},
+    this.pickPicture,
     super.key,
   });
 
@@ -109,6 +110,9 @@ class BitmapEditor extends StatefulWidget {
   /// What was copied, in this bitmap or another.
   final Copied? clipboard;
   final ValueChanged<Copied> onCopy;
+
+  /// Asks for a picture file to place as a layer.
+  final Future<(String, Uint8List)?> Function()? pickPicture;
 
   /// The frame before this one, shown faintly under it.
   final List<(BitmapDocument, double)> onion;
@@ -1489,6 +1493,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
         when: selected,
       ),
       StudioCommandId.transform: run(_freeTransform, when: !_doc.locked),
+      if (widget.pickPicture != null)
+        StudioCommandId.placeImage: run(() => unawaited(_place())),
       // A cursor's frames are all of one size.
       if (widget.onHotspot == null)
         StudioCommandId.canvasSize: run(() => unawaited(_resizeCanvas())),
@@ -2049,6 +2055,30 @@ class _BitmapEditorState extends State<BitmapEditor> {
             );
           }
       }
+    });
+    widget.onChanged();
+  }
+
+  // Puts a picture from a file on a layer of its own, in the middle and no
+  // larger than this one, ready to be moved and sized.
+  Future<void> _place() async {
+    final picked = await widget.pickPicture!();
+    if (picked == null || !mounted) return;
+    final (file, bytes) = picked;
+    final dot = file.lastIndexOf(".");
+    _keepTransform();
+    final placed = _doc.placePicture(
+      bytes,
+      dot > 0 ? file.substring(0, dot) : file,
+    );
+    if (placed == null) return;
+    setState(() {
+      _doc.picks.group = null;
+      _selection = PixelSelection.rect(_doc.width, _doc.height, placed);
+      _startTransform();
+      // The selection is only to hold the picture while it is placed.
+      _tookAll = true;
+      _march();
     });
     widget.onChanged();
   }

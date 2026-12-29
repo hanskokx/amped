@@ -125,6 +125,20 @@ class SkinStudio implements SkinStudioHost {
   }
 
   @override
+  Future<(String, Uint8List)?> pickPicture() async {
+    final text = _localizations();
+    final picked = await files.openPanel(
+      text.skinStudioImportTitle,
+      types: [
+        (text.skinStudioImages, const ["png", "gif", "bmp", "jpg", "jpeg"]),
+      ],
+    );
+    if (picked.isEmpty) return null;
+    final path = picked.first;
+    return (path.split(RegExp(r"[/\\]")).last, await File(path).readAsBytes());
+  }
+
+  @override
   Future<(String, Uint8List)?> pickCursor() async {
     final text = _localizations();
     final picked = await files.openPanel(

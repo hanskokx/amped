@@ -1810,6 +1810,12 @@ abstract class SkinStudioLocalizations {
   /// **'{name}: {value}'**
   String skinStudioColorPart(String name, int value);
 
+  /// Command that puts a picture from a file in the one being drawn, as a layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Place image…'**
+  String get skinStudioPlaceImage;
+
   /// The color used before.
   ///
   /// In en, this message translates to:

@@ -1142,6 +1142,9 @@ class _SkinStudioViewState extends State<SkinStudioView> {
                                                       pickImages: widget
                                                           .host
                                                           .pickImages,
+                                                      pickPicture: widget
+                                                          .host
+                                                          .pickPicture,
                                                       describe:
                                                           _library.describe,
                                                       describeClass: _library
@@ -1619,6 +1622,7 @@ class _Workspace extends StatelessWidget {
     required this.onCompile,
     required this.onDrawn,
     required this.pickImages,
+    required this.pickPicture,
     required this.onReference,
     required this.describe,
     required this.describeClass,
@@ -1643,6 +1647,7 @@ class _Workspace extends StatelessWidget {
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
+  final Future<(String, Uint8List)?> Function() pickPicture;
 
   /// Opens the reference; null while it is open.
   final VoidCallback? onReference;
@@ -1674,6 +1679,7 @@ class _Workspace extends StatelessWidget {
         onCompile: onCompile,
         onDrawn: onDrawn,
         pickImages: pickImages,
+        pickPicture: pickPicture,
         onReference: onReference,
         describe: describe,
         describeClass: describeClass,
@@ -1713,6 +1719,7 @@ class _Workspace extends StatelessWidget {
                   onCompile: onCompile,
                   onDrawn: onDrawn,
                   pickImages: pickImages,
+                  pickPicture: pickPicture,
                   onReference: onReference,
                   describe: describe,
                   describeClass: describeClass,
@@ -1807,6 +1814,7 @@ class _FileArea extends StatelessWidget {
     required this.onCompile,
     required this.onDrawn,
     required this.pickImages,
+    required this.pickPicture,
     required this.onReference,
     required this.describe,
     required this.describeClass,
@@ -1842,6 +1850,7 @@ class _FileArea extends StatelessWidget {
   final VoidCallback onCompile;
   final ValueChanged<String> onDrawn;
   final Future<List<Uint8List>> Function() pickImages;
+  final Future<(String, Uint8List)?> Function() pickPicture;
 
   /// Opens the reference; null while it is open.
   final VoidCallback? onReference;
@@ -1943,6 +1952,7 @@ class _FileArea extends StatelessWidget {
             : null,
         clipboard: controller.clipboard,
         onCopy: (patch) => controller.clipboard = patch,
+        pickPicture: pickPicture,
         paint: controller.paint,
         onShowColors: onShowColors,
         onChanged: () => onDrawn(path),

@@ -2717,6 +2717,43 @@ class BitmapDocument implements EditedFile {
     addPixels(pixels, name);
   }
 
+  /// Puts the picture in [bytes] on a new layer called [name], in the middle,
+  /// made smaller where it does not fit. Where it went; null for bytes that
+  /// are no picture.
+  PixelRect? placePicture(Uint8List bytes, String name) {
+    img.Image? picture;
+    try {
+      picture = img.decodeImage(bytes);
+    } on Object {
+      return null;
+    }
+    if (picture == null) return null;
+    final scale = min(
+      1,
+      min(width / picture.width, height / picture.height),
+    ).toDouble();
+    if (scale < 1) {
+      picture = img.copyResize(
+        picture,
+        width: max(1, (picture.width * scale).round()),
+        height: max(1, (picture.height * scale).round()),
+        interpolation: img.Interpolation.average,
+      );
+    }
+    final rgba = picture
+        .convert(format: img.Format.uint8, numChannels: 4, alpha: 255)
+        .getBytes(order: img.ChannelOrder.rgba);
+    final patch = PixelPatch(
+      picture.width,
+      picture.height,
+      _argb(rgba, opaque: false),
+    );
+    final left = (width - patch.width) ~/ 2;
+    final top = (height - patch.height) ~/ 2;
+    pasteAsLayer(patch, left, top, name);
+    return PixelRect(left, top, patch.width, patch.height);
+  }
+
   /// The colors used most, the most used first.
   List<int> palette([int limit = 24]) {
     final counts = <int, int>{};

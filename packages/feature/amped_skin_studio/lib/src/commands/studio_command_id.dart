@@ -30,6 +30,7 @@ enum StudioCommandId {
   toggleComment,
   rename,
   // Document
+  placeImage,
   canvasSize,
   hueSaturation,
   replaceColor,
@@ -154,6 +155,7 @@ enum StudioCommandId {
     hueSaturation => l10n.skinStudioHueSaturationCommand,
     replaceColor => l10n.skinStudioReplaceColorCommand,
     showInXml => l10n.skinStudioShowInXml,
+    placeImage => l10n.skinStudioPlaceImage,
     importImages => l10n.skinStudioImportImagesCommand,
     importStrip => l10n.skinStudioImportStripCommand,
     makeAnimated => l10n.skinStudioMakeAnimated,

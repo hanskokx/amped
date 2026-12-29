@@ -88,6 +88,10 @@ abstract interface class SkinStudioHost {
   /// picked; none when they cancel.
   Future<List<Uint8List>> pickImages();
 
+  /// The picture the user picks to be placed in the one being drawn, with its
+  /// name; null when they cancel.
+  Future<(String, Uint8List)?> pickPicture();
+
   /// The `.cur` or `.ani` file the user picks, with its name; null when they
   /// cancel.
   Future<(String, Uint8List)?> pickCursor();

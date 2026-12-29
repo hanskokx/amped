@@ -56,6 +56,7 @@ List<MenuStripMenu> studioMenus(
 
   final about = switch (document) {
     DocumentKind.picture => const [
+      StudioCommandId.placeImage,
       StudioCommandId.canvasSize,
       StudioCommandId.hueSaturation,
       StudioCommandId.replaceColor,

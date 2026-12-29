@@ -1027,6 +1027,9 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String get skinStudioPlaceImage => 'Place image…';
+
+  @override
   String get skinStudioPreviousColor => 'Previous color';
 
   @override

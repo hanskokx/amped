@@ -1430,6 +1430,10 @@
       }
     }
   },
+  "skinStudioPlaceImage": "Place image…",
+  "@skinStudioPlaceImage": {
+    "description": "Command that puts a picture from a file in the one being drawn, as a layer."
+  },
   "skinStudioPreviousColor": "Previous color",
   "@skinStudioPreviousColor": {
     "description": "The color used before."
