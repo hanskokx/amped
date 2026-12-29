@@ -21,7 +21,7 @@ comment. A shorter file changes only the first colors.
 
 ## pledit.txt
 
-```
+```ini
 [Text]
 Normal=#00FF00
 Current=#FFFFFF
@@ -50,7 +50,7 @@ Cuts a window to a shape: what is outside it is not drawn. It has one section
 for each window it shapes: `[Normal]` (the main window), `[WindowShade]` (the
 main window shaded), `[Equalizer]` and `[EqualizerWS]` (shaded).
 
-```
+```ini
 [Normal]
 NumPoints=4, 4
 PointList=0,1, 275,1, 275,14, 0,14,  3,15, 272,15, 272,116, 3,116

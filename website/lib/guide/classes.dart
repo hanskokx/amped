@@ -1,7 +1,9 @@
+import "package:amped_highlight/amped_highlight.dart";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:jaspr/dom.dart";
 import "package:jaspr/jaspr.dart";
 
+import "highlight.dart";
 import "reference.dart";
 
 /// Every class of Maki, folded shut, with its events and functions and what is
@@ -40,9 +42,12 @@ class MakiClassReference extends StatelessComponent {
         for (final member in listed)
           li([
             code([
-              Component.text(
-                "${member.name}(${member.paramTypes.join(", ")})"
-                "${member.returns == null ? "" : ": ${member.returns}"}",
+              RawText(
+                highlightedHtml(
+                  "${member.name}(${member.paramTypes.join(", ")})"
+                  "${member.returns == null ? "" : ": ${member.returns}"}",
+                  CodeLanguage.maki,
+                ),
               ),
             ]),
             if (about["${klass.name}.${member.name}".toLowerCase()] case final String text) div([Component.text(text)]),

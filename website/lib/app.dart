@@ -3,6 +3,7 @@ import "package:amped_website/common/components/site_footer.dart";
 import "package:amped_website/common/components/site_header.dart";
 import "package:amped_website/common/links.dart";
 import "package:amped_website/guide/page.dart";
+import "package:amped_website/guide/reference.dart";
 import "package:amped_website/home/home.dart";
 import "package:jaspr/dom.dart";
 import "package:jaspr/jaspr.dart";
@@ -30,7 +31,9 @@ class App extends StatelessComponent {
     final String route = path.startsWith("/") ? path : "/$path";
     final LegalPage? legal = legalPages[route];
     final bool studio = route == studioPath || route == "$studioPath/";
-    final bool guide = route == Links.skinGuide || route == "${Links.skinGuide}/";
+    final String page = route.endsWith("/") && route.length > 1 ? route.substring(0, route.length - 1) : route;
+    final SkinKind? kind = SkinKind.values.where((k) => k.path == page).firstOrNull;
+    final bool guide = page == Links.skinGuide || kind != null;
     final bool home = legal == null && !studio && !guide;
     return div([
       if (!studio) const Glow(),
@@ -38,7 +41,7 @@ class App extends StatelessComponent {
       if (studio)
         const StudioPage()
       else if (guide)
-        const SkinGuidePage()
+        SkinGuidePage(kind: kind)
       else if (legal != null)
         legal
       else

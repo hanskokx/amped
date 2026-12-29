@@ -1,0 +1,21 @@
+name: amped_highlight
+description: >-
+  Which parts of a script, XML, preset or settings file are colored, and as
+  what. Pure Dart, so the website colors code as the studios do.
+version: 0.1.0
+publish_to: "none"
+
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  amped_maki:
+    path: ../amped_maki
+  amped_preset:
+    path: ../amped_preset
+
+dev_dependencies:
+  arcane_analysis: ^1.0.5
+  test: ^1.25.0

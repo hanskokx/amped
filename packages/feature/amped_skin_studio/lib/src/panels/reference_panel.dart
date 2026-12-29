@@ -171,10 +171,14 @@ class _ReferencePanelState extends State<ReferencePanel> {
   }
 }
 
-/// [code] in the editor's colors, XML or Maki by how it starts.
+/// [code] in the editor's colors: XML, a settings file or Maki by how it
+/// starts.
 List<InlineSpan> _colored(String code, AmpedPalette palette) {
-  final language = code.trimLeft().startsWith("<")
+  final start = code.trimLeft();
+  final language = start.startsWith("<")
       ? CodeLanguage.xml
+      : start.startsWith("[")
+      ? CodeLanguage.ini
       : CodeLanguage.maki;
   final spans = <InlineSpan>[];
   var at = 0;

@@ -2165,7 +2165,22 @@ static int find_xui_def(const Wal* wal, const Element* e, Element* out) {
     const char* at = tag;
     found = next_element(&at, wal->end, out);
   }
-  return found;
+  if (found) return found;
+  // The classic player's own skin binds these tags to the frames a skin draws,
+  // which need not say `xuitag` again.
+  static const char* const frames[][2] = {
+      {"wasabi:standardframe:nostatus", "wasabi.standardframe.nostatusbar"},
+      {"wasabi:standardframe:status", "wasabi.standardframe.statusbar"},
+      {"wasabi:standardframe:static", "wasabi.standardframe.static"},
+      {"wasabi:standardframe:modal", "wasabi.standardframe.modal"},
+  };
+  for (size_t i = 0; i < sizeof(frames) / sizeof(frames[0]); i++) {
+    if (name_equals(e->name, e->name_len, frames[i][0])) {
+      return find_by_id(wal->text, wal->end, "groupdef", frames[i][1],
+                        strlen(frames[i][1]), out);
+    }
+  }
+  return 0;
 }
 
 // Where a frame's script (standardframe.maki, `param="x,y,w,h,relatx,relaty,
@@ -2180,6 +2195,16 @@ static void frame_content(const Element* def, int w, int h, int rect[4]) {
   rect[1] = 18;
   rect[2] = w;
   rect[3] = h - 18;
+  // The standard frames' own script puts it here.
+  size_t id_length = 0;
+  const char* id = attribute(def->tag, def->tag_end, "id", &id_length);
+  if (id && id_length > 20 && name_equals(id, 21, "wasabi.standardframe.")) {
+    int status = name_equals(id, id_length, "wasabi.standardframe.statusbar");
+    rect[0] = 5;
+    rect[1] = 15;
+    rect[2] = w - 10;
+    rect[3] = h - (status ? 34 : 20);
+  }
   Element child;
   for (const char* s = def->body; def->body && next_element(&s, def->body_end, &child);) {
     if (!is_element(&child, "script")) continue;
@@ -2731,10 +2756,39 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       }
     }
   }
-  // One that states only how small it may get is that big (no background to
-  // size it either).
-  if (w <= 0) w = object_int(&o, "minimum_w", 0);
-  if (h <= 0) h = object_int(&o, "minimum_h", 0);
+  // A side the layout does not state is never under its smallest size.
+  if (!attribute(layout.tag, layout.tag_end, "w", &length) &&
+      !attribute(layout.tag, layout.tag_end, "default_w", &length)) {
+    int minimum = object_int(&o, "minimum_w", 0);
+    if (w < minimum) w = minimum;
+  }
+  if (!attribute(layout.tag, layout.tag_end, "h", &length) &&
+      !attribute(layout.tag, layout.tag_end, "default_h", &length)) {
+    int minimum = object_int(&o, "minimum_h", 0);
+    if (h < minimum) h = minimum;
+  }
+  // Still no size: the window reaches as far as its layers do.
+  if (w <= 0 || h <= 0) {
+    int extent_w = 0, extent_h = 0;
+    Element child;
+    for (const char* c = layout.body; layout.body &&
+                                      next_element(&c, layout.body_end, &child);) {
+      if (!is_element(&child, "layer")) continue;
+      Object layer = {&child, NULL};
+      size_t id_length = 0;
+      const char* id = attribute(child.tag, child.tag_end, "image", &id_length);
+      Sprite picture;
+      int known = wal_bitmap(wal, id, id ? id_length : 0, &picture) == 0;
+      int right = object_int(&layer, "x", 0) +
+                  object_int(&layer, "w", known ? picture.w : 0);
+      int bottom = object_int(&layer, "y", 0) +
+                   object_int(&layer, "h", known ? picture.h : 0);
+      if (right > extent_w) extent_w = right;
+      if (bottom > extent_h) extent_h = bottom;
+    }
+    if (w <= 0) w = extent_w;
+    if (h <= 0) h = extent_h;
+  }
   // A background a fraction of the layout's size is a placeholder (the
   // layers draw the window), not something to stretch over it.
   if (has_background && w > 0 && h > 0 && background.w * 4 < w &&
@@ -2754,10 +2808,12 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       if (has_base) {
         for (int y = 0; y < h; y++) {
           for (int x = 0; x < w; x++) {
-            int inside = x < base.w && y < base.h &&
-                         base.image->rgba[((size_t)(base.y + y) *
+            // The window's shape is the background's, stretched as it is.
+            int bx = (int)((long long)x * base.w / w);
+            int by = (int)((long long)y * base.h / h);
+            int inside = base.image->rgba[((size_t)(base.y + by) *
                                                base.image->width +
-                                           base.x + x) * 4 + 3] != 0;
+                                           base.x + bx) * 4 + 3] != 0;
             if (!inside) {
               memset(out->rgba + ((size_t)y * w + x) * 4, 0, 4);
             }
