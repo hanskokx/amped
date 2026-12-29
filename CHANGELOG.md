@@ -59,8 +59,8 @@ entry with several tags goes under the group of its first tag.
   features set on the Studio page.
 - [desktop] Modern skin texts with an unknown vertical alignment sit at the top of
   their box, so tall time displays are no longer cut off.
-- [desktop] Modern skins that showed an empty or missing player window now draw
-  their artwork.
+- [desktop] Modern skins that showed an empty or missing player or playlist
+  window now draw it.
 
 ### [ios]
 
