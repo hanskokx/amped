@@ -4,6 +4,7 @@ name: Website
 # (https://www.amped-player.com). release.json, which the download button
 # reads, is generated from the latest GitHub release on every deploy, so a
 # new release only needs this workflow run again (the Release workflow does).
+# altstore.json, the source AltStore installs Amped from, is made with it.
 # The studio is a Flutter web app (packages/feature/amped_vis_studio, hosted by
 # website/studio_app), built from the preset engine, its reference and the
 # bundled presets, so changes to those deploy the site too.
@@ -19,6 +20,7 @@ on:
       - packages/core/amped_theme/**
       - packages/core/amped_shared_ui/**
       - tool/release/release_json.sh
+      - tool/release/altstore_source.py
       - .github/workflows/website.yml
   workflow_dispatch:
   workflow_call:
@@ -60,6 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ../tool/release/release_json.sh "${{ github.repository }}" web/release.json
+
+      - name: altstore.json
+        run: ../tool/release/altstore_source.py web/release.json web/altstore.json
 
       - name: Build static site
         run: dart pub global run jaspr_cli:jaspr build
