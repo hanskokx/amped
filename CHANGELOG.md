@@ -61,6 +61,8 @@ entry with several tags goes under the group of its first tag.
   their box, so tall time displays are no longer cut off.
 - [desktop] Modern skins with an empty, missing or cut-off player or playlist
   window now draw it in full.
+- [desktop] Modern skins whose playlist has a side pane no longer squeeze the
+  tracks into a narrow column.
 
 ### [ios]
 

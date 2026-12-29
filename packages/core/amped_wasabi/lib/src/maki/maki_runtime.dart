@@ -2858,6 +2858,14 @@ class WasabiScriptRuntime extends ChangeNotifier {
         return null;
       case "getcurcfgval":
         return _curCfgVal(node);
+      // A `Wasabi:Frame`'s position is its divider's (ScriptFrame), which
+      // is kept like one dragged there (FrameWnd::setDividerPosNoCfg).
+      case "getposition" when node["#frame"] == "1":
+        return int.tryParse(node["#frame.size"] ?? "") ?? 0;
+      case "setposition" when node["#frame"] == "1":
+        _setFrameSize(node, n(0).toDouble());
+        frameDragEnd(node);
+        return null;
       // Sliders.
       case "getposition":
         final value =
