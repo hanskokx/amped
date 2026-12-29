@@ -73,6 +73,8 @@ entry with several tags goes under the group of its first tag.
   show a blank player.
 - [desktop] Modern skins whose media library is labeled as the playlist now open a
   real playlist window.
+- [desktop] Modern skin previews follow a skin that switches to its player after
+  an intro, instead of staying on the intro.
 
 ### [ios]
 
