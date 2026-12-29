@@ -224,6 +224,10 @@ class _LayerPanelState extends State<LayerPanel> {
       _picks.changed();
       if (_picked.contains(layers[i].pixels)) {
         widget.onChange(() => document.active = i);
+      } else if (i == document.active && _picked.isNotEmpty) {
+        // What is edited is one of those picked.
+        final next = layers.lastIndexWhere((l) => _picked.contains(l.pixels));
+        if (next >= 0) widget.onChange(() => document.active = next);
       }
       return;
     }
@@ -262,6 +266,20 @@ class _LayerPanelState extends State<LayerPanel> {
       ..active = i
       ..setStyle(style),
   );
+
+  // Whether the layers picked can all be deleted.
+  bool get _removable {
+    final picked = _picks.chosen(document);
+    return picked.every((i) => !document.layers[i].locked) &&
+        document.layers.length > picked.length;
+  }
+
+  // Changes the unlocked layers picked, or the active one.
+  void _changePicked(BitmapLayer Function(BitmapLayer) each) =>
+      document.changeLayers(
+        _picks.chosen(document).where((i) => !document.layers[i].locked),
+        each,
+      );
 
   // What dragging the layer at [i] takes with it.
   _Dragged _draggedLayer(int i) {
@@ -394,11 +412,25 @@ class _LayerPanelState extends State<LayerPanel> {
       widget.onChange(() => groupPicked(document, l10n));
 
   void _duplicate(SkinStudioLocalizations l10n) {
+    final picked = _picks.chosen(document);
+    if (picked.length > 1) {
+      _copy((layers: picked, group: null), l10n);
+      return;
+    }
     final layer = document.layers[document.active];
     widget.onChange(
       () => document.duplicateLayer(
         l10n.skinStudioLayerCopy(layerName(l10n, layer)),
       ),
+    );
+  }
+
+  void _removePicked() {
+    final picked = _picks.chosen(document);
+    widget.onChange(
+      () => picked.length > 1
+          ? document.removeLayers(picked)
+          : document.removeLayer(),
     );
   }
 
@@ -413,10 +445,10 @@ class _LayerPanelState extends State<LayerPanel> {
     SkinStudioLocalizations l10n,
   ) async {
     final layer = document.layers[i];
-    if (!_picked.contains(layer.pixels)) {
-      setState(_picked.clear);
-      widget.onChange(() => document.active = i);
-    }
+    if (!_picked.contains(layer.pixels)) setState(_picked.clear);
+    // The menu is about the row it was opened on, and the others picked.
+    widget.onChange(() => document.active = i);
+    final chosenLayers = _picks.chosen(document);
     _focus.requestFocus();
     StudioMenuEntry<Symbol> entry(
       Symbol value,
@@ -478,7 +510,9 @@ class _LayerPanelState extends State<LayerPanel> {
         entry(
           #remove,
           l10n.skinStudioRemoveLayer,
-          enabled: !layer.locked && document.layers.length > 1,
+          enabled:
+              chosenLayers.every((i) => !document.layers[i].locked) &&
+              document.layers.length > chosenLayers.length,
         ),
       ],
     );
@@ -488,7 +522,10 @@ class _LayerPanelState extends State<LayerPanel> {
         _rename(layer.pixels);
       case #lock:
         widget.onChange(
-          () => document.lockLayer(i, locked: !layer.locked),
+          () => document.changeLayers(
+            chosenLayers,
+            (l) => l.copyWith(locked: !layer.locked),
+          ),
         );
       case #duplicate:
         _duplicate(l10n);
@@ -525,7 +562,7 @@ class _LayerPanelState extends State<LayerPanel> {
       case #unmask:
         widget.onChange(document.removeMask);
       case #remove:
-        widget.onChange(document.removeLayer);
+        _removePicked();
     }
   }
 
@@ -537,8 +574,17 @@ class _LayerPanelState extends State<LayerPanel> {
     required bool vector,
     int? group,
   }) async {
-    final mask = vector ? null : document.maskOf(group);
-    final drawn = vector ? document.vectorOf(group) : null;
+    // Read from what was clicked: another layer can be the active one.
+    final mask = vector
+        ? null
+        : group == null
+        ? document.layers[i].mask
+        : document.maskOf(group);
+    final drawn = !vector
+        ? null
+        : group == null
+        ? document.layers[i].vector
+        : document.vectorOf(group);
     if (group == null) {
       // The menu acts on the layer it was opened on.
       final layer = document.layers[i];
@@ -546,9 +592,7 @@ class _LayerPanelState extends State<LayerPanel> {
       widget.onChange(() => document.active = i);
     }
     final locked = document.layers[i].locked;
-    final enabled = vector
-        ? document.layers[i].vector?.enabled ?? drawn?.enabled ?? true
-        : mask?.enabled ?? document.layers[i].mask!.enabled;
+    final enabled = (vector ? drawn?.enabled : mask?.enabled) ?? true;
     final chosen = await showStudioMenu<Symbol>(
       context: context,
       at: at,
@@ -722,7 +766,9 @@ class _LayerPanelState extends State<LayerPanel> {
                       : StudioCheck.none,
                 ),
             ],
-            onSelected: (blend) => change(() => document.setBlend(blend)),
+            onSelected: (blend) => change(
+              () => _changePicked((l) => l.copyWith(blend: blend)),
+            ),
           ),
         ),
         _Opacity(
@@ -730,7 +776,7 @@ class _LayerPanelState extends State<LayerPanel> {
           value: chosen?.opacity ?? layer.opacity,
           onChanged: (value) => change(
             () => chosen == null
-                ? document.setOpacity(value)
+                ? _changePicked((l) => l.copyWith(opacity: value))
                 : document.setGroupOpacity(chosen.id, value),
           ),
         ),
@@ -820,8 +866,8 @@ class _LayerPanelState extends State<LayerPanel> {
                   )
                 : chosen != null
                 ? () => change(() => document.removeGroup(chosen.id))
-                : count > 1 && !layer.locked
-                ? () => change(document.removeLayer)
+                : _removable
+                ? _removePicked
                 : null,
           ),
         ),
@@ -843,24 +889,37 @@ class _LayerPanelState extends State<LayerPanel> {
           return _Indented(
             key: ValueKey(("effect", i, kind)),
             depth: depth,
-            child: _EffectRow(
-              dragged: kind == null ? null : (styled: i, kind: kind),
-              name: name,
-              shown: shown,
-              tooltip: kind == null
-                  ? shown
-                        ? l10n.skinStudioHideAllEffects
-                        : l10n.skinStudioShowAllEffects
-                  : shown
-                  ? l10n.skinStudioHideEffect(name)
-                  : l10n.skinStudioShowEffect(name),
-              onShow: () => _restyle(
-                i,
-                one == null
-                    ? style.copyWith(visible: !shown)
-                    : style.withEffect(one.copyWith(enabled: !shown)),
+            child: _Row(
+              dragged: null,
+              label: name,
+              mark: null,
+              onDrag: _dragging,
+              onDragEnd: _dragEnded,
+              onOver: (drop) => _mark(
+                drop == null
+                    ? null
+                    : (row: layers[i].pixels, drop: _Drop.below),
               ),
-              onTap: () => _style(i, kind),
+              onDropped: (dragged, _) => _place(dragged, _Drop.below, i, null),
+              child: _EffectRow(
+                dragged: kind == null ? null : (styled: i, kind: kind),
+                name: name,
+                shown: shown,
+                tooltip: kind == null
+                    ? shown
+                          ? l10n.skinStudioHideAllEffects
+                          : l10n.skinStudioShowAllEffects
+                    : shown
+                    ? l10n.skinStudioHideEffect(name)
+                    : l10n.skinStudioShowEffect(name),
+                onShow: () => _restyle(
+                  i,
+                  one == null
+                      ? style.copyWith(visible: !shown)
+                      : style.withEffect(one.copyWith(enabled: !shown)),
+                ),
+                onTap: () => _style(i, kind),
+              ),
             ),
           );
         }
@@ -1046,14 +1105,20 @@ class _LayerPanelState extends State<LayerPanel> {
     );
     // The room below the rows is the bottom of the stack, outside any group.
     final list = DragTarget<_Dragged>(
-      onAcceptWithDetails: (details) => change(
-        () => document.placeLayers(
-          details.data.layers,
-          at: 0,
-          into: const [],
-          whole: details.data.group,
-        ),
-      ),
+      onMove: (_) =>
+          _mark((row: document.layers.first.pixels, drop: _Drop.below)),
+      onLeave: (_) => _mark(null),
+      onAcceptWithDetails: (details) {
+        _mark(null);
+        change(
+          () => document.placeLayers(
+            details.data.layers,
+            at: 0,
+            into: const [],
+            whole: details.data.group,
+          ),
+        );
+      },
       builder: (context, _, _) => listed,
     );
     return CallbackShortcuts(

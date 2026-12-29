@@ -537,20 +537,26 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Takes hold of the group picked in the layer list, to move it as one.
   bool _takeGroup() {
-    final id = _doc.picks.group;
-    if (id == null ||
+    var id = _doc.picks.group;
+    if (id != null &&
         !groupsOf(_doc.layers[_doc.active]).any((g) => g.id == id)) {
-      return false;
+      id = null;
     }
+    // Several layers picked move together, as a group does.
+    final picked = _doc.picks.chosen(_doc);
+    if (id == null && picked.length < 2) return false;
     final last = _groupMove;
     // Moved again with nothing changed since, it goes from where it began.
     final move =
         last != null &&
             last.document == _doc &&
             last.id == id &&
+            (id != null || setEquals(last.members, picked.toSet())) &&
             last.revision == _doc.revision
         ? last
-        : _doc.startGroupMove(id);
+        : id != null
+        ? _doc.startGroupMove(id)
+        : _doc.startLayersMove(picked);
     // A locked layer holds its group where it is.
     if (move == null) return true;
     _groupMove = move..stepped = false;
@@ -1506,7 +1512,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
         () => unawaited(_featherSelection()),
         when: selected,
       ),
-      StudioCommandId.transform: run(_freeTransform, when: !_doc.locked),
+      // One layer, or what is selected of it, is transformed at a time.
+      StudioCommandId.transform: run(
+        _freeTransform,
+        when:
+            !_doc.locked &&
+            (_selection != null || _doc.picks.chosen(_doc).length < 2),
+      ),
       if (widget.pickPicture != null)
         StudioCommandId.placeImage: run(() => unawaited(_place())),
       // A cursor's frames are all of one size.

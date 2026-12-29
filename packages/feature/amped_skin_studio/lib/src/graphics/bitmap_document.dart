@@ -264,10 +264,22 @@ class BitmapLayer {
 /// A group being moved: the layers as they were before, so that what goes past
 /// the edge comes back.
 class GroupMove {
-  GroupMove._(this.document, this.id, this._before, this.revision);
+  GroupMove._(
+    this.document,
+    this.id,
+    this._members,
+    this._before,
+    this.revision,
+  );
 
   final BitmapDocument document;
-  final int id;
+
+  /// The group moved; null where it is layers picked together.
+  final int? id;
+
+  /// Where the layers moved are.
+  final Set<int> _members;
+  Set<int> get members => _members;
   final List<BitmapLayer> _before;
 
   /// How far it has been moved in all.
@@ -1063,7 +1075,21 @@ class BitmapDocument implements EditedFile {
       (layer) => groupsOf(layer).any((g) => g.id == id),
     );
     if (members.isEmpty || members.any((layer) => layer.locked)) return null;
-    return GroupMove._(this, id, List.of(_layers), _revision);
+    return GroupMove._(
+      this,
+      id,
+      membersOf(id).toSet(),
+      List.of(_layers),
+      _revision,
+    );
+  }
+
+  /// Begins moving the layers at [indices] together; null where one of them is
+  /// locked.
+  GroupMove? startLayersMove(Iterable<int> indices) {
+    final members = indices.toSet();
+    if (members.isEmpty || members.any((i) => _layers[i].locked)) return null;
+    return GroupMove._(this, null, members, List.of(_layers), _revision);
   }
 
   /// Puts the group of [move] [dx], [dy] from where it was when [move] began,
@@ -1094,6 +1120,7 @@ class BitmapDocument implements EditedFile {
     // The group and those inside it, each once.
     final groups = <int, LayerGroup>{};
     for (final layer in move._before) {
+      if (move.id == null) break;
       final path = groupsOf(layer);
       final at = path.indexWhere((g) => g.id == move.id);
       if (at < 0) continue;
@@ -1110,7 +1137,7 @@ class BitmapDocument implements EditedFile {
     _layers = [..._layers];
     for (final (i, layer) in move._before.indexed) {
       final path = groupsOf(layer);
-      if (!path.any((g) => g.id == move.id)) continue;
+      if (!move._members.contains(i)) continue;
       final pixels = _shifted(
         layer.pixels,
         size,
@@ -1211,6 +1238,7 @@ class BitmapDocument implements EditedFile {
     for (var i = _layers.length - 1; i >= 0; i--) {
       final layer = _layers[i];
       if (layer.visible &&
+          groupsOf(layer).every((g) => g.visible) &&
           !layer.locked &&
           layer.art != null &&
           layer.pixels[y * width + x] >>> 24 != 0) {
@@ -1420,18 +1448,14 @@ class BitmapDocument implements EditedFile {
     );
     if (same) return;
     final active = _layers[_active].pixels;
+    final before = _layers;
     _restack((layers) {
       layers
         ..clear()
         ..addAll(next);
       _active = layers.indexWhere((l) => identical(l.pixels, active));
       _onMask = false;
-      // A layer with nothing left under it to be clipped to is let go.
-      for (var i = 0; i < layers.length; i++) {
-        if (layers[i].clipped && !canClip(i)) {
-          layers[i] = layers[i].copyWith(clipped: false);
-        }
-      }
+      _reclip(before, layers, Set.identity()..addAll(block.map(_pixelsOf)));
     });
   }
 
@@ -1445,6 +1469,7 @@ class BitmapDocument implements EditedFile {
       return;
     }
     final at = gone.reduce(min);
+    final before = _layers;
     _restack((layers) {
       final kept = [
         for (final (i, layer) in layers.indexed)
@@ -1454,8 +1479,65 @@ class BitmapDocument implements EditedFile {
         ..clear()
         ..addAll(kept);
       _active = max(0, min(at, layers.length) - 1);
+      _reclip(before, layers, Set.identity());
     });
     _leaveMask();
+  }
+
+  static Uint32List _pixelsOf(BitmapLayer layer) => layer.pixels;
+
+  // Keeps clipping right after [before] became [after] with the layers of
+  // [moved] put where they are. One whose base is gone is let go rather than
+  // clipped to another, and one put in among clipped layers joins them.
+  void _reclip(
+    List<BitmapLayer> before,
+    List<BitmapLayer> after,
+    Set<Uint32List> moved,
+  ) {
+    final bases = Map<Uint32List, Uint32List>.identity();
+    Uint32List? base;
+    for (final layer in before) {
+      if (layer.clipped && base != null) {
+        bases[layer.pixels] = base;
+      } else {
+        base = layer.pixels;
+      }
+    }
+    bool found(int i) {
+      final had = bases[after[i].pixels];
+      // A layer new to the picture is clipped to what it came with, or to
+      // what it is put on.
+      if (had == null) {
+        return i > 0 &&
+            (after[i - 1].clipped || moved.contains(after[i - 1].pixels));
+      }
+      for (var j = i - 1; j >= 0; j--) {
+        if (identical(after[j].pixels, had)) return true;
+        if (!after[j].clipped && !moved.contains(after[j].pixels)) break;
+      }
+      return false;
+    }
+
+    for (var i = 0; i < after.length; i++) {
+      if (after[i].clipped && !found(i)) {
+        after[i] = after[i].copyWith(clipped: false);
+      }
+    }
+    for (var i = after.length - 1; i > 0; i--) {
+      if (after[i].clipped || !moved.contains(after[i].pixels)) continue;
+      var above = i + 1;
+      while (above < after.length && moved.contains(after[above].pixels)) {
+        above++;
+      }
+      if (above < after.length && after[above].clipped) {
+        after[i] = after[i].copyWith(clipped: true);
+      }
+    }
+    for (var i = 0; i < after.length; i++) {
+      if (after[i].clipped && !canClip(i)) {
+        after[i] = after[i].copyWith(clipped: false);
+      }
+    }
   }
 
   // A layer with pixels of its own, so that the copy is told apart.
@@ -1476,15 +1558,24 @@ class BitmapDocument implements EditedFile {
   ) {
     final picked = indices.toSet().toList()..sort();
     if (picked.isEmpty) return;
+    final copies = [
+      for (final i in picked) _copyOf(_layers[i], name: name(_layers[i])),
+    ];
     _restack((layers) {
-      for (final i in picked.reversed) {
-        layers.insert(i + 1, _copyOf(layers[i], name: name(layers[i])));
-        _active = i + 1;
+      for (var at = picked.length - 1; at >= 0; at--) {
+        layers.insert(picked[at] + 1, copies[at]);
       }
-      // Each copy below the topmost pushed it up.
-      _active += picked.length - 1;
+      // The top copy, above all the others below it.
+      _active = picked.last + picked.length;
       _onMask = false;
     });
+    if (copies.length > 1) {
+      picks.picked
+        ..clear()
+        ..addAll(copies.map(_pixelsOf));
+    } else {
+      picks.picked.clear();
+    }
   }
 
   /// Puts a copy of the group [id], called [name], above it.
@@ -1602,24 +1693,23 @@ class BitmapDocument implements EditedFile {
           ],
         ),
     ];
+    final before = _layers;
     _restack((layers) {
       layers.insertAll(_active + 1, made);
       _active += made.length;
       _onMask = false;
-      for (var i = 0; i < layers.length; i++) {
-        if (layers[i].clipped && !canClip(i)) {
-          layers[i] = layers[i].copyWith(clipped: false);
-        }
-      }
+      _reclip(before, layers, Set.identity()..addAll(made.map(_pixelsOf)));
     });
   }
 
   /// Takes the active layer out; the last one stays.
   void removeLayer() {
     if (_layers.length < 2 || locked) return;
+    final before = _layers;
     _restack((layers) {
       layers.removeAt(_active);
       if (_active == layers.length) _active--;
+      _reclip(before, layers, Set.identity());
     });
     _leaveMask();
   }
@@ -1635,15 +1725,32 @@ class BitmapDocument implements EditedFile {
       return;
     }
     final at = _layers.indexWhere(inside);
+    final before = _layers;
     _restack((layers) {
       layers.removeWhere(inside);
       _active = max(0, min(at, layers.length) - 1);
+      _reclip(before, layers, Set.identity());
     });
     _leaveMask();
   }
 
   /// Moves the active layer up (1) or down (-1).
   void moveLayer(int by) => moveLayerTo(_active, _active + by);
+
+  /// Changes each of the layers at [indices] as [change] says, as one step.
+  void changeLayers(
+    Iterable<int> indices,
+    BitmapLayer Function(BitmapLayer) change,
+  ) {
+    final picked = indices.toList();
+    _restack((layers) {
+      for (final i in picked) {
+        final pixels = layers[i].pixels;
+        layers[i] = change(layers[i]);
+        picks.moved(pixels, layers[i].pixels);
+      }
+    });
+  }
 
   void showLayer(int index, {required bool visible}) => _restack(
     (layers) => layers[index] = layers[index].copyWith(visible: visible),

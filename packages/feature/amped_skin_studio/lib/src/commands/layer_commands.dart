@@ -26,6 +26,14 @@ CommandStates layerCommands(
   final active = document.active;
   final layer = layers[active];
   final free = !layer.locked;
+  // Commands on layers as a whole take all those picked.
+  final chosen = document.picks.chosen(document);
+  final several = chosen.length > 1;
+  final allFree = chosen.every((i) => !layers[i].locked);
+  void change(BitmapLayer Function(BitmapLayer) each) => document.changeLayers(
+    document.picks.chosen(document).where((i) => !document.layers[i].locked),
+    each,
+  );
   CommandState run(VoidCallback change, {bool when = true, bool? checked}) =>
       CommandState(when ? () => onChange(change) : null, checked: checked);
 
@@ -37,7 +45,9 @@ CommandStates layerCommands(
   final canAdd = free && mask == null;
   final selected = document.picks.selection != null;
   CommandState blend(LayerBlend blend) => run(
-    () => document.setBlend(blend),
+    () => several
+        ? change((l) => l.copyWith(blend: blend))
+        : document.setBlend(blend),
     when: free,
     checked: layer.blend == blend,
   );
@@ -48,14 +58,24 @@ CommandStates layerCommands(
         l10n.skinStudioLayerName(document.layers.length + 1),
       ),
     ),
-    StudioCommandId.duplicateLayer: run(
-      () => document.duplicateLayer(
-        l10n.skinStudioLayerCopy(layerName(l10n, _activeLayer(document))),
-      ),
-    ),
+    StudioCommandId.duplicateLayer: run(() {
+      String named(BitmapLayer l) =>
+          l10n.skinStudioLayerCopy(layerName(l10n, l));
+      final picked = document.picks.chosen(document);
+      if (picked.length > 1) {
+        document.duplicateLayers(picked, named);
+      } else {
+        document.duplicateLayer(named(_activeLayer(document)));
+      }
+    }),
     StudioCommandId.removeLayer: run(
-      document.removeLayer,
-      when: free && layers.length > 1,
+      () {
+        final picked = document.picks.chosen(document);
+        picked.length > 1
+            ? document.removeLayers(picked)
+            : document.removeLayer();
+      },
+      when: allFree && layers.length > chosen.length,
     ),
     StudioCommandId.renameLayer: CommandState(
       free
@@ -215,17 +235,23 @@ CommandStates layerCommands(
     StudioCommandId.blendDarken: blend(LayerBlend.darken),
     StudioCommandId.blendLighten: blend(LayerBlend.lighten),
     StudioCommandId.showLayer: run(
-      () => document.showLayer(
-        document.active,
-        visible: !_activeLayer(document).visible,
-      ),
+      () {
+        final visible = !_activeLayer(document).visible;
+        document.changeLayers(
+          document.picks.chosen(document),
+          (l) => l.copyWith(visible: visible),
+        );
+      },
       checked: layer.visible,
     ),
     StudioCommandId.lockLayer: run(
-      () => document.lockLayer(
-        document.active,
-        locked: !_activeLayer(document).locked,
-      ),
+      () {
+        final locked = !_activeLayer(document).locked;
+        document.changeLayers(
+          document.picks.chosen(document),
+          (l) => l.copyWith(locked: locked),
+        );
+      },
       checked: layer.locked,
     ),
     StudioCommandId.layerUp: run(
