@@ -1816,6 +1816,222 @@ abstract class SkinStudioLocalizations {
   /// **'Place image…'**
   String get skinStudioPlaceImage;
 
+  /// Layer styles: Bevel and emboss.
+  ///
+  /// In en, this message translates to:
+  /// **'Bevel and emboss'**
+  String get skinStudioEffectBevel;
+
+  /// Layer styles: Stroke.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke'**
+  String get skinStudioEffectStroke;
+
+  /// Layer styles: Inner shadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Inner shadow'**
+  String get skinStudioEffectInnerShadow;
+
+  /// Layer styles: Inner glow.
+  ///
+  /// In en, this message translates to:
+  /// **'Inner glow'**
+  String get skinStudioEffectInnerGlow;
+
+  /// Layer styles: Satin.
+  ///
+  /// In en, this message translates to:
+  /// **'Satin'**
+  String get skinStudioEffectSatin;
+
+  /// Layer styles: Color overlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Color overlay'**
+  String get skinStudioEffectColorOverlay;
+
+  /// Layer styles: Gradient overlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient overlay'**
+  String get skinStudioEffectGradientOverlay;
+
+  /// Layer styles: Outer glow.
+  ///
+  /// In en, this message translates to:
+  /// **'Outer glow'**
+  String get skinStudioEffectOuterGlow;
+
+  /// Layer styles: Drop shadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop shadow'**
+  String get skinStudioEffectDropShadow;
+
+  /// Layer styles: From.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get skinStudioGradientFrom;
+
+  /// Layer styles: Highlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get skinStudioBevelLight;
+
+  /// Layer styles: Shadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow'**
+  String get skinStudioBevelShade;
+
+  /// Layer styles: To.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get skinStudioGradientTo;
+
+  /// Layer styles: Angle.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle'**
+  String get skinStudioEffectAngle;
+
+  /// Layer styles: Distance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get skinStudioEffectDistance;
+
+  /// Layer styles: Size.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get skinStudioEffectSize;
+
+  /// Layer styles: Spread.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread'**
+  String get skinStudioEffectSpread;
+
+  /// Layer styles: Position.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get skinStudioStrokePosition;
+
+  /// Layer styles: Outside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside'**
+  String get skinStudioStrokeOutside;
+
+  /// Layer styles: Inside.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside'**
+  String get skinStudioStrokeInside;
+
+  /// Layer styles: Center.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get skinStudioStrokeCenter;
+
+  /// Layer styles: OK.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get skinStudioOk;
+
+  /// Layer styles: Layer style.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer style'**
+  String get skinStudioLayerStyle;
+
+  /// Layer styles: Layer style.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer style…'**
+  String get skinStudioLayerStyleCommand;
+
+  /// Layer styles: Copy layer style.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy layer style'**
+  String get skinStudioCopyStyle;
+
+  /// Layer styles: Paste layer style.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste layer style'**
+  String get skinStudioPasteStyle;
+
+  /// Layer styles: Clear layer style.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear layer style'**
+  String get skinStudioClearStyle;
+
+  /// Layer styles: Effects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get skinStudioEffects;
+
+  /// Layer styles: Show all effects.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all effects'**
+  String get skinStudioShowAllEffects;
+
+  /// Layer styles: Hide all effects.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide all effects'**
+  String get skinStudioHideAllEffects;
+
+  /// Layer styles: Expand effects.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand effects'**
+  String get skinStudioExpandEffects;
+
+  /// Layer styles: Collapse effects.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse effects'**
+  String get skinStudioCollapseEffects;
+
+  /// Layer styles: a toggle of one effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on {name}'**
+  String skinStudioTurnOnEffect(String name);
+
+  /// Layer styles: a toggle of one effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off {name}'**
+  String skinStudioTurnOffEffect(String name);
+
+  /// Layer styles: a toggle of one effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name}'**
+  String skinStudioShowEffect(String name);
+
+  /// Layer styles: a toggle of one effect.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name}'**
+  String skinStudioHideEffect(String name);
+
   /// The color used before.
   ///
   /// In en, this message translates to:

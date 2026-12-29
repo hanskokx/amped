@@ -64,6 +64,10 @@ enum StudioCommandId {
   linkMask,
   invertMask,
   clippingMask,
+  layerStyle,
+  copyLayerStyle,
+  pasteLayerStyle,
+  clearLayerStyle,
   revealAllVectorMask,
   hideAllVectorMask,
   addVectorMask,
@@ -184,6 +188,10 @@ enum StudioCommandId {
     linkMask => l10n.skinStudioMaskLinked,
     invertMask => l10n.skinStudioInvertMask,
     clippingMask => l10n.skinStudioCreateClipping,
+    layerStyle => l10n.skinStudioLayerStyleCommand,
+    copyLayerStyle => l10n.skinStudioCopyStyle,
+    pasteLayerStyle => l10n.skinStudioPasteStyle,
+    clearLayerStyle => l10n.skinStudioClearStyle,
     addVectorMask => l10n.skinStudioPathMask,
     editVectorMask => l10n.skinStudioEditVectorMask,
     revealAllVectorMask => l10n.skinStudioVectorRevealAll,
@@ -384,6 +392,10 @@ enum StudioCommandId {
     linkMask ||
     invertMask ||
     clippingMask ||
+    layerStyle ||
+    copyLayerStyle ||
+    pasteLayerStyle ||
+    clearLayerStyle ||
     revealAllVectorMask ||
     hideAllVectorMask ||
     rasterizeVectorMask ||

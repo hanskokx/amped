@@ -30,6 +30,7 @@ import "../graphics/cursor_editor.dart";
 import "../graphics/cursor_preview.dart";
 import "../graphics/drawing_surface.dart";
 import "../graphics/layer_panel.dart";
+import "../graphics/layer_style_dialog.dart";
 import "../graphics/picture_preview.dart";
 import "../graphics/properties_panel.dart";
 import "../graphics/studio_layout.dart";
@@ -281,6 +282,16 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           // The name is typed in the layer list.
           onRename: () => setState(
             () => _layout.setOpen("layers", open: true),
+          ),
+          onStyle: () => unawaited(
+            showLayerStyle(
+              context,
+              document: layered,
+              onChange: (change) {
+                setState(change);
+                unawaited(_drawn(_drawnPath!));
+              },
+            ),
           ),
         ),
       ..._editor.states,

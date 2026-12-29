@@ -27,6 +27,7 @@ void main() {
     l10n,
     onChange: (change) => change(),
     onRename: () => renames++,
+    onStyle: () {},
   );
 
   test("merge down is dimmed on the bottom layer", () {

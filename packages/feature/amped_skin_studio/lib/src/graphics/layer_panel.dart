@@ -13,6 +13,8 @@ import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "layer_art.dart";
 import "layer_picks.dart";
+import "layer_style.dart";
+import "layer_style_dialog.dart";
 import "paint_state.dart";
 import "selection.dart";
 
@@ -38,6 +40,8 @@ class LayerPanel extends StatefulWidget {
 class _LayerPanelState extends State<LayerPanel> {
   // The groups whose layers are not listed.
   final Set<int> _closed = {};
+  // The layers whose effects are not listed, by their pixels.
+  final Set<Uint32List> _folded = Set.identity();
 
   BitmapDocument get document => widget.document;
 
@@ -182,6 +186,7 @@ class _LayerPanelState extends State<LayerPanel> {
         ..editingMask = false
         ..maskView = MaskView.picture;
     });
+    if (_again(("style", i))) _style(i);
   }
 
   // Whether this is the second of two quick clicks on [what].
@@ -233,6 +238,30 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   void _rename(Object what) => _picks.renaming = what;
+
+  void _style(int i, [EffectKind? kind]) {
+    _picks.group = null;
+    widget.onChange(
+      () => document
+        ..active = i
+        ..editingMask = false,
+    );
+    unawaited(
+      showLayerStyle(
+        context,
+        document: document,
+        onChange: widget.onChange,
+        kind: kind,
+      ),
+    );
+  }
+
+  // Changes the style of the layer at [i].
+  void _restyle(int i, LayerStyle? style) => widget.onChange(
+    () => document
+      ..active = i
+      ..setStyle(style),
+  );
 
   // What dragging the layer at [i] takes with it.
   _Dragged _draggedLayer(int i) {
@@ -290,6 +319,10 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   void _delete(Object dragged) {
+    if (dragged case (:final int styled, :final EffectKind kind)) {
+      _restyle(styled, document.layers[styled].style?.without(kind));
+      return;
+    }
     widget.onChange(() {
       switch (dragged) {
         case (layers: _, group: final int group):
@@ -418,6 +451,24 @@ class _LayerPanelState extends State<LayerPanel> {
               : l10n.skinStudioCreateClipping,
           enabled: layer.clipped || document.canClip(i),
         ),
+        const StudioMenuEntry.separator(),
+        entry(#style, l10n.skinStudioLayerStyleCommand, enabled: !layer.locked),
+        entry(
+          #copyStyle,
+          l10n.skinStudioCopyStyle,
+          enabled: layer.style != null,
+        ),
+        entry(
+          #pasteStyle,
+          l10n.skinStudioPasteStyle,
+          enabled: !layer.locked && LayerStyle.copied != null,
+        ),
+        entry(
+          #clearStyle,
+          l10n.skinStudioClearStyle,
+          enabled: !layer.locked && layer.style != null,
+        ),
+        const StudioMenuEntry.separator(),
         if (layer.mask == null)
           entry(#mask, l10n.skinStudioAddMask, enabled: !layer.locked)
         else ...[
@@ -455,6 +506,14 @@ class _LayerPanelState extends State<LayerPanel> {
         widget.onChange(
           () => document.setClipped(i, clipped: !layer.clipped),
         );
+      case #style:
+        _style(i);
+      case #copyStyle:
+        LayerStyle.copied = layer.style;
+      case #pasteStyle:
+        _restyle(i, LayerStyle.copied);
+      case #clearStyle:
+        _restyle(i, null);
       case #mask:
         widget.onChange(document.addMask);
       case #apply:
@@ -603,7 +662,7 @@ class _LayerPanelState extends State<LayerPanel> {
     // and can be dragged to another place; a group's heading is above what is
     // in it.
     final count = layers.length;
-    final rows = <(int, LayerGroup?, int)>[];
+    final rows = <(int, LayerGroup?, int, ({EffectKind? kind})?)>[];
     for (var i = count - 1; i >= 0; i--) {
       final own = groupsOf(layers[i]);
       final above = i == count - 1
@@ -612,10 +671,22 @@ class _LayerPanelState extends State<LayerPanel> {
       var folded = false;
       for (final (depth, g) in own.indexed) {
         if (folded) break;
-        if (depth >= sharedGroups(own, above)) rows.add((i, g, depth));
+        if (depth >= sharedGroups(own, above)) {
+          rows.add((i, g, depth, null));
+        }
         folded = _closed.contains(g.id);
       }
-      if (!folded) rows.add((i, null, own.length));
+      if (folded) continue;
+      rows.add((i, null, own.length, null));
+      final style = layers[i].style;
+      if (style == null || _folded.contains(layers[i].pixels)) continue;
+      // Under a styled layer: all its effects, and each of them.
+      rows.add((i, null, own.length, (kind: null)));
+      for (final kind in EffectKind.values) {
+        if (style.effects.containsKey(kind)) {
+          rows.add((i, null, own.length, (kind: kind)));
+        }
+      }
     }
     void change(VoidCallback run) => widget.onChange(run);
     final apple = switch (Theme.of(context).platform) {
@@ -670,6 +741,13 @@ class _LayerPanelState extends State<LayerPanel> {
     final footer = Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
+        _LayerButton(
+          tooltip: l10n.skinStudioLayerStyle,
+          icon: Icons.auto_awesome,
+          onPressed: document.locked || chosen != null
+              ? null
+              : () => _style(active),
+        ),
         _LayerButton(
           tooltip: mask == null
               ? l10n.skinStudioAddMask
@@ -753,7 +831,39 @@ class _LayerPanelState extends State<LayerPanel> {
       controller: _scroll,
       itemCount: rows.length,
       itemBuilder: (context, row) {
-        final (i, heading, depth) = rows[row];
+        final (i, heading, depth, effect) = rows[row];
+        if (effect != null) {
+          final style = layers[i].style!;
+          final kind = effect.kind;
+          final one = kind == null ? null : style.effects[kind]!;
+          final name = kind == null
+              ? l10n.skinStudioEffects
+              : effectName(l10n, kind);
+          final shown = one?.enabled ?? style.visible;
+          return _Indented(
+            key: ValueKey(("effect", i, kind)),
+            depth: depth,
+            child: _EffectRow(
+              dragged: kind == null ? null : (styled: i, kind: kind),
+              name: name,
+              shown: shown,
+              tooltip: kind == null
+                  ? shown
+                        ? l10n.skinStudioHideAllEffects
+                        : l10n.skinStudioShowAllEffects
+                  : shown
+                  ? l10n.skinStudioHideEffect(name)
+                  : l10n.skinStudioShowEffect(name),
+              onShow: () => _restyle(
+                i,
+                one == null
+                    ? style.copyWith(visible: !shown)
+                    : style.withEffect(one.copyWith(enabled: !shown)),
+              ),
+              onTap: () => _style(i, kind),
+            ),
+          );
+        }
         if (heading != null) {
           final id = "layer group ${heading.id}";
           return _Indented(
@@ -868,6 +978,12 @@ class _LayerPanelState extends State<LayerPanel> {
                     },
                   )
                 : null,
+            effectsOpen: shown.style == null
+                ? null
+                : !_folded.contains(shown.pixels),
+            onToggleEffects: () => setState(() {
+              if (!_folded.remove(shown.pixels)) _folded.add(shown.pixels);
+            }),
             onShow: () => change(
               () => document.showLayer(i, visible: !shown.visible),
             ),
@@ -1237,7 +1353,9 @@ class _BinTarget extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DragTarget<Object>(
     onWillAcceptWithDetails: (details) =>
-        details.data is _Dragged || details.data is _Carried,
+        details.data is _Dragged ||
+        details.data is _Carried ||
+        details.data is _Effect,
     onAcceptWithDetails: (details) => onDropped(details.data),
     builder: (context, over, _) =>
         _DropHighlight(on: over.isNotEmpty, child: child),
@@ -1257,6 +1375,67 @@ class _DropHighlight extends StatelessWidget {
         : const Color(0x00000000),
     child: child,
   );
+}
+
+/// One effect being dragged: that of [kind] on the layer at [styled].
+typedef _Effect = ({int styled, EffectKind kind});
+
+/// A line under a styled layer: all its effects, or one of them.
+class _EffectRow extends StatelessWidget {
+  const _EffectRow({
+    required this.dragged,
+    required this.name,
+    required this.shown,
+    required this.tooltip,
+    required this.onShow,
+    required this.onTap,
+  });
+
+  final _Effect? dragged;
+  final String name;
+  final bool shown;
+  final String tooltip;
+  final VoidCallback onShow;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dragged = this.dragged;
+    final row = Padding(
+      padding: EdgeInsets.only(left: dragged == null ? 36 : 48),
+      child: Row(
+        children: [
+          PlatformIconButton(
+            tooltip: tooltip,
+            visualDensity: VisualDensity.compact,
+            icon: PlatformGlyph(
+              shown ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+              size: 14,
+            ),
+            onPressed: onShow,
+          ),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Text(
+                name,
+                overflow: TextOverflow.ellipsis,
+                style: AmpedText.rem(0.8, color: context.amped.muted),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (dragged == null) return row;
+    return Draggable<_Effect>(
+      data: dragged,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: const PlatformGlyph(Icons.auto_awesome, size: 18),
+      child: row,
+    );
+  }
 }
 
 class _GroupTile extends StatelessWidget {
@@ -1464,8 +1643,14 @@ class _LayerTile extends StatelessWidget {
     required this.onMaskMenu,
     required this.onMaskDropped,
     required this.index,
+    required this.effectsOpen,
+    required this.onToggleEffects,
     this.name,
   });
+
+  /// Whether its effects are listed under it; null where it has none.
+  final bool? effectsOpen;
+  final VoidCallback onToggleEffects;
 
   // Passed in, as a dragged row is drawn above where it can be looked up.
   final SkinStudioLocalizations l10n;
@@ -1524,6 +1709,8 @@ class _LayerRow extends StatelessWidget {
       :onLink,
       :onMaskMenu,
       :index,
+      :effectsOpen,
+      :onToggleEffects,
     ) = tile;
     final theme = Theme.of(context);
     return PlatformMaterial(
@@ -1638,16 +1825,33 @@ class _LayerRow extends StatelessWidget {
             ],
           ),
         ),
-        trailing: PlatformIconButton(
-          tooltip: layer.locked
-              ? l10n.skinStudioUnlockLayer
-              : l10n.skinStudioLockLayer,
-          visualDensity: VisualDensity.compact,
-          icon: PlatformGlyph(
-            layer.locked ? Icons.lock : Icons.lock_open_outlined,
-            size: 14,
-          ),
-          onPressed: onLock,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (effectsOpen != null)
+              PlatformIconButton(
+                tooltip: effectsOpen
+                    ? l10n.skinStudioCollapseEffects
+                    : l10n.skinStudioExpandEffects,
+                visualDensity: VisualDensity.compact,
+                icon: PlatformGlyph(
+                  effectsOpen ? Icons.expand_more : Icons.auto_awesome,
+                  size: 14,
+                ),
+                onPressed: onToggleEffects,
+              ),
+            PlatformIconButton(
+              tooltip: layer.locked
+                  ? l10n.skinStudioUnlockLayer
+                  : l10n.skinStudioLockLayer,
+              visualDensity: VisualDensity.compact,
+              icon: PlatformGlyph(
+                layer.locked ? Icons.lock : Icons.lock_open_outlined,
+                size: 14,
+              ),
+              onPressed: onLock,
+            ),
+          ],
         ),
         onTap: onPick,
       ),

@@ -200,6 +200,9 @@ class LayerEffect {
 class LayerStyle {
   const LayerStyle(this.effects, {this.visible = true});
 
+  /// The style copied last, to be pasted on another layer.
+  static LayerStyle? copied;
+
   final Map<EffectKind, LayerEffect> effects;
 
   /// Whether any of them show.

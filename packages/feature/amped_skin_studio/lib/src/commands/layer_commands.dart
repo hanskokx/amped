@@ -3,6 +3,7 @@ import "package:flutter/foundation.dart";
 import "../generated/skin_studio_localizations.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/layer_panel.dart";
+import "../graphics/layer_style.dart";
 import "command_state.dart";
 import "studio_command_id.dart";
 
@@ -19,6 +20,7 @@ CommandStates layerCommands(
   SkinStudioLocalizations l10n, {
   required ValueChanged<VoidCallback> onChange,
   required VoidCallback onRename,
+  required VoidCallback onStyle,
 }) {
   final layers = document.layers;
   final active = document.active;
@@ -191,6 +193,20 @@ CommandStates layerCommands(
       label: layer.clipped
           ? l10n.skinStudioReleaseClipping
           : l10n.skinStudioCreateClipping,
+    ),
+    StudioCommandId.layerStyle: CommandState(free ? onStyle : null),
+    StudioCommandId.copyLayerStyle: CommandState(
+      layer.style == null
+          ? null
+          : () => LayerStyle.copied = _activeLayer(document).style,
+    ),
+    StudioCommandId.pasteLayerStyle: run(
+      () => document.setStyle(LayerStyle.copied),
+      when: free && LayerStyle.copied != null,
+    ),
+    StudioCommandId.clearLayerStyle: run(
+      () => document.setStyle(null),
+      when: free && layer.style != null,
     ),
     StudioCommandId.blendNormal: blend(LayerBlend.normal),
     StudioCommandId.blendMultiply: blend(LayerBlend.multiply),

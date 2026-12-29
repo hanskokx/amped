@@ -1434,6 +1434,154 @@
   "@skinStudioPlaceImage": {
     "description": "Command that puts a picture from a file in the one being drawn, as a layer."
   },
+  "skinStudioEffectBevel": "Bevel and emboss",
+  "@skinStudioEffectBevel": {
+    "description": "Layer styles: Bevel and emboss."
+  },
+  "skinStudioEffectStroke": "Stroke",
+  "@skinStudioEffectStroke": {
+    "description": "Layer styles: Stroke."
+  },
+  "skinStudioEffectInnerShadow": "Inner shadow",
+  "@skinStudioEffectInnerShadow": {
+    "description": "Layer styles: Inner shadow."
+  },
+  "skinStudioEffectInnerGlow": "Inner glow",
+  "@skinStudioEffectInnerGlow": {
+    "description": "Layer styles: Inner glow."
+  },
+  "skinStudioEffectSatin": "Satin",
+  "@skinStudioEffectSatin": {
+    "description": "Layer styles: Satin."
+  },
+  "skinStudioEffectColorOverlay": "Color overlay",
+  "@skinStudioEffectColorOverlay": {
+    "description": "Layer styles: Color overlay."
+  },
+  "skinStudioEffectGradientOverlay": "Gradient overlay",
+  "@skinStudioEffectGradientOverlay": {
+    "description": "Layer styles: Gradient overlay."
+  },
+  "skinStudioEffectOuterGlow": "Outer glow",
+  "@skinStudioEffectOuterGlow": {
+    "description": "Layer styles: Outer glow."
+  },
+  "skinStudioEffectDropShadow": "Drop shadow",
+  "@skinStudioEffectDropShadow": {
+    "description": "Layer styles: Drop shadow."
+  },
+  "skinStudioGradientFrom": "From",
+  "@skinStudioGradientFrom": {
+    "description": "Layer styles: From."
+  },
+  "skinStudioBevelLight": "Highlight",
+  "@skinStudioBevelLight": {
+    "description": "Layer styles: Highlight."
+  },
+  "skinStudioBevelShade": "Shadow",
+  "@skinStudioBevelShade": {
+    "description": "Layer styles: Shadow."
+  },
+  "skinStudioGradientTo": "To",
+  "@skinStudioGradientTo": {
+    "description": "Layer styles: To."
+  },
+  "skinStudioEffectAngle": "Angle",
+  "@skinStudioEffectAngle": {
+    "description": "Layer styles: Angle."
+  },
+  "skinStudioEffectDistance": "Distance",
+  "@skinStudioEffectDistance": {
+    "description": "Layer styles: Distance."
+  },
+  "skinStudioEffectSize": "Size",
+  "@skinStudioEffectSize": {
+    "description": "Layer styles: Size."
+  },
+  "skinStudioEffectSpread": "Spread",
+  "@skinStudioEffectSpread": {
+    "description": "Layer styles: Spread."
+  },
+  "skinStudioStrokePosition": "Position",
+  "@skinStudioStrokePosition": {
+    "description": "Layer styles: Position."
+  },
+  "skinStudioStrokeOutside": "Outside",
+  "@skinStudioStrokeOutside": {
+    "description": "Layer styles: Outside."
+  },
+  "skinStudioStrokeInside": "Inside",
+  "@skinStudioStrokeInside": {
+    "description": "Layer styles: Inside."
+  },
+  "skinStudioStrokeCenter": "Center",
+  "@skinStudioStrokeCenter": {
+    "description": "Layer styles: Center."
+  },
+  "skinStudioOk": "OK",
+  "@skinStudioOk": {
+    "description": "Layer styles: OK."
+  },
+  "skinStudioLayerStyle": "Layer style",
+  "@skinStudioLayerStyle": {
+    "description": "Layer styles: Layer style."
+  },
+  "skinStudioLayerStyleCommand": "Layer style…",
+  "@skinStudioLayerStyleCommand": {
+    "description": "Layer styles: Layer style."
+  },
+  "skinStudioCopyStyle": "Copy layer style",
+  "@skinStudioCopyStyle": {
+    "description": "Layer styles: Copy layer style."
+  },
+  "skinStudioPasteStyle": "Paste layer style",
+  "@skinStudioPasteStyle": {
+    "description": "Layer styles: Paste layer style."
+  },
+  "skinStudioClearStyle": "Clear layer style",
+  "@skinStudioClearStyle": {
+    "description": "Layer styles: Clear layer style."
+  },
+  "skinStudioEffects": "Effects",
+  "@skinStudioEffects": {
+    "description": "Layer styles: Effects."
+  },
+  "skinStudioShowAllEffects": "Show all effects",
+  "@skinStudioShowAllEffects": {
+    "description": "Layer styles: Show all effects."
+  },
+  "skinStudioHideAllEffects": "Hide all effects",
+  "@skinStudioHideAllEffects": {
+    "description": "Layer styles: Hide all effects."
+  },
+  "skinStudioExpandEffects": "Expand effects",
+  "@skinStudioExpandEffects": {
+    "description": "Layer styles: Expand effects."
+  },
+  "skinStudioCollapseEffects": "Collapse effects",
+  "@skinStudioCollapseEffects": {
+    "description": "Layer styles: Collapse effects."
+  },
+  "skinStudioTurnOnEffect": "Turn on {name}",
+  "@skinStudioTurnOnEffect": {
+    "description": "Layer styles: a toggle of one effect.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "skinStudioTurnOffEffect": "Turn off {name}",
+  "@skinStudioTurnOffEffect": {
+    "description": "Layer styles: a toggle of one effect.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "skinStudioShowEffect": "Show {name}",
+  "@skinStudioShowEffect": {
+    "description": "Layer styles: a toggle of one effect.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "skinStudioHideEffect": "Hide {name}",
+  "@skinStudioHideEffect": {
+    "description": "Layer styles: a toggle of one effect.",
+    "placeholders": { "name": { "type": "String" } }
+  },
   "skinStudioPreviousColor": "Previous color",
   "@skinStudioPreviousColor": {
     "description": "The color used before."

@@ -1030,6 +1030,122 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioPlaceImage => 'Place image…';
 
   @override
+  String get skinStudioEffectBevel => 'Bevel and emboss';
+
+  @override
+  String get skinStudioEffectStroke => 'Stroke';
+
+  @override
+  String get skinStudioEffectInnerShadow => 'Inner shadow';
+
+  @override
+  String get skinStudioEffectInnerGlow => 'Inner glow';
+
+  @override
+  String get skinStudioEffectSatin => 'Satin';
+
+  @override
+  String get skinStudioEffectColorOverlay => 'Color overlay';
+
+  @override
+  String get skinStudioEffectGradientOverlay => 'Gradient overlay';
+
+  @override
+  String get skinStudioEffectOuterGlow => 'Outer glow';
+
+  @override
+  String get skinStudioEffectDropShadow => 'Drop shadow';
+
+  @override
+  String get skinStudioGradientFrom => 'From';
+
+  @override
+  String get skinStudioBevelLight => 'Highlight';
+
+  @override
+  String get skinStudioBevelShade => 'Shadow';
+
+  @override
+  String get skinStudioGradientTo => 'To';
+
+  @override
+  String get skinStudioEffectAngle => 'Angle';
+
+  @override
+  String get skinStudioEffectDistance => 'Distance';
+
+  @override
+  String get skinStudioEffectSize => 'Size';
+
+  @override
+  String get skinStudioEffectSpread => 'Spread';
+
+  @override
+  String get skinStudioStrokePosition => 'Position';
+
+  @override
+  String get skinStudioStrokeOutside => 'Outside';
+
+  @override
+  String get skinStudioStrokeInside => 'Inside';
+
+  @override
+  String get skinStudioStrokeCenter => 'Center';
+
+  @override
+  String get skinStudioOk => 'OK';
+
+  @override
+  String get skinStudioLayerStyle => 'Layer style';
+
+  @override
+  String get skinStudioLayerStyleCommand => 'Layer style…';
+
+  @override
+  String get skinStudioCopyStyle => 'Copy layer style';
+
+  @override
+  String get skinStudioPasteStyle => 'Paste layer style';
+
+  @override
+  String get skinStudioClearStyle => 'Clear layer style';
+
+  @override
+  String get skinStudioEffects => 'Effects';
+
+  @override
+  String get skinStudioShowAllEffects => 'Show all effects';
+
+  @override
+  String get skinStudioHideAllEffects => 'Hide all effects';
+
+  @override
+  String get skinStudioExpandEffects => 'Expand effects';
+
+  @override
+  String get skinStudioCollapseEffects => 'Collapse effects';
+
+  @override
+  String skinStudioTurnOnEffect(String name) {
+    return 'Turn on $name';
+  }
+
+  @override
+  String skinStudioTurnOffEffect(String name) {
+    return 'Turn off $name';
+  }
+
+  @override
+  String skinStudioShowEffect(String name) {
+    return 'Show $name';
+  }
+
+  @override
+  String skinStudioHideEffect(String name) {
+    return 'Hide $name';
+  }
+
+  @override
   String get skinStudioPreviousColor => 'Previous color';
 
   @override

@@ -191,6 +191,17 @@ List<MenuStripMenu> studioMenus(
       ),
       ...lines(const [StudioCommandId.clippingMask]),
       MenuStripSubmenu(
+        id: "layerStyle",
+        label: l10n.skinStudioLayerStyle,
+        entries: lines(const [
+          StudioCommandId.layerStyle,
+          null,
+          StudioCommandId.copyLayerStyle,
+          StudioCommandId.pasteLayerStyle,
+          StudioCommandId.clearLayerStyle,
+        ]),
+      ),
+      MenuStripSubmenu(
         id: "blend",
         label: l10n.skinStudioBlend,
         entries: [
