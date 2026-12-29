@@ -18,6 +18,15 @@ abstract class BackupPart {
   /// before any of them restores.
   BackupFailure? check(BackupReader input) => null;
 
+  /// The files and folders [input] expects to find on this machine once
+  /// restored.
+  Iterable<String> locations(BackupReader input, RestoreContext context) =>
+      const [];
+
+  /// The names of the video folders [input] holds, which a phone may have to
+  /// be given access to again.
+  Iterable<String> videoFolders(BackupReader input) => const [];
+
   /// Puts what this part carries into [out].
   Future<void> export(BackupWriter out);
 

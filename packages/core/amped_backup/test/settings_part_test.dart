@@ -175,4 +175,33 @@ void main() {
 
     expect(partFor(MemoryKeyValueStore()).check(backup), BackupFailure.damaged);
   });
+
+  test("watched and rip folders are places to check", () async {
+    final backup = await backupOf(
+      partFor(
+        MemoryKeyValueStore({
+          "amped.watch_folders": ["/old/w", "/music"],
+          "amped.rip_folder": "/rips",
+          "amped.video_folders": ["content://tree/1\nMovies"],
+        }),
+      ),
+    );
+    final part = partFor(MemoryKeyValueStore());
+
+    expect(
+      part.locations(
+        backup,
+        RestoreContext(samePlatform: true, paths: newPaths),
+      ),
+      ["/new/w", "/music", "/rips"],
+    );
+    expect(
+      part.locations(
+        backup,
+        RestoreContext(samePlatform: false, paths: newPaths),
+      ),
+      isEmpty,
+    );
+    expect(part.videoFolders(backup), ["Movies"]);
+  });
 }

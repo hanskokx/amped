@@ -23,6 +23,26 @@ class TextPart extends BackupPart {
   }
 }
 
+class _Places extends BackupPart {
+  _Places(this.files, this.videos);
+
+  final List<String> files;
+  final List<String> videos;
+
+  @override
+  Iterable<String> locations(BackupReader input, RestoreContext context) =>
+      files;
+
+  @override
+  Iterable<String> videoFolders(BackupReader input) => videos;
+
+  @override
+  Future<void> export(BackupWriter out) async {}
+
+  @override
+  Future<void> restore(BackupReader input, RestoreContext context) async {}
+}
+
 void main() {
   late Directory temp;
   late String support;
@@ -153,6 +173,18 @@ void main() {
 
     expect((await service().takeOutcome())!.outcome, RestoreOutcome.applied);
     expect(await service().takeOutcome(), isNull);
+  });
+
+  test("the report names what is missing and the video folders", () async {
+    final paths = _Places(["${temp.path}/gone/a.mp3"], ["Movies"]);
+    await service([paths]).create(file);
+    await service([paths]).stage(file);
+    await service([paths]).applyPending();
+
+    final report = (await service([paths]).takeOutcome())!;
+
+    expect(report.missing, [(folder: "${temp.path}/gone", count: 1)]);
+    expect(report.videoFolders, ["Movies"]);
   });
 
   test("a file that can't be written is writeFailed", () async {

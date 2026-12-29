@@ -8,6 +8,7 @@ export "src/failure.dart";
 export "src/files_part.dart";
 export "src/manifest.dart";
 export "src/part.dart";
+export "src/path_check.dart";
 export "src/portable_paths.dart";
 export "src/records_part.dart";
 export "src/report.dart";

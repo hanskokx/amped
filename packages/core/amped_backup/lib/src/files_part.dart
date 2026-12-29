@@ -70,6 +70,18 @@ class _PlaylistPart extends FilesPart {
   final PortablePaths paths;
 
   @override
+  Iterable<String> locations(BackupReader input, RestoreContext context) {
+    final data = input.bytes(name);
+    if (data == null) return const [];
+    return [
+      for (final line in utf8.decode(data, allowMalformed: true).split("\n"))
+        if (line.trim() case final entry
+            when entry.isNotEmpty && !entry.startsWith("#"))
+          context.paths.unpack(entry),
+    ];
+  }
+
+  @override
   Future<void> export(BackupWriter out) async {
     final text = file.existsSync() ? await file.readAsString() : "";
     out.bytes(

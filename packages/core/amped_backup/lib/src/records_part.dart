@@ -11,6 +11,7 @@ class RecordsPart extends BackupPart {
     required this._read,
     required this._write,
     required this.paths,
+    this.locationColumns = const {},
   });
 
   /// The document's name, such as `library.json`.
@@ -19,6 +20,23 @@ class RecordsPart extends BackupPart {
   final Object Function() _read;
   final void Function(Object records) _write;
   final PortablePaths paths;
+
+  /// The column of each table that names a file.
+  final Map<String, String> locationColumns;
+
+  @override
+  Iterable<String> locations(BackupReader input, RestoreContext context) {
+    final records = input.json(name);
+    if (records is! Map<String, Object?>) return const [];
+    return [
+      for (final MapEntry(key: table, value: column) in locationColumns.entries)
+        if (records[table] case final List<Object?> rows)
+          for (final row in rows)
+            if (row case final Map<Object?, Object?> row)
+              if (row[column] case final String location)
+                context.paths.unpack(location),
+    ];
+  }
 
   @override
   Future<void> export(BackupWriter out) async =>

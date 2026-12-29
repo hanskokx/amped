@@ -42,6 +42,34 @@ class SettingsPart extends BackupPart {
   }
 
   @override
+  Iterable<String> locations(BackupReader input, RestoreContext context) sync* {
+    // Folder settings from another kind of system aren't restored.
+    if (!context.samePlatform) return;
+    for (final key in ["amped.watch_folders", "amped.rip_folder"]) {
+      for (final value in _texts(input, key)) {
+        if (value.isNotEmpty) yield restoreText(value, context.paths);
+      }
+    }
+  }
+
+  @override
+  Iterable<String> videoFolders(BackupReader input) => [
+    // Each is the system's name for the folder, a line break, then its own.
+    for (final folder in _texts(input, "amped.video_folders"))
+      folder.substring(folder.indexOf("\n") + 1),
+  ];
+
+  List<String> _texts(BackupReader input, String key) {
+    final document = input.json(_name);
+    if (document is! Map<String, Object?>) return const [];
+    return switch (_valueOf(document[key])) {
+      final String value => [value],
+      final List<String> value => value,
+      _ => const [],
+    };
+  }
+
+  @override
   Future<void> export(BackupWriter out) async {
     final document = <String, Object?>{};
     for (final key in _store.keys.toList()..sort()) {

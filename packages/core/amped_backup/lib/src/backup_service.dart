@@ -9,6 +9,7 @@ import "archive.dart";
 import "failure.dart";
 import "manifest.dart";
 import "part.dart";
+import "path_check.dart";
 import "portable_paths.dart";
 import "report.dart";
 
@@ -86,8 +87,16 @@ class BackupService {
   Future<RestoreOutcome?> applyPending() async {
     if (!isPending) return null;
     var outcome = RestoreOutcome.applied;
+    var missing = <MissingFolder>[];
+    var videoFolders = <String>[];
     try {
-      await _apply(_pending);
+      final (input, context) = await _apply(_pending);
+      missing = findMissingPaths([
+        for (final part in parts) ...part.locations(input, context),
+      ]);
+      videoFolders = [
+        for (final part in parts) ...part.videoFolders(input),
+      ];
     } on Object catch (error) {
       _log("Could not restore a backup", error);
       try {
@@ -99,7 +108,16 @@ class BackupService {
       outcome = RestoreOutcome.rolledBack;
     }
     try {
-      await _outcome.writeAsString(jsonEncode({"outcome": outcome.name}));
+      await _outcome.writeAsString(
+        jsonEncode({
+          "outcome": outcome.name,
+          "missing": [
+            for (final (:folder, :count) in missing)
+              {"folder": folder, "count": count},
+          ],
+          "videoFolders": videoFolders,
+        }),
+      );
       await _pending.delete();
     } on Object catch (error) {
       _log("Could not finish a restore", error);
@@ -116,8 +134,14 @@ class BackupService {
       await _outcome.delete();
       return (
         outcome: RestoreOutcome.values.byName(json["outcome"]! as String),
-        missing: <MissingFolder>[],
-        videoFolders: <String>[],
+        missing: <MissingFolder>[
+          for (final entry in json["missing"]! as List)
+            (
+              folder: (entry as Map)["folder"] as String,
+              count: entry["count"] as int,
+            ),
+        ],
+        videoFolders: (json["videoFolders"]! as List).cast<String>(),
       );
     } on Object catch (error) {
       _log("Could not read how a restore ended", error);
@@ -125,7 +149,7 @@ class BackupService {
     }
   }
 
-  Future<void> _apply(File file) async {
+  Future<(BackupReader, RestoreContext)> _apply(File file) async {
     final read = await _read(file);
     if (read.isFailure) {
       throw StateError("Unreadable backup: ${read.error.name}");
@@ -138,6 +162,7 @@ class BackupService {
     for (final part in parts) {
       await part.restore(input, context);
     }
+    return (input, context);
   }
 
   Future<Result<BackupReader, BackupFailure>> _read(File file) async {

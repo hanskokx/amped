@@ -35,6 +35,7 @@ List<BackupPart> backupParts({
           key as String: _rows(value),
       }),
       paths: paths,
+      locationColumns: const {"library": "path", "playlist_items": "location"},
     ),
     RecordsPart(
       "discs.json",

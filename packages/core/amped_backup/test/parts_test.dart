@@ -134,4 +134,33 @@ void main() {
       ],
     });
   });
+
+  test("library files and playlist entries are places to check", () async {
+    write("$oldSupport/amped/Amped.m3u8", "#EXTM3U\n/m/p.mp3\r\n\n");
+    final records = RecordsPart(
+      "library.json",
+      read: () => {
+        "library": [
+          {"path": "/m/l.mp3"},
+        ],
+        "playlist_items": [
+          {"location": "/m/i.mp3"},
+        ],
+        "ratings": [
+          {"location": "/m/r.mp3"},
+        ],
+      },
+      write: (_) {},
+      paths: PortablePaths(oldSupport),
+      locationColumns: const {"library": "path", "playlist_items": "location"},
+    );
+    final backup = await backupOf([records, playlist(oldSupport)]);
+    final context = RestoreContext(
+      samePlatform: true,
+      paths: PortablePaths(newSupport),
+    );
+
+    expect(records.locations(backup, context), ["/m/l.mp3", "/m/i.mp3"]);
+    expect(playlist(newSupport).locations(backup, context), ["/m/p.mp3"]);
+  });
 }
