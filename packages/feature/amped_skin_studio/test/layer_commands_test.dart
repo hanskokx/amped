@@ -149,4 +149,83 @@ void main() {
     await tester.pump();
     expect(find.byType(EditableText), findsNWidgets(2));
   });
+
+  void run(StudioCommandId id) => states()[id]!.run!();
+
+  test("a vector mask is added, turned off, unlinked and removed", () {
+    run(StudioCommandId.revealAllVectorMask);
+    expect(states()[StudioCommandId.enableVectorMask]!.checked, isTrue);
+    run(StudioCommandId.enableVectorMask);
+    expect(states()[StudioCommandId.enableVectorMask]!.checked, isFalse);
+    run(StudioCommandId.linkVectorMask);
+    expect(states()[StudioCommandId.linkVectorMask]!.checked, isFalse);
+    final editing = document.editingVector;
+    run(StudioCommandId.editVectorMask);
+    expect(document.editingVector, !editing);
+    run(StudioCommandId.editVectorMask);
+    expect(document.editingVector, editing);
+    run(StudioCommandId.rasterizeVectorMask);
+    expect(document.vectorOf(null), isNull);
+    run(StudioCommandId.hideAllVectorMask);
+    run(StudioCommandId.removeVectorMask);
+    expect(document.vectorOf(null), isNull);
+  });
+
+  test("a layer mask is inverted, applied and removed", () {
+    run(StudioCommandId.hideAllMask);
+    run(StudioCommandId.enableMask);
+    run(StudioCommandId.linkMask);
+    expect(states()[StudioCommandId.enableMask]!.checked, isFalse);
+    expect(states()[StudioCommandId.linkMask]!.checked, isFalse);
+    document.editingMask = true;
+    run(StudioCommandId.invertMask);
+    run(StudioCommandId.applyMask);
+    expect(document.maskOf(null), isNull);
+    run(StudioCommandId.maskFromTransparency);
+    run(StudioCommandId.removeMask);
+    expect(document.maskOf(null), isNull);
+  });
+
+  test("layers picked together are duplicated, blended and removed", () {
+    void pick() {
+      document.active = 2;
+      document.picks.picked
+        ..clear()
+        ..addAll([document.layers[1].pixels, document.layers[2].pixels]);
+    }
+
+    pick();
+    run(StudioCommandId.blendScreen);
+    expect(
+      document.layers.where((l) => l.blend == LayerBlend.screen),
+      hasLength(2),
+    );
+    run(StudioCommandId.showLayer);
+    expect(document.layers.where((l) => !l.visible), hasLength(2));
+    run(StudioCommandId.duplicateLayer);
+    expect(document.layers, hasLength(5));
+    pick();
+    run(StudioCommandId.removeLayer);
+    expect(document.layers, hasLength(3));
+  });
+
+  test("layers are added, moved, ungrouped and flattened", () {
+    run(StudioCommandId.addLayer);
+    run(StudioCommandId.layerDown);
+    run(StudioCommandId.layerUp);
+    run(StudioCommandId.duplicateLayer);
+    run(StudioCommandId.removeLayer);
+    expect(document.layers, hasLength(4));
+    run(StudioCommandId.renameLayer);
+    expect(renames, 1);
+    run(StudioCommandId.group);
+    run(StudioCommandId.ungroup);
+    expect(document.layers.every((l) => l.group == null), isTrue);
+    run(StudioCommandId.clippingMask);
+    expect(document.layers[document.active].clipped, isTrue);
+    run(StudioCommandId.mergeDown);
+    expect(document.layers, hasLength(3));
+    run(StudioCommandId.flatten);
+    expect(document.layers, hasLength(1));
+  });
 }
