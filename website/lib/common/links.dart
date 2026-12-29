@@ -14,6 +14,8 @@ abstract class Links {
 
   /// The site's own page on making skins.
   static const String skinGuide = "/skin-guide";
+  static const String classicSkinGuide = "$skinGuide/classic";
+  static const String modernSkinGuide = "$skinGuide/modern";
 
   static const String vilyaSoftworks = "https://www.vilya-softworks.com/";
 }

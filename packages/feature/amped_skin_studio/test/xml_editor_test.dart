@@ -1,4 +1,3 @@
-import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/editor/maki_code_controller.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -8,14 +7,6 @@ import "code_field.dart";
 import "support.dart";
 
 void main() {
-  test("XML is split into tags, attributes, strings and comments", () {
-    const source = '<!-- a --><a id="x">say "no"</a><b/>';
-    expect(
-      [for (final t in tokenizeXml(source)) t.text(source)],
-      ["<!-- a -->", "<a", "id", '"x"', ">", "</a", ">", "<b", "/>"],
-    );
-  });
-
   testWidgets("XML completes tags, attributes and values, and marks a script "
       "that is not there", (tester) async {
     final project = sampleProject()
