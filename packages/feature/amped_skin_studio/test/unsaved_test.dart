@@ -71,13 +71,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // b.m is shown, and unchanged.
-      await tester.tap(find.text("Save"));
+      await pickMenu(tester, "File", ["Save"]);
       await tester.pumpAndSettle();
       expect(host.saves, 0);
       expect(c.isDirty("scripts/a.m"), isTrue);
 
       c.setText("scripts/b.m", "// b changed");
-      await tester.tap(find.text("Save"));
+      await pickMenu(tester, "File", ["Save"]);
       await tester.pumpAndSettle();
       expect(host.saves, 1);
       expect(c.isDirty("scripts/b.m"), isFalse);

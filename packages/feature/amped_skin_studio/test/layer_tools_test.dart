@@ -5,6 +5,7 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/layer_art.dart";
 import "package:amped_skin_studio/src/graphics/layer_panel.dart";
+import "package:amped_skin_studio/src/graphics/layer_picks.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
@@ -61,7 +62,7 @@ void main() {
     expect(doc.layers.map((l) => l.group), everyElement(isNull));
   });
 
-  test("what a mask hides shows dimmed while the mask is drawn on", () {
+  test("a mask is looked at tinted red, or alone in gray", () {
     final doc = _doc()
       ..addLayer("a")
       ..fill(0, 0, _red)
@@ -69,9 +70,12 @@ void main() {
       ..beginStep()
       ..setPixel(1, 1, _black);
     expect(doc.pixel(1, 1), _white);
-    expect(doc.shown(1, 1), isNot(anyOf(_white, _red)));
-    doc.editingMask = false;
-    expect(doc.shown(1, 1), _white);
+    expect(doc.shown(1, 1), _white, reason: "drawn on, the result shows");
+    doc.picks.view = MaskView.overlay;
+    expect(doc.shown(1, 1), 0xFFFF8080);
+    expect(doc.shown(2, 2), _red);
+    doc.picks.view = MaskView.mask;
+    expect((doc.shown(1, 1), doc.shown(2, 2)), (_black, _white));
   });
 
   test("a turned shape keeps its box turned with it", () {

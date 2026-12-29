@@ -4,9 +4,12 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../commands/command_state.dart";
+import "../commands/studio_command_id.dart";
 import "../contracts/skin_studio_host.dart";
 import "../controller/recent_skins.dart";
 import "../generated/skin_studio_localizations.dart";
+import "studio_menu_frame.dart";
 
 /// What the studio shows while no skin is open: the ways to start one, beside
 /// the skins it had lately.
@@ -77,31 +80,50 @@ class _SkinStudioStartPageState extends State<SkinStudioStartPage> {
             return SizedBox.expand(
               child: PlatformMaterial(
                 color: context.amped.background,
-                child: LayoutBuilder(
-                  builder: (context, box) => SingleChildScrollView(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 960),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 24,
-                          children: [
-                            _Title(l10n.skinStudioWelcomeTitle),
-                            if (box.maxWidth >= 720)
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 48,
-                                children: [
-                                  Expanded(child: start),
-                                  Expanded(child: recent),
-                                ],
-                              )
-                            else ...[
-                              start,
-                              recent,
+                child: StudioMenuFrame(
+                  host: widget.host,
+                  onOpenRecent: (path) =>
+                      _attempt(() => widget.host.openPath(path)),
+                  states: () => {
+                    StudioCommandId.newClassic: CommandState(
+                      () => widget.host.create(SkinKind.classic),
+                    ),
+                    StudioCommandId.newModern: CommandState(
+                      () => widget.host.create(SkinKind.modern),
+                    ),
+                    StudioCommandId.open: CommandState(
+                      () => _attempt(widget.host.open),
+                    ),
+                    StudioCommandId.openFolder: CommandState(
+                      () => _attempt(widget.host.openFolder),
+                    ),
+                  },
+                  child: LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      padding: const EdgeInsets.all(32),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 24,
+                            children: [
+                              _Title(l10n.skinStudioWelcomeTitle),
+                              if (box.maxWidth >= 720)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 48,
+                                  children: [
+                                    Expanded(child: start),
+                                    Expanded(child: recent),
+                                  ],
+                                )
+                              else ...[
+                                start,
+                                recent,
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),

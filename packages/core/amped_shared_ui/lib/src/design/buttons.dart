@@ -11,6 +11,7 @@ class StudioBox extends StatelessWidget {
     required this.state,
     required this.child,
     this.on = false,
+    this.fill,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
     this.minHeight = 36,
     this.radius = 9,
@@ -22,6 +23,9 @@ class StudioBox extends StatelessWidget {
 
   /// Whether the button is switched on, or its menu is open.
   final bool on;
+
+  /// Fills the box with this whatever its state, but for the edge of one hovered.
+  final Color? fill;
   final EdgeInsets padding;
   final double minHeight;
   final double radius;
@@ -33,13 +37,17 @@ class StudioBox extends StatelessWidget {
       constraints: BoxConstraints(minHeight: minHeight),
       padding: padding,
       decoration: BoxDecoration(
-        color: on
-            ? context.amped.controlOn
-            : (state.hovered
-                  ? context.amped.controlHover
-                  : context.amped.control),
+        color:
+            fill ??
+            (on
+                ? context.amped.controlOn
+                : (state.hovered
+                      ? context.amped.controlHover
+                      : context.amped.control)),
         border: Border.all(
-          color: lit ? context.amped.accentSoft : context.amped.controlLine,
+          color: lit
+              ? context.amped.accentSoft
+              : fill ?? context.amped.controlLine,
         ),
         borderRadius: BorderRadius.circular(radius),
       ),
@@ -94,6 +102,8 @@ class StudioButton extends StatelessWidget {
     this.compact = false,
     this.autofocus = false,
     this.danger = false,
+    this.primary = false,
+    this.semanticLabel,
     this.focusNode,
     super.key,
   });
@@ -115,6 +125,12 @@ class StudioButton extends StatelessWidget {
 
   /// A button that destroys something: worded in the color of errors.
   final bool danger;
+
+  /// The button to notice: filled with the accent.
+  final bool primary;
+
+  /// What a screen reader says, where that is more than [label].
+  final String? semanticLabel;
   final FocusNode? focusNode;
 
   @override
@@ -123,14 +139,21 @@ class StudioButton extends StatelessWidget {
       onPressed: onPressed,
       autofocus: autofocus,
       focusNode: focusNode,
-      semanticLabel: label,
+      semanticLabel: semanticLabel ?? label,
       toggled: pressed,
       builder: (context, state) {
         final shown = (pressed ?? false) ? (pressedIcon ?? icon) : icon;
-        final color = danger ? context.amped.bad : context.amped.text;
+        final fill = primary ? context.amped.accent : null;
+        // White where it reads on the accent, black where the accent is light.
+        final color = fill != null
+            ? (1.05 / (fill.computeLuminance() + 0.05) >= 4.5
+                  ? const Color(0xFFFFFFFF)
+                  : const Color(0xFF000000))
+            : (danger ? context.amped.bad : context.amped.text);
         return StudioBox(
           state: state,
           on: pressed ?? false,
+          fill: fill,
           minHeight: compact ? 28 : 36,
           padding: compact
               ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)

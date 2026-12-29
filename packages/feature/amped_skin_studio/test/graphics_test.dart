@@ -135,6 +135,8 @@ void main() {
       final c = SkinStudioController(_classic())..open("main.bmp");
       addTearDown(c.dispose);
       await pumpStudio(tester, c, FakeHost());
+      // Room to open at four times the size.
+      tester.view.physicalSize = const Size(2600, 1400);
       await tester.pumpAndSettle();
       final canvas = find.bySemanticsLabel("Drawing area");
       final origin = tester.getTopLeft(canvas);
@@ -212,13 +214,13 @@ void main() {
       final c = SkinStudioController(_classic());
       addTearDown(c.dispose);
       await pumpStudio(tester, c, host);
-      await tester.tap(find.byTooltip("Make modern skin"));
+      await pickMenu(tester, "File", ["Make modern skin"]);
       await tester.pump();
       expect(find.text("Change the kind of skin?"), findsOneWidget);
       await tester.tap(find.text("Cancel"));
       await tester.pump();
       expect(host.adopted, isEmpty);
-      await tester.tap(find.byTooltip("Make modern skin"));
+      await pickMenu(tester, "File", ["Make modern skin"]);
       await tester.pump();
       await tester.tap(find.text("Convert"));
       await tester.pump();
@@ -232,7 +234,7 @@ void main() {
       final c = SkinStudioController(sampleProject());
       addTearDown(c.dispose);
       await pumpStudio(tester, c, host);
-      await tester.tap(find.byTooltip("Make classic skin"));
+      await pickMenu(tester, "File", ["Make classic skin"]);
       await tester.pump();
       expect(find.textContaining("classic skins can’t run"), findsWidgets);
       await tester.tap(find.text("Close"));

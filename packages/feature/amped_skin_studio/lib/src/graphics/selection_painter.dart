@@ -2,6 +2,7 @@ import "package:flutter/foundation.dart";
 import "package:flutter/rendering.dart";
 
 import "selection.dart";
+import "vector_path.dart";
 
 /// The edge of the selection as marching ants, and the line of a lasso while
 /// it is drawn.
@@ -14,7 +15,19 @@ class SelectionPainter extends CustomPainter {
     required this.step,
     this.box = const [],
     this.knob,
+    this.pen,
+    this.closing,
+    this.bounds,
   }) : super(repaint: step);
+
+  /// Around what is on the layer or group picked, in the picture's pixels.
+  final Rect? bounds;
+
+  /// The point a click would close the path at.
+  final Offset? closing;
+
+  /// The path shown for the pen to work.
+  final VectorPath? pen;
 
   /// The corners of the picked shape's bounding box, in the picture's pixels.
   final List<Offset> box;
@@ -53,6 +66,29 @@ class SelectionPainter extends CustomPainter {
       ..strokeWidth = 1.5
       ..color = const Color(0xFF000000);
     canvas.drawPath(path, dark);
+    if (bounds case final bounds?) {
+      final edge = Rect.fromLTRB(
+        bounds.left * z,
+        bounds.top * z,
+        bounds.right * z,
+        bounds.bottom * z,
+      );
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..color = const Color(0xFF4DA3FF);
+      canvas.drawRect(edge, line);
+      for (final corner in [
+        edge.topLeft,
+        edge.topRight,
+        edge.bottomLeft,
+        edge.bottomRight,
+      ]) {
+        final handle = Rect.fromCircle(center: corner, radius: 3);
+        canvas
+          ..drawRect(handle, Paint()..color = const Color(0xFFFFFFFF))
+          ..drawRect(handle, line);
+      }
+    }
     final light = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
@@ -80,6 +116,7 @@ class SelectionPainter extends CustomPainter {
         ..drawCircle(at, 4.5, Paint()..color = const Color(0xFFFFFFFF))
         ..drawCircle(at, 4.5, dark);
     }
+    if (pen case final pen?) _paintPath(canvas, pen, z, dark);
     for (final handle in handles) {
       final knob = Rect.fromCenter(center: handle * z, width: 8, height: 8);
       canvas
@@ -88,8 +125,67 @@ class SelectionPainter extends CustomPainter {
     }
   }
 
+  // The lines of [pen], its points as squares and their handles as dots.
+  void _paintPath(Canvas canvas, VectorPath pen, double z, Paint dark) {
+    final line = Path();
+    for (final sub in pen.subpaths) {
+      line.addPolygon(
+        [for (final at in sub.flattened()) at * z],
+        false,
+      );
+    }
+    final blue = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF2D8CFF);
+    // Edged in white, so that it shows on a picture of its own color too.
+    canvas
+      ..drawPath(
+        line,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xCCFFFFFF),
+      )
+      ..drawPath(line, blue);
+    final white = Paint()..color = const Color(0xFFFFFFFF);
+    for (final sub in pen.subpaths) {
+      for (final (i, point) in sub.points.indexed) {
+        for (final handle in [?point.into, ?point.out]) {
+          canvas
+            ..drawLine(point.at * z, handle * z, blue)
+            ..drawCircle(handle * z, 3, white)
+            ..drawCircle(handle * z, 3, blue);
+        }
+        // The ends of a run left open are round, the points between square.
+        if (!sub.closed && (i == 0 || i == sub.points.length - 1)) {
+          canvas
+            ..drawCircle(point.at * z, 4, white)
+            ..drawCircle(point.at * z, 4, dark);
+          continue;
+        }
+        final knob = Rect.fromCenter(
+          center: point.at * z,
+          width: 7,
+          height: 7,
+        );
+        canvas
+          ..drawRect(knob, white)
+          ..drawRect(knob, dark);
+      }
+    }
+    if (closing case final closing?) {
+      canvas
+        ..drawCircle(closing * z, 8, blue..strokeWidth = 2)
+        ..drawCircle(closing * z, 4, Paint()..color = blue.color);
+    }
+  }
+
   @override
   bool shouldRepaint(SelectionPainter old) =>
+      !identical(old.pen, pen) ||
+      old.closing != closing ||
+      old.bounds != bounds ||
       old.selection != selection ||
       old.lasso.length != lasso.length ||
       old.zoom != zoom ||

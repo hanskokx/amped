@@ -13,6 +13,106 @@ const String _format = "amped-skin-studio";
 const String _manifest = "studio.json";
 const String _skinFolder = "skin/";
 
+/// What hides parts of a layer or group, and how it is used.
+class SkinMask {
+  const SkinMask(
+    this.png, {
+    this.enabled = true,
+    this.linked = true,
+    this.density = 1,
+    this.feather = 0,
+  });
+
+  /// A `.png` as large as the picture, black where it hides.
+  final Uint8List png;
+  final bool enabled;
+
+  /// Whether it moves with what it masks.
+  final bool linked;
+
+  /// From 0, hiding nothing, to 1.
+  final double density;
+
+  /// Over how many pixels its edges are softened.
+  final double feather;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkinMask &&
+      _sameBytes(other.png, png) &&
+      other.enabled == enabled &&
+      other.linked == linked &&
+      other.density == density &&
+      other.feather == feather;
+
+  static bool _sameBytes(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(png.length, enabled, linked, density, feather);
+
+  /// Whether its picture says all there is to say of it.
+  bool get isPlain => enabled && linked && density == 1 && feather == 0;
+}
+
+/// A drawing that hides what is outside it, and how it is used.
+class SkinVectorMask {
+  const SkinVectorMask(
+    this.path, {
+    this.enabled = true,
+    this.linked = true,
+    this.density = 1,
+    this.feather = 0,
+    this.hides = false,
+  });
+
+  /// The drawing, as the studio wrote it.
+  final Map<String, Object?> path;
+  final bool enabled;
+  final bool linked;
+  final double density;
+  final double feather;
+
+  /// Whether, with nothing drawn yet, all is hidden rather than shown.
+  final bool hides;
+
+  Map<String, Object?> _toJson() => {
+    "path": path,
+    if (!enabled) "enabled": false,
+    if (!linked) "linked": false,
+    if (density != 1) "density": density,
+    if (feather != 0) "feather": feather,
+    if (hides) "hides": true,
+  };
+
+  static SkinVectorMask? _fromJson(Object? json) =>
+      json is! Map<String, Object?>
+      ? null
+      : SkinVectorMask(
+          json["path"]! as Map<String, Object?>,
+          enabled: json["enabled"] != false,
+          linked: json["linked"] != false,
+          density: (json["density"] as num? ?? 1).toDouble(),
+          feather: (json["feather"] as num? ?? 0).toDouble(),
+          hides: json["hides"] == true,
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkinVectorMask && jsonEncode(other._toJson()) == _encoded;
+
+  String get _encoded => jsonEncode(_toJson());
+
+  @override
+  int get hashCode => _encoded.hashCode;
+}
+
 /// One layer of a picture being drawn: a `.png` with its transparency.
 class SkinLayer {
   const SkinLayer({
@@ -25,6 +125,10 @@ class SkinLayer {
     this.group,
     this.art,
     this.blend,
+    this.style,
+    this.clipped = false,
+    this.vector,
+    this.workPath,
   });
 
   /// What the person calls it; empty for one they have not named.
@@ -38,9 +142,17 @@ class SkinLayer {
   /// From 0 (clear) to 1.
   final double opacity;
 
-  /// A `.png` as large as the layer, black where the layer is hidden; null for
-  /// a layer without one.
-  final Uint8List? mask;
+  /// What hides parts of the layer; null for a layer without a mask.
+  final SkinMask? mask;
+
+  /// Whether it shows only where the layer under it does.
+  final bool clipped;
+
+  /// A drawing that hides what is outside it; null for none.
+  final SkinVectorMask? vector;
+
+  /// The picture's work path, kept with its bottom layer.
+  final Map<String, Object?>? workPath;
 
   /// The group the layer is in; null for none. Members are next to each other.
   final SkinLayerGroup? group;
@@ -52,6 +164,9 @@ class SkinLayer {
   /// The name of how the layer mixes with those under it; null for plainly
   /// over them.
   final String? blend;
+
+  /// The effects drawn on it, as the studio wrote them; null for none.
+  final Map<String, Object?>? style;
 }
 
 /// A group of layers, hidden and faded together.
@@ -61,6 +176,9 @@ class SkinLayerGroup {
     required this.name,
     this.visible = true,
     this.opacity = 1,
+    this.parent,
+    this.mask,
+    this.vector,
   });
 
   /// Tells it apart from the picture's other groups.
@@ -71,16 +189,27 @@ class SkinLayerGroup {
   /// From 0 (clear) to 1.
   final double opacity;
 
+  /// The group this one is in; null for none.
+  final SkinLayerGroup? parent;
+
+  /// What hides parts of the group as a whole; null for none.
+  final SkinMask? mask;
+  final SkinVectorMask? vector;
+
   @override
   bool operator ==(Object other) =>
       other is SkinLayerGroup &&
       other.id == id &&
       other.name == name &&
       other.visible == visible &&
-      other.opacity == opacity;
+      other.opacity == opacity &&
+      other.parent == parent &&
+      other.mask == mask &&
+      other.vector == vector;
 
   @override
-  int get hashCode => Object.hash(id, name, visible, opacity);
+  int get hashCode =>
+      Object.hash(id, name, visible, opacity, parent, mask, vector);
 }
 
 /// What a picture is drawn with that is not part of it: its guides, and
@@ -133,9 +262,17 @@ class SkinStudioFile {
     this.openPaths = const [],
     this.activePath,
     this.breakpoints = const [],
+    this.exported,
+    this.saveExplained = false,
   });
 
   final SkinProject project;
+
+  /// The fingerprint of the files last exported; null before the first export.
+  final String? exported;
+
+  /// Whether the person was told that saving does not export.
+  final bool saveExplained;
 
   /// By the picture's path, from the bottom layer up.
   final Map<String, List<SkinLayer>> layers;
@@ -165,28 +302,53 @@ class SkinStudioFile {
     }
     final layered = <String, Object>{};
     var at = 0;
+    String picture(Uint8List png) {
+      final file = "layers/${at++}.png";
+      add(file, png);
+      return file;
+    }
+
+    Map<String, Object?> maskJson(SkinMask mask) => {
+      "file": picture(mask.png),
+      if (!mask.enabled) "enabled": false,
+      if (!mask.linked) "linked": false,
+      if (mask.density != 1) "density": mask.density,
+      if (mask.feather != 0) "feather": mask.feather,
+    };
+
+    // A group's mask is kept once, however many layers are in it.
+    final groupMasks = <SkinMask, Map<String, Object?>>{};
+    Map<String, Object?> groupJson(SkinLayerGroup group) => {
+      "id": group.id,
+      "name": group.name,
+      "visible": group.visible,
+      "opacity": group.opacity,
+      if (group.mask case final mask?)
+        "mask": groupMasks.putIfAbsent(mask, () => maskJson(mask)),
+      if (group.vector case final vector?) "vector": vector._toJson(),
+      if (group.parent case final parent?) "parent": groupJson(parent),
+    };
+
     for (final MapEntry(key: path, value: stack) in layers.entries) {
       layered[path] = [
         for (final layer in stack)
           () {
-            final file = "layers/${at++}.png";
-            add(file, layer.png);
+            final file = picture(layer.png);
             final mask = layer.mask;
-            final maskFile = mask == null ? null : "layers/${at++}.png";
-            if (maskFile != null) add(maskFile, mask!);
             final group = layer.group;
             return {
-              if (maskFile != null) "mask": maskFile,
-              if (group != null)
-                "group": {
-                  "id": group.id,
-                  "name": group.name,
-                  "visible": group.visible,
-                  "opacity": group.opacity,
-                },
+              // A mask with nothing to say but its picture is kept as
+              // version 1 keeps it.
+              if (mask != null)
+                "mask": mask.isPlain ? picture(mask.png) : maskJson(mask),
+              if (layer.clipped) "clipped": true,
+              if (layer.vector case final vector?) "vector": vector._toJson(),
+              if (layer.workPath != null) "workPath": layer.workPath,
+              if (group != null) "group": groupJson(group),
               if (layer.art != null) "art": layer.art,
               if (layer.locked) "locked": true,
               if (layer.blend != null) "blend": layer.blend,
+              if (layer.style != null) "style": layer.style,
               "name": layer.name,
               "visible": layer.visible,
               "opacity": layer.opacity,
@@ -200,7 +362,7 @@ class SkinStudioFile {
       utf8.encode(
         jsonEncode({
           "format": _format,
-          "version": 1,
+          "version": version,
           "kind": project.kind.name,
           "name": project.name,
           "modified": modified,
@@ -216,6 +378,8 @@ class SkinStudioFile {
             },
           "open": openPaths,
           "active": activePath,
+          if (exported != null) "exported": exported,
+          if (saveExplained) "saveExplained": true,
           "breakpoints": [
             for (final (file, line) in breakpoints)
               {"file": file, "line": line},
@@ -225,6 +389,27 @@ class SkinStudioFile {
     );
     return ZipEncoder().encodeBytes(archive);
   }
+
+  /// The first version of the file that holds all of this: an older studio
+  /// must refuse a project it would lose something of.
+  int get version =>
+      layers.values
+          .expand((stack) => stack)
+          .any(
+            (l) =>
+                l.clipped ||
+                l.mask?.isPlain == false ||
+                l.group?.parent != null ||
+                l.group?.mask != null ||
+                l.vector != null ||
+                l.style != null ||
+                l.group?.vector != null ||
+                l.workPath != null ||
+                // A gradient over a soft selection.
+                (l.art?.containsKey("cover") ?? false),
+          )
+      ? 2
+      : 1;
 
   static SkinMarks _marks(Map<String, Object?> json) => SkinMarks(
     columns: (json["columns"]! as List).cast<int>().toList(),
@@ -245,7 +430,10 @@ class SkinStudioFile {
       final json =
           jsonDecode(utf8.decode(entries[_manifest]!.content))
               as Map<String, Object?>;
-      if (json["format"] != _format || json["version"] != 1) return null;
+      if (json["format"] != _format ||
+          (json["version"] != 1 && json["version"] != 2)) {
+        return null;
+      }
       final modified = json["modified"]! as Map<String, Object?>;
       final files = SkinFiles();
       for (final MapEntry(key: name, value: entry) in entries.entries) {
@@ -261,6 +449,33 @@ class SkinStudioFile {
         );
       }
       final layered = json["layers"]! as Map<String, Object?>;
+      // Version 1 names a mask's picture alone.
+      SkinMask? mask(Object? json) => switch (json) {
+        final String file => SkinMask(entries[file]!.content),
+        final Map<String, Object?> json => SkinMask(
+          entries[json["file"]]!.content,
+          enabled: json["enabled"] != false,
+          linked: json["linked"] != false,
+          density: (json["density"] as num? ?? 1).toDouble(),
+          feather: (json["feather"] as num? ?? 0).toDouble(),
+        ),
+        _ => null,
+      };
+      // Group ids start over in each picture, so each has its own masks.
+      SkinLayerGroup? group(Object? json, Map<int, SkinMask?> masks) {
+        if (json is! Map<String, Object?>) return null;
+        final id = json["id"]! as int;
+        return SkinLayerGroup(
+          id: id,
+          name: json["name"]! as String,
+          visible: json["visible"]! as bool,
+          opacity: (json["opacity"]! as num).toDouble(),
+          mask: masks.putIfAbsent(id, () => mask(json["mask"])),
+          parent: group(json["parent"], masks),
+          vector: SkinVectorMask._fromJson(json["vector"]),
+        );
+      }
+
       return SkinStudioFile(
         SkinProject(
           kind: SkinKind.values.byName(json["kind"]! as String),
@@ -270,28 +485,24 @@ class SkinStudioFile {
         layers: {
           for (final MapEntry(key: path, value: stack) in layered.entries)
             path: [
-              for (final layer in (stack! as List).cast<Map<String, Object?>>())
-                SkinLayer(
-                  name: layer["name"]! as String,
-                  visible: layer["visible"]! as bool,
-                  locked: layer["locked"] == true,
-                  opacity: (layer["opacity"]! as num).toDouble(),
-                  png: entries[layer["file"]]!.content,
-                  mask: layer["mask"] == null
-                      ? null
-                      : entries[layer["mask"]]!.content,
-                  group: switch (layer["group"]) {
-                    final Map<String, Object?> group => SkinLayerGroup(
-                      id: group["id"]! as int,
-                      name: group["name"]! as String,
-                      visible: group["visible"]! as bool,
-                      opacity: (group["opacity"]! as num).toDouble(),
-                    ),
-                    _ => null,
-                  },
-                  art: layer["art"] as Map<String, Object?>?,
-                  blend: layer["blend"] as String?,
-                ),
+              for (final groupMasks in [<int, SkinMask?>{}])
+                for (final layer
+                    in (stack! as List).cast<Map<String, Object?>>())
+                  SkinLayer(
+                    name: layer["name"]! as String,
+                    visible: layer["visible"]! as bool,
+                    locked: layer["locked"] == true,
+                    opacity: (layer["opacity"]! as num).toDouble(),
+                    png: entries[layer["file"]]!.content,
+                    mask: mask(layer["mask"]),
+                    clipped: layer["clipped"] == true,
+                    vector: SkinVectorMask._fromJson(layer["vector"]),
+                    workPath: layer["workPath"] as Map<String, Object?>?,
+                    group: group(layer["group"], groupMasks),
+                    art: layer["art"] as Map<String, Object?>?,
+                    style: layer["style"] as Map<String, Object?>?,
+                    blend: layer["blend"] as String?,
+                  ),
             ],
         },
         marks: {
@@ -303,6 +514,8 @@ class SkinStudioFile {
         },
         openPaths: (json["open"]! as List).cast<String>(),
         activePath: json["active"] as String?,
+        exported: json["exported"] as String?,
+        saveExplained: json["saveExplained"] == true,
         breakpoints: [
           for (final b
               in (json["breakpoints"]! as List).cast<Map<String, Object?>>())

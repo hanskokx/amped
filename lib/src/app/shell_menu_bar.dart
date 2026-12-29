@@ -68,6 +68,8 @@ class ShellMenuBar {
         shell.openSkinBrowser();
       case "onlineSkinBrowser":
         shell.openOnlineSkinBrowser();
+      case "documentMenu":
+        shell.pickStudioMenu(call.arguments as String);
       case "openStudio":
         for (final (key, _, open) in AmpedMenus.studios(shell)) {
           if (key == call.arguments) open();

@@ -89,6 +89,9 @@ enum StudioPanel {
       values.where((panel) => panel.tabId == id).firstOrNull;
 }
 
+/// How the last export stands to the skin as it is.
+enum ExportState { never, changed, current }
+
 /// The state of a studio window: the project, the files open in tabs, the
 /// problems found in the scripts, and what has changed since the last save.
 ///
@@ -101,7 +104,10 @@ class SkinStudioController extends ChangeNotifier {
     this.analyzeDelay = const Duration(milliseconds: 300),
     bool unsaved = false,
     SkinStudioFile? restore,
-  }) : _neverSaved = unsaved {
+    String? exported,
+  }) : _neverSaved = unsaved,
+       _exported = restore?.exported ?? exported,
+       saveExplained = restore?.saveExplained ?? false {
     _savedPaths = unsaved ? {} : project.files.paths.toSet();
     for (final path in project.files.paths) {
       _disk[path] = project.files.read(path)!;
@@ -111,6 +117,7 @@ class SkinStudioController extends ChangeNotifier {
     }
     _subscription = project.files.changes.listen((_) {
       _languageStale = true;
+      _fingerprint = null;
       // Once the problems are listed, the list follows the files.
       if (!_checked) return;
       _recheck?.cancel();
@@ -154,6 +161,8 @@ class SkinStudioController extends ChangeNotifier {
       openPaths: openPaths,
       activePath: _active,
       breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+      exported: _exported,
+      saveExplained: saveExplained,
     );
   }
 
@@ -285,6 +294,25 @@ class SkinStudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? _exported;
+  String? _fingerprint;
+
+  /// Whether the person was told that saving does not export.
+  bool saveExplained;
+
+  /// How the last export stands to the skin as it is.
+  ExportState get exportState => _exported == null
+      ? ExportState.never
+      : _exported == (_fingerprint ??= project.fingerprint)
+      ? ExportState.current
+      : ExportState.changed;
+
+  /// Records that the skin as it is now has been exported.
+  void markExported([String? fingerprint]) {
+    _exported = fingerprint ?? (_fingerprint ??= project.fingerprint);
+    notifyListeners();
+  }
+
   /// The project as a project file keeps it.
   SkinStudioFile snapshot() => SkinStudioFile(
     project,
@@ -293,6 +321,8 @@ class SkinStudioController extends ChangeNotifier {
     openPaths: openPaths,
     activePath: _active,
     breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+    exported: _exported,
+    saveExplained: saveExplained,
   );
 
   final SkinProject project;
@@ -507,11 +537,11 @@ class SkinStudioController extends ChangeNotifier {
   /// The tool and color the pictures are drawn with.
   final PaintState paint = PaintState();
 
-  /// The pixels copied in a bitmap, to paste in this or another one.
-  PixelPatch? get clipboard => _clipboard;
-  PixelPatch? _clipboard;
+  /// The pixels or layers copied in a bitmap, to paste in this or another one.
+  Copied? get clipboard => _clipboard;
+  Copied? _clipboard;
 
-  set clipboard(PixelPatch? patch) {
+  set clipboard(Copied? patch) {
     _clipboard = patch;
     notifyListeners();
   }
@@ -521,9 +551,35 @@ class SkinStudioController extends ChangeNotifier {
   BitmapDocument? bitmapFor(String path) => _editedFor(path, (bytes) {
     final document = BitmapDocument.decode(path, bytes);
     final layers = _layers[path];
-    if (document != null && layers != null) document.loadLayers(layers);
+    if (document != null && layers != null && !document.loadLayers(layers)) {
+      // Pictures are opened while the screen is built, too soon to say so.
+      scheduleMicrotask(
+        () => _problem.value = (path: path, file: path, unread: true),
+      );
+    }
     return document;
   });
+
+  /// The last thing that could not be read, to tell the person: the file it
+  /// concerns, and [unread] for a picture that opened flat because its stored
+  /// layers could not be read, rather than a picture that was not placed.
+  ValueListenable<({String path, String file, bool unread})?> get problem =>
+      _problem;
+
+  final ValueNotifier<({String path, String file, bool unread})?> _problem =
+      ValueNotifier(null);
+
+  /// Says that [file] could not be placed in the picture at [path].
+  void placeFailed(String path, String? file) =>
+      _problem.value = (path: path, file: file ?? "", unread: false);
+
+  /// Takes away what [problem] says, once it has been read.
+  void dismissProblem() => _problem.value = null;
+
+  /// Takes back what [placeFailed] said, once a picture has been placed.
+  void placed() {
+    if (!(_problem.value?.unread ?? true)) _problem.value = null;
+  }
 
   /// The cursor of [path] to edit; null for a file that is not a readable
   /// `.cur` or `.ani`.
@@ -603,8 +659,13 @@ class SkinStudioController extends ChangeNotifier {
           a[i].locked != b[i].locked ||
           a[i].opacity != b[i].opacity ||
           !listEquals(a[i].png, b[i].png) ||
-          !listEquals(a[i].mask, b[i].mask) ||
+          a[i].mask != b[i].mask ||
+          a[i].clipped != b[i].clipped ||
+          a[i].vector != b[i].vector ||
+          jsonEncode(a[i].workPath) != jsonEncode(b[i].workPath) ||
           a[i].group != b[i].group ||
+          a[i].blend != b[i].blend ||
+          jsonEncode(a[i].style) != jsonEncode(b[i].style) ||
           jsonEncode(a[i].art) != jsonEncode(b[i].art)) {
         return false;
       }

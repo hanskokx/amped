@@ -11,6 +11,9 @@ enum FileAction {
   newScript,
   newXml,
   newFile,
+
+  /// One of the files a classic skin can have, named by the request's path.
+  newClassic,
   duplicate,
   rename,
   copy,
@@ -36,8 +39,12 @@ class SkinFileTree extends StatelessWidget {
     required this.scripts,
     required this.canPaste,
     this.onHide,
+    this.classic = false,
     super.key,
   });
+
+  /// Whether the skin is a classic one, which can have only certain files.
+  final bool classic;
 
   /// Puts the list away; no button for it when null.
   final VoidCallback? onHide;
@@ -51,6 +58,31 @@ class SkinFileTree extends StatelessWidget {
   final bool scripts;
   final bool canPaste;
 
+  // What a classic player reads besides its pictures.
+  static const List<String> _texts = [
+    "pledit.txt",
+    "viscolor.txt",
+    "region.txt",
+  ];
+
+  static const List<String> _suffixes = [
+    ".bmp",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+  ];
+
+  /// The files a classic skin can have, each with whether it is there.
+  List<(String, bool)> get _classicFiles => [
+    for (final sheet in classicSheets)
+      (
+        "${sheet.name}.bmp",
+        _suffixes.any((s) => files.resolve("${sheet.name}$s") != null),
+      ),
+    for (final name in _texts) (name, files.resolve(name) != null),
+  ];
+
   // The menu for the file [path], or for the folder [folder].
   Future<void> _menu(
     BuildContext context,
@@ -59,48 +91,56 @@ class SkinFileTree extends StatelessWidget {
     String folder = "",
   }) async {
     final l10n = SkinStudioLocalizations.of(context);
-    final action = await showStudioMenu<FileAction>(
+    final action = await showStudioMenu<(FileAction, String?)>(
       context: context,
       at: at,
       barrierLabel: l10n.skinStudioClose,
       entries: [
         if (scripts) ...[
           StudioMenuEntry(
-            value: FileAction.newScript,
+            value: (FileAction.newScript, null),
             iconData: Icons.code,
             label: l10n.skinStudioNewScript,
           ),
           StudioMenuEntry(
-            value: FileAction.newXml,
+            value: (FileAction.newXml, null),
             iconData: Icons.data_object,
             label: l10n.skinStudioNewXml,
           ),
         ],
-        StudioMenuEntry(
-          value: FileAction.newFile,
-          iconData: Icons.note_add_outlined,
-          label: l10n.skinStudioNewFile,
-        ),
+        if (classic)
+          for (final (name, there) in _classicFiles)
+            StudioMenuEntry(
+              value: (FileAction.newClassic, name),
+              label: l10n.skinStudioNewNamed(name),
+              enabled: !there,
+            )
+        else
+          StudioMenuEntry(
+            value: (FileAction.newFile, null),
+            iconData: Icons.note_add_outlined,
+            label: l10n.skinStudioNewFile,
+          ),
         const StudioMenuEntry.separator(),
         if (path != null) ...[
           StudioMenuEntry(
-            value: FileAction.duplicate,
+            value: (FileAction.duplicate, null),
             iconData: Icons.control_point_duplicate,
             label: l10n.skinStudioDuplicate,
           ),
           StudioMenuEntry(
-            value: FileAction.rename,
+            value: (FileAction.rename, null),
             iconData: Icons.edit_outlined,
             label: l10n.skinStudioRename,
           ),
           StudioMenuEntry(
-            value: FileAction.copy,
+            value: (FileAction.copy, null),
             iconData: Icons.content_copy,
             label: l10n.skinStudioCopyFile,
           ),
         ],
         StudioMenuEntry(
-          value: FileAction.paste,
+          value: (FileAction.paste, null),
           iconData: Icons.content_paste,
           label: l10n.skinStudioPasteFile,
           enabled: canPaste,
@@ -108,7 +148,7 @@ class SkinFileTree extends StatelessWidget {
         if (path != null) ...[
           const StudioMenuEntry.separator(),
           StudioMenuEntry(
-            value: FileAction.delete,
+            value: (FileAction.delete, null),
             danger: true,
             iconData: Icons.delete_outline,
             label: l10n.skinStudioDelete,
@@ -116,7 +156,9 @@ class SkinFileTree extends StatelessWidget {
         ],
       ],
     );
-    if (action != null) onAction(action, path: path, folder: folder);
+    if (action == null) return;
+    final (what, named) = action;
+    onAction(what, path: named ?? path, folder: folder);
   }
 
   @override
@@ -148,13 +190,16 @@ class SkinFileTree extends StatelessWidget {
                   tooltip: l10n.skinStudioNewFile,
                   icon: const PlatformGlyph(Icons.add, size: 18),
                   visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    final box = context.findRenderObject()! as RenderBox;
-                    _menu(
-                      context,
-                      box.localToGlobal(Offset(0, box.size.height)),
-                    );
-                  },
+                  // Nothing left to make, where all of them are there.
+                  onPressed: classic && _classicFiles.every((f) => f.$2)
+                      ? null
+                      : () {
+                          final box = context.findRenderObject()! as RenderBox;
+                          _menu(
+                            context,
+                            box.localToGlobal(Offset(0, box.size.height)),
+                          );
+                        },
                 ),
               ),
             ],

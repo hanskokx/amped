@@ -17,6 +17,7 @@ class ToolOptions extends StatelessWidget {
     this.art,
     this.vertex,
     this.onRound,
+    this.path,
     super.key,
   });
 
@@ -33,6 +34,15 @@ class ToolOptions extends StatelessWidget {
   /// The corner picked, whose rounding is changed alone.
   final int? vertex;
 
+  /// What the pen's path can be made into; null while there is none.
+  final ({
+    VoidCallback select,
+    VoidCallback fill,
+    VoidCallback stroke,
+    VoidCallback? mask,
+  })?
+  path;
+
   /// Told how much further to round.
   final ValueChanged<double>? onRound;
 
@@ -44,6 +54,7 @@ class ToolOptions extends StatelessWidget {
     final shape = picked is ShapeArt ? picked : null;
     final brush = switch (tool) {
       PaintTool.pencil ||
+      PaintTool.brush ||
       PaintTool.eraser ||
       PaintTool.line ||
       PaintTool.rectangle => true,
@@ -62,15 +73,17 @@ class ToolOptions extends StatelessWidget {
               ? () => paint.brushSize++
               : null,
         ),
-        PlatformIconButton(
-          tooltip: l10n.skinStudioRoundBrush,
-          isSelected: paint.brushRound,
-          icon: PlatformGlyph(
-            paint.brushRound ? Icons.circle : Icons.square,
-            size: 14,
+        // The brush is always round.
+        if (tool != PaintTool.brush)
+          PlatformIconButton(
+            tooltip: l10n.skinStudioRoundBrush,
+            isSelected: paint.brushRound,
+            icon: PlatformGlyph(
+              paint.brushRound ? Icons.circle : Icons.square,
+              size: 14,
+            ),
+            onPressed: () => paint.brushRound = !paint.brushRound,
           ),
-          onPressed: () => paint.brushRound = !paint.brushRound,
-        ),
       ],
       // Outlines are shapes, not strokes of the brush, so they stay hard. So
       // does a brush of one pixel.
@@ -111,6 +124,42 @@ class ToolOptions extends StatelessWidget {
             ),
             onPressed: toggle,
           ),
+      if (tool == PaintTool.pen) ...[
+        // How wide a stroke along the path is.
+        _Stepper(
+          axis: axis,
+          value: l10n.skinStudioBrushSize(paint.brushSize),
+          less: l10n.skinStudioSmallerBrush,
+          more: l10n.skinStudioLargerBrush,
+          onLess: paint.brushSize > 1 ? () => paint.brushSize-- : null,
+          onMore: paint.brushSize < PaintState.maxBrush
+              ? () => paint.brushSize++
+              : null,
+        ),
+        if (path case final path?)
+          for (final (label, icon, run) in [
+            (l10n.skinStudioPathSelect, Icons.highlight_alt, path.select),
+            (l10n.skinStudioPathFill, Icons.format_color_fill, path.fill),
+            (l10n.skinStudioPathStroke, Icons.border_color, path.stroke),
+            (l10n.skinStudioPathMask, Icons.filter_b_and_w, path.mask),
+          ])
+            PlatformIconButton(
+              tooltip: label,
+              icon: PlatformGlyph(icon, size: 18),
+              onPressed: run,
+            ),
+      ],
+      if (tool.selects || tool == PaintTool.pen)
+        _Stepper(
+          axis: axis,
+          value: l10n.skinStudioFeatherAmount(paint.feather),
+          less: l10n.skinStudioLessFeather,
+          more: l10n.skinStudioMoreFeather,
+          onLess: paint.feather > 0 ? () => paint.feather -= 1 : null,
+          onMore: paint.feather < PaintState.maxFeather
+              ? () => paint.feather += 1
+              : null,
+        ),
       if (matches) ...[
         _Stepper(
           axis: axis,

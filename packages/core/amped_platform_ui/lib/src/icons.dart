@@ -19,6 +19,21 @@ IconData platformIconFor(IconData icon, PlatformLook look) {
 }
 
 final Map<IconData, (IconData, IconData, IconData)> _own = {
+  Icons.border_color: (
+    CupertinoIcons.pencil_outline,
+    FluentIcons.edit,
+    YaruIcons.pen,
+  ),
+  Icons.draw_outlined: (
+    CupertinoIcons.signature,
+    FluentIcons.pen_workspace,
+    YaruIcons.pen,
+  ),
+  Icons.filter_b_and_w: (
+    CupertinoIcons.circle_lefthalf_fill,
+    FluentIcons.contrast,
+    Icons.filter_b_and_w,
+  ),
   Icons.speaker: (
     CupertinoIcons.speaker_2_fill,
     FluentIcons.volume3,
@@ -387,6 +402,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     CupertinoIcons.lock_rotation,
     FluentIcons.permissions,
     YaruIcons.key,
+  ),
+  Icons.subdirectory_arrow_right: (
+    CupertinoIcons.arrow_turn_down_right,
+    FluentIcons.return_key,
+    Icons.subdirectory_arrow_right,
   ),
   Icons.vpn_key_outlined: (
     CupertinoIcons.lock_rotation,

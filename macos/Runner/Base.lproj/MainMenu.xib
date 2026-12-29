@@ -82,7 +82,7 @@
                         </items>
                     </menu>
                 </menuItem>
-                <menuItem title="Edit" id="5QF-Oa-p0T">
+                <menuItem title="Edit" id="5QF-Oa-p0T" identifier="amped.editMenu">
                     <modifierMask key="keyEquivalentModifierMask" />
                     <menu key="submenu" title="Edit" id="W48-6f-4Dl">
                         <items>
@@ -339,7 +339,7 @@
                         </items>
                     </menu>
                 </menuItem>
-                <menuItem title="View" id="H8h-7b-M4v">
+                <menuItem title="View" id="H8h-7b-M4v" identifier="amped.viewMenu">
                     <modifierMask key="keyEquivalentModifierMask" />
                     <menu key="submenu" title="View" id="HyV-fh-RgO">
                         <items>
@@ -353,7 +353,7 @@
                         </items>
                     </menu>
                 </menuItem>
-                <menuItem title="Window" id="aUF-d1-5bR">
+                <menuItem title="Window" id="aUF-d1-5bR" identifier="amped.windowMenu">
                     <modifierMask key="keyEquivalentModifierMask" />
                     <menu key="submenu" title="Window" id="Td7-aD-5lo">
                         <items>
@@ -418,7 +418,7 @@
                         </items>
                     </menu>
                 </menuItem>
-                <menuItem title="Help" id="EPT-qC-fAb">
+                <menuItem title="Help" id="EPT-qC-fAb" identifier="amped.helpMenu">
                     <modifierMask key="keyEquivalentModifierMask" />
                     <menu key="submenu" title="Help" systemMenu="help" id="rJ0-wn-3NY" />
                 </menuItem>

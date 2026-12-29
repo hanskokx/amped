@@ -24,7 +24,7 @@ void main() {
               png: png,
               visible: false,
               opacity: 0.5,
-              mask: png,
+              mask: SkinMask(png),
               group: const SkinLayerGroup(id: 1, name: "G", opacity: 0.25),
               art: const {"type": "shape"},
             ),
@@ -45,6 +45,7 @@ void main() {
     final top = read.layers["art/a.png"]!.last;
     expect((top.name, top.visible, top.opacity), ("Top", false, 0.5));
     expect(top.png, png);
+    expect(top.mask, SkinMask(png));
     expect(read.openPaths, ["skin.xml"]);
     expect(read.activePath, "skin.xml");
     expect(read.breakpoints, [("scripts/a.m", 3)]);

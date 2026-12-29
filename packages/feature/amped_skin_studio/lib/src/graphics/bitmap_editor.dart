@@ -1,15 +1,18 @@
 import "dart:async";
 import "dart:math";
+import "dart:typed_data";
 
 import "package:amped_platform_ui/amped_platform_ui.dart";
-import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../commands/command_state.dart";
+import "../commands/studio_command_id.dart";
 import "../generated/skin_studio_localizations.dart";
 import "adjust_dialog.dart";
 import "adjustments.dart";
@@ -24,7 +27,9 @@ import "flyout.dart";
 import "guides.dart";
 import "layer_art.dart";
 import "layer_panel.dart";
+import "layer_picks.dart";
 import "paint_state.dart";
+import "pen_tool.dart";
 import "pixel_transform.dart";
 import "rulers.dart";
 import "selection.dart";
@@ -52,7 +57,6 @@ class BitmapEditor extends StatefulWidget {
     this.panels = const [],
     this.view,
     this.onShowColors,
-    this.onSave,
     this.footer,
     this.actions = const [],
     this.onion = const [],
@@ -64,8 +68,19 @@ class BitmapEditor extends StatefulWidget {
     this.onShowSource,
     this.marks = const SkinMarks(),
     this.onMarks,
+    this.commands,
+    this.extraCommands = const {},
+    this.pickPicture,
+    this.onPlaceFailed,
+    this.onPlaced,
     super.key,
   });
+
+  /// Told what the editor can do, while this is the active pane's.
+  final EditorCommands? commands;
+
+  /// Commands of the file's own, published with the editor's.
+  final CommandStates extraCommands;
 
   final String path;
   final BitmapDocument document;
@@ -96,10 +111,18 @@ class BitmapEditor extends StatefulWidget {
   final VoidCallback? onShowColors;
 
   /// What was copied, in this bitmap or another.
-  final PixelPatch? clipboard;
-  final ValueChanged<PixelPatch> onCopy;
+  final Copied? clipboard;
+  final ValueChanged<Copied> onCopy;
 
-  final VoidCallback? onSave;
+  /// Asks for a picture file to place as a layer.
+  final Future<(String, Uint8List)?> Function()? pickPicture;
+
+  /// Told the name of a picture that could not be placed; null where not even
+  /// the picking of one worked.
+  final ValueChanged<String?>? onPlaceFailed;
+
+  /// Called when a picture was placed.
+  final VoidCallback? onPlaced;
 
   /// The frame before this one, shown faintly under it.
   final List<(BitmapDocument, double)> onion;
@@ -288,6 +311,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (!_snapping) return _at(position);
     final size =
         _tool == PaintTool.pencil ||
+            _tool == PaintTool.brush ||
             _tool == PaintTool.eraser ||
             _tool == PaintTool.line
         ? _paint.brushSize
@@ -397,8 +421,165 @@ class _BitmapEditorState extends State<BitmapEditor> {
   // Above the bottom layer, erasing clears.
   int get _erased {
     // On a mask, erasing shows the layer again.
-    if (_doc.editingMask) return 0xFFFFFFFF;
+    if (_doc.editingMask) return _paint.background;
     return _doc.isPng || _doc.active > 0 ? 0x00000000 : _paint.background;
+  }
+
+  // Where the path would close, with the pointer by its first point.
+  Offset? _closing() {
+    final path = _doc.penPath;
+    final hover = _hover;
+    if (_tool != PaintTool.pen || path == null || hover == null) return null;
+    return _pen.closing(path, _penAt(hover), reach: 8 / _zoom);
+  }
+
+  // Where the pointer is for the pen: to the half pixel, off its own too.
+  Offset _penAt(Offset position) => Offset(
+    (position.dx / _zoom * 2).round() / 2,
+    (position.dy / _zoom * 2).round() / 2,
+  );
+
+  void _penDown(Offset position) {
+    final keys = HardwareKeyboard.instance;
+    final path = _doc.penPath ?? const VectorPath([]);
+    _penStepped = false;
+    _penChanged(
+      _pen.press(
+        path,
+        _penAt(position),
+        reach: 8 / _zoom,
+        move: keys.isControlPressed || keys.isMetaPressed,
+        convert: keys.isAltPressed,
+        constrain: keys.isShiftPressed,
+      ),
+      path,
+    );
+  }
+
+  // Draws [next] in the place of [path]; a drag is one step to undo.
+  void _penChanged(VectorPath next, VectorPath path) {
+    if (identical(next, path) || _doc.penLocked) return;
+    if (!_penStepped) {
+      _doc.beginPathStep();
+      _penStepped = true;
+    }
+    _doc.setPenPath(next);
+  }
+
+  // Takes back the point drawn last.
+  void _penBack() {
+    final path = _doc.penPath;
+    if (path == null) return;
+    setState(() {
+      _penStepped = false;
+      _penChanged(_pen.back(path), path);
+    });
+    widget.onChanged();
+  }
+
+  // What the pen's path can be made into.
+  void _selectPath() {
+    final picked = _doc.pathSelection();
+    if (picked == null) return;
+    _pen.finish();
+    setState(() {
+      _before = _selection;
+      _pickedBy(picked);
+    });
+  }
+
+  void _colorPath(VoidCallback draw) {
+    _pen.finish();
+    _doc.clip = _selection;
+    setState(draw);
+    _doc.clip = null;
+    _paint.used();
+    widget.onChanged();
+  }
+
+  (BitmapDocument, int, int, int?)? _boundsKey;
+  Rect? _boundsFound;
+
+  // Around what is on the layer, or the group picked, while the move tool is
+  // out and nothing is selected.
+  Rect? _layerBounds() {
+    if (_tool != PaintTool.move || _selection != null || _doc.art != null) {
+      return null;
+    }
+    final group = _doc.picks.group;
+    final key = (_doc, _doc.revision, _doc.active, group);
+    if (key == _boundsKey) return _boundsFound;
+    _boundsKey = key;
+    final layers = _doc.layers;
+    final inGroup =
+        group != null &&
+        groupsOf(layers[_doc.active]).any((g) => g.id == group);
+    var (left, top, right, bottom) = (_doc.width, _doc.height, 0, 0);
+    for (final (i, layer) in layers.indexed) {
+      final shown = inGroup
+          ? groupsOf(layer).any((g) => g.id == group)
+          : i == _doc.active;
+      if (!shown) continue;
+      for (var at = 0; at < layer.pixels.length; at++) {
+        if (layer.pixels[at] >>> 24 == 0) continue;
+        final (x, y) = (at % _doc.width, at ~/ _doc.width);
+        left = min(left, x);
+        top = min(top, y);
+        right = max(right, x + 1);
+        bottom = max(bottom, y + 1);
+      }
+    }
+    return _boundsFound = right <= left
+        ? null
+        : Rect.fromLTRB(
+            left.toDouble(),
+            top.toDouble(),
+            right.toDouble(),
+            bottom.toDouble(),
+          );
+  }
+
+  // Takes hold of the group picked in the layer list, to move it as one.
+  bool _takeGroup() {
+    var id = _doc.picks.group;
+    if (id != null &&
+        !groupsOf(_doc.layers[_doc.active]).any((g) => g.id == id)) {
+      id = null;
+    }
+    // Several layers picked move together, as a group does.
+    final picked = _doc.picks.chosen(_doc);
+    if (id == null && picked.length < 2) return false;
+    final last = _groupMove;
+    // Moved again with nothing changed since, it goes from where it began.
+    final move =
+        last != null &&
+            last.document == _doc &&
+            last.id == id &&
+            (id != null || setEquals(last.members, picked.toSet())) &&
+            last.revision == _doc.revision
+        ? last
+        : id != null
+        ? _doc.startGroupMove(id)
+        : _doc.startLayersMove(picked);
+    // A locked layer holds its group where it is.
+    if (move == null) return true;
+    _groupMove = move..stepped = false;
+    _groupFrom = move.by;
+    _draggingGroup = true;
+    return true;
+  }
+
+  void _dragGroup(Offset at) {
+    final move = _groupMove!;
+    final by = (at - _began) / _zoom.toDouble();
+    final to = (
+      _groupFrom.$1 + by.dx.round(),
+      _groupFrom.$2 + by.dy.round(),
+    );
+    if (to == move.by) return;
+    setState(
+      () => _doc.moveGroup(move, to.$1, to.$2, fill: _paint.background),
+    );
   }
 
   void _down(PointerDownEvent event) {
@@ -424,6 +605,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       return;
     }
     if (_grabGuide(event.localPosition)) return;
+    if (_tool == PaintTool.move && _selection == null && _takeGroup()) return;
     // The move tool takes picked pixels with it.
     if (_tool == PaintTool.move && (_selection?.contains(x, y) ?? false)) {
       if (_startTransform()) {
@@ -435,20 +617,32 @@ class _BitmapEditorState extends State<BitmapEditor> {
     // What draws new pixels leaves shapes be, on a layer above them.
     if (_doc.art != null &&
         !_doc.editingMask &&
-        (_tool == PaintTool.pencil || _tool == PaintTool.line)) {
+        (_tool == PaintTool.pencil ||
+            _tool == PaintTool.brush ||
+            _tool == PaintTool.line)) {
       _doc.addLayer("");
     }
     if (_tool
         case PaintTool.pencil ||
+            PaintTool.brush ||
             PaintTool.line ||
             PaintTool.rectangle ||
             PaintTool.gradient ||
             PaintTool.fill) {
       _paint.used();
     }
+    // Brush, line and fill keep to what is selected.
+    _doc.clip = switch (_tool) {
+      PaintTool.pencil ||
+      PaintTool.brush ||
+      PaintTool.eraser ||
+      PaintTool.line ||
+      PaintTool.fill => _selection,
+      _ => null,
+    };
     setState(() {
       switch (_tool) {
-        case PaintTool.pencil || PaintTool.eraser:
+        case PaintTool.pencil || PaintTool.brush || PaintTool.eraser:
           final from = _joinFrom(x, y);
           _doc.beginStep();
           _dab(from.$1, from.$2, x, y);
@@ -468,6 +662,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
           }
         case PaintTool.move || PaintTool.direct:
           _grabArt(event.localPosition, x, y);
+          // With nothing picked, the move tool takes the whole layer.
+          if (_grab == null &&
+              _tool == PaintTool.move &&
+              _selection == null &&
+              _doc.art == null &&
+              _startTransform()) {
+            _moving = true;
+            _grabTransform(event.localPosition, x, y);
+          }
         case PaintTool.fill:
           final (x, y) = _at(event.localPosition);
           _doc
@@ -485,6 +688,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
           _paint.color = _doc.pixel(px, py);
         case PaintTool.hotspot:
           _hotspot = _within(x, y);
+        case PaintTool.pen:
+          _penDown(event.localPosition);
         case PaintTool.text:
           unawaited(_placeText(x, y));
         case PaintTool.select || PaintTool.selectEllipse:
@@ -502,12 +707,15 @@ class _BitmapEditorState extends State<BitmapEditor> {
             PixelSelection.masked(
               _doc.width,
               _doc.height,
-              _doc.matching(
-                x,
-                y,
-                tolerance: _paint.tolerance,
-                contiguous: _paint.contiguous,
-              ),
+              Uint8List.fromList([
+                for (final picked in _doc.matching(
+                  x,
+                  y,
+                  tolerance: _paint.tolerance,
+                  contiguous: _paint.contiguous,
+                ))
+                  picked * 255,
+              ]),
             ),
           );
       }
@@ -529,7 +737,21 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final anchor = _anchor;
     final from = _from;
     final grab = _grab;
-    if (_hotspot != null) {
+    if (_draggingGroup) {
+      _dragGroup(event.localPosition);
+    } else if (_pen.holds) {
+      final path = _doc.penPath ?? const VectorPath([]);
+      setState(
+        () => _penChanged(
+          _pen.drag(
+            path,
+            _penAt(event.localPosition),
+            constrain: HardwareKeyboard.instance.isShiftPressed,
+          ),
+          path,
+        ),
+      );
+    } else if (_hotspot != null) {
       setState(() => _hotspot = _within(x, y));
     } else if (grab != null) {
       _drag(grab, event.localPosition);
@@ -579,6 +801,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
           size: _paint.brushSize,
           round: _paint.brushRound,
           hardness: _paint.brushHardness / 100,
+          smooth: _tool == PaintTool.brush,
         );
       }
     }
@@ -593,11 +816,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Shift adds what was just picked to the selection there was, and Alt takes
   // it away.
-  void _pickedBy(PixelSelection picked) {
+  void _pickedBy(PixelSelection drawn) {
     final keys = HardwareKeyboard.instance;
+    final (shift, alt) = (keys.isShiftPressed, keys.isAltPressed);
     final before = _before;
-    if (before != null && (keys.isShiftPressed || keys.isAltPressed)) {
-      _selection = before.combine(picked, remove: keys.isAltPressed);
+    final picked = drawn.feathered(_paint.feather.toDouble());
+    if (before != null && (shift || alt)) {
+      _selection = picked == null
+          ? before
+          : before.combine(
+              picked,
+              remove: alt && !shift,
+              intersect: alt && shift,
+            );
     } else {
       _selection = picked;
     }
@@ -624,12 +855,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (selection == null) return;
     _keepTransform();
     setState(() {
-      _doc.beginStep();
-      for (var y = 0; y < _doc.height; y++) {
-        for (var x = 0; x < _doc.width; x++) {
-          if (selection.contains(x, y)) _doc.setPixel(x, y, _erased);
-        }
-      }
+      _doc
+        ..beginStep()
+        ..erase(selection, _erased);
     });
     widget.onChanged();
   }
@@ -637,7 +865,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
   (int, int) _within(int x, int y) =>
       (x.clamp(0, _doc.width - 1), y.clamp(0, _doc.height - 1));
 
-  // Shift keeps a shape as wide as it is tall.
   // The shape dragged from one pixel to another. Shift keeps it as wide as it
   // is tall, and Alt draws it out from its middle.
   ShapeArt _shape((int, int) from, int x, int y) {
@@ -713,6 +940,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Starts moving or transforming the picked pixels, or all of the layer's.
   bool _startTransform() {
+    _tookAll = _selection == null;
+    // The whole layer moved again, with nothing changed since, is moved from
+    // what was lifted the first time, so that what went past the edge is back.
+    final whole = _whole;
+    if (_tookAll &&
+        whole != null &&
+        whole.document == _doc &&
+        whole.revision == _doc.revision &&
+        identical(_wholeLeft, _doc.layers[_doc.active].pixels)) {
+      _transform = whole..started = false;
+      _transformTool = _tool;
+      _vertex = null;
+      return true;
+    }
     final transform = PixelTransform.of(
       _doc,
       _selection ??
@@ -741,21 +982,46 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   // Keeps the pixels where the transform has them.
   void _keepTransform() {
+    final transform = _transform;
     _transform = null;
     _moving = false;
+    _placing = false;
+    if (transform == null) return;
+    _whole = null;
+    if (!_tookAll) return;
+    // Nothing was selected before, and nothing is now.
+    _selection = null;
+    _march();
+    if (transform.started) {
+      _whole = transform;
+      _wholeLeft = _doc.layers[_doc.active].pixels;
+    }
   }
 
   // Puts them back as they were.
   void _dropTransform() {
     final transform = _transform;
     if (transform == null) return;
+    // Escape while placing takes the layer back too, as if it was never placed.
+    final placing = _placing;
     setState(() {
       _keepTransform();
-      _selection = transform.source;
-      if (transform.started) _doc.undo();
+      _whole = null;
+      _selection = _tookAll ? null : transform.source;
+      if (placing) {
+        if (transform.started) _doc.forgetStep();
+        // With other edits since, only the placed layer goes.
+        if (_editedBeside) {
+          _doc.removeLayers([_doc.active]);
+        } else {
+          _doc.forgetStep();
+        }
+      } else if (transform.started) {
+        _doc.undo();
+      }
     });
     _march();
-    if (transform.started) widget.onChanged();
+    if (transform.started || placing) widget.onChanged();
   }
 
   // A corner stretches, beside a corner or the knob turns, inside moves.
@@ -797,6 +1063,35 @@ class _BitmapEditorState extends State<BitmapEditor> {
         : _selection!.inverted,
   );
 
+  // Softens the selection's edge, as its radius is slid.
+  Future<void> _featherSelection() async {
+    final before = _selection;
+    if (before == null) return;
+    _keepTransform();
+    final l10n = SkinStudioLocalizations.of(context);
+    const radius = 5;
+    void show(List<int> values) => _select(
+      before.feathered(values.single.toDouble()) ?? before,
+    );
+    show([radius]);
+    final keep = await showAdjustDialog(
+      context,
+      title: l10n.skinStudioFeather,
+      settings: [
+        AdjustSetting(
+          l10n.skinStudioFeatherRadius,
+          min: 0,
+          max: PaintState.maxFeather,
+          at: radius,
+        ),
+      ],
+      onPreview: show,
+      confirm: l10n.skinStudioApply,
+      cancel: l10n.skinStudioCancel,
+    );
+    if (mounted && !keep) _select(before);
+  }
+
   void _select(PixelSelection? selection) {
     _keepTransform();
     setState(() {
@@ -804,21 +1099,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _sprite = null;
     });
     _march();
-  }
-
-  // Changes the layers, for it to be shown and written.
-  void _restack(VoidCallback change) {
-    _keepTransform();
-    final before = _doc.revision;
-    setState(change);
-    if (_doc.revision != before) widget.onChanged();
-  }
-
-  void _duplicate() {
-    final l10n = SkinStudioLocalizations.of(context);
-    _doc.duplicateLayer(
-      l10n.skinStudioLayerCopy(layerName(l10n, _doc.layers[_doc.active])),
-    );
   }
 
   // Shows a change to the picked pixels, or to all of the layer's, as its
@@ -844,9 +1124,14 @@ class _BitmapEditorState extends State<BitmapEditor> {
         changed = false;
         for (var y = 0; y < document.height; y++) {
           for (var x = 0; x < document.width; x++) {
-            if (selection != null && !selection.contains(x, y)) continue;
+            final coverage = selection?.coverage(x, y) ?? 255;
+            if (coverage == 0) continue;
             final was = document.layerPixel(x, y);
-            final now = change(was, values);
+            final now = BitmapDocument.weigh(
+              was,
+              change(was, values),
+              coverage,
+            );
             if (now == was) continue;
             document.setPixel(x, y, now);
             changed = true;
@@ -900,30 +1185,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
       [AdjustSetting(l10n.skinStudioColorRange, min: 0, max: 255)],
       (color, values) => colorsMatch(color, from, values[0]) ? to : color,
     );
-  }
-
-  Future<void> _adjustMenu(Offset at) async {
-    final l10n = SkinStudioLocalizations.of(context);
-    final chosen = await showStudioMenu<Symbol>(
-      context: context,
-      at: at,
-      barrierLabel: l10n.skinStudioClose,
-      entries: [
-        StudioMenuEntry(
-          value: #hue,
-          label: l10n.skinStudioHueSaturation,
-          iconData: Icons.tune,
-        ),
-        StudioMenuEntry(
-          value: #replace,
-          label: l10n.skinStudioReplaceColor,
-          iconData: Icons.find_replace,
-        ),
-      ],
-    );
-    if (!mounted) return;
-    if (chosen == #hue) await _hueSaturation();
-    if (chosen == #replace) await _replaceColor();
   }
 
   // Changes the size of the picture, or takes a change to it back, and moves
@@ -1003,10 +1264,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _cut() {
-    if (_selection == null) return;
     _keepTransform();
+    if (_selection != null) {
+      _copy();
+      _delete();
+      return;
+    }
+    if (!_canCutLayers) return;
     _copy();
-    _delete();
+    final (:layers, :group) = _copiedLayers();
+    setState(() {
+      group == null ? _doc.removeLayers(layers) : _doc.removeGroup(group);
+      _doc.picks.group = null;
+    });
+    widget.onChanged();
   }
 
   void _pan(Offset by) {
@@ -1065,8 +1336,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (_grabHandle(at) || _grabTurn(at)) return;
     final layer = _doc.artAt(x, y);
     if (layer == null) return;
-    if (layer != _doc.active) _vertex = null;
-    _doc.active = layer;
+    if (layer != _doc.active) {
+      _vertex = null;
+      _doc.active = layer;
+      widget.commands?.refresh();
+    }
     _grab = _Grab(null, _doc.art!, at);
   }
 
@@ -1076,11 +1350,28 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final transform = _transform;
     if (!grab.stepped) {
       grab.stepped = true;
-      if (transform == null) _doc.beginArtStep();
+      if (transform == null) {
+        _doc.beginArtStep();
+        final layer = _doc.layers[_doc.active];
+        grab
+          ..mask = layer.mask
+          ..vector = layer.vector;
+      }
     }
     void put(LayerArt art) {
       if (transform == null) {
         _doc.setArt(art);
+        // Linked masks go with the whole of it, not with one of its points.
+        if (grab.turning ||
+            grab.handle == null ||
+            (grab.art is ShapeArt && _tool == PaintTool.move)) {
+          _doc.carryMasks(
+            grab.mask,
+            grab.vector,
+            to: _carried(grab.art, art),
+            from: _carried(art, grab.art),
+          );
+        }
       } else {
         _selection = transform.apply(art as ShapeArt);
         _march();
@@ -1197,77 +1488,117 @@ class _BitmapEditorState extends State<BitmapEditor> {
     );
   }
 
-  // What is shown over and around the picture.
-  Future<void> _viewMenu(Offset at, {required bool parts}) async {
-    final l10n = SkinStudioLocalizations.of(context);
-    StudioCheck check(bool on) => on ? StudioCheck.checked : StudioCheck.none;
-    final chosen = await showStudioMenu<Object>(
-      context: context,
-      at: at,
-      barrierLabel: l10n.skinStudioClose,
-      checkColumn: true,
-      entries: [
-        StudioMenuEntry.heading(l10n.skinStudioViewShow),
-        StudioMenuEntry(
-          value: #grid,
-          iconData: Icons.grid_on,
-          label: l10n.skinStudioGrid,
-          check: check(_grid),
+  // Whether there are parts to outline and name.
+  bool get _hasParts =>
+      _onSheet.isNotEmpty ||
+      classicSpots(
+        widget.path.split("/").last.split(".").first.toLowerCase(),
+      ).isNotEmpty;
+
+  CommandStates _commandStates() {
+    CommandState run(VoidCallback run, {bool when = true, bool? checked}) =>
+        CommandState(when ? run : null, checked: checked);
+    final selected = _selection != null;
+    final marks = widget.marks;
+    return {
+      StudioCommandId.undo: run(
+        _undo,
+        when: _transform != null || _doc.canUndo,
+      ),
+      StudioCommandId.redo: run(_redo, when: _doc.canRedo),
+      StudioCommandId.cut: run(_cut, when: selected || _canCutLayers),
+      StudioCommandId.copy: run(_copy),
+      StudioCommandId.paste: run(_paste, when: widget.clipboard != null),
+      StudioCommandId.delete: run(
+        _clear,
+        when: selected || (_tool.arranges && _doc.art != null),
+      ),
+      StudioCommandId.selectAll: run(_selectAll),
+      StudioCommandId.deselect: run(_deselect, when: selected),
+      StudioCommandId.invert: run(_invert),
+      StudioCommandId.feather: run(
+        () => unawaited(_featherSelection()),
+        when: selected,
+      ),
+      // One layer, or what is selected of it, is transformed at a time.
+      StudioCommandId.transform: run(
+        _freeTransform,
+        when:
+            !_doc.locked &&
+            (_selection != null || _doc.picks.chosen(_doc).length < 2),
+      ),
+      if (widget.pickPicture != null)
+        StudioCommandId.placeImage: run(() => unawaited(_place())),
+      // A cursor's frames are all of one size.
+      if (widget.onHotspot == null)
+        StudioCommandId.canvasSize: run(() => unawaited(_resizeCanvas())),
+      StudioCommandId.hueSaturation: run(
+        () => unawaited(_hueSaturation()),
+        when: !_doc.locked,
+      ),
+      StudioCommandId.replaceColor: run(
+        () => unawaited(_replaceColor()),
+        when: !_doc.locked,
+      ),
+      StudioCommandId.showInXml: run(
+        () => widget.onShowSource!(_sprite!),
+        when: widget.onShowSource != null && _sprite != null,
+      ),
+      StudioCommandId.zoomIn: run(
+        () => _zoomBy(1),
+        when: _zoom < BitmapEditor.maxZoom,
+      ),
+      StudioCommandId.zoomOut: run(() => _zoomBy(-1), when: _zoom > 1),
+      StudioCommandId.zoomFit: run(_fit),
+      StudioCommandId.grid: run(
+        () => setState(() => _grid = !_grid),
+        checked: _grid,
+      ),
+      if (_hasParts)
+        StudioCommandId.partMap: run(
+          () => _mark(map: !marks.map),
+          checked: marks.map,
         ),
-        if (parts)
-          StudioMenuEntry(
-            value: #map,
-            iconData: Icons.highlight_alt,
-            label: l10n.skinStudioPartMap,
-            check: check(widget.marks.map),
-          ),
-        StudioMenuEntry(
-          value: #rulers,
-          iconData: Icons.straighten,
-          label: l10n.skinStudioRulers,
-          check: check(widget.layout.isOpen("rulers")),
-        ),
-        StudioMenuEntry(
-          value: #guides,
-          iconData: Icons.border_clear,
-          label: l10n.skinStudioGuides,
-          check: check(_guidesShown),
-        ),
-        StudioMenuEntry(
-          value: #snap,
-          iconData: Icons.join_inner,
-          label: l10n.skinStudioSnapToGuides,
-          check: check(widget.layout.isOn("snap")),
-        ),
-        if (widget.marks.columns.isNotEmpty || widget.marks.rows.isNotEmpty)
-          StudioMenuEntry(
-            value: #clear,
-            iconData: Icons.layers_clear,
-            label: l10n.skinStudioClearGuides,
-          ),
-        if (widget.panels.isNotEmpty) ...[
-          const StudioMenuEntry.separator(),
-          StudioMenuEntry.heading(l10n.skinStudioViewPanels),
-        ],
-        for (final panel in widget.panels)
-          StudioMenuEntry(
-            value: panel,
-            iconData: panel.icon,
-            label: panel.title,
-            check: check(panel.open),
-          ),
-      ],
-    );
-    if (!mounted) return;
-    if (chosen == #grid) setState(() => _grid = !_grid);
-    if (chosen == #map) _mark(map: !widget.marks.map);
-    if (chosen == #rulers) _toggle("rulers");
-    if (chosen == #guides) _toggle("guides");
-    if (chosen == #snap) {
-      widget.layout.setOn("snap", on: !widget.layout.isOn("snap"));
+      StudioCommandId.rulers: run(
+        () => _toggle("rulers"),
+        checked: widget.layout.isOpen("rulers"),
+      ),
+      StudioCommandId.guides: run(
+        () => _toggle("guides"),
+        checked: _guidesShown,
+      ),
+      StudioCommandId.snap: run(
+        () => widget.layout.setOn("snap", on: !widget.layout.isOn("snap")),
+        checked: widget.layout.isOn("snap"),
+      ),
+      StudioCommandId.clearGuides: run(
+        () => _mark(columns: const [], rows: const []),
+        when: marks.columns.isNotEmpty || marks.rows.isNotEmpty,
+      ),
+      ...widget.extraCommands,
+    };
+  }
+
+  // Tells the menus what can be done, once the frame is out.
+  void _publish() {
+    _doc.picks.selection = _selection;
+    final commands = widget.commands;
+    if (commands == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.commands != commands) return;
+      commands.publish(this, _commandStates());
+    });
+  }
+
+  // What the Delete key does: clears what is selected, or else takes the
+  // picked shape's layer out.
+  void _clear() {
+    if (_selection != null) {
+      _delete();
+    } else if (_tool.arranges && _doc.art != null) {
+      setState(_doc.removeLayer);
+      widget.onChanged();
     }
-    if (chosen == #clear) _mark(columns: const [], rows: const []);
-    if (chosen is EditorPanel) chosen.onToggle();
   }
 
   void _toggle(String id) =>
@@ -1330,6 +1661,20 @@ class _BitmapEditorState extends State<BitmapEditor> {
         _ => l10n.skinStudioToolSelect,
       };
 
+  List<FlyoutItem> _strokeItems(SkinStudioLocalizations l10n) => [
+    for (final (tool, label) in [
+      (PaintTool.brush, l10n.skinStudioToolBrush),
+      (PaintTool.pencil, l10n.skinStudioToolPencil),
+    ])
+      FlyoutItem(
+        icon: ToolIcon(tool),
+        label: label,
+        shortcut: _keyOf(tool),
+        selected: tool == _paint.strokeTool,
+        onChosen: () => _paint.tool = tool,
+      ),
+  ];
+
   List<FlyoutItem> _marqueeItems(SkinStudioLocalizations l10n) => [
     for (final tool in _marqueeTools)
       FlyoutItem(
@@ -1381,10 +1726,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
     LogicalKeyboardKey.keyL: [PaintTool.lasso],
     LogicalKeyboardKey.keyW: [PaintTool.wand],
     LogicalKeyboardKey.keyI: [PaintTool.picker],
-    LogicalKeyboardKey.keyB: [PaintTool.pencil],
+    LogicalKeyboardKey.keyB: [PaintTool.brush, PaintTool.pencil],
     LogicalKeyboardKey.keyE: [PaintTool.eraser],
     LogicalKeyboardKey.keyG: [PaintTool.gradient, PaintTool.fill],
     LogicalKeyboardKey.keyT: [PaintTool.text],
+    LogicalKeyboardKey.keyP: [PaintTool.pen],
     LogicalKeyboardKey.keyU: [PaintTool.rectangle, PaintTool.line],
   };
 
@@ -1394,6 +1740,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _paint.tool = group[(at + 1) % group.length];
     } else if (at < 0) {
       _paint.tool = switch (group.first) {
+        PaintTool.brush => _paint.strokeTool,
         PaintTool.select => _paint.marqueeTool,
         PaintTool.gradient => _paint.fillTool,
         PaintTool.rectangle => _paint.shapeTool,
@@ -1425,6 +1772,19 @@ class _BitmapEditorState extends State<BitmapEditor> {
         return KeyEventResult.handled;
       }
     }
+    if (_tool == PaintTool.pen) {
+      if (_pen.drawing != null &&
+          (event.logicalKey == LogicalKeyboardKey.enter ||
+              event.logicalKey == LogicalKeyboardKey.escape)) {
+        setState(_pen.finish);
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.delete ||
+          event.logicalKey == LogicalKeyboardKey.backspace) {
+        _penBack();
+        return KeyEventResult.handled;
+      }
+    }
     // With Shift the brackets give braces, and soften and harden the brush.
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final smaller =
@@ -1433,7 +1793,13 @@ class _BitmapEditorState extends State<BitmapEditor> {
     final larger =
         event.logicalKey == LogicalKeyboardKey.bracketRight ||
         event.logicalKey == LogicalKeyboardKey.braceRight;
-    if (_toolKeys[event.logicalKey] case final group?) {
+    if (event.logicalKey == LogicalKeyboardKey.backslash) {
+      setState(
+        () => _doc.maskView = _doc.picks.view == MaskView.overlay
+            ? MaskView.picture
+            : MaskView.overlay,
+      );
+    } else if (_toolKeys[event.logicalKey] case final group?) {
       _pickTool(group);
     } else if ((smaller || larger) && shift) {
       _paint.brushHardness += larger ? 25 : -25;
@@ -1443,14 +1809,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
       _paint.brushSize++;
     } else if ((event.logicalKey == LogicalKeyboardKey.delete ||
             event.logicalKey == LogicalKeyboardKey.backspace) &&
-        _selection != null) {
-      _delete();
-    } else if ((event.logicalKey == LogicalKeyboardKey.delete ||
-            event.logicalKey == LogicalKeyboardKey.backspace) &&
-        _tool.arranges &&
-        _doc.art != null) {
-      setState(_doc.removeLayer);
-      widget.onChanged();
+        (_selection != null || (_tool.arranges && _doc.art != null))) {
+      _clear();
     } else if (event.logicalKey == LogicalKeyboardKey.escape &&
         _selection != null) {
       setState(() => _selection = null);
@@ -1496,7 +1856,53 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   void _repaint() => setState(_restyle);
 
+  // The Layer menu goes by the layers picked in the list.
   void _relayout() => setState(() {});
+
+  // Whether the transform under way took the whole layer, and the one kept
+  // last that did, with the pixels it left.
+  bool _tookAll = false;
+
+  // Whether what is transformed is a picture just placed.
+  bool _placing = false;
+
+  // The pixels of the layer being placed, and whether the picture was changed
+  // beside it since.
+  Uint32List? _placed;
+  bool _editedBeside = false;
+  PixelTransform? _whole;
+  Uint32List? _wholeLeft;
+
+  // The group moved last, how far it had gone when the drag under way began,
+  // and whether there is one.
+  GroupMove? _groupMove;
+  (int, int) _groupFrom = (0, 0);
+  bool _draggingGroup = false;
+
+  // What the pen holds and draws; and whether its drag has a step to undo.
+  final Pen _pen = Pen();
+  bool _penStepped = false;
+
+  void _picksChanged() {
+    final request = _doc.picks.takeRequest();
+    if (request != null) {
+      final before = _selection;
+      final asked = request.selection;
+      _select(
+        before == null || !(request.add || request.remove)
+            ? asked
+            : asked == null
+            ? before
+            : before.combine(
+                asked,
+                remove: request.remove && !request.add,
+                intersect: request.add && request.remove,
+              ),
+      );
+    }
+    setState(() {});
+    widget.commands?.refresh();
+  }
 
   @override
   void initState() {
@@ -1504,6 +1910,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     _settings = _seen();
     _paint.addListener(_repaint);
     widget.layout.addListener(_relayout);
+    widget.document.picks.addListener(_picksChanged);
     _horizontal.addListener(_report);
     _vertical.addListener(_report);
     _showPicked();
@@ -1512,6 +1919,11 @@ class _BitmapEditorState extends State<BitmapEditor> {
   @override
   void didUpdateWidget(BitmapEditor old) {
     super.didUpdateWidget(old);
+    if (old.commands != widget.commands) old.commands?.withdraw(this);
+    if (old.document != widget.document) {
+      old.document.picks.removeListener(_picksChanged);
+      widget.document.picks.addListener(_picksChanged);
+    }
     if (old.layout != widget.layout) {
       old.layout.removeListener(_relayout);
       widget.layout.addListener(_relayout);
@@ -1569,6 +1981,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 
   void _finish() {
+    _doc.clip = null;
     _pointer = null;
     _panning = false;
     _dropGuide();
@@ -1587,7 +2000,12 @@ class _BitmapEditorState extends State<BitmapEditor> {
         _lasso.clear();
       });
     }
-    if (_last != null || _from != null || (_grab?.stepped ?? false)) {
+    final grouped = _draggingGroup && _groupMove!.stepped;
+    _draggingGroup = false;
+    final penned = _penStepped || grouped;
+    _pen.release();
+    _penStepped = false;
+    if (penned || _last != null || _from != null || (_grab?.stepped ?? false)) {
       widget.onChanged();
     }
     _grab = null;
@@ -1605,6 +2023,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (_transform != null) return _dropTransform();
     if (!_doc.canUndo) return;
     _reshape(_doc.undo);
+    if (_tool == PaintTool.pen) _pen.resume(_doc.penPath);
     widget.onChanged();
   }
 
@@ -1615,34 +2034,132 @@ class _BitmapEditorState extends State<BitmapEditor> {
     widget.onChanged();
   }
 
+  // What is selected, or with nothing selected the layers picked, whole.
   void _copy() {
     final selection = _selection;
     final bounds = selection?.bounds;
-    if (selection == null || bounds == null) return;
-    final patch = _doc.copy(bounds, keep: selection.contains);
-    if (patch != null) widget.onCopy(patch);
+    if (selection == null || bounds == null) {
+      final (:layers, :group) = _copiedLayers();
+      final l10n = SkinStudioLocalizations.of(context);
+      widget.onCopy(
+        _doc.copyLayers(
+          layers,
+          (layer) => layerName(l10n, layer),
+          whole: group,
+        ),
+      );
+    } else {
+      final patch = _doc.copy(bounds, coverage: selection.coverage);
+      if (patch != null) widget.onCopy(patch);
+    }
     setState(() {});
   }
 
+  ({List<int> layers, int? group}) _copiedLayers() {
+    final group = _doc.picks.group;
+    if (group != null && _doc.groupById(group) != null) {
+      return (layers: _doc.membersOf(group), group: group);
+    }
+    return (layers: _doc.picks.chosen(_doc), group: null);
+  }
+
+  // Whether the layers picked can be taken out of the picture.
+  bool get _canCutLayers {
+    final (:layers, group: _) = _copiedLayers();
+    return layers.length < _doc.layers.length &&
+        !layers.any((i) => _doc.layers[i].locked);
+  }
+
   void _paste() {
-    final patch = widget.clipboard;
-    if (patch == null) return;
+    final copied = widget.clipboard;
+    if (copied == null) return;
     _keepTransform();
-    final at = _selection?.bounds;
+    final l10n = SkinStudioLocalizations.of(context);
     setState(() {
-      _doc
-        ..beginStep()
-        ..paste(patch, at?.left ?? 0, at?.top ?? 0);
+      switch (copied) {
+        case CopiedLayers():
+          _doc.picks.group = null;
+          _doc.insertLayers(copied);
+        case PixelPatch():
+          final at = _selection?.bounds;
+          final (x, y) = (at?.left ?? 0, at?.top ?? 0);
+          // Onto a mask that is drawn on, or else as a layer of its own.
+          if (_doc.editingMask) {
+            _doc
+              ..beginStep()
+              ..paste(copied, x, y);
+          } else {
+            _doc.pasteAsLayer(
+              copied,
+              x,
+              y,
+              l10n.skinStudioLayerName(_doc.layers.length + 1),
+            );
+          }
+      }
     });
     widget.onChanged();
   }
 
-  void _zoomBy(int factor) => setState(
-    () => _zoom = (factor > 0 ? _zoom * 2 : _zoom ~/ 2).clamp(
+  // Puts a picture from a file on a layer of its own, in the middle and no
+  // larger than this one, ready to be moved and sized.
+  Future<void> _place() async {
+    // The picker can outlast this editor, and the picture still goes where it
+    // was asked for.
+    final document = _doc;
+    final changed = widget.onChanged;
+    final failed = widget.onPlaceFailed;
+    String? file;
+    PixelPatch? patch;
+    try {
+      final picked = await widget.pickPicture!();
+      if (picked == null) return;
+      file = picked.$1;
+      patch = await compute(BitmapDocument.readPicture, (
+        picked.$2,
+        document.width,
+        document.height,
+      ));
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack),
+      );
+    }
+    if (patch == null) {
+      failed?.call(file);
+      return;
+    }
+    final dot = file!.lastIndexOf(".");
+    final name = dot > 0 ? file.substring(0, dot) : file;
+    if (!mounted) {
+      document.placePatch(patch, name);
+      changed();
+      return;
+    }
+    _keepTransform();
+    final placed = _doc.placePatch(patch, name);
+    setState(() {
+      _doc.picks.group = null;
+      _selection = PixelSelection.rect(_doc.width, _doc.height, placed);
+      _startTransform();
+      // The selection is only to hold the picture while it is placed.
+      _tookAll = true;
+      _placing = true;
+      _placed = _doc.layers[_doc.active].pixels;
+      _editedBeside = false;
+      _march();
+    });
+    widget.onPlaced?.call();
+    widget.onChanged();
+  }
+
+  void _zoomBy(int factor) => setState(() {
+    _follow = null;
+    _zoom = (factor > 0 ? _zoom * 2 : _zoom ~/ 2).clamp(
       1,
       BitmapEditor.maxZoom,
-    ),
-  );
+    );
+  });
 
   // Zooms to [zoom], keeping the pixel at [at] under the pointer.
   void _zoomAt(int zoom, Offset at) {
@@ -1651,6 +2168,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
     if (to == _zoom || box == null) return;
     final pixel = box.globalToLocal(at) / _zoom.toDouble();
     setState(() {
+      _follow = null;
       _zoom = to;
       _hover = null;
     });
@@ -1723,24 +2241,31 @@ class _BitmapEditorState extends State<BitmapEditor> {
     return Offset((x * _zoom).toDouble(), (y * _zoom).toDouble());
   }
 
-  // A cursor is a few pixels across: it opens as large as the room allows.
-  bool _fitted = false;
+  // The largest zoom the view takes for itself to show the whole picture:
+  // none once a zoom is chosen. A cursor is a few pixels across, so it opens
+  // as large as the room allows.
+  late int? _follow = widget.onHotspot == null ? 4 : BitmapEditor.maxZoom;
 
-  void _fitSmall() {
-    if (_fitted || widget.onHotspot == null) return;
-    _fitted = true;
+  // The largest zoom up to [limit] that shows the whole picture.
+  int _zoomWhole(int limit) => min(
+    _room.width ~/ _doc.width,
+    _room.height ~/ _doc.height,
+  ).clamp(1, limit);
+
+  void _refit() {
+    final limit = _follow;
+    if (limit == null || _zoomWhole(limit) == _zoom) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _fit();
+      final limit = _follow;
+      if (mounted && limit != null) setState(() => _zoom = _zoomWhole(limit));
     });
   }
 
-  // The largest zoom that shows the whole picture.
-  void _fit() => setState(
-    () => _zoom = min(
-      _room.width ~/ _doc.width,
-      _room.height ~/ _doc.height,
-    ).clamp(1, BitmapEditor.maxZoom),
-  );
+  // Shows the whole picture as large as it fits, and goes on doing so.
+  void _fit() => setState(() {
+    _follow = BitmapEditor.maxZoom;
+    _zoom = _zoomWhole(BitmapEditor.maxZoom);
+  });
 
   PixelSelection _spriteSelection(ClassicSprite sprite) => PixelSelection.rect(
     _doc.width,
@@ -1768,6 +2293,8 @@ class _BitmapEditorState extends State<BitmapEditor> {
 
   @override
   void dispose() {
+    widget.commands?.withdraw(this);
+    widget.document.picks.removeListener(_picksChanged);
     _paint.removeListener(_repaint);
     widget.layout.removeListener(_relayout);
     _walk?.cancel();
@@ -1782,405 +2309,389 @@ class _BitmapEditorState extends State<BitmapEditor> {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final theme = Theme.of(context);
-    final sprites = _onSheet;
-    if (_transform?.stale ?? false) _keepTransform();
-    return CallbackShortcuts(
-      bindings: {
-        for (final meta in const [false, true])
-          for (final (key, shift, run) in [
-            (LogicalKeyboardKey.keyZ, false, _undo),
-            (LogicalKeyboardKey.keyZ, true, _redo),
-            (LogicalKeyboardKey.keyX, false, _cut),
-            (LogicalKeyboardKey.keyC, false, _copy),
-            (LogicalKeyboardKey.keyV, false, _paste),
-            (LogicalKeyboardKey.keyA, false, _selectAll),
-            (LogicalKeyboardKey.keyD, false, _deselect),
-            (LogicalKeyboardKey.keyI, true, _invert),
-            (LogicalKeyboardKey.keyT, false, _freeTransform),
-            (LogicalKeyboardKey.keyU, false, () => unawaited(_hueSaturation())),
-            (LogicalKeyboardKey.keyJ, false, () => _restack(_duplicate)),
-            (LogicalKeyboardKey.keyE, false, () => _restack(_doc.mergeDown)),
-            (LogicalKeyboardKey.keyE, true, () => _restack(_doc.flatten)),
-            (LogicalKeyboardKey.keyS, false, () => widget.onSave?.call()),
-            (LogicalKeyboardKey.keyR, false, () => _toggle("rulers")),
-            (LogicalKeyboardKey.semicolon, false, () => _toggle("guides")),
-          ])
-            _Unless(
-              _typing,
-              SingleActivator(key, control: !meta, meta: meta, shift: shift),
-            ): run,
-      },
-      child: Focus(
-        focusNode: _focus,
-        autofocus: true,
-        onKeyEvent: _key,
-        child: DrawingSurface(
-          layout: widget.layout,
-          panels: widget.panels,
-          toolbars: [
-            EditorToolbar(
-              id: "tools",
-              title: l10n.skinStudioTools,
-              edge: DockableToolbarDockEdge.left,
-              builder: (context, axis) => ToolRail<PaintTool>(
-                axis: axis,
-                selected: _tool,
-                onSelected: (tool) => _paint.tool = tool,
-                footer: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: ColorWells(
-                    paint: _paint,
-                    onChoose: widget.onShowColors,
-                  ),
+    if (_transform case final transform? when transform.stale) {
+      // A picture being placed stays in hand through an edit to other layers,
+      // made from the panel; anything else keeps it as it is.
+      if (_placing &&
+          !transform.started &&
+          !_doc.locked &&
+          identical(_doc.layers[_doc.active].pixels, _placed)) {
+        transform.revision = _doc.revision;
+        _editedBeside = true;
+      } else {
+        _keepTransform();
+      }
+    }
+    _publish();
+    return Focus(
+      focusNode: _focus,
+      autofocus: true,
+      onKeyEvent: _key,
+      child: DrawingSurface(
+        layout: widget.layout,
+        panels: widget.panels,
+        toolbars: [
+          EditorToolbar(
+            id: "tools",
+            title: l10n.skinStudioTools,
+            edge: DockableToolbarDockEdge.left,
+            builder: (context, axis) => ToolRail<PaintTool>(
+              axis: axis,
+              selected: _tool,
+              onSelected: (tool) => _paint.tool = tool,
+              footer: Padding(
+                padding: const EdgeInsets.all(2),
+                child: ColorWells(
+                  paint: _paint,
+                  onChoose: widget.onShowColors,
                 ),
-                tools: [
-                  for (final (tool, icon, label, starts) in [
-                    (
-                      _paint.marqueeTool,
-                      _selectIcon(_paint.marqueeTool),
-                      _selectName(l10n, _paint.marqueeTool),
-                      false,
-                    ),
-                    (
-                      PaintTool.lasso,
-                      _selectIcon(PaintTool.lasso),
-                      l10n.skinStudioToolLasso,
-                      false,
-                    ),
-                    (
-                      PaintTool.wand,
-                      _selectIcon(PaintTool.wand),
-                      l10n.skinStudioToolWand,
-                      false,
-                    ),
-                    (
-                      PaintTool.picker,
-                      Icons.colorize,
-                      l10n.skinStudioToolPicker,
-                      true,
-                    ),
-                    (
-                      PaintTool.pencil,
-                      Icons.edit,
-                      l10n.skinStudioToolPencil,
-                      true,
-                    ),
-                    (
-                      PaintTool.eraser,
-                      Icons.auto_fix_normal,
-                      l10n.skinStudioToolEraser,
-                      false,
-                    ),
-                    (
-                      _paint.fillTool,
-                      _paint.fillTool == PaintTool.fill
-                          ? Icons.format_color_fill
-                          : Icons.gradient,
-                      _paint.fillTool == PaintTool.fill
-                          ? l10n.skinStudioToolFill
-                          : l10n.skinStudioToolGradient,
-                      false,
-                    ),
-                    (
-                      PaintTool.text,
-                      Icons.title,
-                      l10n.skinStudioToolText,
-                      true,
-                    ),
-                    (
-                      PaintTool.move,
-                      Icons.near_me,
-                      l10n.skinStudioToolMove,
-                      true,
-                    ),
-                    (
-                      PaintTool.direct,
-                      Icons.near_me_outlined,
-                      l10n.skinStudioToolDirect,
-                      false,
-                    ),
-                    (
-                      _paint.shapeTool,
-                      _paint.shapeTool == PaintTool.line
-                          ? Icons.horizontal_rule
-                          : _shapeIcon(_paint.shape),
-                      _paint.shapeTool == PaintTool.line
-                          ? l10n.skinStudioToolLine
-                          : _shapeName(l10n, _paint.shape),
-                      false,
-                    ),
-                    if (widget.onHotspot != null)
-                      (
-                        PaintTool.hotspot,
-                        Icons.my_location,
-                        l10n.skinStudioToolHotspot,
-                        true,
-                      ),
-                  ])
-                    RailTool(
-                      value: tool,
-                      icon: icon,
-                      label: label,
-                      picture: tool == PaintTool.rectangle
-                          ? null
-                          : ToolIcon(tool),
-                      shortcut: _keyOf(tool),
-                      startsGroup: starts,
-                      onHold: switch (tool) {
-                        PaintTool.select || PaintTool.selectEllipse => (
-                          at,
-                        ) => _flyout(at, _marqueeItems(l10n)),
-                        PaintTool.gradient ||
-                        PaintTool.fill => (at) => _flyout(at, _fillItems(l10n)),
-                        PaintTool.rectangle || PaintTool.line => (
-                          at,
-                        ) => _flyout(at, _shapeItems(l10n)),
-                        _ => null,
-                      },
-                    ),
-                ],
               ),
+              tools: [
+                for (final (tool, icon, label, starts) in [
+                  (
+                    _paint.marqueeTool,
+                    _selectIcon(_paint.marqueeTool),
+                    _selectName(l10n, _paint.marqueeTool),
+                    false,
+                  ),
+                  (
+                    PaintTool.lasso,
+                    _selectIcon(PaintTool.lasso),
+                    l10n.skinStudioToolLasso,
+                    false,
+                  ),
+                  (
+                    PaintTool.wand,
+                    _selectIcon(PaintTool.wand),
+                    l10n.skinStudioToolWand,
+                    false,
+                  ),
+                  (
+                    PaintTool.picker,
+                    Icons.colorize,
+                    l10n.skinStudioToolPicker,
+                    true,
+                  ),
+                  (
+                    _paint.strokeTool,
+                    _paint.strokeTool == PaintTool.brush
+                        ? Icons.brush_outlined
+                        : Icons.edit,
+                    _paint.strokeTool == PaintTool.brush
+                        ? l10n.skinStudioToolBrush
+                        : l10n.skinStudioToolPencil,
+                    true,
+                  ),
+                  (
+                    PaintTool.eraser,
+                    Icons.auto_fix_normal,
+                    l10n.skinStudioToolEraser,
+                    false,
+                  ),
+                  (
+                    _paint.fillTool,
+                    _paint.fillTool == PaintTool.fill
+                        ? Icons.format_color_fill
+                        : Icons.gradient,
+                    _paint.fillTool == PaintTool.fill
+                        ? l10n.skinStudioToolFill
+                        : l10n.skinStudioToolGradient,
+                    false,
+                  ),
+                  (
+                    PaintTool.pen,
+                    Icons.draw_outlined,
+                    l10n.skinStudioToolPen,
+                    false,
+                  ),
+                  (
+                    PaintTool.text,
+                    Icons.title,
+                    l10n.skinStudioToolText,
+                    true,
+                  ),
+                  (
+                    PaintTool.move,
+                    Icons.near_me,
+                    l10n.skinStudioToolMove,
+                    true,
+                  ),
+                  (
+                    PaintTool.direct,
+                    Icons.near_me_outlined,
+                    l10n.skinStudioToolDirect,
+                    false,
+                  ),
+                  (
+                    _paint.shapeTool,
+                    _paint.shapeTool == PaintTool.line
+                        ? Icons.horizontal_rule
+                        : _shapeIcon(_paint.shape),
+                    _paint.shapeTool == PaintTool.line
+                        ? l10n.skinStudioToolLine
+                        : _shapeName(l10n, _paint.shape),
+                    false,
+                  ),
+                  if (widget.onHotspot != null)
+                    (
+                      PaintTool.hotspot,
+                      Icons.my_location,
+                      l10n.skinStudioToolHotspot,
+                      true,
+                    ),
+                ])
+                  RailTool(
+                    value: tool,
+                    icon: icon,
+                    label: label,
+                    picture: tool == PaintTool.rectangle
+                        ? null
+                        : ToolIcon(tool),
+                    shortcut: _keyOf(tool),
+                    startsGroup: starts,
+                    onHold: switch (tool) {
+                      PaintTool.pencil || PaintTool.brush => (at) => _flyout(
+                        at,
+                        _strokeItems(l10n),
+                      ),
+                      PaintTool.select || PaintTool.selectEllipse => (
+                        at,
+                      ) => _flyout(at, _marqueeItems(l10n)),
+                      PaintTool.gradient ||
+                      PaintTool.fill => (at) => _flyout(at, _fillItems(l10n)),
+                      PaintTool.rectangle || PaintTool.line => (
+                        at,
+                      ) => _flyout(at, _shapeItems(l10n)),
+                      _ => null,
+                    },
+                  ),
+              ],
             ),
-            EditorToolbar(
-              id: "actions",
-              title: l10n.skinStudioActions,
-              edge: DockableToolbarDockEdge.top,
-              builder: (context, axis) => Flex(
+          ),
+          EditorToolbar(
+            id: "actions",
+            title: l10n.skinStudioActions,
+            edge: DockableToolbarDockEdge.top,
+            builder: (context, axis) => Flex(
+              direction: axis,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PlatformIconButton(
+                  tooltip: l10n.skinStudioUndo,
+                  icon: const PlatformGlyph(Icons.undo, size: 18),
+                  onPressed: _doc.canUndo ? _undo : null,
+                ),
+                PlatformIconButton(
+                  tooltip: l10n.skinStudioRedo,
+                  icon: const PlatformGlyph(Icons.redo, size: 18),
+                  onPressed: _doc.canRedo ? _redo : null,
+                ),
+                _Divider(axis),
+                PlatformIconButton(
+                  tooltip: l10n.skinStudioCopy,
+                  icon: const PlatformGlyph(Icons.copy, size: 18),
+                  onPressed: _copy,
+                ),
+                PlatformIconButton(
+                  tooltip: l10n.skinStudioPaste,
+                  icon: const PlatformGlyph(Icons.paste, size: 18),
+                  onPressed: widget.clipboard == null ? null : _paste,
+                ),
+                if (widget.onShowSource != null && _sprite != null)
+                  PlatformIconButton(
+                    tooltip: l10n.skinStudioShowInXml,
+                    icon: const PlatformGlyph(Icons.code, size: 18),
+                    onPressed: () => widget.onShowSource!(_sprite!),
+                  ),
+                _Divider(axis),
+                ...widget.actions,
+                ToolOptions(
+                  leading: _Divider(axis),
+                  paint: _paint,
+                  tool: _tool,
+                  axis: axis,
+                  art: _doc.art,
+                  vertex: _vertex,
+                  onRound: _round,
+                  path: _doc.penPath == null
+                      ? null
+                      : (
+                          select: _selectPath,
+                          fill: () => _colorPath(() => _doc.fillPath(_color)),
+                          stroke: () => _colorPath(
+                            () => _doc.strokePath(
+                              _color,
+                              _paint.brushSize.toDouble(),
+                            ),
+                          ),
+                          mask: _doc.editingVector || _doc.vectorOf() != null
+                              ? null
+                              : () {
+                                  setState(_doc.addVectorMask);
+                                  widget.onChanged();
+                                },
+                        ),
+                ),
+              ],
+            ),
+          ),
+          EditorToolbar(
+            id: "zoom",
+            title: l10n.skinStudioZoomBar,
+            edge: DockableToolbarDockEdge.bottom,
+            builder: (context, axis) {
+              final bar = Flex(
+                mainAxisAlignment: MainAxisAlignment.end,
                 direction: axis,
                 mainAxisSize: MainAxisSize.min,
+                spacing: 4,
                 children: [
-                  PlatformIconButton(
-                    tooltip: l10n.skinStudioUndo,
-                    icon: const PlatformGlyph(Icons.undo, size: 18),
-                    onPressed: _doc.canUndo ? _undo : null,
-                  ),
-                  PlatformIconButton(
-                    tooltip: l10n.skinStudioRedo,
-                    icon: const PlatformGlyph(Icons.redo, size: 18),
-                    onPressed: _doc.canRedo ? _redo : null,
-                  ),
-                  _Divider(axis),
-                  PlatformIconButton(
-                    tooltip: l10n.skinStudioCopy,
-                    icon: const PlatformGlyph(Icons.copy, size: 18),
-                    onPressed: _selection == null ? null : _copy,
-                  ),
-                  PlatformIconButton(
-                    tooltip: l10n.skinStudioPaste,
-                    icon: const PlatformGlyph(Icons.paste, size: 18),
-                    onPressed: widget.clipboard == null ? null : _paste,
-                  ),
-                  if (widget.onShowSource != null && _sprite != null)
-                    PlatformIconButton(
-                      tooltip: l10n.skinStudioShowInXml,
-                      icon: const PlatformGlyph(Icons.code, size: 18),
-                      onPressed: () => widget.onShowSource!(_sprite!),
+                  if (axis == Axis.horizontal &&
+                      (_over != null || _sprite != null))
+                    Text(
+                      _over ?? spriteLabel(_sprite!),
+                      style: AmpedText.rem(0.8, color: context.amped.muted),
                     ),
-                  _Divider(axis),
-                  // A cursor's frames are all of one size.
-                  if (widget.onHotspot == null)
-                    PlatformIconButton(
-                      tooltip: l10n.skinStudioCanvasSize,
-                      icon: const PlatformGlyph(Icons.aspect_ratio, size: 18),
-                      onPressed: () => unawaited(_resizeCanvas()),
+                  if (axis == Axis.horizontal)
+                    Text(
+                      l10n.skinStudioImageSize(_doc.width, _doc.height),
+                      style: AmpedText.rem(0.8, color: context.amped.muted),
                     ),
-                  Builder(
-                    builder: (context) => PlatformIconButton(
-                      tooltip: l10n.skinStudioAdjustments,
-                      icon: const PlatformGlyph(Icons.tune, size: 18),
-                      onPressed: _doc.locked
-                          ? null
-                          : () {
-                              final box =
-                                  context.findRenderObject()! as RenderBox;
-                              unawaited(
-                                _adjustMenu(
-                                  box.localToGlobal(Offset(0, box.size.height)),
-                                ),
-                              );
-                            },
-                    ),
+                  PlatformIconButton(
+                    tooltip: l10n.skinStudioZoomOut,
+                    icon: const PlatformGlyph(Icons.zoom_out, size: 18),
+                    onPressed: _zoom > 1 ? () => _zoomBy(-1) : null,
                   ),
-                  Builder(
-                    builder: (context) => PlatformIconButton(
-                      tooltip: l10n.skinStudioViewMenu,
-                      icon: const PlatformGlyph(
-                        Icons.visibility_outlined,
-                        size: 18,
-                      ),
-                      onPressed: () {
-                        final box = context.findRenderObject()! as RenderBox;
-                        unawaited(
-                          _viewMenu(
-                            box.localToGlobal(Offset(0, box.size.height)),
-                            parts:
-                                sprites.isNotEmpty ||
-                                classicSpots(
-                                  widget.path
-                                      .split("/")
-                                      .last
-                                      .split(".")
-                                      .first
-                                      .toLowerCase(),
-                                ).isNotEmpty,
-                          ),
-                        );
-                      },
-                    ),
+                  Text(l10n.skinStudioZoom(_zoom)),
+                  PlatformIconButton(
+                    tooltip: l10n.skinStudioZoomIn,
+                    icon: const PlatformGlyph(Icons.zoom_in, size: 18),
+                    onPressed: _zoom < BitmapEditor.maxZoom
+                        ? () => _zoomBy(1)
+                        : null,
                   ),
-                  ...widget.actions,
-                  ToolOptions(
-                    leading: _Divider(axis),
-                    paint: _paint,
-                    tool: _tool,
-                    axis: axis,
-                    art: _doc.art,
-                    vertex: _vertex,
-                    onRound: _round,
+                  PlatformIconButton(
+                    tooltip: l10n.skinStudioZoomFit,
+                    icon: const PlatformGlyph(Icons.fit_screen, size: 18),
+                    onPressed: _fit,
                   ),
                 ],
-              ),
-            ),
-            EditorToolbar(
-              id: "zoom",
-              title: l10n.skinStudioZoomBar,
-              edge: DockableToolbarDockEdge.bottom,
-              builder: (context, axis) {
-                final bar = Flex(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  direction: axis,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    if (axis == Axis.horizontal &&
-                        (_over != null || _sprite != null))
-                      Text(
-                        _over ?? spriteLabel(_sprite!),
-                        style: AmpedText.rem(0.8, color: context.amped.muted),
-                      ),
-                    if (axis == Axis.horizontal)
-                      Text(
-                        l10n.skinStudioImageSize(_doc.width, _doc.height),
-                        style: AmpedText.rem(0.8, color: context.amped.muted),
-                      ),
-                    PlatformIconButton(
-                      tooltip: l10n.skinStudioZoomOut,
-                      icon: const PlatformGlyph(Icons.zoom_out, size: 18),
-                      onPressed: _zoom > 1 ? () => _zoomBy(-1) : null,
-                    ),
-                    Text(l10n.skinStudioZoom(_zoom)),
-                    PlatformIconButton(
-                      tooltip: l10n.skinStudioZoomIn,
-                      icon: const PlatformGlyph(Icons.zoom_in, size: 18),
-                      onPressed: _zoom < BitmapEditor.maxZoom
-                          ? () => _zoomBy(1)
-                          : null,
-                    ),
-                    PlatformIconButton(
-                      tooltip: l10n.skinStudioZoomFit,
-                      icon: const PlatformGlyph(Icons.fit_screen, size: 18),
-                      onPressed: _fit,
-                    ),
-                  ],
-                );
-                // Docked, it sits at the far end of the bar.
-                final docked =
-                    widget.layout.placementOf("zoom", _zoomHome).dockEdge !=
-                    null;
-                return axis == Axis.horizontal && docked
-                    ? BarEnd(child: bar)
-                    : bar;
-              },
-            ),
-          ],
-          child: _WithFooter(
-            footer: widget.footer,
-            child: _Ruled(
-              shown: widget.layout.isOpen("rulers"),
-              zoom: _zoom,
-              picture: Size(_doc.width.toDouble(), _doc.height.toDouble()),
-              horizontal: _horizontal,
-              vertical: _vertical,
-              topLabel: l10n.skinStudioRulerTop,
-              leftLabel: l10n.skinStudioRulerLeft,
-              onDrag: _dragGuide,
-              onDrop: _dropGuide,
-              child: LayoutBuilder(
-                key: _viewport,
-                builder: (context, constraints) {
-                  _room = constraints.biggest;
-                  _fitSmall();
-                  _report();
-                  return SingleChildScrollView(
-                    controller: _vertical,
-                    child: SingleChildScrollView(
-                      controller: _horizontal,
-                      scrollDirection: Axis.horizontal,
-                      // The picture sits in the middle of the room.
-                      child: Listener(
-                        behavior: HitTestBehavior.translucent,
-                        onPointerSignal: _signal,
-                        onPointerPanZoomStart: (_) => _pinched = _zoom,
-                        onPointerPanZoomUpdate: _pinch,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minWidth: constraints.maxWidth,
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: Center(
-                            widthFactor: 1,
-                            heightFactor: 1,
-                            child: Semantics(
-                              label: l10n.skinStudioCanvas,
-                              child: ToolPointer(
-                                tool: _tool,
-                                at: _hover,
-                                pixel: _overPixel,
-                                pixelSize: _zoom.toDouble(),
-                                brushSize: _paint.brushSize,
-                                brushRound: _paint.brushRound,
-                                brushHardness: _paint.brushHardness / 100,
-                                onHover: (at) => setState(() {
-                                  _hover = at;
-                                  _over = _partAt(at);
-                                }),
-                                child: Listener(
-                                  key: _canvas,
-                                  onPointerDown: _down,
-                                  onPointerMove: _move,
-                                  onPointerUp: _up,
-                                  onPointerCancel: _up,
-                                  child: CustomPaint(
-                                    size: Size(
-                                      (_doc.width * _zoom).toDouble(),
-                                      (_doc.height * _zoom).toDouble(),
-                                    ),
-                                    painter: BitmapPainter(
-                                      document: _doc,
-                                      revision: _doc.revision,
-                                      zoom: _zoom,
-                                      grid: _grid && _zoom >= 4,
-                                      parts: _parts,
-                                      outline: theme.colorScheme.primary,
-                                      spotOutline: const Color(0xFFFFB300),
-                                      columns: _shownGuides(level: false),
-                                      rows: _shownGuides(level: true),
-                                      onion: widget.onion,
-                                      onionRevision: Object.hashAll([
-                                        for (final (picture, _) in widget.onion)
-                                          picture.revision,
-                                      ]),
-                                      hotspot: _hotspot ?? widget.hotspot,
-                                    ),
-                                    foregroundPainter: SelectionPainter(
-                                      selection: _selection,
-                                      handles: _handles,
-                                      box: _boxed?.corners ?? const [],
-                                      knob: _knob,
-                                      lasso: _lasso,
-                                      zoom: _zoom,
-                                      step: _ants,
-                                    ),
+              );
+              // Docked, it sits at the far end of the bar.
+              final docked =
+                  widget.layout.placementOf("zoom", _zoomHome).dockEdge != null;
+              return axis == Axis.horizontal && docked
+                  ? BarEnd(child: bar)
+                  : bar;
+            },
+          ),
+        ],
+        child: _WithFooter(
+          footer: widget.footer,
+          notice: !_doc.editingMask
+              ? null
+              : _MaskNotice(
+                  alone: _doc.maskView == MaskView.mask,
+                  onToggle: () => setState(
+                    () => _doc.maskView = _doc.maskView == MaskView.mask
+                        ? MaskView.picture
+                        : MaskView.mask,
+                  ),
+                ),
+          child: _Ruled(
+            shown: widget.layout.isOpen("rulers"),
+            zoom: _zoom,
+            picture: Size(_doc.width.toDouble(), _doc.height.toDouble()),
+            horizontal: _horizontal,
+            vertical: _vertical,
+            topLabel: l10n.skinStudioRulerTop,
+            leftLabel: l10n.skinStudioRulerLeft,
+            onDrag: _dragGuide,
+            onDrop: _dropGuide,
+            child: LayoutBuilder(
+              key: _viewport,
+              builder: (context, constraints) {
+                _room = constraints.biggest;
+                _refit();
+                _report();
+                return SingleChildScrollView(
+                  controller: _vertical,
+                  child: SingleChildScrollView(
+                    controller: _horizontal,
+                    scrollDirection: Axis.horizontal,
+                    // The picture sits in the middle of the room.
+                    child: Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerSignal: _signal,
+                      onPointerPanZoomStart: (_) => _pinched = _zoom,
+                      onPointerPanZoomUpdate: _pinch,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: constraints.maxWidth,
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: Semantics(
+                            label: l10n.skinStudioCanvas,
+                            child: ToolPointer(
+                              tool: _tool,
+                              at: _hover,
+                              pixel: _overPixel,
+                              pixelSize: _zoom.toDouble(),
+                              brushSize: _paint.brushSize,
+                              brushRound: _paint.brushRound,
+                              brushHardness: _paint.brushHardness / 100,
+                              onHover: (at) => setState(() {
+                                _hover = at;
+                                _over = _partAt(at);
+                              }),
+                              child: Listener(
+                                key: _canvas,
+                                onPointerDown: _down,
+                                onPointerMove: _move,
+                                onPointerUp: _up,
+                                onPointerCancel: _up,
+                                child: CustomPaint(
+                                  size: Size(
+                                    (_doc.width * _zoom).toDouble(),
+                                    (_doc.height * _zoom).toDouble(),
+                                  ),
+                                  painter: BitmapPainter(
+                                    document: _doc,
+                                    revision: _doc.revision,
+                                    zoom: _zoom,
+                                    grid: _grid && _zoom >= 4,
+                                    parts: _doc.maskView == MaskView.mask
+                                        ? const []
+                                        : _parts,
+                                    outline: theme.colorScheme.primary,
+                                    spotOutline: const Color(0xFFFFB300),
+                                    columns: _shownGuides(level: false),
+                                    rows: _shownGuides(level: true),
+                                    onion: widget.onion,
+                                    onionRevision: Object.hashAll([
+                                      for (final (picture, _) in widget.onion)
+                                        picture.revision,
+                                    ]),
+                                    hotspot: _hotspot ?? widget.hotspot,
+                                  ),
+                                  foregroundPainter: SelectionPainter(
+                                    selection: _selection,
+                                    handles: _handles,
+                                    box: _boxed?.corners ?? const [],
+                                    knob: _knob,
+                                    lasso: _lasso,
+                                    pen:
+                                        _tool == PaintTool.pen ||
+                                            _doc.editingVector
+                                        ? _doc.penPath
+                                        : null,
+                                    bounds: _layerBounds(),
+                                    closing: _closing(),
+                                    zoom: _zoom,
+                                    step: _ants,
                                   ),
                                 ),
                               ),
@@ -2189,9 +2700,9 @@ class _BitmapEditorState extends State<BitmapEditor> {
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -2200,7 +2711,6 @@ class _BitmapEditorState extends State<BitmapEditor> {
   }
 }
 
-/// A drag of a shape or gradient: by one handle, or all of it.
 /// The canvas with a ruler along its top and left.
 class _Ruled extends StatelessWidget {
   const _Ruled({
@@ -2280,29 +2790,94 @@ class _Ruled extends StatelessWidget {
   );
 }
 
+/// Says that what is drawn goes on the mask, and shows the mask by itself.
+class _MaskNotice extends StatelessWidget {
+  const _MaskNotice({required this.alone, required this.onToggle});
+
+  final bool alone;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkinStudioLocalizations.of(context);
+    return PlatformMaterial(
+      color: context.amped.control,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Row(
+          children: [
+            const PlatformGlyph(Icons.filter_b_and_w, size: 14),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.skinStudioDrawingOnMask,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            PlatformTextButton(
+              onPressed: onToggle,
+              child: Text(
+                alone
+                    ? l10n.skinStudioShowPicture
+                    : l10n.skinStudioShowMaskOnly,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The canvas, with what the file's editor puts under it.
 class _WithFooter extends StatelessWidget {
-  const _WithFooter({required this.footer, required this.child});
+  const _WithFooter({
+    required this.footer,
+    required this.child,
+    this.notice,
+  });
 
+  /// Floats over the bottom of [child], so that the canvas does not move as it
+  /// comes and goes.
+  final Widget? notice;
   final Widget? footer;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => footer == null
-      ? child
-      : LayoutBuilder(
-          builder: (context, constraints) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: child),
-              // With no room for all of it, it scrolls.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: constraints.maxHeight),
-                child: SingleChildScrollView(child: footer),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    // The column is always here, so that the canvas keeps its place as the
+    // notice comes and goes.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child,
+                if (notice case final notice?)
+                  // Clear of the ruler down the left.
+                  Positioned(
+                    left: 8 + rulerSize,
+                    right: 8,
+                    bottom: 8,
+                    child: notice,
+                  ),
+              ],
+            ),
           ),
-        );
+          // With no room for all of it, it scrolls.
+          if (footer case final footer?)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+              child: SingleChildScrollView(child: footer),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A line between groups of buttons in a bar running along [axis].
@@ -2323,30 +2898,29 @@ class _Divider extends StatelessWidget {
   }
 }
 
-/// Whether the keyboard is in a text field, whose keys are its own.
-bool _typing() {
-  final context = FocusManager.instance.primaryFocus?.context;
-  return context != null &&
-      (context.widget is EditableText ||
-          context.findAncestorWidgetOfExactType<EditableText>() != null);
-}
-
-/// [activator], except while [blocked].
-class _Unless extends ShortcutActivator {
-  const _Unless(this.blocked, this.activator);
-
-  final bool Function() blocked;
-  final SingleActivator activator;
-
-  @override
-  Iterable<LogicalKeyboardKey>? get triggers => activator.triggers;
-
-  @override
-  bool accepts(KeyEvent event, HardwareKeyboard state) =>
-      !blocked() && activator.accepts(event, state);
-
-  @override
-  String debugDescribeKeys() => activator.debugDescribeKeys();
+// Where a point by the art [a] is once that has become [b].
+Offset Function(Offset) _carried(LayerArt a, LayerArt b) {
+  if (a is GradientArt && b is GradientArt) {
+    return (p) => p + (b.from - a.from);
+  }
+  if (a is! ShapeArt || b is! ShapeArt || a.box.isEmpty || b.box.isEmpty) {
+    return (p) => p;
+  }
+  Offset turned(Offset p, double by) => Offset(
+    p.dx * cos(by) - p.dy * sin(by),
+    p.dx * sin(by) + p.dy * cos(by),
+  );
+  return (p) {
+    final level = turned(p - a.center, -a.angle);
+    return b.center +
+        turned(
+          Offset(
+            level.dx * b.box.width / a.box.width,
+            level.dy * b.box.height / a.box.height,
+          ),
+          b.angle,
+        );
+  };
 }
 
 class _Grab {
@@ -2358,4 +2932,8 @@ class _Grab {
   final LayerArt art;
   final Offset from;
   bool stepped = false;
+
+  /// The layer's masks as the drag began.
+  LayerMask? mask;
+  VectorMask? vector;
 }

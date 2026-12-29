@@ -37,6 +37,9 @@ abstract interface class MenuBarShell implements AppSkinMenus, LibraryMenus {
 
   /// The tray, which the menu bar tells to show and refresh.
   TrayController get tray;
+
+  /// The item [id] of the skin studio's menus was picked.
+  void pickStudioMenu(String id);
 }
 
 /// What the classic skin windows ask of the app, on top of the menus they
