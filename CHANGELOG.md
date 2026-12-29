@@ -261,6 +261,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   screen with a swipe.
 - [mobile] Add folders of videos to the Media Library.
 - [mobile] ADD FILE and Eject pick audio and video files together.
+- [mobile] Drag the bottom edge of the Album Art window to make it shorter or
+  taller, and on tablets wider.
 
 ## 0.8.0
 
