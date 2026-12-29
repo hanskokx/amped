@@ -1,3 +1,5 @@
+import "dart:typed_data";
+
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -19,6 +21,29 @@ List<bool> _clipped(BitmapDocument doc) => [
 ];
 
 void main() {
+  test("an added layer is the one commands act on, not those picked", () {
+    for (final add in <void Function(BitmapDocument)>[
+      (doc) => doc.addLayer("new"),
+      (doc) => doc.duplicateLayer("new"),
+      (doc) => doc.pasteAsLayer(
+        PixelPatch(1, 1, Uint32List.fromList([0xFFFF0000])),
+        0,
+        0,
+        "new",
+      ),
+      (doc) => doc.insertLayers(_doc(["new"]).copyLayers([0], (l) => l.name)),
+    ]) {
+      final doc = _doc(["a", "b", "c"]);
+      doc.picks.picked.addAll([doc.layers[0].pixels, doc.layers[1].pixels]);
+      doc.picks.group = 1;
+      add(doc);
+      expect(doc.picks.chosen(doc), [doc.active]);
+      expect(doc.picks.group, isNull);
+      doc.removeLayers(doc.picks.chosen(doc));
+      expect(_names(doc), ["a", "b", "c"]);
+    }
+  });
+
   test("undo and redo keep the layers picked", () {
     final doc = _doc(["a", "b", "c", "d"]);
     doc.picks.picked.addAll([doc.layers[1].pixels, doc.layers[3].pixels]);

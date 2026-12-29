@@ -1211,7 +1211,14 @@ class BitmapDocument implements EditedFile {
       _insert(BitmapLayer(art.render(width, height), art: art));
 
   // Above the active layer, in its group.
+  // What was added is what commands act on, not what was picked before.
+  void _unpick() {
+    picks.picked.clear();
+    picks.group = null;
+  }
+
   void _insert(BitmapLayer layer) => _restack((layers) {
+    _unpick();
     final group = layers[_active].group;
     // Among the layers clipped to one, it is clipped too.
     final held =
@@ -1642,6 +1649,7 @@ class BitmapDocument implements EditedFile {
 
     final copies = [for (final i in members) renumbered(_layers[i])];
     _restack((layers) {
+      _unpick();
       layers.insertAll(members.last + 1, copies);
       _active = members.last + copies.length;
       _onMask = false;
@@ -1734,6 +1742,7 @@ class BitmapDocument implements EditedFile {
     ];
     final before = _layers;
     _restack((layers) {
+      _unpick();
       layers.insertAll(_active + 1, made);
       _active += made.length;
       _onMask = false;

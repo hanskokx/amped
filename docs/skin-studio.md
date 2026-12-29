@@ -392,7 +392,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   added among clipped ones is clipped too. Alt-click the line between two
   layers to clip the upper one or let it go. A layer put among clipped ones
   joins them, and those whose base is deleted or moved away are let go. A base
-  never becomes clipped, and a copy of one goes above what is clipped to it.
+  never becomes clipped, and a copy of one goes above what is clipped to it. A
+  base dropped into another clipped run lets go the layers above it there.
 - **Layer styles** (`LayerStyle`) draw effects from what a layer covers,
   through its masks, without changing its pixels: bevel and emboss, stroke,
   inner shadow, inner glow, satin, color and gradient overlay, outer glow and
