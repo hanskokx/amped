@@ -65,6 +65,11 @@ documents and the user's own files; `docs/schemas/` describes the documents of
 each format. `backupParts` in `lib/src/app/backup_parts.dart` says what a backup
 carries. Credentials never go in, nor do media, downloads or caches.
 
+Skins go as the user chooses on the page: all of them, which a restore puts in
+place of the ones there; only the one that is on, which is added to them; or
+none. When the skin a backup has on won't be available where it is restored
+(left out, or a modern one on a phone), the chosen skin there stays.
+
 A restore is staged while Amped runs, with a safety backup of the setup beside
 it, and applied at the next start by the one running copy, before anything
 reads a setting or opens a database. A part that fails puts the previous setup

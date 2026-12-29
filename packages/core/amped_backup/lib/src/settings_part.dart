@@ -157,11 +157,13 @@ class SettingsPart extends BackupPart {
     final document = input.json(_name);
     if (document is! Map<String, Object?>) return;
 
-    bool replaced(String key) => switch (settingScope(key)) {
-      SettingScope.portable => true,
-      SettingScope.samePlatform => context.samePlatform,
-      SettingScope.never || null => false,
-    };
+    bool replaced(String key) =>
+        !context.keep.contains(key) &&
+        switch (settingScope(key)) {
+          SettingScope.portable => true,
+          SettingScope.samePlatform => context.samePlatform,
+          SettingScope.never || null => false,
+        };
 
     for (final key in _store.keys.toList()) {
       if (replaced(key)) await _store.remove(key);

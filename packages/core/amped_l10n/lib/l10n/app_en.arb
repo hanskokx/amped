@@ -2867,7 +2867,7 @@
   "@restoreWarningTitle": {
     "description": "Heading of the question before a backup replaces the current setup."
   },
-  "restoreWarningBody": "Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed.",
+  "restoreWarningBody": "Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed, though skins stay unless the backup holds all of them.",
   "@restoreWarningBody": {
     "description": "Under that heading: what a restore replaces and removes."
   },

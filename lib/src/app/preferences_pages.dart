@@ -172,6 +172,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   if (!kIsWeb) {
     registry.add(
       backupPageSpec(
+        settings: shell.backupSettings,
         onBackUp: () => unawaited(shell.backup.backUp()),
         onRestore: () => unawaited(shell.backup.restore()),
       ),

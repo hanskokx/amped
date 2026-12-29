@@ -4,6 +4,7 @@ library;
 
 export "src/archive.dart";
 export "src/backup_service.dart";
+export "src/backup_settings.dart";
 export "src/failure.dart";
 export "src/files_part.dart";
 export "src/manifest.dart";
@@ -15,3 +16,4 @@ export "src/report.dart";
 export "src/scrub.dart";
 export "src/setting_scopes.dart";
 export "src/settings_part.dart";
+export "src/skins_part.dart";

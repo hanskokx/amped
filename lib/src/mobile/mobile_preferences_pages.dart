@@ -183,12 +183,14 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       ),
     MobilePreferencePage(
       spec: backupPageSpec(
+        settings: shell.backupSettings,
         onBackUp: () => unawaited(shell.backup.backUp()),
         onRestore: () => unawaited(shell.backup.restore()),
       ),
       hint: backupPageHint,
       summary: backupPageSummary,
       groups: (localizations) => backupPreferences(
+        settings: shell.backupSettings,
         onBackUp: () => unawaited(shell.backup.backUp()),
         onRestore: () => unawaited(shell.backup.restore()),
         localizations: localizations,

@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
@@ -773,6 +774,11 @@ class AmpedShell extends ChangeNotifier
       ),
       AppDestination.preferences || AppDestination.about => null,
     },
+  );
+
+  /// Which skins a backup takes along.
+  late final BackupSettings backupSettings = BackupSettings(
+    injector<KeyValueStore>(),
   );
 
   /// "Back up" and "Restore".

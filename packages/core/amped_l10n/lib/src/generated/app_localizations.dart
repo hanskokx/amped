@@ -3585,7 +3585,7 @@ abstract class AppLocalizations {
   /// Under that heading: what a restore replaces and removes.
   ///
   /// In en, this message translates to:
-  /// **'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed.'**
+  /// **'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed, though skins stay unless the backup holds all of them.'**
   String get restoreWarningBody;
 
   /// Under that heading: when the restore happens, and that servers need signing in to again.

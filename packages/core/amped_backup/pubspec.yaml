@@ -17,6 +17,8 @@ dependencies:
     path: ../amped_library
   amped_logging:
     path: ../amped_logging
+  amped_skin:
+    path: ../amped_skin
   amped_storage:
     path: ../amped_storage
   archive: ^4.0.9

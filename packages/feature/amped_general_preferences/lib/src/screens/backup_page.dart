@@ -1,3 +1,6 @@
+import "dart:async";
+
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:material_ui/material_ui.dart";
@@ -20,14 +23,37 @@ String backupPageHint(AppLocalizations localizations) =>
 String backupPageSummary(AppLocalizations localizations) =>
     _lookup(localizations).backupPageSummary;
 
-/// The page's group: backing up and restoring.
+/// The page's groups: the skins a backup takes, then backing up and restoring.
 List<PreferenceGroup> backupPreferences({
+  required BackupSettings settings,
   required VoidCallback onBackUp,
   required VoidCallback onRestore,
   required AppLocalizations localizations,
 }) {
   final l10n = _lookup(localizations);
   return [
+    PreferenceGroup(
+      id: "backupSkins",
+      title: l10n.backupSkinsGroup,
+      icon: Icons.palette_outlined,
+      items: [
+        PreferenceToggle(
+          id: "allSkins",
+          label: l10n.backupAllSkins,
+          value: settings.allSkins,
+          onChanged: (value) => unawaited(settings.setAllSkins(value: value)),
+        ),
+        PreferenceToggle(
+          id: "currentSkin",
+          label: l10n.backupCurrentSkin,
+          // It is one of all of them.
+          value: settings.allSkins || settings.currentSkin,
+          onChanged: settings.allSkins
+              ? null
+              : (value) => unawaited(settings.setCurrentSkin(value: value)),
+        ),
+      ],
+    ),
     PreferenceGroup(
       id: "backup",
       title: l10n.backupPageTitle,
@@ -54,6 +80,7 @@ List<PreferenceGroup> backupPreferences({
 
 /// The spec of the Backup and restore page.
 PreferencesPageSpec backupPageSpec({
+  required BackupSettings settings,
   required VoidCallback onBackUp,
   required VoidCallback onRestore,
 }) => PreferencesPageSpec(
@@ -63,14 +90,18 @@ PreferencesPageSpec backupPageSpec({
   builder: (context, {required active}) {
     final localizations = AppLocalizations.of(context);
     final l10n = _lookup(localizations);
-    return PreferencesGroupsPage(
-      icon: Icons.settings_backup_restore,
-      title: l10n.backupPageTitle,
-      hint: l10n.backupPageHint,
-      groups: backupPreferences(
-        onBackUp: onBackUp,
-        onRestore: onRestore,
-        localizations: localizations,
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => PreferencesGroupsPage(
+        icon: Icons.settings_backup_restore,
+        title: l10n.backupPageTitle,
+        hint: l10n.backupPageHint,
+        groups: backupPreferences(
+          settings: settings,
+          onBackUp: onBackUp,
+          onRestore: onRestore,
+          localizations: localizations,
+        ),
       ),
     );
   },

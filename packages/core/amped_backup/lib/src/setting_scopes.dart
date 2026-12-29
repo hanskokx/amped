@@ -70,6 +70,8 @@ const Map<String, SettingScope> _keys = {
   "amped.albumart_lock_aspect": SettingScope.portable,
   "amped.albumart_open": SettingScope.portable,
   "amped.auto_resume": SettingScope.portable,
+  "amped.backup_all_skins": SettingScope.portable,
+  "amped.backup_current_skin": SettingScope.portable,
   "amped.classic_vis": SettingScope.portable,
   "amped.crossfade": SettingScope.portable,
   "amped.episode_click_action": SettingScope.portable,

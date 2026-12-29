@@ -2173,7 +2173,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreWarningBody =>
-      'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed.';
+      'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed, though skins stay unless the backup holds all of them.';
 
   @override
   String get restoreWarningNext =>

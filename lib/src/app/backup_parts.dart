@@ -23,14 +23,19 @@ List<BackupPart> backupParts({
   required String support,
   bool? phone,
 }) {
+  final handheld = phone ?? (Platform.isAndroid || Platform.isIOS);
   // Phones keep the current playlist in a list of another kind.
-  final list = phone ?? (Platform.isAndroid || Platform.isIOS)
-      ? "Amped.pls"
-      : "Amped.m3u8";
+  final list = handheld ? "Amped.pls" : "Amped.m3u8";
   final paths = PortablePaths(support);
   final library = "$support/amped/tags.sqlite";
   final discs = "$support/amped/discs.sqlite";
   return [
+    // Before the settings, which it may ask to leave the chosen skin be.
+    SkinsPart(
+      Directory("$support/amped/skins"),
+      store: store,
+      classicOnly: handheld,
+    ),
     SettingsPart(store, knownVersions: knownSettingsVersions, paths: paths),
     RecordsPart(
       "library.json",
@@ -51,7 +56,6 @@ List<BackupPart> backupParts({
       paths: paths,
       database: discs,
     ),
-    FilesPart.folder("files/skins", Directory("$support/amped/skins")),
     FilesPart.folder("files/presets", Directory("$support/amped/presets")),
     FilesPart.folder("files/fonts", Directory("$support/studio_fonts")),
     FilesPart.playlist(

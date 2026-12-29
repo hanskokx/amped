@@ -7,12 +7,15 @@ import "portable_paths.dart";
 
 /// What a restore tells each part.
 class RestoreContext {
-  const RestoreContext({required this.samePlatform, required this.paths});
+  RestoreContext({required this.samePlatform, required this.paths});
 
   /// Whether the backup was made on this kind of system.
   final bool samePlatform;
 
   final PortablePaths paths;
+
+  /// Settings a part asks to have left as they are here.
+  final Set<String> keep = {};
 }
 
 /// One kind of thing a backup carries.

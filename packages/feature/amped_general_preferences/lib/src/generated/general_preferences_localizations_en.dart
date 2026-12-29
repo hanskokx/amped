@@ -231,6 +231,15 @@ class GeneralPreferencesLocalizationsEn
   String get backupPageSummary => 'Save or restore your setup';
 
   @override
+  String get backupSkinsGroup => 'Skins to back up';
+
+  @override
+  String get backupAllSkins => 'Include all installed skins';
+
+  @override
+  String get backupCurrentSkin => 'Include current skin';
+
+  @override
   String get backupAction => 'Back up…';
 
   @override

@@ -508,6 +508,24 @@ abstract class GeneralPreferencesLocalizations {
   /// **'Save or restore your setup'**
   String get backupPageSummary;
 
+  /// No description provided for @backupSkinsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Skins to back up'**
+  String get backupSkinsGroup;
+
+  /// No description provided for @backupAllSkins.
+  ///
+  /// In en, this message translates to:
+  /// **'Include all installed skins'**
+  String get backupAllSkins;
+
+  /// No description provided for @backupCurrentSkin.
+  ///
+  /// In en, this message translates to:
+  /// **'Include current skin'**
+  String get backupCurrentSkin;
+
   /// No description provided for @backupAction.
   ///
   /// In en, this message translates to:

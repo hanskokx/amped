@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_downloads/amped_downloads.dart";
@@ -658,6 +659,11 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     if (SourceLocation.isSource(location)) return artworkOf(location);
     return await readArtwork(location) ?? await readCoverFile(location);
   }
+
+  /// Which skins a backup takes along.
+  late final BackupSettings backupSettings = BackupSettings(
+    injector<KeyValueStore>(),
+  );
 
   /// "Back up" and "Restore".
   late final BackupActions backup = mobileBackupActions(this);
