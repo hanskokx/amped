@@ -514,12 +514,19 @@ how-tos written for this repository, Markdown under
 `classicGuideIds` and `modernGuideIds` list each kind's. A guide line
 `{sheet:name}` shows that bitmap of the starter skin with its pieces outlined
 and listed (`SheetFigure`, from `classicSprites`), so the pictures and places
-cannot drift from what the player draws. A test compiles every `maki` example.
+cannot drift from what the player draws. A test compiles every `maki` example. The modern skin's XML guides
+build one small skin, each `xml` block that starts with a comment naming a file
+being part of it, and a test loads that skin with `WasabiSkinData`.
 
 A modern skin also has **Classes**, made from `makiClasses`, with what each
 member is for from `assets/reference/<language>/members.json`, keyed
 `Class.member`; a member without a description shows its signature alone. Only
 English is written.
+
+The website's `/skin-guide` page (`website/lib/guide`) is written from the same
+guides, descriptions and starter skin while the site is built, after
+`tool/skin_sheets.dart` has drawn the pictures. A new guide is listed there too,
+in `SkinReference`.
 
 ## Cursors
 

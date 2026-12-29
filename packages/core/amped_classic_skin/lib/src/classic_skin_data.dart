@@ -167,6 +167,10 @@ class ClassicSkinData {
   /// Bitmaps keyed by lower-cased file name (e.g. `main.bmp`).
   final Map<String, ui.Image> images;
 
+  /// The skin's picture for what has no cover (`notfound.bmp`), or null when
+  /// it ships none.
+  ui.Image? get notFoundArt => images["notfound.bmp"];
+
   /// The cursors this skin ships. Use [cursor] to resolve a slot.
   final Map<SkinCursor, CustomMouseCursor> cursors;
 

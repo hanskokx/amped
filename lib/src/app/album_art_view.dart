@@ -3,6 +3,7 @@ import "package:amped_skins/amped_skins.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
+import "album_art_picture.dart";
 import "amped_menus.dart";
 import "amped_shell.dart";
 
@@ -50,10 +51,11 @@ class _AlbumArtViewState extends State<AlbumArtView> {
             // WADLG_ITEMBG: the playlist's background without a genex.bmp.
             color: _shell.skins.current.classicData.pledit.normalBg,
             child: SizedBox.expand(
-              child: RawImage(
-                image: _shell.albumArt.image,
+              child: AlbumArtPicture(
+                cover: _shell.albumArt.image,
+                skinPicture: _shell.skins.current.classicData.notFoundArt,
+                loading: _shell.albumArt.loading,
                 fit: _shell.albumArtLockAspect ? BoxFit.contain : BoxFit.fill,
-                filterQuality: FilterQuality.medium,
               ),
             ),
           ),

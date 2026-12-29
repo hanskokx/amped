@@ -84,7 +84,7 @@ class _DownloadLinkState extends State<DownloadLink> {
   bool modalOpen = false;
 
   /// The help for this download's system, or `null` when it needs none.
-  late final InstallHelp? help = InstallHelp.forOs(Os.values.asNameMap()[component.os]);
+  InstallHelp? get help => InstallHelp.forOs(Os.values.asNameMap()[component.os]);
 
   void _close() => setState(() => modalOpen = false);
 
