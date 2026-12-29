@@ -601,6 +601,9 @@ void main() {
 
     // Left at once, the last change is still saved.
     await tester.scrollUntilVisible(find.text(l10n.visShowSongTitle), -100);
+    // A long page builds the row before it is on the screen.
+    await tester.ensureVisible(find.text(l10n.visShowSongTitle));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.visShowSongTitle));
     await tester.pump();
     shell.navigatorKey.currentState!.pop();

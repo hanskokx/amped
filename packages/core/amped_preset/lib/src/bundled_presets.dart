@@ -3,6 +3,7 @@
 /// app selects until the user picks another, and the one the website's studio
 /// opens with.
 const List<String> bundledPresets = [
+  "odyssey",
   "shapeshifter",
   "harbor_lights",
   "sediment",

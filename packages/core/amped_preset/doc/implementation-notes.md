@@ -40,6 +40,7 @@ The first is the one selected until the user picks another.
 
 | File | Name | What it shows, and what it uses |
 |---|---|---|
+| `odyssey.ampvis` | Odyssey | one sheet of strands that folds in space from a black hole, a planet or a knot into a valley, a tunnel or silk, and back: perspective and bent light in a shape block, `select` between places, `keep` for strands that carry a spectrum along |
 | `shapeshifter.ampvis` | Shapeshifter | six wave forms and six warps that change on separate clocks and slide into each other: `select`, `mix`, `rand`, `beat`, kept particles |
 | `harbor_lights.ampvis` | Harbor Lights | an analyzer of lit windows with beacons and a reflection, under an oscilloscope: `move` for blocks, `keep` for falling levels, trails on the oscilloscope alone |
 | `sediment.ampvis` | Sediment | an analyzer over a voiceprint that sinks from it: a warp by whole pixels, `[palette]`, `repeat` |
