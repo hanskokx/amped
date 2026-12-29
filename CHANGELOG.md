@@ -92,6 +92,8 @@ entry with several tags goes under the group of its first tag.
 - [desktop] A modern skin's Close Side button now closes the side panel.
 - [desktop] Tab labels and large rating stars in modern skins are no longer cut
   off.
+- [desktop] File previews show modern skins whose window states only a smallest
+  size, instead of nothing.
 - [desktop] Modern skins that animate constantly no longer keep rebuilding the
   app's menus.
 - [desktop] Modern skin previews in file managers draw window frames and other
