@@ -36,7 +36,7 @@
   "@skins": {
     "description": "Top-level menu that lists installed skins and skin tools."
   },
-  "skinBundleTitle": "Choose a skin",
+  "skinBundleTitle": "Skin pack",
   "@skinBundleTitle": {
     "description": "Title of the window that lists the skins of a bundle just added."
   },

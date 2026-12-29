@@ -487,11 +487,29 @@ abstract class SkinsLocalizations {
   /// **'Search the skin archive and install what you find.'**
   String get skinsOnlineHint;
 
-  /// Heading of the picker shown after adding an archive that holds several skins.
+  /// Heading of the picker of newly added skins, where no window title bar names it.
   ///
   /// In en, this message translates to:
-  /// **'{count} skins added'**
-  String skinBundleAdded(int count);
+  /// **'Skin pack'**
+  String get skinBundleHeading;
+
+  /// Badge with how many skins the added pack holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} skins'**
+  String skinBundleCount(int count);
+
+  /// Line over the newly added skins, on a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a skin to use it.'**
+  String get skinBundleHintClick;
+
+  /// Line over the newly added skins, on a phone or tablet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a skin to use it.'**
+  String get skinBundleHintTap;
 
   /// Button that closes the picker of newly added skins.
   ///

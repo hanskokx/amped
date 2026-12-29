@@ -806,6 +806,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
             child: SkinBundlePicker(
               skins: skins,
               previewer: SkinPreviewer(registry, SkinManager.defaultFormats),
+              titled: true,
               onDone: () => Navigator.of(context).pop(),
             ),
           ),

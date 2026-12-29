@@ -2,6 +2,7 @@ import "dart:io";
 import "dart:typed_data";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_skins/src/generated/skins_localizations.dart";
 import "package:archive/archive.dart";
@@ -78,13 +79,27 @@ void main() {
     );
     await realDelay(tester);
 
-    expect(find.text(l10n.skinBundleAdded(2)), findsOneWidget);
+    expect(find.text(l10n.skinBundleCount(2)), findsOneWidget);
+    expect(find.text(l10n.skinBundleHintClick), findsOneWidget);
+    // The window's title bar names it, so the picker doesn't.
+    expect(find.text(l10n.skinBundleHeading), findsNothing);
+    Finder check(String name) => find.descendant(
+      of: find.ancestor(
+        of: find.text(name),
+        matching: find.byType(PlatformInkWell),
+      ),
+      matching: find.byIcon(Icons.check_circle),
+    );
+    expect(check("One"), findsOneWidget);
+    expect(check("Two"), findsNothing);
     expect(find.text("One"), findsOneWidget);
     expect(host.skins.active.name, "One");
 
     await tester.tap(find.text("Two"));
     await realDelay(tester);
     expect(host.skins.active.name, "Two");
+    expect(check("Two"), findsOneWidget);
+    expect(check("One"), findsNothing);
 
     await tester.tap(find.text(l10n.skinBundleDone));
     expect(done, 1);

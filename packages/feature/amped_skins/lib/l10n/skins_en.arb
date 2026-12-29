@@ -279,14 +279,26 @@
   "@skinsOnlineHint": {
     "description": "Line under the Browser skins page title."
   },
-  "skinBundleAdded": "{count} skins added",
-  "@skinBundleAdded": {
-    "description": "Heading of the picker shown after adding an archive that holds several skins.",
+  "skinBundleHeading": "Skin pack",
+  "@skinBundleHeading": {
+    "description": "Heading of the picker of newly added skins, where no window title bar names it."
+  },
+  "skinBundleCount": "{count} skins",
+  "@skinBundleCount": {
+    "description": "Badge with how many skins the added pack holds.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
+  },
+  "skinBundleHintClick": "Click a skin to use it.",
+  "@skinBundleHintClick": {
+    "description": "Line over the newly added skins, on a computer."
+  },
+  "skinBundleHintTap": "Tap a skin to use it.",
+  "@skinBundleHintTap": {
+    "description": "Line over the newly added skins, on a phone or tablet."
   },
   "skinBundleDone": "Done",
   "@skinBundleDone": {

@@ -31,6 +31,9 @@ void main() {
     });
     await settle();
     expect(find.byType(SkinBundlePicker), findsOneWidget);
+    // A phone's dialog has no title bar, so the picker names itself.
+    expect(find.text("Skin pack"), findsOneWidget);
+    expect(find.text("Tap a skin to use it."), findsOneWidget);
 
     // A second bundle fills the picker already up, rather than stacking one.
     await tester.runAsync(

@@ -17,11 +17,16 @@ class SkinBundlePicker extends StatelessWidget {
     required this.skins,
     required this.previewer,
     required this.onDone,
+    this.titled = false,
     super.key,
   });
 
   final SkinManager skins;
   final SkinPreviewer previewer;
+
+  /// Whether the picker names itself and speaks of taps, as on a phone, where
+  /// its dialog has no title bar.
+  final bool titled;
 
   /// Closes what the picker is shown in.
   final VoidCallback onDone;
@@ -46,9 +51,37 @@ class SkinBundlePicker extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l10n.skinBundleAdded(bundle.length),
-                  style: Theme.of(context).textTheme.titleMedium,
+                if (titled)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            l10n.skinBundleHeading,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _Badge(l10n.skinBundleCount(bundle.length)),
+                      ],
+                    ),
+                  ),
+                Row(
+                  children: [
+                    if (!titled) ...[
+                      _Badge(l10n.skinBundleCount(bundle.length)),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        titled
+                            ? l10n.skinBundleHintTap
+                            : l10n.skinBundleHintClick,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Expanded(
@@ -56,7 +89,7 @@ class SkinBundlePicker extends StatelessWidget {
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 400,
-                          childAspectRatio: 1.9,
+                          childAspectRatio: 1.75,
                           mainAxisSpacing: 8,
                           crossAxisSpacing: 8,
                         ),
@@ -137,34 +170,82 @@ class _BundledSkinTileState extends State<_BundledSkinTile> {
             child: Column(
               children: [
                 Expanded(
-                  child: Center(
-                    // A classic skin's picture is its three windows stacked;
-                    // the top one, the main window, is enough to tell them
-                    // apart.
-                    child: AspectRatio(
-                      aspectRatio: 275 / 116,
-                      child: FutureBuilder<ui.Image?>(
-                        future: _image,
-                        builder: (context, snapshot) => ClipRect(
-                          child: RawImage(
-                            image: snapshot.data,
-                            fit: modern ? BoxFit.contain : BoxFit.cover,
-                            alignment: Alignment.topCenter,
+                  child: Stack(
+                    children: [
+                      Center(
+                        // A classic skin's picture is its three windows stacked;
+                        // the top one, the main window, is enough to tell them
+                        // apart.
+                        child: AspectRatio(
+                          aspectRatio: 275 / 116,
+                          child: FutureBuilder<ui.Image?>(
+                            future: _image,
+                            builder: (context, snapshot) => ClipRect(
+                              child: RawImage(
+                                image: snapshot.data,
+                                fit: modern ? BoxFit.contain : BoxFit.cover,
+                                alignment: Alignment.topCenter,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                      if (widget.active)
+                        PositionedDirectional(
+                          top: 2,
+                          end: 2,
+                          // The tick is cut out of the glyph, so it is backed to
+                          // show over whatever the skin draws there.
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: theme.colorScheme.onPrimary,
+                            ),
+                            child: PlatformGlyph(
+                              Icons.check_circle,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   widget.info.name,
-                  maxLines: 1,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        child: Text(
+          text,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSecondaryContainer,
           ),
         ),
       ),
