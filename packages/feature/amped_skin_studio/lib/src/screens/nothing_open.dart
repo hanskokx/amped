@@ -106,10 +106,12 @@ class _ArrowPainter extends CustomPainter {
     final (across, up) = (tip.dx - start.dx, start.dy - tip.dy);
     if (across < 60 || up < 80) return;
     // The loop is crossed where the line comes to it and leaves it.
-    final loop = Offset(start.dx + across * 0.55, start.dy - up * 0.28);
-    final r = min(34.0, across * 0.2);
-    final into = loop + Offset(r * 0.25, 0);
-    final out = loop - Offset(r * 0.25, 0);
+    final loop = Offset(start.dx + across * 0.45, start.dy - up * 0.25);
+    final r = min(46.0, across * 0.24);
+    final into = loop + Offset(r * 0.2, 0);
+    final out = loop - Offset(r * 0.2, 0);
+    // Where the line levels off, to run flat into the head.
+    final level = tip - Offset(min(48, across * 0.25), 0);
     final lean = Offset(r, -r * 0.7);
     final curve = Path()
       ..moveTo(start.dx, start.dy)
@@ -122,10 +124,10 @@ class _ArrowPainter extends CustomPainter {
         into.dy,
       )
       ..cubicTo(
-        into.dx + lean.dx * 1.6,
-        into.dy + lean.dy * 2.2,
-        out.dx - lean.dx * 1.6,
-        out.dy + lean.dy * 2.2,
+        into.dx + lean.dx * 2.2,
+        into.dy + lean.dy * 3,
+        out.dx - lean.dx * 2.2,
+        out.dy + lean.dy * 3,
         out.dx,
         out.dy,
       )
@@ -133,11 +135,12 @@ class _ArrowPainter extends CustomPainter {
       ..cubicTo(
         out.dx + lean.dx * 1.6,
         out.dy - lean.dy * 1.6,
-        tip.dx - across * 0.3,
-        tip.dy,
-        tip.dx,
-        tip.dy,
-      );
+        level.dx - across * 0.2,
+        level.dy,
+        level.dx,
+        level.dy,
+      )
+      ..lineTo(tip.dx, tip.dy);
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
