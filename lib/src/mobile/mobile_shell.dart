@@ -1255,8 +1255,20 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   void closeMainWindow() {}
 
+  final _visClicks = ClassicVisClicks();
+
+  /// A tap on the classic visualization: the next mode. A double tap undoes
+  /// that and fills the screen with the visualizer instead.
   @override
-  void clickClassicVis() => player.cycleClassicVis();
+  void clickClassicVis() {
+    final restore = _visClicks.click(player.classicVis.mode);
+    if (restore == null) {
+      player.cycleClassicVis();
+      return;
+    }
+    player.setClassicVis(player.classicVis.copyWith(mode: restore));
+    visualizer.showFullscreen();
+  }
 
   @override
   void showFileInfo() {

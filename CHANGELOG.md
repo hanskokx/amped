@@ -263,6 +263,8 @@ notes. When a flag is removed, its entry moves to Unreleased.
   screen with a swipe.
 - [mobile] Add folders of videos to the Media Library.
 - [mobile] ADD FILE and Eject pick audio and video files together.
+- [mobile] Double-tap the main window's small visualization to open the
+  visualizer full screen.
 
 ## 0.8.0
 
