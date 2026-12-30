@@ -1808,7 +1808,15 @@ class WasabiSkinData {
             id: child["id"] ?? "normal",
             root: root,
             size: size,
-            region: background == null ? null : await alphaRegion(background),
+            // A background with no visible pixel (a skin that draws its
+            // window with what is on it) gives no shape: an empty one would
+            // cut everything away.
+            region: switch (background == null
+                ? null
+                : await alphaRegion(background)) {
+              final region? when region.isNotEmpty => region,
+              _ => null,
+            },
           ),
         );
       }
