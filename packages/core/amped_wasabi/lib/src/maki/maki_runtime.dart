@@ -2520,7 +2520,8 @@ class WasabiScriptRuntime extends ChangeNotifier {
       if (button != null) return _gui(wrap(button), member, a);
     }
     String s(int i) => a[i] as String? ?? "";
-    int n(int i) => (a[i] as int?) ?? 0;
+    // Scripts pass a boolean where an int is taken (`setAutoEnter`).
+    int n(int i) => a[i] == true ? 1 : (a[i] == false ? 0 : a[i] as int? ?? 0);
     double d(int i) => (a[i] as double?) ?? 0;
     switch (member) {
       case "getid":
@@ -3160,9 +3161,14 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "scrolltopercent" when node.tag == "grouplist":
         return null;
       // Group.getNumObjects / enumObject: its children.
-      case "getnumobjects" when node.tag == "group":
+      case "islayout":
+        return node.tag == "layout";
+      // Windows are drawn with per-pixel alpha (see `isDesktopAlphaAvailable`).
+      case "getdesktopalpha" when node.tag == "layout":
+        return true;
+      case "getnumobjects" when node.tag == "group" || node.tag == "layout":
         return _guiChildren(node).length;
-      case "enumobject" when node.tag == "group":
+      case "enumobject" when node.tag == "group" || node.tag == "layout":
         final i = n(0);
         final objects = _guiChildren(node);
         return i >= 0 && i < objects.length ? wrap(objects[i]) : null;
