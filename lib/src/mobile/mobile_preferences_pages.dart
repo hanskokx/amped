@@ -27,6 +27,7 @@ class MobilePreferencePage {
     required this.groups,
     this.hint,
     this.summary,
+    this.under = const [],
   });
 
   /// The page as the registry and the chip bar know it.
@@ -40,6 +41,10 @@ class MobilePreferencePage {
 
   /// A few words on what the page holds, for the section menu.
   final String Function(AppLocalizations localizations)? summary;
+
+  /// The pages under this one in the wide screen's sidebar. The narrow list
+  /// has no section for them: what they hold is among [groups].
+  final List<PreferencesPageSpec> under;
 }
 
 /// The update settings, on a copy of the app that updates itself.
@@ -63,9 +68,9 @@ List<PreferenceGroup> _homeWidgetGroups(AppLocalizations localizations) =>
       )
     : const [];
 
-/// The pages of the phone's Preferences, in the order of its tree: the Audio
-/// and the Media Library's groups, and a link to the sources page. No Video,
-/// Notifications or System Tray — a phone has none of those.
+/// The pages of the phone's Preferences, in the order of its tree: General,
+/// the Media Library (its sources first), Audio, Downloads and Backup. No
+/// Video, Notifications or System Tray — a phone has none of those.
 List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
   // The library settings the pages show and change: the saved ones, or the
   // phone's own start when none were saved — what the library view starts
@@ -100,25 +105,6 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       ],
     ),
     MobilePreferencePage(
-      spec: PreferencesPageSpec(
-        page: mediaSourcesPreferences,
-        title: (localizations) => localizations.libraryMediaSources,
-        icon: Icons.dns_outlined,
-        // Where there is room, the sources are on the page itself; the flat
-        // list below links to them instead.
-        // A request from a fold starts the page over, on the sheet.
-        builder: (context, {required active}) => MobileSourcesView(
-          key: ValueKey(shell.addSourceRequests),
-          shell: shell,
-          handheld: false,
-          openPicker: shell.addSourceRequests != shell.addSourceShown,
-        ),
-      ),
-      hint: (localizations) => localizations.mobileRemoteSourcesHint,
-      summary: (localizations) => localizations.mobilePreferencesSourcesSummary,
-      groups: (localizations) => _sourcesGroups(shell, localizations),
-    ),
-    MobilePreferencePage(
       spec: mediaLibraryPageSpec(
         changes: shell.libraryPreferencesChanged,
         settings: librarySettings,
@@ -127,12 +113,16 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
       ),
       hint: (localizations) => localizations.mediaLibraryPrefsHint,
       summary: (localizations) => localizations.mobilePreferencesLibrarySummary,
-      groups: (localizations) => mediaLibraryPreferences(
-        settings: librarySettings,
-        onChange: shell.changeLibraryViewSettings,
-        localizations: localizations,
-        platform: PreferencePlatform.mobile,
-      ),
+      groups: (localizations) => [
+        ..._sourcesGroups(shell, localizations),
+        ...mediaLibraryPreferences(
+          settings: librarySettings,
+          onChange: shell.changeLibraryViewSettings,
+          localizations: localizations,
+          platform: PreferencePlatform.mobile,
+        ),
+      ],
+      under: [_sourcesPageSpec(shell)],
     ),
     MobilePreferencePage(
       spec: audioPageSpec(settings: shell.player),
@@ -205,12 +195,30 @@ PreferencesRegistry registerMobilePreferencePages(MobileShell shell) {
   final registry = PreferencesRegistry();
   for (final page in mobilePreferencePages(shell)) {
     registry.add(page.spec);
+    for (final spec in page.under) {
+      registry.add(spec, under: page.spec.page);
+    }
   }
   return registry;
 }
 
-/// The Media Sources page's groups on a phone: the link to the sources
-/// page, where the sources are managed.
+/// The wide screen's Media Sources page: where there is room, the sources are
+/// on the page itself.
+PreferencesPageSpec _sourcesPageSpec(MobileShell shell) => PreferencesPageSpec(
+  page: mediaSourcesPreferences,
+  title: (localizations) => localizations.libraryMediaSources,
+  icon: Icons.dns_outlined,
+  // A request from a fold starts the page over, on the sheet.
+  builder: (context, {required active}) => MobileSourcesView(
+    key: ValueKey(shell.addSourceRequests),
+    shell: shell,
+    handheld: false,
+    openPicker: shell.addSourceRequests != shell.addSourceShown,
+  ),
+);
+
+/// The link to the sources page in the narrow list, where the sources are
+/// managed.
 List<PreferenceGroup> _sourcesGroups(
   MobileShell shell,
   AppLocalizations localizations,
