@@ -20,7 +20,7 @@ abstract class AppInjector {
   }) async {
     final KeyValueStore settings = await SharedPreferencesStore.open();
     await migrateSettings(settings, migrations);
-    injector
+    Injector.instance
       ..registerOnce<AppDirectories>(directories)
       ..registerOnce<HostPlatform>(platform)
       ..registerOnce<KeyValueStore>(settings)

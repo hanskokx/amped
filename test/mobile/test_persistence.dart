@@ -13,7 +13,7 @@ PlaylistPersistence scratchPersistence(PlayerState player) {
   addTearDown(() => directory.deleteSync(recursive: true));
   return PlaylistPersistence.playlistOnly(
     playlist: player.playlist,
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     directory: directory,
     openTagCache: () async => null,
   );

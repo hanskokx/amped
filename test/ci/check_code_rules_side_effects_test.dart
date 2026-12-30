@@ -19,7 +19,7 @@ void main() {
     "the system's temporary folder": "Object a() => Directory.systemTemp;",
     "the working folder": "Object a() => Directory.current;",
     "the app's folders": "Object a() => AppDirectories.resolve();",
-    "the injector": "Object a() => injector<String>();",
+    "the injector": "Object a() => Injector.instance<String>();",
     "a singleton": "Object? a() => _Fixture.shared;\nstatic _Fixture? shared;",
     "a service's I": "Object? a() => _Fixture.I;\nstatic _Fixture? I;",
     "setting a singleton":

@@ -69,10 +69,10 @@ void main() {
   late AppLocalizations text;
 
   setUp(() async {
-    if (injector.isRegistered<KeyValueStore>()) {
-      await injector.unregister<KeyValueStore>();
+    if (Injector.instance.isRegistered<KeyValueStore>()) {
+      await Injector.instance.unregister<KeyValueStore>();
     }
-    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    Injector.instance.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     text = await AppLocalizations.delegate.load(const Locale("en"));
     final player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
@@ -83,10 +83,10 @@ void main() {
       local: MediaLibrary(),
       credentials: _Credentials(),
     );
-    if (injector.isRegistered<DownloadManager>()) {
-      await injector.unregister<DownloadManager>();
+    if (Injector.instance.isRegistered<DownloadManager>()) {
+      await Injector.instance.unregister<DownloadManager>();
     }
-    injector.registerSingleton<DownloadManager>(
+    Injector.instance.registerSingleton<DownloadManager>(
       DownloadManager(
         store: MemoryKeyValueStore(),
         directory: () async => Directory.systemTemp,

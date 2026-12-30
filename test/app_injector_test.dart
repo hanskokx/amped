@@ -27,31 +27,31 @@ void main() {
     SharedPreferences.setMockInitialValues({"saved": true});
   });
 
-  tearDown(() => injector.reset());
+  tearDown(() => Injector.instance.reset());
 
   test("registers the settings and the secrets", () async {
     await init();
 
-    expect(injector<KeyValueStore>().getBool("saved"), isTrue);
-    expect(injector<SecureStore>(), isA<SystemSecureStore>());
+    expect(Injector.instance<KeyValueStore>().getBool("saved"), isTrue);
+    expect(Injector.instance<SecureStore>(), isA<SystemSecureStore>());
   });
 
   test("keeps what is registered when it runs again", () async {
     await init();
-    final KeyValueStore settings = injector<KeyValueStore>();
-    final SecureStore secrets = injector<SecureStore>();
+    final KeyValueStore settings = Injector.instance<KeyValueStore>();
+    final SecureStore secrets = Injector.instance<SecureStore>();
 
     await init();
 
-    expect(injector<KeyValueStore>(), same(settings));
-    expect(injector<SecureStore>(), same(secrets));
+    expect(Injector.instance<KeyValueStore>(), same(settings));
+    expect(Injector.instance<SecureStore>(), same(secrets));
   });
 
   test("registers the app's folders and the platform", () async {
     await init();
 
-    expect(injector<AppDirectories>(), same(directories));
-    expect(injector<HostPlatform>(), platform);
+    expect(Injector.instance<AppDirectories>(), same(directories));
+    expect(Injector.instance<HostPlatform>(), platform);
   });
 
   test("hands back the folders that were resolved", () {
@@ -94,7 +94,7 @@ void main() {
 
       await init(migrations: mobileSettingsMigrations);
 
-      final KeyValueStore settings = injector<KeyValueStore>();
+      final KeyValueStore settings = Injector.instance<KeyValueStore>();
       expect(
         settings.getStringList(MobileMenuGuide.seenStepsKey),
         hasLength(4),
@@ -111,7 +111,7 @@ void main() {
 
       await init(migrations: mobileSettingsMigrations);
 
-      final KeyValueStore settings = injector<KeyValueStore>();
+      final KeyValueStore settings = Injector.instance<KeyValueStore>();
       expect(
         SettingsMigrator.versionOf(settings, "mobile_menu_guide"),
         1,

@@ -164,7 +164,8 @@ There is exactly one `ArcaneApp`, at the top of the app and outside the window
 views. Arcane keeps one process-wide registry, so a second `ArcaneApp` would
 overwrite it and clear it when any window closed.
 
-One project-wide `get_it` container, reached as `injector` from `amped_core`.
+One project-wide `get_it` container, reached as `Injector.instance` from
+`amped_core`.
 `AppInjector.init()` runs at startup in the desktop and the phone entry points
 and registers the settings store and the secret store. Core packages register
 their services at startup; `DesktopServices.register`

@@ -102,7 +102,7 @@ class MobileVisualizer with WidgetsBindingObserver {
 
   /// Opens the menu of the window's options button.
   Future<void> showOptions() async {
-    final KeyValueStore store = injector<KeyValueStore>();
+    final KeyValueStore store = Injector.instance<KeyValueStore>();
     // The categories stay folded as they were left.
     final folded = {...?store.getStringList(_foldedKey)};
     TouchMenuContent content() {

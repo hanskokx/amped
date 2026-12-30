@@ -77,11 +77,11 @@ class WindowStack extends ChangeNotifier {
           key.key: [value.width, value.height],
       },
     });
-    await injector<KeyValueStore>().setString(prefsKey, value);
+    await Injector.instance<KeyValueStore>().setString(prefsKey, value);
   }
 
   Future<void> load() async {
-    final saved = injector<KeyValueStore>().getString(prefsKey);
+    final saved = Injector.instance<KeyValueStore>().getString(prefsKey);
     if (saved == null) return;
     try {
       final json = jsonDecode(saved) as Map<String, dynamic>;

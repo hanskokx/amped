@@ -101,7 +101,7 @@ class ModernScripts {
       );
       return;
     }
-    host.prefs ??= injector<KeyValueStore>();
+    host.prefs ??= Injector.instance<KeyValueStore>();
     if (!identical(skins.current, current)) return;
     // The sizes the user dragged resizable layouts to.
     current.restoreSizes();

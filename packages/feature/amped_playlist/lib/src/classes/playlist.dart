@@ -1312,7 +1312,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
           continue;
         }
         final order = x is String
-            ? core.compareLoweredLogical(x, y as String)
+            ? core.LogicalOrder.compareLowered(x, y as String)
             : (x as int).compareTo(y as int);
         if (order != 0) return order;
       }
@@ -1395,7 +1395,8 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
 
   /// The classic player's "logical" string order: case-insensitive, with runs of digits
   /// compared by value, and a digit sorting before any other character.
-  static int compareLogical(String a, String b) => core.compareLogical(a, b);
+  static int compareLogical(String a, String b) =>
+      core.LogicalOrder.compare(a, b);
 
   void reverse() =>
       _replaceEntries(_entries.reversed.toList(), current: currentEntry);

@@ -152,10 +152,10 @@ void main() {
   late String other;
 
   setUp(() async {
-    if (injector.isRegistered<KeyValueStore>()) {
-      await injector.unregister<KeyValueStore>();
+    if (Injector.instance.isRegistered<KeyValueStore>()) {
+      await Injector.instance.unregister<KeyValueStore>();
     }
-    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    Injector.instance.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
     _Server.loads = 0;
     text = await AppLocalizations.delegate.load(const Locale("en"));
@@ -408,9 +408,12 @@ void main() {
 
   testWidgets("the Radio tab pins the favorites over the directory, and "
       "plays one of them", (tester) async {
-    await injector<KeyValueStore>().setStringList("amped.radio_favorites", [
-      '{"id":"x:7","name":"Kept FM","streamUrl":"http://radio.test/kept"}',
-    ]);
+    await Injector.instance<KeyValueStore>().setStringList(
+      "amped.radio_favorites",
+      [
+        '{"id":"x:7","name":"Kept FM","streamUrl":"http://radio.test/kept"}',
+      ],
+    );
     await pump(tester);
     await tap(tester, key("section:$radioSectionId"));
     // One page, with nothing to drop down: the favorites are pinned in it.

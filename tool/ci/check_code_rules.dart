@@ -116,6 +116,7 @@ const Set<String> converted = <String>{
   "lib/src/player/window_layout.dart",
   "lib/src/player/window_layout_state.dart",
   "lib/src/player/window_layout_store.dart",
+  "packages/core/amped_core",
   "packages/feature/amped_playlist/lib/src/classes/playlist_file.dart",
 };
 

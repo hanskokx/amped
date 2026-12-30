@@ -1,19 +1,14 @@
 import "package:get_it/get_it.dart";
 
-/// The project-wide dependency injector. Core packages register their
-/// services when the app starts; a feature registers its own objects, lazily,
-/// from its flow widget.
-GetIt get injector => GetIt.instance;
+/// Holds the project-wide dependency container.
+abstract final class Injector {
+  /// The container. Core packages register their services in it when the app
+  /// starts. Only a composition root looks services up in it.
+  static final GetIt instance = GetIt.asNewInstance();
+}
 
-/// Registration that is safe to repeat, which a flow widget needs: it runs its
-/// registrations every time it is built.
+/// Registration that is safe to repeat.
 extension InjectorRegistration on GetIt {
-  /// Registers [factory] as a lazy singleton of [T], unless [T] is already
-  /// registered.
-  void registerLazyOnce<T extends Object>(T Function() factory) {
-    if (!isRegistered<T>()) registerLazySingleton<T>(factory);
-  }
-
   /// Registers [instance] as the singleton of [T], unless [T] is already
   /// registered.
   void registerOnce<T extends Object>(T instance) {

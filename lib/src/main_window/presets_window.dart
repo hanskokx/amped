@@ -53,7 +53,7 @@ class PresetsWindow extends StatefulWidget {
 
 class _PresetsWindowState extends State<PresetsWindow> {
   late final EqPresets _eq =
-      widget.player?.eqPresets ?? EqPresets(injector<KeyValueStore>());
+      widget.player?.eqPresets ?? EqPresets(Injector.instance<KeyValueStore>());
 
   final TextEditingController _nameController = TextEditingController();
   final FocusNode _nameFocus = FocusNode();

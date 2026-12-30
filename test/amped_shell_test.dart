@@ -132,7 +132,7 @@ void main() {
     );
     expect(bookmarks.all.single.location, "amped-source://theirs/42");
 
-    await injector<KeyValueStore>().setString(
+    await Injector.instance<KeyValueStore>().setString(
       "amped.library_sources",
       jsonEncode([
         RemoteSourceConfig(
@@ -388,7 +388,7 @@ void main() {
 
     setUp(() async {
       // No login is saved, so the share itself is never connected to.
-      await injector<KeyValueStore>().setString(
+      await Injector.instance<KeyValueStore>().setString(
         "amped.library_sources",
         jsonEncode([
           RemoteSourceConfig(

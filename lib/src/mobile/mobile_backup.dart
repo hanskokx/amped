@@ -18,7 +18,7 @@ import "mobile_shell.dart";
 /// picked with the system's file picker.
 BackupActions mobileBackupActions(MobileShell shell) => BackupActions(
   service: () async => backupService(
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     support: (await getApplicationSupportDirectory()).path,
     appVersion: shell.player.version,
   ),

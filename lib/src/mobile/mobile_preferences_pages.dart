@@ -63,7 +63,7 @@ List<PreferenceGroup> _updateGroups(
 List<PreferenceGroup> _homeWidgetGroups(AppLocalizations localizations) =>
     defaultTargetPlatform == TargetPlatform.android
     ? homeWidgetPreferences(
-        injector<HomeWidgetStyleSetting>(),
+        Injector.instance<HomeWidgetStyleSetting>(),
         localizations,
       )
     : const [];
@@ -77,7 +77,7 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
   // from, too.
   LibraryViewSettings librarySettings() =>
       shell.libraryViewSettings ?? phoneLibrarySettings;
-  final appearance = injector<AppearanceService>();
+  final appearance = Injector.instance<AppearanceService>();
   return [
     MobilePreferencePage(
       spec: generalPageSpec(
@@ -87,7 +87,7 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
           ..._updateGroups(shell, localizations),
         ],
         moreChanges: shell.updates?.stream,
-        moreListenable: injector<HomeWidgetStyleSetting>(),
+        moreListenable: Injector.instance<HomeWidgetStyleSetting>(),
       ),
       hint: (localizations) => lookupGeneralPreferencesLocalizations(
         Locale(localizations.localeName.split("_").first),

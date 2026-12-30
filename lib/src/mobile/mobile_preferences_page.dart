@@ -230,8 +230,8 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
               shell.player,
               shell.backupSettings,
               shell.libraryPreferencesChanged,
-              injector<AppearanceService>(),
-              injector<HomeWidgetStyleSetting>(),
+              Injector.instance<AppearanceService>(),
+              Injector.instance<HomeWidgetStyleSetting>(),
               ?shell.sources.downloadSettings,
             ]),
             builder: (context, _) => StreamBuilder<Object?>(

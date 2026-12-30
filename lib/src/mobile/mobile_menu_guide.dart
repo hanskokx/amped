@@ -221,7 +221,9 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
 
   Future<void> _load() async {
     _seen.addAll(
-      injector<KeyValueStore>().getStringList(MobileMenuGuide.seenStepsKey) ??
+      Injector.instance<KeyValueStore>().getStringList(
+            MobileMenuGuide.seenStepsKey,
+          ) ??
           [],
     );
     if (!mounted || _replayed) return;
@@ -332,7 +334,7 @@ class _MobileMenuGuideState extends State<MobileMenuGuide> {
   void _markSeen(Iterable<_Step> steps) {
     _seen.addAll(steps.map((step) => step.id));
     unawaited(
-      injector<KeyValueStore>().setStringList(
+      Injector.instance<KeyValueStore>().setStringList(
         MobileMenuGuide.seenStepsKey,
         _seen.toList(),
       ),

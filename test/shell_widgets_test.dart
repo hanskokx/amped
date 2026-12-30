@@ -55,7 +55,7 @@ void main() {
     final text = lookupLibraryBrowserLocalizations(const Locale("en"));
     // A feed needs no login. No test reaches a network.
     await tester.runAsync(() async {
-      await injector<KeyValueStore>().setString(
+      await Injector.instance<KeyValueStore>().setString(
         "amped.library_sources",
         jsonEncode([
           RemoteSourceConfig(

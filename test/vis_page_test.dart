@@ -40,11 +40,11 @@ Future<void> settleUntil(WidgetTester tester, bool Function() done) async {
 Future<VisHost> showPage(WidgetTester tester) async {
   final temp = Directory.systemTemp.createTempSync("amped_vis_page");
   addTearDown(() => temp.deleteSync(recursive: true));
-  if (injector.isRegistered<KeyValueStore>()) {
-    await injector.unregister<KeyValueStore>();
+  if (Injector.instance.isRegistered<KeyValueStore>()) {
+    await Injector.instance.unregister<KeyValueStore>();
   }
   final store = MemoryKeyValueStore();
-  injector.registerSingleton<KeyValueStore>(store);
+  Injector.instance.registerSingleton<KeyValueStore>(store);
   final vis = TestVisHost(
     PlayerAssembly.create(store: MemoryKeyValueStore(), engine: AudioEngine()),
     store: store,

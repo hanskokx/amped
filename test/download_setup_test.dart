@@ -58,7 +58,7 @@ void main() {
         Arcane.logger.reset();
         sources.dispose();
         downloads.dispose();
-        await injector.reset();
+        await Injector.instance.reset();
         folder.deleteSync(recursive: true);
       });
 

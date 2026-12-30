@@ -87,7 +87,7 @@ class VisPage extends StatefulWidget {
 class _VisPageState extends State<VisPage> {
   late final VisPreviewHost _preview = VisPreviewHost(
     widget.source,
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
   );
 
   /// How long a setting rests before it is shown: a slider being dragged

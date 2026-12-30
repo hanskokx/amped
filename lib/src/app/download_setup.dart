@@ -29,8 +29,8 @@ DownloadManager setUpDownloads(
   KeyValueStore store, {
   Future<bool> Function()? isMetered,
 }) {
-  if (injector.isRegistered<DownloadManager>()) {
-    injector.unregister<DownloadManager>();
+  if (Injector.instance.isRegistered<DownloadManager>()) {
+    Injector.instance.unregister<DownloadManager>();
   }
   final settings = DownloadSettings(store);
   final downloads = DownloadManager(
@@ -50,7 +50,7 @@ DownloadManager setUpDownloads(
       ),
     ),
   );
-  injector.registerSingleton<DownloadManager>(downloads);
+  Injector.instance.registerSingleton<DownloadManager>(downloads);
   sources
     ..downloads = downloads
     ..downloadSettings = settings;

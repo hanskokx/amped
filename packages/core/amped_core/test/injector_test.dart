@@ -8,23 +8,13 @@ class _Thing {
 }
 
 void main() {
-  tearDown(() => injector.reset());
-
-  test("registerLazyOnce builds the object once and keeps the first", () {
-    var built = 0;
-    injector.registerLazyOnce<_Thing>(() => _Thing("first${++built}"));
-    injector.registerLazyOnce<_Thing>(() => _Thing("second${++built}"));
-
-    expect(injector<_Thing>().name, "first1");
-    expect(injector<_Thing>(), same(injector<_Thing>()));
-    expect(built, 1);
-  });
+  tearDown(() => Injector.instance.reset());
 
   test("registerOnce keeps the first instance", () {
     final first = _Thing("first");
-    injector.registerOnce<_Thing>(first);
-    injector.registerOnce<_Thing>(_Thing("second"));
+    Injector.instance.registerOnce<_Thing>(first);
+    Injector.instance.registerOnce<_Thing>(_Thing("second"));
 
-    expect(injector<_Thing>(), same(first));
+    expect(Injector.instance<_Thing>(), same(first));
   });
 }

@@ -72,7 +72,7 @@ String _presetMimeType(String extension) =>
 const String skinIconsKey = "amped.skin_icons";
 
 bool get _skinIconsOn =>
-    injector<KeyValueStore>().getBool(skinIconsKey) ?? true;
+    Injector.instance<KeyValueStore>().getBool(skinIconsKey) ?? true;
 
 /// The folder the running program is in.
 String get _bundle => File(Platform.resolvedExecutable).parent.path;
@@ -155,7 +155,7 @@ Future<void> registerFileTypes() async {
       ? linuxLaunchPath(Platform.resolvedExecutable, Platform.environment)
       : Platform.resolvedExecutable;
   final marker = "$_registrationVersion $executable";
-  final KeyValueStore store = injector<KeyValueStore>();
+  final KeyValueStore store = Injector.instance<KeyValueStore>();
   if (store.getString("amped.file_types") == marker) return;
   try {
     if (Platform.isWindows) {

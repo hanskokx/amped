@@ -128,7 +128,7 @@ class AmpedShell extends ChangeNotifier
   }) {
     windowState = WindowState(
       dock: dock,
-      store: injector<KeyValueStore>(),
+      store: Injector.instance<KeyValueStore>(),
       skin: () => skins.current,
       isShaded: isShaded,
       ownNotifier: () => _ownNotifier,
@@ -190,7 +190,7 @@ class AmpedShell extends ChangeNotifier
     StationNames? stationNames,
     bool? storeCopy,
   }) async {
-    final KeyValueStore store = injector<KeyValueStore>();
+    final KeyValueStore store = Injector.instance<KeyValueStore>();
     final saved = await WindowState.loadSaved(store);
     final skinRegistry = await SkinRegistry.load(
       await SkinManager.skinsDirectory(),
@@ -214,17 +214,19 @@ class AmpedShell extends ChangeNotifier
     );
     await shell.sources.restore();
     shell.libraryBrowser = LibraryBrowserBloc(
-      LibraryBrowserApi(injector<KeyValueStore>()),
+      LibraryBrowserApi(Injector.instance<KeyValueStore>()),
       initial: LibraryBrowserState(
-        settings: LibraryViewSettings.load(injector<KeyValueStore>()),
+        settings: LibraryViewSettings.load(Injector.instance<KeyValueStore>()),
         read: true,
       ),
     );
     shell.systemTray = SystemTrayBloc(
-      SystemTrayApi(injector<KeyValueStore>()),
+      SystemTrayApi(Injector.instance<KeyValueStore>()),
       initial: SystemTrayState(
-        mode: TrayMode.load(injector<KeyValueStore>()),
-        miniPlayer: TrayMiniPlayerPrefs.load(injector<KeyValueStore>()),
+        mode: TrayMode.load(Injector.instance<KeyValueStore>()),
+        miniPlayer: TrayMiniPlayerPrefs.load(
+          Injector.instance<KeyValueStore>(),
+        ),
       ),
     );
     shell.dialogManager.restore();
@@ -358,7 +360,7 @@ class AmpedShell extends ChangeNotifier
   /// Which of the player's windows are open, and how each is opened.
   @override
   late final WindowOpenness windowOpenness = WindowOpenness(
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     player: player,
     modernVideo: modernVideo,
     visualization: visualization,
@@ -430,20 +432,20 @@ class AmpedShell extends ChangeNotifier
 
   /// The tracks added to the Media Library.
   @override
-  final MediaLibrary library = injector<MediaLibrary>();
+  final MediaLibrary library = Injector.instance<MediaLibrary>();
 
   /// The video files added to the Media Library, in its "Videos" section.
-  final MediaLibrary videoLibrary = injector<MediaLibrary>(
+  final MediaLibrary videoLibrary = Injector.instance<MediaLibrary>(
     instanceName: DesktopServices.videosName,
   );
 
   /// The folders Preferences > Media Library keeps the library up to date
   /// with.
-  final WatchFolders watchFolders = injector<WatchFolders>();
+  final WatchFolders watchFolders = Injector.instance<WatchFolders>();
 
   /// The playlists kept in the Media Library.
   @override
-  final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
+  final SavedPlaylists savedPlaylists = Injector.instance<SavedPlaylists>();
 
   /// The visualization's window and the slots of modern skins that run it.
   @override
@@ -506,15 +508,15 @@ class AmpedShell extends ChangeNotifier
   );
 
   /// How often things were played, for the Media Library's statistics.
-  final PlayStats playStats = injector<PlayStats>();
+  final PlayStats playStats = Injector.instance<PlayStats>();
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
   @override
-  final Ratings ratings = injector<Ratings>();
+  final Ratings ratings = Injector.instance<Ratings>();
 
   /// What the user keeps to get back to.
-  final Bookmarks bookmarks = injector<Bookmarks>();
+  final Bookmarks bookmarks = Injector.instance<Bookmarks>();
 
   /// Bookmarking what is picked or playing, and opening bookmarks.
   @override
@@ -548,10 +550,11 @@ class AmpedShell extends ChangeNotifier
 
   /// The remote sources (Navidrome...) in the Media Library's tree.
   @override
-  final LibrarySourceManager sources = injector<LibrarySourceManager>();
+  final LibrarySourceManager sources =
+      Injector.instance<LibrarySourceManager>();
 
   /// The offline copies of remote items.
-  final DownloadManager downloads = injector<DownloadManager>();
+  final DownloadManager downloads = Injector.instance<DownloadManager>();
 
   /// How the Media Library was left (source, picks, sorting, column order),
   /// which a window opened later starts from.
@@ -624,7 +627,7 @@ class AmpedShell extends ChangeNotifier
   }
 
   @override
-  late final VisHost vis = injector<VisHost>()
+  late final VisHost vis = Injector.instance<VisHost>()
     ..addListener(() => visualization.changed());
 
   /// The playing item's cover, for the Album Art window and modern skins'
@@ -669,7 +672,7 @@ class AmpedShell extends ChangeNotifier
   void toggleAlbumArtLockAspect() {
     _albumArtLockAspect = !_albumArtLockAspect;
     unawaited(
-      injector<KeyValueStore>().setBool(
+      Injector.instance<KeyValueStore>().setBool(
         _albumArtLockAspectKey,
         _albumArtLockAspect,
       ),
@@ -692,7 +695,7 @@ class AmpedShell extends ChangeNotifier
       sourceTags: (location) => sources.tagsOf(location),
     ),
     api: SystemNotificationsApi(ampedChannel),
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
   );
 
   StreamSubscription<NotificationsState>? _notificationChanges;
@@ -714,16 +717,18 @@ class AmpedShell extends ChangeNotifier
   );
 
   /// The playlist and Media Library kept between runs.
-  final PlaylistPersistence persistence = injector<PlaylistPersistence>();
+  final PlaylistPersistence persistence =
+      Injector.instance<PlaylistPersistence>();
 
   /// The copy of the playlist changes that are not saved yet.
-  final PlaylistRecovery playlistRecovery = injector<PlaylistRecovery>();
+  final PlaylistRecovery playlistRecovery =
+      Injector.instance<PlaylistRecovery>();
 
   /// Opening, adding and saving files, and the prompts and drops around it.
   @override
   late final FileActions files = FileActions(
     player: player,
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     localizations: localizations,
     channel: ampedChannel,
     owner: () => windowState.controllers[SkinWindow.main],
@@ -748,7 +753,7 @@ class AmpedShell extends ChangeNotifier
   @override
   late final DialogManager dialogManager = DialogManager(
     player: player,
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     localizations: localizations,
     registry: dialogRegistry,
     files: files,
@@ -783,13 +788,13 @@ class AmpedShell extends ChangeNotifier
 
   /// Which skins a backup takes along.
   late final BackupSettings backupSettings = BackupSettings(
-    injector<KeyValueStore>(),
+    Injector.instance<KeyValueStore>(),
   );
 
   /// "Back up" and "Restore".
   late final BackupActions backup = BackupActions(
     service: () async => backupService(
-      store: injector<KeyValueStore>(),
+      store: Injector.instance<KeyValueStore>(),
       support: (await getApplicationSupportDirectory()).path,
       appVersion: player.version,
     ),
@@ -851,7 +856,9 @@ class AmpedShell extends ChangeNotifier
   }
 
   /// How discs are ripped: the MP3 quality and what goes into the files.
-  late final RipSettings ripSettings = RipSettings(injector<KeyValueStore>());
+  late final RipSettings ripSettings = RipSettings(
+    Injector.instance<KeyValueStore>(),
+  );
 
   /// The audio CD feature's words, in the language of the app.
   AudioCdLocalizations get audioCdText => lookupAudioCdLocalizations(
@@ -1062,7 +1069,7 @@ class AmpedShell extends ChangeNotifier
       interval: const Duration(hours: 1),
     ),
     api: UpdatesApi(),
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     announce: (_) => requests.showUpdate(),
   );
 
@@ -1070,7 +1077,7 @@ class AmpedShell extends ChangeNotifier
   /// Built when the window first opens.
   RadioBloc get radio => _radio ??= RadioBloc(
     directory: RadioBrowserApi(),
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
   );
 
   RadioBloc? _radio;
@@ -1288,7 +1295,7 @@ class AmpedShell extends ChangeNotifier
     audioCd?.dispose();
     unawaited(_radio?.close());
     bookmarkActions.dispose();
-    injector<BookmarkSync>().dispose();
+    Injector.instance<BookmarkSync>().dispose();
     sources.dispose();
     library.dispose();
     videoLibrary.dispose();
@@ -1616,9 +1623,9 @@ class AmpedShell extends ChangeNotifier
   late final StartupRecovery startupRecovery = StartupRecovery(
     skins: skins,
     dialogs: dialogManager,
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     guard: () => startupGuard,
-    saveActiveSkin: (name) => injector<KeyValueStore>().setString(
+    saveActiveSkin: (name) => Injector.instance<KeyValueStore>().setString(
       SkinManager.activeSkinKey,
       name,
     ),
@@ -1709,7 +1716,7 @@ class AmpedShell extends ChangeNotifier
 
   /// The skin studio and the skin it edits.
   late final SkinStudio skinStudio = SkinStudio(
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     files: files,
     skins: skins,
     dialogs: dialogManager,

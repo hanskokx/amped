@@ -104,7 +104,10 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     platform: platform,
     migrations: desktopSettingsMigrations,
   );
-  await restoreAtStartup(injector<KeyValueStore>(), desktopSettingsMigrations);
+  await restoreAtStartup(
+    Injector.instance<KeyValueStore>(),
+    desktopSettingsMigrations,
+  );
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -117,7 +120,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   SkinPointerClaim.claim = WindowDragArea.claimPointer;
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;
 
-  final KeyValueStore store = injector<KeyValueStore>();
+  final KeyValueStore store = Injector.instance<KeyValueStore>();
   final PlayerState player = PlayerAssembly.create(
     store: store,
     layout: WindowLayoutStore(store: store).read(),
@@ -130,14 +133,14 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   unawaited(player.engine.init());
   // After a start that didn't finish, the saved skin is left off: some skins
   // can crash the app.
-  final startupGuard = StartupGuard(injector<KeyValueStore>());
+  final startupGuard = StartupGuard(Injector.instance<KeyValueStore>());
   final SkinManager skins = await SkinManager.load(
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     safeStart: await startupGuard.begin(),
   );
   DesktopServices.register(player: player, skins: skins);
-  unawaited(followSystemAccent(injector<AppearanceService>()));
-  followMenuBrightness(injector<AppearanceService>());
+  unawaited(followSystemAccent(Injector.instance<AppearanceService>()));
+  followMenuBrightness(Injector.instance<AppearanceService>());
   final AmpedShell shell = await AmpedShell.load(
     player: player,
     skins: skins,
@@ -152,7 +155,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     ArcaneApp(
       services: DesktopServices.services,
       builder: (_, _) => SkinTintSync(
-        appearance: injector<AppearanceService>(),
+        appearance: Injector.instance<AppearanceService>(),
         listenables: () => [shell, shell.skins, shell.skin.wasabi?.colorThemes],
         accent: () => skinTintAccent(
           skinName: shell.skins.active.name,

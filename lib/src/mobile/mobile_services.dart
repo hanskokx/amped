@@ -25,13 +25,17 @@ abstract final class MobileServices {
     @visibleForTesting LibrarySourceManager? sources,
   }) {
     _replace<PlayerState>(player);
-    _replace<AppearanceService>(AppearanceService(injector<KeyValueStore>()));
-    _replace<HomeWidgetStyleSetting>(
-      HomeWidgetStyleSetting(injector<KeyValueStore>()),
+    _replace<AppearanceService>(
+      AppearanceService(Injector.instance<KeyValueStore>()),
     );
-    _replace<StudioSettings>(StudioSettings(injector<KeyValueStore>()));
+    _replace<HomeWidgetStyleSetting>(
+      HomeWidgetStyleSetting(Injector.instance<KeyValueStore>()),
+    );
+    _replace<StudioSettings>(
+      StudioSettings(Injector.instance<KeyValueStore>()),
+    );
     // The studios in a browser keep Amped's own look.
-    if (!kIsWeb) StudioSettings.shared = injector<StudioSettings>();
+    if (!kIsWeb) StudioSettings.shared = Injector.instance<StudioSettings>();
     final MediaLibrary library = MediaLibrary();
     _replace<MediaLibrary>(library);
     _replace<SavedPlaylists>(SavedPlaylists());
@@ -40,7 +44,7 @@ abstract final class MobileServices {
         LibrarySourceManager(
           local: library,
           credentials: SecureCredentialStore(),
-          store: injector<KeyValueStore>(),
+          store: Injector.instance<KeyValueStore>(),
           // The playlist takes the titles of source tracks from the tag cache.
           onTracks: (tracks) => player.keepSourceTags(tracks),
           // Where the user left off in episodes is kept beside the tags.
@@ -50,7 +54,7 @@ abstract final class MobileServices {
     if (sources == null) {
       setUpDownloads(
         manager,
-        injector<KeyValueStore>(),
+        Injector.instance<KeyValueStore>(),
         isMetered: DeviceBridge().isMetered,
       );
     }
@@ -73,17 +77,17 @@ abstract final class MobileServices {
 
   /// The services widgets read from the context, in `ArcaneApp`.
   static List<ArcaneService> get services => [
-    injector<PlayerState>(),
-    injector<MediaLibrary>(),
-    injector<SavedPlaylists>(),
-    injector<LibrarySourceManager>(),
-    injector<PlayStats>(),
-    injector<Ratings>(),
-    injector<Bookmarks>(),
+    Injector.instance<PlayerState>(),
+    Injector.instance<MediaLibrary>(),
+    Injector.instance<SavedPlaylists>(),
+    Injector.instance<LibrarySourceManager>(),
+    Injector.instance<PlayStats>(),
+    Injector.instance<Ratings>(),
+    Injector.instance<Bookmarks>(),
   ];
 
   static void _replace<T extends Object>(T service) {
-    if (injector.isRegistered<T>()) injector.unregister<T>();
-    injector.registerSingleton<T>(service);
+    if (Injector.instance.isRegistered<T>()) Injector.instance.unregister<T>();
+    Injector.instance.registerSingleton<T>(service);
   }
 }

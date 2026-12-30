@@ -56,8 +56,8 @@ void main() {
     temp = Directory.systemTemp.createTempSync("amped_vis_page");
     Directory("${temp.path}/presets").createSync();
     File("${temp.path}/presets/mine.ampvis").writeAsStringSync(_preset);
-    await injector.reset();
-    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    await Injector.instance.reset();
+    Injector.instance.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     source = _Source();
     vis = VisHost(
       source,
@@ -72,7 +72,7 @@ void main() {
 
   tearDown(() async {
     vis.dispose();
-    await injector.reset();
+    await Injector.instance.reset();
     temp.deleteSync(recursive: true);
   });
 
