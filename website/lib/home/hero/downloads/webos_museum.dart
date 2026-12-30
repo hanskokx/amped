@@ -38,8 +38,8 @@ class WebOsMuseum extends StatelessComponent {
           ),
           const [
             Component.text(
-              "Version ${Download.webOsVersion} is the only webOS release, and no "
-              "updates are planned. Its source is on the ",
+              "The webOS release is version ${Download.webOsVersion}. It is "
+              "updated separately from the others. Its source is on the ",
             ),
             a(href: Links.webOsSource, target: Target.blank, [Component.text("webOS branch")]),
             Component.text("."),
