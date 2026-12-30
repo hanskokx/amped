@@ -76,6 +76,8 @@ class PlaylistPersistence {
     try {
       await _store.setInt("amped.pl_position", playlist.current);
 
+      // A save under way may still fail, and a quit must not cut it short.
+      await playlist.pendingSaves;
       if (!playlist.modified) return;
 
       // TODO(any): Save the playlist in a background isolate, so that the UI doesn't freeze.

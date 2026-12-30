@@ -59,9 +59,13 @@ abstract final class PlaylistFile {
   static int _seconds(PlaylistEntry entry) => entry.duration?.inSeconds ?? -1;
 
   /// Puts [text] in the file at [path], or in the file that a link there
-  /// points to. It is written whole to `<path>.tmp` first and then takes the
+  /// points to. It is written whole to `<path>.amped-tmp` first and then takes the
   /// file's place, so a write that fails or is cut short leaves the old file
   /// as it was. A write-protected file is not replaced.
+  ///
+  /// The folder has to be writable, not just the file, and a file that is
+  /// replaced gets the permissions of a new one. Two writes to one [path] must
+  /// not overlap, as they share the temporary file.
   static FutureResult<void, AppError> write(String path, String text) =>
       Guard.run(
         () async {
@@ -72,7 +76,7 @@ abstract final class PlaylistFile {
             // fails.
             await (await old.open(mode: FileMode.append)).close();
           }
-          final File temporary = File("$target.tmp");
+          final File temporary = File("$target.amped-tmp");
           bool renamed = false;
           try {
             await temporary.writeAsString(text, flush: true);

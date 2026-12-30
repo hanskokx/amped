@@ -375,6 +375,66 @@ void main() {
       expect(playlist.entries.single.location, track.path);
     });
 
+    test("overlapping saves are written one after another", () async {
+      await playlist.add([
+        for (var i = 0; i < 5000; i++) "https://example.com/$i.mp3",
+      ]);
+      final path = "${dir.path}/l.m3u";
+
+      final first = playlist.save(path);
+      // The first save has its text by now.
+      await Future<void>.delayed(Duration.zero);
+      await playlist.replace(["https://example.com/last.mp3"]);
+      final second = playlist.save(path);
+      final third = playlist.save(path);
+
+      expect((await first).isSuccess, isTrue);
+      expect((await second).isSuccess, isTrue);
+      expect((await third).isSuccess, isTrue);
+      expect(
+        File(path).readAsStringSync(),
+        "#EXTM3U\nhttps://example.com/last.mp3\n",
+      );
+      expect(dir.listSync(), hasLength(1));
+      expect(playlist.modified, isFalse);
+    });
+
+    test("a save that waits writes the list as it is at its turn", () async {
+      final first = playlist.save("${dir.path}/first.m3u");
+      final second = playlist.save("${dir.path}/second.m3u");
+      await Future<void>.delayed(Duration.zero);
+      await playlist.replace(["https://example.com/last.mp3"]);
+      await first;
+      await second;
+
+      expect(
+        File("${dir.path}/first.m3u").readAsStringSync(),
+        contains("kept.mp3"),
+      );
+      expect(
+        File("${dir.path}/second.m3u").readAsStringSync(),
+        "#EXTM3U\nhttps://example.com/last.mp3\n",
+      );
+    });
+
+    test("an edit made during a save is still to be saved", () async {
+      final saving = playlist.save("${dir.path}/l.m3u");
+      await Future<void>.delayed(Duration.zero);
+      playlist.reverse();
+
+      expect((await saving).isSuccess, isTrue);
+      expect(playlist.modified, isTrue);
+    });
+
+    test("a save after a failed one still runs", () async {
+      final failed = playlist.save("${dir.path}/missing/l.m3u");
+      final saved = playlist.save("${dir.path}/l.m3u");
+
+      expect((await failed).isFailure, isTrue);
+      expect((await saved).isSuccess, isTrue);
+      expect(playlist.modified, isFalse);
+    });
+
     test("only a save that worked clears modified", () async {
       final failed = await playlist.save("${dir.path}/missing/l.m3u");
       expect(failed.isFailure, isTrue);

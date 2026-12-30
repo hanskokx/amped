@@ -1443,9 +1443,28 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   /// original's Save playlist does: `.pls`, or `.m3u`/`.m3u8`, of which the
   /// latter starts with a byte-order mark. See [PlaylistFile.encode].
   ///
-  /// Saving clears [modified]; a save that fails doesn't, and leaves the old
+  /// Saves run one after another, and each writes the entries as they are when
+  /// its turn comes. That clears [modified], so an edit made while the file is
+  /// written still counts; a save that fails sets it again, and leaves the old
   /// file as it was.
   FutureResult<void, AppError> save(String path) async {
+    final before = _pendingSaves;
+    final done = Completer<void>();
+    _pendingSaves = done.future;
+    await before;
+    try {
+      return await _save(path);
+    } finally {
+      done.complete();
+    }
+  }
+
+  /// Done when every save asked for so far is. Until then [modified] may be
+  /// clear for entries that are not in a file yet.
+  Future<void> get pendingSaves => _pendingSaves;
+  Future<void> _pendingSaves = Future.value();
+
+  FutureResult<void, AppError> _save(String path) async {
     final extension = extensionOf(path);
     final text = PlaylistFile.encode(
       _entries,
@@ -1453,11 +1472,12 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       folder: File(path).parent.path,
       separator: Platform.pathSeparator,
     );
+    modified = false;
     final Result<void, AppError> written = await PlaylistFile.write(
       path,
       extension == "m3u8" ? "\uFEFF$text" : text,
     );
-    if (written.isSuccess) modified = false;
+    if (written.isFailure) modified = true;
     return written;
   }
 }
