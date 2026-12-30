@@ -35,6 +35,7 @@ jobs:
       android: ${{ steps.filter.outputs.android }}
       ios: ${{ steps.filter.outputs.ios }}
       macos: ${{ steps.filter.outputs.macos }}
+      macos_app: ${{ steps.filter.outputs.macos_app }}
       vscode: ${{ steps.filter.outputs.vscode }}
     steps:
       - uses: actions/checkout@v4
@@ -97,6 +98,21 @@ jobs:
             macos:
               - macos/**
               - tool/dev/test_cursor_preview.sh
+            # The macOS build, on the same grounds as the iOS one above, and
+            # with what signs it.
+            macos_app:
+              - .github/workflows/ci.yml
+              - .metadata
+              - macos/**
+              - pubspec.yaml
+              - pubspec.lock
+              - packages/*/*/pubspec.yaml
+              - packages/*/*/hook/**
+              - packages/*/*/src/**
+              - packages/core/amped_native_fetch/**
+              - native/**
+              - tool/release/retry.sh
+              - tool/release/sign_macos_ad_hoc.sh
             vscode:
               - .github/workflows/ci.yml
               - editors/vscode-maki/**
@@ -259,6 +275,33 @@ jobs:
         env:
           RETRY_DELAY: 120
       - run: tool/release/retry.sh flutter build ios --release --no-codesign
+
+  # The release runner's Xcode can reject Swift that a newer one builds, so the
+  # app is built here as the Release workflow builds it: the same runner,
+  # signing and release mode.
+  macos_app:
+    needs: changes
+    if: needs.changes.outputs.macos_app == 'true'
+    runs-on: macos-latest
+    # See the android job: a hung build fails after this long, as a failure
+    # that can be rerun, not as a cancellation.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # Not cached, as for iOS.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      # Retried: it downloads the fallback fonts, which GitHub now and then
+      # refuses for a while.
+      - name: Generate code
+        run: tool/release/retry.sh dart run build_runner build --workspace
+        env:
+          RETRY_DELAY: 120
+      - name: Sign ad hoc
+        run: tool/release/sign_macos_ad_hoc.sh
+      - run: tool/release/retry.sh flutter build macos --release
 
   # The cursor previewer's parser tests compile and run on their own, with
   # nothing from Flutter; tool/dev/test_cursor_preview.sh builds them. They

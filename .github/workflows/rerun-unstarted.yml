@@ -1,14 +1,16 @@
 # GitHub's hosted macOS runners are sometimes all busy: a job waits about 15
 # minutes and is cancelled with "The job was not acquired by Runner of type
 # hosted", having run no step. This reruns such jobs, twice at most, so a
-# queue that was only busy does not leave a pull request without its iOS build.
-# A job that ran and failed is never rerun here, and neither is a run for a
-# commit the branch has moved past.
+# queue that was only busy does not leave a pull request without its builds, or
+# a release unpublished. Tests is left alone when its branch has moved past the
+# run's commit. A release is rerun wherever main has gone, as it publishes the
+# commit it was started on, but not when it was cancelled or when a job of it
+# failed.
 name: Rerun unstarted jobs
 
 on:
   workflow_run:
-    workflows: [Tests]
+    workflows: [Tests, Release]
     types: [completed]
 
 permissions:
@@ -17,9 +19,12 @@ permissions:
 
 jobs:
   rerun:
+    # A release someone cancelled concludes as cancelled, and stays cancelled.
     if: >-
       github.event.workflow_run.conclusion != 'success' &&
-      github.event.workflow_run.run_attempt < 3
+      github.event.workflow_run.run_attempt < 3 &&
+      (github.event.workflow_run.name != 'Release' ||
+      github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -27,6 +32,7 @@ jobs:
       RUN: ${{ github.event.workflow_run.id }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       SHA: ${{ github.event.workflow_run.head_sha }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
     steps:
       - name: Rerun the jobs that never started
         run: |
@@ -37,10 +43,19 @@ jobs:
             echo "No job was left unstarted."
             exit 0
           fi
-          # A newer commit has its own run; this one is stale.
-          head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha 2>/dev/null || echo "")
-          if [ -n "$head" ] && [ "$head" != "$SHA" ]; then
-            echo "The branch has moved on; leaving this run."
-            exit 0
+          if [ "$WORKFLOW" = Release ]; then
+            failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+              --jq '[.jobs[] | select(.conclusion == "failure")] | length')
+            if [ "$failed" -ne 0 ]; then
+              echo "A job failed; leaving this release."
+              exit 0
+            fi
+          else
+            # A newer commit has its own run; this one is stale.
+            head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha 2>/dev/null || echo "")
+            if [ -n "$head" ] && [ "$head" != "$SHA" ]; then
+              echo "The branch has moved on; leaving this run."
+              exit 0
+            fi
           fi
           gh run rerun "$RUN" --repo "$REPO" --failed
