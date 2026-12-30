@@ -1329,18 +1329,22 @@ class AmpedShell extends ChangeNotifier
   /// skin's notifier; scripts also change things every few milliseconds.
   void _tellSkinNotifier() {
     final settings = notifications.skinNotifierSettings;
-    if (settings != _sentSkinNotifier) {
-      _sentSkinNotifier = settings;
+    final times = notifications.skinNotifierTimes;
+    final sent = _sentSkinNotifier;
+    _sentSkinNotifier = (settings, times);
+    if (sent?.$1 != settings) {
       notifications.add(const NotificationsSkinModePicked());
+    } else if (sent?.$2 != times) {
+      notifications.add(const NotificationsSkinRetimed());
     } else if (notifications.skinHasNotifier) {
       // The windows follow as they do when the notifications answer.
       scheduleMicrotask(_followNotifications);
     }
   }
 
-  /// [NotificationsBloc.skinNotifierSettings] as [notifications] were last
-  /// told.
-  String? _sentSkinNotifier;
+  /// [NotificationsBloc.skinNotifierSettings] and
+  /// [NotificationsBloc.skinNotifierTimes] as [notifications] were last told.
+  (String, String)? _sentSkinNotifier;
 
   bool _disposed = false;
 

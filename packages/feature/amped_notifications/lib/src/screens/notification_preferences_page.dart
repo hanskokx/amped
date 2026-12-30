@@ -429,7 +429,7 @@ class SkinNotifierOptions extends StatelessWidget {
 }
 
 /// A skin option holding milliseconds, edited in seconds (0 to 10).
-class _SkinSeconds extends StatefulWidget {
+class _SkinSeconds extends StatelessWidget {
   const _SkinSeconds({
     required this.notifications,
     required this.option,
@@ -441,40 +441,25 @@ class _SkinSeconds extends StatefulWidget {
   final String label;
 
   @override
-  State<_SkinSeconds> createState() => _SkinSecondsState();
-}
-
-/// Holds the seconds being dragged to: the skin gets them when the drag ends.
-class _SkinSecondsState extends State<_SkinSeconds> {
-  double? _dragged;
-
-  @override
   Widget build(BuildContext context) {
     final l10n = NotificationsLocalizations.of(context);
     final millis =
-        int.tryParse(
-          widget.notifications.skinNotifierOption(widget.option) ?? "",
-        ) ??
-        0;
-    final seconds = _dragged ?? (millis / 1000).clamp(0, 10).toDouble();
+        int.tryParse(notifications.skinNotifierOption(option) ?? "") ?? 0;
+    final seconds = (millis / 1000).clamp(0, 10).toDouble();
     return Row(
       children: [
-        SizedBox(width: 120, child: Text(widget.label)),
+        SizedBox(width: 120, child: Text(label)),
         Expanded(
           child: PlatformSlider(
             value: seconds,
             max: 10,
             divisions: 40,
-            onChanged: (value) => setState(() => _dragged = value),
-            onChangeEnd: (value) {
-              widget.notifications.add(
-                NotificationsSkinOptionChosen(
-                  widget.option,
-                  "${(value * 1000).round()}",
-                ),
-              );
-              setState(() => _dragged = null);
-            },
+            onChanged: (value) => notifications.add(
+              NotificationsSkinOptionDragged(option, _millis(value)),
+            ),
+            onChangeEnd: (value) => notifications.add(
+              NotificationsSkinOptionChosen(option, _millis(value)),
+            ),
           ),
         ),
         SizedBox(
@@ -486,4 +471,6 @@ class _SkinSecondsState extends State<_SkinSeconds> {
       ],
     );
   }
+
+  static String _millis(double seconds) => "${(seconds * 1000).round()}";
 }

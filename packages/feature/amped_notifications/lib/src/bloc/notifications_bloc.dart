@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:typed_data";
 
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:dart_mappable/dart_mappable.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -112,14 +113,22 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   /// null when the skin has none.
   String? skinNotifierOption(String name) => host.skinNotifier?.option(name);
 
-  /// What a skin's scripts can change of its notifier: whether there is one,
-  /// whether notifications are on, and the options the preferences show.
+  /// What a skin's scripts can change of its notifier, its times aside:
+  /// whether there is one, whether notifications are on, and the options the
+  /// preferences show.
   String get skinNotifierSettings => [
     skinHasNotifier,
     state.enabledSetting,
     for (final mode in SkinNotifierMode.values) skinNotifierOption(mode.option),
-    for (final option in SkinNotifierOption.values)
-      skinNotifierOption(option.option),
+    skinNotifierOption(SkinNotifierOption.fullscreen.option),
+    skinNotifierOption(SkinNotifierOption.artwork.option),
+  ].join("\n");
+
+  /// How long the skin's notifier takes to fade in, stay and fade out.
+  String get skinNotifierTimes => [
+    skinNotifierOption(SkinNotifierOption.fadeIn.option),
+    skinNotifierOption(SkinNotifierOption.hold.option),
+    skinNotifierOption(SkinNotifierOption.fadeOut.option),
   ].join("\n");
 
   /// Whether the notifier window shows: the popup while it is up, or the

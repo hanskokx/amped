@@ -50,6 +50,10 @@ class _Retype extends _Event {
   final String password;
 }
 
+class _Dragged extends _Event implements ContinuousEvent {
+  const _Dragged();
+}
+
 class _Fail extends _Event {
   const _Fail();
 }
@@ -75,6 +79,7 @@ class _Login extends Bloc<_Event, _State> {
   _Login() : super(const _SignedOut("")) {
     on<_Submit>((event, emit) => emit(_SignedIn(event.password)));
     on<_Retype>((event, emit) => emit(_SignedOut(event.password)));
+    on<_Dragged>((event, emit) {});
     on<_Fail>(
       (event, emit) => addError(
         StateError("refused, token=abc123"),
@@ -124,6 +129,12 @@ void main() {
     await bloc.stream.first;
     expect(memory.text, contains('"event": "_Retype"'));
     expect(memory.text, isNot(contains("A Bloc changed state")));
+  });
+
+  test("a continuous event is not logged", () async {
+    bloc.add(const _Dragged());
+    await pumpEventQueue();
+    expect(memory.text, isEmpty);
   });
 
   // First to use the mapper: nothing here has registered it.

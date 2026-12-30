@@ -2,6 +2,7 @@ import "package:arcane_framework/arcane_framework.dart";
 import "package:bloc/bloc.dart";
 import "package:dart_mappable/dart_mappable.dart";
 
+import "continuous_event.dart";
 import "redact.dart";
 
 /// Logs what every Bloc and Cubit does, by type name. Events and states are
@@ -14,6 +15,7 @@ class LoggingBlocObserver extends BlocObserver {
   @override
   void onEvent(Bloc<dynamic, dynamic> bloc, Object? event) {
     super.onEvent(bloc, event);
+    if (event is ContinuousEvent) return;
     Arcane.log(
       "A Bloc received an event",
       level: Level.info,

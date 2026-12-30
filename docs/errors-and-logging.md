@@ -111,7 +111,8 @@ Shared places do much of the work:
 - A `BlocObserver`, set by `AppLogging.init`, logs every event's **type**, state
   changes (only which flags and enums changed, and whether a nullable field
   became set or unset) and errors. It does not print event or state contents,
-  which may hold passwords. Handlers log the values that matter.
+  which may hold passwords. Handlers log the values that matter. An event that
+  arrives many times a second implements `ContinuousEvent` and is not logged.
 - `amped_platform_ui` controls take a `logName` and log their own taps. The name
   is a fixed identifier such as `playlist.save`, never the visible label. It is
   optional in the signature so packages can move one at a time; converted

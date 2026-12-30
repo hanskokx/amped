@@ -7,6 +7,7 @@ import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -80,6 +81,19 @@ void main() {
     expect(
       events.seen.whereType<NotificationsSkinModePicked>(),
       hasLength(1),
+    );
+
+    events.seen.clear();
+    final hold = notifier.option("Notifications display time");
+    notifier.setOption(
+      "Notifications display time",
+      hold == "1000" ? "2000" : "1000",
+    );
+    scripts.changed();
+    expect(events.seen.whereType<NotificationsSkinModePicked>(), isNotEmpty);
+    expect(
+      events.seen.whereType<NotificationsSkinModePicked>(),
+      everyElement(isA<ContinuousEvent>()),
     );
   });
 

@@ -7,6 +7,7 @@ export "package:arcane_framework/arcane_framework.dart"
 
 export "src/app_logging.dart";
 export "src/console_interface.dart";
+export "src/continuous_event.dart";
 export "src/file_interface.dart";
 export "src/logging_bloc_observer.dart";
 export "src/memory_interface.dart";

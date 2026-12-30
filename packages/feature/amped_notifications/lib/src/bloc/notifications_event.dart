@@ -116,6 +116,18 @@ class NotificationsSkinModePicked extends NotificationsEvent
   const NotificationsSkinModePicked();
 }
 
+/// The skin's scripts changed only how long its notifier takes, as they do at
+/// every step of a drag on those times.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class NotificationsSkinRetimed extends NotificationsSkinModePicked
+    with NotificationsSkinRetimedMappable
+    implements ContinuousEvent {
+  const NotificationsSkinRetimed();
+}
+
 /// Preferences chose when the skin's notifier shows.
 @MappableClass(
   generateMethods:
@@ -139,6 +151,17 @@ class NotificationsSkinOptionChosen extends NotificationsEvent
 
   final String name;
   final String value;
+}
+
+/// A value a drag in Preferences passes through, which the skin gets at once.
+@MappableClass(
+  generateMethods:
+      GenerateMethods.copy | GenerateMethods.equals | GenerateMethods.stringify,
+)
+class NotificationsSkinOptionDragged extends NotificationsSkinOptionChosen
+    with NotificationsSkinOptionDraggedMappable
+    implements ContinuousEvent {
+  const NotificationsSkinOptionDragged(super.name, super.value);
 }
 
 /// Tells the user of something that happened in the background, in a system notification.
