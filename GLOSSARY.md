@@ -97,6 +97,10 @@ contents. `DiscMonitor` lists them and tells when that changes. Every kind of
 disc is found this way, so a feature for another kind (a video DVD) reads the
 same list and takes the discs that are its own.
 
+**Known artist name**:
+A name MusicBrainz has an artist by, which splitting collaborators therefore
+keeps whole, as in `Above & Beyond` (`ArtistCheck`).
+
 **Disc ID**:
 The MusicBrainz name of an audio CD, worked out from its table of contents
 (`AudioToc.musicBrainzDiscId`). It finds the album, its tracks and its cover.

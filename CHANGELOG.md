@@ -32,6 +32,8 @@ entry with several tags goes under the group of its first tag.
 - [all] Fixed modern skin buttons covered by an empty, invisible layer.
 - [all] Fixed a modern skin's main window showing only its title bar.
 - [all] Parse collaborators also splits artist names on `/` and `•`.
+- [all] A new option uses MusicBrainz to keep names such as "Above & Beyond"
+  whole when Parse collaborators is on.
 
 ### [web]
 

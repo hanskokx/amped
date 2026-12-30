@@ -14,7 +14,7 @@ typedef _Section = (String, List<String>);
 class LegalPage extends StatelessComponent {
   const LegalPage._(this.title, this._updated, this._sections);
 
-  static const privacy = LegalPage._("Privacy Policy", "December 29, 2026", _privacy);
+  static const privacy = LegalPage._("Privacy Policy", "December 30, 2026", _privacy);
   static const terms = LegalPage._("Terms and Conditions", "November 30, 2026", _terms);
 
   static const _privacy = <_Section>[
@@ -54,7 +54,10 @@ class LegalPage extends StatelessComponent {
             "including when a skin shows a cover from the internet, which "
             "sends the artist and album names; AcoustID and MusicBrainz when "
             "you look up tags, which sends an audio fingerprint, the track "
-            "length and the matching recording IDs; and the Internet Archive "
+            "length and the matching recording IDs; MusicBrainz again if you "
+            "turn on \"Use an online service to verify artist names\", which "
+            "sends the artist names in your library, including those from "
+            "servers you have added; and the Internet Archive "
             "(archive.org) and gnome-look.org, through its OpenDesktop service, "
             "when you browse or download skins. If none of the skin sites can "
             "be reached, Amped opens a connection to a public name server "
