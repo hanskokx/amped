@@ -32,6 +32,11 @@ entry with several tags goes under the group of its first tag.
 - [all] Fixed modern skin buttons covered by an empty, invisible layer.
 - [all] Fixed a modern skin's main window showing only its title bar.
 
+### [web]
+
+- [web] Tapping a piece in the classic skin guide now names it and marks it in
+  the list.
+
 ## 0.9.0
 
 ### [all]
