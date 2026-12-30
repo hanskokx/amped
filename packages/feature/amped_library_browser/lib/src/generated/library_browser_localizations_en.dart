@@ -649,6 +649,19 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
   String get mediaLibraryPrefsSplitAmpersands => 'Split on &';
 
   @override
+  String get mediaLibraryPrefsVerifyArtists =>
+      'Use an online service to verify artist names';
+
+  @override
+  String get mediaLibraryPrefsVerifyArtistsHint =>
+      'Sends artist names to MusicBrainz, to keep names such as \"Above & Beyond\" whole.';
+
+  @override
+  String mediaLibraryPrefsVerifyArtistsProgress(int checked, int total) {
+    return 'Checked $checked of $total';
+  }
+
+  @override
   String get mediaLibraryPrefsHideGuestArtists => 'Hide guest-only artists';
 
   @override

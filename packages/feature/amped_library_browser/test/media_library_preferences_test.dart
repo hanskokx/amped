@@ -1,3 +1,4 @@
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -153,6 +154,32 @@ void main() {
       expect(find.text(l10n.mediaLibraryPrefsSplitAmpersands), findsNothing);
     });
 
+    testWidgets("artist names are verified only when asked for", (
+      tester,
+    ) async {
+      final check = ArtistCheck(
+        lookup: (_) async => const Result.ok(true),
+        store: () => null,
+      );
+      ArtistCheck.shared = check;
+      addTearDown(() => ArtistCheck.shared = null);
+      await pump(tester);
+      final label = find.text(l10n.mediaLibraryPrefsVerifyArtists);
+      expect(label, findsNothing);
+      settings = settings.copyWith(parseCollaborators: true);
+      changes.value++;
+      await tester.pump();
+      expect(settings.verifyArtists, isFalse);
+      await reveal(tester, label);
+      await tester.tap(label);
+      await tester.pump();
+      expect(settings.verifyArtists, isTrue);
+      expect(check.enabled, isTrue);
+      await tester.tap(label);
+      await tester.pump();
+      expect(check.enabled, isFalse);
+    });
+
     testWidgets("music is sorted by a column, or as the library has it", (
       tester,
     ) async {
@@ -305,6 +332,7 @@ void main() {
     final store = MemoryKeyValueStore();
     await const LibraryViewSettings(
       parseCollaborators: true,
+      verifyArtists: true,
       splitAmpersands: true,
       hideGuestArtists: true,
     ).save(store);

@@ -544,6 +544,7 @@ class LibraryViewState extends State<LibraryView> {
       });
     }
     LibraryView.sourceRequest.addListener(_takeSourceRequest);
+    _artistCheck?.addListener(_artistsRegrouped);
     _query.addListener(_changed);
     LibraryView.searchRequest.addListener(_takeSearchRequest);
     _takeSearchRequest();
@@ -578,7 +579,8 @@ class LibraryViewState extends State<LibraryView> {
         _viewSettings.hideListened != saved.hideListened ||
         oldWidget.settings.parseCollaborators != saved.parseCollaborators ||
         oldWidget.settings.splitAmpersands != saved.splitAmpersands ||
-        oldWidget.settings.hideGuestArtists != saved.hideGuestArtists;
+        oldWidget.settings.hideGuestArtists != saved.hideGuestArtists ||
+        oldWidget.settings.verifyArtists != saved.verifyArtists;
     if (!changed) return;
     setState(() {
       _viewSettings.sortColumn = saved.sortColumn;
@@ -638,6 +640,7 @@ class LibraryViewState extends State<LibraryView> {
       parseCollaborators: widget.settings.parseCollaborators,
       splitAmpersands: widget.settings.splitAmpersands,
       hideGuestArtists: widget.settings.hideGuestArtists,
+      verifyArtists: widget.settings.verifyArtists,
       albumArtwork: widget.settings.albumArtwork,
       bookArtwork: widget.settings.bookArtwork,
       podcastArtwork: widget.settings.podcastArtwork,
@@ -686,6 +689,7 @@ class LibraryViewState extends State<LibraryView> {
     widget.controller?.attach(null);
     LibraryView.searchRequest.removeListener(_takeSearchRequest);
     LibraryView.sourceRequest.removeListener(_takeSourceRequest);
+    _artistCheck?.removeListener(_artistsRegrouped);
     _cancelPrompt?.cancel();
     _query.removeListener(_changed);
     // One that was given outlives the view: the owner keeps the search.
@@ -856,6 +860,59 @@ class LibraryViewState extends State<LibraryView> {
       }
     }
     return null;
+  }
+
+  final ArtistCheck? _artistCheck = ArtistCheck.shared;
+
+  /// What the artist check was last told of, and how it then split names.
+  (List<TrackTags>?, bool, bool)? _checkedFor;
+  int _regrouped = 0;
+
+  /// Tells the artist check what is shown, when that changed. Not during the
+  /// build: the check notifies.
+  void _syncArtistCheck() {
+    final check = _artistCheck;
+    if (check == null || !mounted) return;
+    final on =
+        widget.settings.parseCollaborators && widget.settings.verifyArtists;
+    check.enabled = on;
+    final tracks = _parseCollaborators ? _source?.library?.tracks : null;
+    final shown = (tracks, on, _splitAmpersands);
+    if (shown == _checkedFor) return;
+    _checkedFor = shown;
+    if (!on || tracks == null) return;
+    unawaited(
+      check.check([
+        for (final track in tracks) ?track.artist,
+      ], splitAmpersands: _splitAmpersands),
+    );
+  }
+
+  /// Redraws when names split differently, letting go of picked artists that
+  /// are no longer listed.
+  void _artistsRegrouped() {
+    final check = _artistCheck;
+    if (check == null || check.revision == _regrouped) return;
+    _regrouped = check.revision;
+    final library = _source?.library;
+    var dropped = false;
+    if (_parseCollaborators && library != null && !library.isEmpty) {
+      final listed = {
+        for (final name in library.artistsFor(
+          parseCollaborators: true,
+          splitAmpersands: _splitAmpersands,
+        ))
+          name.toLowerCase(),
+      };
+      final before = _picks.artists.length;
+      _picks.artists = {
+        for (final name in _picks.artists)
+          if (listed.contains(name.toLowerCase())) name,
+      };
+      dropped = _picks.artists.length != before;
+    }
+    setState(() {});
+    if (dropped) _remember();
   }
 
   bool get _parseCollaborators =>
@@ -1254,6 +1311,7 @@ class LibraryViewState extends State<LibraryView> {
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncArtistCheck());
     return Localizations.override(
       context: context,
       delegates: const [LibraryBrowserLocalizations.delegate],

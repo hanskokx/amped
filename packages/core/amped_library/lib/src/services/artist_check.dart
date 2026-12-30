@@ -37,6 +37,7 @@ class ArtistCheck extends ChangeNotifier {
   bool _failed = false;
   bool _asking = false;
   int _checked = 0;
+  int _revision = 0;
 
   /// Whether the user lets names be sent to be checked.
   bool get enabled => _enabled;
@@ -47,8 +48,12 @@ class ArtistCheck extends ChangeNotifier {
     _failed = false;
     _seen.clear();
     _queue.clear();
+    _revision++;
     notifyListeners();
   }
+
+  /// Changes whenever names may split differently.
+  int get revision => _revision;
 
   /// Whether names are being asked about.
   bool get running => _running != null;
@@ -113,6 +118,7 @@ class ArtistCheck extends ChangeNotifier {
     if (store == null) return;
     await (_loading ??= store.artistNames().then((answers) {
       _answers.addAll(answers);
+      _revision++;
       notifyListeners();
     }));
   }
@@ -137,6 +143,7 @@ class ArtistCheck extends ChangeNotifier {
       }
       final answer = (known: result.value, checkedAt: _now().toUtc());
       _answers[key] = answer;
+      if (answer.known) _revision++;
       await _store()?.saveArtistName(
         key,
         known: answer.known,

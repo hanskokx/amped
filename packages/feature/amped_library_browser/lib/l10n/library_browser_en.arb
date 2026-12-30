@@ -756,6 +756,22 @@
   "@mediaLibraryPrefsSplitAmpersands": {
     "description": "Switch: split artist names at ampersands when parsing collaborators is enabled."
   },
+  "mediaLibraryPrefsVerifyArtists": "Use an online service to verify artist names",
+  "@mediaLibraryPrefsVerifyArtists": {
+    "description": "Switch: check with an online service which names are one artist, when parsing collaborators is enabled."
+  },
+  "mediaLibraryPrefsVerifyArtistsHint": "Sends artist names to MusicBrainz, to keep names such as \"Above & Beyond\" whole.",
+  "@mediaLibraryPrefsVerifyArtistsHint": {
+    "description": "Subtitle of the artist verification switch: what is sent, to whom, and why."
+  },
+  "mediaLibraryPrefsVerifyArtistsProgress": "Checked {checked} of {total}",
+  "@mediaLibraryPrefsVerifyArtistsProgress": {
+    "description": "Subtitle of the artist verification switch while names are being checked.",
+    "placeholders": {
+      "checked": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
   "mediaLibraryPrefsHideGuestArtists": "Hide guest-only artists",
   "@mediaLibraryPrefsHideGuestArtists": {
     "description": "Switch: leave artists who only appear as guests out of the artist lists."
