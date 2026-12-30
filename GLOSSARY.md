@@ -242,6 +242,11 @@ The client says what it knows only when there is none.
 
 ### Playback
 
+**Part** (of the player):
+A class that does one job of the player, such as the volume or the order of the
+tracks. `PlayerState` is handed all of them (`PlayerParts`) and forwards to
+them.
+
 **Download**:
 An offline copy of a track from a Source, stored on this machine. Playback uses
 the copy when one exists, and falls back to it when the stream fails. A

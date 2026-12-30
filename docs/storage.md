@@ -38,11 +38,16 @@ whether to recover it:
 ## The player's settings
 
 `EqualizerControl` and `PlaybackOptions` keep their own settings, and
-`WindowLayoutStore` which windows are open, shaded and on top, and their sizes.
-They save as soon as a setting changes, through `SettingSaver`: a setting that
-can't be saved is logged and holds until the app ends. A phone reads the window
-layout with `readHandheld`, which leaves out what only a desktop has, as the
-settings may be a desktop's, restored from a backup.
+`WindowLayoutStore` which windows are open, shaded and on top, the scale they
+are drawn at and whether the time shown is what remains. They save as soon as a
+setting changes, through `SettingSaver`: a setting that can't be saved is logged
+and holds until the app ends. A phone reads the window layout with
+`readHandheld`, which leaves out what only a desktop has, as the settings may be
+a desktop's, restored from a backup.
+
+Where the desktop's windows are, how large the resizable ones are and the main
+window's own scale do not go through `SettingSaver`. `WindowState.save` writes
+them, the sizes with `WindowLayoutStore.saveSize`, which returns a `Result`.
 
 ## Artist names asked about
 
