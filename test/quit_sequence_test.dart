@@ -80,7 +80,7 @@ void main() {
       Arcane.logger.reset();
       folder.deleteSync(recursive: true);
     });
-    await AppLogging.openFile(folder, writer: "app");
+    AppLogging.openFile(folder, writer: "app");
     Arcane.log("something");
     final File log = File("${folder.path}/app.current.a.log");
     String? atExit;

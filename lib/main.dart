@@ -86,7 +86,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   // After the claim: a second copy must not start a log of its own, nor
   // migrate or restore the settings under a running one. The log comes first,
   // so that it has what the others do.
-  await AppLogging.openFile(
+  AppLogging.openFile(
     Directory("${directories.amped.path}/logs"),
     writer: "app",
   );

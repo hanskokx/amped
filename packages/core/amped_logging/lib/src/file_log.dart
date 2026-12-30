@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped_core/amped_core.dart";
 
 import "entry_interface.dart";
+import "log_claim.dart";
 import "log_entry.dart";
 import "log_file.dart";
 
@@ -14,19 +15,26 @@ import "log_file.dart";
 /// disk is full, nothing more goes to the file, and nothing says so: a log
 /// line about it would come back here.
 class FileLog extends EntryInterface {
-  FileLog._(this._file);
+  FileLog._(this._claim, this._file);
 
   /// Starts a new run of [writer] in [directory], as [LogFile.open] does, or
   /// says why it can't: the folder can't be written, or another process has the
-  /// log of [writer] open. A process opens it once per writer at a time.
+  /// log of [writer] open. One that this process has open already, in this engine
+  /// or in another, stops: see [LogClaim].
   static Result<FileLog, AppError> open(
     Directory directory, {
     required String writer,
   }) => Guard.sync(
-    () => FileLog._(LogFile.open(directory, writer: writer)),
+    () => FileLog._(
+      LogClaim.take(writer),
+      LogFile.open(directory, writer: writer),
+    ),
     module: "FileLog",
     method: "open",
   );
+
+  /// Says whether a later log of the same writer has taken over.
+  final LogClaim _claim;
 
   /// Null once the log has stopped.
   LogFile? _file;
@@ -55,6 +63,7 @@ class FileLog extends EntryInterface {
   void _attempt(void Function(LogFile file) write) {
     final LogFile? file = _file;
     if (file == null) return;
+    if (!_claim.isCurrent) return close();
     try {
       write(file);
     } on FileSystemException {

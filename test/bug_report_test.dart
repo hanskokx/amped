@@ -130,9 +130,9 @@ void main() {
       final folder = Directory.systemTemp.createTempSync("amped_report");
       addTearDown(() => folder.deleteSync(recursive: true));
       Arcane.log("The last words");
-      await AppLogging.openFile(folder, writer: "app");
+      AppLogging.openFile(folder, writer: "app");
       AppLogging.recent.clear();
-      await AppLogging.openFile(folder, writer: "app");
+      AppLogging.openFile(folder, writer: "app");
 
       await BugReport.openForApp(locale: "en-US");
       expect(

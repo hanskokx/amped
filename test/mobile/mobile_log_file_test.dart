@@ -25,11 +25,12 @@ void main() {
     HostPlatform platform, {
     String writer = "app",
     bool hasStorage = true,
+    Error? bug,
   }) => MobileLogFile.open(
     platform,
     writer: writer,
     shared: () async => hasStorage ? named("shared") : null,
-    support: () async => named("support"),
+    support: () async => bug == null ? named("support") : throw bug,
   );
 
   bool logged(String parent, String writer) =>
@@ -50,5 +51,13 @@ void main() {
     Arcane.log("kept");
     expect(AppLogging.report(environment: ""), contains("kept"));
     expect(folder.listSync(), isEmpty);
+  });
+
+  test("a bug while the folder is looked up does not stop the start", () async {
+    await open(HostPlatform.ios, bug: StateError("broken"));
+    expect(
+      AppLogging.report(environment: ""),
+      contains("Could not find the folder of the log file"),
+    );
   });
 }

@@ -8,7 +8,6 @@ import "package:flutter/foundation.dart";
 
 import "console_interface.dart";
 import "file_log.dart";
-import "log_claim.dart";
 import "log_file.dart";
 import "log_report.dart";
 import "logging_bloc_observer.dart";
@@ -53,41 +52,38 @@ abstract class AppLogging {
   /// [writer], which is `app` for the app and `background` for a refresh that
   /// the system starts: see [LogFile.open]. A file opened earlier is closed.
   ///
-  /// The app goes on without the file when it can't be opened, and the log says
-  /// why. That is so too while another engine or another process has it open.
-  static Future<void> openFile(
-    Directory directory, {
-    required String writer,
-  }) async {
-    final bool claimed = await LogClaim.take(writer);
-    // Nothing waits from here on, so no event is missed and no second call
-    // comes between.
+  /// The app goes on without the file when it can't be opened, whatever the
+  /// reason, and the log says why. Another engine of this process that has it
+  /// open stops writing to it.
+  static void openFile(Directory directory, {required String writer}) {
     if (_file case final FileLog earlier) {
       earlier.close();
       unawaited(Arcane.logger.unregisterInterface(earlier));
     }
     _file = null;
     _folder = null;
-    if (!claimed) {
+    try {
+      final Result<FileLog, AppError> opened = FileLog.open(
+        directory,
+        writer: writer,
+      );
+      if (opened.isFailure) return;
+      final FileLog file = opened.value;
+      recent.entries.forEach(file.add);
+      unawaited(Arcane.logger.registerInterface(file));
+      _file = file;
+      _folder = directory;
+    } on Object catch (error, stackTrace) {
+      // A bug here must not keep the app from starting.
       Arcane.log(
-        "Another engine has the log file open",
-        metadata: {"writer": writer},
-        level: Level.warning,
+        "Could not open the log file",
+        metadata: {"writer": writer, "error": "$error"},
+        level: Level.error,
         module: "AppLogging",
         method: "openFile",
+        stackTrace: stackTrace,
       );
-      return;
     }
-    final Result<FileLog, AppError> opened = FileLog.open(
-      directory,
-      writer: writer,
-    );
-    if (opened.isFailure) return;
-    final FileLog file = opened.value;
-    recent.entries.forEach(file.add);
-    unawaited(Arcane.logger.registerInterface(file));
-    _file = file;
-    _folder = directory;
   }
 
   /// Notes in the log file that the app may end here: if it does, it did not

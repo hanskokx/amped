@@ -23,11 +23,11 @@ void main() {
     folder.deleteSync(recursive: true);
   });
 
-  Future<void> open() => AppLogging.openFile(folder, writer: "app");
+  void open() => AppLogging.openFile(folder, writer: "app");
 
   /// What the next run finds of this one.
-  Future<LogRun> nextRun() async {
-    await open();
+  LogRun nextRun() {
+    open();
     return LogFile.previousRun(folder, writer: "app")!;
   }
 
@@ -37,22 +37,22 @@ void main() {
 
   test("the file has what was logged before it was opened, once", () async {
     Arcane.log("early");
-    await open();
+    open();
     Arcane.log("late");
-    expect(messages(await nextRun()), ["early", "late"]);
+    expect(messages(nextRun()), ["early", "late"]);
   });
 
   test("the file takes masked events and framework errors", () async {
     final shown = <FlutterErrorDetails>[];
     FlutterError.onError = shown.add;
     await AppLogging.init();
-    await open();
+    open();
     Arcane.log("signed in token=abc123");
     FlutterError.reportError(
       FlutterErrorDetails(exception: StateError("broken layout")),
     );
 
-    final String text = (await nextRun()).entries
+    final String text = nextRun().entries
         .map((entry) => entry.toJsonLine())
         .join("\n");
     expect(text, contains("signed in"));
@@ -63,24 +63,27 @@ void main() {
 
   test("the next run knows whether this one was marked clean", () async {
     Arcane.log("something");
-    await open();
-    expect((await nextRun()).endedCleanly, isFalse);
+    open();
+    expect(nextRun().endedCleanly, isFalse);
     AppLogging.markClean();
-    expect((await nextRun()).endedCleanly, isTrue);
+    expect(nextRun().endedCleanly, isTrue);
     AppLogging.markClean();
     AppLogging.markRunning();
-    expect((await nextRun()).endedCleanly, isFalse);
+    expect(nextRun().endedCleanly, isFalse);
   });
 
-  test("opening twice at once leaves one file open", () async {
-    await Future.wait([open(), open()]);
-    Arcane.log("once");
-    expect(messages(await nextRun()).where((m) => m == "once"), hasLength(1));
+  test("a bug while opening does not stop the start", () {
+    // Only app and background are writers, so this throws an ArgumentError.
+    AppLogging.openFile(folder, writer: "nobody");
+    expect(
+      AppLogging.report(environment: ""),
+      contains("Could not open the log file"),
+    );
   });
 
   test("a folder that can't be written leaves the log in memory", () async {
     final file = File("${folder.path}/taken")..createSync();
-    await AppLogging.openFile(Directory(file.path), writer: "app");
+    AppLogging.openFile(Directory(file.path), writer: "app");
     Arcane.log("kept");
     AppLogging.markClean();
 
@@ -91,9 +94,9 @@ void main() {
 
   test("a report has the run before and this one", () async {
     Arcane.log("before the crash");
-    await open();
+    open();
     await AppLogging.init();
-    await open();
+    open();
     Arcane.log("after it");
 
     final String report = AppLogging.report(environment: "- here");

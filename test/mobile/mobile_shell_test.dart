@@ -276,7 +276,7 @@ void main() {
     final Directory folder = Directory.systemTemp.createTempSync("amped_hide");
     addTearDown(() => folder.deleteSync(recursive: true));
     Future<bool> cleanInNextRun() async {
-      await AppLogging.openFile(folder, writer: "app");
+      AppLogging.openFile(folder, writer: "app");
       Arcane.log("something");
       return LogFile.previousRun(folder, writer: "app")?.endedCleanly ?? false;
     }

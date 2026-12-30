@@ -186,14 +186,24 @@ like any other.
 file that outlives a crash, from those already in memory on. The app goes on
 without it when it can't be opened. A folder holds the current run and the one
 before, up to 2 MB each, for two writers: `app`, and `background` for the
-refresh that a phone's system starts. Only one engine and one process at a time
-has a writer's file open, so on Windows and Linux it is opened once the app
-knows it is the first copy (`SingleInstance`).
+refresh that a phone's system starts. Only one process at a time has
+a writer's file open, so on Windows and Linux it is opened once the app knows it
+is the first copy (`SingleInstance`). Of several engines in one process, the one
+that opened the file last writes to it (`LogClaim`).
 
 `AppLogging.markClean` notes that a run may end where it is: `QuitSequence`
 calls it before the exit, and a phone's app when it goes out of sight, where the
 system may end it. Any other code that ends the app calls it first.
 `markRunning` takes it back when the phone's app is resumed.
+
+Some ordinary ends still read as "did not end cleanly":
+
+- Windows or Linux ends the app at logoff or shutdown, or something sends it
+  `SIGTERM`.
+- Quitting on macOS takes over 3 seconds to save, and the runner ends the app
+  without waiting any longer.
+- A phone's system starts the app only for playback, and ends it before it was
+  ever on screen.
 
 The files are in `amped/logs` in the support folder on the desktop, in `logs` in
 Application Support on iOS, and on Android in the app's folder on shared
