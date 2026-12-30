@@ -1,3 +1,4 @@
+import "dart:convert";
 import "dart:io";
 
 import "package:analyzer/dart/analysis/analysis_context_collection.dart";
@@ -10,7 +11,35 @@ import "../../tool/ci/check_code_rules.dart";
 
 final String _path = "${Directory.current.path}/lib/code_rules_fixture.dart";
 
-final _files = OverlayResourceProvider(PhysicalResourceProvider.INSTANCE);
+final _files = _withDeviceInfo(
+  OverlayResourceProvider(PhysicalResourceProvider.INSTANCE),
+);
+
+/// Adds a stand-in for device_info_plus, which the application does not use, to
+/// the packages that a fixture can import.
+OverlayResourceProvider _withDeviceInfo(OverlayResourceProvider files) {
+  final root = Directory.current.path;
+  final configPath = "$root/.dart_tool/package_config.json";
+  final config =
+      jsonDecode(File(configPath).readAsStringSync()) as Map<String, dynamic>;
+  (config["packages"] as List<dynamic>).add({
+    "name": "device_info_plus",
+    "rootUri": "file://$root/.dart_tool/device_info_plus",
+    "packageUri": "lib/",
+    "languageVersion": "3.0",
+  });
+  return files
+    ..setOverlay(
+      configPath,
+      content: jsonEncode(config),
+      modificationStamp: 0,
+    )
+    ..setOverlay(
+      "$root/.dart_tool/device_info_plus/lib/device_info_plus.dart",
+      content: "class DeviceInfoPlugin {}",
+      modificationStamp: 0,
+    );
+}
 
 /// Shared by the tests of a file, as reading the SDK and Flutter takes seconds each time.
 final AnalysisContextCollection _collection = AnalysisContextCollection(
@@ -37,7 +66,10 @@ const String moreImports =
     'import "package:amped_core/amped_core.dart";\n'
     'import "package:amped_platform_ui/amped_platform_ui.dart";\n'
     'import "package:amped_storage/amped_storage.dart";\n'
-    'import "package:path_provider/path_provider.dart";\n';
+    'import "package:device_info_plus/device_info_plus.dart";\n'
+    'import "package:package_info_plus/package_info_plus.dart";\n'
+    'import "package:path_provider/path_provider.dart";\n'
+    'import "package:shared_preferences/shared_preferences.dart";\n';
 
 /// The findings in [content], resolved as a file of the application that does
 /// not exist on disk, and checked as the file at [path].

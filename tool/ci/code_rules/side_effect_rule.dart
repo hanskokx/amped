@@ -77,6 +77,10 @@ class SideEffectRule extends Rule {
         name == "current" && !_ownsPlatform,
       (_, "AppDirectories") when isFrom(element, "amped_storage") =>
         name == "resolve",
+      (_, "PackageInfo") when isFrom(element, "package_info_plus") =>
+        name == "fromPlatform",
+      (_, "SharedPreferences") when isFrom(element, "shared_preferences") =>
+        name == "getInstance",
       _ =>
         _singletons.contains(name) &&
             owner is! EnumElement &&
@@ -118,6 +122,11 @@ class SideEffectRule extends Rule {
       ("dart:math", "Random", "secure") => true,
       // With a seed, it gives the same numbers each time.
       ("dart:math", "Random", _) => arguments?.arguments.isEmpty ?? true,
+      (_, "SharedPreferencesAsync", _) => isFrom(
+        constructor,
+        "shared_preferences",
+      ),
+      (_, "DeviceInfoPlugin", _) => isFrom(constructor, "device_info_plus"),
       _ => false,
     };
     if (isLookup) report(node, "side-effect");

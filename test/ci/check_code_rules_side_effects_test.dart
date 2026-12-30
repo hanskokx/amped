@@ -28,6 +28,10 @@ void main() {
     "the environment": "Object a() => Platform.environment;",
     "the system, from Flutter": "Object a() => defaultTargetPlatform;",
     "the system, from amped_core": "Object a() => HostPlatform.current();",
+    "the app's version": "Object a() => PackageInfo.fromPlatform();",
+    "the settings": "Object a() => SharedPreferences.getInstance();",
+    "the settings, read each time": "Object a() => SharedPreferencesAsync();",
+    "the device": "Object a() => DeviceInfoPlugin();",
     "the clock": "Object a() => DateTime.now();",
     "the clock, in UTC": "Object a() => DateTime.timestamp();",
     "the clock, as a dot shorthand": "DateTime a() => .now();",
@@ -95,6 +99,8 @@ void main() {
           "void c(List<int> d, Random e) => d.shuffle(e);\n"
           "Object f(DateTime Function() now) => now();\n"
           "Object g() => DateTime(2026);\n"
+          "Object k(SharedPreferencesAsync l) => l.getKeys();\n"
+          "Object m(PackageInfo n, DeviceInfoPlugin o) => (n.version, o);\n"
           "Object h() => Directory('a');\n"
           "Object i(HostPlatform j) => j == HostPlatform.macos;",
         ),

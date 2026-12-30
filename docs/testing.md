@@ -84,11 +84,11 @@ its `converted` set, which only grows, against the
 | `log-in-build` | a log in `build` or `paint`, builders inside them included; a callback given to an `on...` argument may log |
 | `top-level` | a variable or function outside a class, other than `main` |
 | `missing-doc` | a type, private ones included, or a public member with no `///` comment, of a public type or of a private one that a public type inherits from |
-| `side-effect` | a platform folder, the injector, a singleton (`I`, `shared`, `instance`), `Platform` or `defaultTargetPlatform`, the clock or an unseeded random source, looked up outside a composition root or `main` |
-| `throw` | throwing anything but an `Error` |
-| `catch` | a `catch` or `catchError` whose innermost function does not return a `Result` |
-| `discarded-result` | a `Result` that nothing takes, `unawaited` and callbacks that return `void` included |
-| `log-name` | a control with a handler and no `logName`, a menu shown without one, or a bare `RadioGroup` in place of `PlatformRadioGroup` |
+| `side-effect` | a platform folder, the injector, a singleton (`I`, `shared`, `instance`), `Platform` or `defaultTargetPlatform`, the app's version (`PackageInfo`), the device, `SharedPreferences`, the clock or an unseeded random source, looked up outside a composition root or `main` |
+| `throw` | throwing anything but an `Error`, or giving an exception to `Future.error` or `completeError` |
+| `catch` | a `catch`, `catchError`, `then(onError:)` or `handleError` that no `Result` comes of: the innermost function does not return one, nor does the handled future or stream hold one |
+| `discarded-result` | a `Result` that nothing takes, `unawaited`, callbacks that return `void`, `final _ =` and a `then` whose callback does not read it included |
+| `log-name` | a control with a handler and no `logName`, a menu shown without one, a name that is not a constant (or a `logName` passed on), or a bare `RadioGroup` in place of `PlatformRadioGroup` |
 
 `// code-rules: allowed (<reason>)` on the line above lets one through. For a
 file's length, it is the file's first line. The reason is required. A converted
@@ -96,10 +96,18 @@ package's `bin/` and `hook/` are checked with its `lib/`.
 
 The composition roots are the files in the check's `compositionRoots`.
 `amped_platform_ui` and `window_dock` may ask which platform it is, and
-`log-name` does not apply inside `amped_platform_ui`. The check does not see a
-`.value` read without a look at the `Result` first, a `Result` kept in a
-variable that nothing reads, or a function that can fail and does not say so;
-review does.
+`log-name` does not apply inside `amped_platform_ui`.
+
+The check has limits, which review covers:
+
+- It does not see a `.value` read without a look at the `Result` first, a
+  `Result` kept in a variable that nothing reads, or a function that can fail
+  and does not say so.
+- An error handler given to a stream's `listen(onError:)` is let through, as it
+  is often the only way to be told of a stream's errors.
+- A log in a local function declared in `build` is found even when the function
+  only runs on an event, as with `onTap: save`. Make it a method, or write the
+  closure in the `on...` argument.
 
 ## Verify everything
 

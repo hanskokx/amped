@@ -26,17 +26,22 @@
 //   [compositionRoots] and `main`: a platform folder, the injector, a
 //   singleton (a static `I`, `shared` or `instance`; Flutter's bindings may be
 //   used), the system or the environment (`Platform`, but not its separators,
-//   and `defaultTargetPlatform`), the clock, or a random source without a seed.
-//   The packages that own a platform may ask which it is.
-// * `throw`: a throw of anything but an `Error`.
-// * `catch`: a `catch`, or a future's `catchError`, whose innermost function
-//   does not return a `Result`.
+//   and `defaultTargetPlatform`), the app's version, the device, the stored
+//   settings, the clock, or a random source without a seed. The packages
+//   that own a platform may ask which it is.
+// * `throw`: a throw of anything but an `Error`, or an exception given to
+//   `Future.error` or `completeError`.
+// * `catch`: a `catch` whose innermost function does not return a `Result`, or
+//   a `catchError`, `then(onError:)` or `handleError` that does not make one
+//   either. A `listen(onError:)` is let through.
 // * `discarded-result`: a `Result`, or a future or list of them, that nothing
 //   takes. That includes `unawaited`, a function returning `void` whose `=>`
-//   gives one, and one given as a callback that returns `void`.
+//   gives one, one given as a callback that returns `void`, one named `_`, and
+//   a `then` whose callback does not read it.
 // * `log-name`: a control with a handler and no `logName`, a menu shown without
-//   one, and Flutter's `RadioGroup`, which takes none. Not in
-//   amped_platform_ui, whose controls are built from each other.
+//   one, a name that is neither a constant nor passed on from a `logName`, and
+//   Flutter's `RadioGroup`, which takes none. Not in amped_platform_ui, whose
+//   controls are built from each other.
 //
 // A helper that takes a message and passes it on marks the parameter
 // `@mustBeConst` (`package:meta`, also in Flutter's foundation library).

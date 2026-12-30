@@ -83,6 +83,49 @@ void main() {
       );
     });
 
+    group("a name that is not constant", () {
+      const button = "PlatformTextButton(onPressed: () {}, child: b, logName:";
+      const getter = r"String get logName => 'a.$this';";
+
+      for (final code in [
+        "Object a(Widget b, int c) => $button 'a.\$c');",
+        "Object a(Widget b, String c) => $button c);",
+        "Object a(Widget b, bool c) => $button c ? 'a.b' : 'a.c');",
+        "Object a(Widget b) { final logName = 'a.\$b'; return $button logName); }",
+        "$getter\nObject a(Widget b) => $button logName);",
+      ]) {
+        test("is found: $code", () async {
+          expect(await rulesAt(code), ["log-name"]);
+        });
+      }
+
+      test("is found where a helper is given it, however it is", () async {
+        expect(
+          await rulesAt(
+            "Object a(Widget b, String logName) => $button logName);\n"
+            "void c(Widget d, int e) => a(d, 'a.\$e');",
+          ),
+          ["log-name"],
+        );
+      });
+
+      test("a constant, or a name passed on, is not", () async {
+        expect(
+          await rulesAt(
+            "_Fixture({this.logName});\n"
+            "final String? logName;\n"
+            "static const _name = 'a.b';\n"
+            "Object a(Widget b) => $button _name);\n"
+            "Object c(Widget b) => $button logName);\n"
+            "Object d(Widget b, _Fixture e) => $button e.logName);\n"
+            "Object f(Widget b, {String? logName}) => $button logName);\n"
+            "Object g(Widget b) => f(b, logName: 'a.b');",
+          ),
+          isEmpty,
+        );
+      });
+    });
+
     test("the package that draws the controls is not", () async {
       expect(
         await rulesOf(

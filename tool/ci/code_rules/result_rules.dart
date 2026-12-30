@@ -1,4 +1,5 @@
 import "package:analyzer/dart/ast/ast.dart";
+import "package:analyzer/dart/ast/visitor.dart";
 import "package:analyzer/dart/element/element.dart";
 import "package:analyzer/dart/element/type.dart";
 
@@ -13,14 +14,49 @@ class ResultRules extends Rule {
   static bool _isDart(Element? element, String library) =>
       element?.library?.uri.toString() == "dart:$library";
 
-  /// Whether [type] is Dart's `Error`, which says that the code is wrong.
-  static bool _isBug(DartType? type) {
+  /// Whether [type] is, or implements, the class [name] of `dart:core`.
+  static bool _isCore(DartType? type, String name) {
     final element = type?.element;
     return element is InterfaceElement &&
         [element.thisType, ...element.allSupertypes].any(
-          (each) =>
-              each.element.name == "Error" && _isDart(each.element, "core"),
+          (each) => each.element.name == name && _isDart(each.element, "core"),
         );
+  }
+
+  /// Whether [type] is Dart's `Error`, which says that the code is wrong.
+  static bool _isBug(DartType? type) => _isCore(type, "Error");
+
+  /// Finds [call] when the error it gives a future, the first of [arguments],
+  /// is an exception. One of an unknown type may be passed on from elsewhere.
+  void _checkFailure(AstNode call, ArgumentList arguments) {
+    final error = arguments.arguments.firstOrNull?.argumentExpression;
+    if (_isCore(error?.staticType, "Exception")) report(call, "throw");
+  }
+
+  void _checkConstructor(
+    AstNode node,
+    ConstructorElement? constructor,
+    ArgumentList arguments,
+  ) {
+    if (constructor?.name == "error" &&
+        constructor?.enclosingElement.name == "Future" &&
+        _isDart(constructor, "async")) {
+      _checkFailure(node, arguments);
+    }
+  }
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    _checkConstructor(node, node.constructorName.element, node.argumentList);
+    super.visitInstanceCreationExpression(node);
+  }
+
+  @override
+  void visitDotShorthandConstructorInvocation(
+    DotShorthandConstructorInvocation node,
+  ) {
+    _checkConstructor(node, node.element, node.argumentList);
+    super.visitDotShorthandConstructorInvocation(node);
   }
 
   @override
@@ -98,6 +134,25 @@ class ResultRules extends Rule {
     if (_holdsResult(value.staticType)) report(value, "discarded-result");
   }
 
+  /// A value named `_` is there to be ignored.
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    final value = node.initializer;
+    if (node.name.lexeme == "_" && value != null) _checkDiscarded(value);
+    super.visitVariableDeclaration(node);
+  }
+
+  /// Whether [callback] is a closure that never reads what it is given.
+  static bool _ignoresValue(Expression? callback) {
+    if (callback is! FunctionExpression) return false;
+    final value = callback.parameters?.parameters.firstOrNull;
+    final element = value?.declaredFragment?.element;
+    if (element == null) return false;
+    final reads = _Reads(element);
+    callback.body.accept(reads);
+    return !reads.found;
+  }
+
   @override
   void visitExpressionStatement(ExpressionStatement node) {
     _checkDiscarded(node.expression);
@@ -135,14 +190,38 @@ class ResultRules extends Rule {
           }
         case "ignore":
           if (node.realTarget case final future?) _checkDiscarded(future);
-        case "catchError" || "onError":
-          if (function?.enclosingElement?.name != "Stream" &&
-              !_returnsResult(node)) {
-            report(node, "catch");
+        case "completeError":
+          _checkFailure(node, node.argumentList);
+        case "then":
+          final arguments = node.argumentList.arguments;
+          final callback = arguments
+              .where((each) => each is! NamedArgument)
+              .firstOrNull;
+          if (_holdsResult(node.realTarget?.staticType) &&
+              _ignoresValue(callback?.argumentExpression)) {
+            report(node, "discarded-result");
           }
+          final handlesError = arguments.any(
+            (each) =>
+                each is NamedArgument &&
+                each.name.lexeme == "onError" &&
+                each.argumentExpression is! NullLiteral,
+          );
+          if (handlesError) _checkHandler(node);
+        // A stream's `listen(onError:)` is let through: it is often the only
+        // way to be told of an error.
+        case "catchError" || "onError" || "handleError":
+          _checkHandler(node);
       }
     }
     super.visitMethodInvocation(node);
+  }
+
+  /// Finds [call], which handles an error, unless a `Result` comes of it.
+  void _checkHandler(MethodInvocation call) {
+    if (!_holdsResult(call.staticType) && !_returnsResult(call)) {
+      report(call, "catch");
+    }
   }
 
   /// A function given as a callback whose caller expects nothing back.
@@ -159,5 +238,18 @@ class ResultRules extends Rule {
       }
     }
     super.visitArgumentList(node);
+  }
+}
+
+/// Looks for a use of [parameter].
+class _Reads extends RecursiveAstVisitor<void> {
+  _Reads(this.parameter);
+
+  final FormalParameterElement parameter;
+  bool found = false;
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (node.element == parameter) found = true;
   }
 }

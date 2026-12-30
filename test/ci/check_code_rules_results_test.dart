@@ -24,6 +24,30 @@ void main() {
       );
     });
 
+    test("an exception given to a future is found", () async {
+      expect(
+        await rulesAt(
+          "Future<int> a() => Future.error(const FormatException());\n"
+          "Future<int> b() => .error(const FormatException());\n"
+          "void c(Completer<int> d) =>\n"
+          "  d.completeError(const FormatException());\n"
+          "void e(Completer<int> f, SocketException g) => f.completeError(g);",
+        ),
+        ["throw", "throw", "throw", "throw"],
+      );
+    });
+
+    test("a bug, or an error passed on, given to a future is not", () async {
+      expect(
+        await rulesAt(
+          'Future<int> a() => Future.error(StateError("a"));\n'
+          "void b(Completer<int> c, Object d) => c.completeError(d);\n"
+          'void e(Completer<int> f) => f.completeError(ArgumentError("e"));',
+        ),
+        isEmpty,
+      );
+    });
+
     test("a bug or a rethrow is not found", () async {
       expect(
         await rulesAt(
@@ -77,6 +101,35 @@ void main() {
       );
     });
 
+    test("a future's or a stream's error handler is found", () async {
+      expect(
+        await rulesAt(
+          "Future<void> a(Future<int> b) =>\n"
+          "  b.then((_) {}, onError: (Object _) {});\n"
+          "Stream<int> c(Stream<int> d) => d.handleError((Object _) {});",
+        ),
+        ["catch", "catch"],
+      );
+    });
+
+    test("one that makes a Result is not, nor a listener's", () async {
+      expect(
+        await rulesAt(
+          "FutureResult<int, Object> a(Future<int> b) => b.then(\n"
+          "  Result.ok, onError: (Object e) => Result<int, Object>.error(e));\n"
+          "Future<void> c(Future<int> d) async {\n"
+          "  final result = await d.then<Result<int, Object>>(\n"
+          "    Result.ok, onError: (Object e) => Result<int, Object>.error(e));\n"
+          "  result.match(onSuccess: (_) {}, onError: (_, _) {});\n}\n"
+          "Stream<Result<int, Object>> f(Stream<Result<int, Object>> g) =>\n"
+          "  g.handleError((Object _) {});\n"
+          "Object h(Stream<int> i) => i.listen((_) {}, onError: (_) {});\n"
+          "Future<void> j(Future<int> k) => k.then((_) {});",
+        ),
+        isEmpty,
+      );
+    });
+
     test("finally alone is not found", () async {
       expect(await rulesAt("void a() { try {} finally {} }"), isEmpty);
     });
@@ -101,6 +154,10 @@ void main() {
       "void a() { run(() => load()); }",
       "void a() { run(() { load(); }); }",
       "void a() { run(load); }",
+      "void a() { final _ = load(); }",
+      "Future<void> a() async { final _ = await save(); }",
+      "Future<void> a() => save().then((_) {});",
+      "Future<void> a() => save().then((result) { load; });",
       "Future<void> a() async { await Future.wait([save(), save()]); }",
       "Future<void> a() async { await (save(), save()).wait; }",
     ]) {
@@ -120,6 +177,9 @@ void main() {
           "  final result = await save();\n"
           "  if (result.isFailure) kept = result.error;\n}\n"
           "FutureResult<void, AppError> b() => save();\n"
+          "Future<void> d() => save().then((result) { kept = result; });\n"
+          "Future<void> e(Future<int> f) => f.then((_) {});\n"
+          "Future<void> g(Future<int> h) async { final _ = await h; }\n"
           "void c() { run(() { kept = load(); }); }",
         ),
         isEmpty,

@@ -52,6 +52,36 @@ class LogNameRule extends Rule {
     }
   }
 
+  /// Whether [name] is fixed: a constant, or what a widget or helper was given
+  /// as its own `logName`, which is held to this where it is given.
+  static bool _isFixed(Expression name) {
+    if (name.computeConstantValue()?.value != null) return true;
+    final element = switch (name.unParenthesized) {
+      SimpleIdentifier(:final element) => element,
+      PrefixedIdentifier(:final identifier) => identifier.element,
+      PropertyAccess(:final propertyName) => propertyName.element,
+      _ => null,
+    }?.baseElement;
+    return _names.contains(element?.name) &&
+        switch (element) {
+          FormalParameterElement() => true,
+          // A field, and not a getter that may make the name up.
+          GetterElement() => element.isOriginVariable,
+          _ => false,
+        };
+  }
+
+  @override
+  void visitArgumentList(ArgumentList node) {
+    for (final argument in node.arguments) {
+      if (_names.contains(argument.correspondingParameter?.name) &&
+          !_isFixed(argument.argumentExpression)) {
+        report(argument, "log-name");
+      }
+    }
+    super.visitArgumentList(node);
+  }
+
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     _check(node, node.constructorName.element, node.argumentList);
