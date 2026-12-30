@@ -23,8 +23,9 @@ This is the target for code as it is converted (see
   overrides of signatures owned by Flutter or a third party. Those handle the
   `Result` inside.
 
-Media sources and tag writing return a `Result` whose error carries the
-`SourceFailure` or `TagFailure`, so screens word problems as described below.
+Converted media sources and tag writing return a `Result` whose error carries
+the `SourceFailure` or `TagFailure`, so screens word problems as described
+below.
 
 `AppError` (`amped_core`) covers what every API can run into: a server that
 could not be reached or timed out (`NetworkError`), refused the sign-in or the
@@ -45,17 +46,18 @@ it knows. A server's message is never wrapped in a localized sentence.
 ## What our own code has to say
 
 What our own code has to say about a source is never English text in an
-exception. In code not yet converted, a source type throws a `SourceException` (every type's own
-exception extends it, as do `RemoteAuthException` and
+exception. In code not yet converted, a source type throws a `SourceException`
+(every type's own exception extends it, as do `RemoteAuthException` and
 `BrowserSignInException`): `SourceException(message)` for words that were
-someone else's, `SourceException.problem(SourceProblem.notAServer, subject:
-"Plex")` for what the app found out. Its `failure` is a `SourceFailure`, which
-the library keeps as a source's error and the form keeps in its state. A
-screen words it with `failure.describe(localizations)` (`amped_shared_ui`), so
-every problem has one wording, in the user's language, in `app_en.arb`.
-`message` is the English for the log. A new problem is a new `SourceProblem`
-and a new pair of strings, not a sentence in a client. The network-share file
-systems (`RemoteFileException`) follow the same rule. Tags follow it with
+someone else's,
+`SourceException.problem(SourceProblem.notAServer, subject: "Plex")` for what
+the app found out. Its `failure` is a `SourceFailure`, which the library keeps
+as a source's error and the form keeps in its state. A screen words it with
+`failure.describe(localizations)` (`amped_shared_ui`), so every problem has
+one wording, in the user's language, in `app_en.arb`. `message` is the English
+for the log. A new problem is a new `SourceProblem` and a new pair of strings,
+not a sentence in a client. The network-share file systems
+(`RemoteFileException`) follow the same rule. Tags follow it with
 `TagFailure`: `TagWriteException.problem(TagProblem.flacPictureTooLarge)`,
 `FileTags.error` and `FilePictures.error` are `TagFailure`s, and
 `failure.describe(localizations)` words them.

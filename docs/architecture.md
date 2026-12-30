@@ -168,7 +168,7 @@ and registers the settings store and the secret store. Core packages register
 their services at startup; `DesktopServices.register`
 (`lib/src/app/desktop_services.dart`) and `MobileServices.register`
 (`lib/src/mobile/mobile_services.dart`) build the shared ones and register
-them. A shell is handed its services and never builds its own.
+them. A shell uses these services and never builds its own.
 A service that renders or tracks something many times a second (`VisHost`, the
 player's position) keeps that state in a `ValueListenable`, not in a Bloc.
 
@@ -244,6 +244,9 @@ These are open and are the next work, in no particular order.
 
 - The packages not yet in `converted` in `tool/ci/check_code_rules.dart` do not
   yet follow the [code rules](#code-rules).
+- `AmpedShell` and `MobileShell` still take services from the injector. They
+  are not composition roots: when `lib/` is converted, `main()` and the mobile
+  entry point resolve those services and pass them in.
 - `dart_cast`, the tag cache and the WebDAV and SMB error text from the system
   are English in exceptions that only reach the log (a cast failure is logged
   and the Cast button shows its own state); if one is ever shown, it needs a
