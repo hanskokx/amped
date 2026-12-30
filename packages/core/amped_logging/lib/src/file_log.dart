@@ -20,15 +20,16 @@ class FileLog extends EntryInterface {
   /// Starts a new run of [writer] in [directory], as [LogFile.open] does, or
   /// says why it can't: the folder can't be written, or another process has the
   /// log of [writer] open. One that this process has open already, in this engine
-  /// or in another, stops: see [LogClaim].
+  /// or in another, stops once the new one is open: see [LogClaim]. It goes on
+  /// when the new one can't be opened.
   static Result<FileLog, AppError> open(
     Directory directory, {
     required String writer,
   }) => Guard.sync(
-    () => FileLog._(
-      LogClaim.take(writer),
-      LogFile.open(directory, writer: writer),
-    ),
+    () {
+      final LogFile file = LogFile.open(directory, writer: writer);
+      return FileLog._(LogClaim.take(writer), file);
+    },
     module: "FileLog",
     method: "open",
   );

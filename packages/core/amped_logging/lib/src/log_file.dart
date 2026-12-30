@@ -28,9 +28,14 @@ class LogRun {
 /// Two that write one run would destroy each other's lines, so `<writer>.lock`
 /// is locked from [open] to [close], and [open] throws while another process
 /// holds it. The system lets go of the lock when the process ends, however it
-/// ends. The lock does not hold back the same process: it must have one open
-/// [LogFile] per writer at most, over all its isolates. `FileLog` sees to
-/// that.
+/// ends.
+///
+/// A process must use one [LogFile] per writer at most, over all its isolates,
+/// and `FileLog` sees to that. The lock does not: on Windows it holds back the
+/// same process too, but elsewhere it belongs to the process as a whole. There
+/// [open] succeeds while the process has the log open already, and closing any
+/// of its files for that writer, such as a log that was replaced, lets go of
+/// the lock for all of them.
 ///
 /// [open], [add] and the marks throw a [FileSystemException] when the folder
 /// can't be written or the disk is full.

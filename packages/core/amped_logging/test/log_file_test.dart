@@ -444,6 +444,20 @@ void main() {
       expect(result.error, isA<AppError>());
     });
 
+    test("an open that fails leaves the log that is open in use", () {
+      final FileLog log = open()..add(entry("before"));
+      final Directory blocker = Directory("${dir.path}/app.previous.a.log")
+        ..createSync();
+      expect(FileLog.open(dir, writer: "app").isFailure, isTrue);
+      log
+        ..add(entry("after"))
+        ..close();
+
+      blocker.deleteSync();
+      open().close();
+      expect(messages(), ["before", "after"]);
+    });
+
     test("writes every level, with when, where and why", () {
       final FileLog log = open();
       for (final Level level in [Level.trace, Level.debug, Level.fatal]) {
