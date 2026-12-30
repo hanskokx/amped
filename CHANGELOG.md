@@ -36,6 +36,7 @@ entry with several tags goes under the group of its first tag.
   longer stop partway, leaving no buttons to press.
 - [all] Fixed modern skin buttons that did nothing when another button's
   picture overlapped them.
+- [all] Fixed modern skin buttons covered by an empty, invisible layer.
 
 ### [android]
 

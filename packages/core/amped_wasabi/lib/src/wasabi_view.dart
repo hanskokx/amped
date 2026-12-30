@@ -819,6 +819,9 @@ const double _wasabiButtonHeight = 21;
 Size? _naturalSize(WasabiObject object, WasabiSkinData skin) {
   switch (object.tag) {
     case "layer":
+      // With no picture it has no size of its own (`Layer::getWidth`): an
+      // empty layer a script writes to must not cover the buttons.
+      if (object["image"] == null) return Size.zero;
       return skin.bitmap(object["image"])?.size;
     case "animatedlayer":
       final bitmap = skin.bitmap(object["image"]);
