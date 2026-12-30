@@ -75,25 +75,66 @@ class LogEntry {
     return null;
   }
 
-  /// This entry with each of its texts cut to [length] characters, nested
-  /// metadata included, which becomes text.
+  /// How deep [cut] follows maps and lists inside one another.
+  static const int _maxDepth = 10;
+
+  /// This entry with at most [length] characters of each part: the message,
+  /// each value in [metadata] with all that is nested in it, and the stack
+  /// trace. What is cut ends in "…". It looks no further into a long list, or
+  /// into metadata that contains itself, than what it keeps.
   LogEntry cut(int length) => LogEntry(
     time: time,
     level: level,
-    message: _cut(message, length),
+    message: _cutText(message, length),
     metadata: {
       for (final MapEntry<String, Object?> entry in metadata.entries)
-        _cut(entry.key, length): switch (entry.value) {
-          null || num() || bool() => entry.value,
-          final Object value => _cut("$value", length),
-        },
+        entry.key: _cutValue(entry.value, length, _maxDepth).$1,
     },
     stackTrace: switch (stackTrace) {
       null => null,
-      final String text => _cut(text, length),
+      final String text => _cutText(text, length),
     },
   );
 
-  static String _cut(String text, int length) =>
+  static String _cutText(String text, int length) =>
       text.length <= length ? text : "${text.substring(0, length)}…";
+
+  /// [value] in at most [length] characters and [depth] levels, and how many
+  /// characters are left. Each item of a map or list takes at least one.
+  static (Object?, int) _cutValue(Object? value, int length, int depth) {
+    switch (value) {
+      case null || num() || bool():
+        return (value, length - 1);
+      case Map<Object?, Object?>() || Iterable<Object?>() when depth == 0:
+        return ("…", length - 1);
+      case Map<Object?, Object?>():
+        final Map<String, Object?> kept = {};
+        int left = length - 1;
+        for (final MapEntry<Object?, Object?> entry in value.entries) {
+          if (left <= 0) break;
+          final String key = _cutText("${entry.key}", left);
+          final (Object? item, int rest) = _cutValue(
+            entry.value,
+            left - key.length,
+            depth - 1,
+          );
+          kept[key] = item;
+          left = rest;
+        }
+        return (kept, left);
+      case Iterable<Object?>():
+        final List<Object?> kept = [];
+        int left = length - 1;
+        for (final Object? item in value) {
+          if (left <= 0) break;
+          final (Object? cut, int rest) = _cutValue(item, left, depth - 1);
+          kept.add(cut);
+          left = rest;
+        }
+        return (kept, left);
+      default:
+        final String text = _cutText("$value", length < 0 ? 0 : length);
+        return (text, length - text.length - 1);
+    }
+  }
 }

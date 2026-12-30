@@ -14,25 +14,22 @@ import "log_file.dart";
 /// disk is full, nothing more goes to the file, and nothing says so: a log
 /// line about it would come back here.
 class FileLog extends LoggingInterface {
-  FileLog._(this._file, this._now);
+  FileLog._(this._file);
 
   /// Starts a new run of [writer] in [directory], as [LogFile.open] does, or
-  /// says why the folder can't be written. [now] is the time of an event that
-  /// arrives without a `timestamp`.
+  /// says why it can't: the folder can't be written, or another process has the
+  /// log of [writer] open. A process opens it once per writer at a time.
   static Result<FileLog, AppError> open(
     Directory directory, {
     required String writer,
-    DateTime Function() now = DateTime.now,
   }) => Guard.sync(
-    () => FileLog._(LogFile.open(directory, writer: writer), now),
+    () => FileLog._(LogFile.open(directory, writer: writer)),
     module: "FileLog",
     method: "open",
   );
 
   /// Null once the log has stopped.
   LogFile? _file;
-
-  final DateTime Function() _now;
 
   /// Notes that the run may end here: if it does, it did not crash.
   void markClean() => _attempt((file) => file.markClean());
@@ -70,7 +67,7 @@ class FileLog extends LoggingInterface {
     }
     file.add(
       LogEntry(
-        time: time ?? _now(),
+        time: time ?? DateTime.now(),
         level: (level ?? Level.debug).name,
         message: message,
         metadata: rest,
@@ -87,7 +84,7 @@ class FileLog extends LoggingInterface {
     } on FileSystemException {
       close();
     } on Object {
-      // Metadata that has no text. The next line may be fine.
+      // A value whose toString throws. The next entry may be fine.
     }
   }
 }

@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:convert";
 import "dart:io";
 
@@ -38,6 +39,21 @@ void main() {
 
   List<String>? messages({String writer = "app"}) =>
       previous(writer: writer)?.entries.map((e) => e.message).toList();
+
+  /// Another process that has written "one" and "two" and goes on running.
+  Future<Process> startWriter() async {
+    final Process process = await Process.start(dartExecutable, [
+      "test/tool/write_and_hang.dart",
+      dir.path,
+    ]);
+    addTearDown(() => process.kill(ProcessSignal.sigkill));
+    final Future<String> errors = process.stderr.transform(utf8.decoder).join();
+    final String said = await process.stdout
+        .transform(utf8.decoder)
+        .firstWhere((text) => text.contains("written"), orElse: () => "");
+    if (said.isEmpty) fail(await errors);
+    return process;
+  }
 
   group("LogEntry", () {
     test("comes back from its line as it was", () {
@@ -104,24 +120,65 @@ void main() {
 
   group("LogFile", () {
     test("a killed process leaves every line it wrote", () async {
-      final Process process = await Process.start(dartExecutable, [
-        "test/tool/write_and_hang.dart",
-        dir.path,
-      ]);
-      addTearDown(() => process.kill(ProcessSignal.sigkill));
-      final Future<String> errors = process.stderr
-          .transform(utf8.decoder)
-          .join();
-      final String said = await process.stdout
-          .transform(utf8.decoder)
-          .firstWhere((text) => text.contains("written"), orElse: () => "");
-      if (said.isEmpty) fail(await errors);
+      final Process process = await startWriter();
       process.kill(ProcessSignal.sigkill);
       await process.exitCode;
 
       LogFile.open(dir, writer: "app").close();
       expect(messages(), ["one", "two"]);
       expect(previous()!.endedCleanly, isFalse);
+    });
+
+    test(
+      "a second process cannot open the log until the first is gone",
+      () async {
+        run(["crashed"]);
+        final Process process = await startWriter();
+        final Set<String> before = names();
+
+        expect(
+          () => LogFile.open(dir, writer: "app"),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(FileLog.open(dir, writer: "app").isFailure, isTrue);
+        expect(names(), before);
+        expect(messages(), ["crashed"]);
+        LogFile.open(dir, writer: "background").close();
+
+        process.kill(ProcessSignal.sigkill);
+        await process.exitCode;
+        LogFile.open(dir, writer: "app").close();
+        expect(messages(), ["one", "two"]);
+      },
+    );
+
+    test("an open that fails lets another process open the log", () async {
+      final Directory blocker = Directory("${dir.path}/app.current.a.log")
+        ..createSync();
+      expect(
+        () => LogFile.open(dir, writer: "app"),
+        throwsA(isA<FileSystemException>()),
+      );
+      blocker.deleteSync();
+      await startWriter();
+    });
+
+    test("a leftover that cannot be deleted does not stop the log", () {
+      run(["older"]);
+      final File stuck = named("app.previous.b.log")
+        ..writeAsStringSync(named("app.current.a.log").readAsStringSync());
+      run(["newer"]);
+      stuck.writeAsStringSync(
+        named("app.previous.a.log").readAsStringSync(),
+      );
+      IOOverrides.runZoned(
+        () => LogFile.open(dir, writer: "app").close(),
+        createFile: (path) => path == stuck.path
+            ? _Undeletable()
+            : Zone.root.run(() => File(path)),
+      );
+      expect(stuck.existsSync(), isTrue);
+      expect(messages(), ["newer"]);
     });
 
     test("a line can be read before the file is closed", () {
@@ -162,7 +219,11 @@ void main() {
       run(["second"]);
       run(["third"]);
       expect(messages(), ["second"]);
-      expect(names(), {"app.current.a.log", "app.previous.a.log"});
+      expect(names(), {
+        "app.lock",
+        "app.current.a.log",
+        "app.previous.a.log",
+      });
       expect(
         [for (final String name in names()) named(name).readAsStringSync()],
         everyElement(isNot(contains("first"))),
@@ -198,7 +259,12 @@ void main() {
         named(name).writeAsStringSync("old");
       }
       LogFile.open(dir, writer: "app").close();
-      expect(names(), {"app.current.a.log", "background.current.a.log"});
+      expect(names(), {
+        "app.lock",
+        "app.current.a.log",
+        "background.lock",
+        "background.current.a.log",
+      });
     });
 
     test("another writer does not displace the app's runs", () {
@@ -261,6 +327,34 @@ void main() {
       expect(huge.metadata["module"], "M");
       expect(huge.metadata["error"], startsWith("start"));
       expect(huge.stackTrace, startsWith("#0 top"));
+    });
+
+    test("huge entries do not push the others out", () {
+      final LogFile file = LogFile.open(dir, writer: "app")
+        ..add(entry("before"));
+      for (int i = 0; i < 4; i++) {
+        file.add(
+          LogEntry(
+            time: DateTime(2026),
+            level: "error",
+            message: "huge",
+            metadata: {
+              "error": "x" * 900000,
+              "list": Iterable<String>.generate(1 << 40, (i) => "item $i"),
+              "module": "M",
+            },
+            stackTrace: "y" * 900000,
+          ),
+        );
+      }
+      file.close();
+      LogFile.open(dir, writer: "app").close();
+      expect(messages(), ["before", "huge", "huge", "huge", "huge"]);
+      final LogEntry huge = previous()!.entries.last;
+      expect(huge.metadata["error"], hasLength(32 * 1024 + 1));
+      expect(huge.metadata["list"], containsAllInOrder(["item 0", "item 1"]));
+      expect(huge.metadata["module"], "M");
+      expect(named("app.previous.a.log").lengthSync(), lessThan(1000000));
     });
 
     test("a half-written last line is skipped", () {
@@ -403,8 +497,8 @@ void main() {
       // The second half cannot be opened once the first is full.
       final Directory blocker = Directory("${dir.path}/app.current.b.log")
         ..createSync();
-      for (int i = 0; i < 3; i++) {
-        Arcane.log("large", metadata: {"text": "x" * 600000});
+      for (int i = 0; i < 60; i++) {
+        Arcane.log("large", metadata: {"text": "x" * 30000});
       }
       // It stays stopped, even when there is room again.
       blocker.deleteSync();
@@ -414,22 +508,54 @@ void main() {
         ..markRunning()
         ..close();
 
-      expect("large".allMatches(memory.text), hasLength(3));
+      expect("large".allMatches(memory.text), hasLength(60));
       expect(memory.text, contains("after"));
-      expect(names(), {"app.current.a.log"});
+      expect(names(), {"app.lock", "app.current.a.log"});
       open().close();
-      expect(messages(), ["before", "large"]);
+      expect(messages()!.first, "before");
+      expect(messages(), hasLength(inInclusiveRange(20, 40)));
+      expect(messages(), isNot(contains("after")));
     });
 
-    test("an entry that cannot be written as text is left out", () {
-      final Map<String, Object?> circle = {};
+    test("metadata that contains itself is cut", () {
+      final Map<String, Object?> circle = {"count": 1};
       circle["self"] = circle;
       open()
         ..log("circle", metadata: circle)
         ..log("next")
         ..close();
       open().close();
+      expect(messages(), ["circle", "next"]);
+      expect(previous()!.entries.first.metadata["count"], 1);
+    });
+
+    test("an entry that cannot be written as text is left out", () {
+      open()
+        ..log("no text", metadata: {"value": _Unprintable()})
+        ..log("next")
+        ..close();
+      open().close();
       expect(messages(), ["next"]);
     });
   });
+}
+
+class _Unprintable {
+  @override
+  String toString() => throw StateError("no text");
+}
+
+/// A file that is there and stays there, as one that another program holds
+/// does on Windows.
+class _Undeletable extends Fake implements File {
+  @override
+  bool existsSync() => true;
+
+  @override
+  void deleteSync({bool recursive = false}) =>
+      throw const FileSystemException("in use");
+
+  @override
+  RandomAccessFile openSync({FileMode mode = FileMode.read}) =>
+      throw const FileSystemException("in use");
 }

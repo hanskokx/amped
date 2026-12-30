@@ -15,5 +15,8 @@ Future<void> main(List<String> arguments) async {
   }
   stdout.writeln("written");
   await stdout.flush();
-  await Completer<void>().future.timeout(const Duration(minutes: 1));
+  await Completer<void>().future.timeout(
+    const Duration(minutes: 1),
+    onTimeout: file.close,
+  );
 }

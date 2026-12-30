@@ -12,7 +12,8 @@ class LogRun {
   final List<LogEntry> entries;
 
   /// Whether it was marked clean when it ended. One that was not crashed or was
-  /// killed.
+  /// killed, and neither is one whose log stopped before the mark because it
+  /// could not be written, as on a full disk.
   final bool endedCleanly;
 }
 
@@ -24,11 +25,22 @@ class LogRun {
 /// older one is started over. The first line of each says which run it is of,
 /// so that files left by a start that died half way are told apart.
 ///
+/// Two that write one run would destroy each other's lines, so `<writer>.lock`
+/// is locked from [open] to [close], and [open] throws while another process
+/// holds it. The system lets go of the lock when the process ends, however it
+/// ends. The lock does not hold back the same process: it must have one open
+/// [LogFile] per writer at most, over all its isolates.
+///
 /// [open], [add] and the marks throw a [FileSystemException] when the folder
 /// can't be written or the disk is full.
 class LogFile {
-  LogFile._(this._directory, this._writer, this._halfBytes, this._run)
-    : _file = _fileFor(_directory, _writer, _current, _halves.first).openSync(
+  LogFile._(
+    this._directory,
+    this._writer,
+    this._halfBytes,
+    this._run,
+    this._lock,
+  ) : _file = _fileFor(_directory, _writer, _current, _halves.first).openSync(
         mode: FileMode.write,
       );
 
@@ -46,10 +58,20 @@ class LogFile {
       throw ArgumentError.value(writer, "writer", "is not one of $_writers");
     }
     directory.createSync(recursive: true);
-    final int run = _nextRun(directory, writer);
-    _rotate(directory, writer);
-    _deleteStrays(directory, writer);
-    return LogFile._(directory, writer, maxBytes ~/ 2, run);
+    final RandomAccessFile lock = File(
+      "${directory.path}/${_lockName(writer)}",
+    ).openSync(mode: FileMode.append);
+    try {
+      // Throws at once when another process has it.
+      lock.lockSync();
+      final int run = _nextRun(directory, writer);
+      _rotate(directory, writer);
+      _deleteStrays(directory, writer);
+      return LogFile._(directory, writer, maxBytes ~/ 2, run, lock);
+    } on Object {
+      lock.closeSync();
+      rethrow;
+    }
   }
 
   static const Set<String> _writers = {"app", "background"};
@@ -57,13 +79,20 @@ class LogFile {
   static const String _previous = "previous";
   static const List<String> _halves = ["a", "b"];
 
-  /// The longest text in an entry that was too large to be written whole.
-  static const int _cutLength = 2000;
+  /// The most characters of each part of an entry, so that a server's whole
+  /// answer does not push the other entries out.
+  static const int _maxLength = 32 * 1024;
+
+  /// The same for an entry that is still too large for a file.
+  static const int _shortLength = 2000;
 
   final Directory _directory;
   final String _writer;
   final int _halfBytes;
   final int _run;
+
+  /// Holds the lock while it is open.
+  final RandomAccessFile _lock;
 
   RandomAccessFile _file;
   int _size = 0;
@@ -73,11 +102,11 @@ class LogFile {
 
   bool _clean = false;
 
-  /// Writes [entry]. One too large for the file has its texts cut, and is left
-  /// out if that is not enough.
+  /// Writes [entry], with its long texts cut. One that is too large for the
+  /// file even so is left out.
   void add(LogEntry entry) {
-    if (_write(entry.toJsonLine())) return;
-    _write(entry.cut(_cutLength).toJsonLine());
+    if (_write(entry.cut(_maxLength).toJsonLine())) return;
+    _write(entry.cut(_shortLength).toJsonLine());
   }
 
   /// Notes that the run may end here: if it does, it did not crash.
@@ -86,8 +115,14 @@ class LogFile {
   /// Takes back [markClean], for an app that goes on after all.
   void markRunning() => _mark(clean: false);
 
-  /// Lets go of the file. Nothing can be written after it.
-  void close() => _file.closeSync();
+  /// Lets go of the file and the lock. Nothing can be written after it.
+  void close() {
+    try {
+      _file.closeSync();
+    } finally {
+      _lock.closeSync();
+    }
+  }
 
   void _mark({required bool clean}) {
     _clean = clean;
@@ -101,7 +136,7 @@ class LogFile {
     if (_header(_part + 1).length + bytes.length > _halfBytes) return false;
     if (_size > 0 && _size + bytes.length > _halfBytes) _startNextPart();
     // The first line goes in with the header, so a file has both or neither.
-    final List<int> all = [if (_size == 0) ..._header(_part), ...bytes];
+    final List<int> all = _size > 0 ? bytes : [..._header(_part), ...bytes];
     _file.writeFromSync(all);
     _size += all.length;
     return true;
@@ -141,6 +176,8 @@ class LogFile {
     );
   }
 
+  static String _lockName(String writer) => "$writer.lock";
+
   static File _fileFor(
     Directory directory,
     String writer,
@@ -164,7 +201,8 @@ class LogFile {
   ///
   /// The first half goes first, and replaces the older one in one step: when it
   /// can't be moved, nothing is lost. A start that died after it left a second
-  /// half without a first, which still has to follow.
+  /// half without a first, which still has to follow. An older second half that
+  /// can't be deleted stays, and [previousRun] skips it by its run number.
   static void _rotate(Directory directory, String writer) {
     final [File first, File second] = [
       for (final String half in _halves)
@@ -181,7 +219,7 @@ class LogFile {
     if (hasSecond) {
       second.renameSync(oldSecond.path);
     } else if (hasFirst && oldSecond.existsSync()) {
-      oldSecond.deleteSync();
+      _tryDelete(oldSecond);
     }
   }
 
@@ -189,6 +227,7 @@ class LogFile {
   /// nor another writer's. One that can't be deleted is left for the next run.
   static void _deleteStrays(Directory directory, String writer) {
     final Set<String> own = {
+      _lockName(writer),
       for (final String run in const [_current, _previous])
         for (final String half in _halves) "$writer.$run.$half.log",
     };
@@ -197,11 +236,16 @@ class LogFile {
       final String owner = name.split(".").first;
       if (own.contains(name)) continue;
       if (owner != writer && _writers.contains(owner)) continue;
-      try {
-        file.deleteSync();
-      } on FileSystemException {
-        continue;
-      }
+      _tryDelete(file);
+    }
+  }
+
+  /// Deletes [file], or leaves it for the next run when that fails.
+  static void _tryDelete(File file) {
+    try {
+      file.deleteSync();
+    } on FileSystemException {
+      return;
     }
   }
 }
