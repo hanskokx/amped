@@ -530,7 +530,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         panel(
           "sprites",
           l10n.skinStudioSprites,
-          Icons.grid_view_outlined,
+          Icons.grid_view,
           height: 360,
           share: previewRoom * 2,
           (context) => SpritesPanel(
@@ -1469,7 +1469,7 @@ class _PicturePanel extends StatelessWidget {
                       PlatformIconButton(
                         tooltip: l10n.skinStudioEditWindows,
                         icon: const PlatformGlyph(
-                          Icons.wallpaper_outlined,
+                          Icons.image_outlined,
                           size: 18,
                         ),
                         visualDensity: VisualDensity.compact,
