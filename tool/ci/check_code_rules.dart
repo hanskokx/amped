@@ -42,6 +42,8 @@
 //   one, a name that is neither a constant nor passed on from a `logName`, and
 //   Flutter's `RadioGroup`, which takes none. Not in amped_platform_ui, whose
 //   controls are built from each other.
+// * `unused-declaration`, `unused-file` and `unused-dependency`: what neither
+//   the app, the website nor a tool uses. See unused_code.dart.
 //
 // A helper that takes a message and passes it on marks the parameter
 // `@mustBeConst` (`package:meta`, also in Flutter's foundation library).
@@ -53,8 +55,9 @@
 //
 // Not checked: generated files. A line with `// code-rules: allowed (<reason>)`
 // above it is let through; above a declaration, the comment may also go over
-// its documentation and annotations. For the length of a file it is the file's
-// first line. The reason is required.
+// its documentation and annotations. For the length of a file, or one that
+// nothing imports, it is the file's first line, and for a dependency a `#`
+// comment in the pubspec. The reason is required.
 import "dart:io";
 
 import "package:analyzer/dart/analysis/analysis_context_collection.dart";
@@ -68,6 +71,7 @@ import "code_rules/logging_rules.dart";
 import "code_rules/result_rules.dart";
 import "code_rules/rule.dart";
 import "code_rules/side_effect_rule.dart";
+import "unused_code.dart";
 
 export "code_rules/rule.dart" show Finding;
 
@@ -107,6 +111,14 @@ const Map<String, String> remedies = <String, String>{
   "log-name":
       "Give it a logName, a fixed name such as playlist.save. A RadioGroup is "
       "a PlatformRadioGroup, which takes one.",
+  "unused-declaration":
+      "Delete it, and the tests that are its only users. If a test reaches "
+      "code in use through it, mark it @visibleForTesting.",
+  "unused-file": "Delete it, and the tests that are its only users.",
+  "unused-dependency":
+      "Take it out of the pubspec, or move it to dev_dependencies if only "
+      "tests use it. A font or a native library that nothing imports has the "
+      "allowance above it, after a #.",
 };
 
 /// The rules that [unit], at [path], breaks, in the order of the file.
@@ -125,9 +137,6 @@ List<Finding> check(String path, ResolvedUnitResult unit) {
   return [for (final rule in rules) ...rule.found]
     ..sort((a, b) => a.line.compareTo(b.line));
 }
-
-bool _matches(String entry, String path) =>
-    path == entry || path.startsWith("$entry/");
 
 /// The hand-written files of the app and the packages under [root]: what is in
 /// `lib/`, and the commands and build hooks beside it.
@@ -156,7 +165,7 @@ Map<String, File> convertedFiles(Directory root, Set<String> converted) {
     final path = file.path
         .substring(root.path.length + 1)
         .replaceAll(Platform.pathSeparator, "/");
-    if (converted.any((entry) => _matches(entry, path))) files[path] = file;
+    if (converted.any((entry) => isUnder(entry, path))) files[path] = file;
   }
   return files;
 }
@@ -164,7 +173,7 @@ Map<String, File> convertedFiles(Directory root, Set<String> converted) {
 /// The entries of [converted] that name none of the files at [paths].
 List<String> staleEntries(Iterable<String> paths, Set<String> converted) => [
   for (final entry in converted)
-    if (!paths.any((path) => _matches(entry, path))) entry,
+    if (!paths.any((path) => isUnder(entry, path))) entry,
 ];
 
 Future<void> main() async {
@@ -200,6 +209,7 @@ Future<void> main() async {
     } finally {
       await collection.dispose();
     }
+    findings.addAll(await const UnusedCode().check(root, converted: converted));
   }
 
   if (findings.isNotEmpty) {

@@ -28,6 +28,24 @@ bool isFrom(Element? element, String package) {
       uri.pathSegments.first == package;
 }
 
+/// Whether [entry] of `converted` names the file at [path], or a folder it is
+/// in.
+bool isUnder(String entry, String path) =>
+    path == entry || path.startsWith("$entry/");
+
+/// Whether an allowance is above the line [line], counted from 1, of [lines].
+///
+/// What is declared at [line] may start on an earlier one, [firstLine], with
+/// its documentation and annotations, which are looked past.
+bool isAllowed(List<String> lines, int line, {required int firstLine}) {
+  for (var i = line - 2; i >= 0; i--) {
+    final text = lines[i].trim();
+    if (allowance.hasMatch(text)) return true;
+    if (i + 1 < firstLine && !text.startsWith("//")) return false;
+  }
+  return false;
+}
+
 /// Reads the file at [path] for one or more rules, and collects what breaks
 /// them.
 abstract class Rule extends RecursiveAstVisitor<void> {
@@ -46,13 +64,7 @@ abstract class Rule extends RecursiveAstVisitor<void> {
         ? node.firstTokenAfterCommentAndMetadata.offset
         : node.offset;
     final line = _lineOf(start);
-    // The node's own documentation and annotations are looked past.
-    final firstLine = _lineOf(node.offset);
-    for (var i = line - 2; i >= 0; i--) {
-      final text = lines[i].trim();
-      if (allowance.hasMatch(text)) return;
-      if (i + 1 < firstLine && !text.startsWith("//")) break;
-    }
+    if (isAllowed(lines, line, firstLine: _lineOf(node.offset))) return;
     found.add(Finding(path, line, rule));
   }
 

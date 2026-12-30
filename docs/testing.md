@@ -89,14 +89,37 @@ its `converted` set, which only grows, against the
 | `catch` | a `catch`, `catchError`, `then(onError:)` or `handleError` that no `Result` comes of: the innermost function does not return one, nor does the handled future or stream hold one |
 | `discarded-result` | a `Result` that nothing takes, `unawaited`, callbacks that return `void`, `final _ =` and a `then` whose callback does not read it included |
 | `log-name` | a control with a handler and no `logName`, a menu shown without one, a name that is not a constant (or a `logName` passed on), or a bare `RadioGroup` in place of `PlatformRadioGroup` |
+| `unused-declaration` | a declaration or member, private ones included, that nothing which runs refers to |
+| `unused-file` | a file that nothing imports, exports or has as a part |
+| `unused-dependency` | a dependency that nothing in the package imports, or a dev dependency that its tests don't either |
 
 `// code-rules: allowed (<reason>)` on the line above lets one through. For a
-file's length, it is the file's first line. The reason is required. A converted
-package's `bin/` and `hook/` are checked with its `lib/`.
+file's length, or a file nothing imports, it is the file's first line. The
+reason is required. A converted package's `bin/` and `hook/` are checked with
+its `lib/`.
 
 The composition roots are the files in the check's `compositionRoots`.
 `amped_platform_ui` and `window_dock` may ask which platform it is, and
 `log-name` does not apply inside `amped_platform_ui`.
+
+For the `unused-` rules a use can be anywhere in the packages, the app, `tool/`
+or `website/`, but not in a test:
+
+- What only unused code uses is unused too, so a widget and its state that only
+  name each other are both found. Code that is not converted always counts.
+- An override is judged with what it overrides, and found there. One of
+  Flutter's or another outside package's is used when its class is.
+- A field that is only given its first value (`this.name`) is unused.
+- `main`, `@pragma("vm:entry-point")` members, builders named in a
+  `build.yaml`, `toJson`, the fields of FFI structs and what is marked
+  `@visibleForTesting` are never found. Generated code is not found either, but
+  it does not keep alive the class it is made for.
+- A font or a native library that nothing imports, such as `cupertino_icons`,
+  needs `# code-rules: allowed (<reason>)` above it in the pubspec. The app's
+  pubspec is checked once all of `lib` is converted.
+
+These rules read the whole workspace, which adds about half a minute as soon as
+anything is converted.
 
 The check has limits, which review covers:
 
@@ -105,6 +128,11 @@ The check has limits, which review covers:
   and does not say so.
 - An error handler given to a stream's `listen(onError:)` is let through, as it
   is often the only way to be told of a stream's errors.
+- A member called on a `dynamic` value, or in the website on a value whose
+  package is not fetched, counts as a use of every member of that name.
+- An enum value that is only reached by its number, as from native code, is
+  found, and needs the allowance.
+- Commented-out code, and a parameter that nothing reads, are not found.
 - A log in a local function declared in `build` is found even when the function
   only runs on an event, as with `onTap: save`. Make it a method, or write the
   closure in the `on...` argument.
