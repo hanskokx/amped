@@ -705,7 +705,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The Media Sources section is below the fold: the section header's menu
+    // The Media Library section is below the fold: the section header's menu
     // jumps to it, and its action opens the sources page the navigator pushes.
     await tap(
       tester,
@@ -715,7 +715,7 @@ void main() {
       tester,
       find.widgetWithText(
         PlatformPopupMenuItem<PreferencesPage>,
-        text.libraryMediaSources,
+        libraryText.mediaLibraryPreferences,
       ),
     );
     await tap(tester, find.text(text.mobileManageSources));

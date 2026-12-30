@@ -178,18 +178,19 @@ another skin stays on Installed.
   `PreferencesNavigation` and a `PreferencesRegistry` and nothing else, so it
   does not know the shell.
 - **Phone.** `lib/src/mobile/mobile_preferences_pages.dart` composes the
-  phone's pages from the same builders: General, a Media Sources link, Media Library
-  (without the videos group, a phone has no video library), Audio and
-  Downloads, in that order. There is no Video or Notifications page, and no
-  tray settings: a
-  phone has none of those subsystems. `MobilePreferencesPage` shows them as
+  phone's pages from the same builders: General, Media Library (a link to the
+  Media Sources page first, and no videos group: a phone has no video
+  library), Audio, Downloads and Backup, in that order. There is no Video or
+  Notifications page, and no tray settings: a phone has none of those
+  subsystems. `MobilePreferencesPage` shows them as
   one flat list in a column no wider than `maxContentWidth`. Each page's
   section starts with its name in the list. One header, over the list, names
   the section at the top and is a button: tapping it opens a menu of the other
   pages to jump to. As the next section's name comes up, the header takes it
   in and pushes the old name out through the top (the header follows the
   headers' measured positions, moved by the scroll since). From 840 px wide
-  the Media Sources page holds the sources themselves (`MobileSourcesView`),
+  the sidebar has Media Sources under Media Library, and that page holds the
+  sources themselves (`MobileSourcesView`),
   and "Add source" picks the kind in a bottom sheet over the page; folding the
   device to the narrow layout while the sheet is open pushes the add-source
   page in its place, and unfolding while that page is open pops it and shows
