@@ -80,7 +80,19 @@ class TrackOpener {
         switch (answer) {
           case ShareSignIn.signedIn:
             signedIn = true;
+            Arcane.log(
+              "Opening the entry again, with the login given",
+              level: Level.debug,
+              module: _module,
+              method: "open",
+            );
           case ShareSignIn.cancelled || ShareSignIn.later:
+            Arcane.log(
+              "Leaving the entry, as its sign-in did not go on",
+              level: Level.debug,
+              module: _module,
+              method: "open",
+            );
             return const Result.error(TrackSignInDeclined());
           case ShareSignIn.unavailable:
             return _cannotOpen(entry, error, stackTrace);
@@ -180,7 +192,7 @@ class TrackOpener {
           level: Level.warning,
           module: _module,
           method: "open",
-          metadata: {"location": redact(entry.location)},
+          metadata: {"location": _shown(entry.location)},
         );
         return const Result.error(TrackCannotOpen());
       }
@@ -195,7 +207,7 @@ class TrackOpener {
         method: "open",
         metadata: {
           "route": route.name,
-          "location": redact(entry.location),
+          "location": _shown(entry.location),
         },
       );
       return Result.ok(
@@ -260,16 +272,7 @@ class TrackOpener {
       isWanted,
     );
     return asked.fold(
-      onSuccess: (answer) {
-        Arcane.log(
-          "The sign-in for the entry was answered",
-          level: Level.debug,
-          module: _module,
-          method: "open",
-          metadata: {"answer": answer.name},
-        );
-        return answer;
-      },
+      onSuccess: (answer) => answer,
       onError: (_, _) {
         if (isWanted()) checkingLogin.value = false;
         return ShareSignIn.unavailable;
@@ -308,6 +311,17 @@ class TrackOpener {
     }
   }
 
+  /// [location] for the log: without its login, as far as it can be told apart,
+  /// and masked for what can't.
+  static String _shown(String location) {
+    final Uri? uri = Uri.tryParse(location);
+    return redact(
+      uri == null || uri.userInfo.isEmpty
+          ? location
+          : "${uri.replace(userInfo: "")}",
+    );
+  }
+
   /// Logs that [entry] could not be opened because of [error].
   Result<OpenedTrack, TrackOpenFailure> _cannotOpen(
     PlaylistEntry entry,
@@ -322,7 +336,7 @@ class TrackOpener {
       stackTrace: stackTrace,
       // An error from a share may quote its URL, password and all.
       metadata: {
-        "location": redact(entry.location),
+        "location": _shown(entry.location),
         "error": redactError(error),
       },
     );

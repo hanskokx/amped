@@ -679,6 +679,12 @@ void main() {
 
           expect(audio.played, isEmpty);
           expect(state.playlist.current, 1);
+          expect(
+            log.text.contains(
+              "A login was given, but another entry is current by now",
+            ),
+            result == ShareSignIn.signedIn,
+          );
         });
       }
 

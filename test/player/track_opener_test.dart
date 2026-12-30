@@ -179,6 +179,7 @@ void main() {
         expect(await open(_item("a.mp3")), isA<TrackSignInDeclined>());
         expect(share.fetched, hasLength(1));
         expect(count("Could not open the entry"), 0);
+        expect(count("Leaving the entry, as its sign-in did not go on"), 1);
       });
     }
 
@@ -412,6 +413,29 @@ void main() {
       expect(count("Could not open the entry"), 1);
       expect(log.text, isNot(contains(_password)));
     });
+  });
+
+  for (final location in [
+    "webdavs://bob@corp.com:$_password@nas/x.mp3",
+    "smb://bob:a/$_password@nas/x.mp3",
+    "smb://work/bob:$_password@nas/x.mp3",
+    "smb://bob:a $_password@nas/x.mp3",
+    "smb://bob:a@$_password@nas/x.mp3",
+  ]) {
+    final shape = location.replaceAll(_password, "...");
+    test("no password is logged of $shape", () async {
+      await open(location);
+      share.failure = (_) => RemoteFileException("no $location");
+      await open(location);
+      await openWith(openerWith(null), location.replaceAll(".mp3", ".mkv"));
+      expect(log.entries, hasLength(greaterThanOrEqualTo(3)));
+      expect(log.text, isNot(contains(_password)));
+    });
+  }
+
+  test("an address is logged without its login", () async {
+    await open("smb://ann:$_password@nas/Music/a@b.mp3");
+    expect(log.text, contains("smb://nas/Music/a@b.mp3"));
   });
 
   test("no password is logged, however a track opens or fails", () async {

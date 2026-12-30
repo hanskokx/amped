@@ -88,9 +88,63 @@ void main() {
       }
     });
 
-    test("leaves an address after a path alone", () {
-      const text = "http://nas:80/a: ask bob@nas";
-      expect(redact(text), text);
+    for (final (what, text, masked) in [
+      (
+        "a user name with an @",
+        "no webdavs://bob@corp.com:SECRET@nas/x",
+        "no webdavs://bob@corp.com:***@nas/x",
+      ),
+      ("a / in it", "smb://bob:a/SECRET@nas/x", "smb://bob:***@nas/x"),
+      (
+        "a / in it, after digits",
+        "smb://bob:12/SECRET@nas/x",
+        "smb://bob:***@nas/x",
+      ),
+      ("a domain", "smb://work/bob:SECRET@nas/x", "smb://work/bob:***@nas/x"),
+      (
+        "a / in it, on the web",
+        "http://bob:a/SECRET@h/x",
+        "http://bob:***@h/x",
+      ),
+      (
+        "another address before it",
+        "http://h:80/a, http://bob:SECRET@h/x",
+        "http://h:80/a, http://bob:***@h/x",
+      ),
+    ]) {
+      test("masks a password with $what", () {
+        expect(redact(text), masked);
+        expect(redact(masked), masked);
+        expect(redact("$text\n$text"), "$masked\n$masked");
+      });
+    }
+
+    test("leaves an @ in an address that has no password", () {
+      for (final text in [
+        "http://host:80/path@x",
+        "http://bob@h:80/a",
+        "http://nas:80/a: ask bob@nas",
+        "smb://nas/Music/a@b.mp3",
+        "http://h/a and a@b",
+      ]) {
+        expect(redact(text), text);
+      }
+    });
+
+    test("a long run of addresses takes no noticeable time", () {
+      final clock = Stopwatch()..start();
+      for (final part in [
+        "http://a:b ",
+        "smb://a:b ",
+        "smb://a/",
+        "http://a:1/",
+        "a@",
+        "http://a:1/@",
+      ]) {
+        redact(part * 50000);
+        redact("smb://${part * 50000}");
+      }
+      expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
     });
 
     test("masks every URL in an exception message", () {

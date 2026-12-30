@@ -632,10 +632,17 @@ class PlayerState extends ArcaneService
     if (!isWanted()) return answer;
     final entry = _opening!.entry;
     _opening = (entry: entry, index: _placeOf(entry));
-    return answer == ShareSignIn.signedIn &&
-            !identical(playlist.currentEntry, entry)
-        ? ShareSignIn.cancelled
-        : answer;
+    if (answer != ShareSignIn.signedIn ||
+        identical(playlist.currentEntry, entry)) {
+      return answer;
+    }
+    Arcane.log(
+      "A login was given, but another entry is current by now",
+      level: Level.debug,
+      module: "PlayerState",
+      method: "_signIn",
+    );
+    return ShareSignIn.cancelled;
   }
 
   /// Moves on from [entry], which was not opened for [request], or stops.
