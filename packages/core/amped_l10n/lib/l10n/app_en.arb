@@ -1840,6 +1840,22 @@
   "@startupRecoveryKeep": {
     "description": "Button that goes on with the built-in skin after a failed start."
   },
+  "recoverPlaylistTitle": "Recover playlist?",
+  "@recoverPlaylistTitle": {
+    "description": "Title of the window shown when the last run ended without saving the playlist."
+  },
+  "recoverPlaylistMessage": "Amped did not save your playlist last time. Recover the changes?",
+  "@recoverPlaylistMessage": {
+    "description": "Asks whether to bring back playlist changes that were lost in a crash."
+  },
+  "recoverPlaylistRecover": "Recover",
+  "@recoverPlaylistRecover": {
+    "description": "Button that brings back the unsaved playlist changes."
+  },
+  "recoverPlaylistDiscard": "Discard",
+  "@recoverPlaylistDiscard": {
+    "description": "Button that drops the unsaved playlist changes."
+  },
   "libraryEditSource": "Edit",
   "@libraryEditSource": {
     "description": "Preferences > Library: button that edits a remote source."

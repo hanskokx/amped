@@ -37,6 +37,8 @@ entry with several tags goes under the group of its first tag.
 - [desktop] Loading a list that can't be read no longer empties the playlist.
 - [desktop] A playlist you loaded from a file, or saved to one, is still there
   after you quit.
+- [desktop] After a crash, Amped offers to bring back the playlist changes that
+  were not saved.
 
 ### [mobile]
 

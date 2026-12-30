@@ -2436,6 +2436,30 @@ abstract class AppLocalizations {
   /// **'Keep Amped Classic'**
   String get startupRecoveryKeep;
 
+  /// Title of the window shown when the last run ended without saving the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover playlist?'**
+  String get recoverPlaylistTitle;
+
+  /// Asks whether to bring back playlist changes that were lost in a crash.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped did not save your playlist last time. Recover the changes?'**
+  String get recoverPlaylistMessage;
+
+  /// Button that brings back the unsaved playlist changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover'**
+  String get recoverPlaylistRecover;
+
+  /// Button that drops the unsaved playlist changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get recoverPlaylistDiscard;
+
   /// Preferences > Library: button that edits a remote source.
   ///
   /// In en, this message translates to:

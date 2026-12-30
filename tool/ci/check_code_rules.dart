@@ -82,6 +82,8 @@ export "code_rules/rule.dart" show Finding;
 /// only grows. An entry that matches no file fails the check.
 const Set<String> converted = <String>{
   "lib/src/app/playlist_persistence.dart",
+  "lib/src/app/playlist_recovery.dart",
+  "lib/src/dialogs/recover_playlist_page.dart",
   "packages/feature/amped_playlist/lib/src/classes/playlist_file.dart",
 };
 

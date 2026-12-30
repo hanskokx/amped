@@ -192,6 +192,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(shell.initializeSystemTrayMenu());
     unawaited(shell.offerStartupRecovery());
+    unawaited(shell.offerPlaylistRecovery());
     unawaited(shell.backup.showOutcome());
   });
   unawaited(registerFileTypes());

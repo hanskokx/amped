@@ -11,6 +11,29 @@ On Linux `SystemSecureStore` keeps each secret as base64. The plugin puts them
 all in one JSON text, and GNOME Keyring loses a secret with a backslash in it
 when its keyring has no password.
 
+## The playlist
+
+`PlaylistPersistence` keeps the playlist in the app's folder, as `Amped.m3u8` on
+the desktop and `Amped.pls` on a phone, with its current entry in
+`amped.pl_position`. The desktop writes them when it quits and before a backup,
+a phone a second after each change. The position is not written before the list
+is restored, unless the playlist changed. A saved list that can't be read is
+renamed to `Amped.unreadable.m3u8` (or `.pls`; `-2` and so on when there is one)
+before another is written in its place.
+
+On the desktop `PlaylistRecovery` also keeps a copy of changes that are not
+saved yet, `Amped.recovery.m3u8`, with its current entry in
+`amped.pl_recovery_position`. It is written 5 seconds after the first change
+that is not in it, and deleted once the list is saved. One that is there at a
+start is from a run that ended without saving, such as a crash, and Amped asks
+whether to recover it:
+
+- **Recover** loads it in place of the playlist. It goes with the next save.
+- **Discard** deletes it.
+- Closing the window answers neither. The copy then outlives the next quit and
+  is offered again, and that run's own changes are not copied. The same goes
+  for a copy that can't be read.
+
 ## The studios' look
 
 `StudioSettings` (`amped_theme`) keeps the studios' brightness, the code

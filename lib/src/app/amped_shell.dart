@@ -69,6 +69,7 @@ import "modern_video.dart";
 import "now_playing.dart";
 import "playlist_generate_items.dart";
 import "playlist_persistence.dart";
+import "playlist_recovery.dart";
 import "preferences_pages.dart";
 import "quit_sequence.dart";
 import "radio_favorite_items.dart";
@@ -714,6 +715,9 @@ class AmpedShell extends ChangeNotifier
   /// The playlist and Media Library kept between runs.
   final PlaylistPersistence persistence = injector<PlaylistPersistence>();
 
+  /// The copy of the playlist changes that are not saved yet.
+  final PlaylistRecovery playlistRecovery = injector<PlaylistRecovery>();
+
   /// Opening, adding and saving files, and the prompts and drops around it.
   @override
   late final FileActions files = FileActions(
@@ -1170,7 +1174,7 @@ class AmpedShell extends ChangeNotifier
       _followNotifications();
     });
     unawaited(menuBar.sync());
-    unawaited(_takePendingFiles());
+    unawaited(_playlistReady = _takePendingFiles());
     unawaited(vis.load());
     nowPlaying = NowPlaying(
       player,
@@ -1178,6 +1182,10 @@ class AmpedShell extends ChangeNotifier
       readCover: covers.readCoverBytes,
     );
   }
+
+  /// Done when the playlist is restored, and the files Amped was started with
+  /// are in it.
+  late final Future<void> _playlistReady;
 
   Future<void> initializeSystemTrayMenu() => tray.initialize();
 
@@ -1238,6 +1246,7 @@ class AmpedShell extends ChangeNotifier
       timer.cancel();
     }
     _saveTimer?.cancel();
+    playlistRecovery.dispose();
     unawaited(_notificationChanges?.cancel());
     unawaited(notifications.close());
     visualization.dispose();
@@ -1602,6 +1611,37 @@ class AmpedShell extends ChangeNotifier
   /// After a safe start: goes on as [choice] says.
   Future<void> answerStartupRecovery(StartupRecoveryChoice choice) =>
       startupRecovery.answer(choice);
+
+  /// Asks about the playlist changes that the last run did not save, or, when
+  /// there are none, begins to keep a copy of this run's.
+  Future<void> offerPlaylistRecovery() async {
+    await _playlistReady;
+    if (_disposed) return;
+    if (playlistRecovery.isWaiting) {
+      dialogManager.open(AmpedDialog.recoverPlaylist);
+    } else {
+      playlistRecovery.watch();
+    }
+  }
+
+  /// Brings back the changes that the last run did not save, or drops them,
+  /// and keeps a copy of this run's from now on.
+  Future<void> answerPlaylistRecovery({required bool recover}) async {
+    dialogManager.close(AmpedDialog.recoverPlaylist);
+    final answered = recover
+        ? await playlistRecovery.recover()
+        : await playlistRecovery.discard();
+    answered.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Leaving the unsaved playlist changes for the next start",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "answerPlaylistRecovery",
+      ),
+    );
+    if (!_disposed) playlistRecovery.watch();
+  }
 
   // --- Visualization ----------------------------------------------------------
 

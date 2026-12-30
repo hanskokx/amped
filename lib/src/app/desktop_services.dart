@@ -13,6 +13,7 @@ import "../player/player_tag_cache.dart";
 import "../player/player_vis_source.dart";
 import "download_setup.dart";
 import "playlist_persistence.dart";
+import "playlist_recovery.dart";
 
 /// Builds the services the desktop app shares and registers them with the
 /// injector, so nothing has to be handed from one object to the next to
@@ -54,6 +55,12 @@ abstract final class DesktopServices {
       progressStore: player.tagCacheAs<ProgressStore>,
     );
 
+    final PlaylistRecovery recovery = PlaylistRecovery(
+      playlist: player.playlist,
+      store: store,
+      directory: directory,
+    );
+
     setUpDownloads(sources, store);
     final Bookmarks bookmarks = Bookmarks(
       player.tagCacheAs<BookmarkStore>,
@@ -80,6 +87,7 @@ abstract final class DesktopServices {
       )
       ..registerSingleton<Bookmarks>(bookmarks)
       ..registerSingleton<BookmarkSync>(BookmarkSync(bookmarks, sources))
+      ..registerSingleton<PlaylistRecovery>(recovery)
       ..registerSingleton<PlaylistPersistence>(
         PlaylistPersistence(
           playlist: player.playlist,
@@ -91,6 +99,7 @@ abstract final class DesktopServices {
           videoLibrary: videoLibrary,
           savedPlaylists: savedPlaylists,
           watchFolders: watchFolders,
+          recovery: recovery,
         ),
       )
       ..registerSingleton<VisHost>(

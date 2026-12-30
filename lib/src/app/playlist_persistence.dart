@@ -7,11 +7,13 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 
+import "playlist_recovery.dart";
+
 /// The playlist and Media Library the app keeps between runs.
 class PlaylistPersistence {
   /// Keeps the playlist as `Amped.m3u8` in [directory], and what the Media
   /// Library holds in the tag cache. [openTagCache] opens that cache, and
-  /// gives null when it can't.
+  /// gives null when it can't. [recovery] is told what the saved list holds.
   PlaylistPersistence({
     required this._playlist,
     required this._store,
@@ -21,6 +23,7 @@ class PlaylistPersistence {
     required MediaLibrary this._videoLibrary,
     required SavedPlaylists this._savedPlaylists,
     required WatchFolders this._watchFolders,
+    required PlaylistRecovery this._recovery,
   }) : _fileName = "Amped.m3u8";
 
   /// Keeps only the playlist, for the handheld app, which has no Media
@@ -36,6 +39,7 @@ class PlaylistPersistence {
        _videoLibrary = null,
        _savedPlaylists = null,
        _watchFolders = null,
+       _recovery = null,
        _fileName = "Amped.pls";
 
   static const String _module = "PlaylistPersistence";
@@ -49,6 +53,7 @@ class PlaylistPersistence {
   final MediaLibrary? _videoLibrary;
   final SavedPlaylists? _savedPlaylists;
   final WatchFolders? _watchFolders;
+  final PlaylistRecovery? _recovery;
 
   /// The playlist's file name in [_directory].
   final String _fileName;
@@ -56,6 +61,15 @@ class PlaylistPersistence {
   /// The [Playlist.revision] that the saved list holds. A new playlist, which
   /// is empty, needs no saving.
   int _savedRevision = 0;
+
+  /// Whether the playlist here is the saved one: that was restored, or this
+  /// one was saved over it. Until then, the saved position is of a list that
+  /// is not here.
+  bool _hasSavedList = false;
+
+  /// Whether the file at [_playlistPath] could not be read, and has to be kept
+  /// when the playlist is saved.
+  bool _isUnreadable = false;
 
   /// Where the playlist is kept between runs.
   String get _playlistPath => "${_directory.path}/$_fileName";
@@ -81,15 +95,24 @@ class PlaylistPersistence {
   /// saving it to one, does not make it the saved one.
   ///
   /// The playlist is written even if its current entry can't be saved, which
-  /// is a failure all the same.
+  /// is a failure all the same. Without a restored list or a change, there is
+  /// nothing of this run to save, and both stay as they are. A saved list that
+  /// could not be restored is kept under another name.
   FutureResult<void, AppError> savePlaylist() async {
-    final Result<void, AppError> position = await Guard.run(
+    final Result<void, AppError> position = await _savePosition();
+    final Result<void, AppError> list = await _saveList();
+    return list.isFailure ? list : position;
+  }
+
+  FutureResult<void, AppError> _savePosition() async {
+    if (!_hasSavedList && _playlist.revision == _savedRevision) {
+      return const Result<void, AppError>.ok(null);
+    }
+    return Guard.run(
       () => _store.setInt(_positionKey, _playlist.current),
       module: _module,
       method: "savePlaylist",
     );
-    final Result<void, AppError> list = await _saveList();
-    return list.isFailure ? list : position;
   }
 
   FutureResult<void, AppError> _saveList() async {
@@ -99,12 +122,15 @@ class PlaylistPersistence {
       return const Result<void, AppError>.ok(null);
     }
 
-    final Result<void, AppError> created = await Guard.run(
-      () => _directory.create(recursive: true),
+    final Result<void, AppError> prepared = await Guard.run(
+      () async {
+        await _directory.create(recursive: true);
+        if (_isUnreadable) await _keepUnreadable();
+      },
       module: _module,
       method: "savePlaylist",
     );
-    if (created.isFailure) return created;
+    if (prepared.isFailure) return prepared;
 
     // TODO(any): Save the playlist in a background isolate, so that the UI doesn't freeze.
     // Read before the save, so that an edit made while the file is written is
@@ -118,8 +144,53 @@ class PlaylistPersistence {
       metadata: {"entries": _playlist.length, "revision": revision},
     );
     final Result<void, AppError> written = await _playlist.save(_playlistPath);
-    if (written.isSuccess) _savedRevision = revision;
+    if (written.isFailure) return written;
+
+    await _holdsSaved(revision);
     return written;
+  }
+
+  /// Goes on with a saved list that holds the playlist as it was at
+  /// [revision].
+  Future<void> _holdsSaved(int revision) async {
+    _savedRevision = revision;
+    _hasSavedList = true;
+    final PlaylistRecovery? recovery = _recovery;
+    if (recovery == null) return;
+
+    final Result<void, AppError> told = await recovery.saved(revision);
+    told.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Leaving the copy of the playlist, though it is saved",
+        level: Level.debug,
+        module: _module,
+        method: "savePlaylist",
+      ),
+    );
+  }
+
+  /// Gives the saved list that could not be read a name of its own, before
+  /// another takes its place.
+  Future<void> _keepUnreadable() async {
+    final File unreadable = File(_playlistPath);
+    if (await unreadable.exists()) {
+      final int dot = _playlistPath.lastIndexOf(".");
+      final String name = "${_playlistPath.substring(0, dot)}.unreadable";
+      final String extension = _playlistPath.substring(dot);
+      File kept = File("$name$extension");
+      for (int i = 2; await kept.exists(); i++) {
+        kept = File("$name-$i$extension");
+      }
+      await unreadable.rename(kept.path);
+      Arcane.log(
+        "Kept the playlist that could not be read under another name",
+        level: Level.debug,
+        module: _module,
+        method: "savePlaylist",
+      );
+    }
+    _isUnreadable = false;
   }
 
   /// Loads the playlist saved by the last run and makes its saved entry
@@ -137,6 +208,7 @@ class PlaylistPersistence {
         module: _module,
         method: "restorePlaylist",
       );
+      _hasSavedList = true;
       return const Result<void, AppError>.ok(null);
     }
 
@@ -144,12 +216,19 @@ class PlaylistPersistence {
       _playlistPath,
       trustListTitles: false,
     );
-    return loaded.mapValue(_restored);
+    if (loaded.isFailure) {
+      _isUnreadable = true;
+      return loaded;
+    }
+    // Read before anything else can change the entries that were just loaded.
+    final int revision = _playlist.revision;
+    final Result<void, AppError> restored = loaded.mapValue(_restored);
+    await _holdsSaved(revision);
+    return restored;
   }
 
   /// Goes on from the saved list, now loaded.
   void _restored(bool hasEntries) {
-    _savedRevision = _playlist.revision;
     Arcane.log(
       "Restored the playlist",
       level: Level.debug,

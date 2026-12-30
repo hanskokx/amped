@@ -25,7 +25,10 @@ class ShellHarness {
   final PlayerState player;
   final Directory dir;
 
+  /// Starts the shell, with [unsavedPlaylist] as what a run that crashed left
+  /// of its playlist.
   static Future<ShellHarness> start({
+    String? unsavedPlaylist,
     FakeVideoEngine? video,
     String? skin,
     bool storeCopy = false,
@@ -33,6 +36,11 @@ class ShellHarness {
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("shell_harness");
+    if (unsavedPlaylist != null) {
+      File("${dir.path}/amped/Amped.recovery.m3u8")
+        ..createSync(recursive: true)
+        ..writeAsStringSync(unsavedPlaylist);
+    }
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel("plugins.flutter.io/path_provider"),

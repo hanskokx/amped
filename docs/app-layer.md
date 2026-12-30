@@ -56,7 +56,8 @@ and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`,
 `TrayPopup`), playback around the player (`CastPlayback`, `NowPlaying`,
 `SongTitleNotices`), library and tags (`LibraryActions`, `TagActions`,
 `FileActions`), skins and visualization (`SkinInstaller`, `VisController`,
-`VisStudio`, `SkinStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
+`VisStudio`, `SkinStudio`) and the life cycle (`StartupRecovery`, `PlaylistRecovery`,
+`QuitSequence`).
 
 Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileSheets`, `MobilePresets`, `MobileVisualizer`, `MobileNavigator`,

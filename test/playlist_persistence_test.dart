@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped/src/app/playlist_persistence.dart";
+import "package:amped/src/app/playlist_recovery.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -35,6 +36,11 @@ void main() {
       videoLibrary: MediaLibrary.videos(),
       savedPlaylists: savedPlaylists ?? SavedPlaylists(),
       watchFolders: WatchFolders(library: library, store: settings ?? store),
+      recovery: PlaylistRecovery(
+        playlist: playlist,
+        store: settings ?? store,
+        directory: directory,
+      ),
     );
   }
 
@@ -269,6 +275,84 @@ void main() {
       expect((await persistence.savePlaylist()).isSuccess, isTrue);
 
       expect(saved.readAsBytesSync(), [0xC3, 0x28]);
+    });
+
+    group("after a list that can't be read", () {
+      const List<int> junk = [0xC3, 0x28];
+
+      setUp(() async {
+        directory.createSync();
+        saved.writeAsBytesSync(junk);
+        await store.setInt("amped.pl_position", 7);
+        expect((await persistence.restorePlaylist()).isFailure, isTrue);
+      });
+
+      test("the first save keeps that file under another name", () async {
+        await playlist.add([first, second]);
+
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+        final File kept = File("${directory.path}/Amped.unreadable.m3u8");
+        expect(kept.readAsBytesSync(), junk);
+        expect(savedText(), text);
+
+        await playlist.add([first]);
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+        expect(directory.listSync(), hasLength(2));
+      });
+
+      test("one kept earlier is not overwritten", () async {
+        final File earlier = File("${directory.path}/Amped.unreadable.m3u8")
+          ..writeAsStringSync("earlier");
+        await playlist.add([first, second]);
+
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+        expect(earlier.readAsStringSync(), "earlier");
+        expect(
+          File("${directory.path}/Amped.unreadable-2.m3u8").readAsBytesSync(),
+          junk,
+        );
+      });
+
+      test("one that has gone since is no failure", () async {
+        saved.deleteSync();
+        await playlist.add([first, second]);
+
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+        expect(savedText(), text);
+        expect(directory.listSync(), hasLength(1));
+      });
+
+      test("the saved position stays until the playlist changes", () async {
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+        expect(store.getInt("amped.pl_position"), 7);
+
+        await playlist.add([first, second]);
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+        expect(store.getInt("amped.pl_position"), 0);
+
+        playlist.setCurrent(1);
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+        expect(store.getInt("amped.pl_position"), 1);
+      });
+    });
+
+    test("a quit before it is done keeps the saved position", () async {
+      directory.createSync();
+      saved.writeAsStringSync(text);
+      await store.setInt("amped.pl_position", 1);
+      final Completer<TagCache?> opening = Completer();
+      persistence = desktop(openTagCache: () => opening.future);
+      final restoring = persistence.restorePlaylist();
+
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+      expect(store.getInt("amped.pl_position"), 1);
+
+      opening.complete(null);
+      expect((await restoring).isSuccess, isTrue);
+      expect(playlist.current, 1);
     });
 
     test("the tag cache is opened once, and only if there is none", () async {
