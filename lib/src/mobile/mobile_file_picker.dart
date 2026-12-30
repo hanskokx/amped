@@ -127,19 +127,26 @@ class MobileFilePicker {
   /// The audio and video files the user picks, in one go, that Amped plays:
   /// the videos where they are, then the copies it keeps of the sounds.
   ///
-  /// webOS has no video player and no storage to copy from: there, the sounds
-  /// picked are returned where they are.
+  /// webOS has no storage to copy from: there, the videos and sounds picked
+  /// are returned where they are.
   Future<List<String>> pickMedia() async {
     try {
       if (_webOS) {
         final picked = await picker.openFiles(
           acceptedTypeGroups: const [
-            picker.XTypeGroup(label: "audio", mimeTypes: ["audio/*"]),
+            picker.XTypeGroup(
+              label: "media",
+              mimeTypes: ["audio/*", "video/*"],
+            ),
           ],
         );
         return [
           for (final file in picked)
-            if (isHandheldPlayable(file.path)) file.path,
+            if (Playlist.videoExtensions.contains(
+                  Playlist.extensionOf(file.path),
+                ) ||
+                isHandheldPlayable(file.path))
+              file.path,
         ];
       }
       final picked = await bridge.pickMedia(

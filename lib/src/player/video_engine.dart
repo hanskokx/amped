@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:convert";
 import "dart:io";
+import "dart:ui" as ui;
 
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
@@ -31,6 +32,11 @@ abstract class VideoEngine extends ChangeNotifier {
 
   /// The texture the picture is drawn to, once there is one.
   ValueListenable<int?> get textureId;
+
+  /// The picture to draw, from an engine with no texture to draw to.
+  ValueListenable<ui.Image?> get picture => _noPicture;
+
+  static final ValueNotifier<ui.Image?> _noPicture = ValueNotifier(null);
 
   /// Writes [location]'s sound to a file SoLoud can play and returns its
   /// path, or `null` when the file could not be read. A video with no sound

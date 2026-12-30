@@ -71,6 +71,25 @@ void main() {
     expect((await picked).map((f) => f.name), ["one.mp3", "two.flac"]);
   });
 
+  testWidgets("shows videos where video is asked for too", (tester) async {
+    file("music/clip.mp4");
+    await pump(tester);
+    final picked = selector.openFiles(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: "media", mimeTypes: ["audio/*", "video/*"]),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    await tap(tester, "music");
+    expect(find.text("one.mp3"), findsOneWidget);
+    expect(find.text("notes.txt"), findsNothing);
+    await tap(tester, "clip.mp4");
+    await tap(tester, "OK");
+
+    expect((await picked).map((f) => f.name), ["clip.mp4"]);
+  });
+
   testWidgets("one file is picked by tapping it", (tester) async {
     await pump(tester);
     final picked = selector.openFile();
