@@ -13,3 +13,4 @@ export "src/logging_bloc_observer.dart";
 export "src/memory_interface.dart";
 export "src/redact.dart";
 export "src/redacting_interceptor.dart";
+export "src/report_redactor.dart";
