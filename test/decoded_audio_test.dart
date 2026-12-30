@@ -189,6 +189,8 @@ void main() {
     final bare = PlayerState(store: MemoryKeyValueStore(), engine: audio);
     await bare.playlist.add([ape, mp3]);
     await bare.playIndex(0);
+    // The next one starts in the background.
+    await pumpEventQueue();
     expect(audio.played, [mp3]);
     bare.stop();
   });
