@@ -918,6 +918,7 @@ const Set<String> makiRuntimeNames = {
   "shutdown",
   "sin",
   "sized",
+  "skin",
   "skininfo",
   "slider",
   "snapadjust",

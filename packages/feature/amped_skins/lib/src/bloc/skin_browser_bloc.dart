@@ -216,7 +216,7 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
         // to install.
         Arcane.log(
           "Could not install the skin",
-          metadata: {"skin": "${skin.pageUrl}", "error": "$error"},
+          metadata: {"skin": skin.name, "error": "$error"},
           level: Level.warning,
           module: "SkinBrowser",
         );

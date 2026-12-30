@@ -6,6 +6,26 @@ import "redact.dart";
 /// Free text does not say where a path or a file name ends, so everything
 /// that may belong to one goes, often the rest of the line. Use one redactor
 /// for a whole report: a file keeps its number for as long as it lives.
+///
+/// A name on its own, such as `Holiday` or `Living room`, looks like any other
+/// word, so only its key can tell. In [metadata] these keys, their plurals and
+/// longer names that end in one (`sourcePath`) have their value replaced whole:
+///
+/// - `path`, `file`, `folder`, `directory`, `location`: where the user keeps
+///   things, and what they are called.
+/// - `url`, `uri`, `link`, `host`, `address`, `server`: whose server it is, and
+///   how to reach it.
+/// - `title`, `album`, `artist`, `podcast`, `episode`, `station`, `playlist`:
+///   what the user listens to. Track titles are not logged at all.
+/// - `disc`, `release`: identifiers that name an album to anyone who looks
+///   them up.
+/// - `name`, `user`, `username`, `filename`, `hostname`, `device`, `source`,
+///   `preset`: names that the user, their files or their devices were given.
+/// - `message`: text from elsewhere, such as the cast library's, which names
+///   devices.
+///
+/// `skin` and `script` keep their value: a skin's error cannot be fixed without
+/// it. Log such a name under those keys, never under `name`.
 class ReportRedactor {
   /// The number of each file named so far.
   final Map<String, int> _files = {};
@@ -18,16 +38,18 @@ class ReportRedactor {
   );
 
   /// [input] with every value, at any depth, passed through [text]. A value
-  /// whose key names a path, file or address is replaced whole, and one under
+  /// under a private key, as listed on the class, is replaced whole, and one under
   /// `skin` or `script` keeps its name, without the folder it is in.
   Map<String, Object?> metadata(Map<String, Object?> input) => _map(input);
 
   static const String _path = "<path>";
   static const String _url = "<url>";
   static const String _host = "<host>";
+  static const String _name = "<name>";
 
-  /// The keys whose value is replaced whole, on their own or ending a longer
-  /// name such as `sourcePath` or `cache_folder`.
+  /// The keys of places, whose value is replaced whole in [metadata] and in
+  /// text, on their own or ending a longer name such as `sourcePath` or
+  /// `cache_folder`.
   static const List<String> _privateKeys = [
     "path",
     "file",
@@ -40,6 +62,33 @@ class ReportRedactor {
     "host",
     "address",
     "server",
+  ];
+
+  /// The keys of names that are replaced whole in [metadata] and in text.
+  static const List<String> _nameKeys = [
+    "title",
+    "album",
+    "artist",
+    "podcast",
+    "episode",
+    "station",
+    "device",
+    "username",
+    "filename",
+    "hostname",
+  ];
+
+  /// The keys of names that are replaced whole in [metadata] only: in the text
+  /// of an exception these words mean other things.
+  static const List<String> _metadataKeys = [
+    "name",
+    "user",
+    "source",
+    "playlist",
+    "preset",
+    "disc",
+    "release",
+    "message",
   ];
 
   /// The extensions that mark a file name: audio, video, playlists, skins,
@@ -84,18 +133,24 @@ class ReportRedactor {
     r"|(?<=\bon channel )[\w.-]+(?:/[\w.-]+)*",
   );
 
-  /// A key of [_privateKeys] in text and the `:` or `=` after it.
-  static final String _keyPattern = () {
-    final String lower = _privateKeys.join("|");
+  /// A key of [_privateKeys] or [_nameKeys] in text and the `:` or `=` after it.
+  static final String _keyPattern =
+      "(?:${_ending([..._privateKeys, ..._nameKeys])}|host lookup|Command)s?";
+
+  static final RegExp _wholeKey = RegExp(
+    "^(?:${_ending([..._privateKeys, ..._nameKeys, ..._metadataKeys])})s?\$",
+  );
+
+  /// Matches any of [keys], or a longer name that ends in one.
+  static String _ending(List<String> keys) {
+    final String lower = keys.join("|");
     final String capital = [
-      for (final String key in _privateKeys)
+      for (final String key in keys)
         "${key[0].toUpperCase()}${key.substring(1)}",
     ].join("|");
-    return "(?:(?:\\w*_)?(?:$lower)|\\w*(?:$capital)"
-        "|\\w*(?:${lower.toUpperCase()})|host lookup|Command)s?";
-  }();
-
-  static final RegExp _wholeKey = RegExp("^$_keyPattern\$");
+    return "(?:\\w*_)?(?:$lower)|\\w*(?:$capital)"
+        "|\\w*(?:${lower.toUpperCase()})";
+  }
 
   /// The places a private value can start.
   static final RegExp _start = RegExp(
@@ -364,7 +419,8 @@ class ReportRedactor {
         kinds.any((kind) => name.endsWith(kind) || name.endsWith("${kind}s"));
     if (isOne(["host", "host lookup", "address", "server"])) return _host;
     if (value.contains("://") || isOne(["url", "uri", "link"])) return _url;
-    return isOne(["file"]) ? _file(value) : _path;
+    if (isOne(["file"])) return _file(value);
+    return isOne(_nameKeys) || isOne(_metadataKeys) ? _name : _path;
   }
 
   /// [input] with its keys and values made safe.

@@ -34,7 +34,7 @@ final class SkinPreviewer {
     } on Object catch (error) {
       Arcane.log(
         "Could not draw a preview",
-        metadata: {"name": info.name, "error": "$error"},
+        metadata: {"skin": info.name, "error": "$error"},
         level: Level.warning,
         module: "SkinPreviewer",
       );

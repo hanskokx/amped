@@ -52,9 +52,10 @@ class UnexpectedError extends AppError {
 /// its stack trace go with it, as a warning, or for a [CancelledError] as
 /// debug. A caller does not log the failure again; what it knows that is
 /// needed to diagnose it goes in `metadata`, logged beside the exception under
-/// any key but `error`. A bug report replaces the values of `path`, `file`,
-/// `url`, `host` and `location` whole, so those keys take such values, and a
-/// URL is passed through `redact` (`amped_logging`) first.
+/// any key but `error`. A bug report is public: a path, an address or the name
+/// of anything of the user's goes under one of the keys that `ReportRedactor`
+/// (`amped_logging`) replaces whole, a skin's under `skin`, and a track's title
+/// nowhere. A URL is passed through `redact` (`amped_logging`) first.
 abstract final class Guard {
   /// Runs [body], with an [AppError] for any exception it throws.
   ///

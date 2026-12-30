@@ -151,8 +151,14 @@ class VideoCastController extends VideoCast {
   /// a phone, which must not start to sound in a pocket.
   final bool pauseWhenLost;
 
-  /// Passes what `dart_cast` reports on to the log.
+  /// Where a message of `dart_cast` starts to quote what was sent or received.
+  static final RegExp _quotedBody = RegExp(r"\bpayload\b|[\r\n]");
+
+  /// Passes what `dart_cast` reports on to the log, but for its debug messages
+  /// and any body it quotes: they hold playlists, subtitles and the title of
+  /// what plays.
   static void _logCast(String level, String message) {
+    if (level == "DEBUG") return;
     Arcane.log(
       "dart_cast reported",
       level: switch (level) {
@@ -162,7 +168,7 @@ class VideoCastController extends VideoCast {
         _ => Level.debug,
       },
       module: "dart_cast",
-      metadata: {"message": message},
+      metadata: {"message": message.split(_quotedBody).first},
     );
   }
 

@@ -116,7 +116,7 @@ abstract final class BugReport {
     if (skin != null) {
       Arcane.log(
         "Broken skin reported",
-        metadata: {"name": skin.name, "link": "${skin.link}"},
+        metadata: {"skin": skin.name, "link": "${skin.link}"},
         level: Level.info,
         module: "BugReport",
       );

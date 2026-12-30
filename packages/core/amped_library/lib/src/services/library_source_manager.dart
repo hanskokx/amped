@@ -2763,8 +2763,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       notifyListeners();
       final login = await _login(id);
       if (login == null) {
-        throw RemoteAuthException(
-          "No saved password for ${remote.config.name}.",
+        throw const RemoteAuthException(
+          "No saved password for the source.",
         );
       }
       final connection = remoteFactory(remote.config, login.password);

@@ -157,6 +157,8 @@ void main() {
       "sourcePath=Secret Album": "sourcePath=<path>",
       "file: Secret Album.flac": "file: <file 1>.flac",
       "url: nas": "url: <url>",
+      "{title: Secret Song, x: 1}": "{title: <name>",
+      "trackTitle=Secret Song": "trackTitle=<name>",
     };
     check(cases);
   });
@@ -234,6 +236,37 @@ void main() {
           "paths": ["<path>", "<path>"],
         },
       );
+    });
+
+    test("every key that names something of the user's goes whole", () {
+      const keys = [
+        ...["title", "album", "artist", "podcast", "episode", "station"],
+        ...["playlist", "disc", "release", "name", "user", "username"],
+        ...["device", "source", "preset", "message", "trackTitle", "names"],
+      ];
+      for (final key in keys) {
+        expect(
+          ReportRedactor().metadata({key: "Living room"}),
+          {key: "<name>"},
+          reason: key,
+        );
+      }
+      expect(
+        ReportRedactor().metadata({"track": 3, "episodes": 2, "skin": "Base"}),
+        {"track": 3, "episodes": 2, "skin": "Base"},
+      );
+    });
+
+    test("keys that say how the app is doing stay", () {
+      const kept = {
+        "deviceState": "started",
+        "protocol": "dlna",
+        "feature": "skins",
+        "step": "one",
+        "bloc": "SkinBloc",
+        "command": "next",
+      };
+      expect(ReportRedactor().metadata(kept), kept);
     });
 
     test("nested values, keys and objects are covered", () {

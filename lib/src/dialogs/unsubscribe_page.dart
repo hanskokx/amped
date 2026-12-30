@@ -48,7 +48,7 @@ class _UnsubscribePageState extends State<UnsubscribePage> {
       Arcane.log(
         "Could not unsubscribe",
         level: Level.warning,
-        metadata: {"podcast": widget.podcast.title, "error": "$error"},
+        metadata: {"error": "$error"},
         stackTrace: stackTrace,
       );
       if (mounted) {

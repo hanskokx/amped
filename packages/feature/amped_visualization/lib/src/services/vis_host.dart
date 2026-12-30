@@ -273,7 +273,7 @@ class VisHost extends ArcaneService implements VisContext {
     _presetProblem = "$name: ${error is PresetError ? error : "$error"}";
     Arcane.log(
       "Preset problem",
-      metadata: {"problem": _presetProblem},
+      metadata: {"preset": name, "error": "$error"},
       level: Level.warning,
       module: "VisHost",
     );

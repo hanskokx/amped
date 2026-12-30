@@ -44,9 +44,9 @@ Guard logs each exception it catches, with its stack trace, as a warning, or as
 debug for a `CancelledError`. The message is constant; `module` and `method` say
 who called, and the exception is in the metadata. A caller does not log the
 failure again: what it knows that is needed to diagnose it goes to Guard as
-`metadata`. A bug report replaces the values of `path`, `file`, `url`, `host`
-and `location` whole, so those keys take such values, and a URL goes through
-`redact` first.
+`metadata`, under the keys that
+[What a bug report leaves out](#what-a-bug-report-leaves-out) lists. A URL goes
+through `redact` first.
 
 ## Server messages
 
@@ -118,6 +118,30 @@ Shared places do much of the work:
   optional in the signature so packages can move one at a time; converted
   packages must pass it. `amped_platform_ui` depends on `amped_logging` for it.
 - Skin windows and menus log where they dispatch actions, not per button.
+
+### What a bug report leaves out
+
+A bug report is posted in public. `ReportRedactor` (`amped_logging`) takes
+paths, file names, addresses and credentials out of text by their shape. A name
+on its own looks like any other word, so the metadata key has to say what it is.
+These keys, their plurals and longer names that end in one (`sourcePath`) have
+their value replaced whole:
+
+| Keys | Why |
+| --- | --- |
+| `path`, `file`, `folder`, `directory`, `location` | where the user keeps things, and what they are called |
+| `url`, `uri`, `link`, `host`, `address`, `server` | whose server it is, and how to reach it |
+| `title`, `album`, `artist`, `podcast`, `episode`, `station`, `playlist` | what the user listens to |
+| `disc`, `release` | identifiers that name an album to anyone who looks them up |
+| `name`, `user`, `username`, `filename`, `hostname`, `device`, `source`, `preset` | names that the user, their files or their devices were given |
+| `message` | text from elsewhere, such as the cast library's, which names devices |
+
+- `skin` and `script` keep their value, as a skin's error cannot be fixed
+  without it. Log a skin's or a script's name under those, never under `name`.
+- A track's title is not logged at all, under any key.
+- Numbers, `true` and `false` stay under every key.
+- A name never goes in a log message or in the text of an exception, where
+  nothing marks it.
 
 ### Where events go
 
