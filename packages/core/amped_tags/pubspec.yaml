@@ -12,6 +12,8 @@ environment:
   flutter: ^3.50.3
 
 dependencies:
+  amped_core:
+    path: ../../core/amped_core
   audio_metadata_reader: ^1.8.1
   chromaprint_dart: ^1.0.0
   flutter:
