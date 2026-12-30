@@ -1,4 +1,5 @@
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_preferences/amped_preferences.dart";
 import "package:flutter/foundation.dart" show ValueListenable;
 import "package:material_ui/material_ui.dart";
@@ -144,7 +145,11 @@ List<PreferenceGroup> mediaLibraryPreferences({
           subtitle: l10n.mediaLibraryPrefsParseCollaboratorsHint,
           icon: Icons.group,
           value: current.parseCollaborators,
-          onChanged: (on) => change((s) => s.copyWith(parseCollaborators: on)),
+          onChanged: (on) {
+            change((s) => s.copyWith(parseCollaborators: on));
+            // The library may not be open to pass it on.
+            ArtistCheck.shared?.enabled = on && current.verifyArtists;
+          },
         ),
         if (current.parseCollaborators)
           PreferenceToggle(
@@ -155,6 +160,24 @@ List<PreferenceGroup> mediaLibraryPreferences({
             indented: true,
             value: current.splitAmpersands,
             onChanged: (on) => change((s) => s.copyWith(splitAmpersands: on)),
+          ),
+        if (current.parseCollaborators)
+          PreferenceToggle(
+            id: "verifyArtists",
+            label: l10n.mediaLibraryPrefsVerifyArtists,
+            subtitle: switch (ArtistCheck.shared) {
+              ArtistCheck(running: true, :final checked, :final total) =>
+                l10n.mediaLibraryPrefsVerifyArtistsProgress(checked, total),
+              _ => l10n.mediaLibraryPrefsVerifyArtistsHint,
+            },
+            icon: Icons.travel_explore,
+            indented: true,
+            value: current.verifyArtists,
+            onChanged: (on) {
+              change((s) => s.copyWith(verifyArtists: on));
+              // The library may not be open to pass it on.
+              ArtistCheck.shared?.enabled = on;
+            },
           ),
         if (current.parseCollaborators)
           PreferenceToggle(
@@ -383,9 +406,10 @@ class MediaLibraryPage extends StatelessWidget {
   final PreferencePlatform platform;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: changes,
-    builder: (context, _, _) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    // The check tells how far it is.
+    listenable: Listenable.merge([changes, ArtistCheck.shared]),
+    builder: (context, _) {
       final localizations = AppLocalizations.of(context);
       final l10n = lookupLibraryBrowserLocalizations(
         Locale(localizations.localeName.split("_").first),

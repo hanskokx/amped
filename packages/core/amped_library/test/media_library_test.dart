@@ -396,6 +396,23 @@ void main() {
     });
   });
 
+  test("a slash splits artists, spaced or not", () {
+    List<String> names(String artist) =>
+        MediaLibrary.artistNames(artist, parseCollaborators: true);
+    expect(names("Guest/Duo"), ["Guest", "Duo"]);
+    expect(names("Guest / Duo"), ["Guest", "Duo"]);
+    expect(names("Guest w/ Duo"), ["Guest", "Duo"]);
+    expect(MediaLibrary.artistNames("Guest/Duo"), ["Guest/Duo"]);
+  });
+
+  test("a bullet splits artists, spaced or not", () {
+    List<String> names(String artist) =>
+        MediaLibrary.artistNames(artist, parseCollaborators: true);
+    expect(names("Guest•Duo"), ["Guest", "Duo"]);
+    expect(names("Guest • Duo"), ["Guest", "Duo"]);
+    expect(MediaLibrary.artistNames("Guest • Duo"), ["Guest • Duo"]);
+  });
+
   test("an x splits artists only with a space on both sides", () {
     List<String> names(String artist) =>
         MediaLibrary.artistNames(artist, parseCollaborators: true);

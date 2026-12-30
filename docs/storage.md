@@ -11,6 +11,13 @@ On Linux `SystemSecureStore` keeps each secret as base64. The plugin puts them
 all in one JSON text, and GNOME Keyring loses a secret with a backslash in it
 when its keyring has no password.
 
+## Artist names asked about
+
+The library database (the tag cache's) keeps what MusicBrainz said of each name
+in `artist_names` (`ArtistNameStore`), and keeps it when the tag schema
+changes. A name that was an artist's is kept for good; one that was not is
+asked again after 180 days. A backup leaves it out.
+
 ## The studios' look
 
 `StudioSettings` (`amped_theme`) keeps the studios' brightness, the code

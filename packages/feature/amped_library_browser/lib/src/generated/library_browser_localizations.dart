@@ -1054,6 +1054,24 @@ abstract class LibraryBrowserLocalizations {
   /// **'Split on &'**
   String get mediaLibraryPrefsSplitAmpersands;
 
+  /// Switch: check with an online service which names are one artist, when parsing collaborators is enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an online service to improve guest artist detection'**
+  String get mediaLibraryPrefsVerifyArtists;
+
+  /// Subtitle of the artist verification switch: what is sent, to whom, and why.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends artist names to MusicBrainz, to keep names such as \"Above & Beyond\" whole.'**
+  String get mediaLibraryPrefsVerifyArtistsHint;
+
+  /// Subtitle of the artist verification switch while names are being checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {checked} of {total}'**
+  String mediaLibraryPrefsVerifyArtistsProgress(int checked, int total);
+
   /// Switch: leave artists who only appear as guests out of the artist lists.
   ///
   /// In en, this message translates to:

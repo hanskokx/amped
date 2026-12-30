@@ -5,8 +5,10 @@ import "package:amped_core/amped_core.dart";
 import "package:amped_logging/amped_logging.dart";
 
 import "../cache/tag_cache.dart";
+import "../classes/artist_names.dart";
 import "../files/media_files.dart";
 import "../files/track_tag_reader.dart";
+import "artist_check.dart";
 
 /// Reads the tags of files, null for one that can't be read.
 typedef TagReader = Future<List<TrackTags?>> Function(List<String> files);
@@ -268,39 +270,12 @@ class MediaLibrary extends ArcaneService {
   }) {
     if (artist == null || artist.trim().isEmpty) return const [];
     if (!parseCollaborators) return [artist];
-    final names = <String>[];
-    final separators = splitAmpersands
-        ? _collaboratorSeparator
-        : _collaboratorSeparatorWithoutAmpersand;
-    for (final part in artist.split(separators)) {
-      final name = part.trim();
-      if (name.isNotEmpty &&
-          !names.any(
-            (existing) => existing.toLowerCase() == name.toLowerCase(),
-          )) {
-        names.add(name);
-      }
-    }
-    return names;
+    return ArtistNames.split(
+      artist,
+      splitAmpersands: splitAmpersands,
+      isArtist: ArtistCheck.shared?.isArtist,
+    );
   }
-
-  static final _collaboratorSeparator = RegExp(
-    r"\s*(?:,|;|&|\+|\bw\/|"
-    r"\b(?:feat(?:uring)?|ft)\b\.?|"
-    r"\b(?:and|with|vs)\b\.?|"
-    // A lone x, between spaces: "X-Men" and "Lil Nas X" keep theirs.
-    r"(?<=\s)x(?=\s))\s*",
-    caseSensitive: false,
-  );
-
-  static final _collaboratorSeparatorWithoutAmpersand = RegExp(
-    r"\s*(?:,|;|\+|\bw\/|"
-    r"\b(?:feat(?:uring)?|ft)\b\.?|"
-    r"\b(?:and|with|vs)\b\.?|"
-    // A lone x, between spaces: "X-Men" and "Lil Nas X" keep theirs.
-    r"(?<=\s)x(?=\s))\s*",
-    caseSensitive: false,
-  );
 
   /// Whether [track] is credited to [artist], including collaborators when
   /// [parseCollaborators] is enabled.

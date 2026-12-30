@@ -127,7 +127,7 @@ class MusicRows {
           hideGuestOnly: hideGuestArtists,
         )
         .toSet();
-    if (!known.containsAll(host.picks.artists)) {
+    if (!host.namesUnsettled && !known.containsAll(host.picks.artists)) {
       host.picks.artists = host.picks.artists.intersection(known);
       host.picks.selected = {};
     }
