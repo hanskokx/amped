@@ -209,6 +209,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   shared_preferences: ^2.5.5
+  url_launcher_platform_interface: ^2.3.2
 
 # media_kit from upstream pull request #1481 (Windows video rendered straight
 # to D3D11 textures, libmpv 0.42; #1436 was folded into it). The pull request is

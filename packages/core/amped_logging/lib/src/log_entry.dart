@@ -1,6 +1,6 @@
 import "dart:convert";
 
-/// One log event as the log on disk keeps it: a line of JSON.
+/// One log event as it is kept, in memory or as a line of JSON on disk.
 class LogEntry {
   /// An event that happened at [time] and says [message].
   const LogEntry({
@@ -10,6 +10,10 @@ class LogEntry {
     this.metadata = const {},
     this.stackTrace,
   });
+
+  /// The most characters of each part that a log keeps, so that a server's
+  /// whole answer does not push the other entries out.
+  static const int maxLength = 32 * 1024;
 
   /// When it happened. [parse] gives it in local time.
   final DateTime time;

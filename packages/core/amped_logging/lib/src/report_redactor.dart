@@ -35,10 +35,14 @@ class ReportRedactor {
   /// The number of each file named so far.
   final Map<String, int> _files = {};
 
+  /// What [text] made of each input. Messages, keys and stack traces come back
+  /// again and again in a log, and looking through one takes a while.
+  final Map<String, String> _known = {};
+
   /// [input] with every path, file name, address and credential in it replaced
   /// by a placeholder, and without the source that an exception quotes. Stack
   /// frames in Dart code stay as they are.
-  String text(String input) =>
+  String text(String input) => _known[input] ??=
       SourceExcerpt.mask(redact(input), _frame.hasMatch).replaceAllMapped(
         _lines,
         (line) => _frame.hasMatch(line[0]!) ? line[0]! : _line(line[0]!),
@@ -79,10 +83,11 @@ class ReportRedactor {
   static final RegExp _lines = RegExp(r"[^\r\n]+");
 
   /// A stack frame in a package or the SDK, as the VM or `stack_trace` prints
-  /// it. It names code only.
+  /// it. It names code only. No two parts of it match the same white space,
+  /// which would take time that grows with the square of its length.
   static final RegExp _frame = RegExp(
-    r"""^\s*(?:#\d+\s+[^/\\:'"()]+ \((?:package|dart):[\w./-]+(?::\d+){0,2}\)"""
-    r"""|(?:package|dart):[\w./-]+ \d+(?::\d+)?\s+[^/\\:'"()]+"""
+    r"""^\s*(?:#\d+\s+(?=\S)[^/\\:'"()]+ \((?:package|dart):[\w./-]+(?::\d+){0,2}\)"""
+    r"""|(?:package|dart):[\w./-]+ \d+(?::\d+)?\s+(?=\S)[^/\\:'"()]*[^/\\:'"()\s]"""
     r"|<asynchronous suspension>)\s*$",
   );
 

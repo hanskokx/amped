@@ -222,7 +222,8 @@ class _Identity extends StatelessWidget {
                 Text(
                   localizations.aboutVersion(info.version, info.buildNumber),
                 ),
-                if (gitCommit.isNotEmpty) const Text(gitCommit),
+                if (BugReport.gitCommit.isNotEmpty)
+                  const Text(BugReport.gitCommit),
               ],
             );
           },

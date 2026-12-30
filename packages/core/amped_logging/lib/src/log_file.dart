@@ -79,11 +79,8 @@ class LogFile {
   static const String _previous = "previous";
   static const List<String> _halves = ["a", "b"];
 
-  /// The most characters of each part of an entry, so that a server's whole
-  /// answer does not push the other entries out.
-  static const int _maxLength = 32 * 1024;
-
-  /// The same for an entry that is still too large for a file.
+  /// The most characters of each part of an entry that is too large for a file
+  /// with [LogEntry.maxLength].
   static const int _shortLength = 2000;
 
   final Directory _directory;
@@ -105,7 +102,7 @@ class LogFile {
   /// Writes [entry], with its long texts cut. One that is too large for the
   /// file even so is left out.
   void add(LogEntry entry) {
-    if (_write(entry.cut(_maxLength).toJsonLine())) return;
+    if (_write(entry.cut(LogEntry.maxLength).toJsonLine())) return;
     _write(entry.cut(_shortLength).toJsonLine());
   }
 

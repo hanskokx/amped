@@ -424,4 +424,17 @@ void main() {
     final word = "Aa" * 100000;
     expect(ReportRedactor().text(word), word);
   }, timeout: const Timeout(Duration(seconds: 10)));
+
+  test("a long run of spaces takes no noticeable time", () {
+    final Stopwatch watch = Stopwatch()..start();
+    for (final String line in [
+      "#1 ${" " * 40000}",
+      "#1 ${" " * 40000}:",
+      "package:a/a.dart 1 ${" " * 40000}:",
+      "package:a/a.dart 1 a${" " * 40000}:",
+    ]) {
+      ReportRedactor().text(line);
+    }
+    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+  });
 }

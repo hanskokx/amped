@@ -147,6 +147,32 @@ their value replaced whole:
 - A name never goes in a log message or in the text of an exception, where
   nothing marks it.
 
+### What a bug report holds
+
+**Report a bug** puts a report on the clipboard and opens the issue form with
+the environment and the last log lines that fit in its address. `LogReport`
+(`amped_logging`) builds the report from the log entries:
+
+- The environment, unchanged, then the log in a code block: the run before,
+  when there is one, and this run. The run before is always labelled, "did not
+  end cleanly (crashed or was killed)" or "ended, or stopped in the background".
+  On a phone, a crash in the background is labelled as the second.
+- One line for each entry, `time LEVEL [module][method] message key=value`,
+  with the stack trace indented below it. An entry gets up to 4,000 characters.
+- Entries in a row that say the same are one line with a count. One that keeps
+  coming back between others is shown 20 times for a run, and the older ones are
+  counted.
+- At most 60,000 characters, which GitHub takes in an issue. When there is more,
+  the last 100 lines of a run that crashed are kept first, then everything above
+  debug, then debug lines, the newest first. A run that ended cleanly gets at
+  most 15,000 characters. The report says how many entries were left out.
+
+Each entry goes through `ReportRedactor` on its own, its metadata before the
+line is put together, and one redactor does the whole report, so that a file
+keeps its number. The skin's link is in the issue form only, where the user sees
+it before submitting. Reading back the run before is not wired up yet, so a
+report from the app holds this run only.
+
 ### Where events go
 
 `AppLogging.init` sends events to the console and keeps the latest in memory
