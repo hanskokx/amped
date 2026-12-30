@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_logging/amped_logging.dart";
+import "package:flutter/services.dart";
 import "package:volume_controller/volume_controller.dart";
 
 import "../player/player_state.dart";
@@ -29,7 +30,13 @@ class MobileSystemVolume {
   /// different numbers of steps.
   static const List<double> _steps = [0.01, 0.02, 0.04, 0.07, 0.15];
 
+  /// Does nothing where the system has no volume to give.
   Future<void> start() async {
+    try {
+      await _controller.getVolume();
+    } on MissingPluginException {
+      return;
+    }
     // The system's own volume panel appears for the buttons; a drag on the
     // slider needs none.
     _controller.showSystemUI = false;

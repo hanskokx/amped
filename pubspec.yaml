@@ -114,6 +114,8 @@ dependencies:
     path: packages/feature/amped_playback_preferences
   amped_playlist:
     path: packages/feature/amped_playlist
+  amped_plex:
+    path: packages/core/amped_plex
   amped_podcast:
     path: packages/core/amped_podcast
   amped_preferences:
@@ -167,10 +169,16 @@ dependencies:
   file_drop:
     path: packages/core/file_drop
   file_selector: ^1.0.0
+  file_selector_platform_interface: ^2.6.0
   flutter:
     sdk: flutter
   flutter_bloc: ^9.0.0
   flutter_secure_storage: ^11.2.0
+  flutter_secure_storage_webos:
+    git:
+      url: https://github.com/hanskokx/flutter_webos_ce.git
+      path: packages/flutter_secure_storage_webos
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   flutter_soloud: ^5.2.2
   material_ui: ^1.0.0
   media_kit: ^1.2.6
@@ -178,6 +186,11 @@ dependencies:
   media_kit_video: ^2.0.1
   nsd: ^5.0.1
   package_info_plus: ^10.2.2
+  package_info_plus_webos:
+    git:
+      url: https://github.com/hanskokx/flutter_webos_ce.git
+      path: packages/package_info_plus_webos
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   path: ^1.9.1
   path_provider: ^2.1.5
   pcm_decoder:
@@ -188,7 +201,17 @@ dependencies:
   system_theme: ^3.3.1
   tray_manager: ^0.9.0
   url_launcher: ^6.3.3
+  url_launcher_webos:
+    git:
+      url: https://github.com/hanskokx/flutter_webos_ce.git
+      path: packages/url_launcher_webos
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   volume_controller: ^3.7.1
+  webos_bus:
+    git:
+      url: https://github.com/hanskokx/flutter_webos_ce.git
+      path: packages/webos_bus
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   window_dock:
     path: packages/core/window_dock
   workmanager: ^0.10.10
@@ -196,8 +219,6 @@ dependencies:
 dev_dependencies:
   amped_font_builder:
     path: packages/core/amped_font_builder
-  amped_plex:
-    path: packages/core/amped_plex
   # tool/ci/check_localizations.dart resolves the sources with it.
   analyzer: ^14.7.0
   arcane_analysis: ^1.0.5

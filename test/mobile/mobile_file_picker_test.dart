@@ -67,18 +67,20 @@ void main() {
   late List<Object?> picked;
   late BuildContext? context;
 
-  MobileFilePicker make({bool ios = false}) => MobileFilePicker(
-    player: player,
-    bridge: bridge,
-    localizations: lookupAppLocalizations(const Locale("en")),
-    music: () => null,
-    supportFolder: () async => dir.path,
-    showMessage: messages.add,
-    accessNeeded: () => messages.add("access"),
-    context: () => context,
-    play: (locations) async => played.add(locations),
-    ios: ios,
-  );
+  MobileFilePicker make({bool ios = false, bool webOS = false}) =>
+      MobileFilePicker(
+        player: player,
+        bridge: bridge,
+        localizations: lookupAppLocalizations(const Locale("en")),
+        music: () => null,
+        supportFolder: () async => dir.path,
+        showMessage: messages.add,
+        accessNeeded: () => messages.add("access"),
+        context: () => context,
+        play: (locations) async => played.add(locations),
+        ios: ios,
+        webOS: webOS,
+      );
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync("file_picker_test");
@@ -193,6 +195,24 @@ void main() {
       await picker.addFolder();
       await pumpEventQueue();
       expect(player.playlist.length, 1);
+    });
+  });
+
+  group("on webOS", () {
+    test("picked files are used where they are", () async {
+      final one = file("src/one.mp3");
+      picked = [one.path];
+      expect(await make(webOS: true).pickMedia(), [one.path]);
+      expect(Directory("${dir.path}/amped").existsSync(), isFalse);
+    });
+
+    test("a folder is picked without asking to read audio", () async {
+      bridge.access = false;
+      file("music/one.mp3");
+      picked = ["${dir.path}/music"];
+      final tracks = await make(webOS: true).pickFolderTracks();
+      expect(tracks.single, endsWith("one.mp3"));
+      expect(messages, isEmpty);
     });
   });
 

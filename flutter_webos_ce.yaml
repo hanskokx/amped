@@ -1,0 +1,42 @@
+id: com.ampedplayer.amped
+title: Amped
+vendor: Amped
+icon: webos/icon.png
+splash_icon: webos/splashicon.png
+# cnativeapi needs a desktop's GTK.
+skip_native: [cnativeapi]
+# The hidden app that posts Amped's banners.
+notifications: true
+# The servers signed in to are listed in webOS's Accounts app.
+accounts: true
+account_icon_small: webos/account-32.png
+account_icon: webos/account-48.png
+account_category: Music
+# One type a service, keyed by RemoteSourceType's names (see WebOSAccounts).
+account_types:
+  navidrome:
+    name: Navidrome
+    icon_small: webos/accounts/navidrome-32.png
+    icon: webos/accounts/navidrome-48.png
+  soundcloud:
+    name: SoundCloud
+    icon_small: webos/accounts/soundcloud-32.png
+    icon: webos/accounts/soundcloud-48.png
+  plex:
+    name: Plex
+    icon_small: webos/accounts/plex-32.png
+    icon: webos/accounts/plex-48.png
+  jellyfin:
+    name: Jellyfin
+    icon_small: webos/accounts/jellyfin-32.png
+    icon: webos/accounts/jellyfin-48.png
+  podcast:
+    name: Podcast feed
+  audiobookshelf:
+    name: Audiobookshelf
+    icon_small: webos/accounts/audiobookshelf-32.png
+    icon: webos/accounts/audiobookshelf-48.png
+  smb:
+    name: SMB share
+  webdav:
+    name: WebDAV

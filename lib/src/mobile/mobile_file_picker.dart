@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
@@ -29,10 +30,15 @@ class MobileFilePicker {
     required this._context,
     required this._play,
     bool? ios,
-  }) : _ios = ios ?? Platform.isIOS;
+    bool? webOS,
+  }) : _ios = ios ?? Platform.isIOS,
+       _webOS = webOS ?? kIsWebOS;
 
   /// Whether this is iOS, which only lends a folder for a moment.
   final bool _ios;
+
+  /// On webOS the app reads the user's files where they are.
+  final bool _webOS;
 
   final PlayerState player;
   final DeviceBridge bridge;
@@ -52,7 +58,7 @@ class MobileFilePicker {
 
   /// Android's folder picker, once the app may read audio files.
   Future<String?> _pickAndroidFolder() async {
-    if (!await bridge.audioAccess()) {
+    if (!_webOS && !await bridge.audioAccess()) {
       _accessNeeded();
       return null;
     }
@@ -120,8 +126,22 @@ class MobileFilePicker {
 
   /// The audio and video files the user picks, in one go, that Amped plays:
   /// the videos where they are, then the copies it keeps of the sounds.
+  ///
+  /// webOS has no video player and no storage to copy from: there, the sounds
+  /// picked are returned where they are.
   Future<List<String>> pickMedia() async {
     try {
+      if (_webOS) {
+        final picked = await picker.openFiles(
+          acceptedTypeGroups: const [
+            picker.XTypeGroup(label: "audio", mimeTypes: ["audio/*"]),
+          ],
+        );
+        return [
+          for (final file in picked)
+            if (isHandheldPlayable(file.path)) file.path,
+        ];
+      }
       final picked = await bridge.pickMedia(
         Playlist.videoExtensions,
         handheldExtensions,

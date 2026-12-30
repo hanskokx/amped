@@ -58,4 +58,27 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets("webOS has no store: the button shows, the updater does not", (
+    tester,
+  ) async {
+    final harness = (await tester.runAsync(
+      // A phone that cannot say where the app is from is taken for a store's.
+      () => MobileHarness.start(bridge: _Bridge(store: true), webOS: true),
+    ))!;
+    addTearDown(() => tester.runAsync(harness.stop));
+    final shell = harness.shell;
+
+    await tester.runAsync(shell.loadInstallSource);
+    shell.startUpdates();
+
+    expect(shell.offersCoffee, isTrue);
+    expect(shell.updates, isNull);
+
+    await tester.pumpWidget(harness.app(const Scaffold()));
+    shell.showMainMenu();
+    await tester.pumpAndSettle();
+    expect(find.byType(BuyMeACoffeeButton), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

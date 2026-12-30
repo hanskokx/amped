@@ -92,6 +92,37 @@ over the picture instead (`VideoEngine.drawnSubtitle`), without the track's own
 styling. A file the hardware decoder fails to start on is opened again in
 software (`DecoderFallback`).
 
+### webOS
+
+`flutter_webos_ce` builds Amped for webOS (`flutter_webos_ce.yaml`, icons in
+`webos/`). webOS is Linux to `Platform`, with one touch screen and no windows,
+so it starts the phone shell; `kIsWebOS` (`amped_core`) tells them apart. It has
+no runner of Amped's own: what the phone shell asks of `amped/device` goes
+without. It has no service discovery either, so for Cast, `dart_cast` asks the
+network for devices itself. webOS's own services are reached over its service bus (`WebOSBus`,
+from the `webos_bus` package, carried by `flutter_webos_ce`): the volume slider moves the media volume
+(`WebOSVolumeController`). There is no media session: each track that starts,
+and the notice that a share needs a login, is a webOS banner
+(`WebOSNotifications`, posted by the hidden app `flutter_webos_ce` puts beside
+Amped). It has no file chooser either, so
+`WebOSFileSelector` is registered as `file_selector`'s platform: a page that
+walks the user's folders, and picked music is played where it is.
+Lunacy keeps Android's own folders elsewhere and names them in
+`LUNACY_PDK_MEDIA`; the chooser lists those beside webOS's. The Media Library
+watches folders there as on Android (`FolderMusic`), with no permission to ask,
+and looks again when Amped returns to the front.
+
+Passwords are kept in webOS's key manager (`flutter_secure_storage_webos`), and
+each server signed in to is listed in webOS's Accounts app (`WebOSAccounts`),
+under an account type of its service (`account_types` in
+`flutter_webos_ce.yaml`) with the service's logo. For Plex and Audiobookshelf,
+which sign in by a token, the service is asked for the user's name.
+Removing an account there forgets the password at Amped's next start; the
+source stays, and asks to sign in.
+
+No store looks after the webOS package, so it offers Buy Me a Coffee; it cannot
+install a new release itself, so it has no updater.
+
 ### Playing elsewhere from a phone
 
 The main menu sends what is playing to another device. On iOS it offers

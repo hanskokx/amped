@@ -67,3 +67,5 @@ adb pull /sdcard/Android/data/com.ampedplayer.amped/files/logs
 
 On iOS it is in Application Support, inside the app's container. Every sink
 gets the events masked.
+
+On webOS, what the app prints is its only log.

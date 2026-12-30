@@ -1,19 +1,24 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_audiobookshelf/amped_audiobookshelf.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
+import "package:amped_plex/amped_plex.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:audio_service/audio_service.dart";
 import "package:audio_session/audio_session.dart";
+import "package:file_selector_platform_interface/file_selector_platform_interface.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:path_provider/path_provider.dart";
+import "package:webos_bus/webos_bus.dart";
 
 import "../app/app_injector.dart";
 import "../app/backup_parts.dart";
@@ -38,6 +43,10 @@ import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
 import "mobile_video_recovery.dart";
+import "webos_accounts.dart";
+import "webos_file_selector.dart";
+import "webos_notifications.dart";
+import "webos_volume_controller.dart";
 
 /// What the features of the phone and tablet app say about the saved settings
 /// of their earlier releases.
@@ -122,8 +131,12 @@ Future<void> runAmpedMobile() async {
 
   MobileServices.register(player: player);
   unawaited(followSystemAccent(injector<AppearanceService>()));
+  // One bus for the whole app: it takes the channel its answers come on.
+  final bus = kIsWebOS ? WebOSBus() : null;
+  final webOSNotifications = bus == null ? null : WebOSNotifications(bus);
   final MobileShell shell = MobileShell(
     player: player,
+    notices: webOSNotifications,
     skins: await SkinManager.load(
       store: injector<KeyValueStore>(),
       classicOnly: true,
@@ -131,12 +144,23 @@ Future<void> runAmpedMobile() async {
     localizations: localizations,
   );
   shell.attachSources();
+  if (kIsWebOS) {
+    FileSelectorPlatform.instance = WebOSFileSelector(
+      context: () => shell.navigatorKey.currentContext,
+    );
+  }
   shell.bridge.listen();
   await shell.loadInstallSource();
   await shell.vis.load();
   await shell.loadWindows();
   shell.visualizer.attach();
-  final connectHomeWidgets = await _startMediaSession(shell);
+  Future<void> Function()? connectHomeWidgets;
+  if (bus != null && webOSNotifications != null) {
+    // The app does not wait for webOS's services to draw.
+    unawaited(_startWebOSServices(shell, bus, webOSNotifications));
+  } else {
+    connectHomeWidgets = await _startMediaSession(shell);
+  }
   runApp(
     ArcaneApp(
       services: MobileServices.services,
@@ -148,7 +172,9 @@ Future<void> runAmpedMobile() async {
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => unawaited(shell.backup.showOutcome()),
   );
-  final Future<void> restored = shell.restore();
+  final Future<void> restored = bus == null
+      ? shell.restore()
+      : _followInAccounts(bus, shell);
   unawaited(restored);
   // A home widget's command waits for the playlist it is about.
   unawaited(restored.whenComplete(() => connectHomeWidgets?.call()));
@@ -167,6 +193,66 @@ Future<void> runAmpedMobile() async {
   shell.bridge.onFilesOpened = openFiles;
   // After the frame, so there is a screen to say how it went on.
   WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());
+}
+
+/// Restores as [MobileShell.restore] does, keeping webOS's Accounts in step
+/// with the servers signed in to.
+Future<void> _followInAccounts(WebOSBus bus, MobileShell shell) {
+  final sources = shell.sources;
+  return WebOSAccounts(
+    bus,
+    store: injector<KeyValueStore>(),
+    remotes: () => sources.remotes,
+    hasPassword: (id) async =>
+        (await sources.savedPassword(id))?.isNotEmpty ?? false,
+    signOut: sources.signOut,
+    userName: (remote) async {
+      final token = await sources.savedPassword(remote.id);
+      if (token == null) return null;
+      if (remote.type == RemoteSourceType.plex) {
+        final plex = PlexSignIn();
+        try {
+          return await plex.userName(token);
+        } finally {
+          plex.close();
+        }
+      }
+      final shelf = AudiobookshelfClient(server: remote.server, token: token);
+      try {
+        return await shelf.userName();
+      } finally {
+        shelf.close();
+      }
+    },
+  ).follow(sources, shell.restore);
+}
+
+/// Where there is no media session: each new track is a banner, and the slider
+/// moves webOS's media volume.
+Future<void> _startWebOSServices(
+  MobileShell shell,
+  WebOSBus bus,
+  WebOSNotifications notifications,
+) async {
+  try {
+    NowPlaying(
+      shell.player,
+      const MethodChannel("amped"),
+      session: WebOSMediaSession(notifications),
+      readCover: shell.readCover,
+    );
+    await MobileSystemVolume(
+      shell.player,
+      controller: WebOSVolumeController(bus),
+    ).start();
+  } on Object catch (error) {
+    Arcane.log(
+      "Could not reach webOS's services",
+      metadata: {"error": "$error"},
+      level: Level.warning,
+      module: "MobileApp",
+    );
+  }
 }
 
 /// Hands the player to the system, which lets it play in the background with

@@ -36,10 +36,14 @@ void main() {
   late MobileHarness h;
   late VideoCastController cast;
 
-  Future<void> start(WidgetTester tester, {bool airPlay = false}) async {
+  Future<void> start(
+    WidgetTester tester, {
+    bool airPlay = false,
+    bool webOS = false,
+  }) async {
     cast = _silentCast();
     h = (await tester.runAsync(
-      () => MobileHarness.start(airPlay: airPlay, cast: cast),
+      () => MobileHarness.start(airPlay: airPlay, cast: cast, webOS: webOS),
     ))!;
     addTearDown(() => tester.runAsync(h.stop));
     tester.view.physicalSize = const Size(800, 1600);
@@ -79,6 +83,14 @@ void main() {
     expect(h.player.castFollow, isNotNull);
     expect(labels(), isNot(contains("Cast")));
 
+    await play(tester, "a.mp3");
+
+    expect(labels(), contains("Cast"));
+    await settle(tester);
+  });
+
+  testWidgets("webOS offers Cast, as Android does", (tester) async {
+    await start(tester, webOS: true);
     await play(tester, "a.mp3");
 
     expect(labels(), contains("Cast"));

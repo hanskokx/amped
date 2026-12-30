@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -12,7 +13,7 @@ import "device_bridge.dart";
 import "device_music.dart";
 
 /// The music on the phone itself, and the access to it: the Music library on
-/// iOS, the watched folders on Android. It gives the address and the cover of
+/// iOS, the watched folders on Android and webOS. It gives the address and the cover of
 /// a song of either, or of a remote source, and asks for the permission to
 /// read a track Android won't open.
 class MobileDeviceMusic {
@@ -23,8 +24,9 @@ class MobileDeviceMusic {
     required DeviceMusic? music,
     required Future<void> Function(List<TrackTags> tracks) keepTags,
     required this._accessNeeded,
+    bool webOS = kIsWebOS,
   }) {
-    this.music = music ?? _make(keepTags);
+    this.music = music ?? _make(keepTags, webOS: webOS);
     if (this.music case final FolderMusic folders) {
       sources.attachFolders(folders.watched, library: folders.library);
     }
@@ -36,11 +38,13 @@ class MobileDeviceMusic {
   final VoidCallback _accessNeeded;
 
   /// The music on the phone itself: the Music library on iOS, folders on
-  /// Android; null elsewhere.
+  /// Android and webOS; null elsewhere.
   late final DeviceMusic? music;
 
-  DeviceMusic? _make(Future<void> Function(List<TrackTags> tracks) keepTags) =>
-      Platform.isIOS
+  DeviceMusic? _make(
+    Future<void> Function(List<TrackTags> tracks) keepTags, {
+    required bool webOS,
+  }) => Platform.isIOS
       ? MusicAppLibrary(
           bridge,
           exportFolder: () async =>
@@ -49,6 +53,9 @@ class MobileDeviceMusic {
         )
       : Platform.isAndroid
       ? FolderMusic(bridge, store: sources.store)
+      : webOS
+      // webOS has no permission to ask for.
+      ? FolderMusic(bridge, store: sources.store, access: () async => true)
       : null;
 
   /// The song of the Music library [location] names, or null.

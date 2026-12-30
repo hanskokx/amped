@@ -5,6 +5,7 @@ import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:volume_controller/volume_controller.dart";
 
@@ -46,8 +47,32 @@ class _Phone implements VolumeController {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+/// A system that has no volume to give, as webOS.
+class _NoVolume extends _Phone {
+  @override
+  Future<double> getVolume() async => throw MissingPluginException("getVolume");
+
+  @override
+  StreamSubscription<double> addListener(
+    void Function(double)? onData, {
+    bool fetchInitialVolume = true,
+  }) => fail("Nothing to listen to");
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test("without a system volume the slider keeps the app's own", () async {
+    final player = PlayerState(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
+
+    await MobileSystemVolume(player, controller: _NoVolume()).start();
+
+    expect(player.followsSystemVolume, isFalse);
+    expect(player.onVolumeSet, isNull);
+  });
 
   test("the rounded volume the phone echoes is not sent on", () async {
     final player = PlayerState(

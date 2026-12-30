@@ -100,7 +100,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     this._stationNames,
     bool? airPlay,
     VideoCastController? cast,
-  }) : airPlay = airPlay ?? Platform.isIOS,
+    bool? webOS,
+  }) : webOS = webOS ?? kIsWebOS,
+       airPlay = airPlay ?? Platform.isIOS,
        bridge = bridge ?? DeviceBridge(),
        _musicOverride = music,
        _notices =
@@ -162,7 +164,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     final cast = chromecast =
         given ??
         VideoCastController(
-          lookup: nsdLookup(),
+          // webOS has no service discovery of its own: dart_cast asks the
+          // network itself.
+          lookup: webOS ? null : nsdLookup(),
           // Nobody wants a phone in a pocket to start playing.
           pauseWhenLost: true,
           onStarted: player.castStarted,
@@ -252,6 +256,10 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Shows the whole feature guide again, whatever was seen before.
   void replayGuide() => guideReplays.value++;
 
+  /// Whether this is the webOS package, which no store looks after and which
+  /// cannot install an update itself.
+  final bool webOS;
+
   /// Whether the app offers Buy Me a Coffee: only a copy that is not from
   /// Google Play or the App Store does. False until [loadInstallSource].
   bool get offersCoffee => _offersCoffee;
@@ -260,7 +268,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Asks the phone where this copy of the app is from.
   Future<void> loadInstallSource() async {
-    _offersCoffee = !await bridge.fromStore();
+    _offersCoffee = webOS || !await bridge.fromStore();
     notifyListeners();
   }
 
@@ -275,7 +283,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Looks for a newer release, now and every hour, unless a store does.
   /// Call after [loadInstallSource], which tells.
   void startUpdates({UpdatesApi? api, UpdateChecker? checker}) {
-    if (!offersCoffee || _updates != null) return;
+    if (webOS || !offersCoffee || _updates != null) return;
     final updates = _updates = UpdatesBloc(
       checker:
           checker ??
