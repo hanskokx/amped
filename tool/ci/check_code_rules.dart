@@ -12,19 +12,24 @@
 // * `file-length`: a file over [maxLines] lines.
 // * `constant-message`: a log message that is not a constant, `Arcane.log`
 //   passed on as a value, and any use of `debugPrint`. A choice between two
-//   constants is two messages, so two calls.
+//   constants is two messages, so two calls. The text of `developer.log` and
+//   the label of `debugPrintStack` are messages too.
 // * `log-in-build`: a log in a widget's `build` or a painter's `paint`, or in a
-//   closure inside one.
+//   closure inside one. A closure given to an argument named `on...` is an
+//   event's and may log, but not in a builder inside it.
 // * `top-level`: a variable or function outside a class, other than `main`.
 // * `missing-doc`: a type, private ones included, or a public member of a
-//   public type with no `///` comment. An override inherits its comment, and a
-//   setter shares its getter's.
+//   public type with no `///` comment, or of a private one that a public type
+//   inherits from. An override inherits its comment, and a setter shares its
+//   getter's.
 //
 // A helper that takes a message and passes it on marks the parameter
 // `@mustBeConst` (`package:meta`, also in Flutter's foundation library).
 // Without the mark, passing the parameter to `Arcane.log` is a finding. With
 // it, the helper's callers are held to the same rule as those of `Arcane.log`:
 // here in converted code, and by `flutter analyze` everywhere.
+//
+// A converted package's `bin/` and `hook/` are checked with its `lib/`.
 //
 // Not checked: generated files. A line with `// code-rules: allowed (<reason>)`
 // above it is let through; above a declaration, the comment may also go over
@@ -39,7 +44,8 @@ import "package:analyzer/dart/ast/token.dart";
 import "package:analyzer/dart/ast/visitor.dart";
 import "package:analyzer/dart/element/element.dart";
 
-import "check_localizations.dart" show includedPaths, productionFiles;
+import "check_localizations.dart"
+    show includedPaths, packageDirs, productionFiles;
 
 /// The folders and files that follow the rules, relative to the root. The list
 /// only grows. An entry that matches no file fails the check.
@@ -97,9 +103,6 @@ class _Visitor extends RecursiveAstVisitor<void> {
   final List<Finding> found = <Finding>[];
   late final List<String> _lines = unit.content.split("\n");
 
-  /// How many `build` and `paint` methods the visitor is in.
-  int _drawing = 0;
-
   int _lineOf(int offset) => unit.lineInfo.getLocation(offset).lineNumber;
 
   void _report(AstNode node, String rule) {
@@ -139,18 +142,22 @@ class _Visitor extends RecursiveAstVisitor<void> {
       // A closure's callers are not known, so the mark says nothing there.
       (parameter.enclosingElement?.name ?? "").isNotEmpty;
 
-  /// Whether [parameter] is the message of `Arcane.log`, of the logger behind
-  /// it, or of a helper that passes it on.
+  /// Whether [parameter] is the text of `Arcane.log`, of the logger behind it,
+  /// of another function that logs, or of a helper that passes it on.
   static bool _isMessage(FormalParameterElement parameter) {
+    if (_isMarked(parameter)) return true;
     final function = parameter.enclosingElement;
-    return _isMarked(parameter) ||
-        parameter.name == "message" &&
-            function?.name == "log" &&
+    return switch ((function?.name, parameter.name)) {
+      ("log", "message") =>
+        function?.library?.uri.toString() == "dart:developer" ||
             const {
-              "Arcane",
-              "ArcaneLogger",
-            }.contains(function?.enclosingElement?.name) &&
-            _isFrom(function, "arcane_framework");
+                  "Arcane",
+                  "ArcaneLogger",
+                }.contains(function?.enclosingElement?.name) &&
+                _isFrom(function, "arcane_framework"),
+      ("debugPrintStack", "label") => _isFrom(function, "flutter"),
+      _ => false,
+    };
   }
 
   static bool _isConstant(Expression message) {
@@ -170,7 +177,7 @@ class _Visitor extends RecursiveAstVisitor<void> {
       if (!_isConstant(argument.argumentExpression)) {
         _report(call, "constant-message");
       }
-      if (_drawing > 0) _report(call, "log-in-build");
+      if (_isDrawing(call)) _report(call, "log-in-build");
     }
     super.visitArgumentList(node);
   }
@@ -186,12 +193,35 @@ class _Visitor extends RecursiveAstVisitor<void> {
     } else if (parent is! MethodInvocation || parent.methodName != node) {
       final element = node.element?.baseElement;
       if (element is ExecutableElement &&
+          // Also named where it is called: see [visitConstructorReference].
           element is! ConstructorElement &&
           element.formalParameters.any(_isMessage)) {
         _report(node, "constant-message");
       }
     }
     super.visitSimpleIdentifier(node);
+  }
+
+  @override
+  void visitConstructorReference(ConstructorReference node) {
+    final constructor = node.constructorName.element?.baseElement;
+    if (constructor?.formalParameters.any(_isMessage) ?? false) {
+      _report(node, "constant-message");
+    }
+    super.visitConstructorReference(node);
+  }
+
+  /// `super.message` passes the message on without an argument list.
+  @override
+  void visitSuperFormalParameter(SuperFormalParameter node) {
+    final parameter = node.declaredFragment?.element;
+    if (parameter is SuperFormalParameterElement && !_isMarked(parameter)) {
+      final forwardedTo = parameter.superConstructorParameter?.baseElement;
+      if (forwardedTo != null && _isMessage(forwardedTo)) {
+        _report(node, "constant-message");
+      }
+    }
+    super.visitSuperFormalParameter(node);
   }
 
   /// Names in a comment, or in an import's `show`, use nothing.
@@ -217,12 +247,22 @@ class _Visitor extends RecursiveAstVisitor<void> {
         parameters.any((each) => contexts.contains(each.type.element?.name));
   }
 
-  @override
-  void visitMethodDeclaration(MethodDeclaration node) {
-    final draws = _draws(node);
-    if (draws) _drawing++;
-    super.visitMethodDeclaration(node);
-    if (draws) _drawing--;
+  /// Whether [call] runs while a widget is built or painted. A closure given to
+  /// an argument such as `onTap` runs later, on an event; one given to a
+  /// `builder` draws, wherever it is in the method.
+  static bool _isDrawing(AstNode call) {
+    var inClosure = false;
+    var decided = false;
+    for (AstNode? node = call; node != null; node = node.parent) {
+      if (node is FunctionExpression) inClosure = true;
+      if (node is MethodDeclaration) return _draws(node);
+      if (node is NamedArgument && inClosure && !decided) {
+        final name = node.name.lexeme;
+        if (RegExp("^on[A-Z]").hasMatch(name)) return false;
+        decided = name == "builder" || name.endsWith("Builder");
+      }
+    }
+    return false;
   }
 
   // Declarations.
@@ -238,7 +278,20 @@ class _Visitor extends RecursiveAstVisitor<void> {
     if (!says) _report(node, "missing-doc");
   }
 
-  /// Checks [type] and, when it can be named elsewhere, its members.
+  /// The private types that a public one of the library takes members from.
+  late final Set<InterfaceElement> _inherited = {
+    for (final type in <InterfaceElement>[
+      ...unit.libraryElement.classes,
+      ...unit.libraryElement.enums,
+      ...unit.libraryElement.mixins,
+      ...unit.libraryElement.extensionTypes,
+    ])
+      if (!type.isPrivate)
+        for (final supertype in type.allSupertypes)
+          if (supertype.element.isPrivate) supertype.element,
+  };
+
+  /// Checks [type] and, when they can be reached elsewhere, its members.
   void _checkType(CompilationUnitMember type) {
     _checkDoc(type);
     final (Token? name, List<ClassMember> members) = switch (type) {
@@ -258,7 +311,11 @@ class _Visitor extends RecursiveAstVisitor<void> {
       ),
       _ => (null, const <ClassMember>[]),
     };
-    if (name == null || !_isPublic(name)) return;
+    if (name == null) return;
+    final isPublic = _isPublic(name);
+    if (!isPublic && !_inherited.contains(type.declaredFragment?.element)) {
+      return;
+    }
     if (type is EnumDeclaration) type.body.constants.forEach(_checkDoc);
     if (type is ClassDeclaration) _checkDeclaredFields(type.namePart);
     if (type is EnumDeclaration) _checkDeclaredFields(type.namePart);
@@ -267,7 +324,9 @@ class _Visitor extends RecursiveAstVisitor<void> {
         if (member is MethodDeclaration && member.isGetter) member.name.lexeme,
     };
     for (final member in members) {
-      if (_needsDoc(member, getters)) _checkDoc(member);
+      // Constructors and static members are not inherited.
+      final reachable = isPublic || _isInheritable(member);
+      if (reachable && _needsDoc(member, getters)) _checkDoc(member);
     }
   }
 
@@ -285,6 +344,12 @@ class _Visitor extends RecursiveAstVisitor<void> {
 
   static bool _overrides(AnnotatedNode node) =>
       node.metadata.any((annotation) => annotation.name.name == "override");
+
+  static bool _isInheritable(ClassMember member) => switch (member) {
+    FieldDeclaration(:final isStatic) => !isStatic,
+    MethodDeclaration(:final isStatic) => !isStatic,
+    _ => false,
+  };
 
   static bool _needsDoc(ClassMember member, Set<String> getters) =>
       !_overrides(member) &&
@@ -325,11 +390,30 @@ List<Finding> check(String path, ResolvedUnitResult unit) {
 bool _matches(String entry, String path) =>
     path == entry || path.startsWith("$entry/");
 
+/// The hand-written files of the app and the packages under [root]: what is in
+/// `lib/`, and the commands and build hooks beside it.
+Iterable<File> _sourceFiles(Directory root) => [
+  ...productionFiles(root),
+  for (final package in [root, ...packageDirs(root)])
+    for (final folder in const ["bin", "hook"])
+      if (Directory("${package.path}/$folder") case final found
+          when found.existsSync())
+        ...found
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where(
+              (file) =>
+                  file.path.endsWith(".dart") &&
+                  !file.path.endsWith(".g.dart") &&
+                  !file.path.endsWith(".mapper.dart"),
+            ),
+]..sort((a, b) => a.path.compareTo(b.path));
+
 /// The files under [root] that an entry of [converted] names, by their path
 /// relative to it.
 Map<String, File> convertedFiles(Directory root, Set<String> converted) {
   final files = <String, File>{};
-  for (final file in productionFiles(root)) {
+  for (final file in _sourceFiles(root)) {
     final path = file.path
         .substring(root.path.length + 1)
         .replaceAll(Platform.pathSeparator, "/");

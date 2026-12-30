@@ -80,13 +80,14 @@ its `converted` set, which only grows, against the
 | Rule | Fails on |
 | --- | --- |
 | `file-length` | a file over 500 lines |
-| `constant-message` | a log message that is not a constant, a log function passed on as a value, or `debugPrint` |
-| `log-in-build` | a log in `build` or `paint`, closures inside them included |
+| `constant-message` | a log message that is not a constant, a log function passed on as a value, or `debugPrint`; `developer.log` and the label of `debugPrintStack` count as logs |
+| `log-in-build` | a log in `build` or `paint`, builders inside them included; a callback given to an `on...` argument may log |
 | `top-level` | a variable or function outside a class, other than `main` |
-| `missing-doc` | a type, private ones included, or a public member of a public type with no `///` comment |
+| `missing-doc` | a type, private ones included, or a public member with no `///` comment, of a public type or of a private one that a public type inherits from |
 
 `// code-rules: allowed (<reason>)` on the line above lets one through. For a
-file's length, it is the file's first line. The reason is required.
+file's length, it is the file's first line. The reason is required. A converted
+package's `bin/` and `hook/` are checked with its `lib/`.
 
 ## Verify everything
 
