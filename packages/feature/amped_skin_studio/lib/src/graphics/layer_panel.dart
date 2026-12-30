@@ -1195,6 +1195,7 @@ String _newGroupName(
 String layerName(SkinStudioLocalizations l10n, BitmapLayer layer) =>
     switch (layer.art) {
       _ when layer.name.isNotEmpty => layer.name,
+      _ when layer.windowArt => l10n.skinStudioWindowArtLayer,
       ShapeArt(:final kind) => switch (kind) {
         ShapeKind.rectangle => l10n.skinStudioToolRectangle,
         ShapeKind.roundedRectangle => l10n.skinStudioShapeRounded,

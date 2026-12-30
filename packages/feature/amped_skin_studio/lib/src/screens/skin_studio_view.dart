@@ -35,6 +35,7 @@ import "../graphics/layer_panel.dart";
 import "../graphics/layer_style_dialog.dart";
 import "../graphics/picture_preview.dart";
 import "../graphics/properties_panel.dart";
+import "../graphics/sprites_panel.dart";
 import "../graphics/studio_layout.dart";
 import "../graphics/window_view.dart";
 import "../panels/console_panel.dart";
@@ -257,6 +258,10 @@ class _SkinStudioViewState extends State<SkinStudioView> {
         () => unawaited(_togglePreview(l10n)),
         label: _c.previewing ? l10n.skinStudioStopPreview : null,
       ),
+      StudioCommandId.editWindows: run(
+        () => _c.openPanel(StudioPanel.windows),
+        when: _c.project.kind == SkinKind.classic,
+      ),
       StudioCommandId.consoleTab: run(
         () => _c.openPanel(StudioPanel.console),
       ),
@@ -302,7 +307,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
 
   DocumentKind get _documentKind {
     final path = _c.activePath;
-    if (path == null || StudioPanel.of(path) != null) return DocumentKind.none;
+    if (path == null || !_holdsFile(path)) return DocumentKind.none;
     if (SkinStudioController.isText(path)) return DocumentKind.code;
     if (_c.bitmapFor(path) != null) return DocumentKind.picture;
     if (_c.cursorFor(path) != null) return DocumentKind.cursor;
@@ -377,7 +382,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   String? get _drawnPath {
     final path = _c.activePath;
     return path == null ||
-            StudioPanel.of(path) != null ||
+            !_holdsFile(path) ||
             SkinStudioController.isText(path)
         ? null
         : path;
@@ -419,7 +424,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   String? get _panelPath {
     bool drawn(String? path) =>
         path != null &&
-        StudioPanel.of(path) == null &&
+        _holdsFile(path) &&
         !SkinStudioController.isText(path) &&
         (_c.bitmapFor(path) != null || _c.cursorFor(path) != null);
     final pair = _c.splitPair;
@@ -435,7 +440,7 @@ class _SkinStudioViewState extends State<SkinStudioView> {
     return shown.every(
       (path) =>
           path != null &&
-          StudioPanel.of(path) == null &&
+          _holdsFile(path) &&
           !SkinStudioController.isText(path) &&
           (_c.bitmapFor(path) != null || _c.cursorFor(path) != null),
     );
@@ -521,21 +526,36 @@ class _SkinStudioViewState extends State<SkinStudioView> {
           },
         ),
       ),
-      panel(
-        "preview",
-        l10n.skinStudioPicturePreview,
-        Icons.visibility_outlined,
-        height: windows.isNotEmpty && _c.windowShown ? 300 : 160,
-        share: previewRoom,
-        (context) => _PicturePanel(
-          controller: _c,
-          view: _view,
-          picture: picture,
-          cursor: cursor,
-          sheet: shown,
-          windows: windows,
+      if (shown == StudioPanel.windows.tabId)
+        panel(
+          "sprites",
+          l10n.skinStudioSprites,
+          Icons.grid_view_outlined,
+          height: 360,
+          share: previewRoom * 2,
+          (context) => SpritesPanel(
+            windows: _c.artWindows,
+            shown: _c.artChosen,
+            onWindow: _c.setArtWindow,
+            onSet: _c.setArtParts,
+          ),
+        )
+      else
+        panel(
+          "preview",
+          l10n.skinStudioPicturePreview,
+          Icons.visibility_outlined,
+          height: windows.isNotEmpty && _c.windowShown ? 300 : 160,
+          share: previewRoom,
+          (context) => _PicturePanel(
+            controller: _c,
+            view: _view,
+            picture: picture,
+            cursor: cursor,
+            sheet: shown,
+            windows: windows,
+          ),
         ),
-      ),
     ];
   }
 
@@ -732,6 +752,8 @@ class _SkinStudioViewState extends State<SkinStudioView> {
   Future<void> _save([String? path]) async {
     if (_c.neverSaved) return _saveAll();
     var file = path ?? _c.activePath;
+    // The windows are cut into many bitmaps, saved together with them.
+    if (file == StudioPanel.windows.tabId) return _saveAll();
     if (file != null && !_c.isDirty(file)) file = null;
     if (file == null && !_c.hasMovedFiles) return;
     if (await _write(() => _c.snapshotSaving(file))) _c.markFileSaved(file);
@@ -1441,15 +1463,27 @@ class _PicturePanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (windows.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: PlatformIconButton(
-                      tooltip: l10n.skinStudioShowWindow,
-                      isSelected: whole,
-                      icon: const PlatformGlyph(Icons.web_asset, size: 18),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: controller.toggleWindow,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      PlatformIconButton(
+                        tooltip: l10n.skinStudioEditWindows,
+                        icon: const PlatformGlyph(
+                          Icons.wallpaper_outlined,
+                          size: 18,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () =>
+                            controller.openPanel(StudioPanel.windows),
+                      ),
+                      PlatformIconButton(
+                        tooltip: l10n.skinStudioShowWindow,
+                        isSelected: whole,
+                        icon: const PlatformGlyph(Icons.web_asset, size: 18),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: controller.toggleWindow,
+                      ),
+                    ],
                   ),
                 Expanded(
                   child: whole
@@ -1877,12 +1911,16 @@ List<MakiDiagnostic> _xmlProblems(
     ),
 ];
 
+// Whether the tab [path] holds something to edit: a file, or the windows.
+bool _holdsFile(String path) => StudioPanel.of(path)?.isDrawn ?? true;
+
 /// The title of the tab of [panel].
 String _panelTitle(SkinStudioLocalizations l10n, StudioPanel panel) =>
     switch (panel) {
       StudioPanel.preview => l10n.skinStudioPreview,
       StudioPanel.console => l10n.skinStudioConsole,
       StudioPanel.reference => l10n.skinStudioReference,
+      StudioPanel.windows => l10n.skinStudioWindowsTab,
     };
 
 /// The name of a bitmap without its folder and suffix.
@@ -1969,6 +2007,7 @@ class _FileArea extends StatelessWidget {
           kind: controller.project.kind,
           request: controller.referenceRequest,
         );
+      case StudioPanel.windows:
       case null:
     }
     if (SkinStudioController.isText(path)) {
@@ -2025,7 +2064,12 @@ class _FileArea extends StatelessWidget {
     }
     final document = controller.bitmapFor(path);
     if (document != null) {
+      final windows = path == StudioPanel.windows.tabId;
       return BitmapEditor(
+        fixedSize: windows,
+        seen: windows
+            ? controller.seenWindows(title: l10n.skinStudioExampleSong)
+            : null,
         layout: layout,
         view: path == panelPath ? view : null,
         panels: path == panelPath ? panels : const [],

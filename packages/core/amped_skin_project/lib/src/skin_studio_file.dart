@@ -129,7 +129,11 @@ class SkinLayer {
     this.clipped = false,
     this.vector,
     this.workPath,
+    this.windowArt = false,
   });
+
+  /// Whether the studio writes it, from the art drawn across the windows.
+  final bool windowArt;
 
   /// What the person calls it; empty for one they have not named.
   final String name;
@@ -264,9 +268,16 @@ class SkinStudioFile {
     this.breakpoints = const [],
     this.exported,
     this.saveExplained = false,
+    this.windowArt = const [],
+    this.windowArtToggled = const [],
   });
 
   final SkinProject project;
+
+  /// The layers of the art drawn across a classic skin's windows, from the
+  /// bottom up, and the parts switched from how they start.
+  final List<SkinLayer> windowArt;
+  final List<String> windowArtToggled;
 
   /// The fingerprint of the files last exported; null before the first export.
   final String? exported;
@@ -329,8 +340,9 @@ class SkinStudioFile {
       if (group.parent case final parent?) "parent": groupJson(parent),
     };
 
-    for (final MapEntry(key: path, value: stack) in layers.entries) {
-      layered[path] = [
+    List<Map<String, Object?>> stackJson(List<SkinLayer> stack) {
+      groupMasks.clear();
+      return [
         for (final layer in stack)
           () {
             final file = picture(layer.png);
@@ -342,6 +354,7 @@ class SkinStudioFile {
               if (mask != null)
                 "mask": mask.isPlain ? picture(mask.png) : maskJson(mask),
               if (layer.clipped) "clipped": true,
+              if (layer.windowArt) "windowArt": true,
               if (layer.vector case final vector?) "vector": vector._toJson(),
               if (layer.workPath != null) "workPath": layer.workPath,
               if (group != null) "group": groupJson(group),
@@ -357,6 +370,10 @@ class SkinStudioFile {
           }(),
       ];
     }
+
+    for (final MapEntry(key: path, value: stack) in layers.entries) {
+      layered[path] = stackJson(stack);
+    }
     add(
       _manifest,
       utf8.encode(
@@ -367,6 +384,8 @@ class SkinStudioFile {
           "name": project.name,
           "modified": modified,
           "layers": layered,
+          if (windowArt.isNotEmpty) "windowArt": stackJson(windowArt),
+          if (windowArtToggled.isNotEmpty) "windowArtToggled": windowArtToggled,
           if (marks.isNotEmpty)
             "marks": {
               for (final MapEntry(key: path, value: each) in marks.entries)
@@ -393,21 +412,23 @@ class SkinStudioFile {
   /// The first version of the file that holds all of this: an older studio
   /// must refuse a project it would lose something of.
   int get version =>
-      layers.values
-          .expand((stack) => stack)
-          .any(
-            (l) =>
-                l.clipped ||
-                l.mask?.isPlain == false ||
-                l.group?.parent != null ||
-                l.group?.mask != null ||
-                l.vector != null ||
-                l.style != null ||
-                l.group?.vector != null ||
-                l.workPath != null ||
-                // A gradient over a soft selection.
-                (l.art?.containsKey("cover") ?? false),
-          )
+      windowArt.isNotEmpty ||
+          layers.values
+              .expand((stack) => stack)
+              .any(
+                (l) =>
+                    l.clipped ||
+                    l.mask?.isPlain == false ||
+                    l.group?.parent != null ||
+                    l.group?.mask != null ||
+                    l.vector != null ||
+                    l.style != null ||
+                    l.group?.vector != null ||
+                    l.workPath != null ||
+                    l.windowArt ||
+                    // A gradient over a soft selection.
+                    (l.art?.containsKey("cover") ?? false),
+              )
       ? 2
       : 1;
 
@@ -476,6 +497,29 @@ class SkinStudioFile {
         );
       }
 
+      List<SkinLayer> stackOf(Object? stack) {
+        final groupMasks = <int, SkinMask?>{};
+        return [
+          for (final layer in (stack! as List).cast<Map<String, Object?>>())
+            SkinLayer(
+              name: layer["name"]! as String,
+              visible: layer["visible"]! as bool,
+              locked: layer["locked"] == true,
+              opacity: (layer["opacity"]! as num).toDouble(),
+              png: entries[layer["file"]]!.content,
+              mask: mask(layer["mask"]),
+              clipped: layer["clipped"] == true,
+              windowArt: layer["windowArt"] == true,
+              vector: SkinVectorMask._fromJson(layer["vector"]),
+              workPath: layer["workPath"] as Map<String, Object?>?,
+              group: group(layer["group"], groupMasks),
+              art: layer["art"] as Map<String, Object?>?,
+              style: layer["style"] as Map<String, Object?>?,
+              blend: layer["blend"] as String?,
+            ),
+        ];
+      }
+
       return SkinStudioFile(
         SkinProject(
           kind: SkinKind.values.byName(json["kind"]! as String),
@@ -484,27 +528,11 @@ class SkinStudioFile {
         ),
         layers: {
           for (final MapEntry(key: path, value: stack) in layered.entries)
-            path: [
-              for (final groupMasks in [<int, SkinMask?>{}])
-                for (final layer
-                    in (stack! as List).cast<Map<String, Object?>>())
-                  SkinLayer(
-                    name: layer["name"]! as String,
-                    visible: layer["visible"]! as bool,
-                    locked: layer["locked"] == true,
-                    opacity: (layer["opacity"]! as num).toDouble(),
-                    png: entries[layer["file"]]!.content,
-                    mask: mask(layer["mask"]),
-                    clipped: layer["clipped"] == true,
-                    vector: SkinVectorMask._fromJson(layer["vector"]),
-                    workPath: layer["workPath"] as Map<String, Object?>?,
-                    group: group(layer["group"], groupMasks),
-                    art: layer["art"] as Map<String, Object?>?,
-                    style: layer["style"] as Map<String, Object?>?,
-                    blend: layer["blend"] as String?,
-                  ),
-            ],
+            path: stackOf(stack),
         },
+        windowArt: stackOf(json["windowArt"] ?? const <Object?>[]),
+        windowArtToggled: (json["windowArtToggled"] as List? ?? const [])
+            .cast<String>(),
         marks: {
           for (final MapEntry(key: path, value: each)
               in ((json["marks"] ?? <String, Object?>{})

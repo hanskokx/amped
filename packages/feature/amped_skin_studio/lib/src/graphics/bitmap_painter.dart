@@ -2,6 +2,7 @@ import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 
 import "bitmap_document.dart";
+import "layer_picks.dart";
 
 /// A part of a picture on its map: where it is, what it is called, and
 /// whether the player draws it over the bitmap rather than cutting it from it.
@@ -23,7 +24,11 @@ class BitmapPainter extends CustomPainter {
     this.onion = const [],
     this.onionRevision = 0,
     this.hotspot,
+    this.seen,
   });
+
+  /// What is seen at a pixel, where that is more than the picture itself.
+  final int Function(int x, int y)? seen;
 
   /// Other pictures shown faintly under this one, each at its opacity: the
   /// frames around it.
@@ -70,12 +75,15 @@ class BitmapPainter extends CustomPainter {
       }
     }
     // A run of one color in a row is one rectangle.
+    final at = document.maskView == MaskView.mask
+        ? document.shown
+        : seen ?? document.shown;
     for (var y = 0; y < document.height; y++) {
       var x = 0;
       while (x < document.width) {
-        final color = document.shown(x, y);
+        final color = at(x, y);
         var end = x + 1;
-        while (end < document.width && document.shown(end, y) == color) {
+        while (end < document.width && at(end, y) == color) {
           end++;
         }
         paint.color = Color(color);
@@ -177,5 +185,6 @@ class BitmapPainter extends CustomPainter {
       !listEquals(old.onion, onion) ||
       old.onionRevision != onionRevision ||
       old.hotspot != hotspot ||
+      old.seen != seen ||
       old.outline != outline;
 }
