@@ -31,6 +31,7 @@ entry with several tags goes under the group of its first tag.
   picture overlapped them.
 - [all] Fixed modern skin buttons covered by an empty, invisible layer.
 - [all] Fixed a modern skin's main window showing only its title bar.
+- [all] Parse collaborators also splits artist names on `/` and `•`.
 
 ### [web]
 
