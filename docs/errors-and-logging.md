@@ -134,12 +134,16 @@ their value replaced whole:
 | `title`, `album`, `artist`, `podcast`, `episode`, `station`, `playlist` | what the user listens to |
 | `disc`, `release` | identifiers that name an album to anyone who looks them up |
 | `name`, `user`, `username`, `filename`, `hostname`, `device`, `source`, `preset` | names that the user, their files or their devices were given |
+| `password`, `token`, `secret`, `cookie`, `authorization`, `api_key`, `session_id`, `auth`, `login` and their like, in any case | credentials, numbers included |
 | `message` | text from elsewhere, such as the cast library's, which names devices |
 
-- `skin` and `script` keep their value, as a skin's error cannot be fixed
-  without it. Log a skin's or a script's name under those, never under `name`.
+- `skin` and `script` keep their value, without the folder it is in, as a
+  skin's error cannot be fixed without it. Log a skin's or a script's name under those, never under `name`.
 - A track's title is not logged at all, under any key.
-- Numbers, `true` and `false` stay under every key.
+- Numbers stay under every key but a credential's, `true` and `false` under all.
+- The lines a `FormatException` quotes from its source are replaced. The log on
+  disk keeps them, so code that parses a stored credential logs the exception's
+  type, not its text.
 - A name never goes in a log message or in the text of an exception, where
   nothing marks it.
 

@@ -1,4 +1,6 @@
+import "private_keys.dart";
 import "redact.dart";
+import "source_excerpt.dart";
 
 /// Takes what is private out of a bug report, which is posted in public: file
 /// names, folder paths, addresses and credentials.
@@ -24,84 +26,42 @@ import "redact.dart";
 /// - `message`: text from elsewhere, such as the cast library's, which names
 ///   devices.
 ///
-/// `skin` and `script` keep their value: a skin's error cannot be fixed without
+/// - `password`, `token`, `secret`, `cookie`, `authorization`, `api_key`,
+///   `session_id`, `auth`, `login` and their like: credentials.
+///
+/// `skin` and `script` keep their value, without the folder it is in: a skin's error cannot be fixed without
 /// it. Log such a name under those keys, never under `name`.
 class ReportRedactor {
   /// The number of each file named so far.
   final Map<String, int> _files = {};
 
   /// [input] with every path, file name, address and credential in it replaced
-  /// by a placeholder. Stack frames in Dart code stay as they are.
-  String text(String input) => redact(input).replaceAllMapped(
-    _lines,
-    (line) => _frame.hasMatch(line[0]!) ? line[0]! : _line(line[0]!),
-  );
+  /// by a placeholder, and without the source that an exception quotes. Stack
+  /// frames in Dart code stay as they are.
+  String text(String input) =>
+      SourceExcerpt.mask(redact(input), _frame.hasMatch).replaceAllMapped(
+        _lines,
+        (line) => _frame.hasMatch(line[0]!) ? line[0]! : _line(line[0]!),
+      );
 
   /// [input] with every value, at any depth, passed through [text]. A value
-  /// under a private key, as listed on the class, is replaced whole, and one under
-  /// `skin` or `script` keeps its name, without the folder it is in.
+  /// under a private key, as listed on the class, is replaced whole, and one
+  /// under `skin` or `script` keeps its name, without the folder it is in.
   Map<String, Object?> metadata(Map<String, Object?> input) => _map(input);
 
-  static const String _path = "<path>";
-  static const String _url = "<url>";
-  static const String _host = "<host>";
-  static const String _name = "<name>";
-
-  /// The keys of places, whose value is replaced whole in [metadata] and in
-  /// text, on their own or ending a longer name such as `sourcePath` or
-  /// `cache_folder`.
-  static const List<String> _privateKeys = [
-    "path",
-    "file",
-    "folder",
-    "directory",
-    "location",
-    "url",
-    "uri",
-    "link",
-    "host",
-    "address",
-    "server",
-  ];
-
-  /// The keys of names that are replaced whole in [metadata] and in text.
-  static const List<String> _nameKeys = [
-    "title",
-    "album",
-    "artist",
-    "podcast",
-    "episode",
-    "station",
-    "device",
-    "username",
-    "filename",
-    "hostname",
-  ];
-
-  /// The keys of names that are replaced whole in [metadata] only: in the text
-  /// of an exception these words mean other things.
-  static const List<String> _metadataKeys = [
-    "name",
-    "user",
-    "source",
-    "playlist",
-    "preset",
-    "disc",
-    "release",
-    "message",
-  ];
-
   /// The extensions that mark a file name: audio, video, playlists, skins,
-  /// presets, images, and the text and archives kept beside them.
+  /// presets, images, subtitles, and the text and archives kept beside them.
   static const String _extensions =
-      "mp3|mp2|wav|ogg|oga|opus|flac|spx|ape|mac|mpc|mp\\+|mpp|wv|tta|tak|"
-      "m4a|m4b|m4p|aac|wma|aiff?|alac|dsf|dff|mka|mid|midi|kar|mod|xm|s3m|it|"
-      "avi|mpe?g|m2v|mp4|m4v|mkv|webm|mov|wmv|asf|flv|nsv|ogv|3gp|ts|m2ts|vob|"
-      "m3u8?|pls|cue|asx|xspf|wpl|"
+      "mp3|mp2|mp1|mpa|ac3|dts|amr|caf|wav|ogg|oga|opus|flac|spx|ape|mac|mpc|mp\\+|mpp|wv|tta|tak|"
+      "m4a|m4b|m4p|aac|wma|aif[fc]?|alac|dsf|dff|mka|mid|midi|kar|mod|xm|s3m|it|"
+      "umx|mtm|stm|weba|"
+      "avi|mpe?g|m2v|mp4|m4v|mkv|webm|mov|wmv|asf|flv|nsv|ogv|3gp|ts|m2ts|mts|vob|"
+      "divx|f4v|"
+      "m3u8?|pls|cue|asx|xspf|wpl|opml|json|"
       "ampskin|wsz|wal|zip|tar|tgz|gz|tbz2?|bz2|rar|7z|ttf|otf|"
-      "milk|eqf|q1|avs|"
+      "milk|eqf|q1|avs|ampvis|avz|aviz|ampcfg|"
       "png|jpe?g|gif|bmp|webp|ico|cur|svg|tiff?|heic|avif|"
-      "iso|bin|srt|vtt|lrc|txt|nfo|pdf|docx?|part";
+      "iso|bin|srt|vtt|ass|ssa|lrc|txt|nfo|pdf|docx?|part";
 
   /// The ordinary words of a log line. A file name starts at the first word
   /// that is not one of them.
@@ -122,7 +82,8 @@ class ReportRedactor {
   /// it. It names code only.
   static final RegExp _frame = RegExp(
     r"""^\s*(?:#\d+\s+[^/\\:'"()]+ \((?:package|dart):[\w./-]+(?::\d+){0,2}\)"""
-    r"""|(?:package|dart):[\w./-]+ \d+(?::\d+)?\s+[^/\\:'"()]+)\s*$""",
+    r"""|(?:package|dart):[\w./-]+ \d+(?::\d+)?\s+[^/\\:'"()]+"""
+    r"|<asynchronous suspension>)\s*$",
   );
 
   /// References to code that look like an address or a path.
@@ -130,33 +91,19 @@ class ReportRedactor {
     r"\b(?:package|dart):\w[\w./-]*(?::\d+)*"
     r"|(?<=\()[\w$]+\.cc:\d+(?=\))"
     r"|(?<![\w./\\-])[\w$]+\.(?:dart|kt|java|swift|cpp|maki|xml):\d+(?::\d+)?"
+    // A private name, which Dart prints with a number for its library.
+    r"|(?<!\w)_\w+@\d+(?!\.\w|[\w@-])"
     r"|(?<=\bon channel )[\w.-]+(?:/[\w.-]+)*",
   );
 
-  /// A key of [_privateKeys] or [_nameKeys] in text and the `:` or `=` after it.
-  static final String _keyPattern =
-      "(?:${_ending([..._privateKeys, ..._nameKeys])}|host lookup|Command)s?";
-
-  static final RegExp _wholeKey = RegExp(
-    "^(?:${_ending([..._privateKeys, ..._nameKeys, ..._metadataKeys])})s?\$",
-  );
-
-  /// Matches any of [keys], or a longer name that ends in one.
-  static String _ending(List<String> keys) {
-    final String lower = keys.join("|");
-    final String capital = [
-      for (final String key in keys)
-        "${key[0].toUpperCase()}${key.substring(1)}",
-    ].join("|");
-    return "(?:\\w*_)?(?:$lower)|\\w*(?:$capital)"
-        "|\\w*(?:${lower.toUpperCase()})";
-  }
-
   /// The places a private value can start.
   static final RegExp _start = RegExp(
-    "(?<![\\p{L}\\p{N}_])(?<key>$_keyPattern)[\"']?\\s*[:=](?!//)\\s*"
+    "(?<![\\p{L}\\p{N}_])(?<key>${PrivateKeys.pattern})[\"']?\\s*[:=](?!//)\\s*"
     r"|(?<url>(?<![\p{L}\p{N}_+.-])[A-Za-z][\w+.-]*://)"
     r"|(?<drive>(?<![\p{L}\p{N}])[A-Za-z]:[\\/])"
+    // What a system's message puts in quotes: The file “Name” couldn’t be opened.
+    r"""|(?<name>[“„«]|(?<=\b(?:[Ff]iles?|[Ff]olders?|[Dd]irectory|[Ii]tem|"""
+    r"""[Dd]ocument|[Vv]olume|[Dd]isk) )[‘'"](?=[^\s/\\~]))"""
     r"|(?<slash>[\\/]+|%2F|%5C)",
     unicode: true,
   );
@@ -166,10 +113,18 @@ class ReportRedactor {
 
   static final RegExp _quote = RegExp("['\"`]");
 
+  /// What closes each quote that is not closed by itself.
+  static const Map<String, String> _closing = {
+    "“": "”",
+    "„": "“",
+    "«": "»",
+    "‘": "’",
+  };
+
   /// Where an unquoted value ends before the end of its line: at what a Dart
   /// exception adds, or at another private key, whose value goes too.
   static final String _endPattern =
-      " \\(OS Error|, (?:$_keyPattern|errno|port)\\s*[:=]";
+      " \\(OS Error|, (?:${PrivateKeys.pattern}|errno|port)\\s*[:=]";
 
   static final RegExp _end = RegExp(_endPattern);
 
@@ -214,12 +169,13 @@ class ReportRedactor {
   static const String _topLevelDomains =
       "local|localdomain|lan|home|internal|intranet|corp|private|arpa|onion|"
       "com|net|org|edu|gov|io|dev|app|me|tv|co|info|biz|xyz|cloud|online|site|"
+      "box|ip|router|direct|shop|store|world|zone|network|top|vip|pro|"
       "club|fm|link|live|stream|music|audio|media|radio|page|tech|space|"
       "uk|de|fr|nl|eu|ch|at|se|no|fi|dk|it|es|pt|pl|cz|sk|hu|ro|gr|ru|ua|tr|"
       "jp|cn|kr|tw|hk|sg|in|au|nz|ca|us|br|mx|ar|cl|za|il|be|ie|is|cc|to|sh";
 
   /// User names with a host, IPv6 and IPv4 addresses, a host with a port, a
-  /// domain name, and whatever a connection is made to.
+  /// domain name, and the word after `host` or `connect to`.
   static final RegExp _hosts = RegExp(
     r"""(?<![^\s'"(<,;=@])[^\s'"(<,;=@]+@\[?[\p{L}\p{N}][\p{L}\p{N}_.:-]*"""
     r"|(?<![\p{L}\p{N}_:.])\[?(?:[0-9A-Fa-f]{0,4}:){2,7}"
@@ -230,7 +186,12 @@ class ReportRedactor {
     r"[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*:\d{2,5}(?!\p{N})"
     "|(?<![\\p{L}\\p{N}_.-])(?:[\\p{L}\\p{N}_-]+\\.)+"
     "(?:$_topLevelDomains)(?::\\d+)?(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}_])"
-    r"""|(?<=\b[Cc]onnect(?:ed|ing|ion)? to ['"]?)[^\s'",;:)]+""",
+    r"""|(?<=\b(?:[Cc]onnect(?:ed|ing|ion)? to (?:the )?(?:server )?"""
+    r"""|[Hh]ost(?:name)? )['"“‘]?)(?![Hh]ost(?:name)? |(?:the|server) """
+    r"|(?:is|was|has|did|does|could|cannot|not|and|or|for|in|on|at|by|to|name"
+    r"|key|lookup|port|down|closed|refused|unreachable|unknown|app"
+    r"|specified)\b)"
+    r"""[^\s'"”’,;:)\uE000-\uF8FF]+""",
     unicode: true,
   );
 
@@ -263,7 +224,7 @@ class ReportRedactor {
     line = _hidePlaces(line, hide, show);
     line = line.replaceAllMapped(
       _hosts,
-      (host) => _time.hasMatch(host[0]!) ? host[0]! : hide(_host),
+      (host) => _time.hasMatch(host[0]!) ? host[0]! : hide(PrivateKeys.host),
     );
     return show(_hideFiles(line, show));
   }
@@ -286,6 +247,7 @@ class ReportRedactor {
       from = match.end;
 
       final String? key = match.namedGroup("key");
+      final String? quote = match.namedGroup("name");
       int start = match.start;
       if (key != null) {
         final Match? change = _change.matchAsPrefix(line, match.end);
@@ -295,6 +257,8 @@ class ReportRedactor {
         }
         start = match.end;
         if (_quote.matchAsPrefix(line, start) != null) start++;
+      } else if (quote != null) {
+        start = match.end;
       } else if (match.namedGroup("slash") != null) {
         final int? pathStart = _pathStart(line, done, match);
         if (pathStart == null) continue;
@@ -309,9 +273,11 @@ class ReportRedactor {
           hide(
             key != null
                 ? _whole(key, value)
+                : quote != null
+                ? _file(value)
                 : match.namedGroup("url") != null
-                ? _url
-                : _path,
+                ? PrivateKeys.url
+                : PrivateKeys.path,
           ),
         );
       done = from = end;
@@ -342,6 +308,10 @@ class ReportRedactor {
   /// name may hold quotes itself.
   static int _valueEnd(String line, int start) {
     final String before = start == 0 ? "" : line[start - 1];
+    if (_closing[before] case final String closing) {
+      final int last = line.lastIndexOf(closing);
+      return last >= start ? last : line.length;
+    }
     if (_quote.hasMatch(before)) {
       final int known = line.indexOf(
         RegExp("$before(?=\\s*\$|$_endPattern)"),
@@ -413,22 +383,20 @@ class ReportRedactor {
   }
 
   /// The placeholder for [value], which [key] says is private.
-  String _whole(String key, String value) {
-    final String name = key.toLowerCase();
-    bool isOne(List<String> kinds) =>
-        kinds.any((kind) => name.endsWith(kind) || name.endsWith("${kind}s"));
-    if (isOne(["host", "host lookup", "address", "server"])) return _host;
-    if (value.contains("://") || isOne(["url", "uri", "link"])) return _url;
-    if (isOne(["file"])) return _file(value);
-    return isOne(_nameKeys) || isOne(_metadataKeys) ? _name : _path;
-  }
+  String _whole(String key, String value) =>
+      PrivateKeys.isFile(key) && !value.contains("://")
+      ? _file(value)
+      : PrivateKeys.placeholder(key, value);
 
   /// [input] with its keys and values made safe.
   Map<String, Object?> _map(Map<Object?, Object?> input) => {
     for (final MapEntry(:key, :value) in input.entries)
       text("$key"): switch ("$key") {
         "skin" || "script" => _named(value),
-        final String name when _wholeKey.hasMatch(name) => _keyed(name, value),
+        final String name when PrivateKeys.isPrivate(name) => _keyed(
+          name,
+          value,
+        ),
         _ => _value(value),
       },
   };
@@ -443,7 +411,8 @@ class ReportRedactor {
 
   /// [value] replaced whole, because of its [key].
   Object? _keyed(String key, Object? value) => switch (value) {
-    null || num() || bool() => value,
+    null || bool() => value,
+    num() when !PrivateKeys.isSecret(key) => value,
     Iterable<Object?>() => [
       for (final Object? item in value) _keyed(key, item),
     ],
@@ -454,13 +423,7 @@ class ReportRedactor {
   Object? _named(Object? value) {
     if (value is! String) return _value(value);
     if (value.contains("://")) return text(value);
-    final bool absolute = RegExp(
-      r"^(?:[\\/~]|[A-Za-z]:[\\/])",
-    ).hasMatch(value);
-    return redact(
-      absolute
-          ? value.substring(value.lastIndexOf(RegExp(r"[\\/]")) + 1)
-          : value,
-    );
+    final String path = value.replaceFirst(RegExp(r"[\\/]+$"), "");
+    return redact(path.substring(path.lastIndexOf(RegExp(r"[\\/]")) + 1));
   }
 }

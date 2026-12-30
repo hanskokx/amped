@@ -1,3 +1,4 @@
+import "dart:convert";
 import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
@@ -118,6 +119,16 @@ void main() {
       "reach ann@nas now": "reach <host> now",
       "reach music.example.com now": "reach <host> now",
       "connect to nas refused": "connect to <host> refused",
+      "connect to host nas port 80": "connect to host <host> port 80",
+      "connect to server nas now": "connect to server <host> now",
+      "Hostname nas mismatch": "Hostname <host> mismatch",
+      "No route to host nas": "No route to host <host>",
+      'could not resolve host "nas"': 'could not resolve host "<host>"',
+      "reach fritz.box now": "reach <host> now",
+      "reach 192-168-1-5.my.ip now": "reach <host> now",
+      "reach my.router now": "reach <host> now",
+      "reach 10-0-0-7.abc.plex.direct now": "reach <host> now",
+      "reach ann.shop now": "reach <host> now",
     };
     check(cases);
   });
@@ -132,6 +143,11 @@ void main() {
       "could not decode 曲 名.m4a": "could not decode <file 1>.m4a",
       "could not decode a.mp3.flac": "could not decode <file 1>.flac",
       "FormatException: Mix.m3u8": "FormatException: <file 1>.m3u8",
+      "The file “Secret Album” couldn’t be opened": //
+          "The file “<file 1>” couldn’t be opened",
+      "in the folder ‘Secret Album’.": "in the folder ‘<file 1>’.",
+      'in the folder "Secret Album".': 'in the folder "<file 1>".',
+      "The file “Secret Al": "The file “<file 1>",
       "Failed to load My Skin.wsz and Front Cover.JPG":
           "Failed to load <file 1>.wsz and <file 2>.JPG",
     };
@@ -180,6 +196,11 @@ void main() {
       "dart:async/zone.dart 1538:47  _rootRunUnary",
       "at com.amped.MainActivity.onCreate(MainActivity.kt:42)",
       "player.maki:12 failed",
+      "Closure: () => void from Function '_save@21392851'",
+      "Field _controller@21392851 has not been initialized",
+      "Instance of _Foo@1234.",
+      "No route to host",
+      "the host is down",
     ];
     for (final line in lines) {
       test(line, () => expect(ReportRedactor().text(line), line));
@@ -199,7 +220,73 @@ void main() {
     });
   });
 
+  group("the source an exception quotes", () {
+    const cases = {
+      "FormatException: Unexpected end (at character 20)\n"
+              "...correct horse, battery\n     ^\nafter":
+          "FormatException: Unexpected end (at character 20)\n"
+          "<excerpt>\n     ^\nafter",
+      "FormatException: Unexpected character (at line 3, character 1)\n"
+              "ann horse\n^\n":
+          "FormatException: Unexpected character (at line 3, character 1)\n"
+          "<excerpt>\n^\n",
+      "FormatException: Bad login\nann horse\nbattery\n"
+              "#0      A.b (package:amped/a.dart:3:5)":
+          "FormatException: Bad login\n<excerpt>\n<excerpt>\n"
+          "#0      A.b (package:amped/a.dart:3:5)",
+      "Unexpected (at character 1) ann horse":
+          "Unexpected (at character 1) <excerpt>",
+      "Bad line\nann horse\n  ^": "Bad line\n<excerpt>\n  ^",
+    };
+    check(cases);
+
+    test("one thrown here, in metadata too", () {
+      const login = '{"user":"ann","password":"correct horse, battery"';
+      try {
+        jsonDecode(login);
+        fail("read a damaged login");
+      } on FormatException catch (error) {
+        for (final text in [
+          ReportRedactor().text("$error"),
+          "${ReportRedactor().metadata({"error": error})}",
+        ]) {
+          expect(text, contains("FormatException"));
+          expect(text, contains("<excerpt>"));
+          expect(text, isNot(contains("ann")));
+          expect(text, isNot(contains("horse")));
+        }
+      }
+    });
+  });
+
   group("metadata", () {
+    test("credentials go whole, at any depth", () {
+      const keys = [
+        ...["password", "passwd", "secret", "clientSecret", "token", "auth"],
+        ...["accessToken", "X-Plex-Token", "x-emby-token", "api_key"],
+        ...["apiKey", "X-Api-Key", "apikey", "Authorization", "Cookie"],
+        ...["Set-Cookie", "session_id", "sessionId", "signature", "cookies"],
+        ...["refresh_token", "id_token", "authToken", "credentials", "login"],
+      ];
+      for (final key in keys) {
+        expect(
+          ReportRedactor().metadata({
+            "inner": [
+              {key: "correct horse"},
+            ],
+            key: 1234,
+          }),
+          {
+            "inner": [
+              {key: "***"},
+            ],
+            key: "***",
+          },
+          reason: key,
+        );
+      }
+    });
+
     test("keyed values go whole; skin and script stay", () {
       final out = ReportRedactor().metadata({
         "location": "smb://ann:pw@nas/x y.mp3",
@@ -300,18 +387,29 @@ void main() {
       expect(
         ReportRedactor().metadata({
           "skin": "/Users/ann/My Skins/Base One.wal",
-          "script": "scripts/player.maki",
+          "script": "Secret Folder/player.maki",
         }),
-        {"skin": "Base One.wal", "script": "scripts/player.maki"},
+        {"skin": "Base One.wal", "script": "player.maki"},
       );
       expect(
         ReportRedactor().metadata({
-          "skin": r"C:\Users\Ann\Base.wal",
+          "skin": r"Secret Skins\Base\",
           "script": "http://nas/player.maki",
         }),
-        {"skin": "Base.wal", "script": "<url>"},
+        {"skin": "Base", "script": "<url>"},
       );
     });
+  });
+
+  test("a credential in text goes to the end of its line", () {
+    const cases = {
+      "{password: correct horse, x: 1}": "{password: ***",
+      "Cookie: a=b; c=d": "Cookie: ***",
+      "passwd=correct horse": "passwd=***",
+    };
+    for (final MapEntry(key: input, value: expected) in cases.entries) {
+      expect(ReportRedactor().text(input), expected);
+    }
   });
 
   test("credentials are masked too", () {
