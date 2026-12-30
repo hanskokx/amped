@@ -31,6 +31,8 @@ entry with several tags goes under the group of its first tag.
   picture overlapped them.
 - [all] Fixed modern skin buttons covered by an empty, invisible layer.
 - [all] Fixed a modern skin's main window showing only its title bar.
+- [all] Fixed modern skin window titles that read :COMPONENTNAME instead of
+  the window's name.
 
 ### [mobile]
 
