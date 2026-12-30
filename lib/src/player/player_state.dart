@@ -14,27 +14,23 @@ import "package:amped_vis/amped_vis.dart";
 import "package:flutter/foundation.dart";
 
 import "audio_engine.dart";
+import "crossfade_rule.dart";
 import "eq_presets.dart";
 import "equalizer_control.dart";
+import "loading_notice.dart";
+import "play_order.dart";
 import "play_requests.dart";
+import "playback_clock.dart";
 import "playback_options.dart";
 import "playback_outputs.dart";
 import "progress_tracker.dart";
 import "subtitle_files.dart";
+import "track_titles.dart";
 import "video_engine.dart";
 import "volume_control.dart";
 import "window_layout.dart";
 import "window_layout_state.dart";
 import "window_layout_store.dart";
-
-/// [d] as `m:ss`, or `h:mm:ss` from an hour up.
-@visibleForTesting
-String formatTrackLength(Duration d) {
-  final s = d.inSeconds;
-  final ss = (s % 60).toString().padLeft(2, "0");
-  if (s < 3600) return "${s ~/ 60}:$ss";
-  return "${s ~/ 3600}:${(s ~/ 60 % 60).toString().padLeft(2, "0")}:$ss";
-}
 
 /// Playback and UI state for the player, mirroring the flags tracked by the
 /// original main window. Playback goes through [AudioEngine]; the
@@ -97,13 +93,22 @@ class PlayerState extends ArcaneService
       outputs: _outputs,
       requests: _requests,
     );
+    _clock = PlaybackClock(playlist: this.playlist, outputs: _outputs)
+      ..addListener(notifyListeners);
+    _order = PlayOrder(playlist: this.playlist)..addListener(notifyListeners);
+    _titles = TrackTitles(
+      playlist: this.playlist,
+      streamInfo: this.engine.streamInfo,
+    );
+    _loading = LoadingNotice(
+      outputs: _outputs,
+      buffering: buffering,
+      checkingLogin: _checkingLogin,
+    );
     _outputs.addListener(notifyListeners);
     options.addListener(notifyListeners);
     layout.addListener(notifyListeners);
     this.playlist.addListener(notifyListeners);
-    this.engine.streamInfo.addListener(_streamInfoChanged);
-    this.engine.loading.addListener(_engineLoadingChanged);
-    buffering.addListener(_bufferingChanged);
   }
 
   /// The engines here, and the device a track is cast to.
@@ -112,6 +117,10 @@ class PlayerState extends ArcaneService
   final PlayRequests _requests = PlayRequests();
   late final VolumeControl _volume;
   late final ProgressTracker _progress;
+  late final PlaybackClock _clock;
+  late final PlayOrder _order;
+  late final TrackTitles _titles;
+  late final LoadingNotice _loading;
 
   /// The equalizer's sliders and switches.
   late final EqualizerControl equalizer;
@@ -135,12 +144,9 @@ class PlayerState extends ArcaneService
   /// When [buffering] was last updated, so it changes a few times a second.
   final Stopwatch _bufferingClock = Stopwatch();
 
-  /// Whether a track that is not on this machine is still loading — a URL
-  /// downloading, a live stream connecting — so a simple notice can say the
-  /// audio has not started yet. False while casting, while one track
-  /// crosses over into the next, and while [buffering] tells how a copy
-  /// from a network share is coming along, which says more.
-  final ValueNotifier<bool> streamLoading = ValueNotifier(false);
+  /// Whether a track that is not on this machine is still loading
+  /// ([LoadingNotice.isLoading]).
+  ValueListenable<bool> get streamLoading => _loading.isLoading;
 
   /// Whether what the video engine was last given is sound with no picture,
   /// such as an audiobook.
@@ -148,58 +154,7 @@ class PlayerState extends ArcaneService
 
   /// Whether the login of the share source being played from is being tried on
   /// the server, which can take a while too.
-  bool _checkingLogin = false;
-
-  void _setCheckingLogin({required bool checking}) {
-    if (_checkingLogin == checking) return;
-    _checkingLogin = checking;
-    _engineLoadingChanged();
-  }
-
-  /// Merges the engine's [AudioEngine.loading] with what the player knows:
-  /// a cast, a crossfade and the detailed [buffering] progress each take
-  /// the place of the simple notice.
-  void _engineLoadingChanged() {
-    streamLoading.value =
-        (engine.loading.value || _checkingLogin) &&
-        !casting &&
-        !engine.crossfading &&
-        buffering.value == null;
-  }
-
-  /// The detailed progress of a network-share copy takes the place of the
-  /// simple notice while it runs.
-  void _bufferingChanged() {
-    if (buffering.value != null) streamLoading.value = false;
-  }
-
-  /// The entry of the station whose song title is shown, if any.
-  PlaylistEntry? _streamEntry;
-
-  /// Shows what a playing station says about itself: its `StreamTitle` is
-  /// the song title in the main window (the playlist keeps the entry's own
-  /// title, the station's name), and its bitrate and sample rate light the
-  /// kbps and kHz displays. The song title goes when the station stops.
-  void _streamInfoChanged() {
-    final info = engine.streamInfo.value;
-    final entry = playlist.currentEntry;
-    final playingEntry =
-        info != null && entry != null && entry.location == info.location
-        ? entry
-        : null;
-    final previous = _streamEntry;
-    if (previous != null && !identical(previous, playingEntry)) {
-      playlist.clearStreamTitle(previous);
-    }
-    _streamEntry = playingEntry;
-    if (playingEntry == null) return;
-    playlist.updateStreamEntry(
-      playingEntry,
-      title: info!.title,
-      bitrate: info.bitrate,
-      sampleRate: info.sampleRate,
-    );
-  }
+  final ValueNotifier<bool> _checkingLogin = ValueNotifier(false);
 
   /// The tracks to play.
   @override
@@ -253,7 +208,7 @@ class PlayerState extends ArcaneService
       engine.setPaused(wasPaused);
     }
     if (seekTo != null) {
-      elapsedSec = at.inSeconds;
+      _clock.elapsedSec = at.inSeconds;
       _progress.report(at: seekTo);
     }
     // Paused at the device, or dropped by it: the buttons say so too.
@@ -261,7 +216,7 @@ class PlayerState extends ArcaneService
       playing = false;
       paused = true;
       playIcon = 1;
-      _stopTicker();
+      _clock.stop();
     }
     notifyListeners();
   }
@@ -327,14 +282,15 @@ class PlayerState extends ArcaneService
   @override
   bool paused = false;
   @override
-  bool shuffle = false;
+  bool get shuffle => _order.shuffle;
+  set shuffle(bool value) => _order.shuffle = value;
   @override
-  bool repeat = false;
+  bool get repeat => _order.repeat;
 
-  /// Manual playlist advance (`config_pladv` off): a finished track does
-  /// not move on to the next one. With [repeat] on it plays again, which
-  /// is the classic player's "repeat track" (PlayQueue.cpp).
-  bool manualAdvance = false;
+  /// Whether a finished track does not move on to the next one
+  /// ([PlayOrder.manualAdvance]).
+  bool get manualAdvance => _order.manualAdvance;
+  set manualAdvance(bool value) => _order.manualAdvance = value;
   @override
   bool get eqOpen => layout.eqOpen;
   @override
@@ -398,11 +354,12 @@ class PlayerState extends ArcaneService
 
   /// 0..256 seek position, posbar thumb maps directly.
   @override
-  int position = 0;
+  int get position => _clock.position;
 
   /// The elapsed time of the current track, in whole seconds.
   @override
-  int elapsedSec = 0;
+  int get elapsedSec => _clock.elapsedSec;
+  set elapsedSec(int value) => _clock.elapsedSec = value;
 
   /// The current track's length in seconds (0 when unknown).
   @override
@@ -415,21 +372,15 @@ class PlayerState extends ArcaneService
   int get mixrate => (playlist.currentEntry?.sampleRate ?? 0) ~/ 1000;
 
   /// The app's version, shown after the program name; empty until read.
-  String version = "";
+  String get version => _titles.version;
+  set version(String value) => _titles.version = value;
 
   /// The program name and version, shown when there is no track.
-  String get idleTitle => version.isEmpty ? "Amped" : "Amped $version";
+  String get idleTitle => _titles.idleTitle;
 
-  /// The song title shown in the main window: "N. Title (m:ss)" for the
-  /// current entry, or [idleTitle] when the playlist is empty.
+  /// The song title shown in the main window ([TrackTitles.title]).
   @override
-  String get title {
-    final entry = playlist.currentEntry;
-    if (entry == null) return idleTitle;
-    final duration = entry.duration;
-    final length = duration == null ? "" : " (${formatTrackLength(duration)})";
-    return "${playlist.current + 1}. ${entry.playingTitle}$length";
-  }
+  String get title => _titles.title;
 
   @override
   int playIcon = 2;
@@ -445,8 +396,6 @@ class PlayerState extends ArcaneService
 
   @override
   bool get eqAuto => equalizer.auto;
-
-  Timer? _ticker;
 
   /// The location whose stream failed and fell back to its downloaded copy
   /// once already, so a copy that will not play either does not send the
@@ -523,7 +472,7 @@ class PlayerState extends ArcaneService
       playing = true;
       playIcon = 0;
       _outputs.setPaused(false);
-      _startTicker();
+      _clock.start(_tick);
       notifyListeners();
       return;
     }
@@ -548,7 +497,7 @@ class PlayerState extends ArcaneService
     // Skipping away from a track: that is where it was left.
     if (playing || paused) _progress.report();
     final request = _requests.begin();
-    _setCheckingLogin(checking: false);
+    _checkingLogin.value = false;
     // A cast goes on with this track.
     if (casting || (cast?.connecting ?? false)) {
       _castFollow = true;
@@ -785,7 +734,7 @@ class PlayerState extends ArcaneService
             isWanted: () => _requests.isCurrent(request),
             onChecking: ({required checking}) {
               if (_requests.isCurrent(request)) {
-                _setCheckingLogin(checking: checking);
+                _checkingLogin.value = checking;
               }
             },
           ) ??
@@ -798,7 +747,7 @@ class PlayerState extends ArcaneService
         level: Level.warning,
         module: "PlayerState",
       );
-      if (_requests.isCurrent(request)) _setCheckingLogin(checking: false);
+      if (_requests.isCurrent(request)) _checkingLogin.value = false;
       return ShareSignIn.unavailable;
     }
   }
@@ -842,11 +791,7 @@ class PlayerState extends ArcaneService
     // While casting, the ticker follows the device's position, and the app
     // sends the track there from where the player is.
     if (casting) cast!.seek(resumeAt);
-    elapsedSec = resumeAt.inSeconds;
-    position = (resumeAt.inMilliseconds * 256 ~/ length.inMilliseconds).clamp(
-      0,
-      256,
-    );
+    _clock.resumedAt(resumeAt, length);
     notifyListeners();
   }
 
@@ -860,9 +805,8 @@ class PlayerState extends ArcaneService
     playing = true;
     paused = false;
     playIcon = 0;
-    position = 0;
-    elapsedSec = 0;
-    _startTicker();
+    _clock.reset();
+    _clock.start(_tick);
     if (_castFollow) {
       // It plays on the device; here it only keeps time.
       _castFollow = false;
@@ -927,12 +871,10 @@ class PlayerState extends ArcaneService
 
   /// Whether playback stops when the current track ends (Ctrl+V,
   /// `BUTTON4_CTRL`).
-  bool stopAfterCurrent = false;
+  bool get stopAfterCurrent => _order.stopAfterCurrent;
 
-  void toggleStopAfterCurrent() {
-    stopAfterCurrent = !stopAfterCurrent;
-    notifyListeners();
-  }
+  /// Switches [stopAfterCurrent].
+  void toggleStopAfterCurrent() => _order.toggleStopAfterCurrent();
 
   @override
   bool get autoResume => options.autoResume;
@@ -948,7 +890,7 @@ class PlayerState extends ArcaneService
 
   /// How long the end of one track and the start of the next overlap when
   /// crossfading.
-  static const Duration crossfadeLength = Duration(seconds: 5);
+  static const Duration crossfadeLength = CrossfadeRule.length;
 
   /// The request whose track already crossfaded, or was found not to, so
   /// the ticker decides only once per track.
@@ -960,22 +902,21 @@ class PlayerState extends ArcaneService
   bool _maybeCrossfade(Duration elapsed, Duration total) {
     final request = _requests.current;
     if (!crossfade || _crossfadeChecked == request) return false;
-    if (total < crossfadeLength * 2 || elapsed < total - crossfadeLength) {
-      return false;
-    }
+    if (!CrossfadeRule.isDue(elapsed: elapsed, total: total)) return false;
     _crossfadeChecked = request;
-    if (stopAfterCurrent) return false;
-    final next = _nextAfterTrack();
+    if (_order.stopAfterCurrent) return false;
+    final next = _order.afterTrack();
     if (next < 0) return false;
-    // A video's sound does not pass through SoLoud, so it cannot fade. A
-    // share's AAC is told apart like any file's, not like a media server's.
-    final nextLocation = playlist.entryAt(next).location;
-    if (Playlist.isVideo(nextLocation) ||
-        (!SourceLocation.isShare(nextLocation) &&
-            SourceLocation.playsInVideoEngine(nextLocation)) ||
-        Playlist.playsInVideoEngine(nextLocation)) {
+    if (!CrossfadeRule.canFadeInto(playlist.entryAt(next).location)) {
       return false;
     }
+    Arcane.log(
+      "Crossfading into the next track",
+      level: Level.debug,
+      module: "PlayerState",
+      method: "_maybeCrossfade",
+      metadata: {"index": "$next"},
+    );
     // The new request supersedes the fading track's end report.
     final left = total - elapsed;
     unawaited(
@@ -990,15 +931,8 @@ class PlayerState extends ArcaneService
   }
 
   /// How far the position may run past the track length before the track
-  /// counts as finished although SoLoud has not said so.
-  ///
-  /// SoLoud streams MP3s from disk and only ends the voice once it has
-  /// decoded as many frames as it counted when opening the file. When the
-  /// decoder delivers fewer (for example LAME files whose encoder padding
-  /// gets trimmed while streaming), the voice never ends: it plays silence
-  /// and its position keeps counting up. Seeking resynchronises the count,
-  /// which is why such tracks do end after a seek.
-  static const Duration overrunGrace = Duration(milliseconds: 500);
+  /// counts as finished ([PlaybackClock.overrunGrace]).
+  static const Duration overrunGrace = PlaybackClock.overrunGrace;
 
   /// Called by the engine when request [request]'s track ends by itself, and
   /// by the ticker when the position has run past the track's length. Only
@@ -1010,24 +944,18 @@ class PlayerState extends ArcaneService
     // Anything that follows (the next track, or a stop) supersedes this
     // request, so a second end report for the same track is ignored.
     _requests.supersede();
-    if (stopAfterCurrent) {
-      stopAfterCurrent = false;
+    if (_order.stopAfterCurrent) {
+      _order.stopAfterCurrent = false;
       stop();
       return;
     }
-    final next = _nextAfterTrack();
+    final next = _order.afterTrack();
     if (next < 0) {
       stop();
     } else {
       unawaited(playIndex(next));
     }
   }
-
-  /// The entry to play once the current track ends, or -1 to stop. With
-  /// manual advance it is the same track in repeat, or none (PlayQueue.cpp).
-  int _nextAfterTrack() => manualAdvance
-      ? (repeat ? playlist.current : -1)
-      : playlist.nextIndex(shuffle: shuffle, repeat: repeat);
 
   /// Adds the subtitle files beside the video at [location], on this machine
   /// or on a share, as tracks to choose from.
@@ -1101,9 +1029,9 @@ class PlayerState extends ArcaneService
     _outputs.setPaused(paused);
     if (paused) {
       _progress.report();
-      _stopTicker();
+      _clock.stop();
     } else {
-      _startTicker();
+      _clock.start(_tick);
     }
     notifyListeners();
   }
@@ -1122,7 +1050,7 @@ class PlayerState extends ArcaneService
   void _halt() {
     if (playing || paused) _progress.report();
     _requests.supersede();
-    _setCheckingLogin(checking: false);
+    _checkingLogin.value = false;
     _fellBackTo = null;
     buffering.value = null;
     _castFollow = false;
@@ -1131,10 +1059,9 @@ class PlayerState extends ArcaneService
     _closeVideo();
     playing = false;
     paused = false;
-    position = 0;
-    elapsedSec = 0;
+    _clock.reset();
     playIcon = 2;
-    _stopTicker();
+    _clock.stop();
     notifyListeners();
   }
 
@@ -1153,26 +1080,11 @@ class PlayerState extends ArcaneService
 
   /// Left/Right arrows (`FFWD5S`/`REW5S`): seek by [delta].
   @override
-  void seekBy(Duration delta) {
-    final total = playlist.currentEntry?.duration;
-    if (!(playing || paused) || total == null || total == Duration.zero) return;
-    var target = Duration(seconds: elapsedSec) + delta;
-    if (target < Duration.zero) target = Duration.zero;
-    if (target > total) target = total;
-    _seek(target, total);
-  }
+  void seekBy(Duration delta) =>
+      _clock.seekBy(delta, isActive: playing || paused);
 
   /// Seeks the playing track to [at] (as far as its length allows).
-  void seekTo(Duration at) {
-    final total = playlist.currentEntry?.duration;
-    if (total == null || total <= Duration.zero) return;
-    final target = at < Duration.zero
-        ? Duration.zero
-        : at > total
-        ? total
-        : at;
-    _seek(target, total);
-  }
+  void seekTo(Duration at) => _clock.seekTo(at);
 
   /// Up/Down arrows (`VOLUMEUP`/`DOWN`): about 2% per press.
   void volumeBy(int delta) => _volume.by(delta);
@@ -1184,18 +1096,15 @@ class PlayerState extends ArcaneService
   void lastTrack() => _skipTo(playlist.length - 1);
 
   /// Numpad 1/3 (`JUMP10BACK`/`FWD`): ten tracks back or forward.
-  void jumpTracks(int delta) {
-    if (playlist.isEmpty) return;
-    _skipTo((playlist.current + delta).clamp(0, playlist.length - 1));
-  }
+  void jumpTracks(int delta) => _skipTo(_order.jump(delta));
 
   /// Next/previous track: plays it when something was playing, otherwise
   /// just makes it current.
   @override
-  void next() => _skipTo(playlist.nextIndex(shuffle: shuffle, repeat: true));
+  void next() => _skipTo(_order.next());
 
   @override
-  void prev() => _skipTo(playlist.previousIndex(shuffle: shuffle));
+  void prev() => _skipTo(_order.previous());
 
   void _skipTo(int index) {
     if (index < 0) return;
@@ -1208,37 +1117,15 @@ class PlayerState extends ArcaneService
   }
 
   @override
-  void toggleShuffle() {
-    shuffle = !shuffle;
-    notifyListeners();
-  }
+  void toggleShuffle() => _order.toggleShuffle();
 
   @override
-  void toggleRepeat() {
-    repeat = !repeat;
-    notifyListeners();
-  }
+  void toggleRepeat() => _order.toggleRepeat();
 
-  /// The Playlist Editor's `Repeat` as gen_ff's core keeps it: 0 off, 1
-  /// the playlist, -1 the track (repeat with manual playlist advance;
-  /// Core::getRepeat).
-  int get repeatValue => !repeat
-      ? 0
-      : manualAdvance
-      ? -1
-      : 1;
-
-  /// Sets [repeatValue]: 0 turns repeat and manual advance off, a positive
-  /// value repeats the playlist and a negative one the track
-  /// (Core::setRepeat).
-  set repeatValue(int value) {
-    final repeat = value != 0;
-    final manualAdvance = value < 0;
-    if (repeat == this.repeat && manualAdvance == this.manualAdvance) return;
-    this.repeat = repeat;
-    this.manualAdvance = manualAdvance;
-    notifyListeners();
-  }
+  /// What repeats: 0 nothing, 1 the playlist, -1 the track
+  /// ([PlayOrder.repeatValue]).
+  int get repeatValue => _order.repeatValue;
+  set repeatValue(int value) => _order.repeatValue = value;
 
   @override
   void setVolume(int value) => _volume.set(value);
@@ -1255,30 +1142,7 @@ class PlayerState extends ArcaneService
 
   /// Seeks to [value] (0..256 of the track).
   @override
-  void setSeek(int value) {
-    position = value.clamp(0, 256);
-    final total = playlist.currentEntry?.duration;
-    if (total != null) {
-      _seekEngines(total * (position / 256));
-    }
-    notifyListeners();
-  }
-
-  /// Seeks to exactly [target] in the [total] long track: the position
-  /// bar's 256 steps are minutes apart on a long audiobook.
-  void _seek(Duration target, Duration total) {
-    position = (target.inMilliseconds * 256 ~/ total.inMilliseconds).clamp(
-      0,
-      256,
-    );
-    _seekEngines(target);
-    notifyListeners();
-  }
-
-  void _seekEngines(Duration target) {
-    _outputs.seek(target);
-    elapsedSec = target.inSeconds;
-  }
+  void setSeek(int value) => _clock.setSeek(value);
 
   @override
   void setPreamp(int value) => equalizer.setPreamp(value);
@@ -1358,64 +1222,41 @@ class PlayerState extends ArcaneService
   /// Shades or unshades every window that supports it.
   void toggleAllShades() => layout.toggleAllShades();
 
-  /// Follows the playback position for the display and seek bar.
-  void _startTicker() {
-    _ticker?.cancel();
-    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_requests.isLoading) return;
-      final elapsed = _outputs.position;
-      final total = playlist.currentEntry?.duration;
-      if (playing &&
-          total != null &&
-          total > Duration.zero &&
-          elapsed >= total + overrunGrace) {
+  /// Follows the playback position: moves on from a track that has ended or is
+  /// about to, counts it, reports its place, and shows it.
+  void _tick() {
+    if (_requests.isLoading) return;
+    final elapsed = _outputs.position;
+    final total = playlist.currentEntry?.duration;
+    if (playing && total != null && total > Duration.zero) {
+      if (PlaybackClock.hasOverrun(elapsed, total)) {
+        Arcane.log(
+          "The track ran past its length; taking it as finished",
+          level: Level.debug,
+          module: "PlayerState",
+          method: "_tick",
+        );
         _onTrackFinished(_requests.current);
         return;
       }
-      if (playing &&
-          total != null &&
-          total > Duration.zero &&
-          !_outputs.onVideo &&
-          !casting &&
-          _maybeCrossfade(elapsed, total)) {
+      if (!_outputs.onVideo && !casting && _maybeCrossfade(elapsed, total)) {
         return;
       }
-      if (playing &&
-          total != null &&
-          total > Duration.zero &&
-          ProgressTracker.playedEnough(elapsed, total)) {
-        _progress.countPlay();
-      }
-      if (playing && _progress.due(elapsed)) {
-        _progress.report(at: elapsed);
-      }
-      final seconds = elapsed.inSeconds;
-      final pos = total == null || total.inMilliseconds == 0
-          ? 0
-          : (elapsed.inMilliseconds * 256 ~/ total.inMilliseconds).clamp(
-              0,
-              256,
-            );
-      if (seconds == elapsedSec && pos == position) return;
-      elapsedSec = seconds;
-      position = pos;
-      notifyListeners();
-    });
-  }
-
-  void _stopTicker() {
-    _ticker?.cancel();
-    _ticker = null;
+      if (ProgressTracker.playedEnough(elapsed, total)) _progress.countPlay();
+    }
+    if (playing && _progress.due(elapsed)) _progress.report(at: elapsed);
+    _clock.show(elapsed);
   }
 
   @override
   void dispose() {
     if (playing || paused) _progress.report();
-    _stopTicker();
+    _clock.dispose();
+    _order.dispose();
     _volume.dispose();
     _outputs.dispose();
-    engine.streamInfo.removeListener(_streamInfoChanged);
-    engine.loading.removeListener(_engineLoadingChanged);
+    _titles.dispose();
+    _loading.dispose();
     unawaited(engine.stop());
     engine.dispose();
     video?.dispose();
@@ -1424,10 +1265,9 @@ class PlayerState extends ArcaneService
     layout.dispose();
     playlist.removeListener(notifyListeners);
     playlist.dispose();
-    buffering.removeListener(_bufferingChanged);
     buffering.dispose();
     stopRequests.dispose();
-    streamLoading.dispose();
+    _checkingLogin.dispose();
     super.dispose();
   }
 }
