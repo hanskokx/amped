@@ -1124,6 +1124,89 @@ void main() {
     });
   });
 
+  group("a track that fails after another", () {
+    const clip = "http://radio.test/clip.mp4";
+    const song = "http://radio.test/a.mp3";
+    const place = Duration(seconds: 42);
+    final episode = SourceLocation.build("server", "episode.mp3");
+    late PlayerBench bench;
+    late List<(String, Duration)> reported;
+
+    setUp(() {
+      bench = PlayerBench()..useSources();
+      reported = [];
+      bench.player
+        ..keepsPlace = ((_) => true)
+        ..progressReporter = (entry, position, length, {required finished}) {
+          reported.add((entry.location, position));
+        };
+    });
+
+    tearDown(() {
+      bench.player.stop();
+      PlayerBench.clearSources();
+    });
+
+    /// Plays [first] up to [place], with [episode] after it, which has a known
+    /// length and can't be played.
+    Future<void> playFirst(String first) async {
+      await bench.playlist.add([first, episode]);
+      bench.playlist.updateEntry(
+        bench.playlist.entryAt(1),
+        duration: PlayerBench.length,
+      );
+      bench.unplayable.add(episode);
+      await bench.player.playIndex(0);
+      bench.video.position = place;
+      bench.audio.at = place;
+    }
+
+    for (final (kind, first) in [("a video", clip), ("a song", song)]) {
+      test("is not given the place of $kind", () async {
+        await playFirst(first);
+        await bench.player.playIndex(1);
+        await pumpEventQueue();
+        expect(bench.audio.played.last, episode);
+        expect(bench.player.playing, isFalse);
+        expect(reported, [(first, place)]);
+      });
+
+      test("tells its own once its download plays, after $kind", () async {
+        await playFirst(first);
+        final downloads = BenchDownloads(episode);
+        addTearDown(downloads.dispose);
+        bench.player.downloads = downloads;
+        // The first try fails, and the second finds the copy.
+        bench.hold(Wait.audioPlay, after: 1);
+        await bench.player.playIndex(1);
+        await pumpEventQueue();
+        expect(bench.reached, isTrue);
+        bench.unplayable.clear();
+        bench.release();
+        await pumpEventQueue();
+        expect(reported, [(first, place)]);
+
+        bench.audio.at = const Duration(seconds: 7);
+        bench.player.stop();
+        expect(reported, [
+          (first, place),
+          (episode, const Duration(seconds: 7)),
+        ]);
+      });
+    }
+
+    test("keeps the place it was left at when it is the same one", () async {
+      await playFirst(song);
+      bench.unplayable.add(song);
+      // Where the engine is once it has failed.
+      final again = bench.player.playIndex(0);
+      bench.audio.at = Duration.zero;
+      await again;
+      await pumpEventQueue();
+      expect(reported, [(song, place)]);
+    });
+  });
+
   group("disposing", () {
     const a = "http://radio.test/a.mp3";
     late PlayerBench bench;

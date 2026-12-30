@@ -27,9 +27,10 @@ class ProgressTracker {
   final PlaybackOutputs _outputs;
   final PlayRequests _requests;
 
-  /// Told where the user is in a track of a remote source (a podcast
-  /// episode), now and then while it plays and when it stops, pauses, is
-  /// skipped or ends. Set by the app, which keeps and sends it on.
+  /// Told where the user is in a track that keeps its place: one of a remote
+  /// source (a podcast episode), or a local file that [keepsPlace] names. That
+  /// is now and then while it plays, and when it stops, pauses, is skipped or
+  /// ends. Set by the app, which keeps and sends it on.
   void Function(
     PlaylistEntry entry,
     Duration position,
@@ -46,6 +47,11 @@ class ProgressTracker {
   /// Whether the local file at a location keeps its place, as a source's
   /// track does: an audiobook or a podcast episode of a local folder.
   bool Function(String location)? keepsPlace;
+
+  /// The entry that started last, and the request that started it. Until
+  /// another one starts, the position is this one's.
+  PlaylistEntry? _started;
+  int _startedRequest = -1;
 
   /// The play request that was already counted.
   int _countedRequest = -1;
@@ -71,8 +77,11 @@ class ProgressTracker {
   bool due(Duration elapsed) =>
       (elapsed - _lastReported).abs() >= progressInterval;
 
-  /// Starts over for a track that starts from its beginning.
-  void trackStarted() {
+  /// Starts over for [entry], which the current request plays from its
+  /// beginning.
+  void trackStarted(PlaylistEntry entry) {
+    _started = entry;
+    _startedRequest = _requests.current;
     _ended = false;
     _lastReported = Duration.zero;
   }
@@ -81,7 +90,8 @@ class ProgressTracker {
   void resumedAt(Duration at) => _lastReported = at;
 
   /// Reports the current track's progress when it keeps its place: [at] (where
-  /// it plays by default), or the whole track when [finished].
+  /// it plays by default), or the whole track when [finished]. A track that is
+  /// still loading, or that could not be played, has no place to report.
   void report({Duration? at, bool finished = false}) {
     final PlaylistEntry? entry = _playlist.currentEntry;
     final Duration? length = entry?.duration;
@@ -91,8 +101,9 @@ class ProgressTracker {
         !keeps(entry) ||
         length == null ||
         length <= Duration.zero ||
-        // A track is being loaded: the position is the previous one's.
-        _requests.isLoading ||
+        // The position is that of the track before it.
+        !identical(entry, _started) ||
+        !_requests.isCurrent(_startedRequest) ||
         (_ended && !finished)) {
       return;
     }

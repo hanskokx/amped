@@ -52,7 +52,7 @@ void main() {
       ..setCurrent(index)
       ..updateEntry(playlist.entryAt(index), duration: total);
     requests.loaded(request);
-    progress.trackStarted();
+    progress.trackStarted(playlist.entryAt(index));
   }
 
   group("a place", () {
@@ -86,14 +86,27 @@ void main() {
       expect(reported, [(episode, const Duration(seconds: 60), false)]);
     });
 
-    test("is not told while a track loads", () {
+    test("is not told until the track that loads has started", () {
       start(0);
       final int request = requests.begin();
       progress.report();
       expect(reported, isEmpty);
       requests.loaded(request);
       progress.report();
+      expect(reported, isEmpty);
+      progress
+        ..trackStarted(playlist.entryAt(0))
+        ..report();
       expect(reported, hasLength(1));
+    });
+
+    test("is not told of a track made current without playing it", () {
+      start(0);
+      playlist
+        ..setCurrent(1)
+        ..updateEntry(playlist.entryAt(1), duration: length);
+      progress.report();
+      expect(reported, isEmpty);
     });
 
     test("is not told after the track finished, until one starts", () {

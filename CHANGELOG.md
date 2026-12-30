@@ -33,6 +33,8 @@ entry with several tags goes under the group of its first tag.
 - [all] Fixed a modern skin's main window showing only its title bar.
 - [all] Stopping, pausing or skipping a video or audiobook no longer loses your
   place in it.
+- [all] An episode or audiobook that can't be played no longer takes on the place
+  of the track before it, which could mark it as heard.
 
 ### [desktop]
 

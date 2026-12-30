@@ -852,7 +852,7 @@ class PlayerState extends ArcaneService
 
   /// Shows [entry] as playing, [length] long.
   void _startedPlaying(PlaylistEntry entry, Duration length) {
-    _progress.trackStarted();
+    _progress.trackStarted(entry);
     _fellBackTo = null;
     playlist.updateEntry(entry, duration: length);
     // Pick up tags changed since the file was cached.
