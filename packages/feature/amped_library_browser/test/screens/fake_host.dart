@@ -36,6 +36,9 @@ Future<ClassicSkinData> testSkin() async {
 /// that show what they were asked for. Whatever else is asked of it throws,
 /// so a widget that starts asking for more fails in its test.
 class FakeHost implements LayoutHost {
+  @override
+  bool namesUnsettled = false;
+
   FakeHost(
     this.view, {
     this.rows = const [],
