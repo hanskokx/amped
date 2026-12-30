@@ -1,10 +1,12 @@
 import "dart:io";
 
 import "package:arcane_framework/arcane_framework.dart";
+import "package:bloc/bloc.dart";
 import "package:flutter/foundation.dart";
 
 import "console_interface.dart";
 import "file_interface.dart";
+import "logging_bloc_observer.dart";
 import "memory_interface.dart";
 import "redacting_interceptor.dart";
 
@@ -18,7 +20,8 @@ abstract class AppLogging {
   /// secrets in every event, and routes `debugPrint`, framework errors and
   /// unhandled errors through [Arcane.log] so what Flutter itself reports is
   /// masked and kept too. Amped code never calls `debugPrint`. A release
-  /// build's console takes warnings and errors only.
+  /// build's console takes warnings and errors only. Every Bloc is logged by a
+  /// [LoggingBlocObserver].
   static Future<void> init() async {
     Arcane.logger.reset();
     Arcane.logger.interceptors.add(redactingInterceptor);
@@ -31,6 +34,7 @@ abstract class AppLogging {
     await Arcane.logger.registerInterface(recent);
     _routeDebugPrint();
     _routeFrameworkErrors();
+    Bloc.observer = const LoggingBlocObserver();
   }
 
   /// Also writes events from info up to a file in [folder]: see
