@@ -36,6 +36,11 @@ entry with several tags goes under the group of its first tag.
 
 - [mobile] In Preferences, Media Sources is now at the top of Media Library.
 
+### [web]
+
+- [web] Tapping a piece in the classic skin guide now names it and marks it in
+  the list.
+
 ## 0.9.0
 
 ### [all]
