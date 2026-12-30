@@ -90,7 +90,7 @@ final class DocumentMenus: NSObject {
     if type == "submenu" {
       let parent = NSMenuItem(title: label, action: nil, keyEquivalent: "")
       let entries = entry["entries"] as? [[String: Any]] ?? []
-      parent.submenu = submenu(label, entries.map { item(for: $0, used: &used) })
+      parent.submenu = submenu(label, entries.map { self.item(for: $0, used: &used) })
       return parent
     }
     let item = NSMenuItem(
