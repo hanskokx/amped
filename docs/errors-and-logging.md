@@ -2,10 +2,29 @@
 
 ## Results
 
-Every API call returns a `Result<T, E>` and never throws. Errors are values:
-each API has a sealed error type, and exceptions from the network or the
-platform are mapped to it at the API boundary. Nothing above the API catches
-exceptions to learn what went wrong.
+Anything that can fail returns a `Result`. "Can fail" means it does input or
+output, calls a platform channel or FFI, parses data from outside the app, or
+would otherwise throw or return a stand-in (`null`, `false`, `[]`) for failure.
+This is the target for code as it is converted (see
+[Code rules](architecture.md#code-rules)).
+
+- Sync: `Result<T, E>`. Async: `FutureResult<T, E>`. No value: `Result<void, E>`.
+- `E` is `AppError`, or the API's own sealed type where callers need to tell
+  failures apart.
+- `null` still means "none" (the user cancelled, nothing found). It does not
+  mean "failed".
+- Exceptions end at the boundary that meets them. `Guard` (`amped_core`) is the
+  way to do that. It takes a required `module` and `method`, logs what it
+  catches, and has a companion for custom error types.
+- `throw` is left for bugs (`ArgumentError`, `StateError`, asserts).
+- A caller handles both cases (`fold` or `match`). It does not discard a
+  `Result` or read `.value` unchecked.
+- Exempt: getters and helpers that cannot fail, `build`, painters, and
+  overrides of signatures owned by Flutter or a third party. Those handle the
+  `Result` inside.
+
+Media sources and tag writing return a `Result` whose error carries the
+`SourceFailure` or `TagFailure`, so screens word problems as described below.
 
 `AppError` (`amped_core`) covers what every API can run into: a server that
 could not be reached or timed out (`NetworkError`), refused the sign-in or the
@@ -26,7 +45,7 @@ it knows. A server's message is never wrapped in a localized sentence.
 ## What our own code has to say
 
 What our own code has to say about a source is never English text in an
-exception. A source type throws a `SourceException` (every type's own
+exception. In code not yet converted, a source type throws a `SourceException` (every type's own
 exception extends it, as do `RemoteAuthException` and
 `BrowserSignInException`): `SourceException(message)` for words that were
 someone else's, `SourceException.problem(SourceProblem.notAServer, subject:
@@ -43,13 +62,47 @@ systems (`RemoteFileException`) follow the same rule. Tags follow it with
 
 ## Logging
 
-All logging goes through `Arcane.log`. Log what the user did, what the Bloc
-started and what the API returned, at an honest severity. The message is a
-constant: values go in `metadata:`, never into the string
-(`test/log_messages_test.dart` fails otherwise). Tokens and secrets are masked
-by the redacting interceptor before any interface sees them. The resolved URL
-of a share source's item holds the password: it is never saved, and it and any
-error that may quote it are logged only through `redact` and `redactError`.
+All logging goes through `Arcane.log`. Log enough that someone reading the log
+can say what the user did and what the app did about it. The rules here are the
+target for code as it is converted (see
+[Code rules](architecture.md#code-rules)).
+
+**The message is a constant**, so one message can be followed over time whatever
+data set it off. Everything that varies goes in `metadata`: names, counts, ids,
+and errors. An error's text is never the message or part of it. `module` and
+`method` say where. This holds for wrappers too: a helper that takes a message
+and passes it on may only be given constants. `test/log_messages_test.dart`
+fails when a value is interpolated into a message in `lib/`.
+
+| Where | What | Level |
+| --- | --- | --- |
+| a control, menu item, shortcut or drop | what the user did, by stable name | `info` |
+| a Bloc | the event received; state changes; errors | `info` / `debug` / `error` |
+| a handler or service method | what it started, and which branch it took when that changes the outcome | `debug` |
+| an API or platform boundary | the request, a summary of the answer | `debug` |
+| a failure | what failed and why, once, where the `Result` is created | `warning` |
+| a `Result` handled | only what the app does instead | `debug` |
+| an unexpected error | with its stack trace | `error` |
+
+- Nothing per frame, per tick or per drag update, and nothing in `build`. Log
+  the start and the end.
+- A file with nothing that acts or fails logs nothing.
+- Secrets go through `redact`. Tokens and secrets are masked by the redacting
+  interceptor before any interface sees them. The resolved URL of a share
+  source's item holds the password: it is never saved, and it and any error that
+  may quote it are logged only through `redact` and `redactError`.
+
+Shared places do much of the work:
+
+- A `BlocObserver`, set by `AppLogging.init`, logs every event's **type**, state
+  type changes and errors. It does not print event contents, which may hold
+  passwords. Handlers log the values that matter.
+- `amped_platform_ui` controls take a `logName` and log their own taps. The name
+  is a fixed identifier such as `playlist.save`, never the visible label. It is
+  optional in the signature so packages can move one at a time; converted
+  packages must pass it. `amped_platform_ui` depends on `amped_logging` for it.
+- Skin windows and menus log where they dispatch actions, not per button.
+
 ### Where events go
 
 `AppLogging.init` sends events to the console and keeps the latest in memory
