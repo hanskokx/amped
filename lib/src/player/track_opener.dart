@@ -311,15 +311,15 @@ class TrackOpener {
     }
   }
 
-  /// [location] for the log: without its login, as far as it can be told apart,
-  /// and masked for what can't.
+  /// [location] for the log, without its login. It is masked first: a password
+  /// may hold an `@` and then a `/`, `?` or `#`, and [Uri] ends the login at
+  /// that `@`.
   static String _shown(String location) {
-    final Uri? uri = Uri.tryParse(location);
-    return redact(
-      uri == null || uri.userInfo.isEmpty
-          ? location
-          : "${uri.replace(userInfo: "")}",
-    );
+    final String masked = redact(location);
+    final Uri? uri = Uri.tryParse(masked);
+    return uri == null || uri.userInfo.isEmpty
+        ? masked
+        : "${uri.replace(userInfo: "")}";
   }
 
   /// Logs that [entry] could not be opened because of [error].
