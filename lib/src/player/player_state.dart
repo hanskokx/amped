@@ -16,9 +16,13 @@ import "package:flutter/foundation.dart";
 import "audio_engine.dart";
 import "eq_presets.dart";
 import "equalizer_control.dart";
+import "play_requests.dart";
 import "playback_options.dart";
+import "playback_outputs.dart";
+import "progress_tracker.dart";
 import "subtitle_files.dart";
 import "video_engine.dart";
+import "volume_control.dart";
 import "window_layout.dart";
 import "window_layout_state.dart";
 import "window_layout_store.dart";
@@ -53,7 +57,7 @@ class PlayerState extends ArcaneService
     bool timeRemaining = false,
     double uiScale = 1.0,
     AudioEngine? engine,
-    this.video,
+    VideoEngine? video,
     Playlist? playlist,
     RemoteFiles? remoteFiles,
   }) : options = PlaybackOptions(store: store),
@@ -77,20 +81,37 @@ class PlayerState extends ArcaneService
        ),
        playlist = playlist ?? Playlist(),
        _remoteFiles = remoteFiles ?? RemoteFiles.shared,
-       _engine = engine ?? AudioEngine() {
+       _outputs = PlaybackOutputs(
+         audio: engine ?? AudioEngine(),
+         video: video,
+       ) {
     equalizer = EqualizerControl(
       store: store,
-      engine: _engine,
+      engine: this.engine,
       presets: EqPresets(store),
       playlist: this.playlist,
     )..addListener(notifyListeners);
+    _volume = VolumeControl(outputs: _outputs)..addListener(notifyListeners);
+    _progress = ProgressTracker(
+      playlist: this.playlist,
+      outputs: _outputs,
+      requests: _requests,
+    );
+    _outputs.addListener(notifyListeners);
     options.addListener(notifyListeners);
     layout.addListener(notifyListeners);
     this.playlist.addListener(notifyListeners);
-    _engine.streamInfo.addListener(_streamInfoChanged);
-    _engine.loading.addListener(_engineLoadingChanged);
+    this.engine.streamInfo.addListener(_streamInfoChanged);
+    this.engine.loading.addListener(_engineLoadingChanged);
     buffering.addListener(_bufferingChanged);
   }
+
+  /// The engines here, and the device a track is cast to.
+  final PlaybackOutputs _outputs;
+
+  final PlayRequests _requests = PlayRequests();
+  late final VolumeControl _volume;
+  late final ProgressTracker _progress;
 
   /// The equalizer's sliders and switches.
   late final EqualizerControl equalizer;
@@ -123,7 +144,7 @@ class PlayerState extends ArcaneService
 
   /// Whether what the video engine was last given is sound with no picture,
   /// such as an audiobook.
-  final ValueNotifier<bool> videoSoundOnly = ValueNotifier(false);
+  ValueNotifier<bool> get videoSoundOnly => _outputs.videoSoundOnly;
 
   /// Whether the login of the share source being played from is being tried on
   /// the server, which can take a while too.
@@ -140,9 +161,9 @@ class PlayerState extends ArcaneService
   /// the place of the simple notice.
   void _engineLoadingChanged() {
     streamLoading.value =
-        (_engine.loading.value || _checkingLogin) &&
+        (engine.loading.value || _checkingLogin) &&
         !casting &&
-        !_engine.crossfading &&
+        !engine.crossfading &&
         buffering.value == null;
   }
 
@@ -160,7 +181,7 @@ class PlayerState extends ArcaneService
   /// title, the station's name), and its bitrate and sample rate light the
   /// kbps and kHz displays. The song title goes when the station stops.
   void _streamInfoChanged() {
-    final info = _engine.streamInfo.value;
+    final info = engine.streamInfo.value;
     final entry = playlist.currentEntry;
     final playingEntry =
         info != null && entry != null && entry.location == info.location
@@ -184,57 +205,18 @@ class PlayerState extends ArcaneService
   @override
   final Playlist playlist;
 
-  final AudioEngine _engine;
-
   /// The audio engine (exposed so the app can start the device early).
-  AudioEngine get engine => _engine;
+  AudioEngine get engine => _outputs.audio;
 
   /// Draws video files' pictures; null when video is not available, and
   /// video files then do not play.
-  final VideoEngine? video;
+  VideoEngine? get video => _outputs.video;
 
   /// The device the video plays on, when it is sent to one (Chromecast).
   /// While it [VideoCast.active], the video here is paused and the
   /// controls act on the device.
-  VideoCast? get cast => _cast;
-  set cast(VideoCast? value) {
-    _cast?.removeListener(_followCastVolume);
-    _cast = value;
-    value?.addListener(_followCastVolume);
-    _followCastVolume();
-  }
-
-  VideoCast? _cast;
-
-  /// The volume from before a cast, while [volume] is the device's.
-  int? _volumeBeforeCast;
-
-  /// While casting, [volume] is the device's level; the volume from before
-  /// comes back when the cast ends.
-  void _followCastVolume() {
-    final cast = _cast;
-    if (cast != null && cast.active) {
-      final level = cast.volume;
-      if (level == null) return;
-      _volumeBeforeCast ??= volume;
-      _applyVolume((level * 255).round());
-    } else if (cast == null || !(cast.connecting || cast.switching)) {
-      final before = _volumeBeforeCast;
-      if (before == null) return;
-      _volumeBeforeCast = null;
-      _applyVolume(before);
-    }
-  }
-
-  /// Takes [value] here and as the system volume, sending the device nothing.
-  void _applyVolume(int value) {
-    if (value == volume) return;
-    volume = value;
-    _engine.setVolume(_localGain);
-    video?.setVolume(_localGain);
-    onVolumeSet?.call(volume / 255);
-    notifyListeners();
-  }
+  VideoCast? get cast => _outputs.cast;
+  set cast(VideoCast? value) => _outputs.cast = value;
 
   /// Sends the track that started to the device the last one played on.
   VoidCallback? castFollow;
@@ -243,14 +225,14 @@ class PlayerState extends ArcaneService
   bool _castFollow = false;
 
   /// The device ended the track by itself.
-  void castFinished() => _onTrackFinished(_playRequest);
+  void castFinished() => _onTrackFinished(_requests.current);
 
   /// Whether the video plays on a device, or is moving between two.
-  bool get casting => (cast?.active ?? false) || (cast?.switching ?? false);
+  bool get casting => _outputs.casting;
 
   /// Pauses the playback here, as the track went to a device.
   void castStarted() {
-    _engine.setPaused(true);
+    engine.setPaused(true);
     video?.setPaused(true);
     notifyListeners();
   }
@@ -259,8 +241,7 @@ class PlayerState extends ArcaneService
   void castEnded(Duration at, bool wasPaused) {
     if (!(playing || paused)) return;
     final video = this.video;
-    _engine.setVolume(_localGain);
-    video?.setVolume(_localGain);
+    _outputs.setVolume(_volume.localGain);
     // A station has no position to go back to.
     final length = playlist.currentEntry?.duration ?? Duration.zero;
     final seekTo = length > Duration.zero ? at : null;
@@ -268,12 +249,12 @@ class PlayerState extends ArcaneService
       if (seekTo != null) video.seek(seekTo);
       video.setPaused(wasPaused);
     } else {
-      if (seekTo != null) _engine.seek(seekTo);
-      _engine.setPaused(wasPaused);
+      if (seekTo != null) engine.seek(seekTo);
+      engine.setPaused(wasPaused);
     }
     if (seekTo != null) {
       elapsedSec = at.inSeconds;
-      _reportProgress(position: seekTo);
+      _progress.report(at: seekTo);
     }
     // Paused at the device, or dropped by it: the buttons say so too.
     if (wasPaused && playing) {
@@ -310,7 +291,7 @@ class PlayerState extends ArcaneService
   void setVideoStopOnClose(bool value) => options.setVideoStopOnClose(value);
 
   /// Whether the playing track is a video (`video_isVideoPlaying`).
-  bool get videoPlaying => video?.active ?? false;
+  bool get videoPlaying => _outputs.onVideo;
 
   /// The Video window's own close (its button, the menu, Alt+V): stops a
   /// playing video too when [videoStopOnClose] is set, unless [keepPlaying]
@@ -332,14 +313,14 @@ class PlayerState extends ArcaneService
   }
 
   @override
-  void startVisualization() => _engine.startVisualization();
+  void startVisualization() => _outputs.startVisualization();
 
   @override
-  void stopVisualization() => _engine.stopVisualization();
+  void stopVisualization() => _outputs.stopVisualization();
 
   @override
   (Float32List, Float32List)? get visualizationSamples =>
-      _engine.visualizationSamples;
+      _outputs.visualizationSamples;
 
   @override
   bool playing = false;
@@ -391,39 +372,29 @@ class PlayerState extends ArcaneService
 
   /// 0..255, volume.bmp row index maps `volume * 27 / 255`.
   @override
-  int volume = 200;
+  int get volume => _volume.volume;
 
-  /// Whether [volume] mirrors the device's own volume, as on a phone. The
-  /// sound is then left at full here: the system applies the level, and
-  /// scaling it again would make the slider quieter than the buttons.
-  bool followsSystemVolume = false;
-
-  double get _localGain => followsSystemVolume ? 1 : volume / 255;
+  /// Whether [volume] mirrors the device's own volume
+  /// ([VolumeControl.followsSystemVolume]).
+  bool get followsSystemVolume => _volume.followsSystemVolume;
+  set followsSystemVolume(bool value) => _volume.followsSystemVolume = value;
 
   /// Takes a level (0..1) the system volume changed to, without sending it
   /// back to the system.
-  void systemVolumeChanged(double level) {
-    final value = (level.clamp(0.0, 1.0) * 255).round();
-    if (value == volume) return;
-    if (casting) _volumeBeforeCast ??= volume;
-    volume = value;
-    cast?.setVolume(volume / 255);
-    notifyListeners();
-  }
+  void systemVolumeChanged(double level) => _volume.systemChanged(level);
 
   /// Called with the new level (0..1) when the slider moves, to pass it on
   /// to the system volume.
-  void Function(double level)? onVolumeSet;
+  void Function(double level)? get onVolumeSet => _volume.onVolumeSet;
+  set onVolumeSet(void Function(double level)? value) =>
+      _volume.onVolumeSet = value;
 
-  /// The playback speeds the slider snaps to.
-  static const List<double> speeds = [0.5, 1, 1.2, 1.5, 1.7, 2, 3];
-
-  /// The playback rate, one of [speeds]; 1 is normal.
+  /// The playback rate, one of [playbackSpeeds]; 1 is normal.
   @override
-  double playbackSpeed = 1;
+  double get playbackSpeed => _outputs.speed;
 
   @override
-  List<double> get playbackSpeeds => speeds;
+  List<double> get playbackSpeeds => PlaybackOutputs.speeds;
 
   /// 0..256 seek position, posbar thumb maps directly.
   @override
@@ -477,14 +448,6 @@ class PlayerState extends ArcaneService
 
   Timer? _ticker;
 
-  /// Bumped on every new playback request, so a slow track load that has been
-  /// superseded does not start playing.
-  int _playRequest = 0;
-
-  /// The request whose track is being loaded, so the ticker does not judge
-  /// the previous track's position against the new track's length.
-  int _startingRequest = -1;
-
   /// The location whose stream failed and fell back to its downloaded copy
   /// once already, so a copy that will not play either does not send the
   /// track round in a circle. Cleared when a track starts.
@@ -514,90 +477,46 @@ class PlayerState extends ArcaneService
   /// it is rather than skipping on to tracks that fail the same way.
   Future<bool> Function(PlaylistEntry entry, int index)? onUnreadable;
 
-  /// Told where the user is in a track of a remote source (a podcast
-  /// episode), now and then while it plays and when it stops, pauses, is
-  /// skipped or ends. Set by the app, which keeps and sends it on.
+  /// Told where the user is in a track that keeps its place
+  /// ([ProgressTracker.progressReporter]).
   void Function(
     PlaylistEntry entry,
     Duration position,
     Duration length, {
     required bool finished,
   })?
-  progressReporter;
+  get progressReporter => _progress.progressReporter;
+  set progressReporter(
+    void Function(
+      PlaylistEntry entry,
+      Duration position,
+      Duration length, {
+      required bool finished,
+    })?
+    value,
+  ) => _progress.progressReporter = value;
 
-  /// Told when the current track has been played enough to count as a play:
-  /// half of it, or [playCountCap] of it, or all of it. Set by the app,
-  /// which keeps the play counts. Never told twice for one start of a track.
-  void Function(PlaylistEntry entry)? playCounter;
+  /// Told when the current track counts as played
+  /// ([ProgressTracker.playCounter]).
+  void Function(PlaylistEntry entry)? get playCounter => _progress.playCounter;
+  set playCounter(void Function(PlaylistEntry entry)? value) =>
+      _progress.playCounter = value;
+
+  /// Whether the local file at a location keeps its place
+  /// ([ProgressTracker.keepsPlace]).
+  bool Function(String location)? get keepsPlace => _progress.keepsPlace;
+  set keepsPlace(bool Function(String location)? value) =>
+      _progress.keepsPlace = value;
 
   /// The offline downloads, to fall back to a downloaded copy when a
   /// streamed track fails to play. Set by the app once the downloads exist;
   /// null until then, and then nothing falls back.
   DownloadService? downloads;
 
-  /// The most that is played of a track before it counts as played.
-  static const Duration playCountCap = Duration(minutes: 4);
-
-  /// The play request that was already counted.
-  int _countedRequest = -1;
-
-  /// Counts the current track as played, once per start. Streams (no known
-  /// length) are not counted.
-  void _countPlay() {
-    if (_countedRequest == _playRequest) return;
-    final entry = playlist.currentEntry;
-    final length = entry?.duration;
-    if (entry == null || length == null || length <= Duration.zero) return;
-    _countedRequest = _playRequest;
-    playCounter?.call(entry);
-  }
-
-  /// Whether [elapsed] of a [total] long track is enough to count it.
-  static bool playedEnough(Duration elapsed, Duration total) {
-    final threshold = total ~/ 2;
-    return elapsed >= (threshold < playCountCap ? threshold : playCountCap);
-  }
-
-  /// How far playback was when progress was last reported, and whether the
-  /// current track already ended (nothing is reported after that).
-  Duration _lastReported = Duration.zero;
-  bool _ended = false;
-
-  /// Whether the local file at a location keeps its place, as a source's
-  /// track does: an audiobook or a podcast episode of a local folder.
-  bool Function(String location)? keepsPlace;
-
-  bool _keepsPlace(PlaylistEntry entry) =>
-      entry.isSource || (keepsPlace?.call(entry.location) ?? false);
-
-  /// Reports the current track's progress when it keeps its place:
-  /// [position] (the engine's by default), or the whole track when
-  /// [finished].
-  void _reportProgress({Duration? position, bool finished = false}) {
-    final entry = playlist.currentEntry;
-    final length = entry?.duration;
-    final report = progressReporter;
-    if (entry == null ||
-        report == null ||
-        !_keepsPlace(entry) ||
-        length == null ||
-        length <= Duration.zero ||
-        // A track is being loaded: the position is the previous one's.
-        _startingRequest == _playRequest ||
-        (_ended && !finished)) {
-      return;
-    }
-    // While casting, the device's clock is the one that runs.
-    final at = finished
-        ? length
-        : (position ?? (casting ? cast!.position : _engine.position));
-    _lastReported = at;
-    if (finished) _ended = true;
-    report(entry, at, length, finished: finished);
-  }
-
-  /// How often the progress is reported while a track plays.
-  static const Duration progressInterval = Duration(seconds: 15);
+  /// Reports where the track is: on the device while casting, and in the audio
+  /// engine otherwise.
+  void _reportPlace() =>
+      _progress.report(at: casting ? cast!.position : engine.position);
 
   /// The Play button: resumes when paused, restarts the current track when
   /// playing, otherwise starts the current (or first) track. In shuffle mode
@@ -608,9 +527,7 @@ class PlayerState extends ArcaneService
       paused = false;
       playing = true;
       playIcon = 0;
-      _engine.setPaused(casting);
-      video?.setPaused(casting);
-      cast?.setPaused(false);
+      _outputs.setPaused(false);
       _startTicker();
       notifyListeners();
       return;
@@ -634,10 +551,9 @@ class PlayerState extends ArcaneService
     final startNext = _startNext;
     _startNext = null;
     // Skipping away from a track: that is where it was left.
-    if (playing || paused) _reportProgress();
-    final request = ++_playRequest;
+    if (playing || paused) _reportPlace();
+    final request = _requests.begin();
     _setCheckingLogin(checking: false);
-    _startingRequest = request;
     // A cast goes on with this track.
     if (casting || (cast?.connecting ?? false)) {
       _castFollow = true;
@@ -647,16 +563,16 @@ class PlayerState extends ArcaneService
     final entry = playlist.currentEntry!;
     // A source track's tags are in the cache; the notification wants them.
     if (entry.isSource) await playlist.tagsRead(entry);
-    if (request != _playRequest) return;
+    if (!_requests.isCurrent(request)) return;
     _startingAt = startNext?.location == entry.location ? startNext : null;
     final resumeAt =
         _startingAt?.at ??
-        (_keepsPlace(entry) ? await resumeOffer?.call(entry) : null);
-    if (request != _playRequest) return;
+        (_progress.keeps(entry) ? await resumeOffer?.call(entry) : null);
+    if (!_requests.isCurrent(request)) return;
     // AUTO loads the track's preset before it starts.
     if (eqAuto) {
       final preset = await equalizer.presetFor(entry);
-      if (request != _playRequest) return;
+      if (!_requests.isCurrent(request)) return;
       if (preset != null) applyEq(preset.preamp, preset.bands);
     }
     // A video plays, sound and picture, through the video engine.
@@ -677,7 +593,7 @@ class PlayerState extends ArcaneService
       try {
         if (entry.isSource) {
           share = await SourceLocation.shareResolver?.call(entry.location);
-          if (request != _playRequest) return;
+          if (!_requests.isCurrent(request)) return;
         }
         location = videoLocation = share ?? entry.location;
         longAudio =
@@ -695,7 +611,7 @@ class PlayerState extends ArcaneService
           location = videoLocation = streamed
               ? await _remoteFiles.stream(location, ask: ask)
               : await _fetch(location, request, ask: ask);
-          if (request != _playRequest) return;
+          if (!_requests.isCurrent(request)) return;
           // The copy's size tells whether it is long.
           if (!streamed) {
             longAudio = video != null && Playlist.playsInVideoEngine(location);
@@ -703,13 +619,13 @@ class PlayerState extends ArcaneService
         }
         break;
       } on Object catch (error) {
-        if (request != _playRequest) return;
+        if (!_requests.isCurrent(request)) return;
         buffering.value = null;
         // Asked once for each time it is played.
         final answer = entry.isSource && !signedIn
             ? await _signIn(entry, request, error)
             : ShareSignIn.unavailable;
-        if (request != _playRequest) return;
+        if (!_requests.isCurrent(request)) return;
         place = _placeOf(entry);
         if (answer == ShareSignIn.unavailable) {
           _cannotOpen(entry, place, request, error);
@@ -754,26 +670,26 @@ class PlayerState extends ArcaneService
         _cannotOpen(entry, _placeOf(entry), request, error);
         return;
       }
-      if (request != _playRequest) return;
+      if (!_requests.isCurrent(request)) return;
     }
     if (isVideo || soundInVideoEngine) {
       if (video == null) {
-        if (_startingRequest == request) _startingRequest = -1;
+        _requests.loaded(request);
         _skipUnplayable(place);
         return;
       }
       // Its sound does not go through SoLoud, so there is nothing to fade.
-      await _engine.stop();
-      if (request != _playRequest) return;
+      await engine.stop();
+      if (!_requests.isCurrent(request)) return;
       videoSoundOnly.value = soundInVideoEngine;
       final length = await video.play(
         videoLocation,
-        volume: _castFollow ? 0 : _localGain,
+        volume: _castFollow ? 0 : _volume.localGain,
         speed: playbackSpeed,
         onFinished: () => _onTrackFinished(request),
       );
-      if (_startingRequest == request) _startingRequest = -1;
-      if (request != _playRequest) return;
+      _requests.loaded(request);
+      if (!_requests.isCurrent(request)) return;
       if (length == null) {
         _skipUnplayable(place);
         return;
@@ -798,23 +714,23 @@ class PlayerState extends ArcaneService
     }
     if (decoded) {
       final sound = await video?.extractAudio(videoLocation);
-      if (request != _playRequest) return;
+      if (!_requests.isCurrent(request)) return;
       if (sound == null) {
-        if (_startingRequest == request) _startingRequest = -1;
+        _requests.loaded(request);
         _skipUnplayable(place);
         return;
       }
       location = sound;
     }
-    final length = await _engine.play(
+    final length = await engine.play(
       location,
-      volume: _castFollow ? 0 : _localGain,
+      volume: _castFollow ? 0 : _volume.localGain,
       speed: playbackSpeed,
       onFinished: () => _onTrackFinished(request),
       crossfade: crossfade,
     );
-    if (_startingRequest == request) _startingRequest = -1;
-    if (request != _playRequest) return;
+    _requests.loaded(request);
+    if (!_requests.isCurrent(request)) return;
     if (length == null) {
       _skipUnplayable(place);
       return;
@@ -822,7 +738,7 @@ class PlayerState extends ArcaneService
     _closeVideo();
     _startedPlaying(entry, length);
     if (resumeAt != null && resumeAt < length) {
-      _engine.seek(resumeAt);
+      engine.seek(resumeAt);
       _resumedAt(resumeAt, length);
     }
   }
@@ -840,7 +756,7 @@ class PlayerState extends ArcaneService
       location,
       ask: ask,
       onProgress: (progress) {
-        if (request != _playRequest) return;
+        if (!_requests.isCurrent(request)) return;
         final first = !_bufferingClock.isRunning;
         if (!first &&
             _bufferingClock.elapsedMilliseconds < 250 &&
@@ -853,7 +769,7 @@ class PlayerState extends ArcaneService
         buffering.value = progress;
       },
     );
-    if (request == _playRequest) {
+    if (_requests.isCurrent(request)) {
       _bufferingClock.stop();
       buffering.value = null;
     }
@@ -871,9 +787,9 @@ class PlayerState extends ArcaneService
       return await SourceLocation.shareSignIn?.call(
             entry.location,
             error,
-            isWanted: () => request == _playRequest,
+            isWanted: () => _requests.isCurrent(request),
             onChecking: ({required checking}) {
-              if (request == _playRequest) {
+              if (_requests.isCurrent(request)) {
                 _setCheckingLogin(checking: checking);
               }
             },
@@ -887,7 +803,7 @@ class PlayerState extends ArcaneService
         level: Level.warning,
         module: "PlayerState",
       );
-      if (request == _playRequest) _setCheckingLogin(checking: false);
+      if (_requests.isCurrent(request)) _setCheckingLogin(checking: false);
       return ShareSignIn.unavailable;
     }
   }
@@ -905,7 +821,7 @@ class PlayerState extends ArcaneService
     int request,
     Object error,
   ) {
-    if (request != _playRequest) return;
+    if (!_requests.isCurrent(request)) return;
     Arcane.log(
       "Could not open the entry",
       // An error from a share may quote its URL, password and all.
@@ -916,7 +832,7 @@ class PlayerState extends ArcaneService
       level: Level.warning,
       module: "PlayerState",
     );
-    if (_startingRequest == request) _startingRequest = -1;
+    _requests.loaded(request);
     // Another entry was made current without playing it: that one stays.
     if (index >= 0 && index != playlist.current) {
       stop();
@@ -927,7 +843,7 @@ class PlayerState extends ArcaneService
 
   /// Shows the playback as already [resumeAt] into the [length] long track.
   void _resumedAt(Duration resumeAt, Duration length) {
-    _lastReported = resumeAt;
+    _progress.resumedAt(resumeAt);
     // While casting, the ticker follows the device's position, and the app
     // sends the track there from where the player is.
     if (casting) cast!.seek(resumeAt);
@@ -941,9 +857,8 @@ class PlayerState extends ArcaneService
 
   /// Shows [entry] as playing, [length] long.
   void _startedPlaying(PlaylistEntry entry, Duration length) {
-    _ended = false;
+    _progress.trackStarted();
     _fellBackTo = null;
-    _lastReported = Duration.zero;
     playlist.updateEntry(entry, duration: length);
     // Pick up tags changed since the file was cached.
     unawaited(playlist.refreshTags(entry));
@@ -956,7 +871,7 @@ class PlayerState extends ArcaneService
     if (_castFollow) {
       // It plays on the device; here it only keeps time.
       _castFollow = false;
-      _engine.setPaused(true);
+      engine.setPaused(true);
       video?.setPaused(true);
       castFollow?.call();
     }
@@ -997,11 +912,11 @@ class PlayerState extends ArcaneService
     stop();
     final handler = onUnreadable;
     if (handler != null && index >= 0 && index < playlist.length) {
-      final request = _playRequest;
+      final request = _requests.current;
       unawaited(
         handler(playlist.entryAt(index), index).then((handled) {
           // Another track was chosen while it asked.
-          if (request != _playRequest) return;
+          if (!_requests.isCurrent(request)) return;
           if (!handled) _playNextAfter(index);
         }),
       );
@@ -1048,7 +963,7 @@ class PlayerState extends ArcaneService
   /// crossfading is on, the track is long enough, and playback goes on
   /// after it; [elapsed] and [total] are the current track's.
   bool _maybeCrossfade(Duration elapsed, Duration total) {
-    final request = _playRequest;
+    final request = _requests.current;
     if (!crossfade || _crossfadeChecked == request) return false;
     if (total < crossfadeLength * 2 || elapsed < total - crossfadeLength) {
       return false;
@@ -1094,12 +1009,12 @@ class PlayerState extends ArcaneService
   /// by the ticker when the position has run past the track's length. Only
   /// the first call for the current request moves on.
   void _onTrackFinished(int request) {
-    if (request != _playRequest) return;
-    _countPlay();
-    _reportProgress(finished: true);
+    if (!_requests.isCurrent(request)) return;
+    _progress.countPlay();
+    _progress.report(finished: true);
     // Anything that follows (the next track, or a stop) supersedes this
     // request, so a second end report for the same track is ignored.
-    _playRequest++;
+    _requests.supersede();
     if (stopAfterCurrent) {
       stopAfterCurrent = false;
       stop();
@@ -1153,7 +1068,7 @@ class PlayerState extends ArcaneService
       if (files.isEmpty) return;
       final local = <SubtitleFile>[];
       for (final file in files) {
-        if (request != _playRequest) return;
+        if (!_requests.isCurrent(request)) return;
         final path = RemoteFiles.isRemote(file.location)
             ? await _remoteFiles.fetch(file.location, ask: ask)
             : file.location;
@@ -1165,7 +1080,7 @@ class PlayerState extends ArcaneService
           ),
         );
       }
-      if (request != _playRequest) return;
+      if (!_requests.isCurrent(request)) return;
       await video.addSubtitleFiles(local);
     } on Object catch (error) {
       Arcane.log(
@@ -1188,11 +1103,9 @@ class PlayerState extends ArcaneService
     paused = !paused;
     playing = !paused;
     playIcon = paused ? 1 : 0;
-    _engine.setPaused(paused || casting);
-    video?.setPaused(paused || casting);
-    cast?.setPaused(paused);
+    _outputs.setPaused(paused);
     if (paused) {
-      _reportProgress();
+      _reportPlace();
       _stopTicker();
     } else {
       _startTicker();
@@ -1212,14 +1125,14 @@ class PlayerState extends ArcaneService
 
   /// Stops without [stop] having been asked for, as when a sign-in is put off.
   void _halt() {
-    if (playing || paused) _reportProgress();
-    _playRequest++;
+    if (playing || paused) _reportPlace();
+    _requests.supersede();
     _setCheckingLogin(checking: false);
     _fellBackTo = null;
     buffering.value = null;
     _castFollow = false;
     unawaited(cast?.stop(silent: true));
-    unawaited(_engine.stop());
+    unawaited(engine.stop());
     _closeVideo();
     playing = false;
     paused = false;
@@ -1236,17 +1149,11 @@ class PlayerState extends ArcaneService
       stop();
       return;
     }
-    final request = _playRequest;
-    const steps = 20;
-    for (var i = steps - 1; i >= 0; i--) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      if (request != _playRequest) return;
-      _engine.setVolume(_localGain * i / steps);
-      video?.setVolume(_localGain * i / steps);
-    }
+    final request = _requests.current;
+    await _volume.fadeOut(isWanted: () => _requests.isCurrent(request));
+    if (!_requests.isCurrent(request)) return;
     stop();
-    _engine.setVolume(_localGain);
-    video?.setVolume(_localGain);
+    _outputs.setVolume(_volume.localGain);
   }
 
   /// Left/Right arrows (`FFWD5S`/`REW5S`): seek by [delta].
@@ -1273,7 +1180,7 @@ class PlayerState extends ArcaneService
   }
 
   /// Up/Down arrows (`VOLUMEUP`/`DOWN`): about 2% per press.
-  void volumeBy(int delta) => setVolume(volume + delta);
+  void volumeBy(int delta) => _volume.by(delta);
 
   /// Ctrl+Z / Ctrl+B (`BUTTON1_CTRL` / `BUTTON5_CTRL`): the
   /// first or last track.
@@ -1339,42 +1246,17 @@ class PlayerState extends ArcaneService
   }
 
   @override
-  void setVolume(int value) {
-    if (casting) _volumeBeforeCast ??= volume;
-    volume = value.clamp(0, 255);
-    _engine.setVolume(_localGain);
-    video?.setVolume(_localGain);
-    cast?.setVolume(volume / 255);
-    onVolumeSet?.call(volume / 255);
-    notifyListeners();
-  }
-
-  /// The volume before muting.
-  int _volumeBeforeMute = 200;
+  void setVolume(int value) => _volume.set(value);
 
   /// Whether the volume is all the way down.
-  bool get muted => volume == 0;
+  bool get muted => _volume.muted;
 
   /// Mutes, or brings back the volume from before.
-  void toggleMute() {
-    if (volume > 0) {
-      _volumeBeforeMute = volume;
-      setVolume(0);
-    } else {
-      setVolume(_volumeBeforeMute);
-    }
-  }
+  void toggleMute() => _volume.toggleMute();
 
-  /// Plays at the entry of [speeds] closest to [value].
+  /// Plays at the entry of [playbackSpeeds] closest to [value].
   @override
-  void setPlaybackSpeed(double value) {
-    playbackSpeed = speeds.reduce(
-      (a, b) => (a - value).abs() <= (b - value).abs() ? a : b,
-    );
-    _engine.setSpeed(playbackSpeed);
-    video?.setSpeed(playbackSpeed);
-    notifyListeners();
-  }
+  void setPlaybackSpeed(double value) => _outputs.setSpeed(value);
 
   /// Seeks to [value] (0..256 of the track).
   @override
@@ -1399,9 +1281,7 @@ class PlayerState extends ArcaneService
   }
 
   void _seekEngines(Duration target) {
-    _engine.seek(target);
-    video?.seek(target);
-    cast?.seek(target);
+    _outputs.seek(target);
     elapsedSec = target.inSeconds;
   }
 
@@ -1487,26 +1367,20 @@ class PlayerState extends ArcaneService
   void _startTicker() {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_startingRequest == _playRequest) return;
-      final video = this.video;
-      final onVideo = video != null && video.active;
-      final elapsed = casting
-          ? cast!.position
-          : onVideo
-          ? video.position
-          : _engine.position;
+      if (_requests.isLoading) return;
+      final elapsed = _outputs.position;
       final total = playlist.currentEntry?.duration;
       if (playing &&
           total != null &&
           total > Duration.zero &&
           elapsed >= total + overrunGrace) {
-        _onTrackFinished(_playRequest);
+        _onTrackFinished(_requests.current);
         return;
       }
       if (playing &&
           total != null &&
           total > Duration.zero &&
-          !onVideo &&
+          !_outputs.onVideo &&
           !casting &&
           _maybeCrossfade(elapsed, total)) {
         return;
@@ -1514,11 +1388,11 @@ class PlayerState extends ArcaneService
       if (playing &&
           total != null &&
           total > Duration.zero &&
-          playedEnough(elapsed, total)) {
-        _countPlay();
+          ProgressTracker.playedEnough(elapsed, total)) {
+        _progress.countPlay();
       }
-      if (playing && (elapsed - _lastReported).abs() >= progressInterval) {
-        _reportProgress(position: elapsed);
+      if (playing && _progress.due(elapsed)) {
+        _progress.report(at: elapsed);
       }
       final seconds = elapsed.inSeconds;
       final pos = total == null || total.inMilliseconds == 0
@@ -1541,13 +1415,14 @@ class PlayerState extends ArcaneService
 
   @override
   void dispose() {
-    if (playing || paused) _reportProgress();
+    if (playing || paused) _reportPlace();
     _stopTicker();
-    _cast?.removeListener(_followCastVolume);
-    _engine.streamInfo.removeListener(_streamInfoChanged);
-    _engine.loading.removeListener(_engineLoadingChanged);
-    unawaited(_engine.stop());
-    _engine.dispose();
+    _volume.dispose();
+    _outputs.dispose();
+    engine.streamInfo.removeListener(_streamInfoChanged);
+    engine.loading.removeListener(_engineLoadingChanged);
+    unawaited(engine.stop());
+    engine.dispose();
     video?.dispose();
     equalizer.dispose();
     options.dispose();
