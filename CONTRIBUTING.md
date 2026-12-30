@@ -50,6 +50,7 @@ dart run build_runner build --workspace  # the generated code; see below
 dart run tool/ci/check_dependencies.dart  # the layer rules
 dart tool/ci/check_widget_methods.dart  # no method returns a widget; under a second
 dart run tool/ci/check_platform_widgets.dart  # controls come from amped_platform_ui
+dart run tool/ci/check_code_rules.dart  # the code rules, in converted code
 dart tool/ci/check_changelog.dart  # CHANGELOG.md follows its rules
 dart format lib test tool && dart fix --apply  # before every commit
 flutter analyze  # clean before every commit

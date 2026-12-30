@@ -71,6 +71,23 @@ Run `dart run tool/ci/coverage.dart --report 30` to see the files with the most
 uncovered lines. When you add tests that raise coverage, raise the floor to
 match. The goal is 90%.
 
+## The code rules check
+
+`dart run tool/ci/check_code_rules.dart` checks the folders and files listed in
+its `converted` set, which only grows, against the
+[code rules](architecture.md#code-rules):
+
+| Rule | Fails on |
+| --- | --- |
+| `file-length` | a file over 500 lines |
+| `constant-message` | a log message that is not a constant, a log function passed on as a value, or `debugPrint` |
+| `log-in-build` | a log in `build` or `paint`, closures inside them included |
+| `top-level` | a variable or function outside a class, other than `main` |
+| `missing-doc` | a type, private ones included, or a public member of a public type with no `///` comment |
+
+`// code-rules: allowed (<reason>)` on the line above lets one through. For a
+file's length, it is the file's first line. The reason is required.
+
 ## Verify everything
 
 Run everything the way CI does, from the repository root:
@@ -81,6 +98,7 @@ dart run tool/ci/check_dependencies.dart
 dart run tool/ci/check_localizations.dart
 dart tool/ci/check_widget_methods.dart
 dart run tool/ci/check_platform_widgets.dart
+dart run tool/ci/check_code_rules.dart
 dart tool/ci/check_changelog.dart
 flutter analyze
 flutter test

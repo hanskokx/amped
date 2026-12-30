@@ -85,8 +85,12 @@ target for code as it is converted (see
 data set it off. Everything that varies goes in `metadata`: names, counts, ids,
 and errors. An error's text is never the message or part of it. `module` and
 `method` say where. This holds for wrappers too: a helper that takes a message
-and passes it on may only be given constants. `test/log_messages_test.dart`
-fails when a value is interpolated into a message in `lib/`.
+and passes it on may only be given constants. It marks that parameter
+`@mustBeConst` (`package:meta`, also in Flutter's `foundation.dart`), so that
+`flutter analyze` reports a caller that gives it anything else.
+`tool/ci/check_code_rules.dart` checks messages in converted code, and
+`test/log_messages_test.dart` fails when a value is interpolated into a message
+in `lib/`.
 
 | Where | What | Level |
 | --- | --- | --- |
