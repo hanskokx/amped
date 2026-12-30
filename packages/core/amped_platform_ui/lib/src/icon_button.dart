@@ -6,6 +6,7 @@ import "platform_look.dart";
 
 /// An [IconButton] in the platform's look.
 class PlatformIconButton extends StatelessWidget {
+  /// Takes what [IconButton] takes, of what the app uses.
   const PlatformIconButton({
     required this.onPressed,
     required this.icon,
@@ -22,6 +23,7 @@ class PlatformIconButton extends StatelessWidget {
     super.key,
   }) : _tonal = false;
 
+  /// As the unnamed constructor, with a soft fill.
   const PlatformIconButton.filledTonal({
     required this.onPressed,
     required this.icon,

@@ -52,8 +52,8 @@ class PlatformPopupMenuButton<T> extends StatelessWidget {
   final ShapeBorder? shape;
   final BorderRadius? borderRadius;
 
-  /// [onSelected], logged. A choice is logged even where the items act for
-  /// themselves and there is no handler.
+  /// [onSelected], logged: a named menu logs a chosen value even with no
+  /// handler, as where each item acts in its own [PopupMenuItem.onTap].
   PopupMenuItemSelected<T>? get _chosen => logName == null
       ? onSelected
       : Logged.change(logName, onSelected ?? (_) {});
@@ -83,7 +83,7 @@ class PlatformPopupMenuButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (drawsOwnMenus(PlatformLookScope.of(context))) {
+    if (MenuSurface.isDrawnFor(PlatformLookScope.of(context))) {
       return _MenuTrigger<T>(this);
     }
     return PopupMenuButton<T>(
@@ -145,12 +145,13 @@ class PlatformPopupMenuItem<T> extends PopupMenuItem<T> {
     super.key,
   });
 
-  /// The fixed name its use is logged under; nothing is logged without one.
+  /// The fixed name an item without a [value] is logged under. For an item
+  /// with a value it is not used: name the menu, which logs the value.
   final String? logName;
 
-  /// Logs the item's own handler; a choice by value is logged by its menu.
   @override
-  VoidCallback? get onTap => Logged.tap(logName, super.onTap);
+  VoidCallback? get onTap =>
+      value == null ? Logged.tap(logName, super.onTap) : super.onTap;
 }
 
 /// A line between the actions of a [PlatformPopupMenuButton].
@@ -291,7 +292,7 @@ Future<T?> showPlatformMenu<T>({
 }) {
   final look = PlatformLookScope.of(context);
   final Future<T?> chosen;
-  if (drawsOwnMenus(look)) {
+  if (MenuSurface.isDrawnFor(look)) {
     final navigator = Navigator.of(context);
     chosen = navigator.push(
       _MenuRoute<T>(

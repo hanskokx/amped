@@ -254,7 +254,7 @@ class _PlatformMenuStripState extends State<PlatformMenuStrip> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final menus = _fitting(context, box.maxWidth);
-      final own = drawsOwnMenus(PlatformLookScope.of(context));
+      final own = MenuSurface.isDrawnFor(PlatformLookScope.of(context));
       return Focus(
         focusNode: _within,
         child: TextFieldTapRegion(
@@ -275,7 +275,7 @@ class _PlatformMenuStripState extends State<PlatformMenuStrip> {
                     key: ValueKey(menu.id),
                     controller: i == 0 ? _firstMenu : null,
                     focusNode: i == 0 ? _first : null,
-                    menuStyle: own ? bareMenuStyle : null,
+                    menuStyle: own ? MenuSurface.bareStyle : null,
                     style: const ButtonStyle(
                       padding: WidgetStatePropertyAll(
                         EdgeInsets.symmetric(horizontal: _side),
@@ -339,7 +339,9 @@ class _Entries extends StatelessWidget {
             MenuStripSubmenu() => TextFieldTapRegion(
               child: SubmenuButton(
                 key: ValueKey(entry.id),
-                menuStyle: drawsOwnMenus(look) ? bareMenuStyle : null,
+                menuStyle: MenuSurface.isDrawnFor(look)
+                    ? MenuSurface.bareStyle
+                    : null,
                 menuChildren: [
                   if (entry.entries.isNotEmpty)
                     _Entries(entries: entry.entries, onPick: onPick),
@@ -356,7 +358,9 @@ class _Entries extends StatelessWidget {
           },
       ],
     );
-    return drawsOwnMenus(look) ? MenuSurface(look: look, child: lines) : lines;
+    return MenuSurface.isDrawnFor(look)
+        ? MenuSurface(look: look, child: lines)
+        : lines;
   }
 }
 

@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_theme/amped_theme.dart";
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
@@ -52,20 +54,32 @@ class PlatformSearchBar extends StatelessWidget {
         fontSize: 16,
         color: colors.text,
       );
-      return DecoratedBox(
-        decoration: _backing(context),
-        child: GlassSearchBar(
-          controller: controller,
-          placeholder: hintText,
-          textStyle: style,
-          placeholderStyle: style.copyWith(color: colors.muted),
-          searchIconColor: colors.muted,
-          clearIconColor: colors.muted,
-          clearButtonSemanticLabel: clearTooltip,
-          height: 48,
-          useOwnLayer: true,
-          onChanged: onChanged,
-          onSubmitted: submit,
+      // The glass bar's clear button reports only an emptied field, as deleting
+      // does: what tells them apart is that the button is tapped.
+      var tapped = false;
+      return Listener(
+        onPointerUp: (_) {
+          tapped = true;
+          scheduleMicrotask(() => tapped = false);
+        },
+        child: DecoratedBox(
+          decoration: _backing(context),
+          child: GlassSearchBar(
+            controller: controller,
+            placeholder: hintText,
+            textStyle: style,
+            placeholderStyle: style.copyWith(color: colors.muted),
+            searchIconColor: colors.muted,
+            clearIconColor: colors.muted,
+            clearButtonSemanticLabel: clearTooltip,
+            height: 48,
+            useOwnLayer: true,
+            onChanged: (text) {
+              if (tapped && text.isEmpty) Logged.tap(logName, () {})?.call();
+              onChanged(text);
+            },
+            onSubmitted: submit,
+          ),
         ),
       );
     }

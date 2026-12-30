@@ -14,7 +14,7 @@ export "src/icon_button.dart";
 export "src/icons.dart";
 export "src/licenses.dart";
 export "src/logged.dart";
-export "src/menu_anchor.dart" hide MenuSurface, bareMenuStyle, drawsOwnMenus;
+export "src/menu_anchor.dart" hide MenuSurface;
 export "src/menu_strip.dart";
 export "src/menus.dart";
 export "src/messages.dart";

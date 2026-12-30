@@ -424,6 +424,244 @@ void main() {
     ]);
   });
 
+  for (final look in [PlatformLook.amped, PlatformLook.fluent]) {
+    testWidgets("a field with no submit handler logs a submit in $look", (
+      tester,
+    ) async {
+      var completed = 0;
+      await pump(
+        tester,
+        look,
+        Column(
+          children: [
+            const PlatformTextField(logName: "plain"),
+            const PlatformTextFormField(logName: "form"),
+            PlatformTextField(
+              logName: "completing",
+              onEditingComplete: () => completed++,
+            ),
+          ],
+        ),
+      );
+      for (var index = 0; index < 3; index++) {
+        await tester.enterText(find.byType(EditableText).at(index), "hunter2");
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await settle(tester);
+      }
+
+      expect(completed, 1);
+      expect(used(), [
+        {"control": "plain"},
+        {"control": "form"},
+        {"control": "completing"},
+      ]);
+      expect(memory.text, isNot(contains("hunter2")));
+    });
+  }
+
+  for (final look in PlatformLook.values) {
+    testWidgets("clearing a search logs once in $look", (tester) async {
+      final search = TextEditingController();
+      addTearDown(search.dispose);
+      await pump(
+        tester,
+        look,
+        PlatformSearchBar(
+          logName: "library.search",
+          controller: search,
+          hintText: "search",
+          clearTooltip: "clear",
+          onChanged: (_) {},
+          onSubmitted: (_) {},
+        ),
+      );
+      // Deleting what was typed is not a use.
+      await tester.enterText(find.byType(EditableText), "secretly");
+      await tester.enterText(find.byType(EditableText), "");
+      await settle(tester);
+      expect(used(), isEmpty);
+      await tester.enterText(find.byType(EditableText), "secretly");
+      await settle(tester);
+      await press(
+        tester,
+        look == PlatformLook.drawnGlass
+            ? find.bySemanticsLabel("clear")
+            : find.byWidgetPredicate(
+                (widget) =>
+                    widget is PlatformGlyph && widget.icon == Icons.close,
+              ),
+      );
+
+      expect(search.text, isEmpty);
+      expect(used(), [
+        {"control": "library.search"},
+      ]);
+    });
+  }
+
+  testWidgets("a named menu logs an item with a value and a handler once", (
+    tester,
+  ) async {
+    var taps = 0;
+    await pump(
+      tester,
+      PlatformLook.amped,
+      PlatformPopupMenuButton<_Format>(
+        logName: "rip.format",
+        itemBuilder: (context) => [
+          PlatformPopupMenuItem(
+            logName: "rip.item",
+            value: _Format.mp3,
+            onTap: () => taps++,
+            child: const Text("Lossy"),
+          ),
+          PlatformPopupMenuItem(
+            logName: "rip.about",
+            onTap: () => taps++,
+            child: const Text("About"),
+          ),
+        ],
+      ),
+    );
+    await press(tester, find.byType(PlatformPopupMenuButton<_Format>));
+    await press(tester, find.text("Lossy"));
+    await press(tester, find.byType(PlatformPopupMenuButton<_Format>));
+    await press(tester, find.text("About"));
+
+    expect(taps, 2);
+    expect(used(), [
+      {"control": "rip.format", "value": "mp3"},
+      {"control": "rip.about"},
+    ]);
+  });
+
+  testWidgets("the pickers log what was picked", (tester) async {
+    await pump(
+      tester,
+      PlatformLook.amped,
+      Column(
+        children: [
+          PlatformSwitch(logName: "switch", value: false, onChanged: (_) {}),
+          PlatformCheckbox(logName: "box", value: false, onChanged: (_) {}),
+          PlatformIconButton(
+            logName: "icon",
+            onPressed: () {},
+            icon: const Icon(Icons.add),
+          ),
+          PlatformListTile(
+            logName: "held",
+            title: const Text("held"),
+            onLongPress: () {},
+          ),
+          PlatformDropdownButton<_Format>(
+            logName: "drop",
+            value: _Format.flac,
+            onChanged: (_) {},
+            items: const [
+              PlatformDropdownMenuItem(value: _Format.flac, child: Text("a")),
+              PlatformDropdownMenuItem(value: _Format.mp3, child: Text("b")),
+            ],
+          ),
+          PlatformDropdownFormField<_Format>(
+            logName: "field",
+            initialValue: _Format.flac,
+            onChanged: (_) {},
+            items: const [
+              PlatformDropdownMenuItem(value: _Format.flac, child: Text("c")),
+              PlatformDropdownMenuItem(value: _Format.mp3, child: Text("d")),
+            ],
+          ),
+          PlatformMenuButton<_Format>(
+            logName: "menu",
+            values: _Format.values,
+            label: (format) => "menu ${format.name}",
+            selected: _Format.flac,
+            onSelected: (_) {},
+            icon: Icons.sort,
+            tooltip: "sort",
+          ),
+          PlatformRadioMenuButton<_Format>(
+            logName: "radio",
+            value: _Format.mp3,
+            groupValue: _Format.flac,
+            onChanged: (_) {},
+            child: const Text("radio"),
+          ),
+        ],
+      ),
+    );
+    await press(tester, find.byType(PlatformSwitch));
+    await press(tester, find.byType(PlatformCheckbox));
+    await press(tester, find.byType(PlatformIconButton));
+    await tester.longPress(find.text("held"));
+    await press(tester, find.text("a"));
+    await press(tester, find.text("b").last);
+    await press(tester, find.text("c"));
+    await press(tester, find.text("d").last);
+    await press(tester, find.byTooltip("sort"));
+    await press(tester, find.text("menu mp3"));
+    await press(tester, find.text("radio"));
+
+    expect(used(), [
+      {"control": "switch", "value": true},
+      {"control": "box", "value": true},
+      {"control": "icon"},
+      {"control": "held"},
+      {"control": "drop", "value": "mp3"},
+      {"control": "field", "value": "mp3"},
+      {"control": "menu", "value": "mp3"},
+      {"control": "radio", "value": "mp3"},
+    ]);
+  });
+
+  testWidgets("reordering and refreshing log once", (tester) async {
+    var moves = 0;
+    var refreshes = 0;
+    await pump(
+      tester,
+      PlatformLook.amped,
+      SizedBox(
+        height: 400,
+        child: PlatformRefreshIndicator(
+          logName: "list.refresh",
+          onRefresh: () async => refreshes++,
+          child: PlatformReorderableListView.builder(
+            logName: "list.order",
+            buildDefaultDragHandles: false,
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: 2,
+            onReorderItem: (_, _) => moves++,
+            itemBuilder: (context, index) => ReorderableDragStartListener(
+              key: ValueKey(index),
+              index: index,
+              child: SizedBox(height: 50, child: Text("row $index")),
+            ),
+          ),
+        ),
+      ),
+    );
+    final drag = await tester.startGesture(
+      tester.getCenter(find.text("row 0")),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await drag.moveBy(const Offset(0, 40));
+    await tester.pump(const Duration(milliseconds: 50));
+    await drag.moveBy(const Offset(0, 40));
+    await settle(tester);
+    await drag.up();
+    await settle(tester);
+    // From below the rows, each of which starts a drag.
+    await tester.flingFrom(const Offset(450, 200), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+
+    expect(moves, 1);
+    expect(refreshes, 1);
+    expect(used(), [
+      {"control": "list.order"},
+      {"control": "list.refresh"},
+    ]);
+  });
+
   testWidgets("a message's action logs its name", (tester) async {
     var undone = 0;
     for (final bar in [

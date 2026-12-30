@@ -62,12 +62,11 @@ class PlatformTextField extends StatelessWidget {
   final int? maxLines;
   final int? minLines;
 
-  /// [onSubmitted], logged. What was typed is text, so it is left out.
-  ValueChanged<String>? get _submitted => Logged.change(logName, onSubmitted);
-
-  /// [onEditingComplete], logged where no [onSubmitted] already is.
-  VoidCallback? get _completed =>
-      Logged.tap(onSubmitted == null ? logName : null, onEditingComplete);
+  /// [onSubmitted], logged: a named field's submit is a use even with no
+  /// handler. What was typed is text, so it is left out.
+  ValueChanged<String>? get _submitted => logName == null
+      ? onSubmitted
+      : Logged.change(logName, onSubmitted ?? (_) {});
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +84,7 @@ class PlatformTextField extends StatelessWidget {
       textCapitalization: textCapitalization,
       onChanged: onChanged,
       onSubmitted: _submitted,
-      onEditingComplete: _completed,
+      onEditingComplete: onEditingComplete,
       onTapOutside: onTapOutside,
       autofocus: autofocus,
       obscureText: obscureText,
@@ -229,7 +228,7 @@ class _FluentField extends StatelessWidget {
       textCapitalization: field.textCapitalization,
       onChanged: field.onChanged,
       onSubmitted: field._submitted,
-      onEditingComplete: field._completed,
+      onEditingComplete: field.onEditingComplete,
       onTapOutside: field.onTapOutside,
       autofocus: field.autofocus,
       obscureText: field.obscureText,
