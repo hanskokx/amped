@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped_core/amped_core.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_tags/amped_tags.dart" show foldArtistName;
 import "package:flutter/foundation.dart";
 
@@ -34,6 +35,8 @@ class ArtistCheck extends ChangeNotifier {
   Future<void>? _loading;
   Future<void>? _running;
   bool _enabled = false;
+  bool _loaded = false;
+  bool? _splitAmpersands;
   bool _failed = false;
   bool _asking = false;
   int _checked = 0;
@@ -48,9 +51,13 @@ class ArtistCheck extends ChangeNotifier {
     _failed = false;
     _seen.clear();
     _queue.clear();
+    _splitAmpersands = null;
     _revision++;
     notifyListeners();
   }
+
+  /// Whether the answers kept from before have been read.
+  bool get loaded => _loaded;
 
   /// Changes whenever names may split differently.
   int get revision => _revision;
@@ -82,11 +89,15 @@ class ArtistCheck extends ChangeNotifier {
     final all = tags.toSet();
     final unseen = all.difference(_seen);
     _seen.addAll(unseen);
-    if (_failed && unseen.isEmpty) return;
-    _failed = false;
-    for (final tag in all) {
+    final resplit = splitAmpersands != _splitAmpersands;
+    _splitAmpersands = splitAmpersands;
+    if (_failed && unseen.isEmpty && !resplit) return;
+    // A tag already looked at is split again only when it may split
+    // otherwise, or a failure dropped what was queued.
+    for (final tag in resplit || _failed ? all : unseen) {
       _add(tag, splitAmpersands: splitAmpersands);
     }
+    _failed = false;
     if (_queue.isEmpty) return;
     await (_running ??= _drain());
   }
@@ -116,12 +127,31 @@ class ArtistCheck extends ChangeNotifier {
   Future<void> _load() async {
     final store = _store();
     if (store == null) return;
-    await (_loading ??= store.artistNames().then((answers) {
-      _answers.addAll(answers);
-      _revision++;
-      notifyListeners();
-    }));
+    await (_loading ??= store.artistNames().then(
+      (answers) {
+        _answers.addAll(answers);
+        _settle();
+      },
+      onError: (Object error) {
+        _loading = null;
+        _logStoreFailure(error);
+        _settle();
+      },
+    ));
   }
+
+  void _settle() {
+    _loaded = true;
+    _revision++;
+    notifyListeners();
+  }
+
+  // The type alone: a database's message can quote the name it was given.
+  void _logStoreFailure(Object error) => Arcane.log(
+    "The artist names' database failed",
+    metadata: {"error": "${error.runtimeType}"},
+    level: Level.warning,
+  );
 
   Future<void> _drain() async {
     _checked = 0;
@@ -144,11 +174,13 @@ class ArtistCheck extends ChangeNotifier {
       final answer = (known: result.value, checkedAt: _now().toUtc());
       _answers[key] = answer;
       if (answer.known) _revision++;
-      await _store()?.saveArtistName(
-        key,
-        known: answer.known,
-        checkedAt: answer.checkedAt,
-      );
+      await _store()
+          ?.saveArtistName(
+            key,
+            known: answer.known,
+            checkedAt: answer.checkedAt,
+          )
+          .then((_) {}, onError: _logStoreFailure);
       _checked++;
       notifyListeners();
     }

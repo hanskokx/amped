@@ -888,6 +888,13 @@ class LibraryViewState extends State<LibraryView> {
     );
   }
 
+  /// Whether the answers that say how names split are still being read, so
+  /// that what is picked can't yet be told from what is gone.
+  bool get _namesUnsettled =>
+      widget.settings.parseCollaborators &&
+      widget.settings.verifyArtists &&
+      !(_artistCheck?.loaded ?? true);
+
   /// Redraws when names split differently, letting go of picked artists that
   /// are no longer listed.
   void _artistsRegrouped() {
@@ -896,7 +903,10 @@ class LibraryViewState extends State<LibraryView> {
     _regrouped = check.revision;
     final library = _source?.library;
     var dropped = false;
-    if (_parseCollaborators && library != null && !library.isEmpty) {
+    if (_parseCollaborators &&
+        !_namesUnsettled &&
+        library != null &&
+        !library.isEmpty) {
       final listed = {
         for (final name in library.artistsFor(
           parseCollaborators: true,

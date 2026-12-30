@@ -63,6 +63,7 @@ void main() {
     Size window = const Size(1100, 700),
     LibraryViewSettings? settings,
     MediaLibrary? tracks,
+    bool pick = true,
   }) async {
     played = [];
     enqueued = [];
@@ -113,7 +114,8 @@ void main() {
         ),
       ),
     );
-    await pickSource(tester, "Music");
+    // Picking a source lets go of what was picked in it.
+    if (pick) await pickSource(tester, "Music");
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
   }
@@ -226,10 +228,11 @@ void main() {
 
   group("artist verification", () {
     late List<String> asked;
+    late MemoryTagCache store;
 
     setUp(() {
       asked = [];
-      final store = MemoryTagCache();
+      store = MemoryTagCache();
       ArtistCheck.shared = ArtistCheck(
         lookup: (name) async {
           asked.add(name);
@@ -260,11 +263,13 @@ void main() {
         tester,
         layout: MusicLayout.split,
         tracks: library,
+        pick: artists.isEmpty,
         settings: LibraryViewSettings(
           musicLayout: MusicLayout.split,
           parseCollaborators: true,
           splitAmpersands: true,
           verifyArtists: verify,
+          sourceId: "m",
           artists: artists,
           treeWidth: 120,
           browserWidth: 200,
@@ -282,6 +287,18 @@ void main() {
       await showDuo(tester, verify: true);
       expect(asked, ["Above & Beyond"]);
       expect(find.text("Above"), findsNothing);
+      expect(find.text("Above & Beyond"), findsWidgets);
+    });
+
+    testWidgets("a kept name is still picked after a restart", (tester) async {
+      await store.saveArtistName(
+        "above&beyond",
+        known: true,
+        checkedAt: DateTime.now(),
+      );
+      await showDuo(tester, verify: true, artists: {"Above & Beyond"});
+      expect(find.text("Sun"), findsWidgets);
+      expect(saved.where((s) => s.artists.isEmpty), isEmpty);
       expect(find.text("Above & Beyond"), findsWidgets);
     });
 

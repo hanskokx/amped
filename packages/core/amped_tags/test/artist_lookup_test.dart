@@ -32,6 +32,14 @@ void main() {
     expect(matchesArtist(answer("Above"), "Above & Beyond"), isFalse);
   });
 
+  test("spacing around a separator does not matter", () {
+    expect(matchesArtist(answer("AC/DC"), "AC / DC"), isTrue);
+    expect(
+      matchesArtist(answer("Simon & Garfunkel"), "Simon&Garfunkel"),
+      isTrue,
+    );
+  });
+
   test("the query escapes quotes and backslashes", () {
     final query = musicBrainzArtistUri(r'A "B" \ C').queryParameters["query"]!;
     expect(query, contains(r'artist:"A \"B\" \\ C"'));

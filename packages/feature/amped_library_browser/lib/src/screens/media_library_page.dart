@@ -145,7 +145,11 @@ List<PreferenceGroup> mediaLibraryPreferences({
           subtitle: l10n.mediaLibraryPrefsParseCollaboratorsHint,
           icon: Icons.group,
           value: current.parseCollaborators,
-          onChanged: (on) => change((s) => s.copyWith(parseCollaborators: on)),
+          onChanged: (on) {
+            change((s) => s.copyWith(parseCollaborators: on));
+            // The library may not be open to pass it on.
+            ArtistCheck.shared?.enabled = on && current.verifyArtists;
+          },
         ),
         if (current.parseCollaborators)
           PreferenceToggle(

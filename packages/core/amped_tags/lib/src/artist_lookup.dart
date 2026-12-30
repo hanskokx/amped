@@ -7,12 +7,14 @@ import "musicbrainz_gate.dart";
 import "tag_lookup.dart";
 
 /// [name] as two spellings of one artist's name compare: without case, extra
-/// spaces or the style of an apostrophe, and with `and` as `&`.
+/// spaces (none around a separator) or the style of an apostrophe, and with
+/// `and` as `&`.
 String foldArtistName(String name) => name
     .toLowerCase()
     .replaceAll(RegExp("[’‘]"), "'")
     .replaceAll(RegExp(r"\s+"), " ")
     .replaceAll(" and ", " & ")
+    .replaceAllMapped(RegExp(r" ?([&+,/;•]) ?"), (m) => m[1]!)
     .trim();
 
 /// The MusicBrainz search for the artists called [name].
@@ -60,11 +62,10 @@ bool matchesArtist(String body, String name) {
 /// user is waiting for.
 class ArtistLookup {
   ArtistLookup({
+    required this._gate,
     this._http = ioLookupHttp,
-    MusicBrainzGate? gate,
     Future<void> Function(Duration)? wait,
-  }) : _gate = gate ?? MusicBrainzGate.shared,
-       _wait = wait ?? Future<void>.delayed;
+  }) : _wait = wait ?? Future<void>.delayed;
 
   final LookupHttp _http;
   final MusicBrainzGate _gate;

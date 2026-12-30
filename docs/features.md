@@ -296,6 +296,7 @@ each panel and table offers the same entry (`LibraryView.onPanelArtwork`), so
 hidden artwork can be brought back where it was. The item menu offers Refresh to a track
 of a server that is neither a podcast nor an audiobook (music, a movie, a
 show), which reloads that source, as podcasts and books already had.
+
 ## Artist names
 
 With Parse collaborators on, `ArtistNames` (`amped_library`) splits an artist

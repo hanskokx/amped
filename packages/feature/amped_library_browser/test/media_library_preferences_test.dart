@@ -178,6 +178,13 @@ void main() {
       await tester.tap(label);
       await tester.pump();
       expect(check.enabled, isFalse);
+      await tester.tap(label);
+      await tester.pump();
+      final parse = find.text(l10n.mediaLibraryPrefsParseCollaborators);
+      await reveal(tester, parse);
+      await tester.tap(parse);
+      await tester.pump();
+      expect(check.enabled, isFalse);
     });
 
     testWidgets("music is sorted by a column, or as the library has it", (

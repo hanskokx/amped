@@ -54,7 +54,7 @@ void main() {
     check.enabled = true;
     await run(["Above & Beyond"]);
     expect(names("Above & Beyond"), ["Above & Beyond"]);
-    expect(store.names["above & beyond"]?.known, isTrue);
+    expect(store.names["above&beyond"]?.known, isTrue);
     check.enabled = false;
     expect(names("Above & Beyond"), ["Above", "Beyond"]);
   });
@@ -76,11 +76,11 @@ void main() {
   });
 
   test("a 'no' is asked again after 180 days", () async {
-    store.names["a & b"] = (
+    store.names["a&b"] = (
       known: false,
       checkedAt: now.subtract(const Duration(days: 179)),
     );
-    store.names["c & d"] = (
+    store.names["c&d"] = (
       known: false,
       checkedAt: now.subtract(const Duration(days: 181)),
     );
@@ -115,6 +115,39 @@ void main() {
     expect(check.running, isFalse);
   });
 
+  test("a tag already looked at is not split again", () async {
+    var later = now;
+    check = ArtistCheck(
+      lookup: (name) async {
+        asked.add(name);
+        return const Result.ok(false);
+      },
+      store: () => store,
+      now: () => later,
+    )..enabled = true;
+    await run(["A & B"]);
+    later = now.add(const Duration(days: 181));
+    await run(["A & B"]);
+    expect(asked, ["A & B"]);
+  });
+
+  test("answers that can't be saved are still used", () async {
+    store = _BrokenStore(failsToSave: true);
+    artists = {"A & B"};
+    check.enabled = true;
+    await run(["A & B", "C & D"]);
+    expect(asked, ["A & B", "C & D"]);
+    expect(check.running, isFalse);
+    expect(check.isArtist("A & B"), isTrue);
+  });
+
+  test("answers that can't be read don't stop the check", () async {
+    store = _BrokenStore(failsToRead: true);
+    check.enabled = true;
+    await run(["A & B"]);
+    expect(asked, ["A & B"]);
+  });
+
   test("splitting on & later asks only about the new runs", () async {
     check.enabled = true;
     await run(["A, B & C"], splitAmpersands: false);
@@ -122,4 +155,25 @@ void main() {
     await run(["A, B & C"]);
     expect(asked, ["A, B & C", "A, B", "B & C"]);
   });
+}
+
+class _BrokenStore extends MemoryTagCache {
+  _BrokenStore({this.failsToSave = false, this.failsToRead = false});
+
+  final bool failsToSave;
+  final bool failsToRead;
+
+  @override
+  Future<Map<String, ArtistAnswer>> artistNames() async => failsToRead
+      ? throw const TagCacheException("broken")
+      : super.artistNames();
+
+  @override
+  Future<void> saveArtistName(
+    String name, {
+    required bool known,
+    required DateTime checkedAt,
+  }) async => failsToSave
+      ? throw const TagCacheException("broken")
+      : super.saveArtistName(name, known: known, checkedAt: checkedAt);
 }
