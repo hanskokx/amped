@@ -88,6 +88,9 @@ class PlayerBench {
   /// Whether the player has come to the wait that [hold] named.
   bool reached = false;
 
+  /// The seeks and pauses the engines were asked for, in order.
+  final List<String> steps = [];
+
   /// Every wait the player has come to, in order.
   final List<Wait> waits = [];
 
@@ -198,14 +201,21 @@ class BenchAudio extends AudioEngine {
   void setVolume(double volume) => volumes.add(volume);
 
   @override
-  void setPaused(bool paused) => pauses.add(paused);
+  void setPaused(bool paused) {
+    pauses.add(paused);
+    _bench.steps.add("audio paused $paused");
+  }
 
   @override
-  void seek(Duration position) => seeks.add(position);
+  void seek(Duration position) {
+    seeks.add(position);
+    _bench.steps.add("audio seek ${position.inSeconds}");
+  }
 
   @override
   Future<void> stop() {
     stops++;
+    at = Duration.zero;
     return _bench.pass(Wait.audioStop);
   }
 
@@ -273,15 +283,22 @@ class BenchVideo extends VideoEngine {
   void setSpeed(double speed) {}
 
   @override
-  void setPaused(bool paused) => pauses.add(paused);
+  void setPaused(bool paused) {
+    pauses.add(paused);
+    _bench.steps.add("video paused $paused");
+  }
 
   @override
-  void seek(Duration position) => seeks.add(position);
+  void seek(Duration position) {
+    seeks.add(position);
+    _bench.steps.add("video seek ${position.inSeconds}");
+  }
 
   @override
   Future<void> stop() async {
     stops++;
     active = false;
+    position = Duration.zero;
   }
 
   @override
@@ -351,6 +368,10 @@ class BenchDevice extends VideoCast {
   @override
   Duration position = Duration.zero;
 
+  /// The device's own level, 0..1.
+  @override
+  double? volume;
+
   /// Tells the listeners of a change, as the device does.
   void report() => notifyListeners();
 
@@ -370,6 +391,7 @@ class BenchDevice extends VideoCast {
   Future<void> stop({bool silent = false}) async {
     calls.add(silent ? "stop silently" : "stop");
     active = false;
+    position = Duration.zero;
   }
 }
 

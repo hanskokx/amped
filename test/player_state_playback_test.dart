@@ -884,6 +884,7 @@ void main() {
         ..castStarted();
       bench
         ..seen.clear()
+        ..steps.clear()
         ..audio.pauses.clear()
         ..video.pauses.clear();
     }
@@ -919,6 +920,9 @@ void main() {
               : (bench.audio.seeks, bench.video.seeks);
           expect(used, [at]);
           expect(idle, isEmpty);
+          // At its place before it sounds.
+          final engine = video ? "video" : "audio";
+          expect(bench.steps, ["$engine seek 50", "$engine paused $paused"]);
           expect(bench.audio.pauses, video ? isEmpty : [paused]);
           expect(bench.video.pauses, video ? [paused] : isEmpty);
           expect(bench.audio.volumes.last, 200 / 255);
@@ -977,6 +981,35 @@ void main() {
       expect(bench.seen, isEmpty);
       expect(bench.audio.volumes, isEmpty);
       expect(bench.audio.pauses, isEmpty);
+    });
+
+    test("that is stopped tells its own place first", () async {
+      await cast([a]);
+      bench.audio.at = const Duration(seconds: 7);
+      device.position = const Duration(seconds: 42);
+      state.stop();
+      expect(reported, [(const Duration(seconds: 42), false)]);
+      expect(device.calls, ["stop silently"]);
+      expect(device.position, Duration.zero);
+    });
+
+    test("not in use, a track that is stopped tells its place first", () async {
+      await bench.playlist.add([a]);
+      await state.playIndex(0);
+      bench.audio.at = const Duration(seconds: 42);
+      state.stop();
+      expect(reported, [(const Duration(seconds: 42), false)]);
+      expect(bench.audio.at, Duration.zero);
+    });
+
+    // Pinned as it is: the place asked for is always the audio engine's.
+    test("not in use, a video that is stopped tells the audio engine's "
+        "place, not its own", () async {
+      await bench.playlist.add([clip]);
+      await state.playIndex(0);
+      bench.video.position = const Duration(seconds: 42);
+      state.stop();
+      expect(reported, [(Duration.zero, false)]);
     });
 
     test("that finishes a track gets the next one", () async {
@@ -1118,9 +1151,16 @@ void main() {
         expect(bench.seen, isEmpty);
         // The device is not the player's: it is only no longer followed.
         expect(device.calls, isEmpty);
+        final volumes = [...bench.audio.volumes];
+        final system = <double>[];
+        bench.player.onVolumeSet = system.add;
         device
           ..active = true
+          ..volume = 0.2
           ..report();
+        expect(bench.audio.volumes, volumes);
+        expect(system, isEmpty);
+        expect(bench.player.volume, 200);
 
         // Its ticker is gone too.
         bench.audio.at = const Duration(seconds: 90);
