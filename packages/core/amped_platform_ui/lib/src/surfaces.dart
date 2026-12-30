@@ -6,6 +6,7 @@ import "package:yaru/widgets.dart";
 
 import "containers.dart";
 import "icons.dart";
+import "logged.dart";
 import "platform_look.dart";
 
 /// The surface a group of settings sits on.
@@ -24,14 +25,22 @@ class PlatformSidebarEntry {
   const PlatformSidebarEntry({
     required this.label,
     required this.selected,
-    required this.onTap,
+    required this._onTap,
     this.icon,
     this.depth = 0,
+    this.logName,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Opens the page, logging [logName].
+  VoidCallback get onTap => Logged.tap(logName, _onTap)!;
+
+  /// What opens the page.
+  final VoidCallback _onTap;
   final IconData? icon;
 
   /// How far below the top level the page sits.

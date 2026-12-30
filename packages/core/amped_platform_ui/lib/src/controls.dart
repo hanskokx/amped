@@ -6,36 +6,41 @@ import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
 
 import "glyph.dart";
+import "logged.dart";
 import "platform_look.dart";
 
 class PlatformSwitch extends StatelessWidget {
   const PlatformSwitch({
     required this.value,
     required this.onChanged,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final accent = context.amped.accent;
+    final changed = Logged.change(logName, onChanged)!;
     return switch (PlatformLookScope.of(context)) {
       PlatformLook.amped ||
-      PlatformLook.material => Switch(value: value, onChanged: onChanged),
+      PlatformLook.material => Switch(value: value, onChanged: changed),
       PlatformLook.drawnGlass => GlassSwitch(
         value: value,
-        onChanged: onChanged,
+        onChanged: changed,
         activeColor: accent,
         inactiveColor: context.amped.track,
         useOwnLayer: true,
       ),
       PlatformLook.fluent => fluent.ToggleSwitch(
         checked: value,
-        onChanged: onChanged,
+        onChanged: changed,
       ),
-      PlatformLook.yaru => YaruSwitch(value: value, onChanged: onChanged),
+      PlatformLook.yaru => YaruSwitch(value: value, onChanged: changed),
     };
   }
 }
@@ -50,9 +55,12 @@ class PlatformSlider extends StatelessWidget {
     this.divisions,
     this.label,
     this.onChangeEnd,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final double value;
   final ValueChanged<double>? onChanged;
   final double min;
@@ -60,6 +68,11 @@ class PlatformSlider extends StatelessWidget {
   final int? divisions;
   final String? label;
   final ValueChanged<double>? onChangeEnd;
+
+  /// [onChangeEnd], which is where a drag is logged, once.
+  ValueChanged<double>? get _ended => logName == null
+      ? onChangeEnd
+      : Logged.change(logName, onChangeEnd ?? (_) {});
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +87,7 @@ class PlatformSlider extends StatelessWidget {
         divisions: divisions,
         label: label,
         onChanged: changed,
-        onChangeEnd: onChangeEnd,
+        onChangeEnd: _ended,
       ),
       // The glass slider places its thumb for its own height: in a taller box
       // the track would drop below it.
@@ -86,7 +99,7 @@ class PlatformSlider extends StatelessWidget {
         divisions: divisions,
         label: label,
         onChanged: changed,
-        onChangeEnd: onChangeEnd,
+        onChangeEnd: _ended,
       ),
     };
   }
@@ -110,7 +123,7 @@ class _GlassTrack extends StatelessWidget {
     if (steps != null) along = (along * steps).round() / steps;
     final value = slider.min + along * (slider.max - slider.min);
     slider.onChanged?.call(value);
-    slider.onChangeEnd?.call(value);
+    slider._ended?.call(value);
   }
 
   @override
@@ -122,7 +135,7 @@ class _GlassTrack extends StatelessWidget {
       max: slider.max,
       divisions: slider.divisions,
       onChanged: changed ?? (_) {},
-      onChangeEnd: slider.onChangeEnd,
+      onChangeEnd: slider._ended,
       activeColor: context.amped.accent,
       inactiveColor: context.amped.track,
       thumbRadius: _thumbRadius,
@@ -158,24 +171,28 @@ class PlatformButton extends StatelessWidget {
   const PlatformButton({
     required this.label,
     required this.onPressed,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final String label;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final accent = context.amped.accent;
+    final press = Logged.tap(logName, onPressed)!;
     return switch (PlatformLookScope.of(context)) {
       PlatformLook.amped ||
       PlatformLook.material ||
       PlatformLook.yaru => FilledButton(
-        onPressed: onPressed,
+        onPressed: press,
         child: Text(label),
       ),
       PlatformLook.drawnGlass => GlassButton.custom(
-        onTap: onPressed,
+        onTap: press,
         width: 100,
         height: platformTouch ? 44 : 36,
         shape: const LiquidRoundedSuperellipse(borderRadius: 18),
@@ -192,7 +209,7 @@ class PlatformButton extends StatelessWidget {
         ),
       ),
       PlatformLook.fluent => fluent.FilledButton(
-        onPressed: onPressed,
+        onPressed: press,
         child: Text(label),
       ),
     };
@@ -206,9 +223,12 @@ class PlatformSegmented extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.icons,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final List<String> labels;
   final int selected;
 
@@ -222,7 +242,7 @@ class PlatformSegmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
-    final picked = onSelected;
+    final picked = Logged.change(logName, onSelected);
     final drawn = switch (look) {
       PlatformLook.amped ||
       PlatformLook.material ||

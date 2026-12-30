@@ -3,6 +3,7 @@ import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 
+import "logged.dart";
 import "platform_look.dart";
 
 /// How much a button stands out.
@@ -17,6 +18,7 @@ class PlatformFilledButton extends StatelessWidget {
     this.autofocus = false,
     this.tint,
     this.destructive = false,
+    this.logName,
     super.key,
   }) : icon = null,
        _emphasis = _Emphasis.filled;
@@ -29,6 +31,7 @@ class PlatformFilledButton extends StatelessWidget {
     this.autofocus = false,
     this.tint,
     this.destructive = false,
+    this.logName,
     super.key,
   }) : child = label,
        _emphasis = _Emphasis.filled;
@@ -40,6 +43,7 @@ class PlatformFilledButton extends StatelessWidget {
     this.autofocus = false,
     this.tint,
     this.destructive = false,
+    this.logName,
     super.key,
   }) : icon = null,
        _emphasis = _Emphasis.tonal;
@@ -52,10 +56,13 @@ class PlatformFilledButton extends StatelessWidget {
     this.autofocus = false,
     this.tint,
     this.destructive = false,
+    this.logName,
     super.key,
   }) : child = label,
        _emphasis = _Emphasis.tonal;
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final VoidCallback? onPressed;
   final Widget child;
   final Widget? icon;
@@ -88,7 +95,7 @@ class PlatformFilledButton extends StatelessWidget {
     }
     return _Button(
       _emphasis,
-      onPressed,
+      Logged.tap(logName, onPressed),
       child,
       icon,
       style,
@@ -105,6 +112,7 @@ class PlatformOutlinedButton extends StatelessWidget {
     required this.child,
     this.style,
     this.autofocus = false,
+    this.logName,
     super.key,
   }) : icon = null;
 
@@ -114,9 +122,12 @@ class PlatformOutlinedButton extends StatelessWidget {
     required Widget label,
     this.style,
     this.autofocus = false,
+    this.logName,
     super.key,
   }) : child = label;
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final VoidCallback? onPressed;
   final Widget child;
   final Widget? icon;
@@ -124,8 +135,14 @@ class PlatformOutlinedButton extends StatelessWidget {
   final bool autofocus;
 
   @override
-  Widget build(BuildContext context) =>
-      _Button(_Emphasis.outlined, onPressed, child, icon, style, autofocus);
+  Widget build(BuildContext context) => _Button(
+    _Emphasis.outlined,
+    Logged.tap(logName, onPressed),
+    child,
+    icon,
+    style,
+    autofocus,
+  );
 }
 
 /// A [TextButton] in the platform's look.
@@ -135,6 +152,7 @@ class PlatformTextButton extends StatelessWidget {
     required this.child,
     this.style,
     this.autofocus = false,
+    this.logName,
     super.key,
   }) : icon = null;
 
@@ -144,9 +162,12 @@ class PlatformTextButton extends StatelessWidget {
     required Widget label,
     this.style,
     this.autofocus = false,
+    this.logName,
     super.key,
   }) : child = label;
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final VoidCallback? onPressed;
   final Widget child;
   final Widget? icon;
@@ -154,8 +175,14 @@ class PlatformTextButton extends StatelessWidget {
   final bool autofocus;
 
   @override
-  Widget build(BuildContext context) =>
-      _Button(_Emphasis.text, onPressed, child, icon, style, autofocus);
+  Widget build(BuildContext context) => _Button(
+    _Emphasis.text,
+    Logged.tap(logName, onPressed),
+    child,
+    icon,
+    style,
+    autofocus,
+  );
 }
 
 class _Button extends StatelessWidget {
@@ -391,108 +418,5 @@ class _FluentButton extends StatelessWidget {
         child: _Content(button),
       ),
     };
-  }
-}
-
-/// An [IconButton] in the platform's look.
-class PlatformIconButton extends StatelessWidget {
-  const PlatformIconButton({
-    required this.onPressed,
-    required this.icon,
-    this.tooltip,
-    this.iconSize,
-    this.color,
-    this.style,
-    this.visualDensity,
-    this.padding,
-    this.constraints,
-    this.isSelected,
-    this.selectedIcon,
-    super.key,
-  }) : _tonal = false;
-
-  const PlatformIconButton.filledTonal({
-    required this.onPressed,
-    required this.icon,
-    this.tooltip,
-    this.iconSize,
-    this.color,
-    this.style,
-    this.visualDensity,
-    this.padding,
-    this.constraints,
-    this.isSelected,
-    this.selectedIcon,
-    super.key,
-  }) : _tonal = true;
-
-  final VoidCallback? onPressed;
-  final Widget icon;
-  final String? tooltip;
-  final double? iconSize;
-  final Color? color;
-  final ButtonStyle? style;
-  final VisualDensity? visualDensity;
-  final EdgeInsetsGeometry? padding;
-  final BoxConstraints? constraints;
-
-  /// Whether a button that stays chosen is; null for one that only presses.
-  final bool? isSelected;
-
-  /// What a chosen button shows in place of [icon].
-  final Widget? selectedIcon;
-  final bool _tonal;
-
-  @override
-  Widget build(BuildContext context) {
-    if (PlatformLookScope.of(context) != PlatformLook.fluent) {
-      if (_tonal) {
-        return IconButton.filledTonal(
-          onPressed: onPressed,
-          icon: icon,
-          tooltip: tooltip,
-          iconSize: iconSize,
-          color: color,
-          style: style,
-          visualDensity: visualDensity,
-          padding: padding,
-          constraints: constraints,
-          isSelected: isSelected,
-          selectedIcon: selectedIcon,
-        );
-      }
-      return IconButton(
-        onPressed: onPressed,
-        icon: icon,
-        tooltip: tooltip,
-        iconSize: iconSize,
-        color: color,
-        style: style,
-        visualDensity: visualDensity,
-        padding: padding,
-        constraints: constraints,
-        isSelected: isSelected,
-        selectedIcon: selectedIcon,
-      );
-    }
-    final chosen = isSelected ?? false;
-    final drawn = IconTheme.merge(
-      data: IconThemeData(size: iconSize ?? 16, color: color),
-      child: chosen ? selectedIcon ?? icon : icon,
-    );
-    // Fluent's standard button has a fill of its own.
-    final press = onPressed;
-    final button = chosen
-        ? fluent.ToggleButton(
-            checked: true,
-            onChanged: press == null ? null : (_) => press(),
-            child: drawn,
-          )
-        : _tonal
-        ? fluent.Button(onPressed: onPressed, child: drawn)
-        : fluent.IconButton(onPressed: onPressed, icon: drawn);
-    return tooltip == null
-        ? button
-        : fluent.Tooltip(message: tooltip, child: button);
   }
 }

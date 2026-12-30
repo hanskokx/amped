@@ -1,7 +1,8 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
-import "menus.dart";
+import "logged.dart";
+import "menu_anchor.dart";
 import "platform_look.dart";
 
 /// One menu of a [PlatformMenuStrip].
@@ -30,16 +31,22 @@ class MenuStripItem extends MenuStripEntry {
   const MenuStripItem({
     required this.id,
     required this.label,
-    this.onSelected,
+    this._onSelected,
     this.shortcut,
     this.checked,
+    this.logName,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final String id;
   final String label;
 
-  /// What picking it does; null dims it.
-  final VoidCallback? onSelected;
+  /// What picking it does, logging [logName]; null dims it.
+  VoidCallback? get onSelected => Logged.tap(logName, _onSelected);
+
+  /// What picking it does.
+  final VoidCallback? _onSelected;
 
   /// The key shown beside it, which the strip does not listen to.
   final SingleActivator? shortcut;

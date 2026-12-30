@@ -6,6 +6,7 @@ import "package:material_ui/material_ui.dart";
 import "forms.dart";
 import "glyph.dart";
 import "icons.dart";
+import "logged.dart";
 import "platform_look.dart";
 
 /// A text field in the platform's look. It takes what [TextField] takes, of
@@ -33,9 +34,12 @@ class PlatformTextField extends StatelessWidget {
     this.enabled,
     this.maxLines = 1,
     this.minLines,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final InputDecoration? decoration;
@@ -58,6 +62,13 @@ class PlatformTextField extends StatelessWidget {
   final int? maxLines;
   final int? minLines;
 
+  /// [onSubmitted], logged. What was typed is text, so it is left out.
+  ValueChanged<String>? get _submitted => Logged.change(logName, onSubmitted);
+
+  /// [onEditingComplete], logged where no [onSubmitted] already is.
+  VoidCallback? get _completed =>
+      Logged.tap(onSubmitted == null ? logName : null, onEditingComplete);
+
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
@@ -73,8 +84,8 @@ class PlatformTextField extends StatelessWidget {
       autofillHints: autofillHints,
       textCapitalization: textCapitalization,
       onChanged: onChanged,
-      onSubmitted: onSubmitted,
-      onEditingComplete: onEditingComplete,
+      onSubmitted: _submitted,
+      onEditingComplete: _completed,
       onTapOutside: onTapOutside,
       autofocus: autofocus,
       obscureText: obscureText,
@@ -138,9 +149,12 @@ class PlatformTextFormField extends StatefulWidget {
     this.decoration,
     this.inputFormatters,
     this.onFieldSubmitted,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final String initialValue;
   final InputDecoration? decoration;
   final List<TextInputFormatter>? inputFormatters;
@@ -161,6 +175,7 @@ class _PlatformTextFormFieldState extends State<PlatformTextFormField> {
 
   @override
   Widget build(BuildContext context) => PlatformTextField(
+    logName: widget.logName,
     controller: _text,
     decoration: widget.decoration,
     inputFormatters: widget.inputFormatters,
@@ -213,8 +228,8 @@ class _FluentField extends StatelessWidget {
       autofillHints: field.autofillHints,
       textCapitalization: field.textCapitalization,
       onChanged: field.onChanged,
-      onSubmitted: field.onSubmitted,
-      onEditingComplete: field.onEditingComplete,
+      onSubmitted: field._submitted,
+      onEditingComplete: field._completed,
       onTapOutside: field.onTapOutside,
       autofocus: field.autofocus,
       obscureText: field.obscureText,

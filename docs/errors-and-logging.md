@@ -113,10 +113,13 @@ Shared places do much of the work:
   became set or unset) and errors. It does not print event or state contents,
   which may hold passwords. Handlers log the values that matter. An event that
   arrives many times a second implements `ContinuousEvent` and is not logged.
-- `amped_platform_ui` controls take a `logName` and log their own taps. The name
-  is a fixed identifier such as `playlist.save`, never the visible label. It is
-  optional in the signature so packages can move one at a time; converted
-  packages must pass it. `amped_platform_ui` depends on `amped_logging` for it.
+- `amped_platform_ui` controls take a `logName` and log their own use. The name
+  is a fixed identifier such as `playlist.save`, never the visible label. The
+  value chosen goes with it only when it is a boolean, a number or an enum, so
+  typed text is never logged. A slider logs once, when the drag ends. Radio
+  buttons are named on their `PlatformRadioGroup`. The name is optional in the
+  signature so packages can move one at a time; converted packages must pass it.
+  `amped_platform_ui` depends on `amped_logging` for it.
 - Skin windows and menus log where they dispatch actions, not per button.
 
 ### What a bug report leaves out
