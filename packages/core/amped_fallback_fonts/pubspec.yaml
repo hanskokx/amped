@@ -22,8 +22,6 @@ dev_dependencies:
     path: ../../core/amped_font_builder
   arcane_analysis: ^1.0.5
   build_runner: ^2.15.1
-  flutter_test:
-    sdk: flutter
 
 flutter:
   fonts:
