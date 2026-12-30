@@ -513,11 +513,6 @@ class PlayerState extends ArcaneService
   /// null until then, and then nothing falls back.
   DownloadService? downloads;
 
-  /// Reports where the track is: on the device while casting, and in the audio
-  /// engine otherwise.
-  void _reportPlace() =>
-      _progress.report(at: casting ? cast!.position : engine.position);
-
   /// The Play button: resumes when paused, restarts the current track when
   /// playing, otherwise starts the current (or first) track. In shuffle mode
   /// with no track picked or selected yet, it starts a random track.
@@ -551,7 +546,7 @@ class PlayerState extends ArcaneService
     final startNext = _startNext;
     _startNext = null;
     // Skipping away from a track: that is where it was left.
-    if (playing || paused) _reportPlace();
+    if (playing || paused) _progress.report();
     final request = _requests.begin();
     _setCheckingLogin(checking: false);
     // A cast goes on with this track.
@@ -1105,7 +1100,7 @@ class PlayerState extends ArcaneService
     playIcon = paused ? 1 : 0;
     _outputs.setPaused(paused);
     if (paused) {
-      _reportPlace();
+      _progress.report();
       _stopTicker();
     } else {
       _startTicker();
@@ -1125,7 +1120,7 @@ class PlayerState extends ArcaneService
 
   /// Stops without [stop] having been asked for, as when a sign-in is put off.
   void _halt() {
-    if (playing || paused) _reportPlace();
+    if (playing || paused) _progress.report();
     _requests.supersede();
     _setCheckingLogin(checking: false);
     _fellBackTo = null;
@@ -1415,7 +1410,7 @@ class PlayerState extends ArcaneService
 
   @override
   void dispose() {
-    if (playing || paused) _reportPlace();
+    if (playing || paused) _progress.report();
     _stopTicker();
     _volume.dispose();
     _outputs.dispose();

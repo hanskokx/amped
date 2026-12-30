@@ -1002,15 +1002,27 @@ void main() {
       expect(bench.audio.at, Duration.zero);
     });
 
-    // Pinned as it is: the place asked for is always the audio engine's.
-    test("not in use, a video that is stopped tells the audio engine's "
-        "place, not its own", () async {
-      await bench.playlist.add([clip]);
-      await state.playIndex(0);
-      bench.video.position = const Duration(seconds: 42);
-      state.stop();
-      expect(reported, [(Duration.zero, false)]);
-    });
+    for (final (kind, location) in [
+      ("a video", clip),
+      ("an audiobook", SourceLocation.build("books", "book.m4b")),
+    ]) {
+      for (final (what, leave) in <(String, void Function())>[
+        ("stopped", () => state.stop()),
+        ("paused", () => state.pause()),
+        ("skipped", () => state.next()),
+      ]) {
+        test("not in use, $kind that is $what tells its place", () async {
+          bench.useSources();
+          addTearDown(PlayerBench.clearSources);
+          await bench.playlist.add([location, a]);
+          await state.playIndex(0);
+          expect(bench.video.played, hasLength(1));
+          bench.video.position = const Duration(seconds: 42);
+          leave();
+          expect(reported, [(const Duration(seconds: 42), false)]);
+        });
+      }
+    }
 
     test("that finishes a track gets the next one", () async {
       await cast([a, b]);
@@ -1168,6 +1180,14 @@ void main() {
         expect(reported, hasLength(1));
       });
     }
+
+    test("a player with a video on reports the video's place", () async {
+      await bench.playlist.add(["http://radio.test/clip.mp4"]);
+      await bench.player.playIndex(1);
+      bench.video.position = const Duration(seconds: 42);
+      bench.player.dispose();
+      expect(reported, [(const Duration(seconds: 42), false)]);
+    });
 
     test("a stopped player reports nothing", () async {
       await bench.player.playIndex(0);
