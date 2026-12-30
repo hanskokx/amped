@@ -19,7 +19,7 @@ Under `## Unreleased`, entries sit in the group of their platform, under a
 the bottom of its group, so a new entry goes at the end of its group. An
 entry with several tags goes under the group of its first tag.
 
-## Unreleased
+## 0.9.0
 
 ### [all]
 
@@ -41,7 +41,7 @@ entry with several tags goes under the group of its first tag.
 
 ### [desktop]
 
-- [desktop] Added a way for users to support future development
+- [desktop] Added a way for users to support future development.
 - [desktop] The video window shows a picture of a television when no video is
   playing.
 - [desktop] The online skin browser lists modern and Audacious skins too, with
