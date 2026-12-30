@@ -104,6 +104,13 @@ class PlaybackOptions extends ChangeNotifier {
 
   /// Sets [classicVis]. The same options again are saved, and notify, again.
   void setClassicVis(ClassicVisOptions options) {
+    Arcane.log(
+      "Setting the classic visualization",
+      level: Level.debug,
+      module: _module,
+      method: "setClassicVis",
+      metadata: {"mode": options.mode.name},
+    );
     _classicVis = options;
     _saver.save(
       (store) => store.setStringList(_classicVisKey, _encode(options)),
@@ -117,13 +124,6 @@ class PlaybackOptions extends ChangeNotifier {
     const List<ClassicVisMode> modes = ClassicVisMode.values;
     final ClassicVisMode next =
         modes[(_classicVis.mode.index + 1) % modes.length];
-    Arcane.log(
-      "Switching the classic visualization",
-      level: Level.debug,
-      module: _module,
-      method: "cycleClassicVis",
-      metadata: {"mode": next.name},
-    );
     setClassicVis(_classicVis.copyWith(mode: next));
   }
 

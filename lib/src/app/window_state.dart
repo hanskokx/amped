@@ -124,7 +124,7 @@ class WindowState {
       saved.fold(
         onSuccess: (_) {},
         onError: (_, _) => Arcane.log(
-          "Leaving a window's saved size as it was",
+          "Couldn't save a window's size",
           level: Level.debug,
           module: "WindowState",
           method: "save",

@@ -108,6 +108,12 @@ class EqualizerControl extends ChangeNotifier {
 
   /// Applies an EQ preset ([preamp] plus the 10 [bands]).
   void apply(int preamp, List<int> bands) {
+    Arcane.log(
+      "Applying an equalizer preset",
+      level: Level.debug,
+      module: _module,
+      method: "apply",
+    );
     _preamp = preamp.clamp(0, 63);
     for (int i = 0; i < _bands.length && i < bands.length; i++) {
       _bands[i] = bands[i].clamp(0, 63);
