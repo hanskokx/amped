@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:dart_mappable/dart_mappable.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
 import "../classes/playlist.dart";
@@ -42,7 +43,18 @@ class PlaylistSearchBloc
 
   final Playlist _playlist;
 
-  void _changed() => add(const PlaylistSearchPlaylistChanged());
+  /// Searches again, unless that would show the same: the playlist also
+  /// changes per drag update of a selection.
+  void _changed() {
+    if (state.highlight == 0 &&
+        listEquals(
+          PlaylistSearch.search(_playlist, state.query),
+          state.matches,
+        )) {
+      return;
+    }
+    add(const PlaylistSearchPlaylistChanged());
+  }
 
   @override
   Future<void> close() {

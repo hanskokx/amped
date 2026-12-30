@@ -8,10 +8,12 @@ import "package:amped/src/main_window/presets_window.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
+import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -21,16 +23,64 @@ import "until.dart";
 
 void main() {
   late ShellHarness h;
+  late _Events events;
 
   setUpAll(enableFlutterWindowing);
-  setUp(() async => h = await ShellHarness.start());
-  tearDown(() => h.stop());
+  final observer = Bloc.observer;
+  setUp(() async {
+    // A Bloc keeps the observer there was when it was made.
+    Bloc.observer = events = _Events();
+    h = await ShellHarness.start();
+  });
+  tearDown(() async {
+    await h.stop();
+    Bloc.observer = observer;
+  });
 
   test("the main window is made at start, hidden or shown by its setting", () {
     final main = h.shell.windowState.controllers[SkinWindow.main]!;
     expect(main, isA<FakeWindow>());
     expect(h.shell.dock.rectOf(SkinWindow.main), isNotNull);
     expect(h.shell.skin.info.name, isNotEmpty);
+  });
+
+  test("notifications are told of playback only when it moves on", () async {
+    h.player.setVolume(10);
+    events.seen.clear();
+
+    h.player
+      ..setVolume(20)
+      ..setVolume(30);
+    expect(events.seen.whereType<NotificationsPlaybackChanged>(), isEmpty);
+
+    await h.player.playlist.add(["${h.dir.path}/Song.mp3"]);
+    h.player
+      ..setVolume(40)
+      ..setVolume(50);
+    expect(
+      events.seen.whereType<NotificationsPlaybackChanged>().single.item,
+      same(h.player.playlist.currentEntry),
+    );
+  });
+
+  test("notifications hear of scripts only for the skin's notifier", () async {
+    final notifier = h.shell.notifications.host.skinNotifier!;
+    expect(h.shell.notifications.skinHasNotifier, isTrue);
+    final scripts = h.shell.wasabiScripts!..changed();
+    events.seen.clear();
+
+    scripts
+      ..changed()
+      ..changed();
+    expect(events.seen.whereType<NotificationsSkinModePicked>(), isEmpty);
+
+    final fullscreen = notifier.option("Disable in fullscreen");
+    notifier.setOption("Disable in fullscreen", fullscreen == "1" ? "0" : "1");
+    scripts.changed();
+    expect(
+      events.seen.whereType<NotificationsSkinModePicked>(),
+      hasLength(1),
+    );
   });
 
   test("a bookmark is made by the shell and added to the playlist", () async {
@@ -372,4 +422,14 @@ void main() {
       );
     });
   });
+}
+
+class _Events extends BlocObserver {
+  final List<Object?> seen = [];
+
+  @override
+  void onEvent(Bloc<dynamic, dynamic> bloc, Object? event) {
+    super.onEvent(bloc, event);
+    seen.add(event);
+  }
 }

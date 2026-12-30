@@ -109,8 +109,9 @@ fails when a value is interpolated into a message in `lib/`.
 Shared places do much of the work:
 
 - A `BlocObserver`, set by `AppLogging.init`, logs every event's **type**, state
-  type changes and errors. It does not print event contents, which may hold
-  passwords. Handlers log the values that matter.
+  changes (only which flags and enums changed, and whether a nullable field
+  became set or unset) and errors. It does not print event or state contents,
+  which may hold passwords. Handlers log the values that matter.
 - `amped_platform_ui` controls take a `logName` and log their own taps. The name
   is a fixed identifier such as `playlist.save`, never the visible label. It is
   optional in the signature so packages can move one at a time; converted

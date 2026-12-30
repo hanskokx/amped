@@ -1167,8 +1167,7 @@ class AmpedShell extends ChangeNotifier
         notifierPosition = state.position;
         geometry.placeNotifier();
       }
-      _onPlayerChanged();
-      notifyListeners();
+      _followNotifications();
     });
     unawaited(menuBar.sync());
     unawaited(_takePendingFiles());
@@ -1234,6 +1233,7 @@ class AmpedShell extends ChangeNotifier
 
   @override
   void dispose() {
+    _disposed = true;
     for (final timer in _moveEnds.values) {
       timer.cancel();
     }
@@ -1319,6 +1319,31 @@ class AmpedShell extends ChangeNotifier
 
   void _followSkinEq() => windowOpenness.followSkinEq();
 
+  void _followNotifications() {
+    if (_disposed) return;
+    _onPlayerChanged();
+    notifyListeners();
+  }
+
+  /// Tells [notifications] when the scripts changed what they keep of the
+  /// skin's notifier; scripts also change things every few milliseconds.
+  void _tellSkinNotifier() {
+    final settings = notifications.skinNotifierSettings;
+    if (settings != _sentSkinNotifier) {
+      _sentSkinNotifier = settings;
+      notifications.add(const NotificationsSkinModePicked());
+    } else if (notifications.skinHasNotifier) {
+      // The windows follow as they do when the notifications answer.
+      scheduleMicrotask(_followNotifications);
+    }
+  }
+
+  /// [NotificationsBloc.skinNotifierSettings] as [notifications] were last
+  /// told.
+  String? _sentSkinNotifier;
+
+  bool _disposed = false;
+
   /// Scripts moved or resized something: windows follow their layouts.
   bool _wasCompanion = false;
 
@@ -1335,7 +1360,7 @@ class AmpedShell extends ChangeNotifier
     }
     // Picking a "when to show" in the skin's own options turns
     // notifications on (or, with "Never show", off) here too.
-    notifications.add(const NotificationsSkinModePicked());
+    _tellSkinNotifier();
     var resized = false;
     for (final window in windowState.controllers.keys) {
       if (!skin.hasModernLook(window)) continue;
@@ -1723,17 +1748,29 @@ class AmpedShell extends ChangeNotifier
     windowSync.keepClosedHidden();
     modernVideo.follow();
     videoWindow.fit();
-    notifications.add(
-      NotificationsPlaybackChanged(
-        item: player.playlist.currentEntry,
-        playing: player.playIcon == 0,
-      ),
-    );
+    _tellPlayback();
     windowSync.follow();
     geometry.applyShapes();
     tray.refresh();
     unawaited(menuBar.sync());
   }
+
+  /// Tells [notifications] of another entry, or of playing starting or
+  /// stopping. The player also changes per tick and per drag update, which they
+  /// have no use for.
+  void _tellPlayback() {
+    final entry = player.playlist.currentEntry;
+    final playing = player.playIcon == 0;
+    final sent = _sentPlayback;
+    if (sent != null && identical(sent.$1, entry) && sent.$2 == playing) return;
+    _sentPlayback = (entry, playing);
+    notifications.add(
+      NotificationsPlaybackChanged(item: entry, playing: playing),
+    );
+  }
+
+  /// The entry and whether it played, as [notifications] were last told.
+  (Object?, bool)? _sentPlayback;
 
   /// Applies a new UI scale: every window is resized (the main window too,
   /// dropping a scale dragged to), and the windows docked to the main window

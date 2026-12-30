@@ -1,7 +1,35 @@
 import "package:amped_logging/amped_logging.dart";
 import "package:bloc/bloc.dart";
+import "package:dart_mappable/dart_mappable.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
+
+part "logging_bloc_observer_test.mapper.dart";
+
+enum Step { form, done }
+
+@MappableClass()
+class FormValues with FormValuesMappable {
+  const FormValues({
+    this.password = "",
+    this.progress = 0,
+    this.busy = false,
+    this.step = Step.form,
+    this.error,
+  });
+
+  final String password;
+  final double progress;
+  final bool busy;
+  final Step step;
+  final String? error;
+}
+
+class _Form extends Cubit<FormValues> {
+  _Form() : super(const FormValues());
+
+  void show(FormValues values) => emit(values);
+}
 
 sealed class _Event {
   const _Event();
@@ -96,6 +124,34 @@ void main() {
     await bloc.stream.first;
     expect(memory.text, contains('"event": "_Retype"'));
     expect(memory.text, isNot(contains("A Bloc changed state")));
+  });
+
+  // First to use the mapper: nothing here has registered it.
+  test("the first change of a fresh Bloc names its flags and enums", () async {
+    final form = _Form();
+    addTearDown(form.close);
+
+    form.show(
+      const FormValues(busy: true, step: Step.done, error: "hunter2 refused"),
+    );
+
+    expect(memory.text, contains("A Bloc changed state"));
+    expect(memory.text, contains("busy: false→true"));
+    expect(memory.text, contains("step: form→done"));
+    expect(memory.text, contains("error: none→set"));
+    expect(memory.text, isNot(contains("hunter2")));
+  });
+
+  test("a change of text or progress only is not logged", () async {
+    final form = _Form();
+    addTearDown(form.close);
+
+    form
+      ..show(const FormValues(password: "hunter2"))
+      ..show(const FormValues(password: "hunter22"))
+      ..show(const FormValues(password: "hunter22", progress: 0.5));
+
+    expect(memory.text, isEmpty);
   });
 
   test("an error in a Bloc is logged with its stack trace", () async {

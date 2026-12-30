@@ -10,6 +10,7 @@ import "../contracts/notifications_host.dart";
 import "../enums/episode_click_action.dart";
 import "../enums/notification_position.dart";
 import "../enums/skin_notifier_mode.dart";
+import "../enums/skin_notifier_option.dart";
 
 part "notifications_bloc.mapper.dart";
 part "notifications_event.dart";
@@ -110,6 +111,16 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   /// A modern skin's notifier option such as `Disable in fullscreen`, or
   /// null when the skin has none.
   String? skinNotifierOption(String name) => host.skinNotifier?.option(name);
+
+  /// What a skin's scripts can change of its notifier: whether there is one,
+  /// whether notifications are on, and the options the preferences show.
+  String get skinNotifierSettings => [
+    skinHasNotifier,
+    state.enabledSetting,
+    for (final mode in SkinNotifierMode.values) skinNotifierOption(mode.option),
+    for (final option in SkinNotifierOption.values)
+      skinNotifierOption(option.option),
+  ].join("\n");
 
   /// Whether the notifier window shows: the popup while it is up, or the
   /// skin's notifier while its scripts have it showing ([skinShown]).

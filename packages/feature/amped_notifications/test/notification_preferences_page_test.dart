@@ -244,7 +244,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(skin.options["Show Now Playing Artwork"], "0");
     final slider = find.byType(Slider).first;
-    await tester.drag(slider, const Offset(100, 0));
+    final drag = await tester.startGesture(tester.getCenter(slider));
+    await drag.moveBy(const Offset(60, 0));
+    await drag.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(skin.options["Notifications fade in time"], "500");
+    await drag.up();
     await tester.pumpAndSettle();
     expect(skin.options["Notifications fade in time"], isNot("500"));
     expect(find.byType(Slider), findsNWidgets(3));
