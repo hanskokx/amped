@@ -267,6 +267,12 @@ void main() {
       );
     });
 
+    test("the picture for a missing cover is a known bitmap, of any size", () {
+      final project = SkinProject(kind: SkinKind.classic, name: "c")
+        ..files.write("NotFound.png", [1]);
+      expect(project.validate(), isEmpty);
+    });
+
     test("an empty skin is a warning", () {
       final project = SkinProject(kind: SkinKind.classic, name: "c");
       expect(project.validate().single.code, SkinIssueCode.emptySkin);

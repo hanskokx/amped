@@ -1,0 +1,10 @@
+• Menus, pages and dialogs now use your phone's Material style. Skins look as before.
+• Sideways, the equalizer or playlist can sit beside the main window.
+• A folder can be your first media source.
+• Visualizer presets are now .ampvis files only.
+• Long Samba share lists load.
+• Some MP3s no longer show too long a length.
+• Modern skin buttons no longer cover text.
+• Skin previews that fail to load are retried.
+• Classic skin playlist buttons and colors are fixed.
+• Security fixes.

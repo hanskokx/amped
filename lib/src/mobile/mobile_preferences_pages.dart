@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:amped_core/amped_core.dart";
 import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -7,9 +9,11 @@ import "package:amped_preferences/amped_preferences.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:amped_updates/amped_updates.dart";
+import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../features/preferences/preferences_registry.dart";
+import "mobile_home_widget.dart";
 import "mobile_library_view.dart" show phoneLibrarySettings;
 import "mobile_shell.dart";
 import "mobile_sources_page.dart";
@@ -50,6 +54,15 @@ List<PreferenceGroup> _updateGroups(
   null => const [],
 };
 
+/// Only Android has home widgets so far.
+List<PreferenceGroup> _homeWidgetGroups(AppLocalizations localizations) =>
+    defaultTargetPlatform == TargetPlatform.android
+    ? homeWidgetPreferences(
+        injector<HomeWidgetStyleSetting>(),
+        localizations,
+      )
+    : const [];
+
 /// The pages of the phone's Preferences, in the order of its tree: the Audio
 /// and the Media Library's groups, and a link to the sources page. No Video,
 /// Notifications or System Tray — a phone has none of those.
@@ -64,8 +77,12 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
     MobilePreferencePage(
       spec: generalPageSpec(
         appearance: appearance,
-        more: (localizations) => _updateGroups(shell, localizations),
+        more: (localizations) => [
+          ..._homeWidgetGroups(localizations),
+          ..._updateGroups(shell, localizations),
+        ],
         moreChanges: shell.updates?.stream,
+        moreListenable: injector<HomeWidgetStyleSetting>(),
       ),
       hint: (localizations) => lookupGeneralPreferencesLocalizations(
         Locale(localizations.localeName.split("_").first),
@@ -78,6 +95,7 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
           appearance: appearance,
           localizations: localizations,
         ),
+        ..._homeWidgetGroups(localizations),
         ..._updateGroups(shell, localizations),
       ],
     ),
@@ -163,6 +181,21 @@ List<MobilePreferencePage> mobilePreferencePages(MobileShell shell) {
             ),
         ],
       ),
+    MobilePreferencePage(
+      spec: backupPageSpec(
+        settings: shell.backupSettings,
+        onBackUp: () => unawaited(shell.backup.backUp()),
+        onRestore: () => unawaited(shell.backup.restore()),
+      ),
+      hint: backupPageHint,
+      summary: backupPageSummary,
+      groups: (localizations) => backupPreferences(
+        settings: shell.backupSettings,
+        onBackUp: () => unawaited(shell.backup.backUp()),
+        onRestore: () => unawaited(shell.backup.restore()),
+        localizations: localizations,
+      ),
+    ),
   ];
 }
 

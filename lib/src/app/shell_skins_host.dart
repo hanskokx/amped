@@ -47,8 +47,11 @@ class ShellSkinsHost implements SkinsPreferencesHost {
   String optionLabel(String label) => AmpedMenus.skinOptionLabel(label);
 
   @override
-  void reportBug() => unawaited(
-    _shell.requests.reportBug(locale: _shell.localizations.localeName),
+  void reportSkin(String name, {Uri? link}) => unawaited(
+    _shell.requests.reportBug(
+      locale: _shell.localizations.localeName,
+      skin: (name: name, link: link),
+    ),
   );
 
   @override

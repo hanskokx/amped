@@ -10,6 +10,7 @@ import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "device_bridge.dart";
 import "mobile_files.dart";
+import "mobile_home_widget.dart";
 
 /// Builds the services the phone app shares and registers them with the
 /// injector, as `DesktopServices` does for the desktop, so the shell asks for
@@ -24,6 +25,12 @@ abstract final class MobileServices {
   }) {
     _replace<PlayerState>(player);
     _replace<AppearanceService>(AppearanceService(injector<KeyValueStore>()));
+    _replace<HomeWidgetStyleSetting>(
+      HomeWidgetStyleSetting(injector<KeyValueStore>()),
+    );
+    _replace<StudioSettings>(StudioSettings(injector<KeyValueStore>()));
+    // The studios in a browser keep Amped's own look.
+    if (!kIsWeb) StudioSettings.shared = injector<StudioSettings>();
     final MediaLibrary library = MediaLibrary();
     _replace<MediaLibrary>(library);
     _replace<SavedPlaylists>(SavedPlaylists());

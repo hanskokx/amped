@@ -16,7 +16,7 @@ abstract final class MediaFiles {
 
   /// Audio formats SoLoud cannot decode, played by decoding them with
   /// media_kit first (see [needsDecoder]): Ogg Speex, Monkey's Audio,
-  /// Musepack, WavPack, TTA, TAK and OptimFROG. Ogg FLAC shares `.oga` and
+  /// Musepack, WavPack, TTA and TAK. Ogg FLAC shares `.oga` and
   /// `.ogg` with Vorbis and Opus, so it is told apart by content.
   static const Set<String> decodedExtensions = {
     "spx",
@@ -28,7 +28,6 @@ abstract final class MediaFiles {
     "wv",
     "tta",
     "tak",
-    "ofr",
   };
 
   /// The video file extensions that can be played: the sound through

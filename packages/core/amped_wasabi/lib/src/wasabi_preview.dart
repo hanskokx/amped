@@ -22,6 +22,9 @@ import "wasabi_view.dart";
 class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   WasabiPreviewHost({required this.title, this.storage});
 
+  /// The layout each container was switched to.
+  final Map<String, String> _layouts = {};
+
   final String title;
 
   /// Where the skin's settings are kept for real, such as the options it
@@ -51,7 +54,8 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   String get trackTitle => title;
 
   @override
-  String get songInfoText => "";
+  String get songInfoText =>
+      wasabiSongInfoText(bitrate: 192, sampleRate: 44100, channels: 2);
 
   @override
   bool get videoPlaying => false;
@@ -71,8 +75,10 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
     };
   }
 
+  /// A desktop of the era's usual size: a skin that stretches to the screen
+  /// (Lithium's bar) overlaps itself on a narrower one.
   @override
-  ui.Rect get viewport => const ui.Rect.fromLTWH(0, 0, 640, 480);
+  ui.Rect get viewport => const ui.Rect.fromLTWH(0, 0, 1024, 768);
 
   @override
   double layoutScale(String container) => 1;
@@ -102,7 +108,14 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   bool isActive(String action, String? param) => false;
 
   @override
-  void runAction(WasabiAction action) {}
+  void runAction(WasabiAction action) {
+    // Only a layout switch: an intro's script ends on the layout the player
+    // is used in, and the preview shows that one.
+    final layout = action.param;
+    if (action.action != "SWITCH" || layout == null) return;
+    _layouts[action.container] = layout;
+    notifyListeners();
+  }
 
   @override
   int configValue(WasabiCfgAttrib attribute) => _config[attribute] ?? 0;
@@ -205,7 +218,7 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   void setContainerVisible(String id, bool visible) {}
 
   @override
-  String? currentLayout(String id) => null;
+  String? currentLayout(String id) => _layouts[id];
 
   @override
   void resizeLayout(String container, WasabiLayout layout, Size size) {
@@ -406,6 +419,7 @@ class WasabiSkinPreviewController extends ChangeNotifier {
       final scripts = WasabiScriptRuntime(
         skin: skin,
         host: host,
+        preview: true,
         log: (_) {},
       )..start();
       // The equalizer, not the visualization.
@@ -606,40 +620,51 @@ class WasabiSkinPreview extends StatelessWidget {
         if (skin == null || host == null || scripts == null) {
           return placeholder ?? const SizedBox.shrink();
         }
-        final windows = <Widget>[];
-        // A skin whose scripts draw the main window over its playlist
-        // editor (the Apple-styled skin) shows that one window, not both.
-        final mainIsCompanion = scripts.isCompanionContainer("main");
-        for (final container in [
-          if (!mainIsCompanion) skin.container("main"),
-          if (mainIsCompanion) skin.windowContainer("pl"),
-          skin.windowContainer("eq"),
-          if (!mainIsCompanion) skin.windowContainer("pl"),
-        ]) {
-          final layout =
-              container?.layout("normal") ?? container?.layouts.first;
-          if (container == null || layout == null) continue;
-          windows.add(
-            WasabiLayoutView(
-              skin: skin,
-              layout: layout,
-              host: host,
-              container: container.id,
-              scripts: scripts,
-            ),
-          );
-        }
-        return IgnorePointer(
-          child: ExcludeFocus(
-            child: FittedBox(
-              alignment: Alignment.topCenter,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: windows,
+        // The host notifies when a script switches a window's layout.
+        return ListenableBuilder(
+          listenable: host,
+          builder: (context, _) {
+            final windows = <Widget>[];
+            // A skin whose scripts draw the main window over its playlist
+            // editor (the Apple-styled skin) shows that one window, not both.
+            final mainIsCompanion = scripts.isCompanionContainer("main");
+            for (final container in [
+              if (!mainIsCompanion) skin.container("main"),
+              if (mainIsCompanion) skin.windowContainer("pl"),
+              skin.windowContainer("eq"),
+              if (!mainIsCompanion) skin.windowContainer("pl"),
+            ]) {
+              final switched = container == null
+                  ? null
+                  : host.currentLayout(container.id);
+              final layout =
+                  container?.layout(switched ?? "normal") ??
+                  container?.layout("normal") ??
+                  container?.layouts.first;
+              if (container == null || layout == null) continue;
+              windows.add(
+                WasabiLayoutView(
+                  skin: skin,
+                  layout: layout,
+                  host: host,
+                  container: container.id,
+                  scripts: scripts,
+                ),
+              );
+            }
+            return IgnorePointer(
+              child: ExcludeFocus(
+                child: FittedBox(
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: windows,
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );

@@ -1,12 +1,15 @@
 import "package:jaspr/dom.dart";
 import "package:jaspr/jaspr.dart";
 
-/// A link out to another site.
+/// A link to read more: on another site, or on a page of this one.
 class MoreLink extends StatelessComponent {
-  const MoreLink(this.label, {required this.href, this.layout, super.key});
+  const MoreLink(this.label, {required this.href, this.layout, this.newTab = true, super.key});
 
   final String label;
   final String href;
+
+  /// Whether it opens beside the site, as a link to another one does.
+  final bool newTab;
 
   /// Where the link sits, on top of how it looks.
   final Styles? layout;
@@ -15,7 +18,7 @@ class MoreLink extends StatelessComponent {
   Component build(BuildContext context) {
     return a(
       href: href,
-      target: Target.blank,
+      target: newTab ? Target.blank : null,
       classes: "more-link",
       styles: Styles.combine([
         const Styles(

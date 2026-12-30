@@ -19,6 +19,21 @@ IconData platformIconFor(IconData icon, PlatformLook look) {
 }
 
 final Map<IconData, (IconData, IconData, IconData)> _own = {
+  Icons.border_color: (
+    CupertinoIcons.pencil_outline,
+    FluentIcons.edit,
+    YaruIcons.pen,
+  ),
+  Icons.draw_outlined: (
+    CupertinoIcons.signature,
+    FluentIcons.pen_workspace,
+    YaruIcons.pen,
+  ),
+  Icons.filter_b_and_w: (
+    CupertinoIcons.circle_lefthalf_fill,
+    FluentIcons.contrast,
+    Icons.filter_b_and_w,
+  ),
   Icons.speaker: (
     CupertinoIcons.speaker_2_fill,
     FluentIcons.volume3,
@@ -388,6 +403,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.permissions,
     YaruIcons.key,
   ),
+  Icons.subdirectory_arrow_right: (
+    CupertinoIcons.arrow_turn_down_right,
+    FluentIcons.return_key,
+    Icons.subdirectory_arrow_right,
+  ),
   Icons.vpn_key_outlined: (
     CupertinoIcons.lock_rotation,
     FluentIcons.permissions,
@@ -691,6 +711,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     CupertinoIcons.arrow_clockwise,
     FluentIcons.update_restore,
     YaruIcons.update,
+  ),
+  Icons.video_library: (
+    CupertinoIcons.film_fill,
+    FluentIcons.video,
+    YaruIcons.video,
   ),
   Icons.video_library_outlined: (
     CupertinoIcons.film,
@@ -1274,6 +1299,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     FluentIcons.settings,
     YaruIcons.settings,
   ),
+  Icons.settings_backup_restore: (
+    CupertinoIcons.arrow_counterclockwise_circle,
+    FluentIcons.history,
+    YaruIcons.history,
+  ),
   Icons.share: (CupertinoIcons.share, FluentIcons.share, YaruIcons.share),
   Icons.shuffle: (
     CupertinoIcons.shuffle,
@@ -1398,6 +1428,11 @@ final Map<IconData, (IconData, IconData, IconData)> _own = {
     CupertinoIcons.zoom_out,
     FluentIcons.remove,
     YaruIcons.zoom_out,
+  ),
+  Icons.widgets_outlined: (
+    CupertinoIcons.square_grid_2x2,
+    FluentIcons.grid_view_medium,
+    YaruIcons.app_grid,
   ),
 };
 

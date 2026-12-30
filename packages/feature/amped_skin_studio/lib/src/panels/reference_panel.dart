@@ -19,11 +19,15 @@ class ReferencePanel extends StatefulWidget {
     this.kind = SkinKind.modern,
     this.bundle,
     this.onOpenInTab,
+    this.request,
     super.key,
   });
 
   /// The kind of skin being made, which decides what is shown.
   final SkinKind kind;
+
+  /// The class asked for.
+  final GuideRequest? request;
 
   /// Puts the reference in a tab; null where it is in one.
   final VoidCallback? onOpenInTab;
@@ -68,6 +72,7 @@ class _ReferencePanelState extends State<ReferencePanel> {
       // A guide of one kind of skin is left when the project changes.
       key: ValueKey(widget.kind),
       title: l10n.skinStudioReference,
+      request: widget.request,
       searchLabel: l10n.skinStudioSearchReference,
       noMatches: l10n.skinStudioNoReferenceMatches,
       highlight: (code) => _colored(code, context.amped),
@@ -166,31 +171,19 @@ class _ReferencePanelState extends State<ReferencePanel> {
   }
 }
 
-/// [code] in the editor's colors, XML or Maki by how it starts. A name that
-/// is called, as in a member's signature, is set apart too.
+/// [code] in the editor's colors: XML, a settings file or Maki by how it
+/// starts.
 List<InlineSpan> _colored(String code, AmpedPalette palette) {
-  final language = code.trimLeft().startsWith("<")
+  final start = code.trimLeft();
+  final language = start.startsWith("<")
       ? CodeLanguage.xml
+      : start.startsWith("[")
+      ? CodeLanguage.ini
       : CodeLanguage.maki;
   final spans = <InlineSpan>[];
   var at = 0;
   void plain(int to) {
-    final text = code.substring(at, to);
-    var from = 0;
-    if (language == CodeLanguage.maki) {
-      for (final call in _called.allMatches(text)) {
-        spans
-          ..add(TextSpan(text: text.substring(from, call.start)))
-          ..add(
-            TextSpan(
-              text: call[0],
-              style: TextStyle(color: palette.syntax["control"]),
-            ),
-          );
-        from = call.end;
-      }
-    }
-    if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
+    if (to > at) spans.add(TextSpan(text: code.substring(at, to)));
   }
 
   for (final span in language.highlight(code)) {
@@ -206,5 +199,3 @@ List<InlineSpan> _colored(String code, AmpedPalette palette) {
   plain(code.length);
   return spans;
 }
-
-final RegExp _called = RegExp(r"\b[A-Za-z_]\w*(?=\()");

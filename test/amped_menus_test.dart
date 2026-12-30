@@ -8,6 +8,7 @@ import "package:amped/src/app/menu_host.dart";
 import "package:amped/src/app/quit_sequence.dart";
 import "package:amped/src/app/radio_favorite_items.dart";
 import "package:amped/src/app/window_openness.dart";
+import "package:amped/src/dialogs/bug_report.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
@@ -92,7 +93,7 @@ class _Requests implements DialogRequests {
   final List<String> calls = [];
 
   @override
-  Future<void> reportBug({required String locale}) async =>
+  Future<void> reportBug({required String locale, SkinReport? skin}) async =>
       calls.add("bug $locale");
   @override
   void showEditMetadata() => calls.add("metadata");

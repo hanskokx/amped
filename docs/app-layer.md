@@ -54,18 +54,43 @@ and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`,
 `FileActions`), skins and visualization (`SkinInstaller`, `VisController`,
 `VisStudio`, `SkinStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
 
-A part of the app that is built but not yet for everyone is behind a flag in
-`Arcane.features`: `AmpedFeature` in `feature_flags.dart` lists them, and
-`AmpedFeature.configure` switches them on in a debug build and in a release
-built with `--dart-define=AMPED_FEATURES=<name>,...`. The skin studio
-(`AmpedFeature.skinStudio`) is the one flag now. A flag is removed, with its
-check, when its feature is released; its changelog entry waits under `## Future`
-and moves to Unreleased in that pull request.
-
 Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileSheets`, `MobilePresets`, `MobileVisualizer`, `MobileNavigator`,
 `MobileFilePicker`, `MobileSavedPlaylists`, `MobileDeviceMusic` and
 `MobilePlaybackSources`.
+
+### Video on a phone
+
+`MobileVideoWindow` is the classic Video window in the window stack, as tall as
+the picture's shape asks, without the 1x and 2x buttons. A swipe up on it
+(`MobileVideoGestures`) or its full-screen button pushes
+`MobileFullscreenVideo`, which asks the screen to turn to the picture's shape
+(an iPad that allows multitasking ignores that) and leaves on a swipe down, on
+Back, by the exit button in its controls, or when no video plays any more.
+`VideoKeepAwake` holds the screen on while one plays
+(`DeviceBridge.setVideoAwake`). A video plays on when the app goes out of sight
+or the phone locks. On an iPhone a video takes the audio session over, so
+`MobileVideoRecovery` opens the music output again after it, once Amped plays
+something: opening it earlier would stop another app's sound.
+
+A file picker takes audio and video together (`DeviceBridge.pickMedia`): the
+sounds are copied into the app. A picked video is not copied. On Android its
+location is the file's `content:` address with the name after a `#`
+(`playableAddress` drops it for the player), and the app keeps the permission to
+read it; on an iPhone it is the file's path, reopened on each launch through a
+saved bookmark.
+
+`VideoFolders` holds the folders of videos, each picked with the system's folder
+picker, which is all the access asked for. The system lists a folder's videos
+(`videoFolderFiles`) on launch and when the app returns to the front, and each
+folder is a source in the Media Library's Videos section. On an iPhone a folder
+that could not be opened is tried again each time it is read.
+
+On Android, libass cannot see the phone's fonts and falls back to none, so it is
+given a copy of Roboto; a track with a script Roboto lacks is drawn by the app
+over the picture instead (`VideoEngine.drawnSubtitle`), without the track's own
+styling. A file the hardware decoder fails to start on is opened again in
+software (`DecoderFallback`).
 
 ### webOS
 
@@ -73,7 +98,8 @@ Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `webos/`). webOS is Linux to `Platform`, with one touch screen and no windows,
 so it starts the phone shell; `kIsWebOS` (`amped_core`) tells them apart. It has
 no runner of Amped's own: what the phone shell asks of `amped/device` goes
-without. It has no service discovery either, so it offers no Cast. webOS's own services are reached over its service bus (`WebOSBus`,
+without. It has no service discovery either, so for Cast, `dart_cast` asks the
+network for devices itself. webOS's own services are reached over its service bus (`WebOSBus`,
 from the `webos_bus` package, carried by `flutter_webos_ce`): the volume slider moves the media volume
 (`WebOSVolumeController`). There is no media session: each track that starts,
 and the notice that a share needs a login, is a webOS banner
@@ -242,6 +268,14 @@ dark as Preferences says (`followMenuBrightness`,
 `lib/src/app/system_appearance.dart`), except a Linux tray menu, which the
 desktop's panel draws. On macOS the setting is the whole app's appearance, so
 title bars follow it too.
+
+On macOS the skin studio's menus take over the menu bar while its window is in
+front. `StudioMenuBar` (`lib/src/app/studio_menu_bar.dart`) sends them with
+`setDocumentMenus`, and `macos/Runner/DocumentMenus.swift` adds File, Edit,
+Document, Layer, Select and View, puts the studio's entries into Window and
+Help, hides the player's Edit and View and takes back the keys the studio uses.
+Sending nothing restores the player's menus. A pick comes back as
+`documentMenu`.
 
 ## Known gaps in the look
 

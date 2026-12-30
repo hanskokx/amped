@@ -23,6 +23,7 @@ void main() {
     final ids = [
       for (final spec in h.shell.preferencePages.pages) spec.page.name,
     ];
+    expect(ids.last, "backup");
     expect(ids.where((id) => id != "opticalDiscs"), [
       "general",
       "mediaLibrary",
@@ -35,6 +36,8 @@ void main() {
       "visualization",
       "notifications",
       "video",
+      "studio",
+      "backup",
     ]);
 
     h.shell.preferences.select(generalPage);

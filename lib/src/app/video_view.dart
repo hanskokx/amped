@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_skin/amped_skin.dart" show SkinWindow;
+import "package:flutter/foundation.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/widgets.dart";
 
@@ -12,7 +13,7 @@ import "fullscreen_video_controls.dart";
 import "video_cast_button.dart";
 
 /// The playing video's picture, scaled to fit (keeping its shape) on black;
-/// plain black while no video plays. Inside the classic Video window and a
+/// the idle picture while no video plays. Inside the classic Video window and a
 /// modern skin's video component.
 class VideoView extends StatefulWidget {
   const VideoView({required this.shell, this.controls = false, super.key});
@@ -64,7 +65,10 @@ class _VideoViewState extends State<VideoView> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (video != null) _VideoPicture(video: video),
+                VideoPicture(
+                  video: video,
+                  soundOnly: shell.player.videoSoundOnly,
+                ),
                 // Controls only while a video plays.
                 if (widget.controls && video != null)
                   ListenableBuilder(
@@ -231,30 +235,100 @@ class _VideoSlotState extends State<VideoSlot> {
       VideoView(shell: widget.shell, controls: true);
 }
 
-class _VideoPicture extends StatelessWidget {
-  const _VideoPicture({required this.video});
+/// The playing video's picture, and the idle picture while none plays.
+class VideoPicture extends StatelessWidget {
+  const VideoPicture({required this.video, this.soundOnly, super.key});
 
-  final VideoEngine video;
+  final VideoEngine? video;
+
+  /// Whether what the engine plays has no picture.
+  final ValueListenable<bool>? soundOnly;
+
+  /// The idle picture, drawn at 160×90 and scaled up without smoothing.
+  static const _idle = FittedBox(
+    child: Image(
+      image: AssetImage("assets/icons/video_idle.png"),
+      width: 160,
+      height: 90,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.none,
+      excludeFromSemantics: true,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final video = this.video;
+    if (video == null) return _idle;
     return ListenableBuilder(
-      listenable: Listenable.merge([video, video.textureId]),
+      listenable: Listenable.merge([video, video.textureId, ?soundOnly]),
       builder: (context, _) {
+        if (!video.active || (soundOnly?.value ?? false)) return _idle;
         final id = video.textureId.value;
         final size = video.videoSize;
-        if (!video.active || id == null || size == null) {
-          return const SizedBox.shrink();
-        }
+        // Black until the first frame is ready.
+        if (id == null || size == null) return const SizedBox.shrink();
         return FittedBox(
           child: SizedBox.fromSize(
             size: size,
-            child: Texture(textureId: id, filterQuality: FilterQuality.medium),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Texture(textureId: id, filterQuality: FilterQuality.medium),
+                _DrawnSubtitle(video: video, pictureHeight: size.height),
+              ],
+            ),
           ),
         );
       },
     );
   }
+}
+
+/// The subtitle line the engine leaves to the app, sized to the picture.
+class _DrawnSubtitle extends StatelessWidget {
+  const _DrawnSubtitle({required this.video, required this.pictureHeight});
+
+  final VideoEngine video;
+  final double pictureHeight;
+
+  static final RegExp _rightToLeft = RegExp(
+    r"^[^A-Za-z\u00C0-\u052F]*[\u0590-\u08FF\uFB1D-\uFEFF]",
+  );
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: video.drawnSubtitle,
+    builder: (context, line, _) {
+      if (line.isEmpty) return const SizedBox.shrink();
+      return Align(
+        alignment: const Alignment(0, 0.92),
+        child: Text(
+          line,
+          textAlign: TextAlign.center,
+          textDirection: _rightToLeft.hasMatch(line)
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          style: TextStyle(
+            color: const Color(0xFFFFFFFF),
+            fontSize: pictureHeight * 0.055,
+            height: 1.25,
+            decoration: TextDecoration.none,
+            shadows: [
+              // An outline, as libass draws one.
+              for (final (x, y) in const [(-1, -1), (1, -1), (-1, 1), (1, 1)])
+                Shadow(
+                  offset:
+                      Offset(x.toDouble(), y.toDouble()) *
+                      (pictureHeight * 0.003),
+                  color: const Color(0xFF000000),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// The picture's class by its size, shown as a badge.
@@ -293,7 +367,6 @@ class ClassicVideoWindow extends StatelessWidget {
 
   /// "elapsed / total" with both as wide as the total, so the text keeps
   /// its width as it counts: `0:05:09 / 1:41:50`, `05:09 / 42:10`.
-  @visibleForTesting
   static String playbackTime(Duration elapsed, Duration total) {
     String two(int n) => n.toString().padLeft(2, "0");
     final hours = total.inHours > 0;

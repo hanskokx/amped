@@ -2,7 +2,6 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/panels/file_tree.dart";
 import "package:amped_skin_studio/src/panels/quick_open.dart";
-import "package:amped_skin_studio/src/screens/studio_command.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -81,19 +80,17 @@ void main() {
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     final tree = tester.getTopLeft(find.byType(SkinFileTree));
-    await tester.tap(find.byTooltip("Commands"));
-    await tester.pumpAndSettle();
+    await openPalette(tester);
     expect(find.byType(TextField), findsWidgets);
     // Nothing under it moves.
     expect(tester.getTopLeft(find.byType(SkinFileTree)), tree);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.byType(QuickPick<StudioCommand>), findsNothing);
-    await tester.tap(find.byTooltip("Commands"));
-    await tester.pumpAndSettle();
+    expect(find.byWidgetPredicate((w) => w is QuickPick), findsNothing);
+    await openPalette(tester);
     await tester.tapAt(const Offset(5, 895));
     await tester.pumpAndSettle();
-    expect(find.byType(QuickPick<StudioCommand>), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is QuickPick), findsNothing);
   });
 
   testWidgets("a picture can be fitted to the room it has", (tester) async {
@@ -104,7 +101,11 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     c.open("volume.bmp");
     await tester.pumpAndSettle();
-    expect(find.text("4×"), findsOneWidget);
+    // A strip too tall for four times its size opens whole.
+    expect(find.text("1×"), findsOneWidget);
+    await tester.tap(find.byTooltip("Zoom in").first);
+    await tester.pumpAndSettle();
+    expect(find.text("2×"), findsOneWidget);
     await tester.tap(find.byTooltip("Fit"));
     await tester.pumpAndSettle();
     expect(find.text("1×"), findsOneWidget);

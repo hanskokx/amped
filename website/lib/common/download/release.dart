@@ -27,6 +27,7 @@ class Release {
     downloads: [
       for (final a in (json["assets"] as List).cast<Map<String, Object?>>())
         if (Download.tryParse(a) case final Download d) d,
+      Download.webOs,
     ],
   );
 

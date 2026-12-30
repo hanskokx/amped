@@ -39,6 +39,28 @@ Google Play.
 `tool/release/play_notes.py` leaves out of Play's release notes the sentences
 about copies from elsewhere and about Buy Me a Coffee.
 
+## AltStore
+
+AltStore Classic installs the unsigned IPA of the GitHub release, signed with
+the user's own Apple account. Such a copy carries a provisioning profile, so it
+is not a store copy: it has the Buy Me a Coffee button and looks for updates
+itself, beside AltStore.
+
+AltStore reads Amped's **source**, <https://www.amped-player.com/altstore.json>.
+`tool/release/altstore_source.py` writes it on every deploy of the website,
+which each release ends with, for the latest release that isn't a pre-release.
+It reads the version, build number, oldest iOS, entitlements and privacy
+descriptions from the IPA, as AltStore refuses an app whose permissions differ
+from those listed. A release without an IPA, or with one that doesn't match,
+stops the deploy.
+
+The name, description and list of screenshots are in the script, and the
+screenshots in `website/web/images/altstore`. One of another size needs its
+width and height changed in the script.
+
+AltStore PAL, for the EU, Japan and Brazil, is not supported: it takes a paid
+Apple developer account and Apple's notarization.
+
 ## Adding a store
 
 ### Mac App Store
@@ -47,8 +69,8 @@ Detection is in place. Still to do:
 
 - A build signed and sandboxed for the store; the Release workflow makes only
   the disk image. Check what the sandbox takes away before submitting.
-- Try a TestFlight build: no Buy Me a Coffee button in the menu or the About
-  panel, no update settings, no update check.
+- Try a TestFlight build: no Buy Me a Coffee button in the menu or Preferences,
+  no update settings, no update check.
 - Read Apple's current review rules on self-updating and outside payments. The
   updater's code ships in the app, switched off.
 

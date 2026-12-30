@@ -20,13 +20,12 @@ class HoverCard extends StatelessWidget {
     final spans = <TextSpan>[];
     var at = 0;
     for (final span in hover.language.highlight(code)) {
-      final color = context.amped.syntax[span.kind];
       spans
         ..add(TextSpan(text: code.substring(at, span.start)))
         ..add(
           TextSpan(
             text: code.substring(span.start, span.end),
-            style: color == null ? null : TextStyle(color: color),
+            style: context.amped.syntaxStyle(span.kind),
           ),
         );
       at = span.end;

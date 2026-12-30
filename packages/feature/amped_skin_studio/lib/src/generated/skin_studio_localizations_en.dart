@@ -66,9 +66,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioNoOutline => 'Nothing is declared here.';
 
   @override
-  String get skinStudioCommands => 'Commands';
-
-  @override
   String get skinStudioCommandHint => 'Type a command';
 
   @override
@@ -91,11 +88,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioCloseReferences => 'Close references';
-
-  @override
-  String skinStudioNewKind(String kind) {
-    return 'New: $kind';
-  }
 
   @override
   String skinStudioReferenceCount(int count) {
@@ -131,7 +123,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioFormat => 'Format';
 
   @override
-  String get skinStudioExport => 'Export';
+  String get skinStudioExport => 'Export as skin';
 
   @override
   String skinStudioCompiled(String file) {
@@ -455,7 +447,7 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioRadialGradient => 'Radial gradient';
 
   @override
-  String get skinStudioGroupLayer => 'Group with the layer below';
+  String get skinStudioGroupLayer => 'Put in a new group';
 
   @override
   String get skinStudioUngroupLayer => 'Take out of the group';
@@ -463,11 +455,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   @override
   String skinStudioGroupName(int number) {
     return 'Group $number';
-  }
-
-  @override
-  String skinStudioGroupOpacity(int percent) {
-    return 'Group opacity: $percent%';
   }
 
   @override
@@ -888,15 +875,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
-  String get skinStudioQuickOpen => 'Open a file by name';
-
-  @override
-  String get skinStudioOpenFile => 'Skin file';
-
-  @override
-  String get skinStudioOpenFolder => 'Folder';
-
-  @override
   String get skinStudioLayers => 'Layers';
 
   @override
@@ -923,9 +901,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String skinStudioOpacity(int percent) {
     return 'Opacity $percent%';
   }
-
-  @override
-  String get skinStudioPreviewPane => 'Preview pane';
 
   @override
   String get skinStudioPreviewUnavailable => 'This skin cannot be drawn here';
@@ -972,6 +947,40 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioNewFile => 'New file';
+
+  @override
+  String get skinStudioAddFont => 'Add font…';
+
+  @override
+  String get skinStudioNewReadme => 'New readme';
+
+  @override
+  String get skinStudioNewLicense => 'New license';
+
+  @override
+  String skinStudioFontAdded(String path) {
+    return 'Added $path and declared it in skin.xml.';
+  }
+
+  @override
+  String skinStudioNotAFont(String name) {
+    return '$name is not a TrueType or OpenType font.';
+  }
+
+  @override
+  String get skinStudioFontsModernOnly =>
+      'Only a modern skin can have its own fonts.';
+
+  @override
+  String skinStudioLeftOut(int count, String files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Left out $count unused files: $files',
+      one: 'Left out 1 unused file: $files',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get skinStudioDuplicate => 'Duplicate';
@@ -1052,6 +1061,125 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   }
 
   @override
+  String get skinStudioPlaceImage => 'Place image...';
+
+  @override
+  String get skinStudioEffectBevel => 'Bevel and emboss';
+
+  @override
+  String get skinStudioEffectStroke => 'Stroke';
+
+  @override
+  String get skinStudioEffectInnerShadow => 'Inner shadow';
+
+  @override
+  String get skinStudioEffectInnerGlow => 'Inner glow';
+
+  @override
+  String get skinStudioEffectSatin => 'Satin';
+
+  @override
+  String get skinStudioEffectColorOverlay => 'Color overlay';
+
+  @override
+  String get skinStudioEffectGradientOverlay => 'Gradient overlay';
+
+  @override
+  String get skinStudioEffectOuterGlow => 'Outer glow';
+
+  @override
+  String get skinStudioEffectDropShadow => 'Drop shadow';
+
+  @override
+  String get skinStudioGradientFrom => 'From';
+
+  @override
+  String get skinStudioBevelLight => 'Highlight';
+
+  @override
+  String get skinStudioBevelShade => 'Shadow';
+
+  @override
+  String get skinStudioGradientTo => 'To';
+
+  @override
+  String get skinStudioEffectAngle => 'Angle';
+
+  @override
+  String get skinStudioEffectDistance => 'Distance';
+
+  @override
+  String get skinStudioEffectSize => 'Size';
+
+  @override
+  String get skinStudioEffectSpread => 'Spread';
+
+  @override
+  String get skinStudioStrokePosition => 'Position';
+
+  @override
+  String get skinStudioStrokeOutside => 'Outside';
+
+  @override
+  String get skinStudioStrokeInside => 'Inside';
+
+  @override
+  String get skinStudioStrokeCenter => 'Center';
+
+  @override
+  String get skinStudioOk => 'OK';
+
+  @override
+  String get skinStudioLayerStyle => 'Layer style';
+
+  @override
+  String get skinStudioLayerStyleCommand => 'Layer style...';
+
+  @override
+  String get skinStudioCopyStyle => 'Copy layer style';
+
+  @override
+  String get skinStudioPasteStyle => 'Paste layer style';
+
+  @override
+  String get skinStudioClearStyle => 'Clear layer style';
+
+  @override
+  String get skinStudioEffects => 'Effects';
+
+  @override
+  String get skinStudioShowAllEffects => 'Show all effects';
+
+  @override
+  String get skinStudioHideAllEffects => 'Hide all effects';
+
+  @override
+  String get skinStudioExpandEffects => 'Expand effects';
+
+  @override
+  String get skinStudioCollapseEffects => 'Collapse effects';
+
+  @override
+  String skinStudioTurnOnEffect(String name) {
+    return 'Turn on $name';
+  }
+
+  @override
+  String skinStudioTurnOffEffect(String name) {
+    return 'Turn off $name';
+  }
+
+  @override
+  String skinStudioShowEffect(String name) {
+    return 'Show $name';
+  }
+
+  @override
+  String skinStudioHideEffect(String name) {
+    return 'Hide $name';
+  }
+
+  @override
   String get skinStudioPreviousColor => 'Previous color';
 
   @override
@@ -1127,9 +1255,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioShowFiles => 'Show the files';
-
-  @override
-  String get skinStudioViewMenu => 'View';
 
   @override
   String get skinStudioRenameLayer => 'Rename';
@@ -1217,6 +1342,44 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioFold => 'Fold block';
 
   @override
+  String get skinStudioSectionText =>
+      'Colors and font of the playlist. Normal is a track, Current the one playing, NormalBG the background, SelectedBG a selected row. MbFG and MbBG color the text in the video window.';
+
+  @override
+  String get skinStudioSectionMisc =>
+      'Extra options. UseGenNums=1 asks for window title numbers from gen.bmp; Amped does not use it.';
+
+  @override
+  String skinStudioSectionVisBackground(int n) {
+    return 'Color $n: the background of the visualization.';
+  }
+
+  @override
+  String skinStudioSectionVisDots(int n) {
+    return 'Color $n: the grid of dots behind the visualization.';
+  }
+
+  @override
+  String skinStudioSectionVisSpectrum(int n, int row) {
+    return 'Color $n: spectrum analyzer bars, row $row of 16 from the top.';
+  }
+
+  @override
+  String skinStudioSectionVisScope(int n, int step) {
+    return 'Color $n: oscilloscope line, step $step of 5 out from the center.';
+  }
+
+  @override
+  String skinStudioSectionVisPeaks(int n) {
+    return 'Color $n: the peak marks that fall above the spectrum bars.';
+  }
+
+  @override
+  String skinStudioEditColor(int line) {
+    return 'Edit color, line $line';
+  }
+
+  @override
   String get skinStudioUnfold => 'Unfold block';
 
   @override
@@ -1269,9 +1432,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
 
   @override
   String get skinStudioRenameConfirm => 'Rename';
-
-  @override
-  String get skinStudioAdjustments => 'Adjustments';
 
   @override
   String get skinStudioHueSaturation => 'Hue and saturation';
@@ -1329,12 +1489,6 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
       'Lines marked - are saved, lines marked + are new.';
 
   @override
-  String get skinStudioViewShow => 'Show';
-
-  @override
-  String get skinStudioViewPanels => 'Panels';
-
-  @override
   String get skinStudioFrameUnit => '/60 s';
 
   @override
@@ -1384,15 +1538,312 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   String get skinStudioWelcomeMissing => 'Not found';
 
   @override
-  String get skinStudioStartPage => 'Start page';
-
-  @override
   String skinStudioWelcomeForget(String name) {
     return 'Remove $name from recent skins';
+  }
+
+  @override
+  String skinStudioLayerStyleTitle(String name) {
+    return 'Layer style: $name';
+  }
+
+  @override
+  String get skinStudioPreviewStyle => 'Preview';
+
+  @override
+  String get skinStudioDismiss => 'Dismiss message';
+
+  @override
+  String get skinStudioPickFailed => 'Could not open a picture to place.';
+
+  @override
+  String skinStudioPlaceFailed(String name) {
+    return 'Could not place $name. It is not a picture the studio can read.';
+  }
+
+  @override
+  String skinStudioLayersUnread(String name) {
+    return 'The layers of $name could not be read, so it opened flattened. Saving it drops them.';
   }
 
   @override
   String skinStudioWelcomeOpenFailed(String name) {
     return 'Could not open $name. It may have been moved, or it is not a skin.';
   }
+
+  @override
+  String get skinStudioMenuFile => 'File';
+
+  @override
+  String get skinStudioMenuEdit => 'Edit';
+
+  @override
+  String get skinStudioMenuDocument => 'Document';
+
+  @override
+  String get skinStudioMenuLayer => 'Layer';
+
+  @override
+  String get skinStudioMenuSelect => 'Select';
+
+  @override
+  String get skinStudioMenuView => 'View';
+
+  @override
+  String get skinStudioMenuWindow => 'Window';
+
+  @override
+  String get skinStudioMenuHelp => 'Help';
+
+  @override
+  String get skinStudioMenuMore => 'More';
+
+  @override
+  String get skinStudioMenuNewClassic => 'Classic skin';
+
+  @override
+  String get skinStudioMenuNewModern => 'Modern skin';
+
+  @override
+  String get skinStudioOpenFolderCommand => 'Open folder...';
+
+  @override
+  String get skinStudioOpenRecent => 'Open recent';
+
+  @override
+  String get skinStudioCloseTabCommand => 'Close tab';
+
+  @override
+  String get skinStudioCloseSkin => 'Close skin';
+
+  @override
+  String get skinStudioConvertCommand => 'Convert skin...';
+
+  @override
+  String get skinStudioExportCommand => 'Export as skin...';
+
+  @override
+  String get skinStudioCut => 'Cut';
+
+  @override
+  String get skinStudioFreeTransform => 'Free transform';
+
+  @override
+  String get skinStudioFindCommand => 'Find...';
+
+  @override
+  String get skinStudioFindInFilesCommand => 'Find in files...';
+
+  @override
+  String get skinStudioCanvasSizeCommand => 'Canvas size...';
+
+  @override
+  String get skinStudioHueSaturationCommand => 'Hue and saturation...';
+
+  @override
+  String get skinStudioReplaceColorCommand => 'Replace color...';
+
+  @override
+  String get skinStudioImportImagesCommand => 'Import PNG or GIF...';
+
+  @override
+  String get skinStudioImportStripCommand => 'Import sprite strip...';
+
+  @override
+  String get skinStudioGoTo => 'Go to';
+
+  @override
+  String get skinStudioGoToFileItem => 'File';
+
+  @override
+  String get skinStudioGoToSymbolItem => 'Symbol';
+
+  @override
+  String get skinStudioGoToLineItem => 'Line';
+
+  @override
+  String get skinStudioGoToDefinitionItem => 'Definition';
+
+  @override
+  String get skinStudioGoToReferencesItem => 'References';
+
+  @override
+  String get skinStudioNewLayer => 'New layer';
+
+  @override
+  String get skinStudioRenameLayerCommand => 'Rename layer...';
+
+  @override
+  String get skinStudioLayerMask => 'Layer mask';
+
+  @override
+  String get skinStudioSelectAll => 'Select all';
+
+  @override
+  String get skinStudioDeselect => 'Deselect';
+
+  @override
+  String get skinStudioInvertSelection => 'Invert selection';
+
+  @override
+  String get skinStudioCommandPaletteCommand => 'Command palette...';
+
+  @override
+  String get skinStudioSkinPreview => 'Skin preview';
+
+  @override
+  String get skinStudioStudioGuide => 'Studio guide';
+
+  @override
+  String skinStudioBlendNamed(String mode) {
+    return 'Blend: $mode';
+  }
+
+  @override
+  String get skinStudioNotExported => 'Not exported yet';
+
+  @override
+  String get skinStudioChangedSinceExport => 'Changed since export';
+
+  @override
+  String get skinStudioExportHint =>
+      'Saving keeps your project. Export makes the skin file that Amped and other players can use.';
+
+  @override
+  String get skinStudioFeather => 'Feather';
+
+  @override
+  String get skinStudioFeatherCommand => 'Feather...';
+
+  @override
+  String get skinStudioFeatherRadius => 'Radius';
+
+  @override
+  String skinStudioFeatherAmount(int amount) {
+    return 'Feather $amount';
+  }
+
+  @override
+  String get skinStudioLessFeather => 'Less feather';
+
+  @override
+  String get skinStudioMoreFeather => 'More feather';
+
+  @override
+  String get skinStudioRevealAll => 'Reveal all';
+
+  @override
+  String get skinStudioHideAll => 'Hide all';
+
+  @override
+  String get skinStudioRevealSelection => 'Reveal selection';
+
+  @override
+  String get skinStudioHideSelection => 'Hide selection';
+
+  @override
+  String get skinStudioFromTransparency => 'From transparency';
+
+  @override
+  String get skinStudioMaskEnabled => 'Enabled';
+
+  @override
+  String get skinStudioMaskLinked => 'Linked';
+
+  @override
+  String get skinStudioInvertMask => 'Invert mask';
+
+  @override
+  String get skinStudioCreateClipping => 'Create clipping mask';
+
+  @override
+  String get skinStudioReleaseClipping => 'Release clipping mask';
+
+  @override
+  String get skinStudioLayerPixels => 'Layer pixels';
+
+  @override
+  String get skinStudioGroupMask => 'Group mask';
+
+  @override
+  String get skinStudioUnlinkMask => 'Unlink the mask';
+
+  @override
+  String get skinStudioLinkMask => 'Link the mask';
+
+  @override
+  String get skinStudioToolPen => 'Pen';
+
+  @override
+  String get skinStudioPathSelect => 'Make selection';
+
+  @override
+  String get skinStudioPathFill => 'Fill path';
+
+  @override
+  String get skinStudioPathStroke => 'Stroke path';
+
+  @override
+  String get skinStudioPathMask => 'Add vector mask';
+
+  @override
+  String get skinStudioVectorMask => 'Vector mask';
+
+  @override
+  String get skinStudioEditVectorMask => 'Edit with the pen';
+
+  @override
+  String get skinStudioDeleteVectorMask => 'Delete vector mask';
+
+  @override
+  String get skinStudioVectorRevealAll => 'Vector mask revealing all';
+
+  @override
+  String get skinStudioVectorHideAll => 'Vector mask hiding all';
+
+  @override
+  String get skinStudioRasterizeVectorMask => 'Rasterize vector mask';
+
+  @override
+  String get skinStudioOpacityLabel => 'Opacity';
+
+  @override
+  String get skinStudioRemoveGroup => 'Delete group';
+
+  @override
+  String get skinStudioMaskDensityLabel => 'Density %';
+
+  @override
+  String get skinStudioMaskFeatherLabel => 'Feather';
+
+  @override
+  String get skinStudioDrawingOnMask =>
+      'Drawing on the mask: black hides, white shows';
+
+  @override
+  String get skinStudioShowMaskOnly => 'Show mask only';
+
+  @override
+  String get skinStudioShowPicture => 'Show the picture';
+
+  @override
+  String get skinStudioShowMaskOverlay => 'Show mask over the picture';
+
+  @override
+  String get skinStudioDisableMask => 'Disable mask';
+
+  @override
+  String get skinStudioEnableMask => 'Enable mask';
+
+  @override
+  String get skinStudioToolBrush => 'Brush';
+
+  @override
+  String skinStudioNewNamed(String name) {
+    return 'New $name';
+  }
+
+  @override
+  String get skinStudioNewToStudio =>
+      'New to the studio? The reference explains every file.';
 }

@@ -7,6 +7,8 @@ import "package:amped_skin_project/amped_skin_project.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
+import "../commands/command_state.dart";
+import "../commands/studio_command_id.dart";
 import "../generated/skin_studio_localizations.dart";
 import "bitmap_document.dart";
 import "bitmap_editor.dart";
@@ -32,7 +34,7 @@ class CursorEditor extends StatefulWidget {
     required this.layout,
     this.panels = const [],
     this.view,
-    this.onSave,
+    this.commands,
     this.marks = const SkinMarks(),
     this.onMarks,
     this.onShowColors,
@@ -45,8 +47,8 @@ class CursorEditor extends StatefulWidget {
 
   /// Called after every finished change, for the file to be written.
   final VoidCallback onChanged;
-  final PixelPatch? clipboard;
-  final ValueChanged<PixelPatch> onCopy;
+  final Copied? clipboard;
+  final ValueChanged<Copied> onCopy;
 
   /// The tool and color drawn with, and how the color picker is brought up.
   final PaintState paint;
@@ -55,7 +57,9 @@ class CursorEditor extends StatefulWidget {
   /// Makes an animated cursor from a still one.
   final VoidCallback onAnimate;
   final Future<List<Uint8List>> Function() pickImages;
-  final VoidCallback? onSave;
+
+  /// Told what the editor can do, while this is the active pane's.
+  final EditorCommands? commands;
 
   /// The picture's guides, and whether its parts are shown.
   final SkinMarks marks;
@@ -140,6 +144,16 @@ class _CursorEditorState extends State<CursorEditor> {
             (_doc.artAt(_doc.selected + way * i).picture, _skin.opacity / i),
   ];
 
+  CommandStates get _extraCommands => {
+    StudioCommandId.importImages: CommandState(() => unawaited(_import())),
+    if (_doc.animated)
+      StudioCommandId.importStrip: CommandState(
+        () => unawaited(_import(strip: true)),
+      )
+    else
+      StudioCommandId.makeAnimated: CommandState(widget.onAnimate),
+  };
+
   Future<void> _import({bool strip = false}) async {
     final picked = await widget.pickImages();
     if (!mounted || picked.isEmpty) return;
@@ -222,7 +236,8 @@ class _CursorEditorState extends State<CursorEditor> {
               view: widget.view,
               onShowColors: widget.onShowColors,
               onChanged: () => _change(() {}),
-              onSave: widget.onSave,
+              commands: widget.commands,
+              extraCommands: _extraCommands,
               footer: _doc.animated
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

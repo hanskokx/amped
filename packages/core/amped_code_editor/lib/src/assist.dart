@@ -1,6 +1,5 @@
+import "package:amped_highlight/amped_highlight.dart";
 import "package:flutter/services.dart";
-
-import "language.dart";
 
 /// One thing a language offers to write at the caret.
 class CodeCompletion {

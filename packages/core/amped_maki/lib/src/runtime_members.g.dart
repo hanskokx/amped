@@ -694,6 +694,7 @@ const Set<String> makiRuntimeNames = {
   "oncfgchanged",
   "onchar",
   "ondatachanged",
+  "ondrop",
   "oneditupdate",
   "onendmove",
   "onenter",

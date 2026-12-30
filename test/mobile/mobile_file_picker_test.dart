@@ -24,9 +24,36 @@ class _Bridge implements DeviceBridge {
     Iterable<String> extensions,
   ) async => folder;
 
+  ({List<String> videos, List<String> files, int skipped, int failed}) media = (
+    videos: const [],
+    files: const [],
+    skipped: 0,
+    failed: 0,
+  );
+  Exception? fails;
+
+  @override
+  Future<({List<String> videos, List<String> files, int skipped, int failed})>
+  pickMedia(
+    Iterable<String> videoExtensions,
+    Iterable<String> audioExtensions,
+  ) async {
+    if (fails case final Exception error) throw error;
+    return media;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// The first page of an Ogg stream that opens with [packet].
+List<int> _ogg(List<int> packet) => [
+  ..."OggS".codeUnits,
+  ...List.filled(22, 0),
+  1, // One segment,
+  packet.length,
+  ...packet,
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -175,7 +202,7 @@ void main() {
     test("picked files are used where they are", () async {
       final one = file("src/one.mp3");
       picked = [one.path];
-      expect(await make(webOS: true).pickTracks(), [one.path]);
+      expect(await make(webOS: true).pickMedia(), [one.path]);
       expect(Directory("${dir.path}/amped").existsSync(), isFalse);
     });
 
@@ -190,42 +217,116 @@ void main() {
   });
 
   group("files", () {
-    test("only the sounds are kept, the rest counted", () async {
-      final one = file("src/one.mp3");
-      final text = file("src/readme.txt");
-      picked = [one.path, text.path];
-      final kept = await picker.pickTracks();
-      expect(kept.single, endsWith("one.mp3"));
-      expect(kept.single, isNot(one.path));
-      expect(messages, [
-        lookupAppLocalizations(const Locale("en")).mobileUnsupportedFiles(1),
-      ]);
+    void pick({
+      List<String> videos = const [],
+      List<String> files = const [],
+      int skipped = 0,
+      int failed = 0,
+    }) => bridge.media = (
+      videos: videos,
+      files: files,
+      skipped: skipped,
+      failed: failed,
+    );
+    final text = lookupAppLocalizations(const Locale("en"));
+    List<String> playlist() => [
+      for (final entry in player.playlist.entries) entry.location,
+    ];
+
+    test("sounds are copied in and their staged copies removed", () async {
+      final one = file("staged/one.mp3");
+      final notes = file("staged/readme.txt");
+      pick(files: [one.path, notes.path]);
+
+      await picker.addFiles();
+
+      expect(playlist().single, endsWith("Music/one.mp3"));
+      expect(one.existsSync(), isFalse);
+      expect(notes.existsSync(), isFalse);
+      expect(messages, [text.mobileUnsupportedFiles(1)]);
     });
 
-    test("none picked is nothing", () async {
-      expect(await picker.pickTracks(), isEmpty);
+    test("sounds the video engine decodes are kept too", () async {
+      final flac = file("staged/flac.oga")
+        ..writeAsBytesSync(_ogg([0x7F, ..."FLAC".codeUnits]));
+      pick(files: [file("staged/one.ape").path, flac.path]);
+
+      await picker.addFiles();
+
+      expect(playlist(), [
+        endsWith("Music/one.ape"),
+        endsWith("Music/flac.oga"),
+      ]);
+      expect(messages, isEmpty);
+    });
+
+    test("Speex in an Ogg file is said to be unsupported", () async {
+      final speex = file("staged/speex.ogg")
+        ..writeAsBytesSync(_ogg("Speex   ".codeUnits));
+      pick(files: [speex.path]);
+
+      await picker.addFiles();
+
+      expect(playlist(), isEmpty);
+      expect(messages, [text.mobileUnsupportedFiles(1)]);
+      expect(File("${dir.path}/amped/Music/speex.ogg").existsSync(), isFalse);
+    });
+
+    test(
+      "videos and sounds are picked together, videos left where they are",
+      () async {
+        pick(
+          videos: ["content://media/document/video%3A42#clip.mp4", "/v/b.mkv"],
+          files: [file("staged/one.mp3").path],
+          skipped: 2,
+        );
+
+        await picker.addFiles();
+
+        expect(playlist().take(2), [
+          "content://media/document/video%3A42#clip.mp4",
+          "/v/b.mkv",
+        ]);
+        expect(playlist().last, endsWith("one.mp3"));
+        expect(messages, [text.mobileUnsupportedFiles(2)]);
+      },
+    );
+
+    test("one that can't be copied in does not lose the others", () async {
+      pick(
+        videos: ["/v/a.mp4"],
+        files: ["${dir.path}/gone/two.mp3", file("staged/one.mp3").path],
+        failed: 1,
+      );
+
+      await picker.addFiles();
+
+      expect(playlist().first, "/v/a.mp4");
+      expect(playlist().last, endsWith("one.mp3"));
+      expect(messages, [text.mobileFilesFailed(2)]);
+    });
+
+    test("eject replaces the playlist with what is picked", () async {
+      await player.playlist.add(["/old.mp3"]);
+      pick(videos: ["/v/a.mp4"]);
+
+      await picker.openFiles();
+
+      expect(playlist(), ["/v/a.mp4"]);
+    });
+
+    test("none picked changes nothing", () async {
+      await player.playlist.add(["/old.mp3"]);
       await picker.openFiles();
       await picker.addFiles();
-      expect(player.playlist.isEmpty, isTrue);
+      expect(playlist(), ["/old.mp3"]);
+      expect(messages, isEmpty);
     });
 
     test("the chooser failing is said", () async {
-      picked = [PlatformException(code: "x")];
-      expect(await picker.pickTracks(), isEmpty);
-      expect(messages, [
-        lookupAppLocalizations(const Locale("en")).mobileImportFailed,
-      ]);
-    });
-
-    test("add puts them on the playlist, open replaces it", () async {
-      picked = [file("src/one.mp3").path];
+      bridge.fails = PlatformException(code: "x");
       await picker.addFiles();
-      expect(player.playlist.length, 1);
-      picked = [file("src/two.mp3").path];
-      await picker.openFiles();
-      await pumpEventQueue();
-      expect(player.playlist.length, 1);
-      expect(player.playlist.entryAt(0).location, endsWith("two.mp3"));
+      expect(messages, [text.mobileImportFailed]);
     });
   });
 

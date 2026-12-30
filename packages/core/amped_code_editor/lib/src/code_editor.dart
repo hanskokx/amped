@@ -62,6 +62,8 @@ class CodeEditor extends StatefulWidget {
     this.errorLine,
     this.problemPlaces = const [],
     this.warningLines = const {},
+    this.swatches,
+    this.onTapSwatch,
     super.key,
   });
 
@@ -112,6 +114,12 @@ class CodeEditor extends StatefulWidget {
 
   /// The lines of [problemPlaces], from 1, whose problem is only a warning.
   final Set<int> warningLines;
+
+  /// The colors a text's lines set, by line, from 1, shown beside them.
+  final Map<int, Color> Function(String text)? swatches;
+
+  /// Says a line's swatch was tapped, and where it is on screen.
+  final void Function(int line, Rect rect)? onTapSwatch;
 
   @override
   State<CodeEditor> createState() => CodeEditorState();
@@ -269,6 +277,13 @@ class CodeEditorState extends State<CodeEditor>
 
   /// Asks which line to go to.
   void askLine() => setState(() => _asking = true);
+
+  /// Copies or cuts as the editor's keys do, where that is not what a text
+  /// field does; see [CodeCarets.copy].
+  bool copySpecial({required bool cut}) => _carets.copy(cut: cut);
+
+  /// Puts away every caret but one.
+  void singleCaret() => _carets.clear();
 
   /// Comments or uncomments the lines.
   void toggleLineComment() => _carets.command(
@@ -845,9 +860,9 @@ class CodeEditorState extends State<CodeEditor>
   @override
   Widget build(BuildContext context) {
     final metrics = codeMetrics();
-    final style = AmpedText.code(
+    final style = EditorFontScope.of(context).style(
       size: metrics.size,
-      lineHeight: metrics.line,
+      line: metrics.line,
       color: context.amped.text,
     );
     final measure = TextPainter(
@@ -939,7 +954,10 @@ class _Code extends StatelessWidget {
     final lines = controller.text.split("\n");
     const scrollbar = 12.0;
     // The gutter's room is taken off before the text is wrapped.
-    final gutter = max(54.0, 8.0 * "${lines.length}".length + 40);
+    final swatches = widget.swatches?.call(controller.text) ?? const {};
+    final gutter =
+        max(54.0, 8.0 * "${lines.length}".length + 40) +
+        (swatches.isEmpty ? 0 : CodeGutter.swatchRoom);
     CodeLayout wrapped(double viewport) => editor._layoutOf(
       lines,
       style,
@@ -999,6 +1017,9 @@ class _Code extends StatelessWidget {
           onTapLine: widget.onToggleBreakpoint,
           foldLabel: widget.strings.fold,
           unfoldLabel: widget.strings.unfold,
+          swatches: swatches,
+          onTapSwatch: widget.onTapSwatch,
+          swatchLabel: widget.strings.editColor,
         ),
         Expanded(
           child: widget.wrap

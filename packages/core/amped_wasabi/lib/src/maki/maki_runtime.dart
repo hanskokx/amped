@@ -1,6 +1,6 @@
 import "dart:async";
 import "dart:convert";
-import "dart:io" show Directory, File, FileSystemEntity, Platform;
+import "dart:io" show Directory, FileSystemEntity, Platform;
 import "dart:math" as math;
 import "dart:ui" show Color, Offset, Rect, Size;
 
@@ -65,8 +65,37 @@ class WasabiScriptRuntime extends ChangeNotifier {
   WasabiScriptRuntime({
     required this.skin,
     required this.host,
+    this.preview = false,
     void Function(String)? log,
   }) : _sink = log ?? debugPrint;
+
+  /// Whether the skin runs only to be looked at, without having been put
+  /// on: its scripts do not reach the clipboard or the user's files, and
+  /// stop after [previewInstructions].
+  final bool preview;
+
+  /// The instructions all the scripts of a [preview] may run together.
+  static const int previewInstructions = 50000000;
+
+  /// How long after the user's press or key a script may still do what only
+  /// the user may ask for.
+  static const Duration inputGrace = Duration(seconds: 2);
+
+  final Stopwatch _sinceInput = Stopwatch();
+
+  void _noteInput() => _sinceInput
+    ..reset()
+    ..start();
+
+  /// Whether the user just did something: a skin's script opens a link,
+  /// plays an address or writes the clipboard only then, not by itself.
+  bool get _userAsked =>
+      !preview && _sinceInput.isRunning && _sinceInput.elapsed < inputGrace;
+
+  /// Whether a script may hand [path] to the player: a file, or an address
+  /// the user just asked for.
+  bool _mayPlay(String path) =>
+      _mayReach(path) && (!path.contains("://") || _userAsked);
 
   final WasabiSkinData skin;
   final WasabiHost host;
@@ -80,7 +109,8 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// Told of every runtime that starts, for a debugger.
   static WasabiScriptObserver? observer;
 
-  late final MakiVm vm = MakiVm(instantiate: _instantiate, log: _log);
+  late final MakiVm vm = MakiVm(instantiate: _instantiate, log: _log)
+    ..instructionsLeft = preview ? previewInstructions : null;
 
   final Map<WasabiObject, MakiGuiObject> _wrappers = Map.identity();
 
@@ -140,6 +170,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     _albumArt = host.albumArt;
     host.addListener(_onHostChanged);
     _startSystems(List.of(_systems));
+    _tellSkinLoaded();
     // A CfgGroup hears its option's value as it starts (`CfgGroup::onInit`).
     for (final MapEntry(key: node, value: wrapper) in _wrappers.entries) {
       if (node.tag == "group" && _cfgOf(node) != null) {
@@ -212,6 +243,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     _loadIn(layout.root);
     host.addListener(_onHostChanged);
     _startSystems(List.of(_systems));
+    _tellSkinLoaded();
     _autoPlay(layout.root);
     layoutResized(layout);
   }
@@ -410,7 +442,13 @@ class WasabiScriptRuntime extends ChangeNotifier {
         containerVisibilityChanged(container.id, true);
       }
     }
-    // The skin is in place: a `new ColorMgr` is told (`onLoaded`).
+  }
+
+  /// The skin is in place: each `new ColorMgr` is told (`onLoaded`), once.
+  /// The classic player calls it as a skin loads, so a group made or a window
+  /// opened later does not bring it again (ClassicPro fills its Widgets
+  /// Manager from it).
+  void _tellSkinLoaded() {
     for (final manager in List.of(_colorManagers)) {
       vm.fire(manager, "onloaded");
     }
@@ -535,7 +573,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
   String? _fileNamed(String name) {
     final path = skin.expandPathVariables(name);
     return skin.resolveFile(path) ??
-        (_mayReach(path) ? WasabiSkinData.findAnyFile(path) : null);
+        (!preview && _mayReach(path) ? WasabiSkinData.findAnyFile(path) : null);
   }
 
   void _load(WasabiObject script, WasabiObject? group) {
@@ -993,7 +1031,11 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// frame's own size).
   void frameDragBy(WasabiObject frame, double delta) {
     final fromEnd = frame["#frame.fromend"] == "1";
-    _setFrameSize(frame, _frameDragStart + (fromEnd ? -delta : delta));
+    _setFrameSize(
+      frame,
+      _frameDragStart + (fromEnd ? -delta : delta),
+      dragged: true,
+    );
   }
 
   /// The drag ended: the divider's place is kept for the skin
@@ -1010,7 +1052,15 @@ class WasabiScriptRuntime extends ChangeNotifier {
 
   static const String _frameSection = "amped.frames";
 
-  void _setFrameSize(WasabiObject frame, double wanted) {
+  /// Gives the sized side of [frame] [wanted] pixels, up to `maxwidth`.
+  /// `minwidth` holds for a divider [dragged] with the mouse; a script can
+  /// close a side that is sized from the right or the bottom altogether
+  /// (`FrameWnd::onResize`).
+  void _setFrameSize(
+    WasabiObject frame,
+    double wanted, {
+    bool dragged = false,
+  }) {
     final stacked = frame["#frame.stacked"] == "1";
     final bounds = rectOf(frame);
     final total = stacked ? bounds.height : bounds.width;
@@ -1019,7 +1069,9 @@ class WasabiScriptRuntime extends ChangeNotifier {
     final realMin = min < 0 ? total + min : min.toDouble();
     final realMax = max <= 0 ? total + max : max.toDouble();
     var size = math.min(wanted, realMax);
-    size = math.max(size, realMin);
+    if (dragged || frame["#frame.fromend"] != "1") {
+      size = math.max(size, realMin);
+    }
     size = math.max(0, size);
     layoutWasabiFrame(frame, size.round());
     changed();
@@ -1206,8 +1258,13 @@ class WasabiScriptRuntime extends ChangeNotifier {
       if (value <= 0) return value;
       var limited = value;
       if (max != null && max > 0 && limited > max) limited = max;
-      if (min != null && limited < min) limited = min;
-      final fits = (screen / (scale <= 0 ? 1 : scale)).floor();
+      var fits = (screen / (scale <= 0 ? 1 : scale)).floor();
+      // A screen smaller than the minimum (a preview's) does not squeeze the
+      // window out of its design.
+      if (min != null) {
+        fits = math.max(fits, min);
+        if (limited < min) limited = min;
+      }
       if (fits > 0 && limited > fits) limited = fits;
       return limited;
     }
@@ -1250,6 +1307,10 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// `onMouseMove` (with [position] in object pixels), `onEnterArea`,
   /// `onLeaveArea`.
   void pointer(WasabiObject node, String event, [Offset? position]) {
+    if (event.toLowerCase().contains("button") ||
+        event.toLowerCase() == "ondrop") {
+      _noteInput();
+    }
     final wrapper = scriptObjectOf(node);
     if (wrapper == null) return;
     switch (event.toLowerCase()) {
@@ -1300,6 +1361,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
 
   /// Enter in the `<edit>` [node].
   void editSubmitted(WasabiObject node) {
+    _noteInput();
     final wrapper = scriptObjectOf(node);
     if (wrapper != null) vm.fire(wrapper, "onenter", const []);
   }
@@ -1313,6 +1375,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     required bool down,
     String? character,
   }) {
+    _noteInput();
     final wrapper = scriptObjectOf(node);
     if (wrapper == null) return;
     vm.fire(wrapper, down ? "onkeydown" : "onkeyup", [vk]);
@@ -1334,6 +1397,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// `onToggle`) fire. An `<NStatesButton>` has already moved on to its
   /// next state, and toggles on in any but its first (NStatesTgButton).
   void buttonClicked(WasabiObject node) {
+    _noteInput();
     if (_nStates(node) != null) {
       changed();
       final wrapper = scriptObjectOf(node);
@@ -1508,6 +1572,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
 
   /// A slider without a player action moved to [value] (0..1).
   void sliderMoved(WasabiObject node, double value, {required bool done}) {
+    _noteInput();
     final position = _sliderPosition(node, value);
     node.attributes["#pos"] = "$position";
     // A slider bound to a skin option (`cfgattrib`) writes it.
@@ -1529,6 +1594,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// (`complete`), as Wasabi's `Keyboard::onForwardOnKeyDown` does.
   bool keyEvent(String name, {required bool down}) {
     if (_disposed || _systems.isEmpty) return false;
+    _noteInput();
     final event = down ? "onkeydown" : "onkeyup";
     for (final system in List.of(_systems).reversed) {
       vm.fire(system, event, [name]);
@@ -1582,6 +1648,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     host.showPopup(menu.items(), (id) {
       if (_disposed || handler == null) return;
       _popupAnswer = id;
+      _noteInput();
       try {
         vm.rerun(handler);
       } finally {
@@ -1597,6 +1664,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
   /// (`complete`), as `SystemObject::onAccelerator` and `Keyboard` do.
   bool accelerator(String action, String section, String key) {
     if (_disposed || _systems.isEmpty) return false;
+    _noteInput();
     for (final system in List.of(_systems).reversed) {
       vm.fire(system, "onaccelerator", [action, section, key]);
       if (vm.completed) return true;
@@ -2100,12 +2168,14 @@ class WasabiScriptRuntime extends ChangeNotifier {
             ? "${date.hour}:${two(date.minute)}"
             : "${date.hour}:${two(date.minute)}:${two(date.second)}";
       case "playfile" || "enqueuefile":
-        if (_mayReach(s(0))) {
+        if (_mayPlay(s(0))) {
           host.openPath(wasabiNativePath(s(0)), play: member == "playfile");
         }
         return null;
       case "setclipboardtext":
-        unawaited(Clipboard.setData(ClipboardData(text: s(0))));
+        if (_userAsked) {
+          unawaited(Clipboard.setData(ClipboardData(text: s(0))));
+        }
         return null;
       case "switchskin":
         host.switchSkin(s(0));
@@ -2376,7 +2446,8 @@ class WasabiScriptRuntime extends ChangeNotifier {
       // the original's own here); only web and mail links, not files or programs.
       case "navigateurl" || "navigateurlbrowser":
         final url = s(0).trim();
-        if (_isWebLink(url) || url.toLowerCase().startsWith("mailto:")) {
+        if (_userAsked &&
+            (_isWebLink(url) || url.toLowerCase().startsWith("mailto:"))) {
           host.openExternal(url);
         }
         return null;
@@ -2638,11 +2709,11 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "gettextwidth":
         final text = node["#text"] ?? node["text"] ?? node["default"] ?? "";
         if (text.isEmpty) return 0;
+        // The text and 4 pixels, without the paddings `getAutoWidth` adds.
         return math
             .max(
               0,
               wasabiTextAutoWidth(node, skin) -
-                  4 -
                   node.intAttr("leftpadding") -
                   node.intAttr("rightpadding"),
             )
@@ -2814,6 +2885,14 @@ class WasabiScriptRuntime extends ChangeNotifier {
         return null;
       case "getcurcfgval":
         return _curCfgVal(node);
+      // A `Wasabi:Frame`'s position is its divider's (ScriptFrame), which
+      // is kept like one dragged there (FrameWnd::setDividerPosNoCfg).
+      case "getposition" when node["#frame"] == "1":
+        return int.tryParse(node["#frame.size"] ?? "") ?? 0;
+      case "setposition" when node["#frame"] == "1":
+        _setFrameSize(node, n(0).toDouble());
+        frameDragEnd(node);
+        return null;
       // Sliders.
       case "getposition":
         final value =
@@ -4192,10 +4271,7 @@ class _MakiMap extends MakiObject {
     try {
       final found = _runtime._fileNamed(path);
       if (found == null) return null;
-      final bytes = WasabiFiles.isVirtual(found)
-          ? WasabiFiles.readBytes(found)
-          : File(found).readAsBytesSync();
-      return wasabiImageSize(bytes);
+      return wasabiImageSize(WasabiFiles.readStart(found, 1 << 20));
     } on Object {
       return null;
     }
@@ -4548,7 +4624,7 @@ class _MakiPlEdit extends MakiObject {
         return -1;
       case "enqueuefile":
         final path = args[0] as String? ?? "";
-        if (_runtime._mayReach(path)) {
+        if (_runtime._mayPlay(path)) {
           _host.openPath(wasabiNativePath(path), play: false);
         }
         return null;
@@ -4790,7 +4866,7 @@ class _MakiClassicProFile extends MakiObject {
 
   void _open(String path) {
     if (path.contains("://")) {
-      if (_isWebLink(path)) {
+      if (_isWebLink(path) && _runtime._userAsked) {
         _runtime.host.openExternal(path);
       } else {
         _runtime._log("ClassicProFile.openFile: will not open $path");
@@ -4864,7 +4940,7 @@ class _MakiClassicProFile extends MakiObject {
         final list = args.length > 2 ? args[2] : null;
         if (list is! _MakiList) return -1;
         final path = _native(s(0));
-        if (!_runtime._mayReach(path)) return -1;
+        if (_runtime.preview || !_runtime._mayReach(path)) return -1;
         final folder = Directory(path);
         final List<String> names;
         try {

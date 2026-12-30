@@ -120,6 +120,10 @@ class PlayerState extends ArcaneService
   /// from a network share is coming along, which says more.
   final ValueNotifier<bool> streamLoading = ValueNotifier(false);
 
+  /// Whether what the video engine was last given is sound with no picture,
+  /// such as an audiobook.
+  final ValueNotifier<bool> videoSoundOnly = ValueNotifier(false);
+
   /// Whether the login of the share source being played from is being tried on
   /// the server, which can take a while too.
   bool _checkingLogin = false;
@@ -770,6 +774,8 @@ class PlayerState extends ArcaneService
     // file, an audiobook on this machine or a network share.
     final sourceAudio =
         video != null &&
+        // A phone's own decoders play it.
+        !MediaFiles.soLoudPlaysSystemAudio &&
         share == null &&
         SourceLocation.playsInVideoEngine(entry.location);
     final isFile =
@@ -801,6 +807,7 @@ class PlayerState extends ArcaneService
       // Its sound does not go through SoLoud, so there is nothing to fade.
       await _engine.stop();
       if (request != _playRequest) return;
+      videoSoundOnly.value = soundInVideoEngine;
       final length = await video.play(
         videoLocation,
         volume: _castFollow ? 0 : _localGain,

@@ -26,6 +26,7 @@ void main() {
   late DialogManager manager;
   late List<String> events;
   var mayClose = true;
+  var offersCoffee = false;
 
   DialogRegistry registry() => DialogRegistry()
     ..register(
@@ -98,6 +99,7 @@ void main() {
     );
 
   DialogManager build() => DialogManager(
+    offersCoffee: offersCoffee,
     player: player,
     localizations: lookupAppLocalizations(const Locale("en")),
     registry: registry(),
@@ -198,8 +200,19 @@ void main() {
         width: PreferencesSidebar.width,
         inset: platformSidebarInset,
         radius: platformSidebarRadius,
+        bottom: 0.0,
       ));
       expect(windowOf(AmpedDialog.presets).native.sidebarGlass, isNull);
+    });
+
+    test("the glass stops above the coffee button", () {
+      offersCoffee = true;
+      addTearDown(() => offersCoffee = false);
+      manager = build()..open(AmpedDialog.preferences);
+      expect(
+        windowOf(AmpedDialog.preferences).native.sidebarGlass?.bottom,
+        PreferencesSidebar.coffeeHeight,
+      );
     });
 
     test("always on top follows the player", () {

@@ -342,6 +342,40 @@ void main() {
       expect(shown.places[_pl]!.rect.height, 232 - 116);
     });
 
+    test("an opened window that doesn't fit its place goes under others", () {
+      final metrics = _tablet({
+        _main: _small,
+        _eq: _small,
+        _pl: _playlist(),
+        _library: _mediaLibrary(),
+      });
+      // Too tall for the first column, and then for what is under the
+      // equalizer, so it starts a column of its own.
+      final columns = metrics.placeOpened([
+        [_main, _pl, _library],
+        [_eq],
+      ], _library);
+      expect(columns, [
+        [_main, _pl],
+        [_eq],
+        [_library],
+      ]);
+      // One that fits where it was kept is left there.
+      final small = _tablet({
+        _main: _small,
+        _eq: _small,
+        _pl: _playlist(),
+        _library: _mediaLibrary(resized: 232),
+      });
+      expect(
+        small.placeOpened([
+          [_library, _main],
+          [_pl, _eq],
+        ], _library),
+        isNull,
+      );
+    });
+
     test("closed windows keep their places", () {
       final kept = StackMetrics.keepClosed(
         [
@@ -354,7 +388,8 @@ void main() {
         ],
       );
       expect(WindowStack.tidy(kept), [
-        [_pl, _vis, _art, _library, _main, _eq],
+        // The window neither list names goes last.
+        [_pl, _vis, _art, _library, _main, _eq, SkinWindow.video],
       ]);
     });
   });
@@ -508,7 +543,12 @@ void main() {
       expect(order(tester), [_main, _pl, _eq]);
       expect(rect(tester, _eq).top, moreOrLessEquals(rect(tester, _pl).bottom));
       expect(dropLine, findsNothing);
-      expect(shell.windows.columns.expand((c) => c).take(2), [_main, _pl]);
+      // The closed video window keeps its place under the main one.
+      expect(shell.windows.columns.expand((c) => c).take(3), [
+        _main,
+        SkinWindow.video,
+        _pl,
+      ]);
     });
 
     testWidgets("windows spring out of the way", (tester) async {
@@ -794,6 +834,29 @@ void main() {
       expect(rect(tester, _vis).height, moreOrLessEquals(116 * scale));
     });
 
+    testWidgets("the album art resizes down to the main window's height", (
+      tester,
+    ) async {
+      shell.setOpen(_art, true);
+      await pump(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey("resize-albumArt")));
+      await tester.pumpAndSettle();
+      final scale = scaleOf(tester);
+      final before = rect(tester, _art);
+      expect(before.height, moreOrLessEquals(290 * scale));
+
+      await stretch(tester, _art, const Offset(60, -500));
+      expect(rect(tester, _art).height, moreOrLessEquals(116 * scale));
+      expect(rect(tester, _art).width, before.width);
+      expect(shell.albumArtSize, const Size(275, 116));
+
+      await stretch(tester, _art, const Offset(0, 100));
+      expect(
+        rect(tester, _art).height,
+        moreOrLessEquals(116 * scale + 100, epsilon: 2 * scale),
+      );
+    });
+
     testWidgets("the library is at least twice as tall as the main window", (
       tester,
     ) async {
@@ -828,10 +891,12 @@ void main() {
       ("a tablet on its side", tablet),
     ]) {
       testWidgets("on $name, windows widen to two columns", (tester) async {
-        shell.setOpen(_vis, true);
+        shell
+          ..setOpen(_vis, true)
+          ..setOpen(_art, true);
         await pump(tester, screen: screen);
         final column = rect(tester, _main).width;
-        for (final which in [_pl, _vis]) {
+        for (final which in [_pl, _vis, _art]) {
           await tester.ensureVisible(
             find.byKey(ValueKey("resize-${which.name}")),
           );
@@ -993,7 +1058,35 @@ void main() {
       );
       await letGo(tester, gesture);
       expect(rect(tester, _eq).left, rect(tester, _pl).right);
-      expect(shell.windows.columns.first, [_main]);
+      expect(shell.windows.columns.first, [_main, SkinWindow.video]);
+    });
+
+    testWidgets("opening a window leaves the open ones where they are", (
+      tester,
+    ) async {
+      // The library's place is under the playlist, which has no room for it.
+      shell.windows
+        ..arrange([
+          [_main, _pl, _library],
+          [_eq],
+        ])
+        ..resize(_library, const Size(275, 232));
+      await pump(tester, screen: tablet);
+
+      shell.setOpen(_library, true);
+      await tester.pumpAndSettle();
+
+      expect(rect(tester, _eq).top, rect(tester, _main).top);
+      expect(rect(tester, _pl).left, rect(tester, _main).left);
+      expect(rect(tester, _library).left, rect(tester, _eq).left);
+      expect(rect(tester, _library).top, rect(tester, _eq).bottom);
+
+      // Where it went is where it stays.
+      shell.setOpen(_library, false);
+      await tester.pumpAndSettle();
+      shell.setOpen(_library, true);
+      await tester.pumpAndSettle();
+      expect(rect(tester, _library).top, rect(tester, _eq).bottom);
     });
 
     testWidgets("every window but the main one is toggled from the menu", (

@@ -273,6 +273,282 @@ abstract class GeneralPreferencesLocalizations {
   /// In en, this message translates to:
   /// **'HSL'**
   String get tintHsl;
+
+  /// The Preferences page of the skin and visualizer studios.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get studioPreferencesTitle;
+
+  /// Under the page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'How the skin and visualizer studios look.'**
+  String get studioPreferencesHint;
+
+  /// Label: light or dark studios.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get studioBrightness;
+
+  /// The studios are light or dark as the app is.
+  ///
+  /// In en, this message translates to:
+  /// **'Match Amped'**
+  String get studioMatchAmped;
+
+  /// The group of the editor's theme choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Code editor'**
+  String get studioEditorThemes;
+
+  /// Label: the editor's theme when light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light theme'**
+  String get studioLightTheme;
+
+  /// Label: the editor's theme when dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark theme'**
+  String get studioDarkTheme;
+
+  /// Amped's own editor theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped'**
+  String get studioAmpedTheme;
+
+  /// Credit for a theme; tapping opens its page.
+  ///
+  /// In en, this message translates to:
+  /// **'{theme} is after {author}\'s theme'**
+  String studioThemeCredit(String theme, String author);
+
+  /// Picks a VS Code theme file.
+  ///
+  /// In en, this message translates to:
+  /// **'Import theme…'**
+  String get studioImportTheme;
+
+  /// Under the import button.
+  ///
+  /// In en, this message translates to:
+  /// **'A VS Code color theme, as a .json file'**
+  String get studioImportHint;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file couldn\'t be read as a theme.'**
+  String get studioImportUnreadable;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file holds no colors.'**
+  String get studioImportNoColors;
+
+  /// An import failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That theme builds on another file, which can\'t be imported.'**
+  String get studioImportInclude;
+
+  /// Removes an imported theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {theme}'**
+  String studioRemoveTheme(String theme);
+
+  /// A sample of code in the chosen theme's colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme preview'**
+  String get studioThemePreview;
+
+  /// The group of the editor's font settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get studioFontGroup;
+
+  /// Label: the editor's font family.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get studioFont;
+
+  /// The editor's own font.
+  ///
+  /// In en, this message translates to:
+  /// **'Default (JetBrains Mono)'**
+  String get studioFontOwn;
+
+  /// Hint of the font list's search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search fonts'**
+  String get studioFontSearch;
+
+  /// Picks a font file to add.
+  ///
+  /// In en, this message translates to:
+  /// **'Load a font file…'**
+  String get studioFontLoad;
+
+  /// Removes a loaded font file.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {font}'**
+  String studioFontRemove(String font);
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Monospaced'**
+  String get studioFontMonospaced;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Sans serif'**
+  String get studioFontSansSerif;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get studioFontSerif;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Script'**
+  String get studioFontScript;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Decorative'**
+  String get studioFontDecorative;
+
+  /// A group of fonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get studioFontOther;
+
+  /// Label: the size of code.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get studioFontSize;
+
+  /// Label: the height of a line of code.
+  ///
+  /// In en, this message translates to:
+  /// **'Line height'**
+  String get studioLineHeight;
+
+  /// The editor's own size or line height.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get studioDefault;
+
+  /// The group of lesser font settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get studioFontAdvanced;
+
+  /// A switch: joined characters like => drawn as one.
+  ///
+  /// In en, this message translates to:
+  /// **'Ligatures'**
+  String get studioLigatures;
+
+  /// Label: space between characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter spacing'**
+  String get studioLetterSpacing;
+
+  /// Label: font features typed as tags.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenType features'**
+  String get studioFeatures;
+
+  /// Under the OpenType features field.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags the font understands, such as ss01 or zero; -tag turns one off.'**
+  String get studioFeaturesHint;
+
+  /// No description provided for @backupPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup and restore'**
+  String get backupPageTitle;
+
+  /// No description provided for @backupPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your setup to a file, or bring one back. Passwords are not included.'**
+  String get backupPageHint;
+
+  /// No description provided for @backupPageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or restore your setup'**
+  String get backupPageSummary;
+
+  /// No description provided for @backupSkinsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Skins to back up'**
+  String get backupSkinsGroup;
+
+  /// No description provided for @backupAllSkins.
+  ///
+  /// In en, this message translates to:
+  /// **'Include all installed skins'**
+  String get backupAllSkins;
+
+  /// No description provided for @backupCurrentSkin.
+  ///
+  /// In en, this message translates to:
+  /// **'Include current skin'**
+  String get backupCurrentSkin;
+
+  /// No description provided for @backupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up…'**
+  String get backupAction;
+
+  /// No description provided for @backupActionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings, playlists, library records, skins and presets.'**
+  String get backupActionHint;
+
+  /// No description provided for @restoreBackupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore…'**
+  String get restoreBackupAction;
+
+  /// No description provided for @restoreBackupActionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrites your current settings.'**
+  String get restoreBackupActionHint;
 }
 
 class _GeneralPreferencesLocalizationsDelegate

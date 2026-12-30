@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_project/amped_skin_project_io.dart";
@@ -10,12 +11,14 @@ import "package:amped_skins/amped_skins.dart" show SkinManager;
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
 import "package:flutter/services.dart";
-import "package:flutter/widgets.dart" show WidgetsBinding;
+import "package:flutter/widgets.dart" show Locale, WidgetsBinding;
+import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
+import "amped_shell.dart" show ampedChannel;
 import "dialog_manager.dart";
-import "feature_flags.dart";
 import "file_actions.dart";
+import "studio_menu_bar.dart";
 
 /// The skin studio: opening its window, the project it edits, and reading and
 /// writing that project's files and archives.
@@ -47,7 +50,6 @@ class SkinStudio implements SkinStudioHost {
   /// Opens the studio window, or brings it forward. With no skin open it shows
   /// the start page.
   void openWindow() {
-    if (!AmpedFeature.skinStudio.isAvailable) return;
     dialogs.open(AmpedDialog.skinStudio);
     _changed();
   }
@@ -121,6 +123,20 @@ class SkinStudio implements SkinStudioHost {
   }
 
   @override
+  Future<(String, Uint8List)?> pickPicture() async {
+    final text = _localizations();
+    final picked = await files.openPanel(
+      text.skinStudioImportTitle,
+      types: [
+        (text.skinStudioImages, const ["png", "gif", "bmp", "jpg", "jpeg"]),
+      ],
+    );
+    if (picked.isEmpty) return null;
+    final path = picked.first;
+    return (path.split(RegExp(r"[/\\]")).last, await File(path).readAsBytes());
+  }
+
+  @override
   Future<(String, Uint8List)?> pickCursor() async {
     final text = _localizations();
     final picked = await files.openPanel(
@@ -133,6 +149,38 @@ class SkinStudio implements SkinStudioHost {
     final path = picked.firstOrNull;
     if (path == null) return null;
     return (path, await File(path).readAsBytes());
+  }
+
+  @override
+  Future<List<(String, Uint8List)>> pickFonts() async {
+    final text = _localizations();
+    final picked = await files.openPanel(
+      text.skinStudioImportFontTitle,
+      types: [
+        (text.skinStudioFontFiles, const ["ttf", "otf"]),
+      ],
+      multiple: true,
+    );
+    return [for (final path in picked) (path, await File(path).readAsBytes())];
+  }
+
+  /// A file or folder dropped on the studio's window: a font joins the skin,
+  /// anything else is opened.
+  Future<void> dropped(String path) async {
+    final lower = path.toLowerCase();
+    if (!skinFontSuffixes.any(lower.endsWith)) {
+      await openPath(path);
+      return;
+    }
+    final bytes = await File(path).readAsBytes();
+    final current = controller;
+    // With no skin open there is nothing to add it to.
+    if (current == null) return;
+    addSkinFonts(
+      current,
+      lookupSkinStudioLocalizations(Locale(_localizations().localeName)),
+      [(path, bytes)],
+    );
   }
 
   @override
@@ -198,7 +246,6 @@ class SkinStudio implements SkinStudioHost {
   /// Opens the project file at [path] that the system handed over, bringing
   /// the studio's window up.
   Future<void> openProject(String path) async {
-    if (!AmpedFeature.skinStudio.isAvailable) return;
     openWindow();
     await openPath(path);
   }
@@ -265,6 +312,8 @@ class SkinStudio implements SkinStudioHost {
       project,
       unsaved: unsaved,
       restore: restore,
+      // A finished skin read as it is counts as exported.
+      exported: path != null && !_isProject(path) ? project.fingerprint : null,
     );
     _dispose(old);
     dialogs.open(AmpedDialog.skinStudio);
@@ -374,6 +423,37 @@ class SkinStudio implements SkinStudioHost {
     }
   }
 
+  /// The studio's menus, where the system has a menu bar of its own.
+  late final StudioMenuBar menuBar = StudioMenuBar(
+    channel: ampedChannel,
+    isFront: () => isFront,
+  );
+  bool _watchingFront = false;
+
+  @override
+  bool get isFront =>
+      dialogs.windows[AmpedDialog.skinStudio]?.isActivated ?? false;
+
+  @override
+  bool get hasSystemMenus => Platform.isMacOS;
+
+  @override
+  void showMenus(List<MenuStripMenu>? menus) {
+    _watchFront(menus != null);
+    menuBar.show(menus);
+  }
+
+  // Which window is the active one is only asked about while there are menus.
+  void _watchFront(bool watch) {
+    if (watch == _watchingFront) return;
+    _watchingFront = watch;
+    if (watch) {
+      NativeScreen.activationChanges.addListener(menuBar.frontChanged);
+    } else {
+      NativeScreen.activationChanges.removeListener(menuBar.frontChanged);
+    }
+  }
+
   @override
   Future<bool> save(SkinStudioFile file) async {
     var path = _path;
@@ -396,7 +476,7 @@ class SkinStudio implements SkinStudioHost {
       !FileSystemEntity.isDirectorySync(path);
 
   @override
-  Future<void> export(Uint8List bytes, String fileName) async {
+  Future<bool> export(Uint8List bytes, String fileName) async {
     final text = _localizations();
     final chosen = await files.dialogs.save(
       title: text.skinStudioExportTitle,
@@ -406,7 +486,17 @@ class SkinStudio implements SkinStudioHost {
         (text.skinStudioSkinFiles, [fileName.split(".").last]),
       ],
     );
-    if (chosen != null) await File(chosen.$1).writeAsBytes(bytes);
+    if (chosen == null) return false;
+    await File(chosen.$1).writeAsBytes(bytes);
+    return true;
+  }
+
+  @override
+  Future<void> keep(SkinStudioFile file) async {
+    final path = _path;
+    if (path != null && _isProject(path)) {
+      await File(path).writeAsBytes(file.encode());
+    }
   }
 
   /// The studio's window is gone: its project goes with it.
@@ -414,6 +504,7 @@ class SkinStudio implements SkinStudioHost {
     final current = controller;
     controller = null;
     _path = null;
+    if (_watchingFront) showMenus(null);
     if (skins.isPreviewing) unawaited(stopPreview());
     unawaited(stopScripts());
     _dispose(current);

@@ -1,7 +1,6 @@
+import "package:amped_highlight/amped_highlight.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
-
-import "language.dart";
 
 /// A text controller that shows code in the colors of its [language], with
 /// stretches of it marked.
@@ -125,11 +124,10 @@ class CodeController extends TextEditingController {
 
     for (final span in spans) {
       plain(span.start);
-      final color = context.amped.syntax[span.kind];
       colored.add(
         TextSpan(
           text: source.substring(span.start, span.end),
-          style: color == null ? null : TextStyle(color: color),
+          style: context.amped.syntaxStyle(span.kind),
         ),
       );
       at = span.end;

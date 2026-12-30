@@ -17,6 +17,9 @@ void main() {
         (File("${dir.path}/n.m")..writeAsStringSync(r"""
 #include <lib/std.mi>
 System.onScriptLoaded() {
+  navigateUrl("https://example.com/unasked");
+}
+System.onKeyDown(String key) {
   navigateUrl("http://www.quad-helix.com/index3.htm");
   navigateUrl("file:///etc/passwd");
   navigateUrl("/Applications/Calculator.app");
@@ -39,6 +42,9 @@ System.onScriptLoaded() {
     final runtime = WasabiScriptRuntime(skin: skin, host: host, log: (_) {})
       ..start();
     addTearDown(runtime.dispose);
+    // A skin does not open a link by itself, only when the user presses.
+    expect(host.filesOpened, isEmpty);
+    runtime.keyEvent("a", down: true);
     expect(host.filesOpened, [
       "http://www.quad-helix.com/index3.htm",
       "https://example.com/",

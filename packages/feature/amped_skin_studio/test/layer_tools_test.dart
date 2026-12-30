@@ -1,9 +1,11 @@
 import "dart:math";
 
+import "package:amped_shared_ui/design.dart" hide StudioPanel;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_skin_studio/src/graphics/layer_art.dart";
 import "package:amped_skin_studio/src/graphics/layer_panel.dart";
+import "package:amped_skin_studio/src/graphics/layer_picks.dart";
 import "package:amped_skin_studio/src/graphics/paint_state.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter/services.dart";
@@ -60,7 +62,7 @@ void main() {
     expect(doc.layers.map((l) => l.group), everyElement(isNull));
   });
 
-  test("what a mask hides shows dimmed while the mask is drawn on", () {
+  test("a mask is looked at tinted red, or alone in gray", () {
     final doc = _doc()
       ..addLayer("a")
       ..fill(0, 0, _red)
@@ -68,9 +70,12 @@ void main() {
       ..beginStep()
       ..setPixel(1, 1, _black);
     expect(doc.pixel(1, 1), _white);
-    expect(doc.shown(1, 1), isNot(anyOf(_white, _red)));
-    doc.editingMask = false;
-    expect(doc.shown(1, 1), _white);
+    expect(doc.shown(1, 1), _white, reason: "drawn on, the result shows");
+    doc.picks.view = MaskView.overlay;
+    expect(doc.shown(1, 1), 0xFFFF8080);
+    expect(doc.shown(2, 2), _red);
+    doc.picks.view = MaskView.mask;
+    expect((doc.shown(1, 1), doc.shown(2, 2)), (_black, _white));
   });
 
   test("a turned shape keeps its box turned with it", () {
@@ -98,6 +103,28 @@ void main() {
       fill: _red,
     ).rotated(pi / 2);
     expect(oval.render(20, 20)[5 * 20 + 9], _red);
+  });
+
+  testWidgets("the blend modes are listed as compactly as a menu", (
+    tester,
+  ) async {
+    final c = SkinStudioController(
+      SkinProject.blank(SkinKind.classic, "Sample"),
+    )..open("volume.bmp");
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.pumpAndSettle();
+    await pickView(tester, "Preview");
+    await tester.tap(find.byType(StudioDropdown<LayerBlend>));
+    await tester.pumpAndSettle();
+    final step =
+        tester.getCenter(find.text("Screen")).dy -
+        tester.getCenter(find.text("Multiply")).dy;
+    expect(step, lessThan(40));
+    await tester.tap(find.text("Screen"));
+    await tester.pumpAndSettle();
+    final doc = c.bitmapFor("volume.bmp")!;
+    expect(doc.layers.last.blend, LayerBlend.screen);
   });
 
   testWidgets("layers are renamed, picked, grouped and locked in the panel", (

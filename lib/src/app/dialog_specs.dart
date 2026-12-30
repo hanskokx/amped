@@ -21,9 +21,12 @@ import "../dialogs/clear_library_page.dart";
 import "../dialogs/edit_metadata_page.dart";
 import "../dialogs/remote_login_page.dart";
 import "../dialogs/remove_source_page.dart";
+import "../dialogs/restore_backup_page.dart";
+import "../dialogs/restore_result_page.dart";
 import "../dialogs/resume_page.dart";
 import "../dialogs/startup_recovery_page.dart";
 import "../dialogs/unsubscribe_page.dart";
+import "backup_actions.dart";
 import "bookmark_menu.dart";
 import "dialog_registry.dart";
 import "dialog_windows.dart";
@@ -73,21 +76,21 @@ void registerAmpedDialogs(DialogRegistry registry) {
         body: (shell, _) => PreferencesScreen(
           navigation: shell.preferences,
           registry: shell.preferencePages,
+          offersCoffee: shell.offersCoffee,
         ),
       ),
     )
     ..register(
       AmpedDialog.about,
       DialogSpec(
-        // Tall enough for its tabs, the Buy Me a Coffee button, the card of
-        // links and the bug report's note.
-        size: const Size(400, 660),
+        // Tall enough for its tabs, the card of links and the bug report's
+        // note.
+        size: const Size(400, 584),
         resizable: false,
         title: (text) => text.aboutAmpedTitle,
         body: (shell, _) => AboutWindow(
           skin: shell.skin.wasabi,
           host: shell.wasabiHost,
-          offersCoffee: shell.offersCoffee,
         ),
       ),
     )
@@ -198,6 +201,38 @@ void registerAmpedDialogs(DialogRegistry registry) {
       ),
     )
     ..register(
+      AmpedDialog.restoreBackup,
+      DialogSpec(
+        size: const Size(420, 360),
+        title: (text) => text.backupTitle,
+        body: (shell, _) => RestoreBackupPage(
+          key: ObjectKey(shell.requests.restoreBackupRequest),
+          details: shell.requests.restoreBackupRequest?.details ?? "",
+          fill: true,
+          onAnswer: (restore) =>
+              shell.requests.answerRestoreBackup(restore: restore),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.restoreResult,
+      DialogSpec(
+        size: const Size(420, 300),
+        title: (text) => text.backupTitle,
+        body: (shell, _) => RestoreResultPage(
+          key: ObjectKey(shell.requests.restoreNotice),
+          title: shell.requests.restoreNotice?.title ?? "",
+          kind: shell.requests.restoreNotice?.kind ?? NoticeKind.done,
+          lines: shell.requests.restoreNotice?.lines ?? const [],
+          fill: true,
+          onClose: shell.requests.closeRestoreNotice,
+          onQuit: shell.requests.restoreNotice?.offersQuit ?? false
+              ? () => unawaited(shell.quitSequence.quit())
+              : null,
+        ),
+      ),
+    )
+    ..register(
       AmpedDialog.removeSource,
       DialogSpec(
         size: const Size(420, 170),
@@ -226,6 +261,19 @@ void registerAmpedDialogs(DialogRegistry registry) {
             onClose: () => shell.dialogManager.close(AmpedDialog.unsubscribe),
           );
         },
+      ),
+    )
+    ..register(
+      AmpedDialog.skinBundle,
+      DialogSpec(
+        size: const Size(620, 520),
+        minSize: const Size(360, 280),
+        title: (text) => text.skinBundleTitle,
+        body: (shell, _) => SkinBundlePicker(
+          skins: shell.skins,
+          previewer: shell.skinPreviewer,
+          onDone: () => shell.dialogManager.close(AmpedDialog.skinBundle),
+        ),
       ),
     )
     ..register(

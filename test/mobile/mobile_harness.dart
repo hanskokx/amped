@@ -5,6 +5,7 @@ import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/video_engine.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -32,6 +33,7 @@ class MobileHarness {
     DeviceMusic? music,
     bool? airPlay,
     VideoCastController? cast,
+    VideoEngine? video,
     bool? webOS,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +50,7 @@ class MobileHarness {
     final player = PlayerState(
       store: store,
       engine: QuietEngine(),
+      video: video,
       playlist: Playlist()..tagCache = cache,
     );
     MobileServices.register(player: player);

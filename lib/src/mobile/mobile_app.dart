@@ -21,15 +21,20 @@ import "package:path_provider/path_provider.dart";
 import "package:webos_bus/webos_bus.dart";
 
 import "../app/app_injector.dart";
+import "../app/backup_parts.dart";
 import "../app/fallback_cover.dart";
+import "../app/media_session.dart";
 import "../app/now_playing.dart";
 import "../app/skin_tint.dart";
 import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
+import "../player/video_engine.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
+import "device_bridge.dart";
 import "mobile_audio_focus.dart";
+import "mobile_home_widget.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
 import "mobile_opened_files.dart";
@@ -37,6 +42,7 @@ import "mobile_player_screen.dart";
 import "mobile_services.dart";
 import "mobile_shell.dart";
 import "mobile_system_volume.dart";
+import "mobile_video_recovery.dart";
 import "webos_accounts.dart";
 import "webos_file_selector.dart";
 import "webos_notifications.dart";
@@ -50,13 +56,33 @@ const List<SettingsMigrations> mobileSettingsMigrations = [
   SkinMigrations(),
 ];
 
+/// Keeps a log file that can be copied off the device when the app can't be
+/// used: on Android in its folder on shared storage, which `adb` reads.
+Future<void> _keepLogFile() async {
+  try {
+    final Directory? base = Platform.isAndroid
+        ? await getExternalStorageDirectory()
+        : await getApplicationSupportDirectory();
+    if (base == null) return;
+    await AppLogging.keepFile(Directory("${base.path}/logs"));
+  } on Object catch (error) {
+    Arcane.log(
+      "Could not keep a log file",
+      metadata: {"error": "$error"},
+      level: Level.warning,
+      module: "MobileApp",
+    );
+  }
+}
+
 /// Loads the saved state and starts the phone and tablet app: one screen,
 /// without the desktop app's windows.
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // webOS keeps what the app prints as its log.
-  await AppLogging.init(consoleInRelease: kIsWebOS);
+  await AppLogging.init();
+  await _keepLogFile();
   await AppInjector.init(migrations: mobileSettingsMigrations);
+  await restoreAtStartup(injector<KeyValueStore>(), mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -67,6 +93,10 @@ Future<void> runAmpedMobile() async {
   );
 
   final KeyValueStore store = injector<KeyValueStore>();
+  final videoEngine = MediaKitVideoEngine();
+  if (Platform.isIOS) {
+    videoEngine.movedFiles = await DeviceBridge().movedVideos();
+  }
   final PlayerState player = PlayerState(
     store: store,
     eqOpen: PlayerState.loadEqOpen(store, fallback: true),
@@ -76,12 +106,27 @@ Future<void> runAmpedMobile() async {
     windowShade: PlayerState.loadWindowShade(store),
     eqShade: PlayerState.loadEqShade(store),
     plShade: PlayerState.loadPlShade(store),
+    video: videoEngine,
   );
   player.version = (await PackageInfo.fromPlatform()).version;
+  Arcane.log(
+    "App started",
+    level: Level.info,
+    module: "MobileApp",
+    metadata: {
+      "version": player.version,
+      // Without one, the playback service started the app.
+      "window":
+          "${WidgetsBinding.instance.platformDispatcher.views.any(
+            (view) => !view.physicalSize.isEmpty,
+          )}",
+    },
+  );
   await player.loadEqualizer();
   await player.loadCrossfade();
   await player.loadAutoResume();
   await player.loadClassicVis();
+  await player.loadVideoOptions();
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);
@@ -109,11 +154,12 @@ Future<void> runAmpedMobile() async {
   await shell.vis.load();
   await shell.loadWindows();
   shell.visualizer.attach();
+  Future<void> Function()? connectHomeWidgets;
   if (bus != null && webOSNotifications != null) {
     // The app does not wait for webOS's services to draw.
     unawaited(_startWebOSServices(shell, bus, webOSNotifications));
   } else {
-    await _startMediaSession(shell);
+    connectHomeWidgets = await _startMediaSession(shell);
   }
   runApp(
     ArcaneApp(
@@ -123,16 +169,27 @@ Future<void> runAmpedMobile() async {
   );
   // After the first frame: reading the playlist's tags can take a while.
   shell.startUpdates();
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(shell.backup.showOutcome()),
+  );
   final Future<void> restored = bus == null
       ? shell.restore()
       : _followInAccounts(bus, shell);
   unawaited(restored);
+  // A home widget's command waits for the playlist it is about.
+  unawaited(restored.whenComplete(() => connectHomeWidgets?.call()));
   // Files opened with Amped, whether that started it or it was running. They
   // wait for what was restored, which would otherwise take a playlist's
   // place.
   void openFiles() => unawaited(
     restored.whenComplete(() => openFilesFromOutside(shell)),
   );
+  if (Platform.isIOS) {
+    // A folder opened again may be found somewhere else.
+    shell.videoFolders.onRescanned = () async {
+      videoEngine.movedFiles = await shell.bridge.movedVideos();
+    };
+  }
   shell.bridge.onFilesOpened = openFiles;
   // After the frame, so there is a screen to say how it went on.
   WidgetsBinding.instance.addPostFrameCallback((_) => openFiles());
@@ -201,7 +258,10 @@ Future<void> _startWebOSServices(
 /// Hands the player to the system, which lets it play in the background with
 /// the media notification and the lock screen's controls. The app still
 /// starts if that fails.
-Future<void> _startMediaSession(MobileShell shell) async {
+///
+/// Returns what starts taking the home widgets' commands, where there are
+/// home widgets.
+Future<Future<void> Function()?> _startMediaSession(MobileShell shell) async {
   try {
     final handler = await AudioService.init(
       builder: AmpedAudioHandler.new,
@@ -218,14 +278,28 @@ Future<void> _startMediaSession(MobileShell shell) async {
         artDownscaleHeight: 512,
       ),
     );
+    final MediaSession system = MobileMediaSession(
+      handler,
+      artFolder: () async =>
+          Directory("${(await getTemporaryDirectory()).path}/amped_covers"),
+    );
+    final MobileHomeWidgets? widgets = Platform.isAndroid
+        ? MobileHomeWidgets(
+            skins: shell.skins,
+            appearance: injector<AppearanceService>(),
+            setting: injector<HomeWidgetStyleSetting>(),
+          )
+        : null;
+    widgets?.start();
     final nowPlaying = NowPlaying(
       shell.player,
       const MethodChannel("amped"),
-      session: MobileMediaSession(
-        handler,
-        artFolder: () async =>
-            Directory("${(await getTemporaryDirectory()).path}/amped_covers"),
-      ),
+      session: widgets == null
+          ? system
+          : CombinedMediaSession([
+              system,
+              HomeWidgetSession(widgets.publisher),
+            ]),
       readCover: shell.readCover,
       // An AirPlay receiver takes its picture from here.
       readFallback: shell.airPlay ? readFallbackCover : null,
@@ -233,6 +307,24 @@ Future<void> _startMediaSession(MobileShell shell) async {
     handler.onCommand = nowPlaying.handleCommand;
     await MobileAudioFocus(shell.player, await AudioSession.instance).start();
     await MobileSystemVolume(shell.player).start();
+    if (Platform.isIOS) {
+      final session = await AudioSession.instance;
+      MobileVideoRecovery(
+        shell.player,
+        reopen: () async {
+          await session.setActive(true);
+          await shell.player.engine.reopenOutput();
+        },
+      );
+    }
+    if (widgets == null) return null;
+    final player = nowPlaying.player;
+    return () => widgets.publisher.connect(
+      homeWidgetCommands(
+        nowPlaying.handleCommand,
+        stopped: () => !player.playing && !player.paused,
+      ),
+    );
   } on Object catch (error) {
     Arcane.log(
       "Could not start the media session",
@@ -240,6 +332,7 @@ Future<void> _startMediaSession(MobileShell shell) async {
       level: Level.warning,
       module: "MobileApp",
     );
+    return null;
   }
 }
 
@@ -260,11 +353,18 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
+      onStateChange: (state) => Arcane.log(
+        "App lifecycle changed",
+        level: Level.info,
+        module: "MobileApp",
+        metadata: {"state": state.name},
+      ),
       // The last chance to save before the system may end the app.
       onHide: () => unawaited(widget.shell.save()),
       onResume: () {
         // Music may have come or gone while the app was out of sight.
         unawaited(widget.shell.music?.rescan());
+        unawaited(widget.shell.videoFolders.rescan());
         unawaited(widget.shell.postponedSignIn.ask());
       },
     );

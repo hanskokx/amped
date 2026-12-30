@@ -115,7 +115,13 @@ class SkinFormats {
     }
     if (_startsWith(bytes, const [0x50, 0x4B])) {
       try {
-        return ZipDecoder().decodeBytes(bytes, verify: false);
+        final archive = ZipDecoder().decodeBytes(bytes, verify: false);
+        if (_unpacksTooLarge(archive)) {
+          throw const FormatException("The skin unpacks too large");
+        }
+        return archive;
+      } on FormatException {
+        rethrow;
       } on Object {
         // fall through to the error below
       }
@@ -162,6 +168,16 @@ class SkinFormats {
     }
     return fallback;
   }
+}
+
+/// Whether what [archive] says it holds is more than a skin can: a small zip
+/// can declare gigabytes, and the decoder unpacks no file past what it says.
+bool _unpacksTooLarge(Archive archive) {
+  var total = 0;
+  for (final file in archive.files) {
+    total += file.size;
+  }
+  return archive.files.length > 10000 || total > 256 << 20;
 }
 
 bool _startsWith(List<int> bytes, List<int> magic) =>

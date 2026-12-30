@@ -90,5 +90,13 @@ abstract final class AmpedColors {
     "builtin": Color.fromRGBO(255, 158, 196, 1),
     "control": Color.fromRGBO(143, 240, 208, 1),
     "operator": Color.fromRGBO(180, 171, 205, 1),
+    "docComment": Color.fromRGBO(150, 160, 205, 1),
+    "constant": Color.fromRGBO(255, 178, 120, 1),
+    "variable": Color.fromRGBO(222, 216, 238, 1),
+    "parameter": Color.fromRGBO(255, 190, 170, 1),
+    "type": Color.fromRGBO(120, 225, 225, 1),
+    "tag": Color.fromRGBO(199, 155, 255, 1),
+    "attribute": Color.fromRGBO(127, 212, 255, 1),
+    "punctuation": Color.fromRGBO(150, 141, 175, 1),
   };
 }

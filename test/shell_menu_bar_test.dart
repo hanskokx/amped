@@ -73,31 +73,20 @@ void main() {
     await call("shareColorThemes");
   });
 
-  test("the About panel's coffee button opens the page", () async {
-    final launched = <MethodCall>[];
-    const urlLauncher = MethodChannel("plugins.flutter.io/url_launcher");
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(urlLauncher, (call) async {
-          launched.add(call);
-          return true;
-        });
-    addTearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(urlLauncher, null);
-    });
-    await call("buyMeACoffee");
-    await pumpEventQueue();
-    expect(launched, hasLength(1));
-    expect(
-      (launched.single.arguments as Map)["url"],
-      "https://buymeacoffee.com/amped.player",
-    );
-  });
-
   test("the About panel's Licenses button opens the list", () async {
     await call("licenses");
     await pumpEventQueue();
     expect(h.shell.dialogManager.windows, contains(AmpedDialog.licenses));
+  });
+
+  test("only what changed is sent to the menu bar again", () async {
+    await h.shell.menuBar.sync();
+    sent.clear();
+    await h.shell.menuBar.sync();
+    expect(sent, isEmpty);
+    await call("toggleAlwaysOnTop");
+    await h.shell.menuBar.sync();
+    expect(sent.map((c) => c.method).toSet(), {"setAlwaysOnTop"});
   });
 
   test("what the menu bar shows is sent to it", () async {
@@ -137,7 +126,7 @@ void main() {
     await h.shell.menuBar.sync();
     final call = sent.firstWhere((c) => c.method == "setNativeMenuLabels");
     final labels = (call.arguments as Map)["labels"] as Map;
-    expect(labels, containsPair("buyMeACoffee", isNotEmpty));
+    expect(labels, isNot(contains("buyMeACoffee")));
     expect(labels, containsPair("aboutReportBug", isNotEmpty));
     expect(labels, containsPair("aboutLicenses", isNotEmpty));
   }, skip: Platform.isMacOS ? false : "labels are only sent on macOS");

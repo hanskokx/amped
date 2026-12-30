@@ -270,8 +270,6 @@ class _VisPageState extends State<VisPage> {
                                     _collapsed.add(own);
                                 }),
                                 onPick: _pick,
-                                onRemove: (plugin) =>
-                                    unawaited(_confirmRemoval(context, plugin)),
                               ),
                             ),
                             const PlatformVerticalDivider(width: 1),
@@ -397,6 +395,7 @@ class _VisPageState extends State<VisPage> {
               ),
               PlatformDialogButton(
                 primary: true,
+                destructive: true,
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(localizations.removeAction),
               ),
@@ -420,7 +419,6 @@ class _PresetList extends StatelessWidget {
     required this.tileKeys,
     required this.onToggle,
     required this.onPick,
-    required this.onRemove,
   });
 
   final List<PresetVisPlugin> plugins;
@@ -434,7 +432,6 @@ class _PresetList extends StatelessWidget {
   final Map<String, GlobalKey> tileKeys;
   final ValueChanged<bool> onToggle;
   final ValueChanged<PresetVisPlugin> onPick;
-  final ValueChanged<PresetVisPlugin> onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -473,7 +470,6 @@ class _PresetList extends StatelessWidget {
                     active: identical(plugin, active),
                     indented: headed,
                     onPick: onPick,
-                    onRemove: onRemove,
                   ),
             ],
           ],
@@ -490,7 +486,6 @@ class _PresetTile extends StatelessWidget {
     required this.active,
     required this.indented,
     required this.onPick,
-    required this.onRemove,
     super.key,
   });
 
@@ -499,11 +494,9 @@ class _PresetTile extends StatelessWidget {
   final bool active;
   final bool indented;
   final ValueChanged<PresetVisPlugin> onPick;
-  final ValueChanged<PresetVisPlugin> onRemove;
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
     final l10n = VisualizationLocalizations.of(context);
     return PlatformListTile(
       dense: true,
@@ -523,13 +516,6 @@ class _PresetTile extends StatelessWidget {
               Icons.check,
               size: 18,
               semanticLabel: l10n.visActive,
-            ),
-          if (PresetStore.isUserPreset(plugin))
-            PlatformIconButton(
-              onPressed: () => onRemove(plugin),
-              icon: const PlatformGlyph(Icons.delete_outline, size: 18),
-              tooltip: localizations.removeVisPreset,
-              visualDensity: VisualDensity.compact,
             ),
         ],
       ),
@@ -632,7 +618,8 @@ class _PresetDetails extends StatelessWidget {
                     label: Text(localizations.exportVisPreset),
                   ),
                   if (own)
-                    PlatformOutlinedButton.icon(
+                    PlatformFilledButton.icon(
+                      destructive: true,
                       onPressed: () => onRemove(plugin),
                       icon: const PlatformGlyph(Icons.delete_outline, size: 18),
                       label: Text(localizations.removeVisPreset),

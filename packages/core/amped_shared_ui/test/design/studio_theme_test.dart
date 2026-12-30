@@ -1,4 +1,5 @@
 import "package:amped_shared_ui/design.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:dockable_toolbar/dockable_toolbar.dart";
 import "package:flutter/gestures.dart";
@@ -91,6 +92,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip("Expand Color"), findsOneWidget);
     expect(find.byType(StudioIconView), findsNWidgets(2));
+    // A collapsed panel shows the chevron that collapsed it, on its side.
+    final open = find.descendant(
+      of: find.byTooltip("Expand Color"),
+      matching: find.byType(StudioIconView),
+    );
+    expect(tester.widget<StudioIconView>(open).icon, StudioIcon.chevronDown);
+    expect(
+      tester
+          .widget<RotatedBox>(
+            find.ancestor(of: open, matching: find.byType(RotatedBox)).first,
+          )
+          .quarterTurns,
+      3,
+    );
   });
 
   testWidgets("a document tab shows a dot until the pointer is over it", (
@@ -160,5 +175,34 @@ void main() {
     await tester.drag(slider, const Offset(-60, 0));
     await tester.pumpAndSettle();
     expect(left, [10, value]);
+  });
+
+  testWidgets("a studio takes its own brightness", (tester) async {
+    final settings = StudioSettings.shared = StudioSettings(
+      MemoryKeyValueStore(),
+    );
+    addTearDown(() => StudioSettings.shared = null);
+    late AmpedPalette seen;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ampedThemeData(
+          brightness: Brightness.dark,
+          tint: AmpedColors.accent,
+        ),
+        home: StudioTheme(
+          child: Builder(
+            builder: (context) {
+              seen = context.amped;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(seen.brightness, Brightness.dark);
+    await settings.setBrightness(ThemeMode.light);
+    await tester.pumpAndSettle();
+    expect(seen.brightness, Brightness.light);
+    expect(seen.background, AmpedPalette.light.background);
   });
 }

@@ -152,7 +152,7 @@ void main() {
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
     await pickView(tester, "Preview");
-    expect(find.text("Opacity 100%"), findsOneWidget);
+    expect(find.bySemanticsLabel("Opacity 100%"), findsOneWidget);
     final top = find.descendant(
       of: find.byType(LayerPanel),
       matching: find.text("Top"),

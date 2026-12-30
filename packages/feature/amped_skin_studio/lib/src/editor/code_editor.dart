@@ -3,13 +3,17 @@ import "dart:async";
 import "package:amped_code_editor/amped_code_editor.dart";
 import "package:amped_maki/amped_maki_core.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../generated/skin_studio_localizations.dart";
+import "../graphics/paint_state.dart";
 import "../panels/file_dialogs.dart";
+import "color_popup.dart";
 import "edits.dart";
 import "maki_code_controller.dart";
+import "skin_colors.dart";
 
 /// A request to put the caret at a line and column (both from 1).
 class EditorReveal {
@@ -66,6 +70,7 @@ class MakiCodeEditor extends StatefulWidget {
     this.onToggleBreakpoint,
     this.currentLine,
     this.onGoTo,
+    this.onShowReference,
     this.linkAt,
     this.onFollow,
     this.describeLink,
@@ -77,6 +82,7 @@ class MakiCodeEditor extends StatefulWidget {
     this.request,
     this.xml,
     this.onCaret,
+    this.paint,
     super.key,
   });
 
@@ -117,6 +123,9 @@ class MakiCodeEditor extends StatefulWidget {
   /// Says a place was asked for: where a name is declared.
   final void Function(String path, int line, int column)? onGoTo;
 
+  /// Shows a class of the language in the reference.
+  final ValueChanged<String>? onShowReference;
+
   /// What an attribute at an offset of a skin's XML leads to.
   final SkinXmlLink? Function(int offset)? linkAt;
 
@@ -150,14 +159,19 @@ class MakiCodeEditor extends StatefulWidget {
   /// Told where the caret is after it moves.
   final ValueChanged<int>? onCaret;
 
+  /// Where the swatches the person keeps are, for the color popup.
+  final PaintState? paint;
+
   @override
   State<MakiCodeEditor> createState() => _MakiCodeEditorState();
 }
 
 class _MakiCodeEditorState extends State<MakiCodeEditor> {
+  // With a caret from the start: the undo history keeps no text without one,
+  // and a color may be picked or the file formatted before it is clicked.
   late final MakiCodeController _controller = MakiCodeController(
     text: widget.text,
-  );
+  )..selection = const TextSelection.collapsed(offset: 0);
   final GlobalKey<CodeEditorState> _editor = GlobalKey<CodeEditorState>();
 
   @override
@@ -175,6 +189,11 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     _controller.problems = widget.problems;
     _controller.highlight = widget.isScript;
     _controller.xml = widget.xml != null;
+    _controller.file = switch (widget.path.split("/").last.toLowerCase()) {
+      "pledit.txt" => CodeLanguage.ini,
+      "viscolor.txt" => CodeLanguage.visColors,
+      _ => null,
+    };
   }
 
   void _obey() {
@@ -243,6 +262,49 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Map<int, Color> _swatches(String text) => {
+    for (final c in skinColorsIn(widget.path, text)) c.line: Color(c.color),
+  };
+
+  void _editColor(int line, Rect anchor) {
+    final found = skinColorsIn(
+      widget.path,
+      _controller.text,
+    ).where((c) => c.line == line).firstOrNull;
+    if (found == null) return;
+    final caret = _controller.selection.baseOffset;
+    unawaited(
+      showColorPopup(
+        context,
+        anchor: anchor,
+        color: found.color,
+        kept: widget.paint,
+        onChanged: (color) => _writeColor(line, color),
+        onSettled: () => _settleColor(caret),
+      ).whenComplete(() => _settleColor(caret)),
+    );
+  }
+
+  void _writeColor(int line, int color) {
+    if (!mounted) return;
+    final before = _controller.text;
+    final text = withSkinColor(widget.path, before, line, color);
+    if (text == before) return;
+    // Without a caret, the undo history passes the text by: the colors gone
+    // through in a drag are not steps to undo.
+    _controller.value = TextEditingValue(text: text);
+    widget.onChanged(text);
+  }
+
+  // Gives the caret back after a color is picked, which makes the text as it
+  // then is one step of the undo history.
+  void _settleColor(int caret) {
+    if (!mounted || _controller.selection.isValid) return;
+    _controller.selection = TextSelection.collapsed(
+      offset: caret.clamp(0, _controller.text.length),
+    );
   }
 
   CodeCompletions? _completions(int offset, {required bool asked}) {
@@ -331,7 +393,10 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
 
   // The name or `#include` of a script that has somewhere to go.
   TextRange? _scriptLink(int offset) {
-    if (widget.service()?.definitionAt(widget.path, offset) == null) {
+    final service = widget.service();
+    if (service?.definitionAt(widget.path, offset) == null &&
+        (widget.onShowReference == null ||
+            service?.hoverAt(widget.path, offset)?.className == null)) {
       return null;
     }
     for (final token in tokenizeMaki(_controller.text)) {
@@ -374,6 +439,39 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
     );
   }
 
+  // What the section of a skin's text file pointed at is for.
+  CodeHover? _sectionHover(int offset) {
+    final text = _controller.text;
+    final found = skinSectionAt(widget.path, text, offset);
+    if (found == null) return null;
+    final (:section, :number) = found;
+    final l10n = SkinStudioLocalizations.of(context);
+    final start = offset == 0 ? 0 : text.lastIndexOf("\n", offset - 1) + 1;
+    final end = text.indexOf("\n", offset);
+    return CodeHover(
+      code: text.substring(start, end < 0 ? text.length : end).trim(),
+      docs: switch (section) {
+        SkinSection.text => l10n.skinStudioSectionText,
+        SkinSection.misc => l10n.skinStudioSectionMisc,
+        SkinSection.visBackground => l10n.skinStudioSectionVisBackground(
+          number,
+        ),
+        SkinSection.visDots => l10n.skinStudioSectionVisDots(number),
+        SkinSection.visSpectrum => l10n.skinStudioSectionVisSpectrum(
+          number,
+          number - 2,
+        ),
+        SkinSection.visScope => l10n.skinStudioSectionVisScope(
+          number,
+          number - 18,
+        ),
+        SkinSection.visPeaks => l10n.skinStudioSectionVisPeaks(number),
+      },
+      footnote: widget.path,
+      language: _controller.language,
+    );
+  }
+
   CodeAssist _assist() {
     final script = widget.isScript;
     return CodeAssist(
@@ -381,14 +479,21 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
       signature: script ? _signature : null,
       hover: script
           ? _scriptHover
+          : _controller.file != null
+          ? _sectionHover
           : widget.linkAt == null
           ? null
           : _xmlHover,
       goToDefinition: script
           ? (offset) {
-              final at = widget.service()?.definitionAt(widget.path, offset);
-              if (at == null) return;
-              widget.onGoTo?.call(at.path, at.line, at.column);
+              final service = widget.service();
+              final at = service?.definitionAt(widget.path, offset);
+              if (at != null) {
+                return widget.onGoTo?.call(at.path, at.line, at.column);
+              }
+              // What the language has of its own is told of in the reference.
+              final name = service?.hoverAt(widget.path, offset)?.className;
+              if (name != null) widget.onShowReference?.call(name);
             }
           : widget.linkAt == null
           ? null
@@ -422,81 +527,86 @@ class _MakiCodeEditorState extends State<MakiCodeEditor> {
   Widget build(BuildContext context) {
     final l10n = SkinStudioLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
-    return CodeEditor(
-      key: _editor,
-      controller: _controller,
-      documentKey: widget.path,
-      strings: CodeEditorStrings(
-        editor: l10n.skinStudioEditor,
-        find: l10n.skinStudioFind,
-        replaceWith: l10n.skinStudioReplaceWith,
-        noMatches: l10n.skinStudioNoMatches,
-        matchCount: l10n.skinStudioMatchCount,
-        matchCase: l10n.skinStudioMatchCase,
-        previousMatch: l10n.skinStudioFindPrevious,
-        nextMatch: l10n.skinStudioFindNext,
-        replace: l10n.skinStudioReplace,
-        replaceAll: l10n.skinStudioReplaceAll,
-        close: l10n.skinStudioClose,
-        goToLine: l10n.skinStudioGoToLine,
-        fold: l10n.skinStudioFold,
-        unfold: l10n.skinStudioUnfold,
-        suggestions: l10n.skinStudioSuggestions,
-        parameterHints: l10n.skinStudioParameterHints,
-        cut: material.cutButtonLabel,
-        copy: material.copyButtonLabel,
-        paste: material.pasteButtonLabel,
-        selectAll: material.selectAllButtonLabel,
-        rename: l10n.skinStudioRenameSymbol,
-        goToDefinition: l10n.skinStudioGoToDefinition,
-        findReferences: l10n.skinStudioFindReferences,
-      ),
-      assist: _assist(),
-      wrap: widget.wrap,
-      ruler: 80,
-      typing: MakiTyping(pairs: widget.isScript),
-      onChanged: widget.onChanged,
-      onCaret: widget.onCaret,
-      breakpoints: widget.breakpoints,
-      onToggleBreakpoint: widget.onToggleBreakpoint,
-      currentLine: widget.currentLine,
-      problemPlaces: [
-        for (final d in widget.problems)
-          if (d.line != null && d.column != null) (d.line!, d.column!),
-      ],
-      warningLines: {
-        for (final d in widget.problems)
-          if (d.severity == MakiSeverity.warning) ?d.line,
-      },
-      bindings: {
-        const SingleActivator(
-          LogicalKeyboardKey.keyF,
-          shift: true,
-          alt: true,
-        ): () =>
-            widget.onFormat?.call(),
-        for (final meta in const [false, true]) ...{
-          SingleActivator(
-            LogicalKeyboardKey.keyS,
-            control: !meta,
-            meta: meta,
-          ): () =>
-              widget.onSave?.call(),
-          SingleActivator(
-            LogicalKeyboardKey.keyB,
-            control: !meta,
-            meta: meta,
-          ): () =>
-              widget.onCompile?.call(),
-          SingleActivator(
-            LogicalKeyboardKey.keyB,
-            control: !meta,
-            meta: meta,
-            shift: true,
-          ): () =>
-              widget.onCompile?.call(),
+    return EditorThemeScope(
+      child: CodeEditor(
+        key: _editor,
+        controller: _controller,
+        documentKey: widget.path,
+        strings: CodeEditorStrings(
+          editor: l10n.skinStudioEditor,
+          find: l10n.skinStudioFind,
+          replaceWith: l10n.skinStudioReplaceWith,
+          noMatches: l10n.skinStudioNoMatches,
+          matchCount: l10n.skinStudioMatchCount,
+          matchCase: l10n.skinStudioMatchCase,
+          previousMatch: l10n.skinStudioFindPrevious,
+          nextMatch: l10n.skinStudioFindNext,
+          replace: l10n.skinStudioReplace,
+          replaceAll: l10n.skinStudioReplaceAll,
+          close: l10n.skinStudioClose,
+          goToLine: l10n.skinStudioGoToLine,
+          fold: l10n.skinStudioFold,
+          unfold: l10n.skinStudioUnfold,
+          suggestions: l10n.skinStudioSuggestions,
+          parameterHints: l10n.skinStudioParameterHints,
+          cut: material.cutButtonLabel,
+          copy: material.copyButtonLabel,
+          paste: material.pasteButtonLabel,
+          selectAll: material.selectAllButtonLabel,
+          editColor: l10n.skinStudioEditColor,
+          rename: l10n.skinStudioRenameSymbol,
+          goToDefinition: l10n.skinStudioGoToDefinition,
+          findReferences: l10n.skinStudioFindReferences,
+        ),
+        assist: _assist(),
+        swatches: _swatches,
+        onTapSwatch: _editColor,
+        wrap: widget.wrap,
+        ruler: 80,
+        typing: MakiTyping(pairs: widget.isScript),
+        onChanged: widget.onChanged,
+        onCaret: widget.onCaret,
+        breakpoints: widget.breakpoints,
+        onToggleBreakpoint: widget.onToggleBreakpoint,
+        currentLine: widget.currentLine,
+        problemPlaces: [
+          for (final d in widget.problems)
+            if (d.line != null && d.column != null) (d.line!, d.column!),
+        ],
+        warningLines: {
+          for (final d in widget.problems)
+            if (d.severity == MakiSeverity.warning) ?d.line,
         },
-      },
+        bindings: {
+          const SingleActivator(
+            LogicalKeyboardKey.keyF,
+            shift: true,
+            alt: true,
+          ): () =>
+              widget.onFormat?.call(),
+          for (final meta in const [false, true]) ...{
+            SingleActivator(
+              LogicalKeyboardKey.keyS,
+              control: !meta,
+              meta: meta,
+            ): () =>
+                widget.onSave?.call(),
+            SingleActivator(
+              LogicalKeyboardKey.keyB,
+              control: !meta,
+              meta: meta,
+            ): () =>
+                widget.onCompile?.call(),
+            SingleActivator(
+              LogicalKeyboardKey.keyB,
+              control: !meta,
+              meta: meta,
+              shift: true,
+            ): () =>
+                widget.onCompile?.call(),
+          },
+        },
+      ),
     );
   }
 }

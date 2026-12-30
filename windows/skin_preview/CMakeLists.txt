@@ -25,4 +25,4 @@ target_compile_options(amped_skin_preview PRIVATE /W4 /wd4100)
 target_compile_definitions(amped_skin_preview PRIVATE
   "NOMINMAX" "UNICODE" "_UNICODE" "_CRT_SECURE_NO_WARNINGS")
 target_link_libraries(amped_skin_preview PRIVATE
-  "shlwapi.lib" "msimg32.lib" "ole32.lib")
+  "shlwapi.lib" "msimg32.lib" "ole32.lib" "propsys.lib")

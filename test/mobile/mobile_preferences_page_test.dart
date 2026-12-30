@@ -101,6 +101,10 @@ void main() {
     );
   });
 
+  // The tests of the headers count on how tall General is, so they run where
+  // there are no home widgets, in Android's look.
+  final withoutHomeWidgets = TargetPlatformVariant.only(TargetPlatform.fuchsia);
+
   Future<void> pump(WidgetTester tester, double width) async {
     // Tall enough that the second section starts within reach of General's.
     tester.view.physicalSize = Size(width, 1100);
@@ -118,19 +122,23 @@ void main() {
     await tester.pump();
   }
 
-  test("the phone's pages are General, Media Sources, Media Library, Audio "
-      "and Downloads, with no video, notifications, tray or updates", () {
-    final pages = [for (final spec in shell.preferencePages.pages) spec.page];
+  test(
+    "the phone's pages are General, Media Sources, Media Library, Audio, "
+    "Downloads and Backup, with no video, notifications, tray or updates",
+    () {
+      final pages = [for (final spec in shell.preferencePages.pages) spec.page];
 
-    expect(pages, [
-      generalPage,
-      mediaSourcesPreferences,
-      mediaLibraryPage,
-      audioPage,
-      downloadsPreferences,
-    ]);
-    expect(shell.preferences.page, generalPage);
-  });
+      expect(pages, [
+        generalPage,
+        mediaSourcesPreferences,
+        mediaLibraryPage,
+        audioPage,
+        downloadsPreferences,
+        backupPage,
+      ]);
+      expect(shell.preferences.page, generalPage);
+    },
+  );
 
   test("the phone's Audio groups are the desktop's, from the same builder", () {
     final groups = audioPreferences(
@@ -175,6 +183,19 @@ void main() {
     expect(find.text(generalText.generalPreferencesHint), findsOneWidget);
   });
 
+  testWidgets("General offers the home widgets' style on Android", (
+    tester,
+  ) async {
+    await pump(tester, 400);
+    expect(find.text(text.homeWidgetGroup), findsOneWidget);
+    expect(find.text(text.homeWidgetStyleSystem), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets("and not on iOS, which has none yet", (tester) async {
+    await pump(tester, 400);
+    expect(find.text(text.homeWidgetGroup), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets("the header stays while its section scrolls, and the next "
       "section's takes its place", (tester) async {
     await pump(tester, 400);
@@ -212,7 +233,7 @@ void main() {
     expect(button, findsOneWidget);
     expect(header(playbackText.audio), findsOneWidget);
     expect(find.byIcon(Icons.unfold_more), findsOneWidget);
-  });
+  }, variant: withoutHomeWidgets);
 
   testWidgets("the next section's name pushes the old one out of the header "
       "as it arrives, and not before", (tester) async {
@@ -251,7 +272,7 @@ void main() {
               .isNotEmpty,
     );
     expect(inline, findsOneWidget);
-  });
+  }, variant: withoutHomeWidgets);
 
   testWidgets("the old name does not move until the next one reaches it", (
     tester,
@@ -273,7 +294,7 @@ void main() {
       tester.getTopLeft(header(generalText.generalPreferencesTitle)),
       rest,
     );
-  });
+  }, variant: withoutHomeWidgets);
 
   testWidgets("the header takes the next name up exactly where the list had "
       "it", (tester) async {
@@ -297,7 +318,7 @@ void main() {
       // Its step in toward the pill is gradual: at the start, no step at all.
       if (distance == 100.0) expect(inHeader.dx, closeTo(inList.dx, 4));
     }
-  });
+  }, variant: withoutHomeWidgets);
 
   testWidgets("the header opens a menu of the other sections, each with its "
       "icon, as wide as the header", (tester) async {

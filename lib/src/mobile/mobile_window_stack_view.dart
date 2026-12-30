@@ -14,6 +14,7 @@ import "mobile_menu_guide.dart";
 import "mobile_player_screen.dart";
 import "mobile_scaled_window.dart";
 import "mobile_shell.dart";
+import "mobile_video_window.dart";
 import "mobile_visualizer.dart";
 import "mobile_window_stack.dart";
 
@@ -165,9 +166,11 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               resized: height(window),
               width: width(window),
             ),
-            SkinWindow.albumArt => WindowSpec.shrinkable(
-              height: SkinWindow.albumArt.defaultSize.height,
+            SkinWindow.albumArt => WindowSpec.resizable(
               minHeight: main.height,
+              height: SkinWindow.albumArt.defaultSize.height,
+              resized: height(window),
+              width: width(window),
             ),
             SkinWindow.vis => WindowSpec.resizable(
               minHeight: main.height,
@@ -175,6 +178,9 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               resized: height(window),
               fills: layout.fill,
               width: width(window),
+            ),
+            SkinWindow.video => WindowSpec.fixed(
+              mobileVideoHeight(main.width, player.video?.videoSize),
             ),
             _ => WindowSpec.fixed(_shell.baseSize(window).height),
           },
@@ -429,6 +435,9 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screen = constraints.biggest;
+        // Started by the playback service, the app has no window yet: with
+        // no screen there is no scale to lay out by.
+        if (screen.isEmpty) return const SizedBox.shrink();
         // Windows are placed above the home indicator, and show under it as
         // they scroll by.
         final indicator = MediaQuery.viewPaddingOf(context).bottom;
@@ -475,17 +484,23 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
           _autoScroller?.stopAutoScroll();
           _autoScroller = null;
         }
-        final shown = _shown = _arrange();
         final gesture = _gesture;
+        final open = _metrics.specs.keys.toSet();
+        final opened = _open == null ? null : open.difference(_open!);
+        _open = open;
+        final justOpened =
+            opened != null && opened.length == 1 && gesture == null
+            ? opened.single
+            : null;
+        if (justOpened != null) {
+          final columns = _metrics.placeOpened(_stack.columns, justOpened);
+          if (columns != null) _stack.arrange(columns, notify: false);
+        }
+        final shown = _shown = _arrange();
         _assignSizes(shown);
         _shell.visualizer.show(_shell.visOpen);
 
-        final open = shown.places.keys.toSet();
-        final opened = _open == null ? null : open.difference(_open!);
-        _open = open;
-        if (opened != null && opened.length == 1 && gesture == null) {
-          _reveal(opened.single);
-        }
+        if (justOpened != null) _reveal(justOpened);
 
         final scale = layout.scale;
         var content = shown.size * scale;
@@ -607,6 +622,8 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
           _shell.albumArtSize = size;
         case SkinWindow.library:
           _shell.librarySize = size;
+        case SkinWindow.video:
+          _shell.videoWindowSize = size;
         default:
           break;
       }
@@ -760,7 +777,8 @@ class _StackedWindow extends StatelessWidget {
     final shaded = window == SkinWindow.pl && shell.player.plShade;
     final library = window == SkinWindow.library;
     // Their bottom edges have nothing else, so all of one takes a drag.
-    final wholeEdge = library || window == SkinWindow.vis;
+    final wholeEdge =
+        library || window == SkinWindow.vis || window == SkinWindow.albumArt;
     final resizable = wholeEdge || window == SkinWindow.pl && !shaded;
     // The Media Library draws its own frame, which stops growing before the
     // player's windows do.
@@ -806,6 +824,7 @@ class _StackedWindow extends StatelessWidget {
                   SkinWindow.eq => EqWindow(host: shell),
                   SkinWindow.pl => PlWindow(host: shell),
                   SkinWindow.vis => MobileVisWindow(shell: shell),
+                  SkinWindow.video => MobileVideoWindow(shell: shell),
                   _ => MobileAlbumArtFrame(shell),
                 },
               ),

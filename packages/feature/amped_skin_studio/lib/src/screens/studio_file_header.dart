@@ -1,3 +1,4 @@
+import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_shared_ui/design.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
@@ -9,6 +10,7 @@ import "../generated/skin_studio_localizations.dart";
 class StudioFileHeader extends StatelessWidget {
   const StudioFileHeader({
     required this.status,
+    this.onDismiss,
     this.onRun,
     this.running = false,
     this.onCompile,
@@ -19,6 +21,9 @@ class StudioFileHeader extends StatelessWidget {
   });
 
   final String? status;
+
+  /// Takes the [status] away; null where there is none to take.
+  final VoidCallback? onDismiss;
 
   /// Runs the script shown, or ends the run; null where there is neither.
   final VoidCallback? onRun;
@@ -76,6 +81,12 @@ class StudioFileHeader extends StatelessWidget {
               style: AmpedText.rem(0.8, color: context.amped.muted),
             ),
           ),
+          if (onDismiss != null)
+            PlatformIconButton(
+              tooltip: l10n.skinStudioDismiss,
+              icon: const PlatformGlyph(Icons.close, size: 14),
+              onPressed: onDismiss,
+            ),
         ],
       ),
     );

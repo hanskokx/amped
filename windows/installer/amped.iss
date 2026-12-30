@@ -52,6 +52,26 @@ Root: HKA; Subkey: "Software\Classes\amped"; ValueType: string; ValueData: "URL:
 Root: HKA; Subkey: "Software\Classes\amped"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\amped\shell\open\command"; ValueType: string; ValueData: """{app}\amped.exe"" ""%1"""
 
+; The skin thumbnail provider's class. The app registers it for the user too
+; (lib/src/platform/file_types.dart), but Explorer running elevated, as it does
+; with UAC off, does not see a user's classes. Which extensions use it stays the
+; app's to say, so its setting for skin icons still turns them off.
+Root: HKA; Subkey: "Software\Classes\CLSID\{{BCFF163F-3A50-41F1-BB4A-15B2298A603B}"; ValueType: string; ValueData: "Amped skin thumbnail provider"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\CLSID\{{BCFF163F-3A50-41F1-BB4A-15B2298A603B}\InprocServer32"; ValueType: string; ValueData: "{app}\amped_skin_preview.dll"
+Root: HKA; Subkey: "Software\Classes\CLSID\{{BCFF163F-3A50-41F1-BB4A-15B2298A603B}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"
+
+; Who made a skin, in Explorer's details pane. The property system reads only
+; the machine's registry, so this is there only for an install for all users.
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{3C7E1A52-8D4B-4F6A-9C21-5B0E7F2D9A14}"; ValueType: string; ValueData: "Amped skin property handler"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{3C7E1A52-8D4B-4F6A-9C21-5B0E7F2D9A14}\InprocServer32"; ValueType: string; ValueData: "{app}\amped_skin_preview.dll"; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{3C7E1A52-8D4B-4F6A-9C21-5B0E7F2D9A14}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\PropertySystem\PropertyHandlers\.wsz"; ValueType: string; ValueData: "{{3C7E1A52-8D4B-4F6A-9C21-5B0E7F2D9A14}"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.wsz"; ValueType: string; ValueName: "PreviewDetails"; ValueData: "prop:System.Author;System.Size;System.DateModified"; Flags: uninsdeletevalue; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.wsz"; ValueType: string; ValueName: "FullDetails"; ValueData: "prop:System.ItemNameDisplay;System.Author;System.ItemTypeText;System.Size;System.DateModified"; Flags: uninsdeletevalue; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\PropertySystem\PropertyHandlers\.wal"; ValueType: string; ValueData: "{{3C7E1A52-8D4B-4F6A-9C21-5B0E7F2D9A14}"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.wal"; ValueType: string; ValueName: "PreviewDetails"; ValueData: "prop:System.Author;System.Size;System.DateModified"; Flags: uninsdeletevalue; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.wal"; ValueType: string; ValueName: "FullDetails"; ValueData: "prop:System.ItemNameDisplay;System.Author;System.ItemTypeText;System.Size;System.DateModified"; Flags: uninsdeletevalue; Check: IsAdminInstallMode
+
 ; AutoPlay: Amped is offered when an audio CD is put in. Windows starts it with
 ; the drive's root (E:\) as the argument.
 Root: HKA; Subkey: "Software\Classes\AmpedPlayAudioCD\shell\play\command"; ValueType: string; ValueData: """{app}\amped.exe"" ""%1"""; Flags: uninsdeletekey

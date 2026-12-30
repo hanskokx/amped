@@ -1,6 +1,5 @@
+import "package:amped_highlight/amped_highlight.dart";
 import "package:flutter/services.dart";
-
-import "language.dart";
 
 /// One step of indentation.
 const String indentStep = "  ";

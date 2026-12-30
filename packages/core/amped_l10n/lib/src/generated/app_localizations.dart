@@ -145,6 +145,12 @@ abstract class AppLocalizations {
   /// **'Skins'**
   String get skins;
 
+  /// Title of the window that lists the skins of a bundle just added.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin pack'**
+  String get skinBundleTitle;
+
   /// Top-level menu holding player options such as always on top and doublesize mode.
   ///
   /// In en, this message translates to:
@@ -414,6 +420,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cursor files'**
   String get skinStudioCursorFiles;
+
+  /// Title of the dialog that picks font files.
+  ///
+  /// In en, this message translates to:
+  /// **'Add font'**
+  String get skinStudioImportFontTitle;
+
+  /// Name of the file type in the dialog that picks font files.
+  ///
+  /// In en, this message translates to:
+  /// **'Font files'**
+  String get skinStudioFontFiles;
 
   /// Title of the file dialog that picks a skin to open in the skin studio.
   ///
@@ -1570,7 +1588,7 @@ abstract class AppLocalizations {
   /// Asks before deleting a visualizer preset.
   ///
   /// In en, this message translates to:
-  /// **'Remove the preset \"{name}\"? Its file is deleted.'**
+  /// **'Remove the preset \"{name}\"? Its file will be deleted.'**
   String removeVisPresetQuestion(String name);
 
   /// Title of the dialog that chooses visualizer preset files.
@@ -2463,8 +2481,20 @@ abstract class AppLocalizations {
   /// Phone and tablet app: shown when picked files were left out of the playlist.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.} other{{count} files weren\'t added: videos and some audio formats don\'t play on phones and tablets.}}'**
+  /// **'{count, plural, =1{1 file wasn\'t added: its format doesn\'t play on phones and tablets.} other{{count} files weren\'t added: their formats don\'t play on phones and tablets.}}'**
   String mobileUnsupportedFiles(int count);
+
+  /// Phone and tablet app: shown when a picked video folder could not be added.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder couldn\'t be added.'**
+  String get mobileFolderNotAdded;
+
+  /// Phone and tablet app: full-screen video control that returns to the video window.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get mobileExitFullScreen;
 
   /// Phone and tablet app: shown when picked files could not be copied into the app.
   ///
@@ -2628,6 +2658,36 @@ abstract class AppLocalizations {
   /// **'Music in a folder, kept up to date as it changes'**
   String get mobileFolderSourceHint;
 
+  /// Phone and tablet app: kind of source that is a folder of videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Video folder'**
+  String get mobileVideoFolder;
+
+  /// Phone and tablet app: what a video folder source brings.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos in a folder you choose, played where they are'**
+  String get mobileVideoFolderHint;
+
+  /// Phone and tablet app: row in the list of video folders that opens the folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add video folder...'**
+  String get mobileAddVideoFolderRow;
+
+  /// Phone and tablet app: shown for a video folder with nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no video Amped can play in that folder.'**
+  String get mobileNoVideosInFolder;
+
+  /// Phone and tablet app: shown for a video folder that can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder can\'t be reached right now.'**
+  String get mobileVideoFolderUnreachable;
+
   /// iOS app: kind of source that is the Music app's library.
   ///
   /// In en, this message translates to:
@@ -2693,6 +2753,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Amped needs permission to read your music.'**
   String get mobileNeedsAccess;
+
+  /// macOS app: shown in the song title when a Speex track is skipped because it can't be decoded there.
+  ///
+  /// In en, this message translates to:
+  /// **'macOS can\'t play Speex files.'**
+  String get macSpeexUnsupported;
 
   /// macOS app: shown in the song title when a track can't be played because macOS refused Amped access to its folder.
   ///
@@ -3485,6 +3551,215 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your file manager may keep the old icons until you restart it.'**
   String get skinIconsHint;
+
+  /// Preferences, General: the heading for the settings of the home screen widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Home widgets'**
+  String get homeWidgetGroup;
+
+  /// Preferences, General: which colors the home screen widgets use.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get homeWidgetStyle;
+
+  /// A home widget style: the app's own colors.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped theme'**
+  String get homeWidgetStyleAmped;
+
+  /// Under the Amped theme home widget style.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent from the current skin, or Amped\'s own theme'**
+  String get homeWidgetStyleAmpedHint;
+
+  /// The home widget style drawn with the current skin's pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin'**
+  String get homeWidgetStyleSkin;
+
+  /// What the Skin home widget style looks like.
+  ///
+  /// In en, this message translates to:
+  /// **'Album art in the current skin\'s window frame'**
+  String get homeWidgetStyleSkinHint;
+
+  /// A home widget style: the device's colors.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get homeWidgetStyleSystem;
+
+  /// Under the System home widget style.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device\'s accent color'**
+  String get homeWidgetStyleSystemHint;
+
+  /// Heading of the question before a backup replaces the current setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this backup?'**
+  String get restoreWarningTitle;
+
+  /// Under that heading: what a restore replaces and removes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed, though skins stay unless the backup holds all of them.'**
+  String get restoreWarningBody;
+
+  /// Under that heading: when the restore happens, and that servers need signing in to again.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped restores it the next time it opens. You\'ll need to sign in to your servers again.'**
+  String get restoreWarningNext;
+
+  /// Under that heading: when and where the backup was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {date}, {time} · Amped {version} on {platform}'**
+  String restoreWarningDetails(
+    DateTime date,
+    DateTime time,
+    String version,
+    String platform,
+  );
+
+  /// The button that goes ahead with a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreAction;
+
+  /// Heading once a restore waits for Amped to be opened again.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to finish restoring'**
+  String get restoreRestartTitle;
+
+  /// Heading when a backup could not be restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t restore'**
+  String get restoreFailedTitle;
+
+  /// Heading when a backup could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t back up'**
+  String get backupSaveFailedTitle;
+
+  /// Button that puts off quitting to finish a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get restoreLater;
+
+  /// Button that quits Amped to finish a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Amped'**
+  String get restoreQuit;
+
+  /// How to finish a restore where Amped can quit itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.'**
+  String get restoreRestartDesktop;
+
+  /// How to finish a restore where Amped can't quit itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Amped and open it again to finish restoring. Changes you make before then will be replaced.'**
+  String get restoreRestartMobile;
+
+  /// Heading once a backup has been restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get restoreDone;
+
+  /// After a restore: passwords aren't in a backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your servers again.'**
+  String get restoreSignIn;
+
+  /// Above the folders that restored entries are missing from.
+  ///
+  /// In en, this message translates to:
+  /// **'These locations were not found:'**
+  String get restoreMissingPaths;
+
+  /// Above the video folders that may need to be added again.
+  ///
+  /// In en, this message translates to:
+  /// **'Add these video folders again if they are missing:'**
+  String get restoreVideoFolders;
+
+  /// A restore failed and nothing changed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be restored. Your previous setup is unchanged.'**
+  String get restoreRolledBack;
+
+  /// A restore failed and left the setup half changed; the copy's folder follows.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:'**
+  String get restoreNotPutBack;
+
+  /// A setup or a backup over the size limit.
+  ///
+  /// In en, this message translates to:
+  /// **'It is larger than the 512 MB Amped can restore.'**
+  String get backupTooLarge;
+
+  /// Title of the backup and restore dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup and restore'**
+  String get backupTitle;
+
+  /// The chosen file is not a backup Amped can read.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a usable Amped backup.'**
+  String get backupDamaged;
+
+  /// The backup is from a later release.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from a newer version of Amped. Update Amped to restore it.'**
+  String get backupNewer;
+
+  /// A backup file could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be saved.'**
+  String get backupFailed;
+
+  /// Title of the save dialog for a backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up settings'**
+  String get backupSaveTitle;
+
+  /// Title of the file picker for a backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get backupOpenTitle;
+
+  /// Name of the .ampcfg file type in file dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped backup'**
+  String get backupFileType;
 }
 
 class _AppLocalizationsDelegate

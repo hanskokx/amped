@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_audio_cd/amped_audio_cd.dart";
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlaylistNavigator, embedWindowInsets;
 import "package:amped_core/amped_core.dart";
@@ -44,6 +45,8 @@ import "../player/online_art.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "amped_menus.dart";
+import "backup_actions.dart";
+import "backup_parts.dart";
 import "bookmark_actions.dart";
 import "bookmark_menu.dart";
 import "cast_playback.dart";
@@ -207,7 +210,6 @@ class AmpedShell extends ChangeNotifier
       platform: platform,
       storeCopy: storeCopy ?? isStoreCopy(),
     );
-    shell.skinInstaller.remakePreviewsLater();
     await shell.sources.restore();
     shell.libraryBrowser = LibraryBrowserBloc(
       LibraryBrowserApi(injector<KeyValueStore>()),
@@ -701,10 +703,9 @@ class AmpedShell extends ChangeNotifier
     this,
   );
 
-  /// Putting skins in, and the file manager's previews of their folders.
+  /// Putting skins in.
   late final SkinInstaller skinInstaller = SkinInstaller(
     skins: skins,
-    store: injector<KeyValueStore>(),
     localizations: localizations,
     files: () => files,
     songTitle: songTitleOverride,
@@ -722,6 +723,7 @@ class AmpedShell extends ChangeNotifier
     channel: ampedChannel,
     owner: () => windowState.controllers[SkinWindow.main],
     installSkin: (path) => skinInstaller.install(path),
+    restoreBackup: (path) => backup.restore(path),
     addPreset: addVisPreset,
     appLink: openAppLink,
     discTracks: openedDiscTracks,
@@ -746,11 +748,12 @@ class AmpedShell extends ChangeNotifier
     registry: dialogRegistry,
     files: files,
     dock: dock,
+    offersCoffee: offersCoffee,
     changed: notifyListeners,
     closedByUser: _onDialogClosed,
     removed: _onDialogRemoved,
-    mayClose: _mayCloseDialog,
-    skinDropped: (path) => unawaited(skinStudio.openPath(path)),
+    mayClose: mayCloseDialog,
+    skinDropped: (path) => unawaited(skinStudio.dropped(path)),
     studioDropped: (path) => visStudio.dropped(path),
     nativeOf: _platform.nativeOf,
     createWindow: _platform.createWindow,
@@ -771,6 +774,26 @@ class AmpedShell extends ChangeNotifier
       ),
       AppDestination.preferences || AppDestination.about => null,
     },
+  );
+
+  /// Which skins a backup takes along.
+  late final BackupSettings backupSettings = BackupSettings(
+    injector<KeyValueStore>(),
+  );
+
+  /// "Back up" and "Restore".
+  late final BackupActions backup = BackupActions(
+    service: () async => backupService(
+      store: injector<KeyValueStore>(),
+      support: (await getApplicationSupportDirectory()).path,
+      appVersion: player.version,
+    ),
+    save: () => persistence.savePlaylist(player.playlist),
+    localizations: localizations,
+    pickFile: files.pickBackupFile,
+    savePath: files.saveBackupPath,
+    confirm: requests.promptRestoreBackup,
+    notify: requests.showRestoreNotice,
   );
 
   /// What the information dialogs show and how they are answered.
@@ -918,6 +941,9 @@ class AmpedShell extends ChangeNotifier
     // Closed from its title bar: a Cancel.
     if (dialog == AmpedDialog.remoteLogin) requests.answerRemoteLogin(null);
     if (dialog == AmpedDialog.resume) requests.answerResume(resume: false);
+    if (dialog == AmpedDialog.restoreBackup) {
+      requests.answerRestoreBackup(restore: false);
+    }
     if (dialog == AmpedDialog.clearLibrary) {
       requests.answerClearLibrary(clear: false);
     }
@@ -929,10 +955,14 @@ class AmpedShell extends ChangeNotifier
     if (dialog == AmpedDialog.editDisc) requests.closeEditDisc();
   }
 
-  /// Whether the user may close [dialog]'s window now: the studio's stays
-  /// while it asks about unsaved changes.
-  bool _mayCloseDialog(AmpedDialog dialog) =>
-      dialog != AmpedDialog.visStudio || visStudio.mayClose();
+  /// Whether the user may close [dialog]'s window now: a studio's stays while
+  /// it asks about unsaved changes.
+  @visibleForTesting
+  bool mayCloseDialog(AmpedDialog dialog) => switch (dialog) {
+    AmpedDialog.visStudio => visStudio.mayClose(),
+    AmpedDialog.skinStudio => skinStudio.mayClose(),
+    _ => true,
+  };
 
   /// A dialog is out of the open ones: a fullscreen window gives the screen
   /// back.
@@ -1084,8 +1114,7 @@ class AmpedShell extends ChangeNotifier
         : sources.artwork(location);
     player.keepsPlace = sources.keepsProgress;
     player.resumeOffer = _offerResume;
-    if (Platform.isMacOS)
-      player.onUnreadable = titleNotices.explainRefusedFolder;
+    if (Platform.isMacOS) player.onUnreadable = titleNotices.explainUnplayable;
     player.cast = chromecast;
     player.castFollow = () {
       final target = chromecast.current;
@@ -1128,6 +1157,7 @@ class AmpedShell extends ChangeNotifier
     watchFolders.addListener(_refreshAvailability);
     skins.addListener(_onSkinChanged);
     skins.addListener(menuBar.syncSoon);
+    skins.addedBundle.addListener(_onSkinBundleAdded);
     if (skin is ModernSkin) unawaited(modernScripts.start());
     ampedChannel.setMethodCallHandler(menuBar.handleCall);
     notifications.add(const NotificationsStarted());
@@ -1236,6 +1266,7 @@ class AmpedShell extends ChangeNotifier
     skins.removeListener(_onSkinChanged);
     modernScripts.stop();
     skins.removeListener(menuBar.syncSoon);
+    skins.addedBundle.removeListener(_onSkinBundleAdded);
     dock.dispose();
     super.dispose();
   }
@@ -1278,6 +1309,8 @@ class AmpedShell extends ChangeNotifier
     SkinWindow.pl => player.plShade,
     _ => false,
   };
+
+  void _onSkinBundleAdded() => requests.showSkinBundle();
 
   void _onSkinChanged() {
     modernScripts.skinChanged();
@@ -1568,6 +1601,9 @@ class AmpedShell extends ChangeNotifier
   /// Skins > Skin Studio...
   @override
   void openSkinStudio() => skinStudio.openWindow();
+
+  @override
+  void pickStudioMenu(String id) => skinStudio.menuBar.picked(id);
 
   /// The studio, while its window is open: a tab for each preset being
   /// edited.

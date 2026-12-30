@@ -16,6 +16,38 @@ abstract interface class MediaSession {
   Future<void> dispose();
 }
 
+/// Several sessions as one: each hears of every change, whether or not the
+/// others fail.
+class CombinedMediaSession implements MediaSession {
+  CombinedMediaSession(this.sessions);
+
+  final List<MediaSession> sessions;
+
+  @override
+  Future<void> setNowPlaying(Map<String, Object?> info) =>
+      _each((session) => session.setNowPlaying(info));
+
+  @override
+  Future<void> setArtwork(Uint8List? bytes) =>
+      _each((session) => session.setArtwork(bytes));
+
+  @override
+  Future<void> dispose() => _each((session) => session.dispose());
+
+  Future<void> _each(Future<void> Function(MediaSession session) tell) =>
+      Future.wait([
+        for (final session in sessions)
+          Future.sync(() => tell(session)).catchError((Object error) {
+            Arcane.log(
+              "A media session failed",
+              metadata: {"error": "$error"},
+              level: Level.warning,
+              module: "MediaSession",
+            );
+          }),
+      ]);
+}
+
 /// A media session implemented by the runner, over the `amped` channel (on
 /// macOS: MPNowPlayingInfoCenter; on Windows: System Media Transport
 /// Controls). The runner sends commands back as `remoteCommand` calls.

@@ -20,7 +20,9 @@ enum Feature {
   ),
   video(
     title: "Video too",
-    description: "On computers, MKV, MP4, WebM, AVI and more play in their own video window.",
+    description:
+        "MKV, MP4, WebM, AVI and more play in their own video window, on "
+        "computers, phones and tablets.",
   ),
   tags(
     title: "Tags",

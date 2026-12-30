@@ -2,6 +2,8 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_skin_project/amped_skin_project.dart";
+import "package:amped_skin_studio/amped_skin_studio.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
@@ -166,5 +168,16 @@ void main() {
     await settle();
     expect(h.shell.studio!.hasUnsaved, isTrue);
     expect(h.shell.visStudio.mayClose(), isFalse);
+  });
+
+  test("closing the skin studio's window asks about unsaved changes", () async {
+    await h.shell.skinStudio.adopt(
+      SkinProject.blank(SkinKind.classic, "Mine"),
+    );
+    final studio = h.shell.skinStudio.controller!;
+    expect(h.shell.mayCloseDialog(AmpedDialog.skinStudio), isFalse);
+    studio.answerLeave(LeaveAnswer.cancel);
+    await settle();
+    expect(h.shell.skinStudio.controller, same(studio));
   });
 }

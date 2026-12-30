@@ -1,7 +1,7 @@
 import "dart:async";
 import "dart:io" show Platform;
 import "dart:math";
-import "dart:ui" show Locale;
+import "dart:ui" show Locale, VoidCallback;
 
 import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_l10n/amped_l10n.dart";
@@ -20,9 +20,9 @@ import "package:window_dock/window_dock.dart";
 
 import "../common/amped_dialog.dart";
 import "../main_window/presets_window.dart";
+import "../player/player_state.dart";
 import "../player/video_engine.dart" show TrackOption;
 import "bookmark_menu.dart";
-import "feature_flags.dart";
 import "menu_host.dart";
 
 /// The popup menus of the classic player (`IDR_MAINMENU` and friends), built from
@@ -234,12 +234,11 @@ abstract final class AmpedMenus {
 
   /// The studios, by the key the macOS menu bar names each with.
   static List<(String, String, void Function())> studios(SkinMenus shell) => [
-    if (AmpedFeature.skinStudio.isAvailable)
-      (
-        "skin",
-        shell.localizations.skinStudioWindowTitle,
-        shell.openSkinStudio,
-      ),
+    (
+      "skin",
+      shell.localizations.skinStudioWindowTitle,
+      shell.openSkinStudio,
+    ),
     ("vis", shell.localizations.visStudioTitle, shell.openVisStudio),
   ];
 
@@ -468,9 +467,7 @@ abstract final class AmpedMenus {
     onOpenBrowser: shell.openSkinBrowser,
     onOpenOnlineBrowser: shell.openOnlineSkinBrowser,
     onLoadFailed: shell.reportSkinLoadFailure,
-    onOpenStudio: AmpedFeature.skinStudio.isAvailable
-        ? shell.openSkinStudio
-        : null,
+    onOpenStudio: shell.openSkinStudio,
   );
 
   static List<NativeMenuItem> colorThemes(SkinMenus shell) =>
@@ -899,7 +896,11 @@ abstract final class AmpedMenus {
         shell.dialogManager.windows[AmpedDialog.video] == null &&
         !shell.skin.hasModernLook(SkinWindow.video);
     return [
-      ...videoTracks(shell),
+      ...videoTracks(
+        shell.player,
+        shell.localizations,
+        onFullscreen: shell.videoWindow.toggleFullscreen,
+      ),
       if (windowed) ...[
         NativeMenuItem(
           label: "1x",
@@ -928,9 +929,12 @@ abstract final class AmpedMenus {
   }
 
   /// The audio and subtitle tracks of the playing video, and fullscreen.
-  static List<NativeMenuItem> videoTracks(MediaMenus shell) {
-    final l = shell.localizations;
-    final video = shell.player.video;
+  static List<NativeMenuItem> videoTracks(
+    PlayerState player,
+    AppLocalizations l, {
+    required VoidCallback onFullscreen,
+  }) {
+    final video = player.video;
     final audio = video?.audioTracks ?? const <TrackOption>[];
     final subtitles = video?.subtitles ?? const <TrackOption>[];
     String name(TrackOption track, int index) =>
@@ -974,8 +978,8 @@ abstract final class AmpedMenus {
       const NativeMenuItem.separator(),
       NativeMenuItem(
         label: l.fullscreen,
-        enabled: shell.player.videoPlaying,
-        onSelected: shell.videoWindow.toggleFullscreen,
+        enabled: player.videoPlaying,
+        onSelected: onFullscreen,
       ),
     ];
   }

@@ -50,7 +50,22 @@ constant: values go in `metadata:`, never into the string
 by the redacting interceptor before any interface sees them. The resolved URL
 of a share source's item holds the password: it is never saved, and it and any
 error that may quote it are logged only through `redact` and `redactError`.
+### Where events go
 
-The console writes in debug builds. On webOS, where what the app prints is its
-only log, a release build writes warnings and errors too
-(`AppLogging.init(consoleInRelease:)`).
+`AppLogging.init` sends events to the console and keeps the latest in memory
+for a bug report. A release build's console takes warnings and errors only,
+which on Android is logcat. Framework errors and unhandled errors are events
+like any other.
+
+The phone and tablet app also writes events from info up to `logs/amped.log`,
+with one older `amped.1.log` beside it, so a stuck app's log can still be
+copied off. On Android that is its folder on shared storage:
+
+```shell
+adb pull /sdcard/Android/data/com.ampedplayer.amped/files/logs
+```
+
+On iOS it is in Application Support, inside the app's container. Every sink
+gets the events masked.
+
+On webOS, what the app prints is its only log.

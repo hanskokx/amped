@@ -6,6 +6,9 @@ import "package:amped_logging/amped_logging.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
 import "package:media_kit/media_kit.dart";
+// media_kit keeps its content address cache to itself.
+// ignore: implementation_imports
+import "package:media_kit/src/player/native/utils/android_content_uri_provider.dart";
 import "package:media_kit_video/media_kit_video.dart";
 
 import "subtitle_files.dart";
@@ -71,6 +74,12 @@ abstract class VideoEngine extends ChangeNotifier {
 
   /// Shows the subtitle track [id], or none for `null`.
   void selectSubtitle(String? id) {}
+
+  /// The subtitle line for the app to draw over the picture, empty for none:
+  /// one the engine cannot draw itself.
+  ValueListenable<String> get drawnSubtitle => _noLine;
+
+  static final ValueNotifier<String> _noLine = ValueNotifier("");
 
   /// Adds subtitle files from beside the video as tracks of the loaded
   /// video. The [SubtitleFile.location]s are files on this machine.
@@ -158,6 +167,136 @@ class TrackOption {
       if (title != null && title!.isNotEmpty) title!,
     ];
     return parts.isEmpty ? fallback : parts.join(" - ");
+  }
+}
+
+/// The mpv settings that let libass draw subtitles on Android, where it
+/// cannot see the phone's fonts: [systemFont] is copied under [folder] for it
+/// to read. Empty when there is no such font. Text in a script the font lacks
+/// is not drawn.
+@visibleForTesting
+Future<Map<String, String>> subtitleFontProperties(
+  Directory folder,
+  File systemFont,
+) async {
+  if (!await systemFont.exists()) return const {};
+  final fonts = Directory("${folder.path}${Platform.pathSeparator}subfonts");
+  await fonts.create(recursive: true);
+  final copy = File(
+    "${fonts.path}${Platform.pathSeparator}Roboto-Regular.ttf",
+  );
+  if (!await copy.exists()) await systemFont.copy(copy.path);
+  return {"sub-fonts-dir": fonts.path, "sub-font": "Roboto"};
+}
+
+/// [location] as the player takes it: without the file name an Android
+/// content address carries after a `#`.
+@visibleForTesting
+String playableAddress(
+  String location, [
+  Map<String, String> moved = const {},
+]) {
+  if (location.startsWith("content://")) return location.split("#").first;
+  if (moved[location] case final now?) return now;
+  // A folder that moved, named with a closing slash.
+  for (final MapEntry(:key, :value) in moved.entries) {
+    if (key.endsWith("/") && location.startsWith(key)) {
+      return "$value${location.substring(key.length)}";
+    }
+  }
+  return location;
+}
+
+/// libass on Android has the one font it was given and falls back to no
+/// other, so from the first line with a script that font lacks, the app draws
+/// the track, its text having every font of the phone.
+@visibleForTesting
+class SubtitleDrawing {
+  SubtitleDrawing({required this.setLibassVisible});
+
+  final void Function(bool visible) setLibassVisible;
+
+  /// The line for the app to draw, empty for none.
+  final ValueNotifier<String> drawn = ValueNotifier("");
+
+  bool _drawing = false;
+
+  void line(String text) {
+    if (!_drawing && !needsDrawnSubtitle(text)) return;
+    _drawing = true;
+    // With every line: choosing a track shows libass again.
+    if (text.isNotEmpty) setLibassVisible(false);
+    drawn.value = text;
+  }
+
+  /// Leaves the drawing to libass again, for another file or track.
+  void stop() {
+    if (!_drawing) return;
+    _drawing = false;
+    drawn.value = "";
+    setLibassVisible(true);
+  }
+}
+
+/// Whether [text] has characters outside the Latin, Greek and Cyrillic that
+/// the font given to libass on Android draws.
+@visibleForTesting
+bool needsDrawnSubtitle(String text) => _beyondRoboto.hasMatch(text);
+
+final RegExp _beyondRoboto = RegExp(
+  r"[^\u0000-\u052F\u1E00-\u20CF\u2100-\u214F]",
+);
+
+/// What to do about an error while playing.
+enum DecoderAnswer { retry, ignore, fail }
+
+/// Some phones offer a hardware decoder that then fails to start on a file
+/// (MPEG-4 is one); software decoding plays it.
+@visibleForTesting
+class DecoderFallback {
+  DecoderFallback({this.canRetry = true});
+
+  /// Whether a failed decoder is tried again at all.
+  final bool canRetry;
+
+  static final RegExp _startFailure = RegExp(
+    "could not open codec",
+    caseSensitive: false,
+  );
+
+  bool _retried = false;
+  bool _reopening = false;
+
+  DecoderAnswer answer(String error) {
+    if (!canRetry || !_startFailure.hasMatch(error)) return DecoderAnswer.fail;
+    if (_reopening) return DecoderAnswer.ignore;
+    if (_retried) return DecoderAnswer.fail;
+    _retried = _reopening = true;
+    return DecoderAnswer.retry;
+  }
+
+  /// The file is open again, so a further failure is the second attempt's.
+  void reopened() => _reopening = false;
+}
+
+/// The wait for a loaded file's first picture.
+class PictureWait {
+  final Completer<void> _done = Completer<void>();
+
+  Future<void> get done => _done.future;
+
+  void width(int? width) {
+    if ((width ?? 0) > 0) cancel();
+  }
+
+  /// A file with sound and no picture stream never has one.
+  void tracks({required int video, required int audio}) {
+    if (video == 0 && audio > 0) cancel();
+  }
+
+  /// Nothing is waited for any more.
+  void cancel() {
+    if (!_done.isCompleted) _done.complete();
   }
 }
 
@@ -422,6 +561,10 @@ class MediaKitVideoEngine extends VideoEngine {
         ];
         notifyListeners();
       }),
+      if (Platform.isAndroid)
+        player.stream.subtitle.listen(
+          (lines) => _drawing.line(lines.first),
+        ),
       player.stream.track.listen((track) {
         final audio = track.audio.id;
         _audioId = audio == "auto" || audio == "no" ? null : audio;
@@ -453,11 +596,84 @@ class MediaKitVideoEngine extends VideoEngine {
 
   final List<StreamSubscription<Object?>> _playback = [];
 
+  /// How long a file's first picture is waited for.
+  static const Duration _pictureTimeout = Duration(seconds: 3);
+
   Future<void> _endPlayback() async {
     for (final subscription in _playback) {
       unawaited(subscription.cancel());
     }
     _playback.clear();
+  }
+
+  late final SubtitleDrawing _drawing = SubtitleDrawing(
+    setLibassVisible: (visible) {
+      final native = _player?.platform;
+      if (native is NativePlayer) {
+        unawaited(
+          native.setProperty("sub-visibility", visible ? "yes" : "no"),
+        );
+      }
+    },
+  );
+
+  @override
+  ValueListenable<String> get drawnSubtitle => _drawing.drawn;
+
+  /// The wait of the latest [play], which a [stop] ends.
+  PictureWait? _picture;
+
+  /// mpv's address for [location].
+  String _address(String location) {
+    final address = playableAddress(location, movedFiles);
+    // media_kit remembers that a content address could not be opened, and
+    // never tries it again unless that is forgotten.
+    if (Platform.isAndroid &&
+        address.startsWith("content:") &&
+        AndroidContentUriProvider.openFileDescriptorSync(address) <= 0) {
+      AndroidContentUriProvider.closeFileDescriptorSync(address);
+    }
+    return address;
+  }
+
+  /// Where files picked on an iPhone are now, by the path they were picked
+  /// at.
+  Map<String, String> movedFiles = const {};
+
+  /// The decoding mpv was set to, while a file plays in software instead.
+  String? _hardwareDecoding;
+
+  Future<void> _reopenInSoftware(
+    Player player,
+    String location,
+    int request,
+    DecoderFallback fallback,
+  ) async {
+    Arcane.log(
+      "Playing the video with software decoding",
+      level: Level.info,
+      module: "VideoEngine",
+      metadata: {"location": location},
+    );
+    try {
+      final native = player.platform;
+      if (native is! NativePlayer) return;
+      final hardware = await native.getProperty("hwdec");
+      if (request != _request) return;
+      _hardwareDecoding ??= hardware;
+      await native.setProperty("hwdec", "no");
+      if (request != _request) return;
+      await player.open(Media(_address(location)));
+    } on Object catch (error) {
+      Arcane.log(
+        "Could not play the video",
+        level: Level.warning,
+        module: "VideoEngine",
+        metadata: {"location": location, "error": "$error"},
+      );
+    } finally {
+      fallback.reopened();
+    }
   }
 
   @override
@@ -472,6 +688,10 @@ class MediaKitVideoEngine extends VideoEngine {
     await _endPlayback();
     final player = _ensurePlayer();
     final length = Completer<Duration?>();
+    // Only an Android decoder is known to fail after the file has loaded.
+    final fallback = DecoderFallback(canRetry: Platform.isAndroid);
+    _picture?.cancel();
+    final picture = _picture = PictureWait();
     _playback.addAll([
       player.stream.duration.listen((value) {
         if (value > Duration.zero && !length.isCompleted) {
@@ -490,6 +710,15 @@ class MediaKitVideoEngine extends VideoEngine {
           );
           return;
         }
+        switch (fallback.answer(error)) {
+          case DecoderAnswer.retry:
+            unawaited(_reopenInSoftware(player, location, request, fallback));
+            return;
+          case DecoderAnswer.ignore:
+            return;
+          case DecoderAnswer.fail:
+            break;
+        }
         Arcane.log(
           "Could not play the video",
           level: Level.warning,
@@ -497,6 +726,14 @@ class MediaKitVideoEngine extends VideoEngine {
           metadata: {"location": location, "error": error},
         );
         if (!length.isCompleted) length.complete(null);
+      }),
+      player.stream.width.listen(picture.width),
+      player.stream.tracks.listen((tracks) {
+        bool real(String id) => id != "auto" && id != "no";
+        picture.tracks(
+          video: tracks.video.where((t) => real(t.id)).length,
+          audio: tracks.audio.where((t) => real(t.id)).length,
+        );
       }),
       player.stream.completed.listen((completed) {
         if (completed && request == _request && _active) onFinished();
@@ -514,14 +751,50 @@ class MediaKitVideoEngine extends VideoEngine {
         // The subtitle files beside the video are added by the player
         // (they may be on a share), not found by mpv for local files only.
         await native.setProperty("sub-auto", "no");
+        _drawing.stop();
+        final decoding = _hardwareDecoding;
+        if (decoding != null) {
+          _hardwareDecoding = null;
+          // Unloaded first: with that file still loaded, mpv would try the
+          // decoder on it again and report its failure as the next file's.
+          await player.stop();
+          await native.setProperty("hwdec", decoding);
+        }
+        if (Platform.isAndroid) {
+          // Without the font the video still plays.
+          try {
+            final font = await subtitleFontProperties(
+              await _folder(),
+              File("/system/fonts/Roboto-Regular.ttf"),
+            );
+            for (final property in font.entries) {
+              await native.setProperty(property.key, property.value);
+            }
+          } on Object catch (error) {
+            Arcane.log(
+              "Could not set up the subtitle font",
+              level: Level.warning,
+              module: "VideoEngine",
+              metadata: {"error": "$error"},
+            );
+          }
+        }
       }
       await player.setVolume(volume * 100);
       await player.setRate(speed);
-      await player.open(Media(location));
+      // Stopped or superseded meanwhile: opening would sound it anyway.
+      if (request != _request) return null;
+      await player.open(Media(_address(location)));
       total = await length.future.timeout(
         _openTimeout,
         onTimeout: () => Duration.zero,
       );
+      // An Android decoder can fail after the length is known, and the file
+      // is then opened again from the start: the caller's seek and subtitle
+      // files wait for that.
+      if (Platform.isAndroid && total != null) {
+        await picture.done.timeout(_pictureTimeout, onTimeout: () {});
+      }
     } on Object catch (error) {
       Arcane.log(
         "Could not play the video",
@@ -721,6 +994,7 @@ class MediaKitVideoEngine extends VideoEngine {
         ? SubtitleTrack.no()
         : SubtitleTrack(option.id, option.title, option.language);
     _subtitleId = option?.id;
+    _drawing.stop();
     notifyListeners();
     unawaited(_showSubtitle(player, track));
   }
@@ -750,20 +1024,24 @@ class MediaKitVideoEngine extends VideoEngine {
 
   @override
   Future<void> stop() async {
-    _request++;
+    final request = ++_request;
+    _picture?.cancel();
     await _abandonExtraction();
     await _endPlayback();
     _seekTarget = null;
     _subtitles = const [];
     _subtitleId = null;
+    _drawing.stop();
     _audio = const [];
     _audioId = null;
     _chapters = const [];
-    if (!_active) return;
-    _active = false;
-    _size = null;
-    notifyListeners();
-    await _player?.stop();
+    if (_active) {
+      _active = false;
+      _size = null;
+      notifyListeners();
+    }
+    // Also while a file is still loading, which sounds already.
+    if (request == _request) await _player?.stop();
   }
 
   @override
@@ -778,6 +1056,7 @@ class MediaKitVideoEngine extends VideoEngine {
       _delete(File(path));
     }
     textureId.dispose();
+    _drawing.drawn.dispose();
     super.dispose();
   }
 }

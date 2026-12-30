@@ -1,4 +1,8 @@
+import "dart:typed_data";
+
+import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/screens/nothing_open.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -76,5 +80,93 @@ void main() {
     await tester.tap(find.text("Delete").last);
     await tester.pumpAndSettle();
     expect(c.project.files.exists("readme.txt"), isFalse);
+  });
+
+  testWidgets("a classic skin makes only the files it can have", (
+    tester,
+  ) async {
+    final c = SkinStudioController(SkinProject.blank(SkinKind.classic, "S"));
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.tap(find.byTooltip("New file"));
+    await tester.pumpAndSettle();
+    expect(find.text("New file"), findsNothing);
+    final made = c.project.files.exists("main.bmp");
+    final name = made ? "nums_ex.bmp" : "main.bmp";
+    await tester.ensureVisible(find.text("New $name"));
+    await tester.tap(find.text("New $name"));
+    await tester.pumpAndSettle();
+    expect(c.project.files.exists(name), isTrue);
+    for (final sheet in classicSheets) {
+      c.createFile("${sheet.name}.bmp", size: (1, 1));
+    }
+    for (final text in ["pledit.txt", "viscolor.txt", "region.txt"]) {
+      c.createFile(text);
+    }
+    await tester.pumpAndSettle();
+    // Only the files of its own kind: a classic skin takes no fonts.
+    await tester.tap(find.byTooltip("New file"));
+    await tester.pumpAndSettle();
+    expect(find.text("Add font…"), findsNothing);
+    expect(find.text("New readme"), findsOneWidget);
+  });
+
+  Future<void> pick(WidgetTester tester, String entry) async {
+    await tester.tap(find.byTooltip("New file"));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(entry));
+    await tester.tap(find.text(entry));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("the file menu adds fonts, a readme and a license", (
+    tester,
+  ) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    final host = FakeHost()
+      ..fonts = [
+        ("Pixel.ttf", Uint8List.fromList([0, 1, 0, 0, 0])),
+        ("broken.otf", Uint8List.fromList([1, 2, 3, 4])),
+      ];
+    await pumpStudio(tester, c, host);
+    await pick(tester, "Add font…");
+    expect(c.project.files.exists("fonts/Pixel.ttf"), isTrue);
+    expect(c.project.files.exists("fonts/broken.otf"), isFalse);
+    expect(
+      c.consoleLines.map((line) => line.text),
+      containsAll([
+        "Added fonts/Pixel.ttf and declared it in skin.xml.",
+        "broken.otf is not a TrueType or OpenType font.",
+      ]),
+    );
+    await pick(tester, "New readme");
+    expect(c.activePath, "readme.txt");
+    await pick(tester, "New license");
+    expect(c.activePath, "license.txt");
+    expect(c.textOf("license.txt"), contains("Copyright (c)"));
+  });
+
+  test("fonts given to a classic skin are refused aloud", () {
+    final c = SkinStudioController(SkinProject.blank(SkinKind.classic, "S"));
+    addTearDown(c.dispose);
+    final l10n = lookupSkinStudioLocalizations(const Locale("en"));
+    addSkinFonts(c, l10n, const []);
+    expect(c.consoleLines, isEmpty);
+    addSkinFonts(c, l10n, [("a.ttf", Uint8List(4))]);
+    expect(
+      c.consoleLines.single.text,
+      "Only a modern skin can have its own fonts.",
+    );
+  });
+
+  testWidgets("an empty pane leads to the reference", (tester) async {
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    expect(find.byType(NothingOpen), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.menu_book_outlined));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("New to the studio?"), findsNothing);
   });
 }

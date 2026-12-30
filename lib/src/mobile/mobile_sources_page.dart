@@ -134,7 +134,7 @@ class MobileSourcesView extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = shell.localizations;
     return ListenableBuilder(
-      listenable: Listenable.merge([?shell.music]),
+      listenable: Listenable.merge([?shell.music, shell.videoFolders]),
       builder: (context, _) {
         final music = shell.music;
         final direct = adding || editing != null;
@@ -203,6 +203,30 @@ class MobileSourcesView extends StatelessWidget {
                     ),
                   ),
                 ),
+            for (final folder in shell.videoFolders.folders)
+              SourcePanel(
+                key: ValueKey("$videoSourcePrefix${folder.id}"),
+                child: PlatformListTile(
+                  leading: const PlatformGlyph(Icons.video_library),
+                  title: Text(folder.name),
+                  subtitle: Text(
+                    folder.reachable
+                        ? text.mobileVideoFolder
+                        : text.mobileVideoFolderUnreachable,
+                  ),
+                  trailing: PlatformIconButton(
+                    tooltip: text.delete,
+                    icon: const PlatformGlyph(Icons.delete_outline),
+                    onPressed: () => unawaited(
+                      _confirmRemove(
+                        context,
+                        text.mobileRemoveFolderConfirm(folder.name),
+                        () => shell.videoFolders.remove(folder.id),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
           localChoices: [
             // Also when only adding: with no source yet, this is the way in.
@@ -212,6 +236,13 @@ class MobileSourcesView extends StatelessWidget {
                 title: text.mobileFolderSource,
                 description: text.mobileFolderSourceHint,
                 onTap: () => unawaited(_addFolder(context, music)),
+              ),
+            if (editing == null)
+              SourceChoice.icon(
+                icon: Icons.video_library,
+                title: text.mobileVideoFolder,
+                description: text.mobileVideoFolderHint,
+                onTap: () => unawaited(_addVideoFolder(context)),
               ),
           ],
         );
@@ -226,6 +257,11 @@ class MobileSourcesView extends StatelessWidget {
     if (adding && context.mounted && music.folders.length > before) {
       Navigator.of(context).pop();
     }
+  }
+
+  Future<void> _addVideoFolder(BuildContext context) async {
+    final added = await shell.videoFolders.add();
+    if (added && adding && context.mounted) Navigator.of(context).pop();
   }
 
   /// Asks what [folder] holds now.

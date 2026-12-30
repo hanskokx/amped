@@ -1,5 +1,6 @@
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -21,6 +22,26 @@ Future<void> pumpStart(
 }
 
 void main() {
+  testWidgets("a project opens over a focused button without an error", (
+    tester,
+  ) async {
+    final host = FakeHost();
+    await pumpStart(tester, host);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
+
+    final c = SkinStudioController(sampleProject());
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SkinStudioFlow(controller: c, host: host),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("offers a classic skin first and starts either kind", (
     tester,
   ) async {
@@ -68,6 +89,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(host.opened, ["/skins/Old.wsz"]);
+  });
+
+  testWidgets("says when File > Open recent cannot open a skin", (
+    tester,
+  ) async {
+    final host = FakeHost();
+    await RecentSkins(host.store).add(
+      const RecentSkin(path: "/skins/Old.wsz", kind: SkinKind.classic),
+    );
+    await pumpStart(tester, host);
+    host.failure = "Old.wsz";
+    await pickMenu(tester, "File", ["Open recent", "Old.wsz"]);
+    expect(find.textContaining("Could not open Old.wsz"), findsOneWidget);
   });
 
   testWidgets("says when a recent skin is gone, and drops it when asked", (

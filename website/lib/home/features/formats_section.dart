@@ -30,8 +30,8 @@ class FormatsSection extends StatelessComponent {
         const Note(
           p([
             Component.text(
-              "Phones and tablets play MP3, FLAC, Ogg Vorbis, Opus, WAV and "
-              "AAC (M4A and M4B) files.",
+              "Speex plays on Windows and Linux only. Phones and tablets play "
+              "every other audio format here, plus AAC (M4A and M4B).",
             ),
           ]),
         ),

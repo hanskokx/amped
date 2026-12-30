@@ -1,5 +1,6 @@
 import "dart:convert";
 
+import "package:amped/src/app/album_art_picture.dart";
 import "package:amped/src/app/album_art_view.dart";
 import "package:amped/src/app/library_content.dart";
 import "package:amped/src/app/notification_view.dart";
@@ -80,14 +81,19 @@ void main() {
     var changes = 0;
     h.shell.sources.addListener(() => changes++);
     await tester.tap(find.text(text.skinBrowserRetry));
-    for (var i = 0; i < 50 && changes == 0; i++) {
-      await tester.pump();
+    await tester.pump();
+    // The list changes while the try is still on, so wait for its end: the
+    // button reads Retry again.
+    for (
+      var i = 0;
+      i < 500 && find.text(text.skinBrowserRetry).evaluate().isEmpty;
+      i++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
+      await tester.pump();
     }
-    await tester.pump();
-    await tester.pump();
     expect(changes, greaterThan(0));
     expect(h.shell.sources.errorOf("feed"), said);
     expect(find.text(text.skinBrowserRetry), findsOneWidget);
@@ -192,6 +198,9 @@ void main() {
       ),
     );
     await tester.pump();
+    // Nothing is loaded, and the skin has no picture for that.
+    expect(find.byType(AlbumArtPicture), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     final menus = h.host.menus.length;
     // A primary press opens nothing.
     await tester.tapAt(const Offset(100, 100));

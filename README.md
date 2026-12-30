@@ -35,8 +35,16 @@ height. The visualizer opens only from the menu: it takes what a shaded or
 closed window leaves, or else half of the playlist's height. On a screen at
 least 600 points on its shorter side, the windows stop at double size over the
 icon's gradient. A long press on a playlist track starts selecting; Android's
-Back or the SEL button deselects. It shows classic and Bamp skins only, and has
-no video.
+Back or the SEL button deselects. It shows classic and Bamp skins only.
+
+ADD FILE and Eject pick audio and video files together. Audio is copied into the
+app; a video is played where it is. A video opens the Video window: swipe up on the
+picture (or use its full-screen button) to fill the screen, which a phone turns to the
+picture's shape, and swipe down to return. The screen stays on while it plays.
+ADD DIR adds music only. Folders of videos are added under **Add source** (Video
+folder), as many as wanted, and listed in the Media Library's Videos section;
+their videos are played where they are, without the permission to read all of
+the phone's videos.
 
 The Media Library holds the remote sources (Plex, Jellyfin, Subsonic/Navidrome,
 SoundCloud, Audiobookshelf, podcasts, and Samba and WebDAV shares) and the music
@@ -50,10 +58,18 @@ on the device:
 
 Changes made while the app was closed are picked up when it next looks. iOS only
 lends an app a folder picked in Files, so **Add folder** copies its music into
-the app there, as the file picker does with single files. The app takes MP3,
-WAV, FLAC, Ogg Vorbis, Opus and AAC (M4A, M4B). Music plays in the background,
+the app there, as the file picker does with single files. The app takes every
+[audio format](#audio) below except Ogg Speex. Android's folders (**ADD DIR** and
+sources) show only the files the system counts as audio, which leaves out some,
+such as WavPack, TTA and Musepack; **ADD FILE** takes those. Music plays in the background,
 with the system's media controls and the cover
 ([`audio_service`](https://pub.dev/packages/audio_service)).
+
+Android has three home screen widgets: the album art, playback controls over the
+blurred cover, and a player with both. The controls and the player sit over the blurred cover, with the
+skin's accent or the system's, and the album art can have a window framed by
+the skin, as General preferences says. With Amped closed they keep the last
+track, and a button opens Amped.
 
 File Info is read-only on iOS: tracks from Files and the Music library are
 copies, so metadata edits there would not update the original songs.
@@ -70,22 +86,21 @@ copies, so metadata edits there would not update the original songs.
 | Ogg Vorbis     | `.ogg`, `.oga`          | SoLoud    | Vorbis comments        |
 | Opus           | `.opus`, `.ogg`, `.oga` | SoLoud    | Vorbis comments        |
 | AAC            | `.m4a`, `.m4b`, `.aac`  | see below | MP4 tags (read only), covers |
-| Ogg Speex      | `.spx`, `.ogg`, `.oga`  | media_kit | Vorbis comments        |
+| Ogg Speex      | `.spx`, `.ogg`, `.oga`  | media_kit (Windows and Linux) | Vorbis comments        |
 | Ogg FLAC       | `.oga`, `.ogg`          | media_kit | Vorbis comments        |
 | Monkey's Audio | `.ape`, `.mac`          | media_kit | APEv2                  |
 | Musepack       | `.mpc`, `.mp+`, `.mpp`  | media_kit | APEv2                  |
 | WavPack        | `.wv`                   | media_kit | APEv2                  |
 | TTA            | `.tta`                  | media_kit | APEv2                  |
 | TAK            | `.tak`                  | media_kit | APEv2                  |
-| OptimFROG      | `.ofr`                  | media_kit | APEv2                  |
 
-SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, playback speed and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. URLs of media_kit formats are not supported.
+SoLoud plays its formats directly. The media_kit formats are decoded to a temporary file first and then played through SoLoud, so the equalizer, visualizations, volume, playback speed and seeking work the same for every format. Files that share `.ogg` or `.oga` (Vorbis, Opus, Speex, Ogg FLAC) are told apart by their content. Ogg Speex plays on Windows and Linux only: the media_kit builds for macOS, iOS and Android have no decoder for it. URLs of media_kit formats are not supported.
 
 On a computer, media_kit also plays AAC. A song is decoded first, like the formats above. An audiobook (`.m4b`), or an `.m4a` or `.aac` file over 30 MB, plays straight from the file instead, without the equalizer, visualizations or crossfade, so that hours of sound are not written to disk. On a phone or tablet, SoLoud plays AAC itself.
 
 ### Video
 
-Played through media_kit (the sound goes through SoLoud, the picture shows in the Video window): `.avi`, `.mpg`, `.mpeg`, `.m2v`, `.mp4`, `.m4v`, `.mkv`, `.webm`, `.mov`, `.wmv`, `.asf`, `.flv`, `.nsv`, `.ogv`, `.3gp`, `.ts`.
+Played through media_kit, sound and picture (the picture shows in the Video window), so the equalizer, visualizations and crossfade do not apply: `.avi`, `.mpg`, `.mpeg`, `.m2v`, `.mp4`, `.m4v`, `.mkv`, `.webm`, `.mov`, `.wmv`, `.asf`, `.flv`, `.nsv`, `.ogv`, `.3gp`, `.ts`.
 
 ### Playlists
 

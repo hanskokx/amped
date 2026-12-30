@@ -44,6 +44,12 @@ final class AmpedDialog {
   /// Whether to remove every track from the library.
   static const clearLibrary = AmpedDialog("clearLibrary");
 
+  /// Whether to overwrite the setup with a backup.
+  static const restoreBackup = AmpedDialog("restoreBackup");
+
+  /// What a backup or a restore has to say.
+  static const restoreResult = AmpedDialog("restoreResult");
+
   /// Searching for podcasts and subscribing to them, from the Media
   /// Library's plus button, or to the one picked from its search results.
   static const addPodcast = AmpedDialog("addPodcast");
@@ -73,6 +79,9 @@ final class AmpedDialog {
 
   /// The Radio explorer: browse the directory and play a station.
   static const radio = AmpedDialog("radio");
+
+  /// The skins of a bundle just added, to pick one from.
+  static const skinBundle = AmpedDialog("skinBundle");
 
   /// Jump to file (J): searches the playlist.
   static const searchPlaylist = AmpedDialog("searchPlaylist");

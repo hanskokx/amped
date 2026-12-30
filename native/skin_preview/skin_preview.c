@@ -28,6 +28,36 @@
 #include "bamp_map.inc"
 #include "base_skin.inc"
 
+// --- Limits ------------------------------------------------------------------
+
+// Previews render on several threads at once.
+#ifdef _MSC_VER
+#define THREAD_LOCAL __declspec(thread)
+#else
+#define THREAD_LOCAL _Thread_local
+#endif
+
+// The largest number a skin's attribute is read as: far past any layout, and
+// small enough that sums of a few of them fit an int.
+#define MAX_VALUE (1 << 20)
+
+// What drawing one Wasabi 3 skin may cost, in bytes of XML looked through and
+// pixels drawn or kept. A skin whose groups, includes or images multiply
+// without end is cut off here, and shows what was drawn by then.
+#define WAL_BUDGET ((int64_t)1 << 31)
+#define MAX_INCLUDES 2000
+#define MAX_TEXT ((size_t)8 << 20)
+
+static THREAD_LOCAL int64_t g_work = WAL_BUDGET;
+static THREAD_LOCAL int g_includes = 0;
+
+// Takes `cost` from what is left to spend; 0 when nothing is.
+static int spend(int64_t cost) {
+  if (g_work <= 0) return 0;
+  g_work -= cost;
+  return 1;
+}
+
 // --- Skin files --------------------------------------------------------------
 
 enum {
@@ -1065,7 +1095,10 @@ static int parse_ints(const char* s, const char* end, int* out, int max) {
       int sign = *s == '-' ? -1 : 1;
       if (*s == '-') s++;
       int v = 0;
-      while (s < end && *s >= '0' && *s <= '9') v = v * 10 + (*s++ - '0');
+      while (s < end && *s >= '0' && *s <= '9') {
+        v = v * 10 + (*s++ - '0');
+        if (v > MAX_VALUE) v = MAX_VALUE;
+      }
       if (out && n < max) out[n] = sign * v;
       n++;
     } else {
@@ -1111,7 +1144,8 @@ static int parse_region(const Blob* text, const char* section, Region* out) {
   if (!num || !list) return -1;
   int polygons = parse_ints(num, num_end, NULL, 0);
   int count = parse_ints(list, list_end, NULL, 0);
-  if (polygons <= 0 || count < 6) return -1;
+  // Every pixel of the window is tested against every point.
+  if (polygons <= 0 || polygons > 4096 || count < 6 || count > 8192) return -1;
   out->sizes = (int*)malloc(sizeof(int) * polygons);
   out->points = (int*)malloc(sizeof(int) * count);
   if (!out->sizes || !out->points) {
@@ -1350,10 +1384,11 @@ static const char* find_tag(const char* from, const char* end, const char* tag,
       continue;
     }
     const char* close = memchr(s, '>', (size_t)(end - s));
-    if (!close) return NULL;
+    if (!close || !spend(s - from)) return NULL;
     *tag_end = close;
     return s;
   }
+  spend(end - from);
   return NULL;
 }
 
@@ -1399,6 +1434,7 @@ typedef struct {
 } Text;
 
 static void append(Text* out, const char* text, size_t size) {
+  if (size > MAX_TEXT || out->size > MAX_TEXT - size) return;
   char* grown = (char*)realloc(out->text, out->size + size + 1);
   if (!grown) return;
   out->text = grown;
@@ -1435,7 +1471,10 @@ static void expand_includes(const uint8_t* zip, size_t size, const SkinXml* xml,
     size_t file_len;
     const char* file = attribute(tag, tag_end, "file", &file_len);
     char included[1024];
-    if (!file || depth >= 16 || folder + file_len >= sizeof(included)) continue;
+    if (!file || depth >= 16 || folder + file_len >= sizeof(included) ||
+        ++g_includes > MAX_INCLUDES) {
+      continue;
+    }
     memcpy(included, path, folder);
     memcpy(included + folder, file, file_len);
     included[folder + file_len] = 0;
@@ -1493,6 +1532,7 @@ typedef struct {
 static int next_element(const char** s, const char* end, Element* out) {
   const char* p = *s;
   const char* close;
+  if (g_work <= 0) return 0;
   for (;;) {
     while (p < end && *p != '<') p++;
     if (p + 1 >= end || p[1] == '/') return 0;
@@ -1524,6 +1564,7 @@ static int next_element(const char** s, const char* end, Element* out) {
     if (q[1] == '/') {
       if (--depth == 0) {
         out->body_end = q;
+        spend(c - out->tag);
         *s = c + 1;
         return 1;
       }
@@ -1533,6 +1574,7 @@ static int next_element(const char** s, const char* end, Element* out) {
     q = c + 1;
   }
   out->body_end = end;
+  spend(end - out->tag);
   *s = end;
   return 1;
 }
@@ -1552,6 +1594,32 @@ static int same_id(const char* a, size_t a_len, const char* b, size_t b_len) {
 
 // The last element `name` in [from, end) whose id is `id`, as the skin
 // loader lets later definitions replace earlier ones.
+// The `<layout>` being drawn. A group defined again after it, for a later
+// layout that shows the group, is that layout's own (Sonara's compact window);
+// otherwise the last definition counts, as in the original player.
+static THREAD_LOCAL const char* g_layout = NULL;
+
+// Whether a `<layout>` after `from` shows the group `id`.
+static int shown_later(const char* from, const char* end, const char* id,
+                       size_t id_len) {
+  const char *tag, *tag_end;
+  for (const char* s = from; (tag = find_tag(s, end, "layout", &tag_end));
+       s = tag_end) {
+    const char* at = tag;
+    Element layout, child;
+    if (!next_element(&at, end, &layout) || !layout.body) continue;
+    for (const char* c = layout.body;
+         next_element(&c, layout.body_end, &child);) {
+      size_t length = 0;
+      const char* v = attribute(child.tag, child.tag_end, "id", &length);
+      if (is_element(&child, "group") && v && same_id(v, length, id, id_len)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 static int find_by_id(const char* from, const char* end, const char* name,
                       const char* id, size_t id_len, Element* out) {
   const char *tag, *tag_end;
@@ -1561,6 +1629,10 @@ static int find_by_id(const char* from, const char* end, const char* name,
     size_t length = 0;
     const char* v = attribute(tag, tag_end, "id", &length);
     if (!v || !same_id(v, length, id, id_len)) continue;
+    if (found && g_layout && tag > g_layout && strcmp(name, "groupdef") == 0 &&
+        shown_later(tag_end, end, id, id_len)) {
+      continue;
+    }
     const char* at = tag;
     found = next_element(&at, end, out);
   }
@@ -1622,6 +1694,12 @@ static const Bitmap* wal_file(Wal* wal, const char* file, size_t file_len) {
     free(entry->image.rgba);
     memset(&entry->image, 0, sizeof(entry->image));
   }
+  // Charged in bytes; a picture past the budget is not kept.
+  if (entry->image.rgba &&
+      !spend((int64_t)entry->image.width * entry->image.height * 4)) {
+    free(entry->image.rgba);
+    memset(&entry->image, 0, sizeof(entry->image));
+  }
   free(blob.data);
   return entry->image.rgba ? &entry->image : NULL;
 }
@@ -1632,6 +1710,8 @@ static const Bitmap* wal_file(Wal* wal, const char* file, size_t file_len) {
 // 0 when there is none or it changes nothing.
 static int wal_gamma(Wal* wal, const char* group, size_t group_len, int mult[3],
                      int* gray, int* boost) {
+  // Looking the set up goes through the whole skin.
+  if (!spend(wal->end - wal->text)) return 0;
   // The set named Default, which a skin starts with.
   const char* from = NULL;
   const char* to = NULL;
@@ -1662,7 +1742,7 @@ static int wal_gamma(Wal* wal, const char* group, size_t group_len, int mult[3],
       char* next;
       long n = strtol(at, &next, 10);
       if (next == at) break;
-      v[i] = (int)n;
+      v[i] = n > MAX_VALUE ? MAX_VALUE : n < -MAX_VALUE ? -MAX_VALUE : (int)n;
       at = next;
       if (at < stop && *at == ',') at++;
     }
@@ -1684,6 +1764,7 @@ static void wal_tint(Wal* wal, const Element* bitmap, Sprite* out) {
       !wal_gamma(wal, group, group_len, mult, &gray, &boost)) {
     return;
   }
+  if (!spend((int64_t)out->w * out->h * 4)) return;
   Bitmap* copy = (Bitmap*)calloc(1, sizeof(Bitmap));
   Bitmap** grown = (Bitmap**)realloc(
       wal->tinted, sizeof(Bitmap*) * (size_t)(wal->tinted_count + 1));
@@ -1784,6 +1865,10 @@ static void draw_sprite(Bitmap* canvas, const Sprite* sprite, int x, int y,
   int top = y < 0 ? 0 : y, left = x < 0 ? 0 : x;
   int bottom = y + h < canvas->height ? y + h : canvas->height;
   int right = x + w < canvas->width ? x + w : canvas->width;
+  if (right <= left || bottom <= top ||
+      !spend((int64_t)(right - left) * (bottom - top))) {
+    return;
+  }
   for (int row = top; row < bottom; row++) {
     int sy = tile ? (row - y) % sprite->h : (int)((int64_t)(row - y) * sprite->h / h);
     const uint8_t* line =
@@ -1831,9 +1916,11 @@ static int object_int(const Object* o, const char* name, int fallback) {
 
 // `x`/`y`/`w`/`h` with relat 1 "from the right/bottom" or 2 "percent".
 static int place(int value, int relat, int extent) {
-  return relat == 1 ? extent + value
-         : relat == 2 ? extent * value / 100
-                      : value;
+  int64_t placed = relat == 1   ? (int64_t)extent + value
+                   : relat == 2 ? (int64_t)extent * value / 100
+                                : value;
+  if (placed > MAX_VALUE) return MAX_VALUE;
+  return placed < -MAX_VALUE ? -MAX_VALUE : (int)placed;
 }
 
 static const int kUnset = -(1 << 30);  // An attribute that is not given.
@@ -2009,24 +2096,33 @@ static int holds_playlist(const Element* e) {
 }
 
 
+// The screen a script stretches a window to when the layout gives no size
+// (Lithium's bar): wide enough that its two ends do not meet, and no wider,
+// as the picture is shrunk to fit.
+#define SCREEN_WIDTH 900
+
+// While such a window is drawn, the width of the layout's groups that span
+// it: they are stretched with the window.
+static THREAD_LOCAL int g_stretched_from = 0;
+
 // The menu bar's alignment (menualign.maki): while a groupdef whose script
 // lists groups in its `param` is drawn, each of those groups is placed after
 // the one before, as wide as its `autowidthsource` label.
-static const char* g_align = NULL;
-static size_t g_align_length = 0;
-static int g_align_cursor = 0;
+static THREAD_LOCAL const char* g_align = NULL;
+static THREAD_LOCAL size_t g_align_length = 0;
+static THREAD_LOCAL int g_align_cursor = 0;
 
 // The title bar (titlebar.maki): while a groupdef whose script is the title
 // bar's is drawn, its streaks are placed around the title text, centered in
 // the window: the left one from the frame's `padtitleleft` to the text, the
 // right one from the text to `padtitleright` short of the end, which leaves
 // room for the buttons over it.
-static const char* g_streak_left = NULL;
-static size_t g_streak_left_length = 0;
-static const char* g_streak_right = NULL;
-static size_t g_streak_right_length = 0;
-static int g_title_width = 0;  // The title text's width, 0 when unknown.
-static int g_pad_left = 0, g_pad_right = 0;
+static THREAD_LOCAL const char* g_streak_left = NULL;
+static THREAD_LOCAL size_t g_streak_left_length = 0;
+static THREAD_LOCAL const char* g_streak_right = NULL;
+static THREAD_LOCAL size_t g_streak_right_length = 0;
+static THREAD_LOCAL int g_title_width = 0;  // The title text's width, 0 when unknown.
+static THREAD_LOCAL int g_pad_left = 0, g_pad_right = 0;
 
 // The width of `text` set in Arial Bold, 14 pixels (the Wasabi title bar's
 // font), in pixels, upper-cased.
@@ -2069,7 +2165,22 @@ static int find_xui_def(const Wal* wal, const Element* e, Element* out) {
     const char* at = tag;
     found = next_element(&at, wal->end, out);
   }
-  return found;
+  if (found) return found;
+  // The classic player's own skin binds these tags to the frames a skin draws,
+  // which need not say `xuitag` again.
+  static const char* const frames[][2] = {
+      {"wasabi:standardframe:nostatus", "wasabi.standardframe.nostatusbar"},
+      {"wasabi:standardframe:status", "wasabi.standardframe.statusbar"},
+      {"wasabi:standardframe:static", "wasabi.standardframe.static"},
+      {"wasabi:standardframe:modal", "wasabi.standardframe.modal"},
+  };
+  for (size_t i = 0; i < sizeof(frames) / sizeof(frames[0]); i++) {
+    if (name_equals(e->name, e->name_len, frames[i][0])) {
+      return find_by_id(wal->text, wal->end, "groupdef", frames[i][1],
+                        strlen(frames[i][1]), out);
+    }
+  }
+  return 0;
 }
 
 // Where a frame's script (standardframe.maki, `param="x,y,w,h,relatx,relaty,
@@ -2084,6 +2195,16 @@ static void frame_content(const Element* def, int w, int h, int rect[4]) {
   rect[1] = 18;
   rect[2] = w;
   rect[3] = h - 18;
+  // The standard frames' own script puts it here.
+  size_t id_length = 0;
+  const char* id = attribute(def->tag, def->tag_end, "id", &id_length);
+  if (id && id_length > 20 && name_equals(id, 21, "wasabi.standardframe.")) {
+    int status = name_equals(id, id_length, "wasabi.standardframe.statusbar");
+    rect[0] = 5;
+    rect[1] = 15;
+    rect[2] = w - 10;
+    rect[3] = h - (status ? 34 : 20);
+  }
   Element child;
   for (const char* s = def->body; def->body && next_element(&s, def->body_end, &child);) {
     if (!is_element(&child, "script")) continue;
@@ -2176,6 +2297,42 @@ static int has_and_child(const Element* def) {
   return 0;
 }
 
+// A `<grid>` in the rectangle (x, y, w, h): up to nine bitmaps, the corners at
+// their size and the edges and `middle` stretched between them. As the app's
+// _GridPainter.
+static void draw_grid(Wal* wal, Bitmap* canvas, const Element* e, int x, int y,
+                      int w, int h, int alpha) {
+  static const char* const kCells[9] = {
+      "topleft",    "top",    "topright",   "left",        "middle",
+      "right",      "bottomleft", "bottom", "bottomright"};
+  Sprite cell[9];
+  int has[9], cw[9], ch[9];
+  for (int i = 0; i < 9; i++) {
+    size_t length = 0;
+    const char* v = attribute(e->tag, e->tag_end, kCells[i], &length);
+    has[i] = wal_bitmap(wal, v, v ? length : 0, &cell[i]) == 0;
+    cw[i] = has[i] ? cell[i].w : 0;
+    ch[i] = has[i] ? cell[i].h : 0;
+  }
+  // Each cell's left, top, right and bottom inside the grid.
+  const int box[9][4] = {
+      {0, 0, cw[0], ch[0]},
+      {cw[0], 0, w - cw[2], ch[1]},
+      {w - cw[2], 0, w, ch[2]},
+      {0, ch[0], cw[3], h - ch[6]},
+      {cw[3], ch[1], w - cw[5], h - ch[7]},
+      {w - cw[5], ch[1], w, h - ch[8]},
+      {0, h - ch[6], cw[6], h},
+      {cw[6], h - ch[7], w - cw[8], h},
+      {w - cw[8], h - ch[8], w, h},
+  };
+  for (int i = 0; i < 9; i++) {
+    if (!has[i]) continue;
+    draw_sprite(canvas, &cell[i], x + box[i][0], y + box[i][1],
+                box[i][2] - box[i][0], box[i][3] - box[i][1], alpha, 0);
+  }
+}
+
 // Draws the children of a layout or groupdef in [body, body_end), XML order,
 // in the parent rectangle (x, y, w, h). As the app's wasabi_view.dart:
 // layers, buttons and groups, without what scripts or the player would show.
@@ -2197,6 +2354,22 @@ static void draw_children(Wal* wal, Bitmap* canvas, const char* body,
       lw = lw != kUnset ? place(lw, object_int(&list, "relatw", 0), w) : w - lx;
       lh = lh != kUnset ? place(lh, object_int(&list, "relath", 0), h) : h - ly;
       draw_sample_playlist(wal, canvas, x + lx, y + ly, lw, lh);
+      continue;
+    }
+    if (is_element(&e, "grid")) {
+      Object grid = {&e, NULL};
+      if (object_int(&grid, "visible", 1) == 0) continue;
+      int gx = place(object_int(&grid, "x", 0), object_int(&grid, "relatx", 0), w);
+      int gy = place(object_int(&grid, "y", 0), object_int(&grid, "relaty", 0), h);
+      int gw = place(object_int(&grid, "w", 0), object_int(&grid, "relatw", 0), w);
+      int gh = place(object_int(&grid, "h", 0), object_int(&grid, "relath", 0), h);
+      if (object_int(&grid, "fitparent", 0) == 1) {
+        gx = gy = 0;
+        gw = w;
+        gh = h;
+      }
+      draw_grid(wal, canvas, &e, x + gx, y + gy, gw, gh,
+                object_int(&grid, "alpha", 255));
       continue;
     }
     Element def;
@@ -2265,6 +2438,10 @@ static void draw_children(Wal* wal, Bitmap* canvas, const char* body,
                           : h - oy;
     if (ow < 0) ow = 0;
     if (oh < 0) oh = 0;
+    if (group && depth == 0 && ox == 0 && g_stretched_from > 0 &&
+        ow == g_stretched_from) {
+      ow = w;
+    }
     if (group && !xui && g_streak_left) {
       size_t id_len = 0;
       const char* id = attribute(e.tag, e.tag_end, "instanceid", &id_len);
@@ -2327,8 +2504,11 @@ static void draw_children(Wal* wal, Bitmap* canvas, const char* body,
           has_and_child(&def)) {
         // A mask group (Anexa's drawers): what it holds shows only inside its
         // own rectangle, so a panel parked outside it (`x="-140"`) is hidden.
-        Bitmap mask = {canvas->width, canvas->height,
-                        (uint8_t*)calloc((size_t)canvas->width * canvas->height, 4)};
+        Bitmap mask = {canvas->width, canvas->height, NULL};
+        if (spend((int64_t)canvas->width * canvas->height * 4)) {
+          mask.rgba =
+              (uint8_t*)calloc((size_t)canvas->width * canvas->height, 4);
+        }
         if (mask.rgba) {
           draw_group_body(wal, &mask, &def, x + ox, y + oy, ow, oh, depth + 1);
           int x0 = x + ox < 0 ? 0 : x + ox, y0 = y + oy < 0 ? 0 : y + oy;
@@ -2480,6 +2660,8 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
     }
   }
   if (!found) return -1;
+  g_stretched_from = 0;
+  g_layout = layout.tag;
   size_t length = 0;
   const char* v;
   Sprite background, base;
@@ -2568,7 +2750,44 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
     if (extent_w > w * 4 && extent_h >= h && extent_w <= 4096 && extent_h <= 4096) {
       w = extent_w;
       if (extent_h > h) h = extent_h;
+      if (w < SCREEN_WIDTH) {
+        g_stretched_from = w;
+        w = SCREEN_WIDTH;
+      }
     }
+  }
+  // A side the layout does not state is never under its smallest size.
+  if (!attribute(layout.tag, layout.tag_end, "w", &length) &&
+      !attribute(layout.tag, layout.tag_end, "default_w", &length)) {
+    int minimum = object_int(&o, "minimum_w", 0);
+    if (w < minimum) w = minimum;
+  }
+  if (!attribute(layout.tag, layout.tag_end, "h", &length) &&
+      !attribute(layout.tag, layout.tag_end, "default_h", &length)) {
+    int minimum = object_int(&o, "minimum_h", 0);
+    if (h < minimum) h = minimum;
+  }
+  // Still no size: the window reaches as far as its layers do.
+  if (w <= 0 || h <= 0) {
+    int extent_w = 0, extent_h = 0;
+    Element child;
+    for (const char* c = layout.body; layout.body &&
+                                      next_element(&c, layout.body_end, &child);) {
+      if (!is_element(&child, "layer")) continue;
+      Object layer = {&child, NULL};
+      size_t id_length = 0;
+      const char* id = attribute(child.tag, child.tag_end, "image", &id_length);
+      Sprite picture;
+      int known = wal_bitmap(wal, id, id ? id_length : 0, &picture) == 0;
+      int right = object_int(&layer, "x", 0) +
+                  object_int(&layer, "w", known ? picture.w : 0);
+      int bottom = object_int(&layer, "y", 0) +
+                   object_int(&layer, "h", known ? picture.h : 0);
+      if (right > extent_w) extent_w = right;
+      if (bottom > extent_h) extent_h = bottom;
+    }
+    if (w <= 0) w = extent_w;
+    if (h <= 0) h = extent_h;
   }
   // A background a fraction of the layout's size is a placeholder (the
   // layers draw the window), not something to stretch over it.
@@ -2589,10 +2808,12 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       if (has_base) {
         for (int y = 0; y < h; y++) {
           for (int x = 0; x < w; x++) {
-            int inside = x < base.w && y < base.h &&
-                         base.image->rgba[((size_t)(base.y + y) *
+            // The window's shape is the background's, stretched as it is.
+            int bx = (int)((long long)x * base.w / w);
+            int by = (int)((long long)y * base.h / h);
+            int inside = base.image->rgba[((size_t)(base.y + by) *
                                                base.image->width +
-                                           base.x + x) * 4 + 3] != 0;
+                                           base.x + bx) * 4 + 3] != 0;
             if (!inside) {
               memset(out->rgba + ((size_t)y * w + x) * 4, 0, 4);
             }
@@ -2605,6 +2826,9 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       // is what is left of it.
       int cut_w = w - object_int(&o, "snapadjustright", 0);
       int cut_h = h - object_int(&o, "snapadjustbottom", 0);
+      // A negative adjustment does not make the window larger.
+      if (cut_w > w) cut_w = w;
+      if (cut_h > h) cut_h = h;
       if (cut_w > 0 && cut_h > 0 && (cut_w < w || cut_h < h)) {
         uint8_t* cropped = (uint8_t*)calloc((size_t)cut_w * cut_h, 4);
         if (cropped) {
@@ -2621,6 +2845,7 @@ static int wal_window(Wal* wal, const char* id_a, const char* id_b,
       result = 0;
     }
   }
+  g_layout = NULL;
   return result;
 }
 
@@ -2812,6 +3037,8 @@ static void trim_transparent(Bitmap* image) {
 // what shows.
 static int render_wal(const uint8_t* zip, size_t size, int layout,
                       SkinPreviewImage* out) {
+  g_work = WAL_BUDGET;
+  g_includes = 0;
   SkinXml xml;
   memset(&xml, 0, sizeof(xml));
   xml.depth = 1 << 30;
@@ -3426,4 +3653,178 @@ void skin_preview_free(SkinPreviewImage* image) {
   free(image->rgba);
   image->rgba = NULL;
   image->width = image->height = 0;
+}
+
+// --- Creator -----------------------------------------------------------------
+
+typedef struct {
+  size_t central;
+  int depth;
+} Readme;
+
+static int visit_readme(const char* name, size_t name_len, size_t central,
+                        void* context) {
+  static const char* const kReadmes[] = {
+      "readme",     "readme.txt",  "readme.md",  "readme.nfo",
+      "read me",    "read me.txt", "read_me.txt", "read-me.txt",
+  };
+  Readme* found = (Readme*)context;
+  size_t base;
+  int depth = path_depth(name, name_len, &base);
+  if (is_junk(name, name_len, base) || depth >= found->depth) return 0;
+  for (size_t i = 0; i < sizeof(kReadmes) / sizeof(kReadmes[0]); i++) {
+    if (!name_equals(name + base, name_len - base, kReadmes[i])) continue;
+    found->depth = depth;
+    found->central = central;
+    break;
+  }
+  return 0;
+}
+
+static int is_space(char c) {
+  return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+// The length of the UTF-8 sequence at `s`, or 0 where there is none.
+static size_t utf8_length(const uint8_t* s, size_t left) {
+  size_t n = s[0] < 0x80             ? 1
+             : (s[0] & 0xE0) == 0xC0 ? 2
+             : (s[0] & 0xF0) == 0xE0 ? 3
+             : (s[0] & 0xF8) == 0xF0 ? 4
+                                     : 0;
+  if (n == 0 || n > left) return 0;
+  for (size_t i = 1; i < n; i++) {
+    if ((s[i] & 0xC0) != 0x80) return 0;
+  }
+  return n;
+}
+
+// Copies the name at [text, text + length) to `out`, trimmed, with XML's
+// entities read where `xml`, and old Latin-1 text made UTF-8. Cut short at a
+// whole character where it does not fit.
+static int copy_name(const char* text, size_t length, int xml, char* out,
+                     size_t out_size) {
+  static const struct {
+    const char* name;
+    char value;
+  } kEntities[] = {{"&amp;", '&'},
+                   {"&lt;", '<'},
+                   {"&gt;", '>'},
+                   {"&quot;", '"'},
+                   {"&apos;", '\''}};
+  while (length > 0 && is_space(*text)) {
+    text++;
+    length--;
+  }
+  while (length > 0 && is_space(text[length - 1])) length--;
+  int utf8 = 1;
+  for (size_t i = 0; i < length;) {
+    size_t n = utf8_length((const uint8_t*)text + i, length - i);
+    if (n == 0) {
+      utf8 = 0;
+      break;
+    }
+    i += n;
+  }
+  size_t used = 0;
+  for (size_t i = 0; i < length;) {
+    char bytes[4];
+    size_t read = 1, n = 1;
+    bytes[0] = text[i];
+    if (utf8 && (uint8_t)text[i] >= 0x80) {
+      n = read = utf8_length((const uint8_t*)text + i, length - i);
+      memcpy(bytes, text + i, n);
+    } else if ((uint8_t)text[i] >= 0x80) {
+      bytes[0] = (char)(0xC0 | ((uint8_t)text[i] >> 6));
+      bytes[1] = (char)(0x80 | ((uint8_t)text[i] & 0x3F));
+      n = 2;
+    } else if (xml && text[i] == '&') {
+      for (size_t e = 0; e < sizeof(kEntities) / sizeof(kEntities[0]); e++) {
+        size_t size = strlen(kEntities[e].name);
+        if (size > length - i || memcmp(text + i, kEntities[e].name, size) != 0) {
+          continue;
+        }
+        bytes[0] = kEntities[e].value;
+        read = size;
+        break;
+      }
+    } else if ((uint8_t)text[i] < 0x20) {
+      bytes[0] = ' ';
+    }
+    if (used + n + 1 > out_size) break;
+    memcpy(out + used, bytes, n);
+    used += n;
+    i += read;
+  }
+  out[used] = 0;
+  return used > 0 ? 0 : -1;
+}
+
+// The first "By:" or "Author:" line of a readme, past any placeholder.
+static int readme_creator(const char* text, size_t size, char* out,
+                          size_t out_size) {
+  static const char* const kLabels[] = {"by:", "author:"};
+  const char* end = text + size;
+  if (size >= 3 && memcmp(text, "\xEF\xBB\xBF", 3) == 0) text += 3;
+  for (const char* line = text; line < end;) {
+    const char* next = line;
+    while (next < end && *next != '\n' && *next != '\r') next++;
+    const char* s = line;
+    while (s < next && is_space(*s)) s++;
+    for (size_t i = 0; i < sizeof(kLabels) / sizeof(kLabels[0]); i++) {
+      size_t label = strlen(kLabels[i]);
+      if ((size_t)(next - s) <= label || !name_equals(s, label, kLabels[i])) {
+        continue;
+      }
+      const char* value = s + label;
+      while (value < next && is_space(*value)) value++;
+      if (value < next && *value != '[' &&
+          copy_name(value, (size_t)(next - value), 0, out, out_size) == 0) {
+        return 0;
+      }
+    }
+    line = next + 1;
+  }
+  return -1;
+}
+
+static int zip_creator(const uint8_t* zip, size_t size, char* out,
+                       size_t out_size) {
+  SkinXml xml;
+  memset(&xml, 0, sizeof(xml));
+  xml.depth = INT_MAX;
+  if (zip_each(zip, size, visit_skin_xml, &xml) != 0) return -1;
+  Blob blob = {NULL, 0};
+  int result = -1;
+  if (xml.depth != INT_MAX) {
+    if (zip_extract(zip, size, xml.central, &blob) != 0) return -1;
+    char* text = (char*)blob.data;
+    blank_comments(text, blob.size);
+    g_work = WAL_BUDGET;
+    size_t length;
+    const char* author = element_text(text, text + blob.size, "author", &length);
+    if (author) result = copy_name(author, length, 1, out, out_size);
+  } else {
+    Readme readme = {0, INT_MAX};
+    if (zip_each(zip, size, visit_readme, &readme) == 0 &&
+        readme.depth != INT_MAX &&
+        zip_extract(zip, size, readme.central, &blob) == 0) {
+      result = readme_creator((const char*)blob.data, blob.size, out, out_size);
+    }
+  }
+  free(blob.data);
+  return result;
+}
+
+int skin_preview_creator(const uint8_t* skin, size_t size, char* out,
+                         size_t out_size) {
+  if (!out || out_size == 0) return -1;
+  out[0] = 0;
+  if (has_zip_end(skin, size)) return zip_creator(skin, size, out, out_size);
+  size_t fixed_size = 0;
+  uint8_t* fixed = repair_zip(skin, size, &fixed_size);
+  if (!fixed) return zip_creator(skin, size, out, out_size);
+  int result = zip_creator(fixed, fixed_size, out, out_size);
+  free(fixed);
+  return result;
 }

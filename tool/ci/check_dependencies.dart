@@ -27,11 +27,13 @@ enum Layer { core, feature, app }
 const Map<String, Layer> layers = <String, Layer>{
   // Utilities, and the domain-aware pieces everything else builds on.
   "amped_code_editor": Layer.core,
+  "amped_highlight": Layer.core,
   "amped_core": Layer.core,
   "amped_device": Layer.core,
   "amped_disc": Layer.core,
   "amped_downloads": Layer.core,
   "amped_fallback_fonts": Layer.core,
+  "amped_home_widget": Layer.core,
   "amped_font_builder": Layer.core,
   "amped_l10n": Layer.core,
   "amped_logging": Layer.core,
@@ -52,6 +54,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_soundcloud": Layer.core,
   "amped_subsonic": Layer.core,
   "amped_audacious_skin": Layer.core,
+  "amped_backup": Layer.core,
   "amped_bamp_skin": Layer.core,
   "amped_classic_skin": Layer.core,
   "amped_wasabi": Layer.core,

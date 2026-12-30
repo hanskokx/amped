@@ -28,11 +28,6 @@ class SkinsLocalizationsEn extends SkinsLocalizations {
   String get skinBrowserNoResults => 'No skins found.';
 
   @override
-  String skinBrowserError(String error) {
-    return 'Couldn\'t reach the skin library: $error';
-  }
-
-  @override
   String get skinBrowserSort => 'Sort';
 
   @override
@@ -51,7 +46,49 @@ class SkinsLocalizationsEn extends SkinsLocalizations {
   String get skinSortNewest => 'Newest';
 
   @override
+  String get skinBrowserFilter => 'Filter';
+
+  @override
+  String get skinKindAll => 'All skins';
+
+  @override
+  String get skinKindClassic => 'Classic skins';
+
+  @override
+  String get skinKindModern => 'Modern skins';
+
+  @override
+  String get skinKindAudacious => 'Audacious skins';
+
+  @override
+  String get skinBrowserCreditDesktop =>
+      'Skins are third-party content from archive.org and gnome-look.org, provided as is. We don\'t review or endorse them and aren\'t responsible for them. Use at your own risk.';
+
+  @override
+  String get skinBrowserCreditGnomeLink => 'gnome-look.org';
+
+  @override
+  String get skinBrowserOffline =>
+      'Can\'t connect to the internet. Check your connection and try again.';
+
+  @override
+  String get skinBrowserUnreachable =>
+      'The skin sources can\'t be reached right now. Try again later.';
+
+  @override
+  String get skinBrowserCreditGnome =>
+      'Skins are third-party content from gnome-look.org, provided as is. We don\'t review or endorse them and aren\'t responsible for them. Use at your own risk.';
+
+  @override
+  String get skinReportBroken => 'Report broken skin';
+
+  @override
   String get skinSortRandom => 'Random';
+
+  @override
+  String skinBrowserError(String error) {
+    return 'Couldn\'t reach the skin library: $error';
+  }
 
   @override
   String get skinBrowserRetry => 'Retry';
@@ -186,4 +223,21 @@ class SkinsLocalizationsEn extends SkinsLocalizations {
   @override
   String get skinsOnlineHint =>
       'Search the skin archive and install what you find.';
+
+  @override
+  String get skinBundleHeading => 'Skin pack';
+
+  @override
+  String skinBundleCount(int count) {
+    return '$count skins';
+  }
+
+  @override
+  String get skinBundleHintClick => 'Click a skin to use it.';
+
+  @override
+  String get skinBundleHintTap => 'Tap a skin to use it.';
+
+  @override
+  String get skinBundleDone => 'Done';
 }

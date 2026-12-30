@@ -26,6 +26,10 @@ packages, never on another feature.
 The app itself in `lib/`: the shells, windows, dialogs, navigation and
 `main()`. It builds on everything, and nothing depends on it.
 
+**Idle picture**:
+The television a video window or a skin's video area shows while there is no
+picture to show: nothing plays, or what plays is only sound.
+
 **Flow widget**:
 The way into a feature that opens as a window or dialog: a widget with no UI
 of its own that stands between the host and the feature's screens. Some wire
@@ -69,6 +73,16 @@ A copy of the app installed by Google Play, the App Store, the Mac App Store
 or the Microsoft Store. It has no Buy Me a Coffee button and no updater, as its
 store updates it. A phone that can't say where its copy came
 from counts it as a store copy.
+
+**Home widget**:
+A small view of Amped on the system's home screen, apart from the app's windows:
+album art, playback controls or a player, on Android (`amped_home_widget`). Not
+a Flutter widget.
+
+**Snapshot** (of the home widgets):
+What the app last told its home widgets (`HomeWidgetSnapshot`): the track, the
+pictures (and the skin's window frame in the Skin style) and the colors, saved where the system can read it while the app is
+closed.
 
 **Inserted disc**:
 A disc the system has mounted in a drive (`InsertedDisc`, `amped_disc`): where
@@ -173,6 +187,10 @@ A file of a video type that has a picture (an MP4 with only sound is not one).
 It is shown with what the `.nfo` beside it says, as Kodi and Jellyfin write
 them, else with its MP4 tags.
 
+**Video folder**:
+On a phone or tablet, a folder of videos the user picked, listed in the Media
+Library's Videos section. Its videos are played where they are.
+
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:
 the source shown, or the sources of the episodes a combined source lists. A
@@ -235,6 +253,17 @@ it; a cast device speaks either protocol.
 What a cast device is, as far as it says, which picks its icon in the cast
 list (`CastDeviceKind`): a TV, a speaker or a group of them for a Chromecast,
 and a receiver for FCast, which does not say.
+
+### Backups
+
+**Backup**:
+One `.ampcfg` file holding a setup: settings, the library's and playlists'
+records, and the skins, presets and fonts the user added. It holds no passwords
+and no media.
+
+**Restore**:
+Replacing the current setup with a backup's. It is staged, then applied at the
+next start.
 
 ### Bookmarks
 
@@ -302,6 +331,20 @@ The app's look, worn from a file. Three families: classic bitmap skins
 (`.wsz`), Audacious and Bamp skins (`.zip` and tarballs), and modern Wasabi
 skins (`.wal`).
 
+**Skin bundle**:
+An archive holding several skin archives, such as one skin in several colors.
+Adding one installs them all and shows a picker to choose which is worn. The app
+calls it a skin pack on screen.
+
+**Skin browser**:
+The online skins: the Internet Archive's collections of classic and of modern
+skins, and gnome-look.org's Audacious skins. On a computer all of them are
+listed with the three kinds taking turns, and a filter narrows the list and its
+search to one kind; phones and tablets list classic skins only. A source that
+does not answer, or lists nothing, is left out of the list, the filter and the
+credit until it answers again. A skin can be reported broken: a bug report with the page it came
+from and the log.
+
 **Station names**:
 The name a radio stream in the playlist takes in place of its stream
 address. The `amped_playlist` feature declares the `StationNames` contract;
@@ -338,6 +381,18 @@ beside the recent ones.
 **Command palette** (skin studio):
 The floating field, opened with Ctrl or Cmd+P or Ctrl or Cmd+Shift+P, that
 runs one of the studio's commands by name.
+
+**Menu bar** (skin studio):
+The studio's File to Help menus: in the system menu bar on macOS, in the window
+elsewhere.
+
+**Studio command**:
+One thing the studio can do (`StudioCommandId`), with one name and key wherever
+it is offered: the menu bar, the keyboard and the command palette.
+
+**Export state**:
+Whether a skin project has been exported as it is now: never, changed since, or
+current (`ExportState`).
 
 **Studio guide**:
 The reference a studio shows while its user works (`StudioGuide`): topics to
@@ -378,13 +433,31 @@ The color the tools draw with, and the one behind it that erasing an opaque
 picture leaves.
 
 **Selection** (skin studio):
-The pixels picked on a picture, of any shape, which Copy and Delete act on.
+The pixels picked on a picture, of any shape, each as far as its **coverage**
+says, which drawing is held to and Copy and Delete act on. A **feathered**
+selection fades out at its edge.
 
 **Layer group** (skin studio):
-Layers next to each other that are hidden and faded together.
+Layers next to each other that are hidden, faded and masked together. A group
+can be inside another.
 
 **Layer mask** (skin studio):
-Grays on a layer that hide it where they are dark, without changing its pixels.
+Grays on a layer or group that hide it where they are dark, without changing
+its pixels.
+
+**Layer style** (skin studio):
+Effects, such as a drop shadow or a stroke, drawn from what a layer covers
+without changing its pixels.
+
+**Clipping mask** (skin studio):
+A layer showing only where the one it is clipped to does.
+
+**Path** (skin studio):
+Lines and curves drawn with the pen, made of points and their **handles**, not
+of pixels. The **work path** is the one that is no mask.
+
+**Vector mask** (skin studio):
+A path on a layer or group that hides what is outside it.
 
 **Shape layer** (skin studio):
 A layer drawn from a shape or gradient (its **art**) that can still be changed.

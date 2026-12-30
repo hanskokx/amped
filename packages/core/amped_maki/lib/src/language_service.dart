@@ -767,6 +767,22 @@ class MakiLanguageService {
         className: makiClasses.containsKey(type) ? type : null,
       );
     }
+    // A function of `System` called without naming it.
+    if (symbol == null &&
+        at.kind == MakiTokenKind.identifier &&
+        index + 1 < doc.code.length &&
+        doc.text(doc.code[index + 1]) == "(") {
+      final system = makiClasses["system"]!;
+      if (_member(system, name) case final member?) {
+        return MakiHover(
+          at.start,
+          at.length,
+          _memberText(system, member),
+          className: "system",
+          member: member.name,
+        );
+      }
+    }
     final klass =
         makiClasses[_aliases[name.toLowerCase()] ?? name.toLowerCase()];
     if (klass != null &&

@@ -22,10 +22,11 @@ handlers:
     script: auto
     secure: always
 
-  # release.json changes with every Amped release, so it must not be cached.
-  - url: /release\.json
-    static_files: build/jaspr/release.json
-    upload: build/jaspr/release\.json
+  # These change with every Amped release, so they must not be cached:
+  # release.json, and altstore.json, the source AltStore reads.
+  - url: /(release|altstore)\.json
+    static_files: build/jaspr/\1.json
+    upload: build/jaspr/(release|altstore)\.json
     mime_type: application/json
     expiration: 0s
     secure: always
@@ -40,9 +41,9 @@ handlers:
     secure: always
 
   # The other pages are each an index.html in a folder of their own.
-  - url: /(privacy|terms|studio)/?
+  - url: /(privacy|terms|studio|skin-guide|skin-guide/classic|skin-guide/modern)/?
     static_files: build/jaspr/\1/index.html
-    upload: build/jaspr/(privacy|terms|studio)/index\.html
+    upload: build/jaspr/(privacy|terms|studio|skin-guide|skin-guide/classic|skin-guide/modern)/index\.html
     expiration: 5m
     secure: always
 

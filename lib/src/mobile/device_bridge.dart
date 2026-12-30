@@ -67,6 +67,71 @@ class DeviceBridge {
   Future<void> setCastAwake(bool awake) =>
       channel.invokeMethod<void>("castAwake", {"awake": awake});
 
+  /// The audio and video files the user picks. The `videos`, those with a
+  /// name in [videoExtensions], are playlist locations: they are played where
+  /// they are, not copied, and a content address carries the file's name after
+  /// a `#`. The other `files` are copies the caller takes over and removes.
+  /// `skipped` counts videos of a format Amped doesn't play, and `failed`
+  /// the sounds that could not be copied.
+  Future<({List<String> videos, List<String> files, int skipped, int failed})>
+  pickMedia(
+    Iterable<String> videoExtensions,
+    Iterable<String> audioExtensions,
+  ) async {
+    final picked = await channel.invokeMapMethod<String, Object?>("pickMedia", {
+      "videoExtensions": videoExtensions.toList(),
+      "audioExtensions": audioExtensions.toList(),
+    });
+    List<String> list(String key) =>
+        (picked?[key] as List<Object?>?)?.cast<String>() ?? const [];
+    return (
+      videos: list("videos"),
+      files: list("files"),
+      skipped: picked?["skipped"] as int? ?? 0,
+      failed: picked?["failed"] as int? ?? 0,
+    );
+  }
+
+  /// Asks for a folder of videos, to be read where it is from then on; null
+  /// when none was picked.
+  Future<({String id, String name})?> pickVideoFolder() async {
+    final picked = await channel.invokeMapMethod<String, String>(
+      "pickVideoFolder",
+    );
+    final id = picked?["id"];
+    final name = picked?["name"];
+    return id == null || name == null ? null : (id: id, name: name);
+  }
+
+  /// The videos in the folder [id] and those inside it, as playlist
+  /// locations, with a name in [extensions]; null when it can't be read.
+  Future<List<String>?> videoFolderFiles(
+    String id,
+    Iterable<String> extensions,
+  ) => channel.invokeListMethod<String>("videoFolderFiles", {
+    "id": id,
+    "extensions": extensions.toList(),
+  });
+
+  /// Gives up the access to the folder [id].
+  Future<void> forgetVideoFolder(String id) =>
+      channel.invokeMethod<void>("forgetVideoFolder", {"id": id});
+
+  /// iOS: where picked videos that were renamed or moved are now, by the path
+  /// they were picked at.
+  Future<Map<String, String>> movedVideos() async {
+    try {
+      return await channel.invokeMapMethod<String, String>("movedVideos") ??
+          const {};
+    } on MissingPluginException {
+      return const {};
+    }
+  }
+
+  /// Holds the screen on for a video, or lets it sleep.
+  Future<void> setVideoAwake(bool awake) =>
+      channel.invokeMethod<void>("videoAwake", {"awake": awake});
+
   /// iOS: turns the screen down as far as is useful, or back to where it was.
   Future<void> setScreenDim(bool dim) =>
       channel.invokeMethod<void>("screenDim", {"dim": dim});

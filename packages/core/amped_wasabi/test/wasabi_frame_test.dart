@@ -92,4 +92,41 @@ void main() {
     addTearDown(second.dispose);
     expect(frame2.children[0]["w"], "90");
   });
+
+  test("a script moves a Wasabi:Frame's divider", () async {
+    final dir = Directory.systemTemp.createTempSync("frame_script");
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File("${dir.path}/skin.xml").writeAsStringSync('''
+<WasabiXML version="1.2">
+<groupdef id="a"/>
+<groupdef id="b"/>
+<container id="main"><layout id="normal" w="200" h="100">
+  <Wasabi:Frame id="f" x="0" y="0" w="200" h="100" left="a" right="b"
+      width="60" from="r" minwidth="20"/>
+</layout></container>
+</WasabiXML>''');
+    final skin = await WasabiSkinData.load(dir);
+    final root = skin.container("main")!.layout("normal")!.root;
+    final frame = root.children.firstWhere((c) => c.id == "f");
+    final runtime = WasabiScriptRuntime(
+      skin: skin,
+      host: FakeHost(),
+      log: (_) {},
+    )..start();
+    addTearDown(runtime.dispose);
+    final splitter = runtime.wrap(frame);
+
+    splitter.invoke(runtime.vm, "setposition", [25]);
+
+    expect(splitter.invoke(runtime.vm, "getposition", const []), 25);
+    expect(frame.children[0]["w"], "25");
+
+    // The limit is the mouse's: a script closes the panel with 0 (a "Close
+    // Side" button), and it stays closed in the next run.
+    splitter.invoke(runtime.vm, "setposition", [0]);
+    expect(frame.children[0]["w"], "0");
+    runtime.frameDragStart(frame);
+    runtime.frameDragBy(frame, 0);
+    expect(frame.children[0]["w"], "20");
+  });
 }

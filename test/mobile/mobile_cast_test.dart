@@ -89,17 +89,11 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets("webOS offers no Cast, having no way to find devices", (
-    tester,
-  ) async {
+  testWidgets("webOS offers Cast, as Android does", (tester) async {
     await start(tester, webOS: true);
-    expect(h.shell.chromecast, isNull);
-    expect(h.player.cast, isNull);
-    expect(h.shell.casting.value, isFalse);
-
     await play(tester, "a.mp3");
 
-    expect(labels(), isNot(contains("Cast")));
+    expect(labels(), contains("Cast"));
     await settle(tester);
   });
 

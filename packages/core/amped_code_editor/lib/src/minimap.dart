@@ -1,10 +1,10 @@
 import "dart:math";
 
+import "package:amped_highlight/amped_highlight.dart";
 import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 
 import "gutter.dart";
-import "language.dart";
 
 /// The text in small beside the editor, in the editor's colors, with the part
 /// on screen framed and the lines with problems marked. A tap goes there and a

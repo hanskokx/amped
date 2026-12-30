@@ -149,8 +149,9 @@ class PresetLanguageService {
     ]);
   }
 
-  /// What is said about the name at [offset], or null.
-  ({String text, PresetPlace place})? hoverAt(int offset) {
+  /// What is said about the name at [offset], or null. [comment] is what the
+  /// preset writes above and beside where it declares the name.
+  ({String text, String comment, PresetPlace place})? hoverAt(int offset) {
     final place = _wordAt(offset);
     if (place == null) return null;
     final name = source.substring(place.offset, place.offset + place.length);
@@ -166,7 +167,31 @@ class PresetLanguageService {
       _ when _variables.containsKey(name) => _lineText(_variables[name]!),
       _ => null,
     };
-    return text == null ? null : (text: text, place: place);
+    if (text == null) return null;
+    // A call of a function or a name of Amped's own has no declaration here.
+    final declared = called && presetSignatures.containsKey(name)
+        ? null
+        : _controls[name] ?? _variables[name];
+    return (
+      text: text,
+      comment: declared == null ? "" : _commentAt(declared),
+      place: place,
+    );
+  }
+
+  // The comment lines right above the line at [offset], and the one beside it.
+  String _commentAt(int offset) {
+    final lines = source.split("\n");
+    final at = "\n".allMatches(source.substring(0, offset)).length;
+    var first = at;
+    while (first > 0 && lines[first - 1].trimLeft().startsWith("//")) {
+      first--;
+    }
+    final beside = presetCommentStart(lines[at]);
+    return [
+      for (final line in lines.sublist(first, at)) line.trim(),
+      if (beside >= 0) lines[at].substring(beside).trim(),
+    ].map((line) => line.replaceFirst(_slashes, "")).join("\n");
   }
 
   /// Where the control or variable at [offset] is declared, or null.
@@ -245,6 +270,7 @@ class PresetLanguageService {
     return null;
   }
 
+  static final RegExp _slashes = RegExp(r"^/{2,}\s?");
   static final RegExp _wordChar = RegExp("[A-Za-z_0-9]");
   static final RegExp _callee = RegExp(r"([a-z_][a-z0-9_]*)\s*$");
   static final RegExp _headers = RegExp(

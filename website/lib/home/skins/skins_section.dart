@@ -5,6 +5,7 @@ import "package:amped_website/common/styles/colors.dart";
 import "package:amped_website/common/styles/columns.dart";
 import "package:amped_website/common/styles/reveal.dart";
 import "package:amped_website/common/styles/wrap.dart";
+import "package:amped_website/home/skins/browse_skins.dart";
 import "package:amped_website/home/skins/make_your_own.dart";
 import "package:amped_website/home/skins/modern_player.dart";
 import "package:amped_website/home/skins/skin_formats.dart";
@@ -41,6 +42,7 @@ class SkinsSection extends StatelessComponent {
           ],
         ),
         const SkinFormats(),
+        const BrowseSkins(),
         const MakeYourOwn(),
       ]),
     ]);

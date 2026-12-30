@@ -25,6 +25,13 @@ class AlternativeDownloads extends StatelessComponent {
         ..addAll([...?release?.downloads]..removeWhere((d) => d.os != Os.android));
     }
 
+    // The IPA is the best download there is, but AltStore's badge is in its place.
+    if (os == Os.ios) {
+      downloads
+        ..clear()
+        ..addAll([...?release?.forOs(Os.ios)]);
+    }
+
     if (downloads.isEmpty) return const Component.empty();
 
     return div([

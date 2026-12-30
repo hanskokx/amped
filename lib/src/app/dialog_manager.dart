@@ -33,6 +33,7 @@ class DialogManager {
     required this._mayClose,
     required this._studioDropped,
     required this._skinDropped,
+    this._offersCoffee = false,
     NativeWindow Function(AppWindowController)? nativeOf,
     AppWindowController Function({
       required Size size,
@@ -71,6 +72,9 @@ class DialogManager {
   /// A preset file was dropped on the studio's window, which opens it
   /// rather than adding it to the presets.
   final void Function(String path) _studioDropped;
+
+  /// Whether Preferences has the coffee button under its sidebar.
+  final bool _offersCoffee;
 
   /// A skin dropped on the skin studio's window.
   final void Function(String path) _skinDropped;
@@ -259,6 +263,7 @@ class DialogManager {
         width: PreferencesSidebar.width,
         inset: platformSidebarInset,
         radius: platformSidebarRadius,
+        bottom: _offersCoffee ? PreferencesSidebar.coffeeHeight : 0,
       );
     }
     native.setAlwaysOnTop(player.alwaysOnTop);
@@ -274,7 +279,7 @@ class DialogManager {
     } else if (dialog == AmpedDialog.skinStudio) {
       FileDrop.enable(
         controller,
-        extensions: const ["ampskin", "wsz", "wal", "zip"],
+        extensions: const ["ampskin", "wsz", "wal", "zip", "ttf", "otf"],
         directories: true,
         onDrop: _skinDropped,
       );

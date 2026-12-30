@@ -47,21 +47,25 @@ const double platformSidebarRadius = 18;
 const double _fluentSidebarRadius = 4;
 
 /// A window's background with a hole where the system's glass sits behind a
-/// sidebar [width] wide, down the left side of [child].
+/// sidebar [width] wide, down the left side of [child], ending [bottom] short
+/// of where it otherwise would.
 class PlatformGlassBackdrop extends StatelessWidget {
   const PlatformGlassBackdrop({
     required this.width,
     required this.child,
+    this.bottom = 0,
     super.key,
   });
 
   final double width;
+  final double bottom;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: _Backdrop(
       width,
+      bottom,
       PlatformLookScope.of(context) == PlatformLook.fluent
           ? _fluentSidebarRadius
           : platformSidebarRadius,
@@ -72,9 +76,10 @@ class PlatformGlassBackdrop extends StatelessWidget {
 }
 
 class _Backdrop extends CustomPainter {
-  const _Backdrop(this.width, this.radius, this.color);
+  const _Backdrop(this.width, this.bottom, this.radius, this.color);
 
   final double width;
+  final double bottom;
   final double radius;
   final Color color;
 
@@ -84,7 +89,7 @@ class _Backdrop extends CustomPainter {
       platformSidebarInset,
       platformSidebarInset,
       width - platformSidebarInset,
-      size.height - platformSidebarInset,
+      size.height - platformSidebarInset - bottom,
     );
     canvas.drawPath(
       Path()
@@ -102,7 +107,10 @@ class _Backdrop extends CustomPainter {
 
   @override
   bool shouldRepaint(_Backdrop old) =>
-      old.width != width || old.radius != radius || old.color != color;
+      old.width != width ||
+      old.bottom != bottom ||
+      old.radius != radius ||
+      old.color != color;
 }
 
 /// A tree of pages down the side of a window.

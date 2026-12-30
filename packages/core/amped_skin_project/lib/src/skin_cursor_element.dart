@@ -1,4 +1,5 @@
 import "skin_files.dart";
+import "skin_xml_insert.dart";
 
 /// The text of a modern skin's `skin.xml` with a `cursor` element naming the
 /// file [path], so that an object can use it as `cursor="<id>"`. The id is
@@ -12,16 +13,7 @@ String? skinXmlWithCursor(SkinFiles files, String path) {
   final base = path.split("/").last;
   final id = base.substring(0, base.lastIndexOf("."));
   final element = '<cursor id="$id" file="$path"/>';
-  final elements = text.lastIndexOf("</elements>");
-  if (elements >= 0) {
-    return "${text.substring(0, elements)}  $element\n  "
-        "${text.substring(elements)}";
-  }
-  // Before the end of the root element.
-  final end = text.lastIndexOf("</");
-  if (end < 0) return null;
-  return "${text.substring(0, end)}  <elements>\n    $element\n  </elements>\n"
-      "${text.substring(end)}";
+  return skinXmlWithElement(text, element);
 }
 
 /// [text] with each `file` attribute that names [from] naming [to] instead.

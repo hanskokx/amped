@@ -129,7 +129,7 @@ static void WDFill(NSView* child, NSView* parent) {
 // The system's glass under the Flutter view, down the left side. macOS before
 // 26 has no glass, and gets the sidebar's vibrancy.
 void wd_set_sidebar_glass(void* handle, double width, double inset,
-                          double radius) {
+                          double radius, double bottom) {
   NSWindow* window = (__bridge NSWindow*)handle;
   if (window == nil) return;
   NSView* content = window.contentView;
@@ -162,7 +162,7 @@ void wd_set_sidebar_glass(void* handle, double width, double inset,
                                         constant:inset],
     [glass.topAnchor constraintEqualToAnchor:content.topAnchor constant:inset],
     [glass.bottomAnchor constraintEqualToAnchor:content.bottomAnchor
-                                       constant:-inset],
+                                       constant:-inset - bottom],
     [glass.widthAnchor constraintEqualToConstant:width - 2 * inset],
   ]];
   objc_setAssociatedObject(window, &WDSidebarGlassKey, glass,

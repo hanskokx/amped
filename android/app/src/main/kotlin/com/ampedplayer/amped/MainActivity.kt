@@ -46,13 +46,17 @@ class MainActivity : AudioServiceActivity() {
                 val copy = File(folder, name)
                 resolver.openInputStream(uri)!!.use { input ->
                     copy.outputStream().use { output ->
-                        // A playlist is copied whole. Anything else only to
-                        // a byte more than a preset may be, which is enough
-                        // for Dart to turn down what is larger.
+                        // A playlist or a backup is copied whole. Anything
+                        // else only to a byte more than a preset may be,
+                        // which is enough for Dart to turn down what is
+                        // larger.
                         val buffer = ByteArray(8192)
-                        val list =
-                            name.substringAfterLast('.').lowercase() in PLAYLIST_EXTENSIONS
-                        var left = if (list) MAX_PLAYLIST_BYTES else MAX_OPENED_BYTES
+                        var left =
+                            when (name.substringAfterLast('.').lowercase()) {
+                                "ampcfg" -> MAX_BACKUP_BYTES
+                                in PLAYLIST_EXTENSIONS -> MAX_PLAYLIST_BYTES
+                                else -> MAX_OPENED_BYTES
+                            }
                         while (left > 0) {
                             val read = input.read(buffer, 0, minOf(left, buffer.size))
                             if (read < 0) break
@@ -88,6 +92,8 @@ class MainActivity : AudioServiceActivity() {
     private companion object {
         const val MAX_OPENED_BYTES = 64 * 1024 + 1
         const val MAX_PLAYLIST_BYTES = 8 * 1024 * 1024
+        // A byte more than Dart restores, so that it can tell.
+        const val MAX_BACKUP_BYTES = 512 * 1024 * 1024 + 1
         val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8", "pls")
     }
 }

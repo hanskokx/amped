@@ -11,10 +11,13 @@ import "bmp_decoder.dart";
 import "built_in_skin.dart";
 import "classic_skin_data.dart";
 import "gen_frame.dart";
+import "popup_sprites.dart";
 import "skin_cursors.dart";
 import "skin_formats.dart";
 import "skin_text.dart";
 import "text_font.dart";
+
+const _notFoundArtFile = "notfound.bmp";
 
 /// Names of the bitmaps that make up a classic skin, mirroring the file
 /// list the original loader scans for (`draw_LBitmap` in `draw.cpp`).
@@ -296,6 +299,20 @@ Future<ClassicSkinData> _buildSkin(
     images[fname] = await bmpToUiImage(bmp);
     own.add(fname);
   }
+  // The picture for what has no cover (gen_classicart). Not one of
+  // [baseSkinFiles]: on its own it makes no skin.
+  for (final extension in skinImageExtensions) {
+    final source = files["notfound.$extension"];
+    if (source == null) continue;
+    try {
+      images[_notFoundArtFile] = await bmpToUiImage(
+        await decodeSkinBitmap(Uint8List.fromList(source)),
+      );
+      break;
+    } catch (_) {
+      // not a picture
+    }
+  }
   // A skin without its own balance.bmp draws the balance slider from its
   // volume.bmp, as the original does.
   if (!own.contains("balance.bmp") && own.contains("volume.bmp")) {
@@ -330,6 +347,16 @@ Future<ClassicSkinData> _buildSkin(
   }
   if (overlay && pledit.normalBg.toARGB32() == _overlayArgb) {
     pledit = pledit.copyWith(normalBg: const ui.Color(0x00000000));
+  }
+
+  final basePledit = base.images["pledit.bmp"];
+  if (own.contains("pledit.bmp") && basePledit != null) {
+    images["pledit.bmp"] = await fillBlankPopups(
+      sheet: images["pledit.bmp"]!,
+      own: decoded["pledit.bmp"]!,
+      base: basePledit,
+      colors: pledit,
+    );
   }
 
   final artworkAccent = skinColorHasHue(pledit.selectedBg)
@@ -638,7 +665,9 @@ PlEditConfig parsePlEditConfig(String text) {
     if (v == null || v.isEmpty) return fallback;
     var h = v.trim();
     if (h.startsWith("#")) h = h.substring(1);
-    final parsed = int.tryParse(h, radix: 16);
+    // Only the leading digits count: some skins put a comment after them.
+    final digits = RegExp("^[0-9a-fA-F]*").stringMatch(h)!;
+    final parsed = int.tryParse(digits, radix: 16);
     if (parsed == null) return fallback;
     final r = (parsed >> 16) & 0xFF;
     final g = (parsed >> 8) & 0xFF;

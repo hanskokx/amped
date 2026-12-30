@@ -181,6 +181,15 @@ void main() {
     expect(manager.current.info.name, chosen);
   });
 
+  test("a downloaded skin remembers the page it came from", () async {
+    final manager = await SkinManager.load(store: store);
+    addTearDown(manager.dispose);
+    final page = Uri.parse("https://archive.org/details/a");
+    await manager.importArchive(classic, fileName: "Mine.wsz", source: page);
+    expect(manager.sourceOf("Mine"), page);
+    expect(manager.sourceOf("Amped Classic"), isNull);
+  });
+
   test("an imported skin is installed, applied, listed and removed", () async {
     final manager = await SkinManager.load(store: store);
     addTearDown(manager.dispose);
@@ -225,6 +234,30 @@ void main() {
       expect(manager.active, first);
     },
   );
+
+  test("the skins of a bundle are offered to pick from", () async {
+    final manager = await SkinManager.load(store: store);
+    addTearDown(manager.dispose);
+    await manager.importArchive(classic, fileName: "Alone.wsz");
+    expect(manager.addedBundle.value, isEmpty);
+
+    await manager.importArchive(
+      _zip({"One.wsz": classic, "Two.wsz": classic}),
+      fileName: "Pack.zip",
+    );
+
+    expect(manager.addedBundle.value.map((s) => s.name), ["One", "Two"]);
+  });
+
+  test("a bundle with one skin in it offers no pick", () async {
+    final manager = await SkinManager.load(store: store);
+    addTearDown(manager.dispose);
+    await manager.importArchive(
+      _zip({"One.wsz": classic}),
+      fileName: "Pack.zip",
+    );
+    expect(manager.addedBundle.value, isEmpty);
+  });
 
   test(
     "something that is no skin is refused and nothing is installed",

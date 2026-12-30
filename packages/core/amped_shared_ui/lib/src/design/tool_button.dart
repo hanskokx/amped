@@ -235,11 +235,26 @@ class _ToolFace extends StatelessWidget {
               left: widget.atEnd ? 0 : 8,
               right: widget.atEnd ? 8 : 0,
             ),
-            child: Text(
-              widget.label,
-              maxLines: 1,
-              softWrap: false,
-              style: AmpedText.button.copyWith(color: context.amped.text),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Text(
+                  widget.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AmpedText.button.copyWith(color: context.amped.text),
+                ),
+                if (widget.shortcut case final key?)
+                  Text(
+                    key,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AmpedText.button.copyWith(
+                      color: context.amped.muted,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

@@ -257,6 +257,12 @@ void main() {
     });
   });
 
+  test("OptimFROG is not read: it cannot be played", () {
+    final path = "${dir.path}/a.ofr";
+    File(path).writeAsBytesSync([...("OFR ".codeUnits), ...Uint8List(64)]);
+    expect(detectFormat(path), TagFormat.unknown);
+  });
+
   group("Ogg Speex", () {
     test("reads and edits the comments", () {
       if (!hasFfmpeg || !has("speexenc")) return;

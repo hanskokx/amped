@@ -9,30 +9,24 @@ import "package:logger/logger.dart" as l;
 class ConsoleInterface extends LoggingInterface {
   /// A console that writes each line to [output], or to the console, and skips
   /// events below [minimumLevel].
-  ConsoleInterface({
-    this.output,
-    this.minimumLevel = Level.debug,
-    this.writesInRelease = false,
-  }) : _logger = l.Logger(
-         filter: writesInRelease ? l.ProductionFilter() : null,
-         level: _toLoggerLevel(minimumLevel),
-         output: output == null ? null : _Output(output),
-         printer: l.PrettyPrinter(
-           methodCount: 0,
-           errorMethodCount: 8,
-           colors:
-               output == null && defaultTargetPlatform != TargetPlatform.iOS,
-         ),
-       );
+  ConsoleInterface({this.output, this.minimumLevel = Level.debug})
+    : _logger = l.Logger(
+        level: _toLoggerLevel(minimumLevel),
+        // The default filter drops everything in a release build.
+        filter: l.ProductionFilter(),
+        output: output == null ? null : _Output(output),
+        printer: l.PrettyPrinter(
+          methodCount: 0,
+          errorMethodCount: 8,
+          colors: output == null && defaultTargetPlatform != TargetPlatform.iOS,
+        ),
+      );
 
   /// Where a finished log goes; null is the console.
   final void Function(String text)? output;
 
   /// The lowest level that is written.
   final Level minimumLevel;
-
-  /// Whether a release build writes too; otherwise only a debug build does.
-  final bool writesInRelease;
 
   final l.Logger _logger;
 

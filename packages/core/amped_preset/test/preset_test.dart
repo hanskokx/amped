@@ -3,6 +3,7 @@ import "dart:math";
 import "dart:typed_data";
 
 import "package:amped_preset/amped_preset.dart";
+import "package:amped_preset/src/preset.dart" show PresetSlots;
 import "package:test/test.dart";
 
 /// The presets that come with Amped, in this package's folder.
@@ -875,6 +876,64 @@ void main() {
       config: {"hold": 6},
     );
     expect(surface.pixels.toSet().length, greaterThan(1));
+  });
+
+  group("Odyssey", () {
+    // The sheet alone, and as the frame's last value the style it rests in:
+    // 0 to 2 for an object, 3 to 5 for a space, -1 on the way.
+    final file = File("$_presets/odyssey.ampvis").readAsStringSync();
+    final source = file
+        .substring(0, file.indexOf("[shape halo]"))
+        .replaceFirst(
+          "title_color = hot\n",
+          "title_color = hot\n"
+              "style = if(moved == 0, object, if(moved == 1, 3 + space, -1))\n",
+        );
+
+    for (final strand in [0, 11, 22]) {
+      test("shows every style, and strand $strand never jumps", () {
+        var time = Duration.zero;
+        // Just one point of the strand, whose place can then be read.
+        final preset = Preset.parse(
+          source
+              .replaceFirst("points: 2208", "points: 1")
+              .replaceFirst("u = floor(n / 96) / 22", "u = $strand / 22")
+              .replaceFirst("v = n % 96 / 95", "v = 0.3"),
+          random: Random(1),
+        );
+        final module = PresetVisPlugin("p", preset, clock: () => time)
+          ..loadConfig({"hold": 6});
+        module.modules.single.init(_Context());
+        final surface = VisSurface(64, 36);
+        final audio = _tone();
+        final values = preset.memory.values;
+        final style = preset.frame!.statements.last.slot;
+
+        final seen = <num>{};
+        (double, double, double)? before;
+        for (var frame = 0; frame < 150 * 60; frame++) {
+          module.modules.single.render(audio, surface);
+          time += const Duration(microseconds: 16667);
+          seen.add(values[style]);
+          final now = (
+            values[PresetSlots.of("x")],
+            values[PresetSlots.of("y")],
+            values[PresetSlots.of("alpha")],
+          );
+          if (before case (final x, final y, final alpha)?) {
+            final jump = sqrt(pow(now.$1 - x, 2) + pow(now.$2 - y, 2));
+            // What jumps far has to be all but unseen on both sides of it.
+            expect(
+              jump < 0.3 || min(alpha, now.$3) < 0.1,
+              isTrue,
+              reason: "frame $frame: $jump at $alpha, then ${now.$3}",
+            );
+          }
+          before = now;
+        }
+        expect(seen, {-1, 0, 1, 2, 3, 4, 5});
+      });
+    }
   });
 
   test("the MilkDrop port's neutral warp leaves the picture still", () {

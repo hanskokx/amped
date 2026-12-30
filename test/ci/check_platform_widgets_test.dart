@@ -1,3 +1,8 @@
+// The first resolution reads the whole SDK, which a busy machine can take
+// more than the default 30 seconds over.
+@Timeout(Duration(minutes: 3))
+library;
+
 import "dart:io";
 
 import "package:analyzer/dart/analysis/analysis_context_collection.dart";
@@ -8,33 +13,36 @@ import "package:flutter_test/flutter_test.dart";
 
 import "../../tool/ci/check_platform_widgets.dart";
 
+final String _path =
+    "${Directory.current.path}/lib/platform_widgets_fixture.dart";
+
+final _files = OverlayResourceProvider(PhysicalResourceProvider.INSTANCE);
+
+/// Shared, as reading the SDK and the design library takes seconds each time.
+final AnalysisContextCollection _collection = AnalysisContextCollection(
+  includedPaths: [_path],
+  resourceProvider: _files,
+  // Under `flutter test` the running executable is not in a Dart SDK.
+  sdkPath: "${Platform.environment["FLUTTER_ROOT"]}/bin/cache/dart-sdk",
+);
+
+int _stamp = 0;
+
 /// The findings in [body], resolved as a file of the application that does not
 /// exist on disk.
 Future<List<Finding>> findingsIn(String body) async {
-  final path = "${Directory.current.path}/lib/platform_widgets_fixture.dart";
-  final files = OverlayResourceProvider(PhysicalResourceProvider.INSTANCE)
-    ..setOverlay(
-      path,
-      content:
-          'import "package:material_ui/material_ui.dart";\n'
-          "$body",
-      modificationStamp: 0,
-    );
-  final collection = AnalysisContextCollection(
-    includedPaths: [path],
-    resourceProvider: files,
-    // Under `flutter test` the running executable is not in a Dart SDK.
-    sdkPath: "${Platform.environment["FLUTTER_ROOT"]}/bin/cache/dart-sdk",
+  _files.setOverlay(
+    _path,
+    content:
+        'import "package:material_ui/material_ui.dart";\n'
+        "$body",
+    modificationStamp: _stamp++,
   );
-  try {
-    final result = await collection
-        .contextFor(path)
-        .currentSession
-        .getResolvedUnit(path);
-    return check("lib/fixture.dart", result as ResolvedUnitResult);
-  } finally {
-    await collection.dispose();
-  }
+  final context = _collection.contextFor(_path);
+  context.changeFile(_path);
+  await context.applyPendingFileChanges();
+  final result = await context.currentSession.getResolvedUnit(_path);
+  return check("lib/fixture.dart", result as ResolvedUnitResult);
 }
 
 Future<List<String>> controlsIn(String body) async => [
@@ -42,6 +50,8 @@ Future<List<String>> controlsIn(String body) async => [
 ];
 
 void main() {
+  tearDownAll(() => _collection.dispose());
+
   group("what is reported", () {
     test("a design library's widget, const or not, by its class", () async {
       expect(

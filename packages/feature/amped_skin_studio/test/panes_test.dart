@@ -138,8 +138,7 @@ void main() {
     );
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
-    await tester.tap(find.byTooltip("Preview pane"));
-    await tester.pumpAndSettle();
+    await pickMenu(tester, "Window", ["Skin preview"]);
     final view = find.byType(ClassicWindowView);
     expect(view, findsOneWidget);
     final window = find.descendant(

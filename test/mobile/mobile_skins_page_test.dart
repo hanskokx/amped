@@ -10,6 +10,7 @@ import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
+import "package:amped_skins/src/api/archive_skin_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -51,6 +52,7 @@ class _Skins extends ChangeNotifier implements SkinManager {
     Uint8List bytes, {
     String? name,
     String? fileName,
+    Uri? source,
   }) async {
     calls.add("import $fileName");
     if (failure case final Exception error) throw error;
@@ -62,6 +64,17 @@ class _Skins extends ChangeNotifier implements SkinManager {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A library with no skins, so no test goes to the network.
+class _Library extends ArchiveSkinLibrary {
+  @override
+  Future<ArchiveSkinPage> browse({
+    String query = "",
+    SkinSort sort = SkinSort.popular,
+    SkinKind kind = SkinKind.all,
+    int offset = 0,
+  }) async => const ArchiveSkinPage([], 0);
 }
 
 class _Credentials extends Fake implements RemoteCredentialStore {}
@@ -107,7 +120,7 @@ void main() {
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       scaffoldMessengerKey: shell.messengerKey,
-      home: MobileSkinsPage(shell: shell),
+      home: MobileSkinsPage(shell: shell, library: _Library()),
     ),
   );
 

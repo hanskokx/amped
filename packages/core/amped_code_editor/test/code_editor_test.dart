@@ -48,6 +48,24 @@ Future<void> _pump(WidgetTester tester, Widget editor) async {
 }
 
 void main() {
+  testWidgets("the editor sets its code in the font chosen", (tester) async {
+    final controller = CodeController(
+      text: "int a;",
+      language: CodeLanguage.maki,
+    );
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      EditorFontScope(
+        font: const EditorFont(family: "Menlo", size: 18),
+        child: CodeEditor(controller: controller, strings: _strings),
+      ),
+    );
+    final style = tester.widget<EditableText>(find.byType(EditableText)).style;
+    expect(style.fontFamily, "Menlo");
+    expect(style.fontSize, 18);
+  });
+
   testWidgets("scrolling during an Alt drag keeps the box's start", (
     tester,
   ) async {

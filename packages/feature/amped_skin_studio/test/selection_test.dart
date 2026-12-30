@@ -88,10 +88,60 @@ void main() {
     expect(box.combine(other)!.bounds, const PixelRect(0, 0, 17, 17));
 
     final doc = _blank()..fill(0, 0, _red);
-    final patch = doc.copy(oval.bounds!, keep: oval.contains)!;
+    final patch = doc.copy(oval.bounds!, coverage: oval.coverage)!;
     final onto = _blank()..paste(patch, 0, 0);
     expect(onto.pixel(0, 0), _white);
     expect(onto.pixel(5, 5), _red);
+  });
+
+  testWidgets("selections are feathered and intersected", (tester) async {
+    final c = SkinStudioController(
+      SkinProject.blank(SkinKind.classic, "Sample"),
+    )..open("volume.bmp");
+    addTearDown(c.dispose);
+    await pumpStudio(tester, c, FakeHost());
+    await tester.pumpAndSettle();
+    final origin = tester.getTopLeft(_canvas);
+    final zoom =
+        tester.getSize(_canvas).width / c.bitmapFor("volume.bmp")!.width;
+    Offset at(int x, int y) => origin + Offset(x + 0.5, y + 0.5) * zoom;
+    PixelSelection picked() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.foregroundPainter)
+        .whereType<SelectionPainter>()
+        .first
+        .selection!;
+    Future<void> drag((int, int) from, (int, int) to) async {
+      final gesture = await tester.startGesture(
+        at(from.$1, from.$2),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(at(to.$1, to.$2));
+      await gesture.up();
+      await tester.pump();
+    }
+
+    c.paint.tool = PaintTool.select;
+    await tester.pump();
+    await drag((2, 2), (11, 9));
+    expect(picked().coverage(2, 5), 255);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await drag((6, 2), (20, 9));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(picked().bounds, const PixelRect(6, 2, 6, 8));
+
+    await pickMenu(tester, "Select", ["Feather..."]);
+    await tester.tap(find.text("Apply"));
+    await tester.pumpAndSettle();
+    expect(picked().coverage(6, 5), inExclusiveRange(0, 255));
+
+    c.paint.feather = 2;
+    await tester.pump();
+    await drag((2, 2), (11, 9));
+    expect(picked().coverage(2, 5), inExclusiveRange(0, 255));
   });
 
   testWidgets("the selection tools pick, and Delete clears what they pick", (
@@ -124,7 +174,7 @@ void main() {
     await tester.tapAt(origin + const Offset(2, 2));
     await tester.pump();
     for (final (key, tool) in [
-      (LogicalKeyboardKey.keyB, PaintTool.pencil),
+      (LogicalKeyboardKey.keyB, PaintTool.brush),
       (LogicalKeyboardKey.keyV, PaintTool.move),
       (LogicalKeyboardKey.keyM, PaintTool.selectEllipse),
       (LogicalKeyboardKey.keyL, PaintTool.lasso),

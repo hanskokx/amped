@@ -1,7 +1,7 @@
 name: amped
 description: "Crank it up."
 publish_to: "none"
-version: 0.7.1+1
+version: 0.9.0+1
 
 environment:
   sdk: ^3.14.3
@@ -10,6 +10,7 @@ environment:
 workspace:
   - packages/core/amped_audacious_skin
   - packages/core/amped_audiobookshelf
+  - packages/core/amped_backup
   - packages/core/amped_bamp_skin
   - packages/core/amped_classic_skin
   - packages/core/amped_code_editor
@@ -18,6 +19,8 @@ workspace:
   - packages/core/amped_lame
   - packages/core/amped_lsp
   - packages/core/amped_disc
+  - packages/core/amped_highlight
+  - packages/core/amped_home_widget
   - packages/feature/amped_audio_cd
   - packages/core/amped_downloads
   - packages/core/amped_fallback_fonts
@@ -73,6 +76,8 @@ dependencies:
     path: packages/feature/amped_audio_cd
   amped_audiobookshelf:
     path: packages/core/amped_audiobookshelf
+  amped_backup:
+    path: packages/core/amped_backup
   amped_classic_skin:
     path: packages/core/amped_classic_skin
   amped_code_editor:
@@ -89,6 +94,8 @@ dependencies:
     path: packages/feature/amped_file_info
   amped_general_preferences:
     path: packages/feature/amped_general_preferences
+  amped_home_widget:
+    path: packages/core/amped_home_widget
   amped_l10n:
     path: packages/core/amped_l10n
   amped_library:
@@ -171,7 +178,7 @@ dependencies:
     git:
       url: https://github.com/hanskokx/flutter_webos_ce.git
       path: packages/flutter_secure_storage_webos
-      ref: 1129226e88350e5610dc8fecc59f3f1c9c69ee9a
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   flutter_soloud: ^5.2.2
   material_ui: ^1.0.0
   media_kit: ^1.2.6
@@ -183,7 +190,7 @@ dependencies:
     git:
       url: https://github.com/hanskokx/flutter_webos_ce.git
       path: packages/package_info_plus_webos
-      ref: 1129226e88350e5610dc8fecc59f3f1c9c69ee9a
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   path: ^1.9.1
   path_provider: ^2.1.5
   pcm_decoder:
@@ -198,13 +205,13 @@ dependencies:
     git:
       url: https://github.com/hanskokx/flutter_webos_ce.git
       path: packages/url_launcher_webos
-      ref: 1129226e88350e5610dc8fecc59f3f1c9c69ee9a
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   volume_controller: ^3.7.1
   webos_bus:
     git:
       url: https://github.com/hanskokx/flutter_webos_ce.git
       path: packages/webos_bus
-      ref: 1129226e88350e5610dc8fecc59f3f1c9c69ee9a
+      ref: cc93794efed6cb5183f8bdea0a70466153d5fa5f
   window_dock:
     path: packages/core/window_dock
   workmanager: ^0.10.10

@@ -29,31 +29,61 @@ and its name, or a classic skin with every bitmap the player draws, painted by
 `.ampskin`, a `.wsz`, a `.wal`, a `.zip` or a folder, also dropped on the
 window.
 
+The files panel makes new files, readmes and licenses (with starter text), and
+in a modern skin adds `.ttf` and `.otf` fonts, picked or dropped on the window
+(`addSkinFonts`): each is copied into `fonts/` or the chosen folder and
+declared with a `truetypefont` element in `skin.xml`.
+
 - **Studio projects.** Save writes a `.ampskin` file (`SkinStudioFile`): a
   zip with the skin's files under `skin/`, the layers of the pictures that
   have them and their masks under `layers/`, and `studio.json` with the kind,
-  name, file times, open tabs and breakpoints, and each layer's group and
-  art, and each picture's guides and part map switch. A picture among the
-  skin's files is always its layers laid over each other, so Export and Preview read nothing else.
+  name, file times, open tabs and breakpoints, each layer's groups, art, masks,
+  styles and paths, and each picture's guides and part map switch. The file says
+  version 2 only when it holds what version 1 cannot (groups inside groups,
+  clipping, mask settings, group or vector masks, a work path, layer styles),
+  so that an
+  older studio refuses it rather than losing that; both are read. A picture
+  among the skin's files is always its layers laid over each other, so Export
+  and Preview read nothing else.
   A new skin asks for its project's name and place first, and is written there
   at once. A new modern skin is a copy of Amped Modern under that name
   (`SkinProject.startingFrom`), scripts and sources included; a classic one is
   drawn by the starter. Opening a skin archive or folder leaves it as it is, and a
   conversion to the other kind starts without layers: the first Save of either
   asks for a project file.
-- **Saving.** Save (the button, or Ctrl or Cmd+S) writes the file shown, with a
+- **Saving.** Save (File > Save, or Ctrl or Cmd+S) writes the file shown, with a
   script's binary, and keeps every other file as last saved; deleted and renamed
   files are written as such with it. "Save all" writes everything. Closing a changed tab asks to save, to put the file back as
   saved (one never saved is removed), or to stay. Leaving the project, closing
-  the window and quitting the app (`QuitSequence`) ask about all of them.
+  the window and quitting the app (`QuitSequence`) ask about all of them, in a
+  dialog over the dimmed window.
 
 ## Export and validation
+
+Saving keeps the project; only Export makes a skin Amped can use, and the studio
+says which is still to be done. The project file keeps the `fingerprint` of
+what was last exported (`SkinProject.fingerprint`), so `ExportState` is
+`never`, `changed` or `current`. Until it is current the slim row says so
+beside a highlighted "Export as skin" button, and the first save of a skin
+never exported explains it once in a bar with its own export button.
 
 - Classic: a zip with the `.wsz` suffix, files at the archive root, names as
   the loaders expect (case preserved, lower-cased on read).
 - Modern: a zip with the `.wal` suffix, `skin.xml` at the root or in one top
-  folder, the compiled scripts included, sources optionally included
-  (default: yes, so the next author can read them).
+  folder, the compiled scripts included.
+- The studio's export packs only what the skin uses (`exportArchive(onlyUsed:
+  true)`, `skin_usage.dart`) and lists the rest in the console. The project
+  keeps every file.
+  - A classic skin: the pictures, cursors and text files the player reads by
+    name.
+  - A modern skin: what is reached from `skin.xml` through the file names in
+    its XML and compiled scripts, wildcards included. A declared TrueType font
+    also needs something to ask for its id, and goes with its declaration
+    otherwise. Script sources are not loaded, so they stay out.
+  - Where names cannot be known, more is kept: every file of a kind whose
+    suffix a script or the XML holds alone (a name built while running), and
+    the whole skin where it includes a plugin's XML (`@WINAMPPATH@Plugins`).
+  - A readme or license (`isSkinNotes`) is always kept.
 - Validation before export (`SkinProject.validate()`, listed in the studio's
   Problems list, each with a jump to its file): errors block Export, warnings
   do not. Save writes the project as it is.
@@ -128,8 +158,8 @@ in a converted skin: a modern slider cannot change its track with its value.
 
 With no skin open the window shows `SkinStudioStartPage`: the ways to start one
 (a classic skin, recommended, a modern skin, marked advanced, or opening a file
-or folder) beside the recent ones. The top bar's home button and the Start page
-command return to it, after asking about unsaved changes.
+or folder) beside the recent ones. File > Close skin returns to it, after asking
+about unsaved changes.
 
 `RecentSkins` keeps the last ten skins opened or saved, with their kind, in the
 settings (`amped.skin_studio.recent`). A skin whose file is gone is marked Not
@@ -140,15 +170,18 @@ be removed.
 
 The window has, from the edges in:
 
-- A top bar for the skin as a whole: Start page, New, Open, Save and Convert, then the
-  command palette, the preview pane, Preview and Export.
+- The menu bar (see Menus and keys), and under it a slim row with the skin's
+  name and kind, the export note, Preview and Export as skin.
 - The file tree at the left, which its header hides. Its + button and right-click menu make a file (a
   script or XML file starts with what makes it one), and duplicate, rename,
   copy, paste and delete one, asking before a delete. F2 renames and Delete
   deletes the focused file. Renaming does not rewrite the XML that names the
-  file; the problems list shows what is then missing.
+  file; the problems list shows what is then missing. In a classic skin, + offers only the
+  files a classic player reads, those already there greyed out, and is off once
+  all are. An empty pane shows a paintbrush; until the reference has been opened
+  once, it also points at the reference's button with a small bobbing arrow.
 - In the middle the tabs, a line of what can be done with the shown file
-  (Compile and Format for a script) with what was last said about it, and the
+  (Compile for a script, Format for a script or XML) with what was last said about it, and the
   editor. A tab dragged near a side of the editor shows its file in that half
   and leaves the tab bar; the pane's header, dragged back to the bar or closed,
   ends the split. Shift, Ctrl or Cmd click marks a second tab, which the
@@ -198,7 +231,7 @@ Each tab is one file or panel. The split pane, tab strip and buttons are in
   every layer, where clicking a part opens its bitmap with that part picked.
 
 A picture opens in the drawing editor (`BitmapDocument` holds the pixels): a
-centered canvas (pencil, eraser, line, rectangle, fill, color picker, selection
+centered canvas (brush, pencil, eraser, line, rectangle, fill, color picker, pen, selection
 with copy and paste, undo and redo, whole-number zoom with Fit, a pixel grid,
 and the part map). A
 `.bmp` is read by the player's decoder (skins often compress theirs) and
@@ -210,15 +243,17 @@ by its grip or title, docks to an edge or floats, and a panel is resized,
 collapsed or closed. A panel dropped on another's title bar becomes a tab of
 it, and a tab is dragged away to stand alone; the divider between two docked
 panels resizes them. A panel too short for its content scrolls
-(`EditorPanel.contentHeight`). The editing toolbar's View menu shows the grid, the
-part map, the rulers and the guides, and opens a closed panel; the zoom
+(`EditorPanel.contentHeight`). The View menu shows the grid, the part map, the
+rulers and the guides, the Window menu opens a closed panel, and the zoom
 controls sit at the far end of their bar (`BarEnd`). A docked toolbar fills its edge, and is gripped by dots
 (`DotGridHandle`) that show while the pointer is over it. This is the
 [`dockable_toolbar`](https://pub.dev/packages/dockable_toolbar) package
 (`DrawingSurface`); panels docked to one side share its height. Where each was
 left is kept in the settings under `amped.skin_studio.layout` (`StudioLayout`).
 A mouse's wheel zooms the picture about the pointer, as a pinch on a trackpad
-does; Shift with the wheel, and two fingers on a trackpad, scroll it. Over the
+does; Shift with the wheel, and two fingers on a trackpad, scroll it. Until a
+zoom is chosen, a picture is shown whole, at up to 4× (a cursor as large as it
+fits), and follows the room it has; Fit shows it as large as it goes. Over the
 picture the pointer is a crosshair, with the pixel under it outlined for the
 pencil and eraser and the tool's picture beside it (`ToolPointer`). In the
 window view, the part under the pointer is lit and named, and the pointer is
@@ -232,7 +267,8 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   `main`, `eqmain` and `pledit`, the places where the player draws over them
   (`classicSpots`). It is read from the tables, not the pixels, so it stays when
   everything is erased. A box too small for its name is named beside the zoom
-  while the pointer is over it.
+  while the pointer is over it. The boxes are never drawn over a mask shown
+  alone.
 - **Rulers and guides.** Rulers in picture pixels run along the top and left
   (Ctrl or Cmd+R). Dragging from one makes a guide on a pixel edge; the move
   tool moves it, and dropping it off the picture removes it (Ctrl or Cmd+;
@@ -254,8 +290,11 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   opens a flyout (`showFlyout`); the button can be held, dragged over an item
   and released to pick it. The shapes show as pictures alone. The options of
   the tool in hand (`ToolOptions`) are a toolbar of their own.
-- **Brush.** The pencil, eraser, line and shape outlines have a size of 1 to 32
-  pixels (`[` and `]`) and are square or round. The pencil, eraser and line
+- **Brush and pencil** (B, Shift B for the other). The brush is in
+  hand to start with. The brush is round and
+  grades its edge; the pencil keeps to whole pixels. They, the eraser, line and
+  shape outlines have a size of 1 to 32 pixels (`[` and `]`), and all but the
+  brush are square or round. The brush, pencil, eraser and line
   also have a hardness (Shift with `[` and `]`): below 100% the brush fades from
   that far out to its edge, and overlapping dabs of one stroke take the
   strongest, so they do not build up. A brush of one pixel and shape outlines
@@ -265,16 +304,31 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Fill.** The fill tool floods the pixels of the active layer within a
   tolerance of the one clicked, in any channel; with joined pixels off it takes
   them all over the picture.
-- **Selection** (`PixelSelection`, any set of pixels). A rectangle, an ellipse,
-  a lasso drawn by hand, or a magic wand that takes what the fill tool would.
-  Shift adds to the selection and Alt takes away; its edge is marching ants
-  (`SelectionPainter`), still where animations are turned off. Delete clears
-  it, Escape drops it, and Copy takes the picked pixels alone.
-  Ctrl or Cmd with A picks everything, D nothing, Shift I the rest, and X cuts.
-  The move tool drags picked pixels, and Ctrl or Cmd with T stretches and turns
-  them (`PixelTransform`); Enter keeps that and Escape puts them back.
-  See-through pixels leave what they are moved over. A drag with Space held
-  moves the view.
+- **Selection** (`PixelSelection`, how much each pixel is picked). A
+  rectangle, an ellipse, a lasso drawn by hand, or a magic wand that takes what
+  the fill tool would. Shift adds to the selection, Alt takes away and both
+  keep what the two share; its edge is marching ants (`SelectionPainter`),
+  still where animations are turned off. The marquees, lasso and wand have a
+  feather in pixels, and Select > Feather softens what is picked already.
+  Drawing, filling, clearing, copying and moving go only as far as a pixel is
+  picked. Delete clears, Escape drops the selection, and Copy takes the picked
+  pixels alone. Ctrl or Cmd with A picks everything, D nothing, Shift I the
+  rest, and X cuts. The move tool drags picked pixels, or with nothing picked
+  the whole layer, and Ctrl or Cmd with T stretches and turns them
+  (`PixelTransform`); Enter keeps that and Escape puts them back. See-through
+  pixels leave what they are moved over. A whole layer moved past the edge
+  comes back when moved again, until something else changes the picture. A drag
+  with Space held moves the view.
+- **Copy and paste.** With pixels selected, Copy takes them from the active
+  layer and Paste puts them on a new layer (on the mask, while one is drawn
+  on). With nothing selected, Copy and Cut take the layers picked, or the group
+  picked, whole, with their masks, styles and groups; they paste above the
+  active layer, in this picture or another, from its top left corner.
+- **Placing images.** Document > Place image puts a `.png`, `.gif`, `.bmp` or
+  JPEG file on a layer of its own, in the middle and made smaller if it does
+  not fit, with the transform box out to move and size it; Escape takes it back
+  out, also after other layers were changed from the panel meanwhile. A file
+  that cannot be read is reported.
 - **Shapes.** A rectangle, rounded rectangle, ellipse, triangle or hexagon,
   outlined in the foreground color and, filled, with the background color
   inside. Shift keeps it as wide as it is tall and Alt draws it from its
@@ -294,20 +348,34 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
   white. Erasing on the bottom layer of a picture without transparency leaves
   the background color. The picker (`ColorPicker`) changes the chosen one on a
   wheel, from swatches or by RGB, HSL or HSV sliders, each with a number to
-  type, with the color before and those used lately. Its value field reads
+  type, under a swatch of the color they make beside the one before, with the
+  color before and those used lately. Its value field reads
   hex, `rgb()`, `hsl()` or `transparent` (`parseColor`), with buttons to copy
   and paste, and a checked swatch picks transparent, which is black on the
   bottom layer of a bitmap. The person's own swatches are added with the `+`
   or a color's menu, removed from the menu or by Alt-click, and kept in the
   settings under `amped.skin_studio.swatches`. The tool, colors, shape and
   picker mode (`PaintState`) are shared by every drawing editor.
-- **Layers.** Dragged to reorder, hidden with their eye and faded with the
-  opacity slider. A hidden layer is left out of the file the skin is exported
-  with; opacity is applied to it.
-- **Layer groups.** Group puts the layer in the group of the one below it, or
-  makes one; Ungroup takes it out. A layer moved between two of a group joins
-  it, and one moved away leaves it. A group is hidden and faded as one, and
-  its list can be folded. Groups do not nest.
+- **Layers.** The panel is laid out as Photoshop's: the blend and the opacity,
+  slid or typed, at the top; the list; and along the bottom a button each for a
+  style, a mask, a group, a new layer and the bin, which takes the mask being
+  edited, the group picked or else the layer. Rows and folders are dragged to
+  reorder or into a folder, several picked rows together; dropped on the bin
+  they are deleted, on New layer copied and on the folder button grouped, and
+  a mask or an effect dropped on the bin is removed. Rows are hidden with their
+  eye. With several layers picked, the bin, duplicate, delete, lock, hide,
+  opacity, blend and the move tool act on all of them; free transform takes one. A hidden layer is left out of the file the skin is exported
+  with; opacity is applied to it. With the move tool out and nothing selected,
+  a box is drawn around what is on the layer or group picked.
+- **Layer groups.** Group puts the layer in a new group to itself, inside the
+  one it is already in, and picked layers are grouped with the whole groups
+  among them. Ungroup takes a layer out one level. A layer moved between two of
+  a group, or dropped just under an open folder's heading, joins it, and one
+  moved away leaves it. A group is hidden, faded and masked as one. It shows
+  as a folder with its layers set in under it, which can be folded, and picking
+  its heading picks the group, putting down any mask
+  being drawn on. With its heading picked and nothing selected, the move
+  tool moves all of it, with its linked masks; a locked layer holds it.
 - **Adjustments.** Hue, saturation and lightness (Ctrl or Cmd+U), or one color
   replaced with another within a tolerance, on the picked pixels of the active
   layer or all of them, previewed as the sliders move.
@@ -319,13 +387,83 @@ too small for the toolbars scrolls (`DrawingSurface.minSize`).
 - **Joining layers.** A layer is duplicated, merged into the one below, or all
   are flattened into one (Ctrl or Cmd with J, E and Shift E, or the layer
   menu). Merging takes two layers that are seen, unlocked and in the same group.
-- **Layer masks.** A mask hides its layer where it is black and shows it where
-  white. Adding one over a selection hides the rest. While it is drawn on
-  (its button on the layer), the drawing tools paint grays on it and the
-  eraser shows the layer again. It can be removed, or applied to the pixels.
+- **Layer masks** (`LayerMask`) work as in Photoshop. A mask hides its layer
+  or group where it is black and shows it where white, and can be turned off,
+  unlinked, weakened (density) and softened (feather) without changing its
+  grays. It is made from nothing, the selection or the layer's transparency,
+  to reveal or hide. A layer's row has its pixels' thumbnail, a chain and the
+  mask's: a click picks which is drawn on, Alt-click shows the mask alone,
+  Shift-click turns it off, Ctrl or Cmd-click takes it as a selection (with
+  Shift added, with Alt taken away), and dragging it moves it to another
+  layer or group, with Alt a copy. `\` tints what it hides red. While it is drawn on,
+  the drawing tools paint grays, the eraser paints the background color and
+  Invert mask swaps black and white, and a notice over the canvas says so and
+  shows the mask alone. Right-clicking a mask's thumbnail shows it alone or
+  over the picture, turns it off, applies or deletes it. Its density and feather
+  are in Properties. A linked mask moves and transforms with
+  the pixels or the shape. It
+  can be removed, or applied to the pixels.
+- **Clipping masks.** A clipped layer shows only where the layer under it that
+  is not clipped does, mixed with that layer's colors, which then lie on the
+  picture with its masks, opacity and blend. Both are in one group, and a layer
+  added among clipped ones is clipped too. Alt-click the line between two
+  layers to clip the upper one or let it go. A layer put among clipped ones
+  joins them, and those whose base is deleted or moved away are let go. A base
+  never becomes clipped, and a copy of one goes above what is clipped to it. A
+  base dropped into another clipped run lets go the layers above it there.
+- **Layer styles** (`LayerStyle`) draw effects from what a layer covers,
+  through its masks, without changing its pixels: bevel and emboss, stroke,
+  inner shadow, inner glow, satin, color and gradient overlay, outer glow and
+  drop shadow. The dialog (double-click a layer's thumbnail, the style button,
+  or Layer > Layer style) previews them and keeps them as one step. A styled
+  layer lists them under it, each with an eye. A style is copied to other
+  layers. Merging or flattening turns effects into pixels, and Export sees
+  them. Groups have no styles, and there is no pattern overlay. Each number is
+  slid or typed, and Preview shows the picture without the change. Only what
+  the effects reach is drawn again, but a style on a layer that covers a large
+  picture still slows painting it.
+- **Paths** (`VectorPath`) are drawn with the pen (P): a click makes a corner,
+  a drag a curve, and a click on the first point closes the run; Enter or
+  Escape ends one left open, a click on an end of it takes it up again and
+  Backspace takes back its last point. Shift keeps a point or handle to steps
+  of 45 degrees. With Ctrl or Cmd a point or handle is
+  dragged, with Alt a handle moves alone and a
+  click on a point turns a corner into a curve or back. A click on a finished
+  path's line adds a point, and on one of its points removes it. A picture has
+  one work path, which is saved with it and undone like drawing. The pen's
+  options make a selection of it (with the pen's feather), fill it, stroke it
+  with the foreground color at the brush size, or make it a vector mask.
+- **Vector masks** (`VectorMask`) hide what is outside a path, on a layer or a
+  group, with the same enabled, density and feather as a layer mask, and on a
+  layer a link to it; the two masks multiply. A click on its thumbnail gives
+  its path to the pen, Shift-click turns it off and dragging it moves it, with
+  Alt a copy; Layer > Vector mask has the rest. One made to reveal or hide all
+  does so until the pen encloses something in it. Rasterizing turns it into a
+  layer mask, keeping what either mask hides. A linked one moves and transforms
+  with the layer when all of the layer is moved.
 - **Preview.** The whole picture, as large as fits (a cursor as it moves).
   While the canvas shows only a part, the rest is shaded, and a tap or drag
   moves the canvas there.
+
+## Menus and keys
+
+Every command is one `StudioCommandId`. The screen and each editor say what can
+run now as `CommandStates` (the drawing editor publishes its own through
+`EditorCommands`), and the menus (`studioMenus`), the keys (`StudioKeys`) and
+the command palette all read that map, so they cannot disagree. A command that
+does not apply is dimmed, not hidden; only the Document menu's entries follow
+what the active pane shows: a picture, a cursor or code.
+
+- The menus are File, Edit, Document, Layer, Select, View, Window and Help.
+  Help > Studio guide opens the reference panel.
+- On macOS they are in the system menu bar while the studio's window is in
+  front ([app-layer.md](app-layer.md)). Elsewhere they are a bar in the window
+  (`PlatformMenuStrip`), opened with F10 or Alt alone; a narrow window folds
+  the last menus into one.
+- Ctrl and Cmd are both accepted.
+- While a text field is typed in, Edit and Select all act on its text
+  (`EditTarget`), and keys meant for the picture leave it alone. While a dialog
+  is open, nothing but that is left.
 
 ## Editor
 
@@ -384,6 +522,10 @@ there is room: the code in its colors, a frame round the part on screen that can
 be dragged, and errors and warnings marked along its edge. "Compare with saved" in the command palette marks the lines
 added and removed since the last save.
 
+"Format" sets out a skin's XML (`formatXml`): it indents each line by the
+elements around it and tidies blank lines and trailing space, changing nothing
+else and moving nothing to another line.
+
 A modern skin's XML is colored and completed (`completeSkinXml`): element
 names, the closing tag, attribute names, and inside quotes the ids of bitmaps,
 cursors, fonts and groups and the files of the skin. A `file` that names
@@ -400,8 +542,33 @@ scripts.
 Hovering over a name in a script shows a card: the declaration or signature in
 color, the comments written above it or beside it, what the reference says of
 the member or the class (`members.json`, `classes.json`), and the file it is
-declared in. Hovering over a link in XML shows the declaring tag and the comment
+declared in. A function of `System` called without naming it has its card too.
+Go to definition on what the scripts don't declare, a member or a class of the
+language, opens that class in the Reference. Hovering over a link in XML shows the declaring tag and the comment
 above it, or the comment the linked file opens with.
+
+The editor tells a script's names apart (`CodeLanguage.maki`): calls of the
+language's own functions, the script's functions, parameters, constants,
+properties and variables, and `///` comments. `EditorThemeScope` colors the
+code area with the theme chosen for the studio's brightness
+(`StudioSettings`, `EditorTheme`); `parseEditorTheme` reads a VS Code color
+theme by its TextMate scopes, and what a theme leaves out stays Amped's.
+
+The editor's font comes from the same scope (`EditorFontScope`). The installed
+families are read from the computer's font folders (`scanFonts`), which groups
+each by what its own tables say of it. A chosen family's style takes nothing
+from the text around it: merged into Amped's, its name would be read as one of
+a package's fonts.
+
+A classic skin's `pledit.txt` and `viscolor.txt` are colored too
+(`CodeLanguage.ini`, `CodeLanguage.visColors`). A line that sets a color has a
+swatch beside it: `skinColorsIn` reads the two files by the player's rules, and
+`withSkinColor` writes a color back in the spelling the file had. A swatch
+opens the color picker beside it, with a paint state of its own, so the color
+drawn with stays. A drag in the picker is one step to undo. A file of the two
+with a bare carriage return for a line end is given `\r\n` when opened
+(`withSkinLineEnds`), as a change to save. Hovering over a `[Text]` or `[misc]` header, or a color of
+`viscolor.txt`, says what it is used for (`skinSectionAt`).
 
 ## Compile, preview and debug
 
@@ -450,7 +617,18 @@ preview as in the player. `amped_wasabi` holds them to this:
 
 - A file a skin names, in XML or a script, is found only in the skin's folder or
   the plugins' (`@WINAMPPATH@`). Of any other file at an absolute path a script
-  learns only whether it exists and how large it is.
+  learns only whether it exists and how large it is, and can list the names
+  in a folder.
+- A script opens a link, plays an address or writes the clipboard only just
+  after the user presses something or types, never by itself.
+- A skin run only to be looked at (`WasabiScriptRuntime.preview`, as in the
+  preview in Preferences) does none of that, sees no file outside its own and the plugins', and stops after a fixed
+  number of instructions.
+- One event and all the events its handler fires share one instruction budget,
+  and nest only so deep.
+- A skin's size is bounded: what its archive unpacks to, its pictures' pixels
+  and the objects its groups expand to. A file is included once, however it is
+  named. The C renderer (`native/skin_preview`) has a budget of its own.
 - `ClassicProFile.openFile` opens music, pictures, text and web links. The list
   says what is allowed, not what isn't, as every system has more kinds of file
   that run something than a list could name. A folder with a suffix, such as an
@@ -474,12 +652,20 @@ how-tos written for this repository, Markdown under
 `classicGuideIds` and `modernGuideIds` list each kind's. A guide line
 `{sheet:name}` shows that bitmap of the starter skin with its pieces outlined
 and listed (`SheetFigure`, from `classicSprites`), so the pictures and places
-cannot drift from what the player draws. A test compiles every `maki` example.
+cannot drift from what the player draws. A test compiles every `maki` example. The modern skin's XML guides
+build one small skin, each `xml` block that starts with a comment naming a file
+being part of it, and a test loads that skin with `WasabiSkinData`.
 
 A modern skin also has **Classes**, made from `makiClasses`, with what each
 member is for from `assets/reference/<language>/members.json`, keyed
 `Class.member`; a member without a description shows its signature alone. Only
 English is written.
+
+The website's skin guide (`website/lib/guide`) is written from the same guides,
+descriptions and starter skin while the site is built, after
+`tool/skin_sheets.dart` has drawn the pictures: `/skin-guide` to get started,
+and a page each for classic and modern skins. A new guide is listed there too,
+in `SkinReference`. Both color code with `amped_highlight`, as the editor does.
 
 ## Cursors
 

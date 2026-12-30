@@ -1,6 +1,7 @@
 import "package:amped_shared_ui/design.dart";
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_skin_studio/amped_skin_studio.dart";
+import "package:amped_skin_studio/src/screens/skin_studio_view.dart";
 import "package:amped_skin_studio/src/screens/split_drop.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -48,7 +49,7 @@ void main() {
     await tester.pump();
     expect(c.isDirty("notes.txt"), isTrue);
     expect(find.byTooltip("Unsaved changes"), findsOneWidget);
-    await tester.tap(find.text("Save"));
+    await pickMenu(tester, "File", ["Save"]);
     await tester.pumpAndSettle();
     expect(host.saves, 1);
     expect(c.hasUnsavedChanges, isFalse);
@@ -98,17 +99,11 @@ void main() {
     final host = FakeHost();
     await pumpStudio(tester, c, host);
     for (final label in ["Classic skin", "Modern skin"]) {
-      await tester.tap(find.text("New"));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
+      await pickMenu(tester, "File", ["New", label]);
     }
     expect(host.creates, [SkinKind.classic, SkinKind.modern]);
-    for (final item in ["Skin file", "Folder"]) {
-      await tester.tap(find.text("Open..."));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(item).last);
-      await tester.pumpAndSettle();
+    for (final item in ["Open...", "Open folder..."]) {
+      await pickMenu(tester, "File", [item]);
     }
     expect((host.opens, host.folderOpens), (1, 1));
   });
@@ -120,7 +115,7 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost();
     await pumpStudio(tester, c, host);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, isEmpty);
     expect(find.text("1 problem blocks export"), findsOneWidget);
@@ -134,7 +129,7 @@ void main() {
     c.setText("extra.xml", "<groupdef/>");
     await tester.pump(const Duration(seconds: 1));
     expect(find.text("gone.png is named but is not there"), findsNothing);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, hasLength(1));
   });
@@ -144,7 +139,7 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost();
     await pumpStudio(tester, c, host);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, hasLength(1));
     expect(
@@ -168,7 +163,7 @@ void main() {
       ..open("scripts/main.m")
       ..analyzeNow();
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(find.text("main.m, line 1"), findsOneWidget);
   });
@@ -258,9 +253,24 @@ void main() {
     await tester.pump();
     expect(find.text("Save your changes?"), findsOneWidget);
     expect(find.text("1 file has changes that aren’t saved."), findsOneWidget);
+    // It stands in the middle of the window, over everything else dimmed.
+    final window = tester.getCenter(find.byType(SkinStudioView));
+    final box = tester.getCenter(find.byKey(const ValueKey("leave dialog")));
+    expect((box - window).distance, lessThan(1));
+    expect(
+      tester.getSize(find.byType(ModalBarrier).last),
+      tester.getSize(find.byType(SkinStudioView)),
+    );
+    await tester.tap(find.text("Preview"), warnIfMissed: false);
+    expect(c.previewing, isFalse, reason: "nothing behind is pressed");
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(await answer, LeaveAnswer.cancel);
+    final second = c.askToLeave();
+    await tester.pump();
     await tester.tap(find.text("Don’t save"));
     await tester.pump();
-    expect(await answer, LeaveAnswer.discard);
+    expect(await second, LeaveAnswer.discard);
     expect(find.text("Save your changes?"), findsNothing);
     final again = c.askToLeave();
     await tester.pump();
@@ -334,24 +344,19 @@ void main() {
     expect(find.text("Nothing reported yet"), findsOneWidget);
   });
 
-  testWidgets("compiling a file that is not a script warns in the console", (
-    tester,
-  ) async {
+  testWidgets("a file that is not a script offers no Compile", (tester) async {
     final c = SkinStudioController(sampleProject());
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     c.open("notes.txt");
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Commands"));
-    await tester.pumpAndSettle();
+    await openPalette(tester);
     await tester.enterText(
       find.widgetWithText(TextField, "Type a command"),
       "Compile",
     );
     await tester.pump();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(c.consoleLines.single.severity, ConsoleSeverity.warning);
+    expect(find.text("Compile"), findsOneWidget);
   });
 
   testWidgets("export hands the host an archive", (tester) async {
@@ -359,7 +364,7 @@ void main() {
     addTearDown(c.dispose);
     final host = FakeHost();
     await pumpStudio(tester, c, host);
-    await tester.tap(find.text("Export"));
+    await tester.tap(find.text("Export as skin"));
     await tester.pumpAndSettle();
     expect(host.exports, hasLength(1));
     expect(host.exports.single.$1, isNotEmpty);

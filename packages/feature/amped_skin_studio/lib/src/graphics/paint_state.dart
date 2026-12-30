@@ -6,6 +6,7 @@ import "package:flutter/foundation.dart";
 /// What the pointer does on a picture.
 enum PaintTool {
   pencil,
+  brush,
   eraser,
   line,
   rectangle,
@@ -19,6 +20,7 @@ enum PaintTool {
   direct,
   gradient,
   text,
+  pen,
   hotspot;
 
   /// Whether the tool changes shapes and gradients already drawn.
@@ -38,10 +40,16 @@ enum ShapeKind { rectangle, roundedRectangle, ellipse, triangle, hexagon }
 /// What is drawn with: the tool, the color and the colors used before. One is
 /// shared by the drawing editors and the color picker.
 class PaintState extends ChangeNotifier {
+  /// [kept] is the state whose kept swatches this one shows and adds to, for a
+  /// color chosen apart from what is drawn with.
+  PaintState({this.kept});
+
+  final PaintState? kept;
+
   /// How the color is being chosen, kept while the picker is away.
   ColorMode mode = ColorMode.wheel;
 
-  PaintTool _tool = PaintTool.pencil;
+  PaintTool _tool = PaintTool.brush;
   int _color = 0xFF000000;
   int _background = 0xFFFFFFFF;
   bool _editingBackground = false;
@@ -58,6 +66,9 @@ class PaintState extends ChangeNotifier {
   set tool(PaintTool tool) {
     if (tool == _tool) return;
     _tool = tool;
+    if (tool == PaintTool.pencil || tool == PaintTool.brush) {
+      _strokeTool = tool;
+    }
     if (tool == PaintTool.select || tool == PaintTool.selectEllipse) {
       _marqueeTool = tool;
     }
@@ -78,12 +89,15 @@ class PaintState extends ChangeNotifier {
     notifyListeners();
   }
 
+  PaintTool _strokeTool = PaintTool.brush;
   PaintTool _marqueeTool = PaintTool.select;
   PaintTool _fillTool = PaintTool.gradient;
   PaintTool _shapeTool = PaintTool.rectangle;
 
-  /// The tool used last of each group that shares a button: the two marquees,
+  /// The tool used last of each group that shares a button: the brush and
+  /// pencil, the two marquees,
   /// gradient and fill, and the shapes and line.
+  PaintTool get strokeTool => _strokeTool;
   PaintTool get marqueeTool => _marqueeTool;
   PaintTool get fillTool => _fillTool;
   PaintTool get shapeTool => _shapeTool;
@@ -110,6 +124,7 @@ class PaintState extends ChangeNotifier {
   bool _brushRound = false;
   int _brushHardness = 100;
   int _tolerance = 0;
+  int _feather = 0;
   bool _contiguous = true;
 
   static const int maxBrush = 32;
@@ -147,6 +162,16 @@ class PaintState extends ChangeNotifier {
     _tolerance = value.clamp(0, 255);
     notifyListeners();
   }
+
+  /// How many pixels to either side the next selection's edge is softened.
+  int get feather => _feather;
+
+  set feather(int value) {
+    _feather = value.clamp(0, maxFeather);
+    notifyListeners();
+  }
+
+  static const int maxFeather = 250;
 
   /// Whether filling and the magic wand keep to pixels joined to the one
   /// picked.
@@ -227,7 +252,7 @@ class PaintState extends ChangeNotifier {
   final List<int> _swatches = [];
 
   /// The colors the person keeps, in the order they were added.
-  List<int> get swatches => List.unmodifiable(_swatches);
+  List<int> get swatches => kept?.swatches ?? List.unmodifiable(_swatches);
 
   /// Reads the kept colors from [store], and writes them there from now on.
   void keepIn(KeyValueStore store) {
@@ -240,12 +265,22 @@ class PaintState extends ChangeNotifier {
   }
 
   void addSwatch(int color) {
+    if (kept case final kept?) {
+      kept.addSwatch(color);
+      notifyListeners();
+      return;
+    }
     if (_swatches.contains(color)) return;
     _swatches.add(color);
     _keep();
   }
 
   void removeSwatch(int color) {
+    if (kept case final kept?) {
+      kept.removeSwatch(color);
+      notifyListeners();
+      return;
+    }
     if (_swatches.remove(color)) _keep();
   }
 

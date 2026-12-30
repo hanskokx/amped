@@ -13,6 +13,10 @@ abstract interface class KeyValueStore {
   String? getString(String key);
   List<String>? getStringList(String key);
 
+  /// What is saved under [key], whatever its kind: a bool, an int, a double,
+  /// a string, a list of strings, or null.
+  Object? getValue(String key);
+
   bool containsKey(String key);
 
   /// Every name that has a value.
@@ -57,6 +61,12 @@ class SharedPreferencesStore implements KeyValueStore {
 
   @override
   List<String>? getStringList(String key) => _preferences.getStringList(key);
+
+  @override
+  Object? getValue(String key) => switch (_preferences.get(key)) {
+    final List<Object?> list => list.cast<String>().toList(),
+    final value => value,
+  };
 
   @override
   bool containsKey(String key) => _preferences.containsKey(key);
@@ -117,6 +127,12 @@ class MemoryKeyValueStore implements KeyValueStore {
 
   @override
   List<String>? getStringList(String key) => _get<List<String>>(key);
+
+  @override
+  Object? getValue(String key) => switch (_values[key]) {
+    final List<String> list => [...list],
+    final value => value,
+  };
 
   @override
   bool containsKey(String key) => _values.containsKey(key);

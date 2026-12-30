@@ -37,6 +37,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skins => 'Skins';
 
   @override
+  String get skinBundleTitle => 'Skin pack';
+
+  @override
   String get options => 'Options';
 
   @override
@@ -172,6 +175,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skinStudioCursorFiles => 'Cursor files';
+
+  @override
+  String get skinStudioImportFontTitle => 'Add font';
+
+  @override
+  String get skinStudioFontFiles => 'Font files';
 
   @override
   String get skinStudioOpenTitle => 'Open Skin';
@@ -885,7 +894,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String removeVisPresetQuestion(String name) {
-    return 'Remove the preset \"$name\"? Its file is deleted.';
+    return 'Remove the preset \"$name\"? Its file will be deleted.';
   }
 
   @override
@@ -1407,11 +1416,17 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count files weren\'t added: videos and some audio formats don\'t play on phones and tablets.',
-      one: '1 file wasn\'t added: videos and some audio formats don\'t play on phones and tablets.',
+          '$count files weren\'t added: their formats don\'t play on phones and tablets.',
+      one: '1 file wasn\'t added: its format doesn\'t play on phones and tablets.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get mobileFolderNotAdded => 'That folder couldn\'t be added.';
+
+  @override
+  String get mobileExitFullScreen => 'Exit full screen';
 
   @override
   String get mobileImportFailed => 'The file couldn\'t be added.';
@@ -1531,6 +1546,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Music in a folder, kept up to date as it changes';
 
   @override
+  String get mobileVideoFolder => 'Video folder';
+
+  @override
+  String get mobileVideoFolderHint =>
+      'Videos in a folder you choose, played where they are';
+
+  @override
+  String get mobileAddVideoFolderRow => 'Add video folder...';
+
+  @override
+  String get mobileNoVideosInFolder =>
+      'There\'s no video Amped can play in that folder.';
+
+  @override
+  String get mobileVideoFolderUnreachable =>
+      'This folder can\'t be reached right now.';
+
+  @override
   String get mobileMusicLibrary => 'Music library';
 
   @override
@@ -1566,6 +1599,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileNeedsAccess => 'Amped needs permission to read your music.';
+
+  @override
+  String get macSpeexUnsupported => 'macOS can\'t play Speex files.';
 
   @override
   String macFolderAccessNeeded(String folder) {
@@ -2117,4 +2153,129 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get skinIconsHint =>
       'Your file manager may keep the old icons until you restart it.';
+
+  @override
+  String get homeWidgetGroup => 'Home widgets';
+
+  @override
+  String get homeWidgetStyle => 'Style';
+
+  @override
+  String get homeWidgetStyleAmped => 'Amped theme';
+
+  @override
+  String get homeWidgetStyleAmpedHint =>
+      'Accent from the current skin, or Amped\'s own theme';
+
+  @override
+  String get homeWidgetStyleSkin => 'Skin';
+
+  @override
+  String get homeWidgetStyleSkinHint =>
+      'Album art in the current skin\'s window frame';
+
+  @override
+  String get homeWidgetStyleSystem => 'System';
+
+  @override
+  String get homeWidgetStyleSystemHint => 'Your device\'s accent color';
+
+  @override
+  String get restoreWarningTitle => 'Restore this backup?';
+
+  @override
+  String get restoreWarningBody =>
+      'Your settings, playlists, library records, skins and presets will be replaced. Anything added since this backup will be removed, though skins stay unless the backup holds all of them.';
+
+  @override
+  String get restoreWarningNext =>
+      'Amped restores it the next time it opens. You\'ll need to sign in to your servers again.';
+
+  @override
+  String restoreWarningDetails(
+    DateTime date,
+    DateTime time,
+    String version,
+    String platform,
+  ) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+    final intl.DateFormat timeDateFormat = intl.DateFormat.jm(localeName);
+    final String timeString = timeDateFormat.format(time);
+
+    return 'Backup from $dateString, $timeString · Amped $version on $platform';
+  }
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get restoreRestartTitle => 'Restart to finish restoring';
+
+  @override
+  String get restoreFailedTitle => 'Couldn’t restore';
+
+  @override
+  String get backupSaveFailedTitle => 'Couldn’t back up';
+
+  @override
+  String get restoreLater => 'Later';
+
+  @override
+  String get restoreQuit => 'Quit Amped';
+
+  @override
+  String get restoreRestartDesktop =>
+      'Quit Amped and open it again to finish restoring. Changes you make before then will be replaced.';
+
+  @override
+  String get restoreRestartMobile =>
+      'Close Amped and open it again to finish restoring. Changes you make before then will be replaced.';
+
+  @override
+  String get restoreDone => 'Backup restored';
+
+  @override
+  String get restoreSignIn => 'Sign in to your servers again.';
+
+  @override
+  String get restoreMissingPaths => 'These locations were not found:';
+
+  @override
+  String get restoreVideoFolders =>
+      'Add these video folders again if they are missing:';
+
+  @override
+  String get restoreRolledBack =>
+      'The backup could not be restored. Your previous setup is unchanged.';
+
+  @override
+  String get restoreNotPutBack =>
+      'The backup could not be restored, and parts of your previous setup could not be put back. A copy of it is in this folder:';
+
+  @override
+  String get backupTooLarge =>
+      'It is larger than the 512 MB Amped can restore.';
+
+  @override
+  String get backupTitle => 'Backup and restore';
+
+  @override
+  String get backupDamaged => 'This file is not a usable Amped backup.';
+
+  @override
+  String get backupNewer =>
+      'This backup is from a newer version of Amped. Update Amped to restore it.';
+
+  @override
+  String get backupFailed => 'The backup could not be saved.';
+
+  @override
+  String get backupSaveTitle => 'Back up settings';
+
+  @override
+  String get backupOpenTitle => 'Restore a backup';
+
+  @override
+  String get backupFileType => 'Amped backup';
 }

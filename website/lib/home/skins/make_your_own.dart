@@ -1,5 +1,6 @@
 import "package:amped_website/common/components/chips.dart";
 import "package:amped_website/common/components/more_link.dart";
+import "package:amped_website/common/links.dart";
 import "package:amped_website/common/styles/colors.dart";
 import "package:amped_website/common/styles/linear_gradient.dart";
 import "package:amped_website/common/styles/reveal.dart";
@@ -30,16 +31,17 @@ class MakeYourOwn extends StatelessComponent {
               styles: Styles(margin: Spacing.zero, color: AppColors.muted),
               [
                 Component.text(
-                  "Your artwork doesn't have to be .bmp anymore. Draw a "
-                  "classic-style skin in PNG, JPG or GIF: keep the classic file "
-                  "names and change the extension, so main.png stands in for "
-                  "main.bmp.",
+                  "Amped has a Skin Studio built in, for classic and modern "
+                  "skins, on macOS, Windows and Linux. Your artwork doesn't "
+                  "have to be .bmp anymore: a classic-style skin takes PNG, "
+                  "JPG and GIF too, so main.png stands in for main.bmp.",
                 ),
               ],
             ),
             MoreLink(
-              "Read the classic skin tutorial",
-              href: "https://winampskins.neocities.org/",
+              "Read the skin guide",
+              href: Links.skinGuide,
+              newTab: false,
               layout: Styles(margin: Margin.only(top: 14.px)),
             ),
           ],

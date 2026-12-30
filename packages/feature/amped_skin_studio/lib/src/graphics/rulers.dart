@@ -118,7 +118,8 @@ class _RulerPainter extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
           text: "$p",
-          style: AmpedText.rem(0.6, color: palette.muted),
+          // The muted color is too faint for numbers this small.
+          style: AmpedText.rem(0.6, color: palette.text),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

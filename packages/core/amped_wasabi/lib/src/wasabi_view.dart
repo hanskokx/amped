@@ -631,7 +631,9 @@ List<List<Offset>>? wasabiLayoutRegion(
   if (base == null) return null;
   final cache = _composedRegions[layout];
   final key = _regionKey(skin, layout);
-  if (key == null) return base;
+  // A background with no visible pixel is no shape: the window carries its
+  // own, as with desktop alpha.
+  if (key == null) return base.isEmpty ? null : base;
   if (cache != null && listEquals(cache.$1, key)) return cache.$2;
 
   final size = layout.size;
@@ -649,7 +651,10 @@ List<List<Offset>>? wasabiLayoutRegion(
     own,
     subtractor,
   )..subtract(subtractor);
-  final region = composed.isFull ? null : rectPolygons(composed.toRects());
+  final rects = composed.toRects();
+  final region = composed.isFull || (base.isEmpty && rects.isEmpty)
+      ? null
+      : rectPolygons(rects);
   _composedRegions[layout] = (key, region);
   return region;
 }
@@ -772,6 +777,13 @@ RegionMask _ownRegion(
     _ => null,
   };
   if (object.tag == "group" && bitmap == null) return mask;
+  // A shaped layer whose picture the skin lacks has no region at all
+  // (Layer::makeRegion).
+  if (object.tag == "layer" &&
+      bitmap == null &&
+      object["rectrgn"]?.trim() != "1") {
+    return mask;
+  }
   final rects = bitmap == null ? null : skin.bitmapRegion(bitmap);
   if (bitmap == null || rects == null) {
     mask.addRect(rect);
@@ -798,6 +810,9 @@ double wasabiBucketExtent(WasabiObject bucket, WasabiSkinData skin) {
   }
   return extent + bucket.intAttr("rightmargin", 2);
 }
+
+/// How tall a `<Wasabi:Button>` is without an `h`.
+const double _wasabiButtonHeight = 21;
 
 /// The size an object takes without `w`/`h` (`getPreferences(SUGGESTED_W)`),
 /// or null to fill the rest of the parent.
@@ -859,6 +874,9 @@ Size? _naturalSize(WasabiObject object, WasabiSkinData skin) {
       );
     case "vis":
       return const Size(76, 16);
+    case "wasabibutton":
+      // A button's height, with no preference for the width.
+      return const Size(double.nan, _wasabiButtonHeight);
     case "group":
       final background = object.background;
       // `autowidthsource`: as wide as that child reaches
@@ -897,7 +915,10 @@ Size? _naturalSize(WasabiObject object, WasabiSkinData skin) {
           object.optInt("default_h")?.toDouble() ??
           based("autoheightsource", width: false) ??
           background?.height;
-      if (w == null && h == null) return null;
+      // With nothing to size it, a group is as wide as Wasabi's default
+      // window, not the rest of the parent: skins place children from its
+      // right edge (WMP11's time).
+      if (w == null && h == null) return const Size(320, double.nan);
       return Size(w ?? double.nan, h ?? double.nan);
     default:
       return null;
@@ -1082,7 +1103,19 @@ class _GroupStack extends StatelessWidget {
     // its parent's alpha): Graviton fades four visualizations in and out
     // as groups.
     final groupAlpha = group.tag == "layout" ? 255 : scope.alphaOf(group);
-    final stack = Stack(
+    // The playlist and the Media Library are windows the skin's own window
+    // hosts, so the groups around them do not cut them off: a skin reaches
+    // past its group by the width of the borders the classic player's
+    // playlist had.
+    final bounds = Offset.zero & size;
+    var reach = bounds;
+    for (final child in group.children) {
+      if (_isWindow(child) && _shows(child)) {
+        reach = reach.expandToInclude(wasabiObjectRect(child, size, skin));
+      }
+    }
+    final clipped = group.tag != "layout" && reach == bounds;
+    Widget stack = Stack(
       // A group is a window of its own, so what its objects draw outside it
       // is cut off (BaseWnd children clip to their parent). Amped Modern's
       // video/vis frame relies on it: its bottom edge sits above its top
@@ -1090,7 +1123,7 @@ class _GroupStack extends StatelessWidget {
       // group's edge can fall inside a screen pixel, and a hard cut then
       // drops its share of that pixel, leaving a see-through line between it
       // and the group beside it.
-      clipBehavior: group.tag == "layout" ? Clip.none : Clip.antiAlias,
+      clipBehavior: clipped ? Clip.antiAlias : Clip.none,
       children: [
         if (background != null)
           Positioned.fill(
@@ -1120,6 +1153,9 @@ class _GroupStack extends StatelessWidget {
             ),
       ],
     );
+    if (!clipped && group.tag != "layout") {
+      stack = ClipRect(clipper: _ReachClipper(reach), child: stack);
+    }
     // A group whose background is only its shape (`drawbackground="0"`), or
     // that has a `regionop="and"` child, shows only where that picture is
     // opaque: Catwoman's EQ drawer slides out of a pocket-shaped mask, and
@@ -1143,18 +1179,20 @@ class _GroupStack extends StatelessWidget {
         : Opacity(opacity: groupAlpha / 255, child: body);
   }
 
-  /// The children in paint order. The Media Library is a window of its
-  /// own in the classic player, in front of the frame its skin draws around it, but
-  /// Amped Modern lists its `<component>` before that frame's group, which
-  /// would paint over it.
+  /// The children in paint order. The playlist and the Media Library are
+  /// windows of their own in the classic player, in front of the artwork
+  /// their skin draws around them, but skins (Amped Modern's library) list
+  /// their `<component>` before a frame's group, which would paint over it.
   static List<WasabiObject> _paintOrder(List<WasabiObject> children) {
-    bool isLibrary(WasabiObject child) => wasabiComponentName(child) == "ml";
-    if (!children.any(isLibrary)) return children;
+    if (!children.any(_isWindow)) return children;
     return [
-      ...children.where((child) => !isLibrary(child)),
-      ...children.where(isLibrary),
+      ...children.where((child) => !_isWindow(child)),
+      ...children.where(_isWindow),
     ];
   }
+
+  static bool _isWindow(WasabiObject child) =>
+      const {"pl", "ml"}.contains(wasabiComponentName(child));
 
   static bool _isDrawn(String tag) => const {
     "layer",
@@ -1734,11 +1772,28 @@ class _RectView extends StatelessWidget {
         scope.skin.color(object["color"], group: object["gammagroup"]) ??
         const Color(0xFFFFFFFF);
     final edges = (object["edges"] ?? "left|right|top|bottom").toLowerCase();
+    // A rect that only gives a bare window its shape: what nothing paints
+    // inside that shape is black in the classic player, not see-through.
+    final parent = object.parent;
+    if (parent != null &&
+        parent.tag == "layout" &&
+        parent.background == null &&
+        parent["desktopalpha"]?.trim() != "1" &&
+        object["color"] == null &&
+        object["sysregion"]?.trim() == "1" &&
+        object.intAttr("filled") == 0) {
+      return IgnorePointer(
+        child: ColoredBox(
+          color: const Color(0xFF000000),
+          child: SizedBox.fromSize(size: size),
+        ),
+      );
+    }
     return IgnorePointer(
       child: CustomPaint(
         size: size,
         painter: _RectPainter(
-          color: color,
+          color: color.withAlpha(scope.alphaOf(object)),
           filled: object.intAttr("filled") != 0,
           thickness: math.max(1, object.intAttr("thickness")),
           left: edges.contains("left"),
@@ -2383,6 +2438,19 @@ class _FxPainter extends CustomPainter {
       oldDelegate.image != image ||
       oldDelegate.mesh != mesh ||
       oldDelegate.alpha != alpha;
+}
+
+/// Clips to [rect], which may reach outside the widget.
+class _ReachClipper extends CustomClipper<Rect> {
+  const _ReachClipper(this.rect);
+
+  final Rect rect;
+
+  @override
+  Rect getClip(Size size) => rect;
+
+  @override
+  bool shouldReclip(_ReachClipper oldClipper) => oldClipper.rect != rect;
 }
 
 /// Clips a layer to the region a script gave it from a map
@@ -4106,11 +4174,23 @@ class _TextViewState extends State<_TextView>
     final color = skin.color(object["color"]) ?? const Color(0xFFFFFFFF);
     final alpha = scope.alphaOf(object);
     final bitmapFont = skin.bitmapFont(object["font"]);
-    final style = _textStyle(
+    // `Text::onPaint` centers only for `center` and `bottom`, and when the
+    // text names no `valign`; any other value, such as `middle`, is none it
+    // knows, and the text stays at the top.
+    final centered = switch (object["valign"]?.toLowerCase()) {
+      null || "center" || "bottom" => true,
+      _ => false,
+    };
+    var style = _textStyle(
       object,
       skin,
       color.withAlpha(color.a == 1 ? alpha : (color.a * alpha).round()),
     );
+    // Text at the top of its box is as deep in it as the font's cell puts
+    // it (GDI draws the whole cell). Squeezed to the font's size, a large
+    // text loses its top to a box placed for the cell (ClassicPro's rating
+    // asterisks, drawn from 5 pixels above their group).
+    if (!centered) style = style.copyWith(height: ui.kTextHeightNone);
     // A shadow given as numbers is in the `Text backgrounds` gamma group
     // (Text::Text); a color element is in its own.
     final shadowColor = skin.color(
@@ -4245,9 +4325,9 @@ class _TextViewState extends State<_TextView>
       _ticker.stop();
     }
     final y =
-        (object["valign"]?.toLowerCase() == "top"
-            ? 0.0
-            : ((widget.size.height - height) / 2).truncateToDouble()) +
+        (centered
+            ? ((widget.size.height - height) / 2).truncateToDouble()
+            : 0.0) +
         object.intAttr("offsety");
     final paint = CustomPaint(
       size: widget.size,
@@ -5267,7 +5347,7 @@ class _WasabiButtonView extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = _WasabiScope.of(context);
     final label = object["#text"] ?? object["text"] ?? "";
-    final height = size.height > 0 ? size.height : 21.0;
+    final height = size.height > 0 ? size.height : _wasabiButtonHeight;
     final Widget button;
     if (WasabiGridButton.supported(scope.skin)) {
       button = WasabiGridButton(

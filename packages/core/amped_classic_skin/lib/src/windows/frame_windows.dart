@@ -22,6 +22,7 @@ class VideoWindow extends StatelessWidget {
     this.onFullscreen,
     this.onTv,
     this.onMisc,
+    this.zoomButtons = true,
     super.key,
   });
 
@@ -39,6 +40,10 @@ class VideoWindow extends StatelessWidget {
 
   /// The 1x and 2x buttons, with the zoom asked for (`VIDCMD_1X`, `_2X`).
   final ValueChanged<double>? onZoom;
+
+  /// Whether the 1x and 2x buttons are there; without them, the TV and misc
+  /// buttons move up to where they were.
+  final bool zoomButtons;
 
   /// The fullscreen button (`VIDCMD_FULLSCREEN`).
   final VoidCallback? onFullscreen;
@@ -73,10 +78,21 @@ class VideoWindow extends StatelessWidget {
           bottom: videoWindowInsets.bottom,
           child: content,
         ),
+        // The frame has all five buttons painted on it: without 1x and 2x,
+        // the bare strip of the bottom bar covers them.
+        if (!zoomButtons)
+          Positioned(
+            left: 24,
+            top: size.height - 29,
+            child: CustomPaint(
+              size: const Size(60, 18),
+              painter: _BareStripPainter(video),
+            ),
+          ),
         // `draw_vw_info`: the playlist font in the minibrowser colours.
         if (title.isNotEmpty || time.isNotEmpty || badge.isNotEmpty)
           Positioned(
-            left: 92,
+            left: zoomButtons ? 92 : 62,
             right: 25,
             top: size.height - 27,
             height: 14,
@@ -102,9 +118,10 @@ class VideoWindow extends StatelessWidget {
           cursor: SkinCursor.titleBar,
         ),
         // Fullscreen, 1x, 2x, TV, misc (`draw_vw_mbuts`).
-        for (var i = 0; i < 5; i++)
+        for (final (slot, i)
+            in (zoomButtons ? const [0, 1, 2, 3, 4] : const [0, 3, 4]).indexed)
           Positioned(
-            left: 9.0 + i * 15,
+            left: 9.0 + slot * 15,
             top: size.height - 29,
             child: SkinButton(
               image: video,
@@ -897,6 +914,27 @@ void _tileX(
   }
   if (x < to)
     _draw(canvas, image, src, Rect.fromLTWH(x, y, to - x, src.height));
+}
+
+/// The Video window's bottom bar with no button on it.
+class _BareStripPainter extends CustomPainter {
+  const _BareStripPainter(this.image);
+
+  final ui.Image image;
+
+  @override
+  void paint(Canvas canvas, Size size) => _tileX(
+    canvas,
+    image,
+    const Rect.fromLTWH(127, 90, 25, 18),
+    0,
+    size.width,
+    0,
+  );
+
+  @override
+  bool shouldRepaint(_BareStripPainter oldDelegate) =>
+      oldDelegate.image != image;
 }
 
 class _VideoFramePainter extends CustomPainter {

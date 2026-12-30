@@ -56,14 +56,16 @@ class StudioTheme extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 iconSize: 14,
                 onPressed: onPressed,
-                icon: StudioIconView(
-                  switch (button) {
-                    DockablePanelButton.collapse => StudioIcon.chevronDown,
-                    DockablePanelButton.expand => StudioIcon.expand,
-                    DockablePanelButton.close => StudioIcon.close,
-                  },
-                  size: 14,
-                  color: palette.muted,
+                // A collapsed panel's chevron points at it, turned on its side.
+                icon: RotatedBox(
+                  quarterTurns: button == DockablePanelButton.expand ? 3 : 0,
+                  child: StudioIconView(
+                    button == DockablePanelButton.close
+                        ? StudioIcon.close
+                        : StudioIcon.chevronDown,
+                    size: 14,
+                    color: palette.muted,
+                  ),
                 ),
               ),
         ),
@@ -73,11 +75,22 @@ class StudioTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final styled = theme.extension<AmpedPalette>() == null ? _fallback : theme;
-    return PlatformTheme(
+    // platform-widget: allowed (only the palette is swapped, below the platform look)
+    return Theme(
       data: styled,
-      child: DockableToolbarTheme(
-        data: toolbarsOf(styled.extension<AmpedPalette>()!),
-        child: child,
+      child: StudioBrightness(
+        child: Builder(
+          builder: (context) {
+            final own = Theme.of(context);
+            return PlatformTheme(
+              data: own,
+              child: DockableToolbarTheme(
+                data: toolbarsOf(own.extension<AmpedPalette>()!),
+                child: child,
+              ),
+            );
+          },
+        ),
       ),
     );
   }

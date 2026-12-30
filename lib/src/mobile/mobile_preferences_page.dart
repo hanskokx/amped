@@ -12,6 +12,7 @@ import "package:amped_theme/amped_theme.dart";
 import "package:material_ui/material_ui.dart";
 
 import "../app/preferences_screen.dart";
+import "mobile_home_widget.dart";
 import "mobile_preferences_pages.dart";
 import "mobile_shell.dart";
 import "mobile_sources_page.dart";
@@ -227,8 +228,10 @@ class _MobilePreferencesPageState extends State<MobilePreferencesPage> {
             listenable: Listenable.merge([
               shell,
               shell.player,
+              shell.backupSettings,
               shell.libraryPreferencesChanged,
               injector<AppearanceService>(),
+              injector<HomeWidgetStyleSetting>(),
               ?shell.sources.downloadSettings,
             ]),
             builder: (context, _) => StreamBuilder<Object?>(

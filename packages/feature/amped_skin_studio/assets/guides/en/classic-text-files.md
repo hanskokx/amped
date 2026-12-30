@@ -8,20 +8,20 @@ the same as two hexadecimal digits each, after a `#`: `#FF8000`.
 
 ## viscolor.txt
 
-24 lines of `r,g,b`, numbered from 0. Anything after the three numbers is a
+24 lines of `r,g,b`, numbered from 1 as the editor numbers them. Anything after the three numbers is a
 comment. A shorter file changes only the first colors.
 
 | Line | Color of |
 | --- | --- |
-| 0 | Background of the visualizer |
-| 1 | The dots behind it |
-| 2 to 17 | The spectrum analyzer, from the top of a full bar (2) to its foot (17) |
-| 18 to 22 | The oscilloscope, from the middle line (18) outward (22) |
-| 23 | The falling peak marks |
+| 1 | Background of the visualizer |
+| 2 | The dots behind it |
+| 3 to 18 | The spectrum analyzer, from the top of a full bar (3) to its foot (18) |
+| 19 to 23 | The oscilloscope, from the middle line (19) outward (23) |
+| 24 | The falling peak marks |
 
 ## pledit.txt
 
-```
+```ini
 [Text]
 Normal=#00FF00
 Current=#FFFFFF
@@ -50,7 +50,7 @@ Cuts a window to a shape: what is outside it is not drawn. It has one section
 for each window it shapes: `[Normal]` (the main window), `[WindowShade]` (the
 main window shaded), `[Equalizer]` and `[EqualizerWS]` (shaded).
 
-```
+```ini
 [Normal]
 NumPoints=4, 4
 PointList=0,1, 275,1, 275,14, 0,14,  3,15, 272,15, 272,116, 3,116

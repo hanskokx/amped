@@ -46,6 +46,12 @@ class MobileVisualizer with WidgetsBindingObserver {
     _syncSoon();
   }
 
+  /// Fills the screen with the visualizer, whether or not its window is open.
+  void showFullscreen() {
+    shell.vis.start();
+    shell.vis.setFullscreen(true);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _inSight = state == AppLifecycleState.resumed;
@@ -76,6 +82,8 @@ class MobileVisualizer with WidgetsBindingObserver {
       shell.pushPage((_) => _FullscreenVis(shell: shell)).whenComplete(() {
         _fullscreenOpen = false;
         shell.vis.setFullscreen(false);
+        // With its window closed there is nothing left to draw it in.
+        if (!_shown) shell.vis.stop();
       }),
     );
   }

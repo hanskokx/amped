@@ -148,14 +148,15 @@ the groups: `generalPreferences` (`amped_general_preferences`, reading
 (`amped_library_browser`, reading `LibraryViewSettings`) and
 `trayPreferences` (`amped_system_tray`). It also exposes a top-level spec
 factory — `generalPageSpec`, `audioPageSpec`, `videoPageSpec`, `mediaLibraryPageSpec`,
-`notificationPreferencesPageSpec`,
+`notificationPreferencesPageSpec`, `studioPageSpec` (`amped_general_preferences`),
 `libraryPreferencesPageSpec`,
 `skinsOverviewPageSpec`, `skinsBrowserPageSpec` and `visPageSpec` — that
 renders the page through `PreferencesGroupsPage` or its own content, so the
 dialogs can register it. Pages with their own content (Skins and
 its two children, Visualizers, Media Sources) keep a bespoke builder
 but take the same header and styling. The Skins page shows the skin that is
-on, not a list: a live preview with its author, version and comments, and for
+on, not a list: a live preview with its author, version, comments and its
+license and readme files, and for
 a modern skin its options and color themes with an Apply button (the same
 preview controller and `commitModernChanges` the Installed page uses). Picking
 another skin stays on Installed.
@@ -167,7 +168,8 @@ another skin stays on Installed.
   the order of the tree, the most used first, and says which pages sit under
   which: General, Media Library with Media Sources and Downloads under it,
   Audio, Skins with Installed and Browser under it, Visualizers,
-  Notifications, Video, and Optical Discs where discs can be read. General
+  Notifications, Video, Studio (not in a browser), and Optical Discs where
+  discs can be read. General
   ends with the system tray's settings (`trayPreferences`) and the update
   settings from `amped_updates` (`updatePreferences`), which the app hands to
   `generalPageSpec`; a store's copy has no update settings. `PreferencesRegistry`
@@ -226,9 +228,10 @@ another look from the `AMPED_LOOK` environment variable (`drawnGlass`,
 **Settings.** The keys are unchanged where a setting already existed.
 `amped.auto_resume` (default on) is whether podcasts and audiobooks continue
 where they were left without asking; `amped.video_auto_resume` (default on)
-is the same for videos, desktop only, so the shell's `_offerResume` picks by
-`Playlist.isVideo`. A phone plays no video and so keeps a single setting for
-every entry. When either is off, Amped asks before continuing. The library's
+is the same for videos, so the shell's `_offerResume` picks by
+`Playlist.isVideo`. A phone has no Video preferences page, so there videos
+keep the video settings' defaults. When either is off, Amped asks before
+continuing. The library's
 sorting and filtering is one `LibraryViewSettings` object
 (`amped.library_view`) shared by the Media Library window, the desktop page
 and the phone's page, and each notifies the other through the shell's

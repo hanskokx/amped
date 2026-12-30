@@ -47,17 +47,16 @@ void main() {
     expect(right, everyElement(ClassicWindow.playlist.width));
   });
 
-  testWidgets("the Preview button opens and closes its panel", (tester) async {
+  testWidgets("Window > Skin preview opens and closes its panel", (
+    tester,
+  ) async {
     final c = _bundled();
     addTearDown(c.dispose);
     await pumpStudio(tester, c, FakeHost());
     await tester.pumpAndSettle();
-    final button = find.byTooltip("Preview pane").first;
-    await tester.tap(button);
-    await tester.pumpAndSettle();
+    await pickMenu(tester, "Window", ["Skin preview"]);
     expect(find.byType(ClassicWindowView), findsOneWidget);
-    await tester.tap(button);
-    await tester.pumpAndSettle();
+    await pickMenu(tester, "Window", ["Skin preview"]);
     expect(find.byType(ClassicWindowView), findsNothing);
   });
 }

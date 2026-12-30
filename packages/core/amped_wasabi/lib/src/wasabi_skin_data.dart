@@ -20,6 +20,7 @@ import "wasabi_gradient.dart";
 import "wasabi_kabukicho.dart";
 import "wasabi_path.dart";
 import "wasabi_playlist.dart" show wasabiComponentName;
+import "wasabi_png.dart";
 import "xml.dart";
 
 /// A bitmap element: a crop of a skin image (`<bitmap id file x y w h>`).
@@ -452,7 +453,7 @@ class WasabiObject {
   final List<WasabiObject> children;
 
   /// A group's or layout's `background` bitmap.
-  final WasabiBitmap? background;
+  WasabiBitmap? background;
 
   String? operator [](String name) => attributes[name];
 
@@ -570,7 +571,7 @@ class WasabiLayout {
     required this.id,
     required this.root,
     required ui.Size size,
-    required this.region,
+    required this._region,
   }) : _initialSize = size;
 
   final String id;
@@ -601,7 +602,7 @@ class WasabiLayout {
     id: id,
     root: root.copy(),
     size: _initialSize,
-    region: region,
+    region: _region,
   );
 
   /// The window size of this layout; scripts may change it (`resize`,
@@ -669,11 +670,33 @@ class WasabiLayout {
   /// `redock`, or null when it did not animate.
   double? get redockSeconds => double.tryParse(root["#redockspeed"] ?? "");
 
+  /// The background's shape, in the background picture's own pixels.
+  final List<List<ui.Offset>>? _region;
+
+  List<List<ui.Offset>>? _stretched;
+  ui.Size? _stretchedTo;
+
   /// The window's shape: where the base texture is not fully transparent,
   /// as a list of polygons in layout pixels; null for a rectangular window.
   /// Everything the layout draws is clipped to it, as the original clips
-  /// the window to its region.
-  final List<List<ui.Offset>>? region;
+  /// the window to its region. It stretches to the window's size with the
+  /// background (`Group::ensureScaledRegValid`).
+  List<List<ui.Offset>>? get region {
+    final region = _region;
+    final from = root.background?.size;
+    final to = size;
+    if (region == null || from == null || from.isEmpty || from == to) {
+      return region;
+    }
+    if (_stretchedTo == to) return _stretched;
+    final sx = to.width / from.width;
+    final sy = to.height / from.height;
+    _stretchedTo = to;
+    return _stretched = [
+      for (final polygon in region)
+        [for (final p in polygon) ui.Offset(p.dx * sx, p.dy * sy)],
+    ];
+  }
 }
 
 /// A container: one skinned window and its layouts.
@@ -987,11 +1010,30 @@ class WasabiSkinData {
       if (found != null) return found;
     }
     for (final candidate in containers) {
-      if (candidate.component case final guid? when guids.contains(guid)) {
-        return candidate;
-      }
+      if (_isTagged(candidate, kind, guids)) return candidate;
     }
     return null;
+  }
+
+  /// Whether [container]'s component guid marks it as the [kind] window.
+  /// A window that holds only other components is mislabeled (a media
+  /// library tagged `guid:pl`), whatever its guid says.
+  static bool _isTagged(
+    WasabiContainer container,
+    String kind,
+    List<String> guids,
+  ) {
+    if (!guids.contains(container.component)) return false;
+    final held = <String>{};
+    void visit(WasabiObject object) {
+      if (wasabiComponentName(object) case final name?) held.add(name);
+      object.children.forEach(visit);
+    }
+
+    for (final layout in container.layouts) {
+      visit(layout.root);
+    }
+    return held.isEmpty || held.contains(kind == "library" ? "ml" : kind);
   }
 
   /// The skin's Album Art window: Amped Modern's `amped.albumart` (or `winamp.albumart`, as
@@ -1175,13 +1217,19 @@ class WasabiSkinData {
   /// for what a script may ask about any file, not for reading it.
   static String? findAnyFile(String path) {
     final text = path.replaceAll("\\", "/");
-    if (wasabiNetworkHost(text) != null) {
-      return File(text).existsSync() ? text : null;
-    }
+    // A file, not a device or a pipe: reading those never ends.
+    String? regular(String? found) =>
+        found != null &&
+            FileStat.statSync(found).type == FileSystemEntityType.file
+        ? found
+        : null;
+    if (wasabiNetworkHost(text) != null) return regular(text);
     final drive = RegExp(r"^[A-Za-z]:/").hasMatch(text);
     if (!drive && !text.startsWith("/")) return null;
     final base = drive ? text.substring(0, 3) : "/";
-    return _findFile(base, _segments(text.substring(base.length)).join("/"));
+    return regular(
+      _findFile(base, _segments(text.substring(base.length)).join("/")),
+    );
   }
 
   static int _fontSerial = 0;
@@ -1393,7 +1441,9 @@ class WasabiSkinData {
             if (node["file"] case final file?) {
               scriptFiles.add((file, node["#dir"] ?? root));
             }
-            if (topLevel) {
+            // One in a container but outside its layouts belongs to no
+            // group, like one outside every container.
+            if (topLevel || inContainer) {
               scripts.add(
                 WasabiObject("script", Map.of(node.attributes), const []),
               );
@@ -1421,6 +1471,7 @@ class WasabiSkinData {
     // the first. Wasabi 5's PaletteManager would pick the last one
     // (findLastItem), which puts the frame's titlebar glass on the player.
     final images = <String, ui.Image?>{};
+    final budget = _PixelBudget();
     final bitmaps = <String, WasabiBitmap>{};
     for (final (node, dir) in bitmapNodes) {
       final id = node["id"];
@@ -1438,6 +1489,7 @@ class WasabiSkinData {
         if (color == null) continue;
         final width = int.tryParse(node["w"] ?? "") ?? 1;
         final height = int.tryParse(node["h"] ?? "") ?? 1;
+        if (!budget.take(width, height)) continue;
         final image = await wasabiSolidImage(width, height, color);
         if (image != null) {
           bitmaps[bitmapKey] = WasabiBitmap(
@@ -1456,6 +1508,7 @@ class WasabiSkinData {
       if (file.trim().toLowerCase() == r"$gradient") {
         final width = int.tryParse(node["w"] ?? "") ?? 1;
         final height = int.tryParse(node["h"] ?? "") ?? 1;
+        if (!budget.take(width, height)) continue;
         final image = await wasabiGradientImage(
           width,
           height,
@@ -1489,7 +1542,7 @@ class WasabiSkinData {
       if (path == null) continue;
       final image = images.containsKey(path)
           ? images[path]
-          : images[path] = await _decode(path);
+          : images[path] = await _decode(path, budget);
       if (image == null) continue;
       // Any of x, y, w and h may be left out: the corner is 0,0 and the
       // size runs to the image's far edge (miniplayer gives `h` alone, for a
@@ -1535,7 +1588,7 @@ class WasabiSkinData {
       if (path == null) continue;
       final image = images.containsKey(path)
           ? images[path]
-          : images[path] = await _decode(path);
+          : images[path] = await _decode(path, budget);
       if (image == null) continue;
       bitmaps[key] = WasabiBitmap(
         image,
@@ -1620,7 +1673,7 @@ class WasabiSkinData {
         if (path == null) continue;
         final image = images.containsKey(path)
             ? images[path]
-            : images[path] = await _decode(path);
+            : images[path] = await _decode(path, budget);
         if (image == null) continue;
         table = WasabiBitmap(
           image,
@@ -1692,18 +1745,24 @@ class WasabiSkinData {
           root.attributes["w"] =
               "${math.max(_dialogWidth, root.optInt("minimum_w") ?? 0)}";
         }
-        final size = _layoutSize(root);
+        final size = _layoutSize(root, bitmaps);
         // A nested container is a script's helper window, sized when the
         // script shows it.
         if (size.isEmpty && !nested) continue;
+        // A see-through background with no visible pixel (Crystal Skin's)
+        // would leave nothing of the window: it draws its plain one.
+        final plain = builder.bitmapOf(child["background"]);
+        final drawn = root.background;
+        if (plain != null &&
+            drawn != null &&
+            drawn != plain &&
+            ((await alphaRects(drawn))?.isEmpty ?? false)) {
+          root.background = plain;
+        }
         // The window region is the pixels with any alpha of the picture the
-        // window draws with desktop alpha on, which is always: its
-        // `alphabackground` when it has one (its soft glow is part of the
-        // window), else the base texture (Layout::desktopAlpha_autoTurnOn).
-        final background =
-            builder.bitmapOf(child["alphabackground"]) ??
-            builder.bitmapOf(child["background"]) ??
-            root.background;
+        // window draws (an `alphabackground`'s soft glow is part of the
+        // window).
+        final background = root.background;
         if (background != null) {
           // Objects with `sysregion` add to (or cut from) the shape.
           for (final bitmap in _regionBitmaps(root, bitmaps)) {
@@ -1733,6 +1792,16 @@ class WasabiSkinData {
           ),
         );
       }
+      // A layout whose groups the skin never defines opens an empty window
+      // (a misspelled frame in the first of a component window's layouts):
+      // the next one is shown.
+      bool empty(WasabiLayout layout) =>
+          layout.root.children.isNotEmpty &&
+          layout.root.children.every(
+            (c) =>
+                c.tag == "group" && !groupDefs.containsKey(c.id.toLowerCase()),
+          );
+      if (!layouts.every(empty)) layouts.removeWhere(empty);
       if (layouts.isEmpty) return null;
       final x = int.tryParse(node["default_x"] ?? "");
       final y = int.tryParse(node["default_y"] ?? "");
@@ -1750,6 +1819,17 @@ class WasabiSkinData {
       );
     }
 
+    // The group the classic player's component windows hold, which skins with
+    // their own frame name without defining.
+    if (!groupDefs.containsKey("component.content.group")) {
+      for (final node in parseXmlFragment('''
+<groupdef id="component.content.group">
+  <windowholder x="0" y="0" w="0" relatw="1" h="0" relath="1" hold="@ALL@"/>
+</groupdef>''')) {
+        groupDefs["component.content.group"] = node;
+      }
+    }
+
     XmlNode? frameNode;
     for (final (node, nested) in containerNodes) {
       final hold = (node["hold"] ?? "").toLowerCase();
@@ -1764,14 +1844,6 @@ class WasabiSkinData {
     // gives none but does draw standard frames.
     if (frameNode == null &&
         groupDefs.containsKey("wasabi.standardframe.statusbar")) {
-      if (!groupDefs.containsKey("component.content.group")) {
-        for (final node in parseXmlFragment('''
-<groupdef id="component.content.group">
-  <windowholder x="0" y="0" w="0" relatw="1" h="0" relath="1" hold="@ALL@"/>
-</groupdef>''')) {
-          groupDefs["component.content.group"] = node;
-        }
-      }
       frameNode = parseXmlFragment('''
 <container id="resizable_status" name=":componenttitle" dynamic="1" hold="@all@">
   <layout id="normal" minimum_h="116" minimum_w="275">
@@ -1785,11 +1857,10 @@ class WasabiSkinData {
     // skins) goes in a copy of its component frame, as the classic player makes one for
     // each component it holds (`hold="@all@"`, `guid:default`).
     if (frameNode != null) {
-      bool has(List<String> ids, List<String> guids) => containers.any(
-        (c) =>
-            ids.contains(c.id) ||
-            (c.component != null && guids.contains(c.component)),
-      );
+      bool has(String kind, List<String> ids, List<String> guids) =>
+          containers.any(
+            (c) => ids.contains(c.id) || _isTagged(c, kind, guids),
+          );
       const frames = {
         "pl": ("guid:pl", Size(275, 232), "Playlist Editor"),
         "library": ("guid:ml", Size(500, 348), "Media Library"),
@@ -1799,7 +1870,7 @@ class WasabiSkinData {
       for (final MapEntry(key: kind, value: (guid, size, title))
           in frames.entries) {
         final (ids, guids) = wasabiWindowContainers[kind]!;
-        if (has(ids, guids)) continue;
+        if (has(kind, ids, guids)) continue;
         final copy = await buildContainer(
           frameNode,
           false,
@@ -2000,7 +2071,10 @@ class WasabiSkinData {
   /// How wide a dialog that states no width opens.
   static const int _dialogWidth = 320;
 
-  static ui.Size _layoutSize(WasabiObject layout) {
+  static ui.Size _layoutSize(
+    WasabiObject layout,
+    Map<String, WasabiBitmap> bitmaps,
+  ) {
     final w = layout.optInt("w") ?? layout.optInt("default_w");
     final h = layout.optInt("h") ?? layout.optInt("default_h");
     final background = layout.background;
@@ -2014,10 +2088,27 @@ class WasabiSkinData {
           .toDouble();
     }
 
-    return ui.Size(
-      side(w, background?.width.round(), layout.optInt("minimum_w")),
-      side(h, background?.height.round(), layout.optInt("minimum_h")),
+    final width = side(
+      w,
+      background?.width.round(),
+      layout.optInt("minimum_w"),
     );
+    var height = side(
+      h,
+      background?.height.round(),
+      layout.optInt("minimum_h"),
+    );
+    // A layout that gives a width but nothing to take a height from (Yaxay3's
+    // player) holds its art in layers: it reaches to the bottom of them.
+    if (height == 0 && width > 0) {
+      for (final layer in layout.children) {
+        if (layer.tag != "layer") continue;
+        final picture = bitmaps[layer["image"]?.toLowerCase()];
+        final tall = layer.optInt("h") ?? picture?.height.round() ?? 0;
+        height = math.max(height, ((layer.optInt("y") ?? 0) + tall).toDouble());
+      }
+    }
+    return ui.Size(width, height);
   }
 
   /// Reads [path] and expands its `<include>`s (paths relative to the
@@ -2027,7 +2118,8 @@ class WasabiSkinData {
     String root,
     Set<String> seen,
   ) async {
-    if (!seen.add(path)) return const [];
+    // `x/../a.xml` is `a.xml`: a file is read once however it is named.
+    if (!seen.add(_segments(path).join("/").toLowerCase())) return const [];
     final String source;
     try {
       final bytes = await WasabiFiles.readBytesAsync(path);
@@ -2102,10 +2194,15 @@ class WasabiSkinData {
     }
   }
 
-  static Future<ui.Image?> _decode(String path) async {
+  /// The picture in the file at [path], or null when it cannot be read or
+  /// [budget] has no room for its size.
+  static Future<ui.Image?> _decode(String path, _PixelBudget budget) async {
     try {
-      final bytes = await WasabiFiles.readBytesAsync(path);
-      final codec = await ui.instantiateImageCodec(bytes);
+      final bytes = pngWithoutGamma(await WasabiFiles.readBytesAsync(path));
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      if (!budget.take(descriptor.width, descriptor.height)) return null;
+      final codec = await descriptor.instantiateCodec();
       final frame = await codec.getNextFrame();
       return frame.image;
     } on Object {
@@ -2252,7 +2349,10 @@ class WasabiSkinData {
         final below = _below(parts, folder);
         if (below != null) return _findFile(folder, below.join("/"));
       }
-      return null;
+      // Windows does not take a leading `/` for a root, so the classic
+      // player looks for such a file below the one naming it.
+      if (!file.startsWith("/")) return null;
+      relative = relative.substring(1);
     }
     final bases = preferDir ? [dir, root] : [root, dir];
     for (final base in bases) {
@@ -2298,6 +2398,23 @@ class WasabiSkinData {
   }
 }
 
+/// The pixels the pictures of one skin may take: a small file can declare a
+/// picture of gigabytes.
+class _PixelBudget {
+  static const int largestImage = 16 * 1024 * 1024;
+
+  int _left = 128 * 1024 * 1024;
+
+  /// Takes a [width] by [height] picture, when there is room for it.
+  bool take(int width, int height) {
+    final w = width.clamp(1, largestImage + 1);
+    final h = height.clamp(1, largestImage + 1);
+    if (w > largestImage ~/ h || w * h > _left) return false;
+    _left -= w * h;
+    return true;
+  }
+}
+
 /// Resolves `<group>` references (and XUI tags such as
 /// `<Wasabi:MainFrame:NoStatus>`) into the objects of their `<groupdef>`,
 /// and applies `<sendparams>` / `<hideobject>`.
@@ -2322,6 +2439,12 @@ class _TreeBuilder {
 
   /// The place of the layout being built.
   int? _asOf;
+
+  /// The most objects a skin's layouts may expand to: groups that each hold
+  /// several others grow without bound.
+  static const int maxObjects = 200000;
+
+  int _built = 0;
 
   /// The groupdef [key] means in the layout being built: the last definition
   /// before the layout when the id is defined more than once.
@@ -2373,13 +2496,19 @@ class _TreeBuilder {
       : bitmaps[aliases[id.toLowerCase()] ?? id.toLowerCase()];
 
   WasabiObject buildLayout(XmlNode layout) {
-    // With desktop alpha the original draws `alphabackground` when given.
+    // Naming `alphabackground` turns desktop alpha on, and the original then
+    // draws it (`Layout::setXuiParam`).
     final background =
         bitmapOf(layout["alphabackground"]) ?? bitmapOf(layout["background"]);
     _asOf = layoutOrder?[layout];
     final root = WasabiObject(
       "layout",
-      Map.of(layout.attributes),
+      // Such a window is drawn as it is, not cut to its background's shape
+      // (Sonara's display fills the hole in the middle of its own).
+      _overlaid([
+        if (layout["alphabackground"] != null) const {"desktopalpha": "1"},
+        layout.attributes,
+      ]),
       _children(layout.children, const {}),
       background: background,
     );
@@ -2393,6 +2522,7 @@ class _TreeBuilder {
     final key = id.toLowerCase();
     final def = groupDefs[key];
     if (def == null) return null;
+    _built = 0;
     return _group(def, {"id": def["id"] ?? id}, {key});
   }
 
@@ -2406,6 +2536,9 @@ class _TreeBuilder {
   }
 
   WasabiObject? _build(XmlNode node, Set<String> stack) {
+    if (++_built > maxObjects) {
+      throw const FormatException("The skin's groups expand without end");
+    }
     switch (node.tag) {
       case "script" || "sendparams" || "hideobject":
         // Kept (not drawn): scripts run per group instance, and parameters
@@ -2443,6 +2576,7 @@ class _TreeBuilder {
           ].join(";");
           return group;
         }
+        if (_unframed(node, stack) case final unframed?) return unframed;
         if (node.tag == "componentbucket") {
           final items = _bucketItems(node, stack);
           if (items.isNotEmpty) {
@@ -2533,6 +2667,24 @@ class _TreeBuilder {
     }
     layoutWasabiFrame(frame, size);
     return frame;
+  }
+
+  /// A standard frame the skin does not define, which the classic player
+  /// takes from its own built-in skin: its content group alone, where that
+  /// frame would put it. Null for any other tag, or one with no content.
+  WasabiObject? _unframed(XmlNode node, Set<String> stack) {
+    final params = _defaultFrameParams[_defaultXuiIds[node.tag]]?.split(",");
+    final content = node["content"];
+    if (params == null || content == null) return null;
+    const keys = ["x", "y", "w", "h", "relatx", "relaty", "relatw", "relath"];
+    final placed = _build(
+      XmlNode("group", {
+        "id": content,
+        for (final (i, key) in keys.indexed) key: params[i],
+      }),
+      stack,
+    );
+    return WasabiObject("group", Map.of(node.attributes), [?placed]);
   }
 
   /// The controls Wasabi draws itself (`<Wasabi:Text>`, `Button`,
@@ -2753,12 +2905,15 @@ class _TreeBuilder {
     children.addAll(_children(def.children, stack));
     // `inherit_content="scripts"` keeps the scripts of the default definition
     // of the same group: the standard frames' script, which the classic player's own
-    // default skin supplies.
+    // default skin supplies. A script of the skin's own that is given no place
+    // for the content (buttons on the frame) runs beside it.
     final id = def["id"]?.toLowerCase();
     if ((def["inherit_content"]?.toLowerCase().contains("scripts") ?? false) &&
         id != null &&
         _defaultFrameParams.containsKey(id) &&
-        !children.any((c) => c.tag == "script")) {
+        !children.any(
+          (c) => c.tag == "script" && (c["param"]?.isNotEmpty ?? false),
+        )) {
       children.add(
         WasabiObject("script", {
           "id": "standardframe.script",
@@ -2769,16 +2924,18 @@ class _TreeBuilder {
     }
     // The inheriting groupdef also takes the parent's own attributes, its
     // background among them (Resin's static frame has the base frame's).
-    final attributes = {
+    final attributes = _overlaid([
       if (parent != null && !stack.contains(inherited))
-        for (final MapEntry(:key, :value) in parent.attributes.entries)
-          if (key != "id" &&
-              key != "xuitag" &&
-              key != "inherit_group" &&
-              !key.startsWith("#"))
-            key: value,
-      ...def.attributes,
-    };
+        {
+          for (final MapEntry(:key, :value) in parent.attributes.entries)
+            if (key != "id" &&
+                key != "xuitag" &&
+                key != "inherit_group" &&
+                !key.startsWith("#"))
+              key: value,
+        },
+      def.attributes,
+    ]);
     // A use that says `fitparent="1"` fills its parent whatever place and
     // size the groupdef gives (ClassicPro's player area, whose groupdef is
     // 100 pixels high: its script makes the window taller when the area has
@@ -2788,7 +2945,7 @@ class _TreeBuilder {
         (key, _) => const {"x", "y", "w", "h"}.contains(key),
       );
     }
-    attributes.addAll(use);
+    _overlay(attributes, use);
     // The groupdef's id names the group unless the use gives it another;
     // an `instanceid` names this one instance (Amped Modern's title bars
     // tell their two streaks apart by it).
@@ -2804,6 +2961,28 @@ class _TreeBuilder {
     _embedXui(group, def["embed_xui"], use);
     _applyParams(group);
     return group;
+  }
+
+  /// [layers] as the parameters of one group, each set over the ones before.
+  static Map<String, String> _overlaid(List<Map<String, String>> layers) {
+    final attributes = <String, String>{};
+    for (final layer in layers) {
+      _overlay(attributes, layer);
+    }
+    return attributes;
+  }
+
+  /// Sets [params] on [attributes] in the order the XML names them. Naming a
+  /// `background` turns drawing it back on (`Group::setXuiParam`), so only a
+  /// `drawbackground` after it hides the picture.
+  static void _overlay(
+    Map<String, String> attributes,
+    Map<String, String> params,
+  ) {
+    for (final MapEntry(:key, :value) in params.entries) {
+      if (key == "background") attributes.remove("drawbackground");
+      attributes[key] = value;
+    }
   }
 
   /// The parameters a group (and any GuiObject) knows itself: the XML

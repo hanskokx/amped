@@ -14,6 +14,8 @@ import "../extensions/skin_views.dart";
 import "../generated/skins_localizations.dart";
 import "../preview/skin_previewer.dart";
 import "skin_load_failed.dart";
+import "skin_notes.dart";
+import "skin_text_box.dart";
 
 /// The Installed page of the Preferences dialog, under Skins.
 const PreferencesPage skinsInstalledPreferences = PreferencesPage(
@@ -209,10 +211,11 @@ class _ActiveSkin extends StatelessWidget {
     );
     final controller_ = controller;
     final details = controller_ == null
-        ? _SkinDetails(info: info, fields: const {})
+        ? _SkinDetails(host: host, info: info, fields: const {})
         : ListenableBuilder(
             listenable: controller_,
             builder: (context, _) => _SkinDetails(
+              host: host,
               info: info,
               fields: controller_.skin?.info ?? const {},
             ),
@@ -254,8 +257,13 @@ class _ActiveSkin extends StatelessWidget {
 /// What a skin says of itself: its name, its kind, and the author, version,
 /// homepage and comments its description gives, where it gives them.
 class _SkinDetails extends StatelessWidget {
-  const _SkinDetails({required this.info, required this.fields});
+  const _SkinDetails({
+    required this.host,
+    required this.info,
+    required this.fields,
+  });
 
+  final SkinsPreferencesHost host;
   final SkinInfo info;
 
   /// The skin's own `<skininfo>` fields.
@@ -296,6 +304,18 @@ class _SkinDetails extends StatelessWidget {
             ),
           ),
         SkinComments(comment: field("comment"), collapsible: false),
+        SkinNotes(directory: info.directory),
+        if (!info.isBundled)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: PlatformTextButton(
+              onPressed: () => host.reportSkin(
+                info.name,
+                link: host.skins.sourceOf(info.name),
+              ),
+              child: Text(l10n.skinReportBroken),
+            ),
+          ),
       ],
     );
   }
@@ -449,9 +469,12 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
     await showSkinLoadFailed(
       context,
       selected.name,
-      onReportBug: host.reportBug,
+      onReportBug: () => _report(selected.name),
     );
   }
+
+  void _report(String name) =>
+      host.reportSkin(name, link: host.skins.sourceOf(name));
 
   void _close() => host.close();
 
@@ -566,6 +589,13 @@ class _SkinsBrowserPageState extends State<SkinsBrowserPage>
                                     label: localizations.skinStudioMenu,
                                     icon: Icons.brush_outlined,
                                     onPressed: open,
+                                  ),
+                                // A skin that ships with the app is reported
+                                // as any bug is.
+                                if (!selected.isBundled)
+                                  PlatformTextButton(
+                                    onPressed: () => _report(selected.name),
+                                    child: Text(l10n.skinReportBroken),
                                   ),
                               ],
                             ),
@@ -848,6 +878,14 @@ class _SkinPreviewState extends State<SkinPreview> {
               builder: (context, _) =>
                   SkinComments(comment: controller.skin?.info["comment"]),
             ),
+          if (widget.showComments)
+            // Scrolls where the panel has no room for all of it.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 180),
+              child: SingleChildScrollView(
+                child: SkinNotes(directory: widget.info.directory),
+              ),
+            ),
         ],
       ),
     );
@@ -881,9 +919,8 @@ class _Enlargeable extends StatelessWidget {
   }
 }
 
-/// The comments the skin's author wrote (a modern skin's `<comment>`), below
-/// its preview. Nothing shows when there are none.
-class SkinComments extends StatefulWidget {
+/// The author's comments on a skin; nothing where there are none.
+class SkinComments extends StatelessWidget {
   const SkinComments({
     required this.comment,
     this.collapsible = true,
@@ -897,72 +934,11 @@ class SkinComments extends StatefulWidget {
   final bool collapsible;
 
   @override
-  State<SkinComments> createState() => _SkinCommentsState();
-}
-
-class _SkinCommentsState extends State<SkinComments> {
-  bool _expanded = true;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = widget.comment?.trim();
-    if (text == null || text.isEmpty) return const SizedBox.shrink();
-    final l10n = SkinsLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.dividerColor),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PlatformInkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: widget.collapsible
-                  ? () => setState(() => _expanded = !_expanded)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.skinComments,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                    ),
-                    if (widget.collapsible)
-                      PlatformGlyph(
-                        _expanded ? Icons.expand_less : Icons.expand_more,
-                        size: 18,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (_expanded)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 120),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                  child: PlatformSelectableText(
-                    text,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SkinTextBox(
+    title: SkinsLocalizations.of(context).skinComments,
+    text: comment,
+    collapsible: collapsible,
+  );
 }
 
 /// The settings of the selected modern skin, with its preview: the options

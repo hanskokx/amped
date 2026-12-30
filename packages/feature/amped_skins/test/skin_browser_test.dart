@@ -15,6 +15,12 @@ class _FakeLibrary extends ArchiveSkinLibrary {
 
   final Map<String, List<ArchiveSkin>> pages;
   final List<String> queries = [];
+  final List<SkinKind> kinds = [];
+  bool online = true;
+  Set<SkinKind> down = const {};
+
+  @override
+  Future<bool> isOnline() async => online;
   final List<int> offsets = [];
   final List<SkinSort> sorts = [];
   final List<String> downloaded = [];
@@ -23,8 +29,10 @@ class _FakeLibrary extends ArchiveSkinLibrary {
   Future<ArchiveSkinPage> browse({
     String query = "",
     SkinSort sort = SkinSort.popular,
+    SkinKind kind = SkinKind.all,
     int offset = 0,
   }) async {
+    kinds.add(kind);
     queries.add(query);
     sorts.add(sort);
     offsets.add(offset);
@@ -76,15 +84,26 @@ void main() {
     );
   });
 
+  test("each kind of skin is asked of its own collection", () {
+    expect(
+      ArchiveSkinLibrary.queryFor("", SkinKind.classic),
+      "collection:winampskins AND skintype:wsz",
+    );
+    expect(
+      ArchiveSkinLibrary.queryFor("dark", SkinKind.modern),
+      "collection:winampskinsmodern AND skintype:wal AND title:(dark)",
+    );
+  });
+
   test("the query narrows to skins, and to titles with every word", () {
     expect(
       ArchiveSkinLibrary.queryFor(""),
-      "collection:winampskins AND skintype:(wsz OR wal)",
+      "collection:winampskins AND skintype:wsz",
     );
     // Query syntax in what was typed is only text.
     expect(
       ArchiveSkinLibrary.queryFor('dark "amp" OR (x'),
-      "collection:winampskins AND skintype:(wsz OR wal) AND "
+      "collection:winampskins AND skintype:wsz AND "
       "title:(dark AND amp AND OR AND x)",
     );
     expect(
@@ -138,6 +157,7 @@ void main() {
     final page = await library.browse(
       query: "dark",
       sort: SkinSort.newest,
+      kind: SkinKind.modern,
       offset: 24,
     );
     expect(page.total, 2);
@@ -149,10 +169,173 @@ void main() {
     expect(query["page"], ["2"]);
     expect(query["fl[]"], contains("skintype"));
     expect(query["q"]!.single, contains("title:(dark)"));
+    expect(query["q"]!.single, contains("skintype:wal"));
 
     // The skin file is found in the item's listing, not guessed at.
     expect(await library.download(page.skins.first), [7, 8, 9]);
     expect(paths.last.path, "/download/a/A%5B1%5D.wsz");
+  });
+
+  // A library whose every request goes to a local server.
+  Future<ArchiveSkinLibrary> served(
+    void Function(HttpRequest request) answer,
+  ) async {
+    HttpOverrides.global = null;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      request.response.headers.contentType = ContentType.json;
+      answer(request);
+      await request.response.close();
+    });
+    return ArchiveSkinLibrary(
+      clientFactory: () =>
+          HttpClient()
+            ..connectionFactory = (uri, proxyHost, proxyPort) =>
+                Socket.startConnect(server.address, server.port),
+    );
+  }
+
+  Map<String, Object?> listed(String id, String file) => {
+    "id": id,
+    "name": "Skin $id",
+    "downloadname1": file,
+    "downloadlink1": "https://files06.pling.com/$id/$file",
+  };
+
+  void archive(HttpRequest request) {
+    final modern = request.uri.queryParameters["q"]!.contains("skintype:wal");
+    request.response.write(
+      jsonEncode({
+        "response": {
+          "numFound": modern ? 2 : 50000,
+          "docs": [
+            for (final id in modern ? ["m1", "m2"] : ["c1", "c2", "c3"])
+              {"identifier": id, "skintype": modern ? "wal" : "wsz"},
+          ],
+        },
+      }),
+    );
+  }
+
+  test("all skins take turns between the kinds, each searched alike", () async {
+    final requests = <Uri>[];
+    final library = await served((request) {
+      requests.add(request.uri);
+      if (request.uri.path == "/advancedsearch.php") return archive(request);
+      request.response.write(
+        jsonEncode({
+          "status": "ok",
+          "totalitems": 9,
+          "data": [
+            for (var i = 0; i < 9; i++) listed("$i", "a$i.tar.gz"),
+          ],
+        }),
+      );
+    });
+    final page = await library.browse(query: "dark", offset: 24);
+
+    // Audacious skins are a second page's worth on: only its last is left.
+    expect(page.skins.map((s) => s.id), [
+      "c1",
+      "m1",
+      "gnomelook_8",
+      "c2",
+      "m2",
+      "c3",
+    ]);
+    expect(page.next, 48);
+    // As far as the classic share can be paged.
+    expect(page.total, 1250 * ArchiveSkinLibrary.pageSize);
+    final searches = requests.where((u) => u.path == "/advancedsearch.php");
+    expect(
+      searches.map((u) => u.queryParameters["q"]),
+      unorderedEquals([
+        ArchiveSkinLibrary.queryFor("dark", SkinKind.classic),
+        ArchiveSkinLibrary.queryFor("dark", SkinKind.modern),
+      ]),
+    );
+    expect(searches.map((u) => u.queryParameters["rows"]), ["8", "8"]);
+    final other = requests.singleWhere((u) => u.path != "/advancedsearch.php");
+    expect(other.queryParameters["search"], "dark");
+  });
+
+  test("a collection that lists nothing is down", () async {
+    final library = await served((request) {
+      if (request.uri.path != "/advancedsearch.php") {
+        request.response.statusCode = HttpStatus.gone;
+        return;
+      }
+      if (!request.uri.queryParameters["q"]!.contains("skintype:wal")) {
+        return archive(request);
+      }
+      request.response.write('{"response":{"numFound":0,"docs":[]}}');
+    });
+    final page = await library.browse();
+    expect(page.down, {SkinKind.modern, SkinKind.audacious});
+    expect(page.skins.map((s) => s.id), ["c1", "c2", "c3"]);
+    await expectLater(
+      library.browse(kind: SkinKind.modern),
+      throwsA(isA<ArchiveLibraryException>()),
+    );
+    // A search that matches nothing says nothing about the collection.
+    final none = await library.browse(query: "x", kind: SkinKind.modern);
+    expect(none.skins, isEmpty);
+  });
+
+  test("every source failing is a failure", () async {
+    final library = await served(
+      (request) => request.response.statusCode = HttpStatus.badGateway,
+    );
+    await expectLater(
+      library.browse(),
+      throwsA(isA<ArchiveLibraryException>()),
+    );
+  });
+
+  test("all skins still list when gnome-look is down", () async {
+    final library = await served((request) {
+      if (request.uri.path == "/advancedsearch.php") return archive(request);
+      request.response.statusCode = HttpStatus.serviceUnavailable;
+    });
+    final page = await library.browse();
+    expect(page.skins.map((s) => s.id), ["c1", "m1", "c2", "m2", "c3"]);
+  });
+
+  test("Audacious skins are listed, searched and downloaded", () async {
+    final requests = <Uri>[];
+    final library = await served((request) {
+      requests.add(request.uri);
+      if (request.uri.path.startsWith("/ocs/")) {
+        request.response.write(
+          jsonEncode({
+            "status": "ok",
+            "totalitems": 2,
+            "data": [
+              listed("7", "Blue.tar.bz2"),
+              if (!request.uri.path.endsWith("/7")) listed("8", "notes.jpg"),
+            ],
+          }),
+        );
+      } else {
+        request.response.add([4, 2]);
+      }
+    });
+    final page = await library.browse(
+      query: "blue",
+      sort: SkinSort.newest,
+      kind: SkinKind.audacious,
+    );
+    // A file Amped cannot open is left out.
+    expect(page.skins.map((s) => s.title), ["Skin 7"]);
+    expect(page.total, 1);
+    expect(page.skins.single.installFileName, "Blue.tar.bz2");
+    expect(requests.single.queryParameters["search"], "blue");
+    expect(requests.single.queryParameters["sortmode"], "new");
+
+    expect(await library.download(page.skins.single), [4, 2]);
+    expect(requests[1].path, "/ocs/v1/content/data/7");
+    expect(requests[2].path, "/7/Blue.tar.bz2");
   });
 
   testWidgets("a download that cannot load says so and is not installed", (
@@ -168,12 +351,12 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SkinBrowserPage(
-            onReportBug: () => reports++,
+            onReportSkin: (name, link) => reports++,
             library: _FakeLibrary({
               "": [_skin("a", "Alpha.wsz")],
             }),
             handheld: true,
-            install: (bytes, {name, fileName}) async =>
+            install: (bytes, {name, fileName, source}) async =>
                 throw const SkinLoadException("Alpha"),
           ),
         ),
@@ -219,7 +402,7 @@ void main() {
           body: SkinBrowserPage(
             library: library,
             handheld: true,
-            install: (bytes, {name, fileName}) async =>
+            install: (bytes, {name, fileName, source}) async =>
                 throw const FormatException(),
           ),
         ),
@@ -230,6 +413,8 @@ void main() {
     expect(find.text("Alpha"), findsOneWidget);
     expect(find.textContaining("Modern"), findsNothing);
     expect(library.offsets, [0, ArchiveSkinLibrary.pageSize]);
+    expect(library.kinds.toSet(), {SkinKind.classic});
+    expect(find.byTooltip("Filter"), findsNothing);
     // No hover on a touch screen: the buttons are there already.
     expect(find.byIcon(Icons.download), findsNWidgets(2));
 
@@ -272,7 +457,7 @@ void main() {
         home: Scaffold(
           body: SkinBrowserPage(
             library: library,
-            install: (bytes, {name, fileName}) async {
+            install: (bytes, {name, fileName, source}) async {
               installs.add(fileName);
               throw UnimplementedError();
             },
@@ -368,6 +553,57 @@ void main() {
     expect(find.text("Skin20").hitTestable(), findsOneWidget);
   });
 
+  testWidgets("a skin can be reported broken from its preview", (tester) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final reports = <(String, String)>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          SkinsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SkinBrowserPage(
+            library: _FakeLibrary({
+              "": [_skin("a", "Alpha.wsz")],
+            }),
+            onReportSkin: (name, link) => reports.add((name, "$link")),
+            install: (bytes, {name, fileName, source}) async =>
+                throw UnimplementedError(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Alpha"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Report broken skin"));
+    await tester.pumpAndSettle();
+    expect(reports, [("Alpha", "https://archive.org/details/a")]);
+    expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets("filters by classic or modern skins", (tester) async {
+    final library = _FakeLibrary({
+      "": [_skin("a", "Alpha.wsz")],
+    });
+    await pump(tester, library, []);
+    expect(library.kinds.toSet(), {SkinKind.all});
+
+    await tester.tap(find.byTooltip("Filter"));
+    await tester.pumpAndSettle();
+    expect(find.text("All skins"), findsOneWidget);
+    expect(find.text("Classic skins"), findsOneWidget);
+    expect(find.text("Audacious skins"), findsOneWidget);
+    await tester.tap(find.text("Modern skins"));
+    await tester.pumpAndSettle();
+    expect(library.kinds.last, SkinKind.modern);
+    expect(library.offsets.last, 0);
+  });
+
   testWidgets("sorts, starting over from the top, and credits the archive", (
     tester,
   ) async {
@@ -395,5 +631,6 @@ void main() {
           widget.text.toPlainText().contains("archive.org"),
     );
     expect(credit, findsOneWidget);
+    expect(find.textContaining("gnome-look.org"), findsOneWidget);
   });
 }

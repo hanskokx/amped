@@ -64,6 +64,13 @@ SKIN_PREVIEW_EXPORT int skin_preview_render(const uint8_t* wsz, size_t size, con
 int skin_preview_render_file(const char* path, const char* title, int layout,
                              SkinPreviewImage* out);
 
+// Writes who made the skin in the zip archive `skin` to `out` as UTF-8: a
+// Wasabi skin's `<author>`, or else, for a skin with no skin.xml, the "By:" or
+// "Author:" line of its readme. Returns 0 when there is one; nonzero leaves
+// `out` empty.
+SKIN_PREVIEW_EXPORT int skin_preview_creator(const uint8_t* skin, size_t size,
+                                             char* out, size_t out_size);
+
 // Returns `image` scaled to fill `max_size` x `max_size`, keeping its aspect
 // ratio. Enlarging repeats pixels by the next whole factor and then shrinks
 // by area averaging, so the skin's pixels stay sharp. Returns 0 on success.

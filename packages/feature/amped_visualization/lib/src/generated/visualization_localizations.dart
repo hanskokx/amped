@@ -133,7 +133,7 @@ abstract class VisualizationLocalizations {
   /// Tooltip of the button, by a visualizer in the list, that opens it in the studio window.
   ///
   /// In en, this message translates to:
-  /// **'Edit in the studio'**
+  /// **'Edit'**
   String get editVisPreset;
 
   /// Button that chooses visualizer preset files to add. The trailing ellipsis marks that a dialog opens.

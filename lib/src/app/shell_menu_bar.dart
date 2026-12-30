@@ -1,9 +1,9 @@
 import "dart:async";
+import "dart:convert";
 import "dart:io";
 
 import "package:amped_core/amped_core.dart" show AppDestination;
 import "package:amped_notifications/amped_notifications.dart";
-import "package:amped_shared_ui/amped_shared_ui.dart" show buyMeACoffeeUrl;
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_wasabi/amped_wasabi.dart"
@@ -38,7 +38,7 @@ class ShellMenuBar {
         shell.player.toggleAllShades();
       case "toggleUiScale":
         shell.player.toggleUiScale();
-        await ampedChannel.invokeMethod("setUiScale", {
+        await _send("setUiScale", {
           "scale": shell.player.uiScale,
         });
       case "setUiScale":
@@ -69,6 +69,8 @@ class ShellMenuBar {
         shell.openSkinBrowser();
       case "onlineSkinBrowser":
         shell.openOnlineSkinBrowser();
+      case "documentMenu":
+        shell.pickStudioMenu(call.arguments as String);
       case "openStudio":
         for (final (key, _, open) in AmpedMenus.studios(shell)) {
           if (key == call.arguments) open();
@@ -97,8 +99,6 @@ class ShellMenuBar {
         await shell.requests.reportBug(
           locale: shell.localizations.localeName,
         );
-      case "buyMeACoffee":
-        shell.requests.openLink(buyMeACoffeeUrl);
       case "quit":
         // Said at once: the runner quits by itself when nothing answers.
         if (shell.quitSequence.hold()) return false;
@@ -121,11 +121,28 @@ class ShellMenuBar {
 
   void syncSoon() => unawaited(sync());
 
+  /// What each menu call last sent. The native side rebuilds its menus on
+  /// every call, the list of installed skins included, and [sync] runs
+  /// whenever anything about the player or the skin changes.
+  final Map<String, String> _sent = {};
+
+  Future<void> _send(String method, Object arguments) async {
+    final encoded = jsonEncode(arguments);
+    if (_sent[method] == encoded) return;
+    _sent[method] = encoded;
+    try {
+      await ampedChannel.invokeMethod(method, arguments);
+    } on Object {
+      _sent.remove(method);
+      rethrow;
+    }
+  }
+
   Future<void> sync() async {
     shell.tray.refresh();
     try {
       if (Platform.isMacOS) {
-        await ampedChannel.invokeMethod("setNativeMenuLabels", {
+        await _send("setNativeMenuLabels", {
           "labels": {
             "appName": shell.localizations.appName,
             "windows": shell.localizations.windows,
@@ -151,26 +168,23 @@ class ShellMenuBar {
             "ampedTagline": shell.localizations.ampedTagline,
             "aboutReportBug": shell.localizations.aboutReportBug,
             "aboutLicenses": shell.localizations.aboutLicenses,
-            // Without a label the About panel has no button.
-            if (shell.offersCoffee)
-              "buyMeACoffee": shell.localizations.buyMeACoffee,
             "macAboutMenu": shell.localizations.macAboutMenu,
             "macHideMenu": shell.localizations.macHideMenu,
             "macQuitMenu": shell.localizations.macQuitMenu,
           },
         });
       }
-      await ampedChannel.invokeMethod("setAlwaysOnTop", {
+      await _send("setAlwaysOnTop", {
         "isAlwaysOnTop": shell.player.alwaysOnTop,
       });
-      await ampedChannel.invokeMethod("setStudios", [
+      await _send("setStudios", [
         for (final (key, title, _) in AmpedMenus.studios(shell))
           {"key": key, "title": title},
       ]);
-      await ampedChannel.invokeMethod("setWindowShade", {
+      await _send("setWindowShade", {
         "on": shell.player.allShadesShaded,
       });
-      await ampedChannel.invokeMethod("setWindows", [
+      await _send("setWindows", [
         for (final (window, container) in shell.skin.windows)
           {
             "key": window.key,
@@ -187,10 +201,10 @@ class ShellMenuBar {
               "shortcut": ?shortcut,
             },
       ]);
-      await ampedChannel.invokeMethod("setUiScale", {
+      await _send("setUiScale", {
         "scale": shell.player.uiScale,
       });
-      await ampedChannel.invokeMethod("setSkins", {
+      await _send("setSkins", {
         "names": [for (final info in shell.skins.sortedSkins) info.name],
         "active": shell.skins.active.name,
         "colorThemes": ?switch (shell.skin.wasabi?.colorThemes) {

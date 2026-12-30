@@ -4,6 +4,7 @@ import "dart:convert";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show PlEditConfig, parsePlEditConfig;
 import "package:amped_maki/amped_maki_core.dart";
+import "package:amped_shared_ui/design.dart" show GuideRequest;
 import "package:amped_skin_project/amped_skin_project.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
@@ -12,6 +13,8 @@ import "package:flutter/painting.dart" show Axis, AxisDirection;
 import "../debug/skin_debug_session.dart";
 import "../editor/code_editor.dart";
 import "../editor/edits.dart";
+import "../editor/skin_colors.dart";
+import "../editor/xml_format.dart";
 import "../graphics/bitmap_document.dart";
 import "../graphics/cursor_document.dart";
 import "../graphics/edited_file.dart";
@@ -86,6 +89,9 @@ enum StudioPanel {
       values.where((panel) => panel.tabId == id).firstOrNull;
 }
 
+/// How the last export stands to the skin as it is.
+enum ExportState { never, changed, current }
+
 /// The state of a studio window: the project, the files open in tabs, the
 /// problems found in the scripts, and what has changed since the last save.
 ///
@@ -98,7 +104,10 @@ class SkinStudioController extends ChangeNotifier {
     this.analyzeDelay = const Duration(milliseconds: 300),
     bool unsaved = false,
     SkinStudioFile? restore,
-  }) : _neverSaved = unsaved {
+    String? exported,
+  }) : _neverSaved = unsaved,
+       _exported = restore?.exported ?? exported,
+       saveExplained = restore?.saveExplained ?? false {
     _savedPaths = unsaved ? {} : project.files.paths.toSet();
     for (final path in project.files.paths) {
       _disk[path] = project.files.read(path)!;
@@ -108,6 +117,7 @@ class SkinStudioController extends ChangeNotifier {
     }
     _subscription = project.files.changes.listen((_) {
       _languageStale = true;
+      _fingerprint = null;
       // Once the problems are listed, the list follows the files.
       if (!_checked) return;
       _recheck?.cancel();
@@ -151,6 +161,8 @@ class SkinStudioController extends ChangeNotifier {
       openPaths: openPaths,
       activePath: _active,
       breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+      exported: _exported,
+      saveExplained: saveExplained,
     );
   }
 
@@ -282,6 +294,25 @@ class SkinStudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? _exported;
+  String? _fingerprint;
+
+  /// Whether the person was told that saving does not export.
+  bool saveExplained;
+
+  /// How the last export stands to the skin as it is.
+  ExportState get exportState => _exported == null
+      ? ExportState.never
+      : _exported == (_fingerprint ??= project.fingerprint)
+      ? ExportState.current
+      : ExportState.changed;
+
+  /// Records that the skin as it is now has been exported.
+  void markExported([String? fingerprint]) {
+    _exported = fingerprint ?? (_fingerprint ??= project.fingerprint);
+    notifyListeners();
+  }
+
   /// The project as a project file keeps it.
   SkinStudioFile snapshot() => SkinStudioFile(
     project,
@@ -290,6 +321,8 @@ class SkinStudioController extends ChangeNotifier {
     openPaths: openPaths,
     activePath: _active,
     breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
+    exported: _exported,
+    saveExplained: saveExplained,
   );
 
   final SkinProject project;
@@ -504,11 +537,11 @@ class SkinStudioController extends ChangeNotifier {
   /// The tool and color the pictures are drawn with.
   final PaintState paint = PaintState();
 
-  /// The pixels copied in a bitmap, to paste in this or another one.
-  PixelPatch? get clipboard => _clipboard;
-  PixelPatch? _clipboard;
+  /// The pixels or layers copied in a bitmap, to paste in this or another one.
+  Copied? get clipboard => _clipboard;
+  Copied? _clipboard;
 
-  set clipboard(PixelPatch? patch) {
+  set clipboard(Copied? patch) {
     _clipboard = patch;
     notifyListeners();
   }
@@ -518,9 +551,35 @@ class SkinStudioController extends ChangeNotifier {
   BitmapDocument? bitmapFor(String path) => _editedFor(path, (bytes) {
     final document = BitmapDocument.decode(path, bytes);
     final layers = _layers[path];
-    if (document != null && layers != null) document.loadLayers(layers);
+    if (document != null && layers != null && !document.loadLayers(layers)) {
+      // Pictures are opened while the screen is built, too soon to say so.
+      scheduleMicrotask(
+        () => _problem.value = (path: path, file: path, unread: true),
+      );
+    }
     return document;
   });
+
+  /// The last thing that could not be read, to tell the person: the file it
+  /// concerns, and [unread] for a picture that opened flat because its stored
+  /// layers could not be read, rather than a picture that was not placed.
+  ValueListenable<({String path, String file, bool unread})?> get problem =>
+      _problem;
+
+  final ValueNotifier<({String path, String file, bool unread})?> _problem =
+      ValueNotifier(null);
+
+  /// Says that [file] could not be placed in the picture at [path].
+  void placeFailed(String path, String? file) =>
+      _problem.value = (path: path, file: file ?? "", unread: false);
+
+  /// Takes away what [problem] says, once it has been read.
+  void dismissProblem() => _problem.value = null;
+
+  /// Takes back what [placeFailed] said, once a picture has been placed.
+  void placed() {
+    if (!(_problem.value?.unread ?? true)) _problem.value = null;
+  }
 
   /// The cursor of [path] to edit; null for a file that is not a readable
   /// `.cur` or `.ani`.
@@ -600,8 +659,13 @@ class SkinStudioController extends ChangeNotifier {
           a[i].locked != b[i].locked ||
           a[i].opacity != b[i].opacity ||
           !listEquals(a[i].png, b[i].png) ||
-          !listEquals(a[i].mask, b[i].mask) ||
+          a[i].mask != b[i].mask ||
+          a[i].clipped != b[i].clipped ||
+          a[i].vector != b[i].vector ||
+          jsonEncode(a[i].workPath) != jsonEncode(b[i].workPath) ||
           a[i].group != b[i].group ||
+          a[i].blend != b[i].blend ||
+          jsonEncode(a[i].style) != jsonEncode(b[i].style) ||
           jsonEncode(a[i].art) != jsonEncode(b[i].art)) {
         return false;
       }
@@ -616,7 +680,12 @@ class SkinStudioController extends ChangeNotifier {
     final clean = SkinFiles.normalize(path.trim());
     if (clean == null || project.files.exists(clean)) return null;
     final lower = clean.toLowerCase();
-    final start = lower.endsWith(".m")
+    final base = lower.split("/").last;
+    final start = base == readmeName
+        ? newReadme(project.name)
+        : base == licenseName
+        ? newLicense(project.name, DateTime.now().year)
+        : lower.endsWith(".m")
         ? newScript
         : lower.endsWith(".xml")
         ? newXml
@@ -636,6 +705,56 @@ class SkinStudioController extends ChangeNotifier {
     }
     return clean;
   }
+
+  /// The names of the readme and license the studio makes. An export always
+  /// keeps them.
+  static const String readmeName = "readme.txt";
+  static const String licenseName = "license.txt";
+
+  /// What a new readme of the skin [name] holds, to build on.
+  static String newReadme(String name) =>
+      """
+$name
+${"=" * name.length}
+
+By: [your name]
+Version: 1.0
+
+About
+-----
+[A sentence or two about the skin and what it was inspired by.]
+
+Installing
+----------
+Open the skin file with Amped, or pick it in the skin browser.
+
+Credits
+-------
+[Fonts, pictures and code made by others, with their authors and licenses.]
+
+Changes
+-------
+1.0: First release.
+""";
+
+  /// What a new license of the skin [name] holds, to build on.
+  static String newLicense(String name, int year) =>
+      """
+$name
+Copyright (c) $year [your name]
+
+You may use this skin and share unchanged copies of it, free of charge, as
+long as this notice and the readme go with it.
+
+You may change it for your own use. Ask before sharing a changed version, or
+using its pictures in another skin.
+
+You may not sell it.
+
+Fonts and other work by others keep their own licenses; see the readme.
+
+This skin comes as it is, with no warranty of any kind.
+""";
 
   /// What a new script holds; it compiles as it is.
   static const String newScript = """
@@ -780,7 +899,12 @@ System.onScriptLoaded() {
   }
 
   /// Puts a new file of [bytes] in the project, unsaved, and opens it.
-  void addFile(String path, Uint8List bytes, {bool keepLayers = false}) {
+  void addFile(
+    String path,
+    Uint8List bytes, {
+    bool keepLayers = false,
+    bool show = true,
+  }) {
     final kept = project.files.resolve(path) ?? path;
     _edited.remove(kept);
     _savedEdited.remove(kept);
@@ -788,7 +912,45 @@ System.onScriptLoaded() {
     _removed.remove(kept);
     project.files.write(kept, bytes);
     _dirty.add(kept);
-    open(kept);
+    if (show) {
+      open(kept);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Brings the font [files] (their names or paths outside the skin, and their
+  /// bytes) into [folder], declares each in `skin.xml` and shows it. Gives the
+  /// paths they have in the skin, and the names of those that are no font.
+  /// A classic skin can have none.
+  ({List<String> added, List<String> rejected}) addFonts(
+    List<(String, Uint8List)> files, {
+    String folder = "",
+  }) {
+    final added = <String>[];
+    final rejected = <String>[];
+    if (project.kind != SkinKind.modern)
+      return (added: added, rejected: rejected);
+    for (final (source, bytes) in files) {
+      // A name that can stand in an XML attribute.
+      final name = source
+          .split(RegExp(r"[/\\]"))
+          .last
+          .replaceAll(RegExp("[<>\"'&]"), "_");
+      if (!skinFontSuffixes.any(name.toLowerCase().endsWith) ||
+          !isSkinFontData(bytes)) {
+        rejected.add(name);
+        continue;
+      }
+      final path = _free("${folder.isEmpty ? "fonts" : folder}/$name");
+      addFile(path, bytes, show: false);
+      added.add(path);
+      final xml = skinXmlWithFont(project.files, path);
+      if (xml != null) setText(project.files.resolve("skin.xml")!, xml);
+    }
+    final skinXml = project.files.resolve("skin.xml");
+    if (added.isNotEmpty && skinXml != null) open(skinXml);
+    return (added: added, rejected: rejected);
   }
 
   /// Draws a new cursor at [path], 32 pixels each way and see-through, or
@@ -1033,6 +1195,19 @@ System.onScriptLoaded() {
 
   /// A request, made by the problems list, to put the caret at a place of an
   /// open file. The editor takes it when it shows that file.
+  /// The class the reference was last asked to show.
+  GuideRequest? get referenceRequest => _referenceRequest;
+  GuideRequest? _referenceRequest;
+
+  /// Shows the class [className] of the language in the reference.
+  void showReference(String className) {
+    final klass = makiClasses[className.toLowerCase()];
+    if (klass == null) return;
+    // The classes are the reference's second section, after the guides.
+    _referenceRequest = GuideRequest(klass.name, section: 1);
+    openPanel(StudioPanel.reference);
+  }
+
   EditorReveal? get reveal => _reveal;
   EditorReveal? _reveal;
 
@@ -1069,6 +1244,9 @@ System.onScriptLoaded() {
     if (!_open.contains(kept)) _open.add(kept);
     keep(kept);
     _show(kept);
+    final text = textOf(kept);
+    final ended = withSkinLineEnds(kept, text);
+    if (ended != text) setText(kept, ended);
   }
 
   /// Opens [panel] in a tab and shows it.
@@ -1195,10 +1373,16 @@ System.onScriptLoaded() {
     notifyListeners();
   }
 
-  /// Sets out the script [path] the way `formatMaki` does.
+  /// Whether [format] sets out the file at [path].
+  static bool canFormat(String path) =>
+      isScript(path) || path.toLowerCase().endsWith(".xml");
+
+  /// Sets out the script or XML file [path] the way `formatMaki` or
+  /// `formatXml` does.
   void format(String path) {
-    if (!isScript(path)) return;
-    setText(path, formatMaki(textOf(path)));
+    if (!canFormat(path)) return;
+    final text = textOf(path);
+    setText(path, isScript(path) ? formatMaki(text) : formatXml(text));
   }
 
   /// How many lines the console keeps; the oldest go first.

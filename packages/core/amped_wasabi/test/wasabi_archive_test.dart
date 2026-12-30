@@ -48,4 +48,12 @@ void main() {
       isNull,
     );
   });
+
+  test("a skin that would unpack past the limit is not opened", () {
+    final large = "x" * (WasabiArchive.maxFileBytes + 1);
+    expect(
+      WasabiArchive.tryOpen(_zip({"skin.xml": "<a/>", "large.txt": large})),
+      isNull,
+    );
+  });
 }

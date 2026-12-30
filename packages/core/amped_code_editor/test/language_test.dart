@@ -1,22 +1,24 @@
 import "package:amped_code_editor/amped_code_editor.dart";
+import "package:amped_theme/amped_theme.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
-  test("each language colors its own parts", () {
-    Set<String> kinds(CodeLanguage language, String source) => {
-      for (final span in language.highlight(source)) span.kind,
+  test("Amped's colors cover every kind a language gives", () {
+    const sources = {
+      CodeLanguage.maki: '/** d */ int a = b(c.d) + E_F; // x\n#include "a"',
+      CodeLanguage.xml: '<!-- c --><a b="c"/>',
+      CodeLanguage.preset: "amped-preset 1\nname: x\n[init]\na = sin(#000000)",
+      CodeLanguage.ini: "[a]\nb=c\nd=#000000",
+      CodeLanguage.visColors: "1,2,3",
     };
-    expect(
-      kinds(CodeLanguage.maki, 'int a = 1; // "x"'),
-      containsAll(["property", "number", "comment"]),
-    );
-    expect(
-      kinds(CodeLanguage.xml, '<!-- c --><a b="c"/>'),
-      containsAll(["comment", "keyword", "string", "property"]),
-    );
-    expect(kinds(CodeLanguage.preset, "// hello"), {"comment"});
-    expect(kinds(CodeLanguage.plain, "int a"), isEmpty);
+    for (final palette in [AmpedPalette.site, AmpedPalette.light]) {
+      for (final MapEntry(:key, :value) in sources.entries) {
+        for (final span in key.highlight(value)) {
+          expect(palette.syntax, contains(span.kind));
+        }
+      }
+    }
   });
 
   test("comments follow the language", () {

@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_backup/amped_backup.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_downloads/amped_downloads.dart";
@@ -33,6 +34,8 @@ import "package:path_provider/path_provider.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "../app/amped_menus.dart";
+import "../app/backup_actions.dart";
 import "../app/bookmark_actions.dart";
 import "../app/bookmark_menu.dart";
 import "../app/cast_playback.dart";
@@ -53,10 +56,12 @@ import "cast_sheet_header.dart";
 import "device_bridge.dart";
 import "device_music.dart";
 import "mobile_about_page.dart";
+import "mobile_backup.dart";
 import "mobile_bookmark_files.dart";
 import "mobile_device_music.dart";
 import "mobile_file_info.dart";
 import "mobile_file_picker.dart";
+import "mobile_fullscreen_video.dart";
 import "mobile_library_view.dart" show phoneLibrarySettings;
 import "mobile_menu_sheet.dart";
 import "mobile_menus.dart";
@@ -77,6 +82,8 @@ import "mobile_window_state.dart";
 import "nsd_lookup.dart";
 import "postponed_sign_in.dart";
 import "source_choice_dialog.dart";
+import "video_folders.dart";
+import "video_keep_awake.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
@@ -113,10 +120,27 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
            ) {
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
+    // A new picture size changes the Video window's height.
+    player.video?.addListener(notifyListeners);
+    _videoWasOpen = player.videoOpen;
+    player.addListener(_revealOpenedVideo);
+    _videoAwake = VideoKeepAwake(player, setAwake: this.bridge.setVideoAwake);
     player.addListener(playbackSources.loadPlayingRating);
     if (Platform.isAndroid) player.onUnreadable = device.recoverAccess;
-    // webOS has no service discovery to find a device with.
-    if (!this.webOS) _startCasting(cast);
+    _startCasting(cast);
+  }
+
+  bool _videoWasOpen = false;
+  late final VideoKeepAwake _videoAwake;
+
+  /// Scrolls the Video window into view when it opens.
+  void _revealOpenedVideo() {
+    final opened = player.videoOpen && !_videoWasOpen;
+    _videoWasOpen = player.videoOpen;
+    if (!opened) return;
+    revealRequest
+      ..value = null
+      ..value = SkinWindow.video;
   }
 
   /// Whether this is an iPhone or iPad. It plays elsewhere through AirPlay
@@ -130,8 +154,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   CastKeepAwake? _castAwake;
 
   /// Whether a cast is on or being started.
-  ValueListenable<bool> get casting => _castAwake?.casting ?? _neverCasting;
-  final ValueNotifier<bool> _neverCasting = ValueNotifier(false);
+  ValueListenable<bool> get casting => _castAwake!.casting;
 
   /// Whether the list of cast devices is showing, which says what failed.
   bool _castSheetOpen = false;
@@ -141,7 +164,9 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     final cast = chromecast =
         given ??
         VideoCastController(
-          lookup: nsdLookup(),
+          // webOS has no service discovery of its own: dart_cast asks the
+          // network itself.
+          lookup: webOS ? null : nsdLookup(),
           // Nobody wants a phone in a pocket to start playing.
           pauseWhenLost: true,
           onStarted: player.castStarted,
@@ -510,6 +535,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// Android; null elsewhere.
   DeviceMusic? get music => device.music;
 
+  /// The folders of videos the user picked.
+  late final VideoFolders videoFolders = VideoFolders(
+    bridge,
+    store: sources.store,
+  )..onAddFailed = () => showMessage(localizations.mobileFolderNotAdded);
+
   /// The address to play [location] from: a file of a Music library song, or
   /// what a remote source gives.
   Future<String> resolveLocation(String location) =>
@@ -637,6 +668,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     return await readArtwork(location) ?? await readCoverFile(location);
   }
 
+  /// Which skins a backup takes along.
+  late final BackupSettings backupSettings = BackupSettings(
+    injector<KeyValueStore>(),
+  );
+
+  /// "Back up" and "Restore".
+  late final BackupActions backup = mobileBackupActions(this);
+
   /// Asks which source to take each item from when several have it; null
   /// when the user cancelled.
   Future<List<String>?> _chooseSources(List<String> locations) {
@@ -716,6 +755,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Loads what the last run left and starts keeping the playlist.
   Future<void> restore() async {
+    skins.addedBundle.addListener(_showSkinBundle);
+    _watchingSkinBundles = true;
     // The playlist names its streams before anything is restored or added.
     player.playlist.stationNames ??=
         _stationNames ??
@@ -746,8 +787,41 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
       }
       unawaited(folders.load());
     }
+    unawaited(videoFolders.load());
     player.playlist.addListener(_saveSoon);
     unawaited(postponedSignIn.restore());
+  }
+
+  bool _watchingSkinBundles = false;
+  bool _skinBundleShown = false;
+
+  /// Shows the picker of the skins in a bundle just added, over the page on
+  /// top. One already up shows the new bundle by itself.
+  Future<void> _showSkinBundle() async {
+    if (_skinBundleShown) return;
+    _skinBundleShown = true;
+    final registry = await SkinRegistry.load(
+      await SkinManager.skinsDirectory(),
+    );
+    final context = navigatorKey.currentContext;
+    if (context != null && context.mounted) {
+      await showPlatformDialog<void>(
+        context: context,
+        builder: (context) => PlatformDialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480, maxHeight: 640),
+            child: SkinBundlePicker(
+              skins: skins,
+              previewer: SkinPreviewer(registry, SkinManager.defaultFormats),
+              titled: true,
+              onDone: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ),
+      );
+    }
+    _skinBundleShown = false;
   }
 
   /// A phone can end the app at any moment, so the playlist is saved soon
@@ -765,8 +839,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    if (_watchingSkinBundles) skins.addedBundle.removeListener(_showSkinBundle);
     player.playlist.removeListener(_saveSoon);
     player.removeListener(notifyListeners);
+    player.video?.removeListener(notifyListeners);
+    player.removeListener(_revealOpenedVideo);
+    _videoAwake.dispose();
     player.removeListener(playbackSources.loadPlayingRating);
     _castAwake?.dispose();
     chromecast?.removeListener(_sayCastFailure);
@@ -820,6 +898,8 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   set albumArtSize(Size value) => windowState.albumArtSize = value;
   Size get librarySize => windowState.librarySize;
   set librarySize(Size value) => windowState.librarySize = value;
+  Size get videoWindowSize => windowState.videoSize;
+  set videoWindowSize(Size value) => windowState.videoSize = value;
 
   /// Where the player's windows are.
   final WindowStack windows = WindowStack();
@@ -945,6 +1025,23 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
             : const {},
       ),
     );
+  }
+
+  /// The audio and subtitle tracks of the playing video.
+  void showVideoTracks() => unawaited(
+    showItems(
+      AmpedMenus.videoTracks(
+        player,
+        localizations,
+        onFullscreen: showFullscreenVideo,
+      ),
+    ),
+  );
+
+  /// Fills the screen with the playing video.
+  void showFullscreenVideo() {
+    if (!player.videoPlaying) return;
+    unawaited(pushPage((_) => MobileFullscreenVideo(shell: this)));
   }
 
   Future<void> showItems(
@@ -1212,8 +1309,20 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   @override
   void closeMainWindow() {}
 
+  final _visClicks = ClassicVisClicks();
+
+  /// A tap on the classic visualization: the next mode. A double tap undoes
+  /// that and fills the screen with the visualizer instead.
   @override
-  void clickClassicVis() => player.cycleClassicVis();
+  void clickClassicVis() {
+    final restore = _visClicks.click(player.classicVis.mode);
+    if (restore == null) {
+      player.cycleClassicVis();
+      return;
+    }
+    player.setClassicVis(player.classicVis.copyWith(mode: restore));
+    visualizer.showFullscreen();
+  }
 
   @override
   void showFileInfo() {

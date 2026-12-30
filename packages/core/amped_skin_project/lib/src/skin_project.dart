@@ -3,11 +3,13 @@ import "dart:typed_data";
 
 import "package:amped_maki/amped_maki_core.dart";
 import "package:archive/archive.dart";
+import "package:crypto/crypto.dart";
 
 import "classic_sheets.dart";
 import "image_size.dart";
 import "skin_files.dart";
 import "skin_issue.dart";
+import "skin_usage.dart";
 import "skin_xml_service.dart";
 import "starter/classic_starter.dart";
 import "xml_check.dart";
@@ -68,6 +70,26 @@ class SkinProject {
   /// The skin's name as the person calls it.
   String name;
   final SkinFiles files;
+
+  // A file's bytes are copied when written and never changed, so one hashed
+  // once stays hashed, and a change costs only the file it was made to.
+  static final Expando<List<int>> _hashes = Expando();
+
+  /// Tells one state of the skin's files from another: their paths and bytes,
+  /// not their times.
+  String get fingerprint {
+    final all = BytesBuilder(copy: false);
+    // Each part after its length, so that no two sets of files run together.
+    void add(List<int> part) => all
+      ..add(utf8.encode("${part.length}:"))
+      ..add(part);
+    for (final path in files.paths) {
+      add(utf8.encode(path));
+      final bytes = files.read(path)!;
+      add(_hashes[bytes] ??= sha1.convert(bytes).bytes);
+    }
+    return sha1.convert(all.takeBytes()).toString();
+  }
 
   /// A skin to start from. A modern one has the `skin.xml` every modern skin
   /// starts from, with its name; a classic one has a plain picture for every
@@ -257,7 +279,14 @@ class SkinProject {
   /// Files are written in path order and with one fixed time, so the same
   /// project always gives the same bytes. [includeScriptSources] false leaves
   /// out the `.m` sources of a modern skin and keeps the compiled `.maki`.
-  Uint8List exportArchive({bool includeScriptSources = true}) {
+  /// [onlyUsed] leaves out the images and fonts of [unusedFiles], and takes
+  /// the declarations of those fonts out of the XML.
+  Uint8List exportArchive({
+    bool includeScriptSources = true,
+    bool onlyUsed = false,
+  }) {
+    final usage = onlyUsed ? _usage() : null;
+    final unused = {...?usage?.unused};
     final archive = Archive();
     final stale = _staleBinaries();
     for (final path in files.paths) {
@@ -266,15 +295,24 @@ class SkinProject {
           path.toLowerCase().endsWith(".m")) {
         continue;
       }
+      if (unused.contains(path)) continue;
       // A binary that is behind its source stays behind it in the archive,
       // so the skin is still known to be out of date when opened again.
       final time = stale.contains(path) ? _fixedTime - 2 : _fixedTime;
       archive.add(
-        ArchiveFile.bytes(path, files.read(path)!)..lastModTime = time,
+        ArchiveFile.bytes(path, usage?.rewritten[path] ?? files.read(path)!)
+          ..lastModTime = time,
       );
     }
     return Uint8List.fromList(ZipEncoder().encode(archive));
   }
+
+  /// The images and fonts of the project that the skin does not use.
+  List<String> unusedFiles() => _usage().unused;
+
+  SkinUsage _usage() => kind == SkinKind.classic
+      ? classicSkinUsage(files)
+      : modernSkinUsage(files);
 
   /// 2000-01-01, in seconds since the epoch.
   static const int _fixedTime = 946684800;
@@ -320,6 +358,8 @@ class SkinProject {
     "video",
     "gen",
     "genex",
+    // The Album Art window's picture for what has no cover.
+    "notfound",
   };
 
   // In the order the loader looks for them.

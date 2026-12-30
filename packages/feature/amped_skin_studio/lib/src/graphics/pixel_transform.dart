@@ -20,13 +20,31 @@ class PixelTransform {
   }) {
     final bounds = selection.bounds;
     if (bounds == null || document.locked || document.art != null) return null;
-    final patch = document.copy(bounds, keep: selection.contains);
+    final patch = document.copy(bounds, coverage: selection.coverage);
     if (patch == null) return null;
+    PixelPatch? partner;
+    if (document.linkedPair) {
+      document.onPartner(
+        () => partner = document.copy(bounds, coverage: selection.coverage),
+      );
+    }
+    // A linked vector mask goes along when all the layer holds is picked.
+    final layer = document.layers[document.active];
+    final vector = layer.vector;
+    final all =
+        vector != null &&
+        vector.linked &&
+        !document.editingMask &&
+        Iterable<int>.generate(layer.pixels.length).every(
+          (i) => layer.pixels[i] >>> 24 == 0 || selection.mask[i] != 0,
+        );
     final transform = PixelTransform._(
       document,
       selection,
       bounds,
       patch,
+      partner,
+      all ? vector.path : null,
       erased,
       ShapeArt.box(
         ShapeKind.rectangle,
@@ -48,6 +66,8 @@ class PixelTransform {
     this.source,
     this.from,
     this.patch,
+    this.partner,
+    this.path,
     this.erased,
     this.frame,
   );
@@ -56,6 +76,12 @@ class PixelTransform {
   final PixelSelection source;
   final PixelRect from;
   final PixelPatch patch;
+
+  /// What is linked to the [patch], and moves with it.
+  final PixelPatch? partner;
+
+  /// The linked vector mask's path as it was, to move with the [patch].
+  final VectorPath? path;
 
   /// What is left where the pixels were taken from.
   final int erased;
@@ -81,11 +107,47 @@ class PixelTransform {
       document.beginStep();
       started = true;
     }
-    for (var y = 0; y < document.height; y++) {
-      for (var x = 0; x < document.width; x++) {
-        if (source.contains(x, y)) document.setPixel(x, y, erased);
-      }
+    final picked = _draw(to, patch, erased);
+    if (partner case final partner?) {
+      document.onPartner(
+        // What pixels leave is clear. What a mask leaves shows, or where all
+        // of it moved, is as its corner was.
+        () => _draw(
+          to,
+          partner,
+          !document.editingMask
+              ? 0
+              : from.width == document.width && from.height == document.height
+              ? partner.pixels.first
+              : 0xFFFFFFFF,
+        ),
+      );
     }
+    if (path case final path?) {
+      document.setVectorPath(path.mapped((p) => _mapped(to, p)));
+    }
+    revision = document.revision;
+    return picked == null
+        ? null
+        : PixelSelection.masked(document.width, document.height, picked);
+  }
+
+  // Where the point [p] of what was picked is once it is framed by [to].
+  Offset _mapped(ShapeArt to, Offset p) {
+    final box = to.box;
+    final level = Offset(
+      ((p.dx - from.left) / from.width - 0.5) * box.width,
+      ((p.dy - from.top) / from.height - 0.5) * box.height,
+    );
+    final c = cos(to.angle), s = sin(to.angle);
+    return to.center +
+        Offset(level.dx * c - level.dy * s, level.dx * s + level.dy * c);
+  }
+
+  // Takes what was picked away and lays [patch] where [to] has it; how far
+  // each pixel is now picked, or null when none is.
+  Uint8List? _draw(ShapeArt to, PixelPatch patch, int erased) {
+    document.erase(source, erased);
     final box = frame.box;
     final picked = Uint8List(document.width * document.height);
     final c = cos(-frame.angle), s = sin(-frame.angle);
@@ -103,18 +165,24 @@ class PixelTransform {
         if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
         final px = (u * patch.width).floor(), py = (v * patch.height).floor();
         final i = py * patch.width + px;
-        if (patch.mask?[i] == 0) continue;
-        picked[y * document.width + x] = 1;
+        final coverage = patch.mask?[i] ?? 255;
+        if (coverage == 0) continue;
+        picked[y * document.width + x] = coverage;
         any = true;
         // See-through pixels leave what they are moved over.
         if (patch.pixels[i] >>> 24 != 0) {
-          document.setPixel(x, y, patch.pixels[i]);
+          document.setPixel(
+            x,
+            y,
+            BitmapDocument.weigh(
+              document.layerPixel(x, y),
+              patch.pixels[i],
+              coverage,
+            ),
+          );
         }
       }
     }
-    revision = document.revision;
-    return any
-        ? PixelSelection.masked(document.width, document.height, picked)
-        : null;
+    return any ? picked : null;
   }
 }

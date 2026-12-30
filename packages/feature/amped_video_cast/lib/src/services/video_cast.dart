@@ -306,6 +306,8 @@ class VideoCastController extends VideoCast {
     String location, {
     CastProtocol protocol = CastProtocol.chromecast,
   }) {
+    // A file picked on Android, which only this phone can read.
+    if (location.startsWith("content://")) return null;
     final isUrl = RegExp(
       r"^https?://",
       caseSensitive: false,

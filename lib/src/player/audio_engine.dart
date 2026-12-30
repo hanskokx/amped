@@ -176,6 +176,11 @@ class AudioEngine {
     });
   }
 
+  /// Opens the output device again, after something else took it over.
+  Future<void> reopenOutput() async {
+    if (_ready) await _soloud.changeDevice();
+  }
+
   /// The state of the output device, as the backend reports it.
   AudioDeviceState get _deviceState => _soloud.getAudioDeviceState();
 

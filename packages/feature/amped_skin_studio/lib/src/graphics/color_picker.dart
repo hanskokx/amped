@@ -19,9 +19,18 @@ class ColorPicker extends StatefulWidget {
   /// The least room the picker is laid out in.
   static const Size minSize = Size(232, 440);
 
-  const ColorPicker({required this.paint, this.palette = const [], super.key});
+  const ColorPicker({
+    required this.paint,
+    this.palette = const [],
+    this.before,
+    super.key,
+  });
 
   final PaintState paint;
+
+  /// The color there was, when one color is being chosen rather than what to
+  /// draw with: there is then no background or transparent to choose.
+  final int? before;
 
   /// The colors of the picture shown.
   final List<int> palette;
@@ -176,6 +185,38 @@ class _ColorPickerState extends State<ColorPicker> {
         ),
     ];
 
+    // The sliders have no picture of their own of the color they make.
+    final sliding = [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          key: const ValueKey("color preview"),
+          children: [
+            Expanded(
+              child: ColoredBox(
+                color: Color(paint.edited),
+                child: const SizedBox(height: 28),
+              ),
+            ),
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: l10n.skinStudioPreviousColor,
+                child: GestureDetector(
+                  onTap: () => paint.edited = widget.before ?? paint.previous,
+                  child: ColoredBox(
+                    color: Color(widget.before ?? paint.previous),
+                    child: const SizedBox(height: 28),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      ...slides,
+    ];
+
     final body = switch (_mode) {
       // The wheel takes the room the slider under it leaves.
       ColorMode.wheel => Column(
@@ -215,7 +256,7 @@ class _ColorPickerState extends State<ColorPicker> {
           ],
         ),
       ),
-      _ => SingleChildScrollView(child: Column(children: slides)),
+      _ => SingleChildScrollView(child: Column(children: sliding)),
     };
 
     final picker = Column(
@@ -225,18 +266,19 @@ class _ColorPickerState extends State<ColorPicker> {
         Row(
           spacing: 6,
           children: [
-            ColorWells(paint: paint),
+            if (widget.before == null) ColorWells(paint: paint),
             PaintSwatch(
-              color: paint.previous,
+              color: widget.before ?? paint.previous,
               label: l10n.skinStudioPreviousColor,
-              onTap: () => paint.edited = paint.previous,
+              onTap: () => paint.edited = widget.before ?? paint.previous,
             ),
-            PaintSwatch(
-              color: 0,
-              label: l10n.skinStudioTransparent,
-              selected: paint.edited == 0,
-              onTap: () => paint.edited = 0,
-            ),
+            if (widget.before == null)
+              PaintSwatch(
+                color: 0,
+                label: l10n.skinStudioTransparent,
+                selected: paint.edited == 0,
+                onTap: () => paint.edited = 0,
+              ),
           ],
         ),
         Row(
