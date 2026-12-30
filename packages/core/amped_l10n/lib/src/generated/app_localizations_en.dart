@@ -1980,11 +1980,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobilePreferencesLibrarySummary =>
-      'How the library sorts and filters';
-
-  @override
-  String get mobilePreferencesSourcesSummary =>
-      'Folders, servers and online accounts';
+      'Media sources, sorting and filtering';
 
   @override
   String mlMenuDownload(int count) {

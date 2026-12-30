@@ -3333,14 +3333,8 @@ abstract class AppLocalizations {
   /// One line under Media Library in the phone Preferences section menu.
   ///
   /// In en, this message translates to:
-  /// **'How the library sorts and filters'**
+  /// **'Media sources, sorting and filtering'**
   String get mobilePreferencesLibrarySummary;
-
-  /// One line under Media Sources in the phone Preferences section menu.
-  ///
-  /// In en, this message translates to:
-  /// **'Folders, servers and online accounts'**
-  String get mobilePreferencesSourcesSummary;
 
   /// Media Library context menu entry that saves the selected remote items for offline listening. {count} is how many items will be downloaded.
   ///

@@ -32,6 +32,10 @@ entry with several tags goes under the group of its first tag.
 - [all] Fixed modern skin buttons covered by an empty, invisible layer.
 - [all] Fixed a modern skin's main window showing only its title bar.
 
+### [mobile]
+
+- [mobile] In Preferences, Media Sources is now at the top of Media Library.
+
 ### [web]
 
 - [web] Tapping a piece in the classic skin guide now names it and marks it in
