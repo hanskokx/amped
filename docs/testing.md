@@ -18,6 +18,15 @@ request it runs only for changes to the Xcode project, a pubspec, `.metadata`,
 native code or a build hook (the `ios` filter in `ci.yml`). `ios.yml` builds
 `main` weekly, and by hand on any branch, for what those paths cannot show.
 
+The `macos_app` job builds the macOS app as the Release workflow does, signed
+ad hoc by `tool/release/sign_macos_ad_hoc.sh`, for the same kinds of change
+(the `macos_app` filter in `ci.yml`). The release runner's Xcode can reject
+Swift that a newer Xcode builds.
+
+GitHub's macOS runners are sometimes all busy, and a job that waits too long
+for one is cancelled unrun. `rerun-unstarted.yml` reruns such jobs of the
+`Tests` and `Release` workflows, twice at most.
+
 The `android` job reads what Gradle downloads from a cache and saves nothing
 to it. `gradle-cache.yml` saves it, on `main`: when `android/` or a pubspec
 changes, and weekly if GitHub has dropped it.
