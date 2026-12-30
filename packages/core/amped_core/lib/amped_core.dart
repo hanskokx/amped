@@ -8,5 +8,6 @@ export "package:get_it/get_it.dart" show GetIt;
 
 export "src/app_error.dart";
 export "src/app_navigator.dart";
+export "src/host_platform.dart";
 export "src/injector.dart";
 export "src/logical_compare.dart";

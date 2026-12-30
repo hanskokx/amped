@@ -72,7 +72,12 @@ Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
   await _keepLogFile();
-  await AppInjector.init(migrations: mobileSettingsMigrations);
+  final HostPlatform platform = HostPlatform.current();
+  await AppInjector.init(
+    directories: AppInjector.requireDirectories(await AppDirectories.resolve()),
+    platform: platform,
+    migrations: mobileSettingsMigrations,
+  );
   await restoreAtStartup(injector<KeyValueStore>(), mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
@@ -85,7 +90,7 @@ Future<void> runAmpedMobile() async {
 
   final KeyValueStore store = injector<KeyValueStore>();
   final videoEngine = MediaKitVideoEngine();
-  if (Platform.isIOS) {
+  if (platform == HostPlatform.ios) {
     videoEngine.movedFiles = await DeviceBridge().movedVideos();
   }
   final PlayerState player = PlayerState(
@@ -158,7 +163,7 @@ Future<void> runAmpedMobile() async {
   void openFiles() => unawaited(
     restored.whenComplete(() => openFilesFromOutside(shell)),
   );
-  if (Platform.isIOS) {
+  if (platform == HostPlatform.ios) {
     // A folder opened again may be found somewhere else.
     shell.videoFolders.onRescanned = () async {
       videoEngine.movedFiles = await shell.bridge.movedVideos();

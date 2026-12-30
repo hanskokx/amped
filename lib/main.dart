@@ -54,7 +54,8 @@ Future<void> main(List<String> arguments) => runAmped(arguments);
 /// Loads the saved state and starts the app: one engine, with every Amped
 /// window a native window created through Flutter's windowing API.
 Future<void> runAmped([List<String> arguments = const []]) async {
-  if (Platform.isAndroid || Platform.isIOS) return runAmpedMobile();
+  final HostPlatform platform = HostPlatform.current();
+  if (platform.isMobile) return runAmpedMobile();
   enableFlutterWindowing();
   DesktopScaledBinding.ensureInitialized();
   // For checking another platform's controls on this one: a debug build takes
@@ -64,9 +65,15 @@ Future<void> runAmped([List<String> arguments = const []]) async {
         .asNameMap()[Platform.environment["AMPED_LOOK"]];
   }
   // Before anything asks for the settings' folder, which creates it.
-  if (Platform.isLinux) await migrateLinuxData(Platform.environment);
+  if (platform == HostPlatform.linux) {
+    await migrateLinuxData(Platform.environment);
+  }
   await AppLogging.init();
-  await AppInjector.init(migrations: desktopSettingsMigrations);
+  await AppInjector.init(
+    directories: AppInjector.requireDirectories(await AppDirectories.resolve()),
+    platform: platform,
+    migrations: desktopSettingsMigrations,
+  );
 
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -79,7 +86,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   // to the runner), and a second launch hands them to the first.
   LaunchRequest? launch;
   SingleInstance? instance;
-  if (Platform.isWindows || Platform.isLinux) {
+  if (platform == HostPlatform.windows || platform == HostPlatform.linux) {
     launch = parseLaunchArguments(arguments);
     instance = await SingleInstance.claim(launch);
     if (instance == null) exit(0);
