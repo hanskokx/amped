@@ -113,7 +113,7 @@ void main() {
     sources = LibrarySourceManager(
       store: MemoryKeyValueStore(),
       local: MediaLibrary(readTags: (files) async => const []),
-      credentials: SecureCredentialStore(storage: _NoSecrets()),
+      credentials: SecureCredentialStore(storage: MemorySecureStore()),
     );
   });
 
@@ -369,17 +369,4 @@ class _TempFolder extends PathProviderPlatform with MockPlatformInterfaceMixin {
 
   @override
   Future<String?> getTemporaryPath() async => folder.path;
-}
-
-class _NoSecrets implements SecureStore {
-  final Map<String, String> _values = {};
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
 }

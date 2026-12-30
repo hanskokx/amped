@@ -33,7 +33,7 @@ void main() {
 
     final result = await SettingsMigrator(const [SkinMigrations()]).run(store);
 
-    expect(result.succeeded, isTrue);
+    expect(result.failures, isEmpty);
     expect(store.getString(SkinManager.activeSkinKey), baseSkinName);
   });
 }

@@ -50,7 +50,7 @@ void main() {
 
     expect(log, ["1", "2", "3"]);
     expect(result.ran, ["a/1 step 1", "a/2 step 2", "a/3 step 3"]);
-    expect(result.succeeded, isTrue);
+    expect(result.failures, isEmpty);
     expect(SettingsMigrator.versionOf(store, "a"), 3);
   });
 
@@ -106,7 +106,6 @@ void main() {
     ]).run(store);
 
     expect(log, ["1"]);
-    expect(result.succeeded, isFalse);
     expect(result.failures.keys, ["a"]);
     expect(result.failures["a"], isA<StateError>());
     expect(SettingsMigrator.versionOf(store, "a"), 1);
@@ -116,7 +115,7 @@ void main() {
     ]).run(store);
 
     expect(log, ["1", "2", "3"]);
-    expect(fixed.succeeded, isTrue);
+    expect(fixed.failures, isEmpty);
     expect(SettingsMigrator.versionOf(store, "a"), 3);
   });
 

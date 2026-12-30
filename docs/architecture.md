@@ -100,10 +100,9 @@ A service keeps its static `I`, but only a composition root reaches for it.
 
 Two types carry what would otherwise be looked up:
 
-- `AppDirectories` (`amped_storage`): the support and temporary folders,
-  resolved once per isolate at a composition root and registered by
-  `AppInjector`. `amped_storage` depends on `path_provider` for it. Converted
-  code takes the folders from here and does not ask the platform itself; code
+- `AppDirectories` (`amped_storage`): the support folder, resolved once per
+  isolate at a composition root and registered by `AppInjector`. `amped_storage` depends on `path_provider` for it. Converted
+  code takes the folder from here and does not ask the platform itself; code
   not yet converted still does in places.
 - `HostPlatform` (`amped_core`): which system this is, handed to code that
   branches on it.

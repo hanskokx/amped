@@ -1,3 +1,4 @@
+import "package:amped_core/amped_core.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
@@ -10,6 +11,7 @@ class _Failing extends FlutterSecureStorage {
   final String code;
   final bool failRead;
   final bool failDelete;
+  int deletes = 0;
 
   @override
   Future<String?> read({
@@ -35,6 +37,7 @@ class _Failing extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    deletes++;
     if (failDelete) throw PlatformException(code: code);
   }
 }
@@ -82,63 +85,53 @@ void main() {
     },
   );
 
-  test("a read error from the primary keychain reaches the caller", () {
-    final store = SystemSecureStore(
-      storage: _Failing("other"),
-      fallback: _Failing("other"),
-    );
-    expect(store.read("k"), throwsA(isA<PlatformException>()));
+  SystemSecureStore over(
+    FlutterSecureStorage storage, [
+    FlutterSecureStorage? fallback,
+  ]) => SystemSecureStore(
+    platform: HostPlatform.macos,
+    storage: storage,
+    fallback: fallback,
+  );
+
+  test("a read error from either keychain reaches the caller", () async {
+    final primary = over(_Failing("primary"), _Failing("fallback"));
+    final fallback = over(_Failing("x", failRead: false), _Failing("fallback"));
+
+    expect((await primary.read("k")).error.message, contains("primary"));
+    expect((await fallback.read("k")).error.message, contains("fallback"));
   });
 
-  test("a failing fallback read counts as not found", () async {
-    final store = SystemSecureStore(
-      storage: _Failing("x", failRead: false),
-      fallback: _Failing("x"),
-    );
-    expect(await store.read("k"), isNull);
-  });
+  test(
+    "delete removes from both stores and reports the first failure",
+    () async {
+      final fallback = _Failing("fallback");
+      final both = await over(_Failing("primary"), fallback).delete("k");
+      expect(both.error.message, contains("primary"));
+      expect(fallback.deletes, 1);
 
-  test("delete reports the primary's error after trying the fallback", () {
-    final store = SystemSecureStore(
-      storage: _Failing("primary"),
-      fallback: _Failing("fallback"),
-    );
-    expect(
-      store.delete("k"),
-      throwsA(
-        isA<PlatformException>().having((e) => e.code, "code", "primary"),
-      ),
-    );
-  });
-
-  test("delete reports the fallback's error when only it fails", () {
-    final store = SystemSecureStore(
-      storage: _Failing("x", failDelete: false),
-      fallback: _Failing("fallback"),
-    );
-    expect(
-      store.delete("k"),
-      throwsA(
-        isA<PlatformException>().having((e) => e.code, "code", "fallback"),
-      ),
-    );
-  });
+      final second = await over(
+        _Failing("x", failDelete: false),
+        _Failing("fallback"),
+      ).delete("k");
+      expect(second.error.message, contains("fallback"));
+    },
+  );
 
   test(
     "delete switches to the fallback when the entitlement is missing",
     () async {
-      final store = SystemSecureStore(
-        storage: _Failing(SystemSecureStore.missingEntitlement),
-        fallback: _Failing("x", failRead: false, failDelete: false),
+      final store = over(
+        _Failing(SystemSecureStore.missingEntitlement),
+        _Failing("x", failRead: false, failDelete: false),
       );
-      await store.delete("k");
+      expect((await store.delete("k")).isSuccess, isTrue);
       // Later reads use the fallback alone.
-      expect(await store.read("k"), isNull);
+      expect((await store.read("k")).value, isNull);
     },
   );
 
-  test("a store with no fallback rethrows a delete error", () {
-    final store = SystemSecureStore(storage: _Failing("other"));
-    expect(store.delete("k"), throwsA(isA<PlatformException>()));
+  test("a store with no fallback reports a delete error", () async {
+    expect((await over(_Failing("other")).delete("k")).isFailure, isTrue);
   });
 }

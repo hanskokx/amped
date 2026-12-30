@@ -1,9 +1,11 @@
 import "dart:convert";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart" show Locale;
 import "package:flutter_test/flutter_test.dart";
@@ -12,23 +14,20 @@ class _Secrets implements SecureStore {
   final Map<String, String> values = {};
   bool broken = false;
 
-  @override
-  Future<String?> read(String key) async {
-    if (broken) throw StateError("locked");
-    return values[key];
-  }
+  Result<T, AppError> _answer<T>(T Function() use) =>
+      broken ? const Result.error(UnexpectedError("locked")) : Result.ok(use());
 
   @override
-  Future<void> write(String key, String value) async {
-    if (broken) throw StateError("locked");
-    values[key] = value;
-  }
+  FutureResult<String?, AppError> read(String key) async =>
+      _answer(() => values[key]);
 
   @override
-  Future<void> delete(String key) async {
-    if (broken) throw StateError("locked");
-    values.remove(key);
-  }
+  FutureResult<void, AppError> write(String key, String value) async =>
+      _answer(() => values[key] = value);
+
+  @override
+  FutureResult<void, AppError> delete(String key) async =>
+      _answer(() => values.remove(key));
 }
 
 void main() {
@@ -44,15 +43,35 @@ void main() {
       expect(await store.read("smb://nas"), isNull);
     });
 
-    test("a locked or damaged keychain is not an error", () async {
+    test("a damaged login counts as none", () async {
       final secrets = _Secrets();
       final store = SecureCredentialStore(storage: secrets);
       secrets.values["amped.remote.smb://nas"] = "not json";
       expect(await store.read("smb://nas"), isNull);
+    });
+
+    test("a failed read keeps the saved login", () async {
+      final secrets = _Secrets();
+      final store = SecureCredentialStore(storage: secrets);
+      await store.write("smb://nas", const RemoteLogin("ann", "pw"));
+      final unavailable = throwsA(
+        isA<SourceException>().having(
+          (e) => e.failure.problem,
+          "problem",
+          SourceProblem.passwordStoreUnavailable,
+        ),
+      );
+
       secrets.broken = true;
-      expect(await store.read("smb://nas"), isNull);
-      await store.write("smb://nas", const RemoteLogin("a", "b"));
+      await expectLater(store.read("smb://nas"), unavailable);
+      await expectLater(
+        store.write("smb://nas", const RemoteLogin("a", "b")),
+        unavailable,
+      );
       await store.delete("smb://nas");
+
+      secrets.broken = false;
+      expect(await store.read("smb://nas"), const RemoteLogin("ann", "pw"));
     });
 
     test("the log does not quote a damaged login", () async {

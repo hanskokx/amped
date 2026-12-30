@@ -95,6 +95,10 @@ enum SourceProblem {
   /// There is no password saved for the source named [SourceFailure.subject].
   noSavedPassword,
 
+  /// The system's store of passwords can't be read or written: it is locked,
+  /// or there is none.
+  passwordStoreUnavailable,
+
   /// The source at [SourceFailure.subject] was removed meanwhile.
   sourceRemoved,
 
@@ -212,6 +216,8 @@ String _english(SourceFailure failure) {
           "${failure.reason == null || failure.reason!.isEmpty ? "" : " ${failure.reason}"}"
           "${failure.path == null || failure.path!.isEmpty ? "" : " to ${failure.path}"}.",
     SourceProblem.noSavedPassword => "No saved password for the source.",
+    SourceProblem.passwordStoreUnavailable =>
+      "The system's password storage can't be used.",
     SourceProblem.sourceRemoved => "The source was removed.",
     SourceProblem.unsupportedScheme => "Unsupported scheme '$subject'",
     SourceProblem.notAFile => "Not a file on a network share.",

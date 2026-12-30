@@ -15,6 +15,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
+import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -388,6 +389,7 @@ void main() {
 
     setUp(() async {
       // No login is saved, so the share itself is never connected to.
+      FlutterSecureStorage.setMockInitialValues({});
       await Injector.instance<KeyValueStore>().setString(
         "amped.library_sources",
         jsonEncode([

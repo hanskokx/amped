@@ -1899,6 +1899,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sourcePasswordStoreUnavailable =>
+      'Amped can\'t use the system\'s password storage. Unlock it and try again.';
+
+  @override
   String sourceRemoved(String location) {
     return 'The source of $location was removed.';
   }

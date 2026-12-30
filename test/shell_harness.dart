@@ -57,7 +57,7 @@ class ShellHarness {
     Injector.instance
       ..registerSingleton<KeyValueStore>(store)
       ..registerSingleton<AppDirectories>(
-        AppDirectories(support: dir, temporary: dir),
+        AppDirectories(support: dir),
       );
     // Which skin the shell starts with, otherwise the built-in default.
     if (skin != null) await store.setString(SkinManager.activeSkinKey, skin);

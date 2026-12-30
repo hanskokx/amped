@@ -2,6 +2,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped_library/amped_library.dart";
+import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -61,9 +62,14 @@ class _FakeShare implements RemoteFileSystem {
 
 class _MemoryStore implements RemoteCredentialStore {
   final Map<String, RemoteLogin> logins = {};
+  bool unreadable = false;
 
   @override
-  Future<RemoteLogin?> read(String server) async => logins[server];
+  Future<RemoteLogin?> read(String server) async => unreadable
+      ? throw const SourceException.problem(
+          SourceProblem.passwordStoreUnavailable,
+        )
+      : logins[server];
 
   @override
   Future<void> write(String server, RemoteLogin login) async =>
@@ -142,6 +148,27 @@ void main() {
       final folder = RemoteLocation.tryParse("smb://nas/Music Videos/")!;
       expect(folder.child("a b.mp3"), "smb://nas/Music%20Videos/a%20b.mp3");
     });
+  });
+
+  test("a login is not saved over one that can't be read", () async {
+    const saved = RemoteLogin("ann", "old");
+    final store = _MemoryStore()
+      ..logins["smb://nas"] = saved
+      ..unreadable = true;
+    final files = RemoteFiles(
+      cacheDirectory: cache,
+      store: store,
+      prompt: (_) async => const RemoteLogin("bob", "new"),
+      factories: {
+        RemoteScheme.smb: (location) async => location.user == null
+            ? throw const RemoteAuthException("no")
+            : share,
+      },
+    );
+
+    await files.fetch("smb://nas/Music%20Videos/a.mp3");
+
+    expect(store.logins["smb://nas"], saved);
   });
 
   group("RemoteFiles told not to ask", () {

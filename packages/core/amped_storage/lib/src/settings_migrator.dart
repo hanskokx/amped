@@ -1,5 +1,7 @@
 import "dart:async";
 
+import "package:amped_core/amped_core.dart";
+
 import "key_value_store.dart";
 
 /// One change to saved settings, made when an older release's settings are
@@ -11,6 +13,7 @@ import "key_value_store.dart";
 /// and a feature added later runs its steps on settings that never had its
 /// older shape.
 class SettingsMigration {
+  /// The step [version] of a feature, which does [run].
   const SettingsMigration({
     required this.version,
     required this.name,
@@ -42,6 +45,7 @@ abstract interface class SettingsMigrations {
 
 /// What a [SettingsMigrator] did.
 class SettingsMigrationResult {
+  /// What [ran], and what stopped the features in [failures].
   const SettingsMigrationResult({
     this.ran = const [],
     this.failures = const {},
@@ -53,9 +57,6 @@ class SettingsMigrationResult {
   /// The features whose steps stopped at one that failed, by [SettingsMigrations.id],
   /// with what it threw. Their later steps wait for the next start.
   final Map<String, Object> failures;
-
-  /// Whether every step that was due ran.
-  bool get succeeded => failures.isEmpty;
 }
 
 /// Brings saved settings up to date when a release changes how they are kept.
@@ -103,6 +104,21 @@ class SettingsMigrator {
   static int versionOf(KeyValueStore store, String id) =>
       store.getInt(versionKey(id)) ?? 0;
 
+  /// Runs [step], and gives what it threw. That may be a bug, such as a cast
+  /// that a saved value fails: `Guard` would let it through, and it would keep
+  /// the app from starting. The app logs it, from the result of [run].
+  static FutureResult<void, Object> _attempt(
+    SettingsMigration step,
+    KeyValueStore store,
+  ) async {
+    try {
+      await step.run(store);
+      return const Result.ok(null);
+    } on Object catch (error, stackTrace) {
+      return Result.error(error, stackTrace);
+    }
+  }
+
   /// Runs what is due in [store].
   Future<SettingsMigrationResult> run(KeyValueStore store) async {
     // Nothing saved yet: a first start, with nothing to bring up to date.
@@ -121,10 +137,9 @@ class SettingsMigrator {
       // Saved by a newer release: leave it, and the version, alone.
       if (reached >= latest) continue;
       for (final step in steps.where((step) => step.version > reached)) {
-        try {
-          await step.run(store);
-        } on Object catch (error) {
-          failures[feature.id] = error;
+        final result = await _attempt(step, store);
+        if (result.isFailure) {
+          failures[feature.id] = result.error;
           break;
         }
         reached = step.version;

@@ -12,7 +12,6 @@ import "package:shared_preferences/shared_preferences.dart";
 void main() {
   final directories = AppDirectories(
     support: Directory("/support"),
-    temporary: Directory("/temporary"),
   );
   const HostPlatform platform = HostPlatform.linux;
 

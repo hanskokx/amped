@@ -7,25 +7,44 @@ import "package:shared_preferences/shared_preferences.dart";
 /// `SharedPreferences.getInstance()`, so a test can hand it a
 /// [MemoryKeyValueStore].
 abstract interface class KeyValueStore {
+  /// The bool saved under [key], or null when there is none.
   bool? getBool(String key);
+
+  /// The int saved under [key], or null when there is none.
   int? getInt(String key);
+
+  /// The double saved under [key], or null when there is none.
   double? getDouble(String key);
+
+  /// The string saved under [key], or null when there is none.
   String? getString(String key);
+
+  /// The list of strings saved under [key], or null when there is none.
   List<String>? getStringList(String key);
 
   /// What is saved under [key], whatever its kind: a bool, an int, a double,
   /// a string, a list of strings, or null.
   Object? getValue(String key);
 
+  /// Whether anything is saved under [key].
   bool containsKey(String key);
 
   /// Every name that has a value.
   Set<String> get keys;
 
+  /// Saves [value], a bool, under [key].
   Future<void> setBool(String key, bool value);
+
+  /// Saves [value], an int, under [key].
   Future<void> setInt(String key, int value);
+
+  /// Saves [value], a double, under [key].
   Future<void> setDouble(String key, double value);
+
+  /// Saves [value], a string, under [key].
   Future<void> setString(String key, String value);
+
+  /// Saves [value], a list of strings, under [key].
   Future<void> setStringList(String key, List<String> value);
 
   /// Forgets [key].
