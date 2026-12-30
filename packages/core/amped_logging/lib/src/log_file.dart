@@ -34,8 +34,9 @@ class LogRun {
 /// and `FileLog` sees to that. The lock does not: on Windows it holds back the
 /// same process too, but elsewhere it belongs to the process as a whole. There
 /// [open] succeeds while the process has the log open already, and closing any
-/// of its files for that writer, such as a log that was replaced, lets go of
-/// the lock for all of them.
+/// of its files for that writer lets go of the lock for all of them. So the
+/// lock is lost when a log that was replaced is closed, and when [open] fails
+/// after it opened the lock file: the older log goes on without one.
 ///
 /// [open], [add] and the marks throw a [FileSystemException] when the folder
 /// can't be written or the disk is full.
