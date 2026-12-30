@@ -8,6 +8,7 @@ import "../cache/tag_cache.dart";
 import "../classes/artist_names.dart";
 import "../files/media_files.dart";
 import "../files/track_tag_reader.dart";
+import "artist_check.dart";
 
 /// Reads the tags of files, null for one that can't be read.
 typedef TagReader = Future<List<TrackTags?>> Function(List<String> files);
@@ -269,7 +270,11 @@ class MediaLibrary extends ArcaneService {
   }) {
     if (artist == null || artist.trim().isEmpty) return const [];
     if (!parseCollaborators) return [artist];
-    return ArtistNames.split(artist, splitAmpersands: splitAmpersands);
+    return ArtistNames.split(
+      artist,
+      splitAmpersands: splitAmpersands,
+      isArtist: ArtistCheck.shared?.isArtist,
+    );
   }
 
   /// Whether [track] is credited to [artist], including collaborators when
