@@ -249,7 +249,7 @@ void main() {
     setUp(() async {
       // Without the redacting interceptor: the player itself has to keep the
       // password out of what it logs.
-      log = MemoryInterface();
+      log = MemoryInterface(now: DateTime.now);
       Arcane.logger.reset();
       await Arcane.logger.registerInterface(log);
       addTearDown(Arcane.logger.reset);
@@ -1331,7 +1331,7 @@ void main() {
     });
 
     test("from an address has no files beside it", () async {
-      final log = MemoryInterface();
+      final log = MemoryInterface(now: DateTime.now);
       Arcane.logger.reset();
       await Arcane.logger.registerInterface(log);
       addTearDown(Arcane.logger.reset);

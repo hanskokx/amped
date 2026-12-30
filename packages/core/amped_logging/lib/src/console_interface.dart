@@ -1,32 +1,29 @@
 import "dart:convert";
 
 import "package:arcane_framework/arcane_framework.dart";
-import "package:flutter/foundation.dart";
 import "package:logger/logger.dart" as l;
 
 /// Writes log events to the console through `logger`. It does not mask
-/// anything itself: register [redactingInterceptor] so events arrive masked.
+/// anything itself: register [RedactingInterceptor] so events arrive masked.
 class ConsoleInterface extends LoggingInterface {
   /// A console that writes each line to [output], or to the console, and skips
-  /// events below [minimumLevel].
-  ConsoleInterface({this.output, this.minimumLevel = Level.debug})
-    : _logger = l.Logger(
-        level: _toLoggerLevel(minimumLevel),
-        // The default filter drops everything in a release build.
-        filter: l.ProductionFilter(),
-        output: output == null ? null : _Output(output),
-        printer: l.PrettyPrinter(
-          methodCount: 0,
-          errorMethodCount: 8,
-          colors: output == null && defaultTargetPlatform != TargetPlatform.iOS,
-        ),
-      );
-
-  /// Where a finished log goes; null is the console.
-  final void Function(String text)? output;
-
-  /// The lowest level that is written.
-  final Level minimumLevel;
+  /// events below [minimumLevel]. [colors] says whether the console shows
+  /// colors; [output] never gets any.
+  ConsoleInterface({
+    void Function(String text)? output,
+    Level minimumLevel = Level.debug,
+    bool colors = true,
+  }) : _logger = l.Logger(
+         level: _toLoggerLevel(minimumLevel),
+         // The default filter drops everything in a release build.
+         filter: l.ProductionFilter(),
+         output: output == null ? null : _Output(output),
+         printer: l.PrettyPrinter(
+           methodCount: 0,
+           errorMethodCount: 8,
+           colors: output == null && colors,
+         ),
+       );
 
   final l.Logger _logger;
 
@@ -72,6 +69,7 @@ class ConsoleInterface extends LoggingInterface {
   }
 }
 
+/// Hands each finished log to a function, as one text.
 class _Output extends l.LogOutput {
   _Output(this.write);
 

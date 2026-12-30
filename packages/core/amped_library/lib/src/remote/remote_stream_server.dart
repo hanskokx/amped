@@ -122,7 +122,7 @@ class RemoteStreamServer {
           level: Level.warning,
           module: "RemoteStreamServer",
           // An error from a share may quote its URL, password and all.
-          metadata: {"error": redactError(error)},
+          metadata: {"error": Redaction.redactError(error)},
         );
       }
     } finally {

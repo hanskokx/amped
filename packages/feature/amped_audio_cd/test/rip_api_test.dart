@@ -116,7 +116,7 @@ void main() {
 
   test("stopping ends the rip and keeps what was finished", () async {
     Arcane.logger.reset();
-    final log = MemoryInterface();
+    final log = MemoryInterface(now: DateTime.now);
     await Arcane.logger.registerInterface(log);
     addTearDown(Arcane.logger.reset);
     var done = 0;

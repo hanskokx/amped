@@ -13,7 +13,7 @@ VideoCastController _controller(FakeDiscovery discovery) => VideoCastController(
 void main() {
   test("the log gets what dart_cast did, not what it sent", () async {
     Arcane.logger.reset();
-    final log = MemoryInterface();
+    final log = MemoryInterface(now: DateTime.now);
     await Arcane.logger.registerInterface(log);
     addTearDown(Arcane.logger.reset);
     addTearDown(_controller(FakeDiscovery([])).dispose);

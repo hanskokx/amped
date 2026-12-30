@@ -98,7 +98,7 @@ void main() {
     previous = Bloc.observer;
     Bloc.observer = const LoggingBlocObserver();
     Arcane.logger.reset();
-    memory = MemoryInterface();
+    memory = MemoryInterface(now: DateTime.now);
     await Arcane.logger.registerInterface(memory);
     bloc = _Login();
   });

@@ -86,8 +86,9 @@ the operating system's identity, the environment, the clock or a random source.
 
 - **Composition roots** may: `main()`, the mobile entry point, the background
   refresh isolate, `DesktopServices.register`, `MobileServices.register`,
-  `AppInjector.init`, and `PlayerAssembly`, which builds the player. They
-  resolve values and hand them down.
+  `AppInjector.init`, `PlayerAssembly`, which builds the player, and
+  `AppLogging`, which puts the log together. They resolve values and hand them
+  down.
 - **Widgets** may read `BuildContext` (theme, localizations, services). A
   widget reads at its boundary and passes values to what it builds.
 - **Logging** is the one global: `Arcane.log` is called directly.

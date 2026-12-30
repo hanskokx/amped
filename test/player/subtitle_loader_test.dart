@@ -21,7 +21,7 @@ void main() {
   late bool wanted;
 
   setUp(() async {
-    log = MemoryInterface();
+    log = MemoryInterface(now: DateTime.now);
     Arcane.logger.reset();
     await Arcane.logger.registerInterface(log);
     addTearDown(Arcane.logger.reset);

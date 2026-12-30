@@ -1632,7 +1632,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     Arcane.log(
       "Could not check the login of a network share",
       // An error from a share may quote its URL, password and all.
-      metadata: {"source": id, "error": redactError(failure)},
+      metadata: {"source": id, "error": Redaction.redactError(failure)},
       level: Level.warning,
       module: "LibrarySourceManager",
     );

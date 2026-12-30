@@ -38,7 +38,7 @@ class OpenedTrack {
 
   /// The URL on the network share, for an item of a share's source, or null for
   /// anything else. It holds the login: it is never saved, and logged only
-  /// through `redact`.
+  /// through `Redaction.redact`.
   final String? share;
 }
 

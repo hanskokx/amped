@@ -143,7 +143,7 @@ void main() {
 
       setUp(() async {
         Arcane.logger.reset();
-        log = MemoryInterface();
+        log = MemoryInterface(now: DateTime.now);
         await Arcane.logger.registerInterface(log);
         addTearDown(Arcane.logger.reset);
       });

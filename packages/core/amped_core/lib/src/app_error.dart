@@ -61,7 +61,8 @@ class UnexpectedError extends AppError {
 /// any key but `error`. A bug report is public: a path, an address or the name
 /// of anything of the user's goes under one of the keys that `ReportRedactor`
 /// (`amped_logging`) replaces whole, a skin's under `skin`, and a track's title
-/// nowhere. A URL is passed through `redact` (`amped_logging`) first.
+/// nowhere. A URL is passed through `Redaction.redact` (`amped_logging`)
+/// first.
 abstract final class Guard {
   /// Runs [body], with an [AppError] for any exception it throws.
   ///

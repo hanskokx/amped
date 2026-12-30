@@ -46,7 +46,7 @@ class ReportRedactor {
   /// they are.
   String text(String input) => _known[input] ??=
       SourceExcerpt.mask(
-        redact(_withoutValues(input)),
+        Redaction.redact(_withoutValues(input)),
         _frame.hasMatch,
       ).replaceAllMapped(
         _lines,
@@ -462,6 +462,8 @@ class ReportRedactor {
     if (value is! String) return _value(value);
     if (value.contains("://")) return text(value);
     final String path = value.replaceFirst(RegExp(r"[\\/]+$"), "");
-    return redact(path.substring(path.lastIndexOf(RegExp(r"[\\/]")) + 1));
+    return Redaction.redact(
+      path.substring(path.lastIndexOf(RegExp(r"[\\/]")) + 1),
+    );
   }
 }

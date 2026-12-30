@@ -298,7 +298,7 @@ class TrackOpener {
       );
     } on Object catch (failure, stackTrace) {
       // An error from a share may quote its URL, password and all.
-      final String text = redactError(failure);
+      final String text = Redaction.redactError(failure);
       Arcane.log(
         "Could not ask for the login of a network share",
         level: Level.warning,
@@ -315,7 +315,7 @@ class TrackOpener {
   /// may hold an `@` and then a `/`, `?` or `#`, and [Uri] ends the login at
   /// that `@`.
   static String _shown(String location) {
-    final String masked = redact(location);
+    final String masked = Redaction.redact(location);
     final Uri? uri = Uri.tryParse(masked);
     return uri == null || uri.userInfo.isEmpty
         ? masked
@@ -337,7 +337,7 @@ class TrackOpener {
       // An error from a share may quote its URL, password and all.
       metadata: {
         "location": _shown(entry.location),
-        "error": redactError(error),
+        "error": Redaction.redactError(error),
       },
     );
     return Result.error(const TrackCannotOpen(), stackTrace);

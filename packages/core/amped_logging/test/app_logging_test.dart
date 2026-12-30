@@ -28,8 +28,36 @@ void main() {
     expect(text, contains("boom"));
   });
 
+  test("debugPrint's text is metadata, masked and out of a report", () async {
+    await AppLogging.init();
+    debugPrint("Opening /Users/bob/Music/Holiday.mp3?token=abc123");
+
+    final LogEntry entry = AppLogging.recent.entries.last;
+    expect(entry.message, "Debug print");
+    expect(entry.metadata["text"], contains("/Users/bob/Music"));
+    expect(entry.metadata["text"], isNot(contains("abc123")));
+
+    final String report = AppLogging.report(environment: "- here");
+    expect(report, contains("Debug print"));
+    expect(report, contains("Opening <path>"));
+    expect(report, isNot(contains("bob")));
+    expect(report, isNot(contains("Holiday")));
+    expect(report, isNot(contains("abc123")));
+  });
+
+  test("an event without a time gets it from the clock", () {
+    final DateTime time = DateTime(2026, 2, 3);
+    final MemoryInterface memory = MemoryInterface(now: () => time)
+      ..log("now")
+      ..log("then", metadata: {"timestamp": "2025-01-01T00:00:00.000"});
+    expect(memory.entries.map((entry) => entry.time), [
+      time,
+      DateTime(2025),
+    ]);
+  });
+
   test("the memory interface notes an extra error and a stack trace", () {
-    final memory = MemoryInterface()
+    final memory = MemoryInterface(now: DateTime.now)
       ..log(
         "failed",
         level: Level.error,

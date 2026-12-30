@@ -301,7 +301,7 @@ String _withoutSecretsInValue(String parameter) {
 }
 
 bool _isSecret(String name) =>
-    secretParameters.contains(name) ||
+    Redaction.secretParameters.contains(name) ||
     _signingParameters.contains(name) ||
     name.startsWith("x-amz-") ||
     name.startsWith("x-goog-");
@@ -340,6 +340,6 @@ final _parameter = RegExp("([?#&;])([^?#&;]*)");
 /// Subsonic's token, salt and password.
 const _subsonicLogin = {"t", "s", "p"};
 
-/// What else signs an address, beside [secretParameters]. A log keeps these:
-/// they are common names there.
+/// What else signs an address, beside [Redaction.secretParameters]. A log keeps
+/// these: they are common names there.
 const _signingParameters = {"auth", "key", "sig", "jwt"};

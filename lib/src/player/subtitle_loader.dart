@@ -55,14 +55,14 @@ class SubtitleLoader {
       return const Result.ok(null);
     } on Object catch (error, stackTrace) {
       // A share's URL, and an error quoting it, hold the password.
-      final String text = redactError(error);
+      final String text = Redaction.redactError(error);
       Arcane.log(
         "Could not look for subtitles",
         level: Level.warning,
         module: _module,
         method: "add",
         stackTrace: stackTrace,
-        metadata: {"location": redact(location), "error": text},
+        metadata: {"location": Redaction.redact(location), "error": text},
       );
       return Result.error(UnexpectedError(text), stackTrace);
     }

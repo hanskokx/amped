@@ -7,10 +7,11 @@ import "entry_interface.dart";
 import "log_entry.dart";
 
 /// Keeps the latest log events in memory, to attach to a bug report. Register
-/// [redactingInterceptor] too, so events arrive masked.
+/// [RedactingInterceptor] too, so events arrive masked.
 class MemoryInterface extends EntryInterface {
-  /// Keeps up to [maxCharacters] of text; the oldest events go first.
-  MemoryInterface({this.maxCharacters = 200000});
+  /// Keeps up to [maxCharacters] of text; the oldest events go first. An event
+  /// without a time gets it from [now].
+  MemoryInterface({required super.now, this.maxCharacters = 200000});
 
   /// The most characters all events take, as lines of JSON. The newest event
   /// stays even when it takes more.

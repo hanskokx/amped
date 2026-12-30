@@ -76,7 +76,7 @@ void main() {
 
     test("the log does not quote a damaged login", () async {
       Arcane.logger.reset();
-      final log = MemoryInterface();
+      final log = MemoryInterface(now: DateTime.now);
       await Arcane.logger.registerInterface(log);
       addTearDown(Arcane.logger.reset);
       final secrets = _Secrets();

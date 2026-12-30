@@ -92,7 +92,7 @@ void main() {
   });
 
   test("an unknown action is logged without what the skin gave it", () async {
-    final log = MemoryInterface();
+    final log = MemoryInterface(now: DateTime.now);
     await Arcane.logger.registerInterface(log);
     addTearDown(Arcane.logger.reset);
     // A script can set a button's `param` to the playing title.

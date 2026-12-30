@@ -74,7 +74,7 @@ class UpdatesApi {
     },
     module: "UpdatesApi",
     method: "download",
-    metadata: {"url": redact("${asset.url}")},
+    metadata: {"url": Redaction.redact("${asset.url}")},
   );
 
   /// Opens [url] (a page, a file or a folder). Whether anything opened.
@@ -83,7 +83,7 @@ class UpdatesApi {
       () => _launch(url),
       module: "UpdatesApi",
       method: "open",
-      metadata: {"url": redact("$url")},
+      metadata: {"url": Redaction.redact("$url")},
     );
     return result.isSuccess && result.value;
   }

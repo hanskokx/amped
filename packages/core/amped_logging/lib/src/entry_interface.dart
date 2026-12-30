@@ -4,6 +4,11 @@ import "log_entry.dart";
 
 /// A log that keeps each event as a [LogEntry].
 abstract class EntryInterface extends LoggingInterface {
+  /// A log that takes the time of an event without one from [_now].
+  EntryInterface({required this._now});
+
+  final DateTime Function() _now;
+
   /// Keeps [entry].
   void add(LogEntry entry);
 
@@ -26,7 +31,7 @@ abstract class EntryInterface extends LoggingInterface {
     }
     add(
       LogEntry(
-        time: time ?? DateTime.now(),
+        time: time ?? _now(),
         level: (level ?? Level.debug).name,
         message: message,
         metadata: rest,
