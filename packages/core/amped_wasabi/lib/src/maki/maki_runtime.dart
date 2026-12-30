@@ -2724,7 +2724,13 @@ class WasabiScriptRuntime extends ChangeNotifier {
         node.attributes["#text"] = s(0);
         if (node.tag == "edit") skin.playlistFilter.value = s(0);
         changed();
-        vm.fire(object, "ontextchanged", [s(0)]);
+        // A script hears what the text shows (`TextBase::setText` hands over
+        // the printed string), so the window's name for `:componentname`.
+        vm.fire(object, "ontextchanged", [
+          s(0).toLowerCase() == ":componentname"
+              ? layoutOf(node)?.$1.name ?? ""
+              : s(0),
+        ]);
         return null;
       // The width of a Text's string in its font.
       case "gettextwidth":
