@@ -34,6 +34,12 @@ entry with several tags goes under the group of its first tag.
 - [all] Fixed modern skin window titles that read :COMPONENTNAME instead of
   the window's name.
 
+### [desktop]
+
+- [desktop] The skin studio can edit a classic skin's main window, equalizer
+  and playlist as one picture, so a photo can span all three, over the
+  sprites you choose. Classic skins open to this view.
+
 ### [mobile]
 
 - [mobile] In Preferences, Media Sources is now at the top of Media Library.

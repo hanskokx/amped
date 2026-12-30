@@ -376,6 +376,15 @@ edited: its files in tabs beside a code editor for Maki scripts, with problems
 from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
 
+**Window art** (skin studio):
+What is drawn across a classic skin's main window, equalizer and playlist
+stacked as one picture (Edit windows together), which a classic skin with no
+file open starts on. It is cut into the bitmaps as
+a layer on top of each, so their own pictures stay beneath. A window can be
+switched off whole. One that is on gives its background the art; every other
+**sprite** of it can be switched off, and one drawn in several places, such as
+the equalizer's slider tracks, starts off.
+
 **Code editor**:
 What both studios edit code with (`CodeEditor` in `amped_code_editor`): line
 numbers, folding, find and replace, completion, the colors of each language,

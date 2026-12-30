@@ -1846,4 +1846,31 @@ class SkinStudioLocalizationsEn extends SkinStudioLocalizations {
   @override
   String get skinStudioNewToStudio =>
       'New to the studio? The reference explains every file.';
+
+  @override
+  String get skinStudioEditWindows => 'Edit windows together';
+
+  @override
+  String get skinStudioWindowsTab => 'Windows';
+
+  @override
+  String get skinStudioWindowArtLayer => 'Window art';
+
+  @override
+  String get skinStudioSprites => 'Sprites';
+
+  @override
+  String get skinStudioAllSprites => 'All sprites';
+
+  @override
+  String get skinStudioMainWindow => 'Main window';
+
+  @override
+  String get skinStudioEqualizerWindow => 'Equalizer';
+
+  @override
+  String get skinStudioPlaylistWindow => 'Playlist';
+
+  @override
+  String get skinStudioSharedSprite => 'Shared by several places';
 }

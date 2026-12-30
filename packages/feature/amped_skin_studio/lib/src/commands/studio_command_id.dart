@@ -131,7 +131,8 @@ enum StudioCommandId {
   parameterHints,
   preview,
   consoleTab,
-  referenceTab;
+  referenceTab,
+  editWindows;
 
   String label(SkinStudioLocalizations l10n) => switch (this) {
     newClassic => l10n.skinStudioWelcomeNewClassic,
@@ -251,6 +252,7 @@ enum StudioCommandId {
     preview => l10n.skinStudioPreview,
     consoleTab => l10n.skinStudioOpenInTabNamed(l10n.skinStudioConsole),
     referenceTab => l10n.skinStudioOpenInTabNamed(l10n.skinStudioReference),
+    editWindows => l10n.skinStudioEditWindows,
   };
 
   /// Every key that runs it, with Ctrl and with Cmd; the first is shown.
