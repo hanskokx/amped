@@ -8,18 +8,43 @@ import "package:amped_storage/amped_storage.dart";
 ///
 /// Safe to call again: what is registered stays.
 abstract class AppInjector {
-  /// Registers the settings and the secrets. [migrations] is what the
-  /// features that run in this app say about the saved settings of their
-  /// earlier releases: the desktop app and the phone app each pass their own,
-  /// and they run, before anything reads a setting, each time the app starts.
+  /// Registers the app's folders, the platform, the settings and the secrets.
+  /// [migrations] is what the features that run in this app say about the saved
+  /// settings of their earlier releases: the desktop app and the phone app each
+  /// pass their own, and they run, before anything reads a setting, each time
+  /// the app starts.
   static Future<void> init({
+    required AppDirectories directories,
+    required HostPlatform platform,
     List<SettingsMigrations> migrations = const [],
   }) async {
     final KeyValueStore settings = await SharedPreferencesStore.open();
     await migrateSettings(settings, migrations);
     injector
+      ..registerOnce<AppDirectories>(directories)
+      ..registerOnce<HostPlatform>(platform)
       ..registerOnce<KeyValueStore>(settings)
       ..registerOnce<SecureStore>(SystemSecureStore());
+  }
+
+  /// The folders in [resolved]. The app cannot run without them, so a failure
+  /// is logged and thrown.
+  static AppDirectories requireDirectories(
+    Result<AppDirectories, AppError> resolved,
+  ) {
+    if (resolved.isSuccess) return resolved.value;
+    final AppError error = resolved.error;
+    Arcane.log(
+      "Could not find the app's folders",
+      metadata: {"error": error.message},
+      level: Level.error,
+      module: "AppInjector",
+      method: "requireDirectories",
+    );
+    Error.throwWithStackTrace(
+      error.cause ?? StateError(error.message),
+      StackTrace.current,
+    );
   }
 
   /// Brings the saved settings up to date, and logs what it did. A step that

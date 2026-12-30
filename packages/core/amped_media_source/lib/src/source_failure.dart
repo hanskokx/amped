@@ -150,7 +150,9 @@ class SourceFailure {
   /// The part of the address that was asked for, never its query.
   final String? path;
 
-  /// The English of a failure, for the log and where there is no screen.
+  /// The English of a failure, for the log and where there is no screen. It
+  /// leaves out a [subject] that is a name the user gave: nothing in a log would
+  /// mark it as private.
   String get english => text ?? _english(this);
 
   @override
@@ -209,11 +211,11 @@ String _english(SourceFailure failure) {
       "The server answered ${failure.status}"
           "${failure.reason == null || failure.reason!.isEmpty ? "" : " ${failure.reason}"}"
           "${failure.path == null || failure.path!.isEmpty ? "" : " to ${failure.path}"}.",
-    SourceProblem.noSavedPassword => "No saved password for $subject.",
-    SourceProblem.sourceRemoved => "The source of $subject was removed.",
+    SourceProblem.noSavedPassword => "No saved password for the source.",
+    SourceProblem.sourceRemoved => "The source was removed.",
     SourceProblem.unsupportedScheme => "Unsupported scheme '$subject'",
-    SourceProblem.notAFile => "Not a file on a network share: $subject",
-    SourceProblem.fileNotFound => "$subject not found",
+    SourceProblem.notAFile => "Not a file on a network share.",
+    SourceProblem.fileNotFound => "Not found on the network share.",
     SourceProblem.cannotConnect =>
       "Could not connect to $subject: ${failure.reason}",
     SourceProblem.cannotReadSong => "The song can't be read from the library.",

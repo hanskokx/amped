@@ -69,7 +69,21 @@ void main() {
   });
 
   group("SourceFailure", () {
-    test("every problem has English text naming its subject", () {
+    test("what the user named is not in the English of the log", () {
+      for (final problem in [
+        SourceProblem.noSavedPassword,
+        SourceProblem.cannotSubscribe,
+        SourceProblem.sourceRemoved,
+        SourceProblem.notAFile,
+        SourceProblem.fileNotFound,
+      ]) {
+        final error = SourceException.problem(problem, subject: "Dad's NAS");
+        expect("$error", isNot(contains("NAS")), reason: "$problem");
+        expect(error.failure.subject, "Dad's NAS");
+      }
+    });
+
+    test("every problem has English text", () {
       for (final problem in SourceProblem.values) {
         final failure = SourceFailure.problem(
           problem,

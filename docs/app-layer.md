@@ -13,15 +13,19 @@ navigation) never import `app`; what ties a page to the shell
 in `app`. Shared helpers live in `lib/src/common/`, which imports nothing from
 its siblings.
 
-## The shells are composition roots
+## The shells wire the pieces
 
 `AmpedShell` (desktop) and `MobileShell` (phone) construct and wire. They are
 not deleted, and they are not where logic goes.
 
 - **Construction.** Each piece is a `late final` field built from explicit
   dependencies, mostly closures over other pieces. A piece never reaches for
-  the shell; the shell hands it what it needs. Shared state comes from the
-  injector.
+  the shell; the shell hands it what it needs. The shells take shared services
+  from the injector today, which the
+  [code rules](architecture.md#no-side-effects-dependencies-are-passed-in) do
+  not allow in converted code (see
+  [Known gaps](architecture.md#known-gaps)). A new piece is handed its
+  services, and does not look them up.
 - **Wiring.** `_init`, `load` and `dispose` start the pieces in order and
   listen to the few changes that touch several of them.
 - **Host contracts.** The shell implements the narrow contracts below. A

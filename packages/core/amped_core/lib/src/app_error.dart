@@ -44,28 +44,101 @@ class UnexpectedError extends AppError {
   const UnexpectedError(super.message, {super.cause});
 }
 
-/// Runs [body] and returns its value as a `Result`, with an [AppError] for any
-/// exception it throws. This is the boundary where exceptions end.
+/// Where exceptions end: each method runs a body, returns what it gives as a
+/// `Result`, and logs an exception it catches. Errors (bugs) are not caught.
 ///
-/// [map] sees the exception first, so an API can turn its own exception types
-/// into the matching error; when it returns null, the exception is classified
-/// here: sockets, TLS failures, HTTP errors and timeouts are a [NetworkError],
-/// anything else an [UnexpectedError]. Errors (bugs) are not caught.
-Future<Result<T, AppError>> guard<T>(
-  Future<T> Function() body, {
-  AppError? Function(Exception exception)? map,
-}) async {
-  try {
-    return Result.ok(await body());
-  } on Exception catch (exception) {
-    return Result.error(map?.call(exception) ?? _classify(exception));
-  }
-}
+/// `module` and `method` name the caller in the log, as the class and the
+/// method that make the call. The message is constant, and the exception and
+/// its stack trace go with it, as a warning, or for a [CancelledError] as
+/// debug. A caller does not log the failure again; what it knows that is
+/// needed to diagnose it goes in `metadata`, logged beside the exception under
+/// any key but `error`. A bug report is public: a path, an address or the name
+/// of anything of the user's goes under one of the keys that `ReportRedactor`
+/// (`amped_logging`) replaces whole, a skin's under `skin`, and a track's title
+/// nowhere. A URL is passed through `redact` (`amped_logging`) first.
+abstract final class Guard {
+  /// Runs [body], with an [AppError] for any exception it throws.
+  ///
+  /// [map] sees the exception first, so an API can turn its own exception
+  /// types into the matching error. When it returns null, sockets, TLS
+  /// failures, HTTP errors and timeouts are a [NetworkError], anything else an
+  /// [UnexpectedError].
+  static FutureResult<T, AppError> run<T>(
+    Future<T> Function() body, {
+    required String module,
+    required String method,
+    AppError? Function(Exception exception)? map,
+    Map<String, String>? metadata,
+  }) => typed(
+    body,
+    map: (exception) => _classify(exception, map),
+    module: module,
+    method: method,
+    metadata: metadata,
+  );
 
-AppError _classify(Exception exception) => switch (exception) {
-  SocketException() ||
-  HandshakeException() ||
-  HttpException() ||
-  TimeoutException() => NetworkError("$exception", cause: exception),
-  _ => UnexpectedError("$exception", cause: exception),
-};
+  /// [run] for a [body] that is done when it returns.
+  static Result<T, AppError> sync<T>(
+    T Function() body, {
+    required String module,
+    required String method,
+    AppError? Function(Exception exception)? map,
+    Map<String, String>? metadata,
+  }) {
+    try {
+      return Result.ok(body());
+    } on Exception catch (exception, stackTrace) {
+      final AppError error = _classify(exception, map);
+      _log(exception, stackTrace, error, module, method, metadata);
+      return Result.error(error);
+    }
+  }
+
+  /// [run] for an API with its own error type: [map] turns every exception
+  /// into an [E].
+  static FutureResult<T, E> typed<T, E extends Object>(
+    Future<T> Function() body, {
+    required E Function(Exception exception) map,
+    required String module,
+    required String method,
+    Map<String, String>? metadata,
+  }) async {
+    try {
+      return Result.ok(await body());
+    } on Exception catch (exception, stackTrace) {
+      final E error = map(exception);
+      _log(exception, stackTrace, error, module, method, metadata);
+      return Result.error(error);
+    }
+  }
+
+  static AppError _classify(
+    Exception exception,
+    AppError? Function(Exception exception)? map,
+  ) =>
+      map?.call(exception) ??
+      switch (exception) {
+        SocketException() ||
+        HandshakeException() ||
+        HttpException() ||
+        TimeoutException() => NetworkError("$exception", cause: exception),
+        _ => UnexpectedError("$exception", cause: exception),
+      };
+
+  static void _log(
+    Exception exception,
+    StackTrace stackTrace,
+    Object error,
+    String module,
+    String method,
+    Map<String, String>? metadata,
+  ) => Arcane.log(
+    "A call failed",
+    module: module,
+    method: method,
+    level: error is CancelledError ? Level.debug : Level.warning,
+    stackTrace: stackTrace,
+    metadata: {...?metadata, "error": "$exception"},
+    skipAutodetection: true,
+  );
+}

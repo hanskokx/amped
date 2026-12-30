@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped_core/amped_core.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:file_selector/file_selector.dart";
@@ -56,6 +57,7 @@ BackupActions mobileBackupActions(MobileShell shell) => BackupActions(
       notice,
       quit: () {
         shell.player.stop();
+        AppLogging.markClean();
         exit(0);
       },
     );

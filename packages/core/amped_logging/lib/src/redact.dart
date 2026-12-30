@@ -9,6 +9,7 @@ const List<String> secretParameters = [
   "api_key",
   "apikey",
   "token",
+  "auth",
   "access_token",
   "refresh_token",
   "id_token",
@@ -35,10 +36,19 @@ final RegExp _subsonicQuery = RegExp(
 
 final RegExp _subsonicUser = RegExp(r"[?&]u=", caseSensitive: false);
 
-/// `Authorization: Bearer abc`, `Authorization: OAuth abc`, `Basic abc`.
+/// `Authorization: Bearer abc`, `Authorization: OAuth abc`, `Basic abc`. No two
+/// parts of it match the same white space, which would take time that grows
+/// with the square of its length.
 final RegExp _authorization = RegExp(
-  r"""(authorization[\s:=]+['"]?(?:bearer|oauth|basic|token|mediabrowser|digest)?)"""
-  r"""\s*[^\s,'"]+""",
+  r"""(authorization["']?(?=[\s:=])[\s:=]*['"]?)"""
+  r"""(?:(bearer|oauth|basic|token|mediabrowser|digest)\b\s*)?[^\s,'":=][^\s,'"]*""",
+  caseSensitive: false,
+);
+
+/// A `Cookie` or `Set-Cookie` header, whose value goes on to the end of the
+/// line.
+final RegExp _cookie = RegExp(
+  r"""(cookie\\{0,7}["']?\s*[:=]\s*)[^\s][^\r\n]*""",
   caseSensitive: false,
 );
 
@@ -49,11 +59,17 @@ final RegExp _scheme = RegExp(
 );
 
 /// Headers and fields written as `Name: value`, `Name = value`, a Dart map's
-/// `{Name: value}` or JSON's `"name": "value"`.
+/// `{Name: value}` or JSON's `"name": "value"`, also as JSON inside a string. A
+/// value that opens with a quote goes on to the one that closes it, past any
+/// escaped one, or to the end of the line when it was cut off.
 final RegExp _field = RegExp(
-  r"""(["']?(?:x-plex-token|x-emby-token|x-mediabrowser-token|api_key|apikey|"""
-  r"""access_token|refresh_token|id_token|auth_token|client_secret|"""
-  r"""password|token)["']?\s*[:=]\s*["']?)[^\s,"'&}\]]+""",
+  r"""((?:x-plex-token|x-emby-token|x-mediabrowser-token|api[_-]?key|"""
+  r"""access_token|refresh_token|id_token|auth_token|secret|"""
+  r"""session_?id|passwd|password|token)\\{0,7}["']?\s*[:=]\s*)"""
+  r"""(?:(\\{1,7}["'])(?:(?!\\{1,7}["']\s*[,}\]])[^\r\n])*"""
+  r"""|(")(?:[^"\\\r\n]|\\.)*("?)"""
+  r"""|(')(?:[^'\\\r\n]|\\.|'(?=\w))*('?)"""
+  r"""|(?:[^\s,"'&}\]]|&(?!\w+=))+)""",
   caseSensitive: false,
 );
 
@@ -61,7 +77,7 @@ final RegExp _field = RegExp(
 final RegExp _quotedToken = RegExp(r'(Token=")[^"]*(")', caseSensitive: false);
 
 /// `https://user:password@host`.
-final RegExp _userInfo = RegExp(r"(\w+://[^/\s:@]*:)[^/\s@]+(@)");
+final RegExp _userInfo = RegExp(r"(\b\w+://[^/\s:@]*:)[^/\s@]+(@)");
 
 /// [text] with every credential in it masked: token and key query
 /// parameters, Subsonic's `t`/`s`/`p`, `Authorization` headers and
@@ -75,9 +91,18 @@ String redact(String text) {
       .replaceAllMapped(_secretQuery, (m) => "${m[1]}=$redacted")
       .replaceAllMapped(_quotedToken, (m) => "${m[1]}$redacted${m[2]}")
       .replaceAllMapped(_userInfo, (m) => "${m[1]}$redacted${m[2]}")
-      .replaceAllMapped(_authorization, (m) => "${m[1]} $redacted")
+      .replaceAllMapped(
+        _authorization,
+        (m) => "${m[1]}${m[2] == null ? "" : "${m[2]} "}$redacted",
+      )
       .replaceAllMapped(_scheme, (m) => "${m[1]} $redacted")
-      .replaceAllMapped(_field, (m) => "${m[1]}$redacted");
+      .replaceAllMapped(_cookie, (m) => "${m[1]}$redacted")
+      .replaceAllMapped(
+        _field,
+        (m) =>
+            "${m[1]}${m[2] ?? m[3] ?? m[5] ?? ""}$redacted"
+            "${m[4] ?? m[6] ?? ""}",
+      );
   if (_subsonicUser.hasMatch(result)) {
     result = result.replaceAllMapped(
       _subsonicQuery,

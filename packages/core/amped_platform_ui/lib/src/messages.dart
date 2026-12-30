@@ -1,6 +1,7 @@
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 
+import "logged.dart";
 import "platform_look.dart";
 import "sheets.dart";
 
@@ -8,12 +9,15 @@ import "sheets.dart";
 /// Material's bar on Android, a floating glass capsule on iOS and macOS, and a
 /// card in the manner of the platform on Windows and Linux.
 ///
+/// The action is logged as [actionLogName].
+///
 /// [width] is the widest a floating one gets; null spans the screen. With the
 /// colors of an [error], it is a bar in them that stays until closed.
 SnackBar platformSnackBar(
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
+  String? actionLogName,
   Duration duration = const Duration(seconds: 4),
   double? width,
   ColorScheme? error,
@@ -32,7 +36,10 @@ SnackBar platformSnackBar(
   }
   final look = platformSheetLook;
   final action = actionLabel != null && onAction != null
-      ? SnackBarAction(label: actionLabel, onPressed: onAction)
+      ? SnackBarAction(
+          label: actionLabel,
+          onPressed: Logged.tap(actionLogName, onAction)!,
+        )
       : null;
   if (look == PlatformLook.amped || look == PlatformLook.material) {
     return SnackBar(
@@ -133,6 +140,13 @@ class PlatformSnackBarAction extends SnackBarAction {
   const PlatformSnackBarAction({
     required super.label,
     required super.onPressed,
+    this.logName,
     super.key,
   });
+
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
+
+  @override
+  VoidCallback get onPressed => Logged.tap(logName, super.onPressed)!;
 }

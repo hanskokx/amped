@@ -10,15 +10,29 @@ class SystemTrayApi {
 
   final KeyValueStore _store;
 
-  Future<Result<TrayMode, AppError>> readMode() async =>
-      guard(() async => TrayMode.load(_store));
+  Future<Result<TrayMode, AppError>> readMode() async => Guard.run(
+    () async => TrayMode.load(_store),
+    module: "SystemTrayApi",
+    method: "readMode",
+  );
 
   Future<Result<TrayMiniPlayerPrefs, AppError>> readMiniPlayer() async =>
-      guard(() async => TrayMiniPlayerPrefs.load(_store));
+      Guard.run(
+        () async => TrayMiniPlayerPrefs.load(_store),
+        module: "SystemTrayApi",
+        method: "readMiniPlayer",
+      );
 
-  Future<Result<void, AppError>> saveMode(TrayMode mode) =>
-      guard(() => mode.save(_store));
+  Future<Result<void, AppError>> saveMode(TrayMode mode) => Guard.run(
+    () => mode.save(_store),
+    module: "SystemTrayApi",
+    method: "saveMode",
+  );
 
   Future<Result<void, AppError>> saveMiniPlayer(TrayMiniPlayerPrefs prefs) =>
-      guard(() => prefs.save(_store));
+      Guard.run(
+        () => prefs.save(_store),
+        module: "SystemTrayApi",
+        method: "saveMiniPlayer",
+      );
 }

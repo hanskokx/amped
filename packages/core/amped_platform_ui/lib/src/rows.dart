@@ -1,6 +1,7 @@
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:material_ui/material_ui.dart";
 
+import "logged.dart";
 import "platform_look.dart";
 
 /// A [ListTile] in the platform's look: Windows' own there, and elsewhere
@@ -22,9 +23,12 @@ class PlatformListTile extends StatelessWidget {
     this.shape,
     this.textColor,
     this.selectedTileColor,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final Widget? leading;
   final Widget? title;
   final Widget? subtitle;
@@ -40,6 +44,12 @@ class PlatformListTile extends StatelessWidget {
   final Color? textColor;
   final Color? selectedTileColor;
 
+  /// [onTap], logged.
+  VoidCallback? get _tap => Logged.tap(logName, onTap);
+
+  /// [onLongPress], logged.
+  VoidCallback? get _longPress => Logged.tap(logName, onLongPress);
+
   @override
   Widget build(BuildContext context) =>
       PlatformLookScope.of(context) == PlatformLook.fluent
@@ -49,8 +59,8 @@ class PlatformListTile extends StatelessWidget {
           title: title,
           subtitle: subtitle,
           trailing: trailing,
-          onTap: onTap,
-          onLongPress: onLongPress,
+          onTap: _tap,
+          onLongPress: _longPress,
           selected: selected,
           enabled: enabled,
           dense: dense,
@@ -67,7 +77,7 @@ class _FluentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final press = row.enabled ? row.onTap : null;
+    final press = row.enabled ? row._tap : null;
     final padding = row.contentPadding ?? fluent.kDefaultListTilePadding;
     final ink = row.textColor;
     final title = ink == null || row.title == null
@@ -103,7 +113,7 @@ class _FluentRow extends StatelessWidget {
     return Opacity(
       opacity: row.enabled ? 1 : 0.4,
       child: GestureDetector(
-        onLongPress: row.enabled ? row.onLongPress : null,
+        onLongPress: row.enabled ? row._longPress : null,
         child: tile,
       ),
     );
@@ -166,9 +176,12 @@ class PlatformReorderableListView extends StatelessWidget {
     this.scrollDirection = Axis.vertical,
     this.shrinkWrap = false,
     this.physics,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final IndexedWidgetBuilder itemBuilder;
   final int itemCount;
   final void Function(int from, int to) onReorderItem;
@@ -184,7 +197,9 @@ class PlatformReorderableListView extends StatelessWidget {
   Widget build(BuildContext context) => ReorderableListView.builder(
     itemBuilder: itemBuilder,
     itemCount: itemCount,
-    onReorderItem: onReorderItem,
+    onReorderItem: logName == null
+        ? onReorderItem
+        : (from, to) => Logged.tap(logName, () => onReorderItem(from, to))!(),
     buildDefaultDragHandles: buildDefaultDragHandles,
     header: header,
     footer: footer,

@@ -6,6 +6,7 @@ import "package:cupertino_ui/cupertino_ui.dart" hide RefreshCallback;
 import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:material_ui/material_ui.dart";
 
+import "logged.dart";
 import "platform_look.dart";
 
 /// The app at the root of a window.
@@ -91,27 +92,85 @@ class PlatformMaterial extends StatelessWidget {
 }
 
 /// A rectangle that answers a press with ink.
-class PlatformInkWell extends InkWell {
+class PlatformInkWell extends StatelessWidget {
+  /// Takes what [InkWell] takes, of what the app uses.
   const PlatformInkWell({
-    super.child,
-    super.onTap,
-    super.borderRadius,
-    super.customBorder,
-    super.mouseCursor,
-    super.canRequestFocus,
-    super.hoverColor,
+    this.child,
+    this.onTap,
+    this.borderRadius,
+    this.customBorder,
+    this.mouseCursor,
+    this.canRequestFocus = true,
+    this.hoverColor,
+    this.logName,
     super.key,
   });
+
+  /// What is drawn on the ink.
+  final Widget? child;
+
+  /// What a tap does; with null it answers none.
+  final VoidCallback? onTap;
+
+  /// The corners the ink keeps to.
+  final BorderRadius? borderRadius;
+
+  /// The shape the ink keeps to.
+  final ShapeBorder? customBorder;
+
+  /// The pointer over it.
+  final MouseCursor? mouseCursor;
+
+  /// Whether the keyboard can reach it.
+  final bool canRequestFocus;
+
+  /// Its color under the pointer.
+  final Color? hoverColor;
+
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: Logged.tap(logName, onTap),
+    borderRadius: borderRadius,
+    customBorder: customBorder,
+    mouseCursor: mouseCursor,
+    canRequestFocus: canRequestFocus,
+    hoverColor: hoverColor,
+    child: child,
+  );
 }
 
 /// A spot that answers a press with a round of ink.
-class PlatformInkResponse extends InkResponse {
+class PlatformInkResponse extends StatelessWidget {
+  /// Takes what [InkResponse] takes, of what the app uses.
   const PlatformInkResponse({
-    super.child,
-    super.onTap,
-    super.radius,
+    this.child,
+    this.onTap,
+    this.radius,
+    this.logName,
     super.key,
   });
+
+  /// What is drawn on the ink.
+  final Widget? child;
+
+  /// What a tap does; with null it answers none.
+  final VoidCallback? onTap;
+
+  /// How far the round of ink spreads.
+  final double? radius;
+
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
+
+  @override
+  Widget build(BuildContext context) => InkResponse(
+    onTap: Logged.tap(logName, onTap),
+    radius: radius,
+    child: child,
+  );
 }
 
 class PlatformTooltip extends StatelessWidget {
@@ -199,27 +258,37 @@ class PlatformRefreshIndicator extends StatelessWidget {
     this.color,
     this.backgroundColor,
     this.notificationPredicate = defaultScrollNotificationPredicate,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final Widget child;
   final RefreshCallback onRefresh;
   final Color? color;
   final Color? backgroundColor;
   final ScrollNotificationPredicate notificationPredicate;
 
+  /// [onRefresh], logged.
+  Future<void> _refresh() {
+    late final Future<void> done;
+    Logged.tap(logName, () => done = onRefresh())!();
+    return done;
+  }
+
   @override
   Widget build(BuildContext context) =>
       PlatformLookScope.of(context) == PlatformLook.drawnGlass
       ? RefreshIndicator.adaptive(
-          onRefresh: onRefresh,
+          onRefresh: _refresh,
           color: color,
           backgroundColor: backgroundColor,
           notificationPredicate: notificationPredicate,
           child: child,
         )
       : RefreshIndicator(
-          onRefresh: onRefresh,
+          onRefresh: _refresh,
           color: color,
           backgroundColor: backgroundColor,
           notificationPredicate: notificationPredicate,
@@ -304,16 +373,19 @@ class PlatformFilterChip extends StatelessWidget {
     required this.label,
     required this.onSelected,
     this.selected = false,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final Widget label;
   final ValueChanged<bool>? onSelected;
   final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    final changed = onSelected;
+    final changed = Logged.change(logName, onSelected);
     switch (PlatformLookScope.of(context)) {
       case PlatformLook.fluent:
         return fluent.ToggleButton(

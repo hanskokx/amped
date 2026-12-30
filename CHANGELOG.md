@@ -23,6 +23,8 @@ entry with several tags goes under the group of its first tag.
 
 ### [all]
 
+- [all] Logs survive a crash, and Report a bug includes them, with file names,
+  folders and server addresses removed.
 - [all] Modern skins that slide their controls into place as they start no
   longer stop partway, leaving no buttons to press.
 - [all] Fixed modern skin buttons that did nothing when another button's

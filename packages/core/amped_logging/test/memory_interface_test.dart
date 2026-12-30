@@ -32,6 +32,33 @@ void main() {
     expect(memory.text, isNot(contains("abc123")));
   });
 
+  test("keeps each event as an entry", () {
+    Arcane.log(
+      "Could not open",
+      level: Level.warning,
+      module: "AudioEngine",
+      skipAutodetection: true,
+      metadata: {"count": 2, "timestamp": "2026-02-03T04:05:06.000"},
+      stackTrace: StackTrace.fromString("#0 here"),
+      extra: "why",
+    );
+    final LogEntry entry = memory.entries.single;
+    expect(entry.time, DateTime(2026, 2, 3, 4, 5, 6));
+    expect(entry.level, "warning");
+    expect(entry.message, "Could not open");
+    expect(entry.metadata, {
+      "count": 2,
+      "module": "AudioEngine",
+      "error": "why",
+    });
+    expect(entry.stackTrace, "#0 here");
+  });
+
+  test("one huge event is cut", () {
+    memory.log("huge", metadata: {"answer": "x" * 100000});
+    expect(memory.text.length, lessThan(40000));
+  });
+
   test("drops the oldest events past its size", () {
     for (var i = 0; i < 50; i++) {
       Arcane.log("event number $i", skipAutodetection: true);

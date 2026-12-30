@@ -3,6 +3,7 @@ import "package:fluent_ui/fluent_ui.dart" as fluent;
 import "package:liquid_glass_widgets/liquid_glass_widgets.dart";
 import "package:material_ui/material_ui.dart";
 
+import "logged.dart";
 import "platform_look.dart";
 
 /// A choice of a [PlatformDropdownButton].
@@ -24,9 +25,12 @@ class PlatformDropdownButton<T> extends StatelessWidget {
     this.isExpanded = false,
     this.style,
     this.underline = true,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final T? value;
   final List<DropdownMenuItem<T>>? items;
   final ValueChanged<T?>? onChanged;
@@ -41,20 +45,21 @@ class PlatformDropdownButton<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
     final choices = items ?? const [];
+    final changed = Logged.change(logName, onChanged);
     // A glass menu takes its labels as text only.
     final asText = choices.every((item) => item.child is Text);
     if (look == PlatformLook.fluent) {
       return fluent.ComboBox<T>(
         value: value,
         isExpanded: isExpanded,
-        onChanged: onChanged,
+        onChanged: changed,
         items: [
           for (final item in choices)
             fluent.ComboBoxItem<T>(value: item.value, child: item.child),
         ],
       );
     }
-    if (look == PlatformLook.drawnGlass && asText && onChanged != null) {
+    if (look == PlatformLook.drawnGlass && asText && changed != null) {
       final chosen = choices.where((item) => item.value == value);
       return GlassMenu(
         menuWidth: 260,
@@ -96,7 +101,7 @@ class PlatformDropdownButton<T> extends StatelessWidget {
               trailing: item.value == value
                   ? const Icon(Icons.check, size: 18)
                   : null,
-              onTap: () => onChanged!(item.value),
+              onTap: () => changed(item.value),
             ),
         ],
       );
@@ -104,7 +109,7 @@ class PlatformDropdownButton<T> extends StatelessWidget {
     final button = DropdownButton<T>(
       value: value,
       items: items,
-      onChanged: onChanged,
+      onChanged: changed,
       isDense: isDense,
       isExpanded: isExpanded,
       style: style,
@@ -121,9 +126,12 @@ class PlatformDropdownFormField<T> extends StatefulWidget {
     this.initialValue,
     this.decoration,
     this.isExpanded = false,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final T? initialValue;
   final List<DropdownMenuItem<T>>? items;
   final ValueChanged<T?>? onChanged;
@@ -145,9 +153,13 @@ class _PlatformDropdownFormFieldState<T>
     if (widget.initialValue != old.initialValue) _value = widget.initialValue;
   }
 
+  /// The field's handler, logged.
+  ValueChanged<T?>? get _changed =>
+      Logged.change(widget.logName, widget.onChanged);
+
   void _choose(T? value) {
     setState(() => _value = value);
-    widget.onChanged?.call(value);
+    _changed?.call(value);
   }
 
   @override
@@ -159,7 +171,7 @@ class _PlatformDropdownFormFieldState<T>
         isExpanded: widget.isExpanded,
         decoration: widget.decoration ?? const InputDecoration(),
         items: widget.items,
-        onChanged: widget.onChanged,
+        onChanged: _changed,
       );
     }
     final label = widget.decoration?.labelText;

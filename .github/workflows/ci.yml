@@ -137,6 +137,8 @@ jobs:
       # Analyzes the sources, so it needs `flutter pub get` too.
       - name: Platform widget rules
         run: dart run tool/ci/check_platform_widgets.dart
+      - name: Code rules
+        run: dart run tool/ci/check_code_rules.dart
       - name: Analyze
         run: |
           flutter analyze

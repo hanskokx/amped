@@ -71,6 +71,77 @@ Run `dart run tool/ci/coverage.dart --report 30` to see the files with the most
 uncovered lines. When you add tests that raise coverage, raise the floor to
 match. The goal is 90%.
 
+## The code rules check
+
+`dart run tool/ci/check_code_rules.dart` checks the folders and files listed in
+its `converted` set, which only grows, against the
+[code rules](architecture.md#code-rules):
+
+| Rule | Fails on |
+| --- | --- |
+| `file-length` | a file over 500 lines |
+| `constant-message` | a log message that is not a constant, a log function passed on as a value, or `debugPrint`; `developer.log` and the label of `debugPrintStack` count as logs |
+| `log-in-build` | a log in `build` or `paint`, builders inside them included; a callback given to an `on...` argument may log |
+| `top-level` | a variable or function outside a class, other than `main` |
+| `missing-doc` | a type, private ones included, or a public member with no `///` comment, of a public type or of a private one that a public type inherits from |
+| `side-effect` | a platform folder, the injector, a singleton (`I`, `shared`, `instance`), `Platform` or `defaultTargetPlatform`, the app's version (`PackageInfo`), the device, `SharedPreferences`, the clock or an unseeded random source, looked up outside a composition root or `main` |
+| `throw` | throwing anything but an `Error`, or giving an exception to `Future.error` or `completeError` |
+| `catch` | a `catch`, `catchError`, `then(onError:)` or `handleError` that no `Result` comes of: the innermost function does not return one, nor does the handled future or stream hold one |
+| `discarded-result` | a `Result` that nothing takes, `unawaited`, callbacks that return `void`, `final _ =` and a `then` whose callback does not read it included |
+| `log-name` | a control with a handler and no `logName`, a menu shown without one, a name that is not a constant (or a `logName` passed on), or a bare `RadioGroup` in place of `PlatformRadioGroup` |
+| `unused-declaration` | a declaration or member, private ones included, that nothing which runs refers to |
+| `unused-file` | a file that nothing imports, exports or has as a part |
+| `unused-dependency` | a dependency that nothing in the package imports, or a dev dependency that its tests don't either |
+
+`// code-rules: allowed (<reason>)` on the line above lets one through. For a
+file's length, or a file nothing imports, it is the file's first line. The
+reason is required. A converted package's `bin/` and `hook/` are checked with
+its `lib/`.
+
+The composition roots are the files in the check's `compositionRoots`.
+`amped_platform_ui` and `window_dock` may ask which platform it is, and
+`log-name` does not apply inside `amped_platform_ui`.
+
+For the `unused-` rules a use can be anywhere in the packages, the app, `tool/`
+or `website/`, but not in a test:
+
+- What only unused code uses is unused too, so a widget and its state that only
+  name each other are both found. Code that is not converted always counts.
+- An override is judged with what it overrides, and found there. One of
+  Flutter's or another outside package's is used when its class is.
+- A field that is only given its first value (`this.name`) is unused.
+- `main`, `@pragma("vm:entry-point")` members, builders named in a
+  `build.yaml`, `toJson`, the fields of FFI structs and what is marked
+  `@visibleForTesting` are never found. Generated code is not found either, but
+  it does not keep alive the class it is made for.
+- A font or a native library that nothing imports, such as `cupertino_icons`,
+  needs `# code-rules: allowed (<reason>)` above it in the pubspec. So does a
+  federated plugin's implementation for one platform, which Flutter registers
+  by itself, and a package that is only run, with `dart run <package>`. The
+  app's pubspec is checked once all of `lib` is converted.
+- A file of the workspace whose import, export or part is missing stops the
+  check, as what it uses would look unused. Run build_runner first. The
+  website's packages are exempt, as their dependencies are not fetched.
+
+These rules read the whole workspace, which adds about half a minute as soon as
+anything is converted.
+
+The check has limits, which review covers:
+
+- It does not see a `.value` read without a look at the `Result` first, a
+  `Result` kept in a variable that nothing reads, or a function that can fail
+  and does not say so.
+- An error handler given to a stream's `listen(onError:)` is let through, as it
+  is often the only way to be told of a stream's errors.
+- A member called on a `dynamic` value, or in the website on a value whose
+  package is not fetched, counts as a use of every member of that name.
+- An enum value that is only reached by its number, as from native code, is
+  found, and needs the allowance.
+- Commented-out code, and a parameter that nothing reads, are not found.
+- A log in a local function declared in `build` is found even when the function
+  only runs on an event, as with `onTap: save`. Make it a method, or write the
+  closure in the `on...` argument.
+
 ## Verify everything
 
 Run everything the way CI does, from the repository root:
@@ -81,6 +152,7 @@ dart run tool/ci/check_dependencies.dart
 dart run tool/ci/check_localizations.dart
 dart tool/ci/check_widget_methods.dart
 dart run tool/ci/check_platform_widgets.dart
+dart run tool/ci/check_code_rules.dart
 dart tool/ci/check_changelog.dart
 flutter analyze
 flutter test

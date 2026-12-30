@@ -2,6 +2,7 @@ import "dart:io";
 
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_playlist/src/bloc/playlist_search_bloc.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
@@ -71,4 +72,33 @@ void main() {
     final state = await bloc.stream.firstWhere((s) => s.matches.isNotEmpty);
     expect(state.matches.single.index, 4);
   });
+
+  test("a selection does not search again", () async {
+    final events = _Events();
+    final previous = Bloc.observer;
+    Bloc.observer = events;
+    addTearDown(() => Bloc.observer = previous);
+    // A Bloc keeps the observer there was when it was made.
+    await bloc.close();
+    bloc = PlaylistSearchBloc(playlist);
+    bloc.add(const PlaylistSearchQueryChanged("love"));
+    await pumpEventQueue();
+    expect(events.seen, hasLength(1));
+
+    playlist
+      ..select({0})
+      ..select({0, 1});
+
+    expect(events.seen, hasLength(1));
+  });
+}
+
+class _Events extends BlocObserver {
+  final List<Object?> seen = [];
+
+  @override
+  void onEvent(Bloc<dynamic, dynamic> bloc, Object? event) {
+    super.onEvent(bloc, event);
+    seen.add(event);
+  }
 }

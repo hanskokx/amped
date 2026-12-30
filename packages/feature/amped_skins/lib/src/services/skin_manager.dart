@@ -284,7 +284,7 @@ class SkinManager extends ArcaneService {
     } catch (error) {
       Arcane.log(
         "Could not load the skin",
-        metadata: {"name": active.name, "error": "$error"},
+        metadata: {"skin": active.name, "error": "$error"},
         stackTrace: StackTrace.current,
         level: Level.warning,
         module: "SkinManager",
@@ -343,7 +343,7 @@ class SkinManager extends ArcaneService {
         } on Object catch (error) {
           Arcane.log(
             "Could not remove the old built-in skin",
-            metadata: {"name": info.name, "error": "$error"},
+            metadata: {"skin": info.name, "error": "$error"},
             level: Level.warning,
             module: "SkinManager",
           );
@@ -370,7 +370,7 @@ class SkinManager extends ArcaneService {
           );
           Arcane.log(
             "Installed modern skin",
-            metadata: {"name": name},
+            metadata: {"skin": name},
             level: Level.info,
             module: "SkinManager",
           );
@@ -395,7 +395,7 @@ class SkinManager extends ArcaneService {
         );
         Arcane.log(
           "Installed skin",
-          metadata: {"name": name, "format": format.name},
+          metadata: {"skin": name, "format": format.name},
           level: Level.info,
           module: "SkinManager",
         );
@@ -599,7 +599,7 @@ class SkinManager extends ArcaneService {
         desktopOnly = desktopOnly || error is DesktopOnlySkinException;
         Arcane.log(
           "Could not install a skin from the bundle",
-          metadata: {"file": skin.fileName, "error": "$error"},
+          metadata: {"skin": skin.fileName, "error": "$error"},
           level: Level.warning,
           module: "SkinManager",
         );
@@ -652,7 +652,7 @@ class SkinManager extends ArcaneService {
     } on Object catch (error, stackTrace) {
       Arcane.log(
         "Could not load the modern skin",
-        metadata: {"name": info.name, "error": "$error"},
+        metadata: {"skin": info.name, "error": "$error"},
         stackTrace: stackTrace,
         level: Level.warning,
         module: "SkinManager",

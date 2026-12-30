@@ -1,5 +1,3 @@
-import "package:amped_core/amped_core.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:dart_mappable/dart_mappable.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
@@ -23,12 +21,12 @@ class SystemTrayBloc extends Bloc<SystemTrayEvent, SystemTrayState> {
     on<SystemTrayModeChanged>((event, emit) async {
       if (event.mode == state.mode) return;
       emit(state.copyWith(mode: event.mode));
-      _logged(await _api.saveMode(event.mode));
+      await _api.saveMode(event.mode);
     });
     on<SystemTrayMiniPlayerChanged>((event, emit) async {
       if (event.miniPlayer == state.miniPlayer) return;
       emit(state.copyWith(miniPlayer: event.miniPlayer));
-      _logged(await _api.saveMiniPlayer(event.miniPlayer));
+      await _api.saveMiniPlayer(event.miniPlayer);
     });
     on<SystemTrayMissingChanged>(
       (event, emit) => emit(state.copyWith(missing: event.missing)),
@@ -36,15 +34,4 @@ class SystemTrayBloc extends Bloc<SystemTrayEvent, SystemTrayState> {
   }
 
   final SystemTrayApi _api;
-
-  void _logged(Result<void, AppError> result) {
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not save the system tray settings",
-        metadata: {"error": result.error.message},
-        level: Level.warning,
-        module: "SystemTrayBloc",
-      );
-    }
-  }
 }

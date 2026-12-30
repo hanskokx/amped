@@ -169,7 +169,7 @@ class RipApi {
     required void Function(RipProgress progress) onProgress,
     required bool Function() isCancelled,
     RipOptions? options,
-  }) => guard(
+  }) => Guard.run(
     () async {
       // What was chosen when the rip began holds for all of it: the options
       // given, else the user's settings.
@@ -217,6 +217,8 @@ class RipApi {
       );
     },
     map: (error) => error is _Stopped ? const CancelledError("Stopped") : null,
+    module: "RipApi",
+    method: "rip",
   );
 
   Future<File?> _track(
@@ -442,4 +444,7 @@ class RipApi {
 /// Thrown inside [RipApi.rip] to end it at the user's word.
 class _Stopped implements Exception {
   const _Stopped();
+
+  @override
+  String toString() => "The rip was stopped";
 }

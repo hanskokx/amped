@@ -10,6 +10,7 @@ import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
 import "package:yaru/yaru.dart";
 
+import "logged.dart";
 import "platform_look.dart";
 import "tabs.dart";
 
@@ -330,9 +331,12 @@ class PlatformExpansionTile extends StatefulWidget {
     this.shape,
     this.collapsedShape,
     this.expandedCrossAxisAlignment,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final Widget title;
   final Widget? subtitle;
   final Widget? leading;
@@ -355,9 +359,14 @@ class PlatformExpansionTile extends StatefulWidget {
 class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
   late bool _open = widget.initiallyExpanded;
 
+  /// The tile's handler, logged: opening it is a use even with no handler.
+  ValueChanged<bool>? get _changed => widget.logName == null
+      ? widget.onExpansionChanged
+      : Logged.change(widget.logName, widget.onExpansionChanged ?? (_) {});
+
   void _set(bool open) {
     setState(() => _open = open);
-    widget.onExpansionChanged?.call(open);
+    _changed?.call(open);
   }
 
   @override
@@ -400,7 +409,7 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
         leading: widget.leading,
         trailing: widget.trailing,
         initiallyExpanded: widget.initiallyExpanded,
-        onExpansionChanged: widget.onExpansionChanged,
+        onExpansionChanged: _changed,
         tilePadding: widget.tilePadding,
         childrenPadding: widget.childrenPadding,
         dense: widget.dense,
@@ -432,7 +441,7 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
       ),
       PlatformLook.fluent => fluent.Expander(
         initiallyExpanded: widget.initiallyExpanded,
-        onStateChanged: widget.onExpansionChanged,
+        onStateChanged: _changed,
         leading: widget.leading,
         header: widget.title,
         trailing: widget.trailing,
@@ -440,7 +449,7 @@ class _PlatformExpansionTileState extends State<PlatformExpansionTile> {
       ),
       PlatformLook.yaru => YaruExpandable(
         isExpanded: widget.initiallyExpanded,
-        onChange: widget.onExpansionChanged,
+        onChange: _changed,
         // Yaru's row has no inset of its own, so it would touch a card's edge.
         header: Padding(
           padding:

@@ -15,7 +15,7 @@ dependencies:
 
 It depends on other Amped packages:
 
-- [amped_media_source](../amped_media_source)
+- [amped_core](../amped_core)
 
 ## What it provides
 
@@ -38,8 +38,9 @@ Arcane.log(
 
 - `ConsoleInterface` prints to the console.
 - `MemoryInterface` keeps the latest events for a bug report.
-- `FileInterface` writes events to a capped log file; `AppLogging.keepFile`
-  registers it.
+- `FileLog` writes events to a capped log file that outlives a crash;
+  `AppLogging.openFile` registers it. `AppLogging.report` builds a bug report
+  from it and from memory.
 - `redactingInterceptor` masks tokens, passwords and secret URLs in every
   event before any interface sees it. `redact` and `redactError`, which do
   the masking, are exported for anything else that shows a URL or an error.

@@ -10,12 +10,18 @@ class LibraryBrowserApi {
   final KeyValueStore _store;
 
   /// The saved settings; null when none were ever saved.
-  Future<Result<LibraryViewSettings?, AppError>> read() async => guard(
+  Future<Result<LibraryViewSettings?, AppError>> read() async => Guard.run(
     () async => LibraryViewSettings.saved(_store)
         ? LibraryViewSettings.load(_store)
         : null,
+    module: "LibraryBrowserApi",
+    method: "read",
   );
 
   Future<Result<void, AppError>> save(LibraryViewSettings settings) =>
-      guard(() => settings.save(_store));
+      Guard.run(
+        () => settings.save(_store),
+        module: "LibraryBrowserApi",
+        method: "save",
+      );
 }

@@ -9,6 +9,7 @@ import "../bloc/notifications_bloc.dart";
 import "../enums/episode_click_action.dart";
 import "../enums/notification_position.dart";
 import "../enums/skin_notifier_mode.dart";
+import "../enums/skin_notifier_option.dart";
 import "../generated/notifications_localizations.dart";
 
 /// The Notifications page of the Preferences dialog.
@@ -341,12 +342,6 @@ class SkinNotifierOptions extends StatelessWidget {
 
   final NotificationsBloc notifications;
 
-  static const _fullscreen = "Disable in fullscreen";
-  static const _artwork = "Show Now Playing Artwork";
-  static const _fadeIn = "Notifications fade in time";
-  static const _hold = "Notifications display time";
-  static const _fadeOut = "Notifications fade out time";
-
   @override
   Widget build(BuildContext context) {
     final l10n = NotificationsLocalizations.of(context);
@@ -384,11 +379,15 @@ class SkinNotifierOptions extends StatelessWidget {
         PlatformCheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
-          value: notifications.skinNotifierOption(_fullscreen) == "1",
+          value:
+              notifications.skinNotifierOption(
+                SkinNotifierOption.fullscreen.option,
+              ) ==
+              "1",
           title: Text(l10n.notificationDisableFullscreen),
           onChanged: (value) => notifications.add(
             NotificationsSkinOptionChosen(
-              _fullscreen,
+              SkinNotifierOption.fullscreen.option,
               value! ? "1" : "0",
             ),
           ),
@@ -396,28 +395,32 @@ class SkinNotifierOptions extends StatelessWidget {
         PlatformCheckboxListTile(
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
-          value: notifications.skinNotifierOption(_artwork) == "1",
+          value:
+              notifications.skinNotifierOption(
+                SkinNotifierOption.artwork.option,
+              ) ==
+              "1",
           title: Text(l10n.notificationShowArtwork),
           onChanged: (value) => notifications.add(
             NotificationsSkinOptionChosen(
-              _artwork,
+              SkinNotifierOption.artwork.option,
               value! ? "1" : "0",
             ),
           ),
         ),
         _SkinSeconds(
           notifications: notifications,
-          option: _fadeIn,
+          option: SkinNotifierOption.fadeIn.option,
           label: l10n.notificationFadeIn,
         ),
         _SkinSeconds(
           notifications: notifications,
-          option: _hold,
+          option: SkinNotifierOption.hold.option,
           label: l10n.notificationHold,
         ),
         _SkinSeconds(
           notifications: notifications,
-          option: _fadeOut,
+          option: SkinNotifierOption.fadeOut.option,
           label: l10n.notificationFadeOut,
         ),
       ],
@@ -452,10 +455,10 @@ class _SkinSeconds extends StatelessWidget {
             max: 10,
             divisions: 40,
             onChanged: (value) => notifications.add(
-              NotificationsSkinOptionChosen(
-                option,
-                "${(value * 1000).round()}",
-              ),
+              NotificationsSkinOptionDragged(option, _millis(value)),
+            ),
+            onChangeEnd: (value) => notifications.add(
+              NotificationsSkinOptionChosen(option, _millis(value)),
             ),
           ),
         ),
@@ -468,4 +471,6 @@ class _SkinSeconds extends StatelessWidget {
       ],
     );
   }
+
+  static String _millis(double seconds) => "${(seconds * 1000).round()}";
 }

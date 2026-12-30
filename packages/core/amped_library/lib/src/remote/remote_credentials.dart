@@ -3,6 +3,7 @@ import "dart:convert";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
+import "package:flutter/services.dart";
 
 import "remote_location.dart";
 
@@ -115,7 +116,13 @@ class SecureCredentialStore implements RemoteCredentialStore {
     } on Object catch (error) {
       Arcane.log(
         "Could not read the saved login",
-        metadata: {"server": server, "error": "$error"},
+        metadata: {
+          "server": server,
+          // Any other error may quote the login it could not make sense of.
+          "error": error is PlatformException
+              ? "$error"
+              : "${error.runtimeType}",
+        },
         level: Level.warning,
         module: "RemoteCredentials",
       );

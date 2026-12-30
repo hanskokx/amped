@@ -248,9 +248,12 @@ class PlatformDialogButton extends StatelessWidget {
     required this.child,
     this.primary = false,
     this.destructive = false,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final VoidCallback? onPressed;
   final Widget child;
 
@@ -274,18 +277,29 @@ class PlatformDialogButton extends StatelessWidget {
       // as Material's button.
       return primary || destructive
           ? PlatformFilledButton(
+              logName: logName,
               onPressed: onPressed,
               tint: destructive ? colors.error : null,
               child: child,
             )
-          : PlatformOutlinedButton(onPressed: onPressed, child: child);
+          : PlatformOutlinedButton(
+              logName: logName,
+              onPressed: onPressed,
+              child: child,
+            );
     }
     return primary
         ? PlatformFilledButton(
+            logName: logName,
             onPressed: onPressed,
             style: style,
             child: child,
           )
-        : PlatformTextButton(onPressed: onPressed, style: style, child: child);
+        : PlatformTextButton(
+            logName: logName,
+            onPressed: onPressed,
+            style: style,
+            child: child,
+          );
   }
 }

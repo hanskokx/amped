@@ -12,9 +12,12 @@ environment:
   flutter: ^3.50.3
 
 dependencies:
+  amped_core:
+    path: ../amped_core
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.5
   shared_preferences: ^2.5.5
 
 dev_dependencies:

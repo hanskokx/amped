@@ -67,7 +67,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
     required this.host,
     this.preview = false,
     void Function(String)? log,
-  }) : _sink = log ?? debugPrint;
+  }) : _sink = log;
 
   /// Whether the skin runs only to be looked at, without having been put
   /// on: its scripts do not reach the clipboard or the user's files, and
@@ -99,10 +99,18 @@ class WasabiScriptRuntime extends ChangeNotifier {
 
   final WasabiSkinData skin;
   final WasabiHost host;
-  final void Function(String) _sink;
 
-  void _log(String message) {
-    _sink(message);
+  /// Takes every message, or null for the app's log.
+  final void Function(String)? _sink;
+
+  void _log(String message) => _say(message, message);
+
+  /// Logs a [message] with words of a script's own in it, which may be the
+  /// title of the song or the name of a file. The app's log gets only
+  /// [about], which says what happened without them.
+  void _say(String message, String about) {
+    final void Function(String)? sink = _sink;
+    sink == null ? debugPrint(about) : sink(message);
     observer?.scriptLogged(this, message);
   }
 
@@ -2068,10 +2076,10 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "getskinname":
         return skin.name;
       case "messagebox":
-        _log("MAKI message: ${s(1)}: ${s(0)}");
+        _say("MAKI message: ${s(1)}: ${s(0)}", "MAKI: a script says something");
         return 0;
       case "debugstring":
-        _log("MAKI: ${s(0)}");
+        _say("MAKI: ${s(0)}", "MAKI: a script wrote a debug string");
         return null;
       case "translate":
         return s(0);
@@ -4892,7 +4900,10 @@ class _MakiClassicProFile extends MakiObject {
       if (_isWebLink(path) && _runtime._userAsked) {
         _runtime.host.openExternal(path);
       } else {
-        _runtime._log("ClassicProFile.openFile: will not open $path");
+        _runtime._say(
+          "ClassicProFile.openFile: will not open $path",
+          "ClassicProFile.openFile: will not open an address",
+        );
       }
       return;
     }
@@ -4902,7 +4913,10 @@ class _MakiClassicProFile extends MakiObject {
     final dot = name.lastIndexOf(".");
     final extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
     if (!_documents.contains(extension) || name.contains(":")) {
-      _runtime._log("ClassicProFile.openFile: will not start $name");
+      _runtime._say(
+        "ClassicProFile.openFile: will not start $name",
+        "ClassicProFile.openFile: will not start a file",
+      );
       return;
     }
     if (_runtime._mayReach(path) && FileSystemEntity.isFileSync(path)) {

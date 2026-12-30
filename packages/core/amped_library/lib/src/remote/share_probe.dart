@@ -34,13 +34,16 @@ enum ShareProblem {
 
 /// The test [step] failed with [problem].
 class ShareFailure implements Exception {
-  const ShareFailure(this.step, this.problem, [this.detail = ""]);
+  const ShareFailure(this.step, this.problem, [this.reason]);
 
   final ShareStep step;
   final ShareProblem problem;
 
-  /// What was thrown, in its own words, for a [ShareProblem.other].
-  final String detail;
+  /// What was thrown, for a screen to word, or null when nothing was.
+  final SourceFailure? reason;
+
+  /// The English of [reason], for the log.
+  String get detail => reason?.english ?? "";
 
   @override
   String toString() => "ShareFailure: ${step.name}, ${problem.name} $detail";
@@ -312,7 +315,7 @@ class ShareProbe {
       throw ShareFailure(
         step,
         problemOf(step, location, error),
-        error is SourceException ? error.message : "$error",
+        sourceFailureOf(error),
       );
     }
   }

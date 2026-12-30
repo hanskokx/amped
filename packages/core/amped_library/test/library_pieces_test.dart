@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart" show Locale;
 import "package:flutter_test/flutter_test.dart";
@@ -52,6 +53,22 @@ void main() {
       expect(await store.read("smb://nas"), isNull);
       await store.write("smb://nas", const RemoteLogin("a", "b"));
       await store.delete("smb://nas");
+    });
+
+    test("the log does not quote a damaged login", () async {
+      Arcane.logger.reset();
+      final log = MemoryInterface();
+      await Arcane.logger.registerInterface(log);
+      addTearDown(Arcane.logger.reset);
+      final secrets = _Secrets();
+      secrets.values["amped.remote.smb://nas"] =
+          '{"user":"ann","password":"correct horse, battery"';
+      final store = SecureCredentialStore(storage: secrets);
+      expect(await store.read("smb://nas"), isNull);
+      expect(log.text, contains("Could not read the saved login"));
+      expect(log.text, contains("FormatException"));
+      expect(log.text, isNot(contains("horse")));
+      expect(log.text, isNot(contains("ann")));
     });
 
     test("a login compares by value", () {

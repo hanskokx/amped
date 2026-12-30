@@ -441,7 +441,7 @@ class WasabiSkinPreviewController extends ChangeNotifier {
         "Could not load a preview",
         level: Level.warning,
         module: "WasabiPreview",
-        metadata: {"name": name, "error": "$error"},
+        metadata: {"skin": name, "error": "$error"},
       );
       if (_disposed) return;
       _failed = true;

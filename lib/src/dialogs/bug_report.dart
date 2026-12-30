@@ -5,18 +5,21 @@ import "package:flutter/services.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:url_launcher/url_launcher.dart";
 
-/// The short git commit the build was made from, passed at build time with
-/// `--dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD)`.
 /// The skin a report is about, with the page it was downloaded from.
 typedef SkinReport = ({String name, Uri? link});
 
-const String gitCommit = String.fromEnvironment("AMPED_GIT_COMMIT");
-
 /// A bug report for the issue tracker: a new issue with the environment and
-/// the tail of the log filled in. The page is only opened; the report is
-/// posted when the user submits it there.
+/// the tail of the log filled in, and the report on the clipboard. The page is
+/// only opened; the report is posted when the user submits it there.
 abstract final class BugReport {
+  /// The short git commit the build was made from, passed at build time with
+  /// `--dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD)`.
+  static const String gitCommit = String.fromEnvironment("AMPED_GIT_COMMIT");
+
+  /// Amped's own site.
   static const String website = "https://www.amped-player.com/";
+
+  /// Where issues are listed.
   static const String issues = "https://github.com/hanskokx/amped/issues";
 
   /// The longest address the issue form takes (GitHub refuses about 8,000
@@ -58,7 +61,7 @@ abstract final class BugReport {
     required String logs,
     SkinReport? skin,
   }) {
-    const cut = "[earlier lines cut; the full log is on the clipboard]\n";
+    const cut = "[earlier lines cut; the log is on the clipboard]\n";
     Uri build(String log) => Uri.parse(issues).replace(
       path: "/hanskokx/amped/issues/new",
       queryParameters: {
@@ -79,7 +82,9 @@ abstract final class BugReport {
     var trimmed = false;
     while (uri.toString().length > maxUrlLength && log.length > 1) {
       // Drop the oldest lines, a fifth at a time.
-      final from = (log.length * 0.2).ceil();
+      var from = (log.length * 0.2).ceil();
+      // Not in the middle of a character, such as an emoji, that takes two.
+      if (log.codeUnitAt(from) & 0xFC00 == 0xDC00) from++;
       final next = log.indexOf("\n", from);
       log = next < 0 || next + 1 >= log.length
           ? log.substring(from)
@@ -90,24 +95,28 @@ abstract final class BugReport {
     return trimmed ? uri : build(log);
   }
 
-  /// Puts the environment and the whole log on the clipboard and opens the issue page.
-  /// Returns whether the page opened.
+  /// Puts [report], which `LogReport` built, on the clipboard and opens the
+  /// issue page with [environment] and the end of the report's log filled in.
+  /// The link of [skin] is in the page only, where the user sees it before
+  /// submitting. Returns whether the page opened.
   static Future<bool> open({
     required String environment,
-    required String logs,
+    required String report,
     SkinReport? skin,
   }) async {
-    await Clipboard.setData(
-      ClipboardData(text: "Environment\n$environment\n\nLog\n$logs"),
-    );
+    await Clipboard.setData(ClipboardData(text: report));
     return launchUrl(
-      newIssue(environment: environment, logs: logs, skin: skin),
+      newIssue(
+        environment: environment,
+        logs: LogReport.logOf(report),
+        skin: skin,
+      ),
       mode: LaunchMode.externalApplication,
     );
   }
 
-  /// Opens the issue page for this build with the latest log lines filled
-  /// in, as [open] does. [locale] is the language tag the app shows.
+  /// Opens the issue page for this build, as [open] does, with the log of this
+  /// run and of the one before. [locale] is the language tag the app shows.
   /// Returns whether the page opened.
   static Future<bool> openForApp({
     required String locale,
@@ -116,20 +125,21 @@ abstract final class BugReport {
     if (skin != null) {
       Arcane.log(
         "Broken skin reported",
-        metadata: {"name": skin.name, "link": "${skin.link}"},
+        metadata: {"skin": skin.name, "link": skin.link?.toString()},
         level: Level.info,
         module: "BugReport",
       );
     }
     final info = await PackageInfo.fromPlatform();
+    final about = environment(
+      version: info.version,
+      buildNumber: info.buildNumber,
+      commit: gitCommit,
+      locale: locale,
+    );
     return open(
-      environment: environment(
-        version: info.version,
-        buildNumber: info.buildNumber,
-        commit: gitCommit,
-        locale: locale,
-      ),
-      logs: AppLogging.recent.text,
+      environment: about,
+      report: AppLogging.report(environment: about),
       skin: skin,
     );
   }

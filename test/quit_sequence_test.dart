@@ -1,7 +1,10 @@
+import "dart:io";
+
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/quit_sequence.dart";
 import "package:amped/src/app/skin_studio.dart";
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
 import "package:flutter_test/flutter_test.dart";
 
@@ -69,6 +72,29 @@ void main() {
 
     expect(steps, ["saved", "exited"]);
     expect(dialogs.opened, isEmpty);
+  });
+
+  test("the log says the run ended cleanly before the exit", () async {
+    final Directory folder = Directory.systemTemp.createTempSync("amped_quit");
+    addTearDown(() {
+      Arcane.logger.reset();
+      folder.deleteSync(recursive: true);
+    });
+    AppLogging.openFile(folder, writer: "app");
+    Arcane.log("something");
+    final File log = File("${folder.path}/app.current.a.log");
+    String? atExit;
+
+    final QuitSequence quitting = QuitSequence(
+      dialogs: dialogs,
+      studio: () => null,
+      skinStudio: () => null,
+      save: () async => Arcane.log("saved"),
+      exit: () => atExit = log.readAsStringSync().trim().split("\n").last,
+    );
+    await quitting.quit();
+
+    expect(atExit, '{"clean":true}');
   });
 
   test("a studio with no unsaved work does not hold the quit", () async {

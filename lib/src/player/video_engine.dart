@@ -916,7 +916,7 @@ class MediaKitVideoEngine extends VideoEngine {
       } on Object catch (error) {
         Arcane.log(
           "Could not add the subtitle file",
-          metadata: {"title": file.title, "error": "$error"},
+          metadata: {"location": file.location, "error": "$error"},
           level: Level.warning,
           module: "VideoEngine",
         );

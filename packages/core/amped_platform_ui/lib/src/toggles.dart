@@ -5,6 +5,7 @@ import "package:material_ui/material_ui.dart";
 import "package:yaru/widgets.dart";
 
 import "controls.dart";
+import "logged.dart";
 import "platform_look.dart";
 
 /// A checkbox in the platform's look.
@@ -12,35 +13,73 @@ class PlatformCheckbox extends StatelessWidget {
   const PlatformCheckbox({
     required this.value,
     required this.onChanged,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final bool? value;
   final ValueChanged<bool?>? onChanged;
 
   @override
-  Widget build(BuildContext context) => switch (PlatformLookScope.of(context)) {
-    PlatformLook.amped || PlatformLook.material => Checkbox(
-      value: value,
-      tristate: value == null,
-      onChanged: onChanged,
-    ),
-    PlatformLook.drawnGlass => CupertinoCheckbox(
-      value: value,
-      tristate: value == null,
-      activeColor: Theme.of(context).colorScheme.primary,
-      onChanged: onChanged,
-    ),
-    PlatformLook.fluent => fluent.Checkbox(
-      checked: value,
-      onChanged: onChanged,
-    ),
-    PlatformLook.yaru => YaruCheckbox(
-      value: value,
-      tristate: value == null,
-      onChanged: onChanged,
-    ),
-  };
+  Widget build(BuildContext context) {
+    final changed = Logged.change(logName, onChanged);
+    return switch (PlatformLookScope.of(context)) {
+      PlatformLook.amped || PlatformLook.material => Checkbox(
+        value: value,
+        tristate: value == null,
+        onChanged: changed,
+      ),
+      PlatformLook.drawnGlass => CupertinoCheckbox(
+        value: value,
+        tristate: value == null,
+        activeColor: Theme.of(context).colorScheme.primary,
+        onChanged: changed,
+      ),
+      PlatformLook.fluent => fluent.Checkbox(
+        checked: value,
+        onChanged: changed,
+      ),
+      PlatformLook.yaru => YaruCheckbox(
+        value: value,
+        tristate: value == null,
+        onChanged: changed,
+      ),
+    };
+  }
+}
+
+/// The radio buttons below it, of which one is chosen. It is the control that
+/// is logged: a radio button has no handler of its own.
+class PlatformRadioGroup<T> extends StatelessWidget {
+  /// Makes the radio buttons in [child] choose [groupValue] among them.
+  const PlatformRadioGroup({
+    required this.groupValue,
+    required this.onChanged,
+    required this.child,
+    this.logName,
+    super.key,
+  });
+
+  /// The chosen value, or null for none.
+  final T? groupValue;
+
+  /// Called with the value the user picks.
+  final ValueChanged<T?> onChanged;
+
+  /// What holds the radio buttons.
+  final Widget child;
+
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
+
+  @override
+  Widget build(BuildContext context) => RadioGroup<T>(
+    groupValue: groupValue,
+    onChanged: Logged.change(logName, onChanged)!,
+    child: child,
+  );
 }
 
 /// A radio button for [value], in the [RadioGroup] around it.
@@ -92,9 +131,12 @@ class PlatformCheckboxListTile extends StatelessWidget {
     this.contentPadding,
     this.controlAffinity,
     this.visualDensity,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final bool? value;
   final ValueChanged<bool?>? onChanged;
   final Widget? title;
@@ -108,11 +150,12 @@ class PlatformCheckboxListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
+    final changed = Logged.change(logName, onChanged);
     if (look == PlatformLook.amped || look == PlatformLook.material) {
       return CheckboxListTile(
         value: value,
         tristate: value == null,
-        onChanged: onChanged,
+        onChanged: changed,
         title: title,
         subtitle: subtitle,
         secondary: secondary,
@@ -122,7 +165,6 @@ class PlatformCheckboxListTile extends StatelessWidget {
         visualDensity: visualDensity,
       );
     }
-    final changed = onChanged;
     // Apple's settings turn things on with a switch at the end of the row.
     final apple = look == PlatformLook.drawnGlass && value != null;
     return _Row(
@@ -162,9 +204,12 @@ class PlatformSwitchListTile extends StatelessWidget {
     this.secondary,
     this.dense,
     this.contentPadding,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final bool value;
   final ValueChanged<bool>? onChanged;
   final Widget? title;
@@ -176,10 +221,11 @@ class PlatformSwitchListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
+    final changed = Logged.change(logName, onChanged);
     if (look == PlatformLook.amped || look == PlatformLook.material) {
       return SwitchListTile(
         value: value,
-        onChanged: onChanged,
+        onChanged: changed,
         title: title,
         subtitle: subtitle,
         secondary: secondary,
@@ -187,7 +233,6 @@ class PlatformSwitchListTile extends StatelessWidget {
         contentPadding: contentPadding,
       );
     }
-    final changed = onChanged;
     // The libraries' switches have no off state of their own to show.
     return _Row(
       control: IgnorePointer(

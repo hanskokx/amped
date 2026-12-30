@@ -148,6 +148,24 @@ void main() {
     );
   });
 
+  test("a failure is kept in the app's words, over a restart too", () async {
+    downloader.failing.add("https://x/a");
+    final manager = DownloadManager(
+      store: store,
+      directory: () async => dir,
+      urlOf: (location) async => "https://x/a",
+      downloader: downloader,
+      describeError: (error) => "Said: ${(error as HttpException).message}",
+    );
+    await manager.restore();
+    await manager.enqueue([_request("a")]);
+    await settle();
+    expect(manager.recordOf("amped-source://s/a")!.error, "Said: boom");
+    final next = make();
+    await next.restore();
+    expect(next.recordOf("amped-source://s/a")!.error, "Said: boom");
+  });
+
   test("a failure is kept and can be retried", () async {
     downloader.failing.add("https://x/a");
     final manager = make();

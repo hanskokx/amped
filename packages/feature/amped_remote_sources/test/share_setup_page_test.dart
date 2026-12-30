@@ -239,6 +239,7 @@ void main() {
     await fill(tester, "path", r"Music\Gone");
     await next(tester);
     expect(find.text(l.shareProblemNoFolder), findsOneWidget);
+    expect(find.text(shared.sourceFileNotFound("/Music/Gone")), findsOneWidget);
     await tap(tester, find.byTooltip(l.shareFolderUp));
     expect(find.text("Albums"), findsOneWidget);
     expect(find.text(l.shareProblemNoFolder), findsNothing);

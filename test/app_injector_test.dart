@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped/main.dart";
 import "package:amped/src/app/app_injector.dart";
 import "package:amped/src/mobile/mobile_app.dart";
@@ -8,6 +10,19 @@ import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 void main() {
+  final directories = AppDirectories(
+    support: Directory("/support"),
+    temporary: Directory("/temporary"),
+  );
+  const HostPlatform platform = HostPlatform.linux;
+
+  Future<void> init({List<SettingsMigrations> migrations = const []}) =>
+      AppInjector.init(
+        directories: directories,
+        platform: platform,
+        migrations: migrations,
+      );
+
   setUp(() {
     SharedPreferences.setMockInitialValues({"saved": true});
   });
@@ -15,21 +30,46 @@ void main() {
   tearDown(() => injector.reset());
 
   test("registers the settings and the secrets", () async {
-    await AppInjector.init();
+    await init();
 
     expect(injector<KeyValueStore>().getBool("saved"), isTrue);
     expect(injector<SecureStore>(), isA<SystemSecureStore>());
   });
 
   test("keeps what is registered when it runs again", () async {
-    await AppInjector.init();
+    await init();
     final KeyValueStore settings = injector<KeyValueStore>();
     final SecureStore secrets = injector<SecureStore>();
 
-    await AppInjector.init();
+    await init();
 
     expect(injector<KeyValueStore>(), same(settings));
     expect(injector<SecureStore>(), same(secrets));
+  });
+
+  test("registers the app's folders and the platform", () async {
+    await init();
+
+    expect(injector<AppDirectories>(), same(directories));
+    expect(injector<HostPlatform>(), platform);
+  });
+
+  test("hands back the folders that were resolved", () {
+    expect(
+      AppInjector.requireDirectories(Result.ok(directories)),
+      same(directories),
+    );
+  });
+
+  test("cannot start without the app's folders", () {
+    final cause = Exception("no folders");
+
+    expect(
+      () => AppInjector.requireDirectories(
+        Result.error(UnexpectedError("$cause", cause: cause)),
+      ),
+      throwsA(same(cause)),
+    );
   });
 
   group("saved settings", () {
@@ -52,7 +92,7 @@ void main() {
         MobileMenuGuide.legacySeenKey: true,
       });
 
-      await AppInjector.init(migrations: mobileSettingsMigrations);
+      await init(migrations: mobileSettingsMigrations);
 
       final KeyValueStore settings = injector<KeyValueStore>();
       expect(
@@ -69,7 +109,7 @@ void main() {
     test("a first start saves the versions and changes nothing", () async {
       SharedPreferences.setMockInitialValues({});
 
-      await AppInjector.init(migrations: mobileSettingsMigrations);
+      await init(migrations: mobileSettingsMigrations);
 
       final KeyValueStore settings = injector<KeyValueStore>();
       expect(

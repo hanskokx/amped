@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -9,6 +10,7 @@ import "package:path_provider/path_provider.dart";
 import "package:workmanager/workmanager.dart";
 
 import "../app/backup_parts.dart";
+import "mobile_log_file.dart";
 
 /// Refreshes the remote sources when the app isn't running, on Android and
 /// iOS: the system wakes Amped up now and then, which looks at the sources
@@ -144,6 +146,9 @@ void backgroundRefreshDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     WidgetsFlutterBinding.ensureInitialized();
     await AppLogging.init();
-    return BackgroundRefresh.run();
+    await MobileLogFile.open(HostPlatform.current(), writer: "background");
+    final bool worked = await BackgroundRefresh.run();
+    AppLogging.markClean();
+    return worked;
   });
 }

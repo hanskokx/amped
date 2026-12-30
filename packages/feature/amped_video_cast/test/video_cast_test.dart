@@ -1,3 +1,4 @@
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:dart_cast/dart_cast.dart";
 import "package:fake_async/fake_async.dart";
@@ -10,6 +11,24 @@ VideoCastController _controller(FakeDiscovery discovery) => VideoCastController(
 );
 
 void main() {
+  test("the log gets what dart_cast did, not what it sent", () async {
+    Arcane.logger.reset();
+    final log = MemoryInterface();
+    await Arcane.logger.registerInterface(log);
+    addTearDown(Arcane.logger.reset);
+    addTearDown(_controller(FakeDiscovery([])).dispose);
+
+    CastLogger.debug("DLNA: SOAP Play request body:\nSecret Song");
+    CastLogger.info("DLNA: Play response");
+    CastLogger.warning("Chromecast: LOAD_FAILED \u2014 payload: Secret Song");
+    CastLogger.error("MediaProxy: mux failed\nSecret Song");
+
+    expect(log.text, contains("DLNA: Play response"));
+    expect(log.text, contains("LOAD_FAILED"));
+    expect(log.text, contains("mux failed"));
+    expect(log.text, isNot(contains("Secret")));
+  });
+
   test("a device's kind comes from what it says of itself", () {
     CastDeviceKind kind(
       Map<String, String> txt, [

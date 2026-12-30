@@ -30,6 +30,7 @@ import "cast_dimmer.dart";
 import "device_bridge.dart";
 import "mobile_audio_focus.dart";
 import "mobile_home_widget.dart";
+import "mobile_log_file.dart";
 import "mobile_media_session.dart";
 import "mobile_menu_guide.dart";
 import "mobile_opened_files.dart";
@@ -47,32 +48,18 @@ const List<SettingsMigrations> mobileSettingsMigrations = [
   SkinMigrations(),
 ];
 
-/// Keeps a log file that can be copied off the device when the app can't be
-/// used: on Android in its folder on shared storage, which `adb` reads.
-Future<void> _keepLogFile() async {
-  try {
-    final Directory? base = Platform.isAndroid
-        ? await getExternalStorageDirectory()
-        : await getApplicationSupportDirectory();
-    if (base == null) return;
-    await AppLogging.keepFile(Directory("${base.path}/logs"));
-  } on Object catch (error) {
-    Arcane.log(
-      "Could not keep a log file",
-      metadata: {"error": "$error"},
-      level: Level.warning,
-      module: "MobileApp",
-    );
-  }
-}
-
 /// Loads the saved state and starts the phone and tablet app: one screen,
 /// without the desktop app's windows.
 Future<void> runAmpedMobile() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogging.init();
-  await _keepLogFile();
-  await AppInjector.init(migrations: mobileSettingsMigrations);
+  final HostPlatform platform = HostPlatform.current();
+  await MobileLogFile.open(platform, writer: "app");
+  await AppInjector.init(
+    directories: AppInjector.requireDirectories(await AppDirectories.resolve()),
+    platform: platform,
+    migrations: mobileSettingsMigrations,
+  );
   await restoreAtStartup(injector<KeyValueStore>(), mobileSettingsMigrations);
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
@@ -85,7 +72,7 @@ Future<void> runAmpedMobile() async {
 
   final KeyValueStore store = injector<KeyValueStore>();
   final videoEngine = MediaKitVideoEngine();
-  if (Platform.isIOS) {
+  if (platform == HostPlatform.ios) {
     videoEngine.movedFiles = await DeviceBridge().movedVideos();
   }
   final PlayerState player = PlayerState(
@@ -158,7 +145,7 @@ Future<void> runAmpedMobile() async {
   void openFiles() => unawaited(
     restored.whenComplete(() => openFilesFromOutside(shell)),
   );
-  if (Platform.isIOS) {
+  if (platform == HostPlatform.ios) {
     // A folder opened again may be found somewhere else.
     shell.videoFolders.onRescanned = () async {
       videoEngine.movedFiles = await shell.bridge.movedVideos();
@@ -274,8 +261,12 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
         metadata: {"state": state.name},
       ),
       // The last chance to save before the system may end the app.
-      onHide: () => unawaited(widget.shell.save()),
+      onHide: () {
+        unawaited(widget.shell.save());
+        AppLogging.markClean();
+      },
       onResume: () {
+        AppLogging.markRunning();
         // Music may have come or gone while the app was out of sight.
         unawaited(widget.shell.music?.rescan());
         unawaited(widget.shell.videoFolders.rescan());

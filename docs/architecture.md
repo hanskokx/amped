@@ -69,13 +69,95 @@ something other code is built from, so it is core. A flow a user starts
 (`amped_updates`, `amped_skins`) is a feature. The map is in
 `tool/ci/check_dependencies.dart`.
 
+## Code rules
+
+Five rules say how code is written. They are the target for code as it is
+converted, and code not yet converted does not follow all of them (see
+[Known gaps](#known-gaps)). Three are here: passing dependencies in, small
+units and performance. [errors-and-logging.md](errors-and-logging.md) has the
+other two, [Results](errors-and-logging.md#results) and
+[Logging](errors-and-logging.md#logging).
+
+## No side effects: dependencies are passed in
+
+A function works on its parameters and on what its class was constructed with.
+It does not reach for a global, a singleton, the injector, a platform folder,
+the operating system's identity, the environment, the clock or a random source.
+
+- **Composition roots** may: `main()`, the mobile entry point, the background
+  refresh isolate, `DesktopServices.register`, `MobileServices.register`, and
+  `AppInjector.init`. They resolve values and hand them down.
+- **Widgets** may read `BuildContext` (theme, localizations, services). A
+  widget reads at its boundary and passes values to what it builds.
+- **Logging** is the one global: `Arcane.log` is called directly.
+- **The package that owns a platform** may ask about it
+  (`amped_platform_ui` for the look, `window_dock` for windows).
+- A value that changes is passed as a function (`DateTime Function() now`).
+- Required constructor parameters replace `x ?? Singleton.shared` defaults.
+
+A service keeps its static `I`, but only a composition root reaches for it.
+
+Two types carry what would otherwise be looked up:
+
+- `AppDirectories` (`amped_storage`): the support and temporary folders,
+  resolved once per isolate at a composition root and registered by
+  `AppInjector`. `amped_storage` depends on `path_provider` for it. Converted
+  code takes the folders from here and does not ask the platform itself; code
+  not yet converted still does in places.
+- `HostPlatform` (`amped_core`): which system this is, handed to code that
+  branches on it.
+
+## Small units, each with an owner
+
+- A hand-written file is at most **500 lines**. Generated code and pure data
+  tables are exempt.
+- A class has one job. A large widget becomes smaller widget classes with their
+  inputs passed in (not methods returning widgets, which CI refuses).
+- A large stateful class becomes separate classes with their own state, which it
+  is constructed with. A base class is used when two implementations exist.
+- **Nothing dangles.** Every variable, constant and function belongs to a class,
+  mixin, enum or extension; none is declared at the top level of a file, private
+  ones included. It goes on the class whose job it is: an instance member when
+  it uses what that class was constructed with, `static` when it needs nothing.
+  A catch-all holder (`Utils`, `Helpers`, `Constants`) does not count as a home.
+  `main` is the one exception, because Dart requires it. Generated code, tests
+  and the `tool/` scripts are outside the rule.
+- **No unused code.** Nothing stays in the repository that the app, the website
+  or a tool does not use: no declaration or file that nothing refers to, no
+  dependency nothing imports, no commented-out code. Code that only a test uses
+  is unused, and its test goes with it, unless it is marked
+  `@visibleForTesting` to let a test reach behavior that is in use. Exempt:
+  `main`, entry points the platform calls, overrides, generated code and the
+  vendored `dart_cast`.
+- **Dartdoc.** Every class, mixin, enum, extension and `typedef` has a `///`
+  comment, private ones included, and so does every public member. A private
+  member has one when its name and signature do not say enough. It says what
+  the thing does now and what a caller needs to know (what `null` means, which
+  failures come back), not the name over again. Overrides inherit theirs.
+  Generated code, tests and the `tool/` scripts are exempt.
+
+## Performance
+
+- `build` and `paint` only build and paint. No input or output, parsing,
+  decoding, sorting, filtering, regular expressions or other work that grows
+  with the data. It is done where the data changes (a Bloc, a service,
+  `initState`, `didUpdateWidget`) and the answer is passed in.
+- `const` wherever possible. The shared lints ask for it
+  (`prefer_const_constructors` and its relatives), and smaller widget classes
+  make more of the tree eligible.
+- A widget listens to the narrowest value it shows, so a change rebuilds only
+  that part.
+- Long lists build lazily. Objects that are costly to make (painters' paths,
+  text layouts, controllers) are kept, not made again on each build.
+
 ## Services and dependency injection
 
 A service is a singleton `ArcaneService` that holds information several
 features care about. It keeps values, notifies listeners when they change, or
 does something that belongs to no single feature. It holds no feature's logic.
-A service is a `<name>_service.dart` file with a static `I` instance; widgets
-read it with `context.serviceOfType<T>()`.
+A service is a `<name>_service.dart` file with a static `I` instance, which
+only a composition root reaches for; widgets read the service with
+`context.serviceOfType<T>()`.
 
 There is exactly one `ArcaneApp`, at the top of the app and outside the window
 views. Arcane keeps one process-wide registry, so a second `ArcaneApp` would
@@ -87,18 +169,20 @@ and registers the settings store and the secret store. Core packages register
 their services at startup; `DesktopServices.register`
 (`lib/src/app/desktop_services.dart`) and `MobileServices.register`
 (`lib/src/mobile/mobile_services.dart`) build the shared ones and register
-them. A shell takes its services from the injector and never builds its own.
+them. A shell uses these services and never builds its own.
 A service that renders or tracks something many times a second (`VisHost`, the
 player's position) keeps that state in a `ValueListenable`, not in a Bloc.
 
-Nothing builds its own dependencies when the injector can provide them. A
-piece that is handed its dependencies is tested without the injector.
+Nothing builds its own dependencies when the injector can provide them: a
+composition root takes them from it and passes them in. A piece that is handed
+its dependencies is tested without the injector.
 
 ## Results
 
-Every API call returns a `Result<T, E>` and never throws. Errors are values,
-mapped at the API boundary; nothing above the API catches exceptions to learn
-what went wrong. The error types, the wording rules and the logging rules are
+Anything that can fail returns a `Result<T, E>`, API calls included. Errors are
+values, made at the boundary that meets the exception, so no caller catches
+exceptions to learn what went wrong. The full rule, the error types, the
+wording rules and the logging rules are
 in [errors-and-logging.md](errors-and-logging.md).
 
 ## Assets
@@ -159,10 +243,15 @@ Selection, scroll, focus and the search text stay widget state in
 
 These are open and are the next work, in no particular order.
 
+- The packages not yet in `converted` in `tool/ci/check_code_rules.dart` do not
+  yet follow the [code rules](#code-rules).
+- `AmpedShell` and `MobileShell` still take services from the injector. They
+  are not composition roots: when `lib/` is converted, `main()` and the mobile
+  entry point resolve those services and pass them in.
 - `dart_cast`, the tag cache and the WebDAV and SMB error text from the system
   are English in exceptions that only reach the log (a cast failure is logged
   and the Cast button shows its own state); if one is ever shown, it needs a
   problem the way the sources have.
-- `dart_cast` is a vendored copy of upstream with two patches (listed in its
-  pubspec). Its pure parts are tested; the proxy, sessions and discovery need
+- `dart_cast` is a vendored copy of upstream with the patches listed in its
+  pubspec. Its pure parts are tested; the proxy, sessions and discovery need
   sockets and devices and have no tests.

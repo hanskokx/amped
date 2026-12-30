@@ -85,7 +85,7 @@ class DlnaSession extends CastSession {
 
     if (avTransportUrl == null || avTransportUrl.isEmpty) {
       throw ArgumentError(
-        'CastDevice "${device.name}" is missing the DLNA AVTransport control URL '
+        "The CastDevice is missing the DLNA AVTransport control URL "
         "in its metadata. This usually means the device was not discovered by "
         "DlnaDiscoveryProvider, or the device description XML did not contain "
         "an AVTransport service. "
@@ -482,7 +482,7 @@ class DlnaSession extends CastSession {
     final controlUrl = description.avTransportControlUrl;
     if (controlUrl == null) {
       throw StateError(
-        'No AVTransport control URL available for "${device.name}". '
+        "No AVTransport control URL available for the device. "
         "Use DlnaSession.fromDevice() to auto-extract URLs from discovery metadata, "
         "or ensure DlnaDeviceDescription has avTransportControlUrl set.",
       );

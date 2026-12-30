@@ -11,12 +11,18 @@ environment:
   flutter: ^3.50.3
 
 dependencies:
+  amped_core:
+    path: ../../core/amped_core
   arcane_framework: ^3.0.0-dev.1
+  bloc: ^9.0.0
+  dart_mappable: ^4.8.0
   flutter:
     sdk: flutter
   logger: ^2.7.0
 
 dev_dependencies:
   arcane_analysis: ^1.0.5
+  build_runner: ^2.15.1
+  dart_mappable_builder: ^4.8.0
   flutter_test:
     sdk: flutter

@@ -7,13 +7,10 @@ import "package:material_ui/material_ui.dart";
 
 import "glyph.dart";
 import "icons.dart";
+import "logged.dart";
+import "menu_anchor.dart";
 import "platform_look.dart";
 import "rows.dart";
-
-/// Whether [look] draws its own menus; the others' are Material's, in the
-/// look's theme.
-bool drawsOwnMenus(PlatformLook look) =>
-    look == PlatformLook.drawnGlass || look == PlatformLook.fluent;
 
 /// A button with a menu of actions. It takes what [PopupMenuButton] takes, of
 /// what the app uses; Windows and Apple's looks draw their own menu, which
@@ -34,9 +31,12 @@ class PlatformPopupMenuButton<T> extends StatelessWidget {
     this.elevation,
     this.shape,
     this.borderRadius,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final PopupMenuItemBuilder<T> itemBuilder;
   final PopupMenuItemSelected<T>? onSelected;
   final String? tooltip;
@@ -51,6 +51,12 @@ class PlatformPopupMenuButton<T> extends StatelessWidget {
   final double? elevation;
   final ShapeBorder? shape;
   final BorderRadius? borderRadius;
+
+  /// [onSelected], logged: a named menu logs a chosen value even with no
+  /// handler, as where each item acts in its own [PopupMenuItem.onTap].
+  PopupMenuItemSelected<T>? get _chosen => logName == null
+      ? onSelected
+      : Logged.change(logName, onSelected ?? (_) {});
 
   /// [context] is that of the button the menu hangs from.
   Future<void> _open(BuildContext context) async {
@@ -72,17 +78,17 @@ class PlatformPopupMenuButton<T> extends StatelessWidget {
       items: itemBuilder(context),
       constraints: constraints,
     );
-    if (chosen != null && context.mounted) onSelected?.call(chosen);
+    if (chosen != null && context.mounted) _chosen?.call(chosen);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (drawsOwnMenus(PlatformLookScope.of(context))) {
+    if (MenuSurface.isDrawnFor(PlatformLookScope.of(context))) {
       return _MenuTrigger<T>(this);
     }
     return PopupMenuButton<T>(
       itemBuilder: itemBuilder,
-      onSelected: onSelected,
+      onSelected: _chosen,
       tooltip: tooltip,
       icon: icon,
       enabled: enabled,
@@ -135,8 +141,17 @@ class PlatformPopupMenuItem<T> extends PopupMenuItem<T> {
     super.height,
     super.enabled,
     super.onTap,
+    this.logName,
     super.key,
   });
+
+  /// The fixed name an item without a [value] is logged under. For an item
+  /// with a value it is not used: name the menu, which logs the value.
+  final String? logName;
+
+  @override
+  VoidCallback? get onTap =>
+      value == null ? Logged.tap(logName, super.onTap) : super.onTap;
 }
 
 /// A line between the actions of a [PlatformPopupMenuButton].
@@ -154,9 +169,12 @@ class PlatformMenuButton<T> extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     this.trigger,
+    this.logName,
     super.key,
   });
 
+  /// The fixed name its use is logged under; nothing is logged without one.
+  final String? logName;
   final List<T> values;
   final String Function(T value) label;
   final T selected;
@@ -171,6 +189,7 @@ class PlatformMenuButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = PlatformLookScope.of(context);
+    final select = Logged.change(logName, onSelected)!;
     final button =
         trigger ??
         (BuildContext context, VoidCallback open) => IconButton(
@@ -190,7 +209,7 @@ class PlatformMenuButton<T> extends StatelessWidget {
               title: label(value),
               isSelected: value == selected,
               trailing: _Check(checked: value == selected),
-              onTap: () => onSelected(value),
+              onTap: () => select(value),
             ),
         ],
       ),
@@ -201,7 +220,7 @@ class PlatformMenuButton<T> extends StatelessWidget {
             fluent.MenuFlyoutItem(
               leading: _Check(checked: value == selected),
               text: Text(label(value)),
-              onPressed: () => onSelected(value),
+              onPressed: () => select(value),
             ),
         ],
       ),
@@ -213,7 +232,7 @@ class PlatformMenuButton<T> extends StatelessWidget {
                 // Below the button, as a drop-down: the check mark says what
                 // is selected.
                 position: PopupMenuPosition.under,
-                onSelected: onSelected,
+                onSelected: select,
                 itemBuilder: (context) => [
                   for (final value in values)
                     PopupMenuItem<T>(
@@ -234,7 +253,7 @@ class PlatformMenuButton<T> extends StatelessWidget {
                   for (final value in values)
                     MenuItemButton(
                       leadingIcon: _Check(checked: value == selected),
-                      onPressed: () => onSelected(value),
+                      onPressed: () => select(value),
                       child: Text(label(value)),
                     ),
                 ],
@@ -262,194 +281,42 @@ class _Check extends StatelessWidget {
   );
 }
 
-/// Leaves the Material menu with nothing to see, around a look's surface.
-const MenuStyle bareMenuStyle = MenuStyle(
-  backgroundColor: WidgetStatePropertyAll(Color(0x00000000)),
-  surfaceTintColor: WidgetStatePropertyAll(Color(0x00000000)),
-  shadowColor: WidgetStatePropertyAll(Color(0x00000000)),
-  elevation: WidgetStatePropertyAll(0),
-  side: WidgetStatePropertyAll(BorderSide.none),
-  padding: WidgetStatePropertyAll(EdgeInsets.zero),
-);
-
-/// A button or other anchor with a menu of its own, on the look's own surface.
-class PlatformMenuAnchor extends StatelessWidget {
-  const PlatformMenuAnchor({
-    required this.menuChildren,
-    this.builder,
-    this.controller,
-    this.style,
-    this.useRootOverlay = false,
-    this.consumeOutsideTap = false,
-    super.key,
-  });
-
-  final List<Widget> menuChildren;
-  final MenuAnchorChildBuilder? builder;
-  final MenuController? controller;
-  final MenuStyle? style;
-  final bool useRootOverlay;
-  final bool consumeOutsideTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = PlatformLookScope.of(context);
-    final own = drawsOwnMenus(look);
-    return MenuAnchor(
-      builder: builder,
-      controller: controller,
-      style: own ? bareMenuStyle.merge(style) : style,
-      useRootOverlay: useRootOverlay,
-      consumeOutsideTap: consumeOutsideTap,
-      menuChildren: own && menuChildren.isNotEmpty
-          ? [
-              MenuSurface(
-                look: look,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: menuChildren,
-                ),
-              ),
-            ]
-          : menuChildren,
-    );
-  }
-}
-
-/// The surface of a menu of Windows' or Apple's look: Acrylic or glass.
-class MenuSurface extends StatelessWidget {
-  const MenuSurface({super.key, required this.look, required this.child});
-
-  final PlatformLook look;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    // For the Material rows a menu may hold.
-    final rows = Material(type: MaterialType.transparency, child: child);
-    return look == PlatformLook.fluent
-        ? fluent.FlyoutContent(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: rows,
-          )
-        : GlassContainer(
-            useOwnLayer: true,
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            shape: const LiquidRoundedSuperellipse(borderRadius: 16),
-            child: rows,
-          );
-  }
-}
-
-/// One action in a [PlatformMenuAnchor].
-class PlatformMenuItemButton extends MenuItemButton {
-  const PlatformMenuItemButton({
-    required super.child,
-    super.onPressed,
-    super.style,
-    super.leadingIcon,
-    super.trailingIcon,
-    super.key,
-  });
-}
-
-/// A menu's label, held to the screen so a long one wraps.
-class _MenuLabel extends StatelessWidget {
-  const _MenuLabel(this.child);
-
-  final Widget child;
-
-  /// What the menu's tick and padding take.
-  static const double _around = 112;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(
-      maxWidth: MediaQuery.sizeOf(context).width - _around,
-    ),
-    child: child,
-  );
-}
-
-/// A choice to tick in a [PlatformMenuAnchor].
-class PlatformCheckboxMenuButton extends StatelessWidget {
-  const PlatformCheckboxMenuButton({
-    required this.value,
-    required this.onChanged,
-    required this.child,
-    this.closeOnActivate = true,
-    super.key,
-  });
-
-  final bool? value;
-  final ValueChanged<bool?>? onChanged;
-  final Widget child;
-  final bool closeOnActivate;
-
-  @override
-  Widget build(BuildContext context) => CheckboxMenuButton(
-    value: value,
-    onChanged: onChanged,
-    closeOnActivate: closeOnActivate,
-    child: _MenuLabel(child),
-  );
-}
-
-/// One choice of several in a [PlatformMenuAnchor].
-class PlatformRadioMenuButton<T> extends StatelessWidget {
-  const PlatformRadioMenuButton({
-    required this.value,
-    required this.groupValue,
-    required this.onChanged,
-    required this.child,
-    this.closeOnActivate = true,
-    super.key,
-  });
-
-  final T value;
-  final T? groupValue;
-  final ValueChanged<T?>? onChanged;
-  final Widget child;
-  final bool closeOnActivate;
-
-  @override
-  Widget build(BuildContext context) => RadioMenuButton<T>(
-    value: value,
-    groupValue: groupValue,
-    onChanged: onChanged,
-    closeOnActivate: closeOnActivate,
-    child: _MenuLabel(child),
-  );
-}
-
-/// A menu of [items] at [position], as for a long press or a right click.
+/// A menu of [items] at [position], as for a long press or a right click. The
+/// choice is logged as [logName].
 Future<T?> showPlatformMenu<T>({
   required BuildContext context,
   required RelativeRect position,
   required List<PopupMenuEntry<T>> items,
   BoxConstraints? constraints,
+  String? logName,
 }) {
   final look = PlatformLookScope.of(context);
-  if (!drawsOwnMenus(look)) {
-    return showMenu<T>(
+  final Future<T?> chosen;
+  if (MenuSurface.isDrawnFor(look)) {
+    final navigator = Navigator.of(context);
+    chosen = navigator.push(
+      _MenuRoute<T>(
+        look: look,
+        position: position,
+        items: items,
+        constraints: constraints,
+        themes: InheritedTheme.capture(from: context, to: navigator.context),
+        dismiss: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      ),
+    );
+  } else {
+    chosen = showMenu<T>(
       context: context,
       position: position,
       items: items,
       constraints: constraints,
     );
   }
-  final navigator = Navigator.of(context);
-  return navigator.push(
-    _MenuRoute<T>(
-      look: look,
-      position: position,
-      items: items,
-      constraints: constraints,
-      themes: InheritedTheme.capture(from: context, to: navigator.context),
-      dismiss: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    ),
-  );
+  if (logName == null) return chosen;
+  return chosen.then((value) {
+    if (value != null) Logged.change<T>(logName, (_) {})!(value);
+    return value;
+  });
 }
 
 /// A menu of Windows' or Apple's look, over the page.

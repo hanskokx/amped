@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_notifications/src/api/notifications_api.dart";
 import "package:amped_notifications/src/enums/episode_click_action.dart";
@@ -11,6 +12,7 @@ import "package:amped_notifications/src/generated/notifications_localizations.da
 import "package:amped_notifications/src/screens/notification_preferences_page.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
+import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:path_provider_platform_interface/path_provider_platform_interface.dart";
@@ -83,6 +85,16 @@ class _Host implements NotificationsHost {
 
   @override
   Future<void> openItems(List<String> locations, {required bool play}) async {}
+}
+
+class _Events extends BlocObserver {
+  final List<Object?> seen = [];
+
+  @override
+  void onEvent(Bloc<dynamic, dynamic> bloc, Object? event) {
+    super.onEvent(bloc, event);
+    seen.add(event);
+  }
 }
 
 void main() {
@@ -215,6 +227,10 @@ void main() {
     tester,
   ) async {
     final skin = _Skin();
+    final events = _Events();
+    final observer = Bloc.observer;
+    Bloc.observer = events;
+    addTearDown(() => Bloc.observer = observer);
     bloc = make(skin: skin);
     await tester.binding.setSurfaceSize(const Size(900, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -244,8 +260,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(skin.options["Show Now Playing Artwork"], "0");
     final slider = find.byType(Slider).first;
-    await tester.drag(slider, const Offset(100, 0));
+    events.seen.clear();
+    final drag = await tester.startGesture(tester.getCenter(slider));
+    await drag.moveBy(const Offset(60, 0));
+    await drag.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(skin.options["Notifications fade in time"], isNot("500"));
+    expect(events.seen, isNotEmpty);
+    expect(events.seen, everyElement(isA<ContinuousEvent>()));
+    await drag.up();
     await tester.pumpAndSettle();
+    expect(events.seen.last, isA<NotificationsSkinOptionChosen>());
+    expect(events.seen.last, isNot(isA<ContinuousEvent>()));
     expect(skin.options["Notifications fade in time"], isNot("500"));
     expect(find.byType(Slider), findsNWidgets(3));
   });

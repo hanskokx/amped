@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_vis_studio/amped_vis_studio.dart" show StudioController;
 
 import "../common/amped_dialog.dart";
@@ -55,10 +56,12 @@ class QuitSequence {
     return true;
   }
 
-  /// Saves what the app keeps, and quits, unless it must [hold] first.
+  /// Saves what the app keeps, marks the log as that of a run that did not
+  /// crash, and quits, unless it must [hold] first.
   Future<void> quit() async {
     if (hold()) return;
     await _save();
+    AppLogging.markClean();
     _exit();
   }
 }

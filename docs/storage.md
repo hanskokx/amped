@@ -32,6 +32,14 @@ opens again on each launch. `ios/Runner/PrivacyInfo.xcprivacy` declares that
 use of the defaults, and the reading of file dates that clears old staged copies,
 as the App Store asks.
 
+## The log files
+
+The logs are in `amped/logs` in the support folder, and on a phone in a `logs`
+folder of their own. `LogFile` (`amped_logging`) deletes every file there that
+is not one of its own, so nothing else is kept in it. A backup leaves the logs
+out. [errors-and-logging.md](errors-and-logging.md#where-events-go) says what
+is written there.
+
 ## Settings migrations
 
 When a release changes how a setting is kept (a key renamed, a value reshaped,

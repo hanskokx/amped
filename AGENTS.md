@@ -32,6 +32,7 @@ dart run tool/ci/check_dependencies.dart    # the layer rules
 dart run tool/ci/check_localizations.dart   # every key used, no hardcoded string
 dart tool/ci/check_widget_methods.dart      # no method returns a widget
 dart run tool/ci/check_platform_widgets.dart  # controls come from amped_platform_ui
+dart run tool/ci/check_code_rules.dart      # the code rules, in converted code
 dart tool/ci/check_changelog.dart           # CHANGELOG.md follows its rules
 dart format lib test tool && dart fix --apply   # before every commit
 flutter analyze                          # the app; must be clean before every commit
@@ -62,6 +63,11 @@ workflow.
 - A design library's control outside amped_platform_ui fails
   `tool/ci/check_platform_widgets.dart`. One the package lacks
   is added to it. `tool/ci/platform_widgets_baseline.txt` only shrinks.
+- Code listed in `converted` in `tool/ci/check_code_rules.dart` keeps the code
+  rules: file length, constant log messages, no logging in `build`, nothing at
+  the top level of a file, dartdoc, no lookups outside a composition root, no
+  thrown exceptions, stray catches or discarded `Result`s, and a `logName` on
+  every control. That list only grows.
 - The localization gate (`tool/ci/check_localizations.dart`) fails on a catalog
   key nothing reads and on a user-facing string that is a literal; its
   `allowedStrings` and `unlocalizedPackages` lists only shrink.

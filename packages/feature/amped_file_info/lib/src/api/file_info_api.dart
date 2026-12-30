@@ -75,20 +75,32 @@ class FileInfoApi {
   bool get canStoreImage => _storeImage != null;
 
   /// The tags of the file at [path].
-  Future<Result<FileTags, AppError>> tags(String path) =>
-      guard(() => _read(path));
+  Future<Result<FileTags, AppError>> tags(String path) => Guard.run(
+    () => _read(path),
+    module: "FileInfoApi",
+    method: "tags",
+  );
 
   /// The audiobook the file at [path] is part of, or null when it is none.
-  Future<Result<AudiobookInfo?, AppError>> book(String path) =>
-      guard(() => _readBook(path));
+  Future<Result<AudiobookInfo?, AppError>> book(String path) => Guard.run(
+    () => _readBook(path),
+    module: "FileInfoApi",
+    method: "book",
+  );
 
   /// What is known about the video at [path], or null when it is none.
-  Future<Result<VideoInfo?, AppError>> video(String path) =>
-      guard(() => _readVideo(path));
+  Future<Result<VideoInfo?, AppError>> video(String path) => Guard.run(
+    () => _readVideo(path),
+    module: "FileInfoApi",
+    method: "video",
+  );
 
   /// The pictures embedded in the file at [path].
-  Future<Result<FilePictures, AppError>> pictures(String path) =>
-      guard(() => _readPictures(path));
+  Future<Result<FilePictures, AppError>> pictures(String path) => Guard.run(
+    () => _readPictures(path),
+    module: "FileInfoApi",
+    method: "pictures",
+  );
 
   /// Writes the changes. The error's message is what the user is told.
   Future<Result<void, AppError>> save(
@@ -96,39 +108,64 @@ class FileInfoApi {
     Map<TagField, String> changes, {
     List<EmbeddedPicture>? pictures,
     Id3Edit? id3,
-  }) => guard(
+  }) => Guard.run(
     () => _save(path, changes, pictures: pictures, id3: id3),
     map: (exception) => exception is TagWriteException
         ? UnexpectedError(exception.message, cause: exception)
         : null,
+    module: "FileInfoApi",
+    method: "save",
   );
 
   /// The image the user picks, or null when they cancel.
-  Future<Result<Uint8List?, AppError>> pickImage() => guard(_openImage);
+  Future<Result<Uint8List?, AppError>> pickImage() => Guard.run(
+    _openImage,
+    module: "FileInfoApi",
+    method: "pickImage",
+  );
 
   /// Saves [picture] to a file the user picks.
   Future<Result<void, AppError>> exportPicture(EmbeddedPicture picture) =>
-      guard(() async => _exportImage?.call(picture));
+      Guard.run(
+        () async => _exportImage?.call(picture),
+        module: "FileInfoApi",
+        method: "exportPicture",
+      );
 
   /// The cover of [album] by [artist] from the web, or null when none is
   /// found.
   Future<Result<Uint8List?, AppError>> downloadCover({
     required String artist,
     required String album,
-  }) => guard(() => _downloadImage(artist: artist, album: album));
+  }) => Guard.run(
+    () => _downloadImage(artist: artist, album: album),
+    module: "FileInfoApi",
+    method: "downloadCover",
+  );
 
   /// The cover of the audiobook [book] by [author], or null when none is
   /// found.
   Future<Result<Uint8List?, AppError>> downloadBookCover({
     required String author,
     required String book,
-  }) => guard(() => _downloadBookImage(artist: author, album: book));
+  }) => Guard.run(
+    () => _downloadBookImage(artist: author, album: book),
+    module: "FileInfoApi",
+    method: "downloadBookCover",
+  );
 
   /// Keeps [bytes] as the cover of [path] in the database. Whether it was.
   Future<Result<bool, AppError>> storeCover(String path, Uint8List bytes) =>
-      guard(() async => await _storeImage?.call(path, bytes) ?? false);
+      Guard.run(
+        () async => await _storeImage?.call(path, bytes) ?? false,
+        module: "FileInfoApi",
+        method: "storeCover",
+      );
 
   /// The 32x32 file icon made from [cover], or null when it can't be made.
-  Future<Result<Uint8List?, AppError>> fileIcon(Uint8List cover) =>
-      guard(() => _makeFileIcon(cover));
+  Future<Result<Uint8List?, AppError>> fileIcon(Uint8List cover) => Guard.run(
+    () => _makeFileIcon(cover),
+    module: "FileInfoApi",
+    method: "fileIcon",
+  );
 }

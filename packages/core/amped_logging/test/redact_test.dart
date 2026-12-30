@@ -30,6 +30,10 @@ void main() {
       );
     });
 
+    test("masks an auth parameter", () {
+      expect(redact("http://h/a?auth=abc&x=1"), "http://h/a?auth=***&x=1");
+    });
+
     test("masks Subsonic's token, salt and legacy password", () {
       expect(
         redact("http://s/rest/stream?u=bob&t=0123abcd&s=salty&v=1.16&c=amped"),
@@ -84,6 +88,45 @@ void main() {
       expect(text, isNot(contains("xyz")));
       expect(text, contains("b=1"));
     });
+
+    test("masks a whole quoted value, whatever is in it", () {
+      const cases = {
+        '{"user":"ann","password":"correct horse, battery"':
+            '{"user":"ann","password":"***"',
+        '{"user":"ann","password":"correct horse, bat':
+            '{"user":"ann","password":"***',
+        '{"password":"p&ssw0rd","x":1}': '{"password":"***","x":1}',
+        r'{"password":"hun\"ter2","x":1}': '{"password":"***","x":1}',
+        r'{\"password\":\"a b, c\",\"x\":1}': r'{\"password\":\"***\",\"x\":1}',
+        "password = 'it's here' now": "password = '***' now",
+        "password=p&ssw0rd": "password=***",
+        "password=abc&x=1": "password=***&x=1",
+      };
+      for (final MapEntry(key: input, value: expected) in cases.entries) {
+        expect(redact(input), expected, reason: input);
+      }
+    });
+
+    test("masks cookies and other credential fields", () {
+      const lines = [
+        "Cookie: sid=Secret; other=Secret",
+        '{"Set-Cookie":"sid=Secret; Path=/"}',
+        "X-Api-Key: Secret",
+        "passwd=Secret",
+        "session_id: Secret",
+        '{"Authorization":"Secret"}',
+      ];
+      for (final line in lines) {
+        expect(redact(line), isNot(contains("Secret")), reason: line);
+        expect(redact(line), contains("***"), reason: line);
+      }
+    });
+
+    test("a long run of spaces does not hold the app up", () {
+      final text = "authorization:${" " * 100000}";
+      expect(redact(text) == text, isTrue);
+      expect(redact("${text}Secret").contains("Secret"), isFalse);
+    }, timeout: const Timeout(Duration(seconds: 10)));
 
     test("leaves ordinary text and empty text alone", () {
       expect(redact(""), "");

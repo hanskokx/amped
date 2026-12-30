@@ -51,6 +51,12 @@ The project-wide dependency container, reached as `injector` from
 `amped_core`. Pieces are handed their dependencies rather than building them,
 so tests swap implementations without touching the piece.
 
+**Composition root**:
+A place that may look up globals, the injector and the platform, to resolve
+values and hand them down, such as `main()`. The
+[rulebook](docs/architecture.md#no-side-effects-dependencies-are-passed-in)
+lists them.
+
 **Contract**:
 A small interface a feature declares and the app layer implements, for what
 only the app can do: open a window, start another flow, read the player. A
@@ -125,8 +131,9 @@ and files of a rip (`renderRipTemplate`). Each `{…}` in it is a token
 (`RipToken`).
 
 **Result**:
-What every API call returns — success or a typed failure, as a value. APIs
-never throw; exceptions end at the API boundary.
+What anything that can fail returns — success or a typed failure, as a value.
+Exceptions end at the boundary that meets them. That is the target for
+converted code; API calls do so today.
 
 **AppError**:
 Why an API call failed, as a value: the server could not be reached, refused
@@ -634,9 +641,9 @@ covers while the season panel stays a list.
 ### The app
 
 **Shell**:
-The composition root of a platform: `AmpedShell` on desktop, `MobileShell` on
-phone. It constructs and wires the pieces, and implements the contracts they
-need.
+The object that holds a platform's app together: `AmpedShell` on desktop,
+`MobileShell` on phone. It constructs and wires the pieces, and implements the
+contracts they need.
 
 **Destination**:
 A place the app can take the user to from any flow — the preferences, about,
@@ -653,3 +660,8 @@ The framework Amped is built on (`arcane_framework`): the `ArcaneApp` and
 **Known violations**:
 The dependency-rule breaks already in the code, listed in
 `tool/ci/check_dependencies.dart`. The list only shrinks.
+
+**Converted**:
+Said of a package brought up to the
+[code rules](docs/architecture.md#code-rules) and listed in `converted` in
+`tool/ci/check_code_rules.dart`. The list only grows.

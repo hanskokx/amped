@@ -87,6 +87,13 @@ const description = '''
   </device>
 </root>''';
 
+/// A [T] that does not name the device: it is logged as it is.
+Matcher unnamed<T extends Object>() => isA<T>().having(
+  (error) => "$error",
+  "text",
+  isNot(contains("Living Room")),
+);
+
 void main() {
   group("DlnaDeviceDescription", () {
     test("parses control URLs against URLBase", () {
@@ -337,14 +344,32 @@ void main() {
         () => DlnaSession.fromDevice(
           CastDevice(
             id: "x",
-            name: "x",
+            name: "Living Room TV",
             protocol: CastProtocol.dlna,
             address: InternetAddress.loopbackIPv4,
             port: 1,
           ),
         ),
-        throwsArgumentError,
+        throwsA(unnamed<ArgumentError>()),
       );
+    });
+
+    test("a command to a device without an AVTransport URL fails", () async {
+      final bare = DlnaSession(
+        device: CastDevice(
+          id: "x",
+          name: "Living Room TV",
+          protocol: CastProtocol.dlna,
+          address: InternetAddress.loopbackIPv4,
+          port: 1,
+        ),
+        description: DlnaDeviceDescription.parse(
+          "<root><friendlyName>Living Room TV</friendlyName></root>",
+          "http://127.0.0.1:1/d.xml",
+        ),
+      );
+      addTearDown(bare.dispose);
+      await expectLater(bare.play(), throwsA(unnamed<StateError>()));
     });
 
     test(

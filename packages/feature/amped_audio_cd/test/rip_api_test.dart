@@ -4,6 +4,7 @@ import "dart:typed_data";
 import "package:amped_audio_cd/amped_audio_cd.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_disc/amped_disc.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -114,6 +115,10 @@ void main() {
   });
 
   test("stopping ends the rip and keeps what was finished", () async {
+    Arcane.logger.reset();
+    final log = MemoryInterface();
+    await Arcane.logger.registerInterface(log);
+    addTearDown(Arcane.logger.reset);
     var done = 0;
     final result = await api(FakeReader()).rip(
       _album(),
@@ -125,6 +130,7 @@ void main() {
     );
 
     expect(result.error, isA<CancelledError>());
+    expect(log.text, contains("The rip was stopped"));
     final files = Directory(folder.path)
         .listSync(recursive: true)
         .whereType<File>()

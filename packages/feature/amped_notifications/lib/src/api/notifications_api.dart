@@ -3,7 +3,6 @@ import "dart:typed_data";
 import "package:amped_core/amped_core.dart";
 import "package:flutter/services.dart" show MethodChannel;
 
-import "logged_call.dart";
 import "native_notifier.dart";
 
 /// The system's notifications. A call that fails is returned as a `Result`.
@@ -40,8 +39,8 @@ class SystemNotificationsApi implements NotificationsApi {
       _native.onClicked = callback;
 
   @override
-  Future<Result<void, AppError>> requestPermission() => _log(
-    "Could not ask for notification permission",
+  Future<Result<void, AppError>> requestPermission() => _guarded(
+    "requestPermission",
     _native.requestPermission,
   );
 
@@ -51,8 +50,8 @@ class SystemNotificationsApi implements NotificationsApi {
     required String body,
     Uint8List? artwork,
     List<String> locations = const [],
-  }) => _log(
-    "Could not show a system notification",
+  }) => _guarded(
+    "show",
     () => _native.show(
       title: title,
       body: body,
@@ -64,8 +63,9 @@ class SystemNotificationsApi implements NotificationsApi {
   @override
   Future<void> dispose() => _native.dispose();
 
-  Future<Result<void, AppError>> _log(
-    String message,
+  /// [call], with its failure logged for [method].
+  Future<Result<void, AppError>> _guarded(
+    String method,
     Future<void> Function() call,
-  ) => loggedCall("NotificationsApi", message, call);
+  ) => Guard.run(call, module: "SystemNotificationsApi", method: method);
 }

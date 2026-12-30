@@ -11,6 +11,8 @@ environment:
   flutter: ^3.50.3
 
 dependencies:
+  amped_logging:
+    path: ../amped_logging
   amped_theme:
     path: ../amped_theme
   cupertino_icons: ^2.0.0

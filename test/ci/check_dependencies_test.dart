@@ -110,7 +110,7 @@ dependencies:
     );
     expect(
       deps,
-      containsAll(<String>{"amped_core", "amped_l10n", "amped_logging"}),
+      containsAll(<String>{"amped_core", "amped_l10n", "amped_tags"}),
     );
   });
 }

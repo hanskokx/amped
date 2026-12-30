@@ -183,7 +183,7 @@ class RemoteSourcesApi {
   final ItunesSearch Function() _search;
 
   /// Contacts the server, and saves the source when it answers.
-  Future<Result<void, AppError>> save(SourceSave request) => guard(
+  Future<Result<void, AppError>> save(SourceSave request) => Guard.run(
     () => switch (request) {
       AddPodcast() => _sources.addPodcast(
         name: request.name,
@@ -252,35 +252,52 @@ class RemoteSourcesApi {
       ),
     },
     map: _mapException,
+    module: "RemoteSourcesApi",
+    method: "save",
   );
 
   /// The saved password of the source [id], for a test of what is edited
   /// without typing it again. Never to be shown or logged.
-  Future<Result<String?, AppError>> savedPassword(String id) =>
-      guard(() => _sources.savedPassword(id), map: _mapException);
+  Future<Result<String?, AppError>> savedPassword(String id) => Guard.run(
+    () => _sources.savedPassword(id),
+    map: _mapException,
+    module: "RemoteSourcesApi",
+    method: "savedPassword",
+  );
 
   /// Opens plex.tv in the browser and waits for the user to approve.
-  Future<Result<PlexSignInResult, AppError>> signInToPlex() =>
-      guard(_sources.signInToPlex, map: _mapException);
+  Future<Result<PlexSignInResult, AppError>> signInToPlex() => Guard.run(
+    _sources.signInToPlex,
+    map: _mapException,
+    module: "RemoteSourcesApi",
+    method: "signInToPlex",
+  );
 
   /// The Home users of the Plex source [id], found with its saved token.
   Future<Result<PlexSignInResult, AppError>> plexHomeUsers(String id) =>
-      guard(() async {
-        final found = await _sources.plexHomeUsers(id);
-        if (found == null) {
-          throw const SourceException("This source has no Plex sign-in.");
-        }
-        return (token: found.token, server: null, users: found.users);
-      }, map: _mapException);
+      Guard.run(
+        () async {
+          final found = await _sources.plexHomeUsers(id);
+          if (found == null) {
+            throw const SourceException("This source has no Plex sign-in.");
+          }
+          return (token: found.token, server: null, users: found.users);
+        },
+        map: _mapException,
+        module: "RemoteSourcesApi",
+        method: "plexHomeUsers",
+      );
 
   /// The token to use as [user] of the signed-in Plex Home.
   Future<Result<String, AppError>> switchPlexUser(
     String token,
     PlexUser user, {
     String? pin,
-  }) => guard(
+  }) => Guard.run(
     () => _sources.switchPlexUser(token, user, pin: pin),
     map: _mapException,
+    module: "RemoteSourcesApi",
+    method: "switchPlexUser",
   );
 
   /// The podcasts that match [term], without the ones the user is already
@@ -288,43 +305,61 @@ class RemoteSourcesApi {
   /// a result whose feed is one of them is a duplicate.
   Future<Result<List<PodcastSearchResult>, AppError>> searchPodcasts(
     String term,
-  ) => guard(() async {
-    final subscribed = {
-      for (final remote in _sources.remotes)
-        if (remote.type == RemoteSourceType.podcast)
-          RssClient.normalizeFeed(remote.server),
-    };
-    final search = _search();
-    try {
-      final results = await search.search(term);
-      return [
-        for (final result in results)
-          if (!subscribed.contains(RssClient.normalizeFeed(result.feed)))
-            result,
-      ];
-    } finally {
-      search.close();
-    }
-  }, map: _mapException);
+  ) => Guard.run(
+    () async {
+      final subscribed = {
+        for (final remote in _sources.remotes)
+          if (remote.type == RemoteSourceType.podcast)
+            RssClient.normalizeFeed(remote.server),
+      };
+      final search = _search();
+      try {
+        final results = await search.search(term);
+        return [
+          for (final result in results)
+            if (!subscribed.contains(RssClient.normalizeFeed(result.feed)))
+              result,
+        ];
+      } finally {
+        search.close();
+      }
+    },
+    map: _mapException,
+    module: "RemoteSourcesApi",
+    method: "searchPodcasts",
+  );
 
   /// What the feed of a podcast says of it, for a search result's details.
-  Future<Result<Podcast, AppError>> podcastDetails(String feed) =>
-      guard(() async {
-        final client = RssClient(feed: feed);
-        try {
-          return await client.podcast();
-        } finally {
-          client.close();
-        }
-      }, map: _mapException);
+  Future<Result<Podcast, AppError>> podcastDetails(String feed) => Guard.run(
+    () async {
+      final client = RssClient(feed: feed);
+      try {
+        return await client.podcast();
+      } finally {
+        client.close();
+      }
+    },
+    map: _mapException,
+    module: "RemoteSourcesApi",
+    method: "podcastDetails",
+  );
 
-  Future<Result<void, AppError>> remove(String id) =>
-      guard(() => _sources.remove(id), map: _mapException);
+  Future<Result<void, AppError>> remove(String id) => Guard.run(
+    () => _sources.remove(id),
+    map: _mapException,
+    module: "RemoteSourcesApi",
+    method: "remove",
+  );
 
   /// The remote sources whose servers can subscribe to a podcast, for the
   /// podcast form to offer next to this device.
   Future<Result<List<RemoteSourceConfig>, AppError>> podcastSubscribers() =>
-      guard(_sources.podcastSubscribers, map: _mapException);
+      Guard.run(
+        _sources.podcastSubscribers,
+        map: _mapException,
+        module: "RemoteSourcesApi",
+        method: "podcastSubscribers",
+      );
 
   /// The source types' own exceptions say why in words the user can read.
   static AppError? _mapException(Exception exception) => switch (exception) {
