@@ -9,7 +9,6 @@ export "src/app_logging.dart";
 export "src/console_interface.dart";
 export "src/continuous_event.dart";
 export "src/entry_interface.dart";
-export "src/file_interface.dart";
 export "src/file_log.dart";
 export "src/log_entry.dart";
 export "src/log_file.dart";

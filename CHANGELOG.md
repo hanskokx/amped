@@ -19,6 +19,13 @@ Under `## Unreleased`, entries sit in the group of their platform, under a
 the bottom of its group, so a new entry goes at the end of its group. An
 entry with several tags goes under the group of its first tag.
 
+## Unreleased
+
+### [all]
+
+- [all] Logs survive a crash, and Report a bug includes them, with file names,
+  folders and server addresses removed.
+
 ## 0.9.0
 
 ### [all]

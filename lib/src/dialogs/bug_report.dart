@@ -115,8 +115,8 @@ abstract final class BugReport {
     );
   }
 
-  /// Opens the issue page for this build with the latest log lines filled
-  /// in, as [open] does. [locale] is the language tag the app shows.
+  /// Opens the issue page for this build, as [open] does, with the log of this
+  /// run and of the one before. [locale] is the language tag the app shows.
   /// Returns whether the page opened.
   static Future<bool> openForApp({
     required String locale,
@@ -139,10 +139,7 @@ abstract final class BugReport {
     );
     return open(
       environment: about,
-      report: LogReport.build(
-        environment: about,
-        current: AppLogging.recent.entries,
-      ),
+      report: AppLogging.report(environment: about),
       skin: skin,
     );
   }

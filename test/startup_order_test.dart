@@ -20,4 +20,22 @@ void main() {
       );
     });
   }
+
+  for (final (file, before, open) in [
+    // A second copy exits there, and must not touch the running one's log.
+    ("lib/main.dart", "if (instance == null) exit(0);", "AppLogging.openFile("),
+    (
+      "lib/src/mobile/mobile_app.dart",
+      "await AppLogging.init();",
+      "MobileLogFile.open(",
+    ),
+  ]) {
+    test("$file opens the log file in time to log a failed start", () {
+      final source = File(file).readAsStringSync();
+      final opened = source.indexOf(open);
+      expect(source.indexOf(before), isNonNegative);
+      expect(opened, greaterThan(source.indexOf(before)));
+      expect(source.indexOf("await AppInjector.init("), greaterThan(opened));
+    });
+  }
 }

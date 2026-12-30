@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped/src/dialogs/bug_report.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:flutter/services.dart";
@@ -122,6 +124,23 @@ void main() {
         expect(text, isNot(contains("annabel")));
       }
       expect("Amped: 1.2.3".allMatches(body), hasLength(1));
+    });
+
+    test("the run before is in it, marked", () async {
+      final folder = Directory.systemTemp.createTempSync("amped_report");
+      addTearDown(() => folder.deleteSync(recursive: true));
+      Arcane.log("The last words");
+      await AppLogging.openFile(folder, writer: "app");
+      AppLogging.recent.clear();
+      await AppLogging.openFile(folder, writer: "app");
+
+      await BugReport.openForApp(locale: "en-US");
+      expect(
+        clipboard,
+        matches(
+          RegExp("did not end cleanly.*The last words.*This run", dotAll: true),
+        ),
+      );
     });
 
     test("a skin without a link has none in the log", () async {

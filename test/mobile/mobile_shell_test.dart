@@ -10,6 +10,7 @@ import "package:amped/src/player/player_tag_cache.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_skin/amped_skin.dart" show SkinWindow;
 import "package:amped_storage/amped_storage.dart";
@@ -266,6 +267,33 @@ void main() {
     ]);
     await tester.pump();
     expect(store.getString(PostponedSignIn.storeKey), isNull);
+    await settle(tester);
+  });
+
+  testWidgets("the log says when the system may end the app", (tester) async {
+    h = (await tester.runAsync(MobileHarness.start))!;
+    addTearDown(() => tester.runAsync(h.stop));
+    final Directory folder = Directory.systemTemp.createTempSync("amped_hide");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    Future<bool> cleanInNextRun() async {
+      await AppLogging.openFile(folder, writer: "app");
+      Arcane.log("something");
+      return LogFile.previousRun(folder, writer: "app")?.endedCleanly ?? false;
+    }
+
+    await tester.runAsync(cleanInNextRun);
+    await tester.pumpWidget(AmpedMobileApp(shell: h.shell));
+    await tester.pump(const Duration(seconds: 1));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    expect(await tester.runAsync(cleanInNextRun), isTrue);
+
+    AppLogging.markClean();
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(await tester.runAsync(cleanInNextRun), isFalse);
     await settle(tester);
   });
 

@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:io";
+import "dart:ui" show AppExitResponse;
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
@@ -69,18 +70,8 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     await migrateLinuxData(Platform.environment);
   }
   await AppLogging.init();
-  await AppInjector.init(
-    directories: AppInjector.requireDirectories(await AppDirectories.resolve()),
-    platform: platform,
-    migrations: desktopSettingsMigrations,
-  );
-
-  final Locale locale = basicLocaleListResolution(
-    WidgetsBinding.instance.platformDispatcher.locales,
-    AppLocalizations.supportedLocales,
-  );
-  final AppLocalizations localizations = await AppLocalizations.delegate.load(
-    locale,
+  final AppDirectories directories = AppInjector.requireDirectories(
+    await AppDirectories.resolve(),
   );
   // On Windows and Linux files arrive on the command line (macOS sends them
   // to the runner), and a second launch hands them to the first.
@@ -92,8 +83,34 @@ Future<void> runAmped([List<String> arguments = const []]) async {
     if (instance == null) exit(0);
   }
 
-  // After the claim: a second copy must not restore under a running one.
+  // After the claim: a second copy must not start a log of its own, nor
+  // migrate or restore the settings under a running one. The log comes first,
+  // so that it has what the others do.
+  await AppLogging.openFile(
+    Directory("${directories.amped.path}/logs"),
+    writer: "app",
+  );
+  // For an exit that the system asks for. Amped's own is QuitSequence's.
+  AppLifecycleListener(
+    onExitRequested: () async {
+      AppLogging.markClean();
+      return AppExitResponse.exit;
+    },
+  );
+  await AppInjector.init(
+    directories: directories,
+    platform: platform,
+    migrations: desktopSettingsMigrations,
+  );
   await restoreAtStartup(injector<KeyValueStore>(), desktopSettingsMigrations);
+
+  final Locale locale = basicLocaleListResolution(
+    WidgetsBinding.instance.platformDispatcher.locales,
+    AppLocalizations.supportedLocales,
+  );
+  final AppLocalizations localizations = await AppLocalizations.delegate.load(
+    locale,
+  );
 
   SkinPointerClaim.claim = WindowDragArea.claimPointer;
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;

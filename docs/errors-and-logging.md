@@ -172,8 +172,8 @@ the environment and the last log lines that fit in its address. `LogReport`
 Each entry goes through `ReportRedactor` on its own, its metadata before the
 line is put together, and one redactor does the whole report, so that a file
 keeps its number. The skin's link is in the issue form only, where the user sees
-it before submitting. Reading back the run before is not wired up yet, so a
-report from the app holds this run only.
+it before submitting. The log of a background refresh is not in the report; it
+is only in the log folder.
 
 ### Where events go
 
@@ -182,13 +182,25 @@ for a bug report. A release build's console takes warnings and errors only,
 which on Android is logcat. Framework errors and unhandled errors are events
 like any other.
 
-The phone and tablet app also writes events from info up to `logs/amped.log`,
-with one older `amped.1.log` beside it, so a stuck app's log can still be
-copied off. On Android that is its folder on shared storage:
+`AppLogging.openFile` also writes every event, debug ones included, to a log
+file that outlives a crash, from those already in memory on. The app goes on
+without it when it can't be opened. A folder holds the current run and the one
+before, up to 2 MB each, for two writers: `app`, and `background` for the
+refresh that a phone's system starts. Only one engine and one process at a time
+has a writer's file open, so on Windows and Linux it is opened once the app
+knows it is the first copy (`SingleInstance`).
+
+`AppLogging.markClean` notes that a run may end where it is: `QuitSequence`
+calls it before the exit, and a phone's app when it goes out of sight, where the
+system may end it. Any other code that ends the app calls it first.
+`markRunning` takes it back when the phone's app is resumed.
+
+The files are in `amped/logs` in the support folder on the desktop, in `logs` in
+Application Support on iOS, and on Android in the app's folder on shared
+storage, so a stuck app's log can still be copied off:
 
 ```shell
 adb pull /sdcard/Android/data/com.ampedplayer.amped/files/logs
 ```
 
-On iOS it is in Application Support, inside the app's container. Every sink
-gets the events masked.
+Every sink gets the events masked.

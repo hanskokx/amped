@@ -29,7 +29,8 @@ class LogRun {
 /// is locked from [open] to [close], and [open] throws while another process
 /// holds it. The system lets go of the lock when the process ends, however it
 /// ends. The lock does not hold back the same process: it must have one open
-/// [LogFile] per writer at most, over all its isolates.
+/// [LogFile] per writer at most, over all its isolates. `AppLogging.openFile`
+/// sees to that.
 ///
 /// [open], [add] and the marks throw a [FileSystemException] when the folder
 /// can't be written or the disk is full.
