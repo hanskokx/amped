@@ -34,6 +34,8 @@ entry with several tags goes under the group of its first tag.
   can pick one.
 - [all] Modern skins that slide their controls into place as they start no
   longer stop partway, leaving no buttons to press.
+- [all] Fixed modern skin buttons that did nothing when another button's
+  picture overlapped them.
 
 ### [android]
 

@@ -2063,15 +2063,27 @@ class _ScriptMouse extends StatelessWidget {
   Widget build(BuildContext context) {
     // A shaped layer only takes the mouse over its pixels, which its view
     // decides.
-    final shaped =
-        wasabiShapedLayer(object) &&
-        _WasabiScope.of(context).skin.bitmap(object["image"]) != null;
+    final skin = _WasabiScope.of(context).skin;
+    final image = skin.bitmap(object["image"]);
+    final shaped = wasabiShapedLayer(object) && image != null;
+    // So does a shaped button (see [_ButtonView]), whose picture is often
+    // as large as the window: its wrapper takes no more than it does.
+    final shapedButton =
+        const {"button", "togglebutton", "nstatesbutton"}.contains(
+          object.tag,
+        ) &&
+        object["rectrgn"]?.trim() != "1" &&
+        image != null &&
+        skin.bitmapRegion(image) != null;
     return MouseRegion(
       // A group only takes the mouse where something in it does (its
       // background or a child), so a scripted group spanning the window
       // does not swallow clicks meant for what is under it. Other objects,
       // image-less mouse-trap layers among them, take it over their box.
       opaque: object.tag != "group" && !shaped && !bare,
+      hitTestBehavior: shapedButton
+          ? HitTestBehavior.deferToChild
+          : HitTestBehavior.opaque,
       onEnter: (_) => scripts.pointer(object, "onEnterArea"),
       onExit: (_) => scripts.pointer(object, "onLeaveArea"),
       onHover: (event) => scripts.pointer(
@@ -2080,7 +2092,7 @@ class _ScriptMouse extends StatelessWidget {
         _inParent(context, event.localPosition),
       ),
       child: Listener(
-        behavior: shaped || bare
+        behavior: shaped || shapedButton || bare
             ? HitTestBehavior.deferToChild
             : HitTestBehavior.translucent,
         onPointerDown: (event) {
