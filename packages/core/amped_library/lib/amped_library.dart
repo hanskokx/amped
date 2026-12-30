@@ -4,6 +4,7 @@
 library;
 
 export "src/cache/tag_cache.dart";
+export "src/classes/artist_names.dart";
 export "src/classes/bookmark.dart";
 export "src/classes/bookmark_file.dart";
 export "src/classes/bookmark_reconcile.dart";
