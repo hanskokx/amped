@@ -276,6 +276,7 @@ List<MenuStripMenu> studioMenus(
         StudioCommandId.debugger,
         StudioCommandId.cursors,
         StudioCommandId.previewPane,
+        StudioCommandId.editWindows,
         null,
         StudioCommandId.splitRight,
         StudioCommandId.splitDown,

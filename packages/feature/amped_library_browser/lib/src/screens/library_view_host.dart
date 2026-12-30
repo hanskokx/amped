@@ -135,6 +135,8 @@ class StateHost implements LayoutHost {
   @override
   Picks get picks => _state._picks;
   @override
+  bool get namesUnsettled => _state._namesUnsettled;
+  @override
   Panels get panels => _state._panels;
 
   @override

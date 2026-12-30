@@ -314,7 +314,7 @@ class SkinStudio implements SkinStudioHost {
       restore: restore,
       // A finished skin read as it is counts as exported.
       exported: path != null && !_isProject(path) ? project.fingerprint : null,
-    );
+    )..openStartingView();
     _dispose(old);
     dialogs.open(AmpedDialog.skinStudio);
     _changed();

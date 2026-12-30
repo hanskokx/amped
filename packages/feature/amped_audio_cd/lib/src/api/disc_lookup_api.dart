@@ -5,7 +5,8 @@ import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_disc/amped_disc.dart";
-import "package:amped_tags/amped_tags.dart" show lookupUserAgent;
+import "package:amped_tags/amped_tags.dart"
+    show MusicBrainzGate, lookupUserAgent;
 
 import "../classes/disc_metadata.dart";
 
@@ -50,7 +51,9 @@ class DiscLookupApi {
     Uri? musicBrainz,
     Uri? coverArt,
     this.interval = const Duration(milliseconds: 1100),
-  }) : _http = http ?? ioDiscHttp,
+    MusicBrainzGate? gate,
+  }) : _gate = gate ?? MusicBrainzGate(interval: interval),
+       _http = http ?? ioDiscHttp,
        _musicBrainz = musicBrainz ?? Uri.https("musicbrainz.org", "/ws/2/"),
        _coverArt = coverArt ?? Uri.https("coverartarchive.org", "/");
 
@@ -61,8 +64,7 @@ class DiscLookupApi {
   /// How long MusicBrainz is left alone between two requests.
   final Duration interval;
 
-  DateTime? _lastRequest;
-  Future<void> _queue = Future.value();
+  final MusicBrainzGate _gate;
 
   /// What MusicBrainz knows of the disc with [toc]: null when it does not
   /// know the disc. When several releases share the disc, the first is taken.
@@ -113,22 +115,8 @@ class DiscLookupApi {
   }
 
   /// Requests to MusicBrainz go one at a time, [interval] apart.
-  Future<DiscHttpResponse> _musicBrainzGet(Uri uri) {
-    final turn = _queue.then((_) async {
-      final last = _lastRequest;
-      if (last != null) {
-        final wait = interval - DateTime.now().difference(last);
-        if (wait > Duration.zero) await Future<void>.delayed(wait);
-      }
-      try {
-        return await _http(uri);
-      } finally {
-        _lastRequest = DateTime.now();
-      }
-    });
-    _queue = turn.then((_) {}, onError: (Object _) {});
-    return turn;
-  }
+  Future<DiscHttpResponse> _musicBrainzGet(Uri uri) =>
+      _gate.run(() => _http(uri));
 
   /// The names in MusicBrainz's answer about the disc [discId], or null when
   /// it lists no release.

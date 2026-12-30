@@ -45,6 +45,23 @@ Drag a guide out of a ruler to line things up, and hold Ctrl or Cmd while
 drawing to snap to it. The pictures in these pages
 are of the starter skin that a new classic project begins with.
 
+## One picture across the windows
+
+A classic skin opens with its main window, equalizer and playlist as one
+picture, to run a photo across them; View, Edit windows together brings it back.
+The bitmaps are in the file list as before. In this view place the photo as a layer,
+and the studio cuts it into the bitmaps for you. The Sprites panel picks which
+windows and which of their sprites take it: a window switched off keeps all of
+its own pictures. One switched off keeps its own picture, as a rectangle cut
+out of the photo, since a `.bmp` has no transparency. A pressed state is made
+a little darker and a lit one lighter where the photo would hide the
+difference.
+
+Some pieces are one picture used in several places, such as the equalizer's
+slider tracks, the clock's digits and the playlist's side tiles. They start
+switched off. The playlist's list is a color from `pledit.txt`, so no picture
+reaches it.
+
 ## Packaging
 
 Export writes the skin as a `.wsz`: a zip archive, renamed, with the files at

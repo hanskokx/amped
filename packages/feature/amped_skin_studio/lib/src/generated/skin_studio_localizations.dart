@@ -3309,6 +3309,60 @@ abstract class SkinStudioLocalizations {
   /// In en, this message translates to:
   /// **'New to the studio? The reference explains every file.'**
   String get skinStudioNewToStudio;
+
+  /// Command and button that open a classic skin's windows as one picture to draw across.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit windows together'**
+  String get skinStudioEditWindows;
+
+  /// Title of the tab with a classic skin's windows as one picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows'**
+  String get skinStudioWindowsTab;
+
+  /// Name of the layer of a bitmap that holds what was drawn across the windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Window art'**
+  String get skinStudioWindowArtLayer;
+
+  /// Panel that picks which sprites take the art drawn across the windows.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprites'**
+  String get skinStudioSprites;
+
+  /// Switch for every sprite at once.
+  ///
+  /// In en, this message translates to:
+  /// **'All sprites'**
+  String get skinStudioAllSprites;
+
+  /// Group of a classic skin's main window sprites.
+  ///
+  /// In en, this message translates to:
+  /// **'Main window'**
+  String get skinStudioMainWindow;
+
+  /// Group of a classic skin's equalizer sprites.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get skinStudioEqualizerWindow;
+
+  /// Group of a classic skin's playlist sprites.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get skinStudioPlaylistWindow;
+
+  /// Note on a sprite whose one picture is drawn in several places, so it cannot show the art of each.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by several places'**
+  String get skinStudioSharedSprite;
 }
 
 class _SkinStudioLocalizationsDelegate

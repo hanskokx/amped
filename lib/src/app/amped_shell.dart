@@ -22,6 +22,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_system_tray/amped_system_tray.dart";
+import "package:amped_tags/amped_tags.dart" show MusicBrainzGate;
 import "package:amped_updates/amped_updates.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:amped_vis/amped_vis.dart";
@@ -837,7 +838,7 @@ class AmpedShell extends ChangeNotifier
     final service = AudioCdService(
       monitor: monitor,
       reader: reader,
-      lookup: DiscLookupApi(),
+      lookup: DiscLookupApi(gate: MusicBrainzGate.shared),
       store: LazyDiscMetadataStore(_openDiscStore),
       cacheFolder: cache,
       strings: () => lookupAudioCdLocalizations(

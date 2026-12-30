@@ -4,6 +4,7 @@
 library;
 
 export "src/cache/tag_cache.dart";
+export "src/classes/artist_names.dart";
 export "src/classes/bookmark.dart";
 export "src/classes/bookmark_file.dart";
 export "src/classes/bookmark_reconcile.dart";
@@ -30,6 +31,7 @@ export "src/remote/share_probe.dart";
 export "src/remote/share_source.dart";
 export "src/remote/smb_file_system.dart";
 export "src/remote/webdav_file_system.dart";
+export "src/services/artist_check.dart";
 export "src/services/bookmark_sync.dart";
 export "src/services/bookmarks.dart";
 export "src/services/combined_library.dart";

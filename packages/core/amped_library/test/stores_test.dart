@@ -4,6 +4,7 @@ import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart" show maxRating;
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:sqlite3/sqlite3.dart";
 
 class _Servers extends ChangeNotifier implements ServerRatings {
   final Map<String, int> stars = {"srv://a": 4};
@@ -217,6 +218,38 @@ void main() {
         throwsA(isA<TagCacheException>()),
       );
       expect(const TagCacheException("x").toString(), contains("x"));
+    });
+  });
+
+  group("artist names", () {
+    Future<void> saveAndReplace(ArtistNameStore store) async {
+      expect(await store.artistNames(), isEmpty);
+      final earlier = DateTime.utc(2026);
+      final later = DateTime.utc(2027);
+      await store.saveArtistName("ac/dc", known: false, checkedAt: earlier);
+      await store.saveArtistName("ac/dc", known: true, checkedAt: later);
+      expect(await store.artistNames(), {
+        "ac/dc": (known: true, checkedAt: later),
+      });
+    }
+
+    test("are saved and replaced in memory", () async {
+      await saveAndReplace(MemoryTagCache());
+    });
+
+    test("are saved, and kept when the tag schema changes", () async {
+      final folder = await Directory.systemTemp.createTemp("amped_names");
+      addTearDown(() => folder.delete(recursive: true));
+      final path = "${folder.path}/tags.db";
+      var cache = await SqliteTagCache.open(path);
+      await saveAndReplace(cache);
+      await cache.close();
+      sqlite3.open(path)
+        ..userVersion = 0
+        ..close();
+      cache = await SqliteTagCache.open(path);
+      addTearDown(cache.close);
+      expect((await cache.artistNames())["ac/dc"]?.known, isTrue);
     });
   });
 

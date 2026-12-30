@@ -19,6 +19,7 @@ import "../graphics/bitmap_document.dart";
 import "../graphics/cursor_document.dart";
 import "../graphics/edited_file.dart";
 import "../graphics/paint_state.dart";
+import "../graphics/window_art.dart";
 
 /// How a compile of a script went, for the studio to word.
 sealed class CompileOutcome {
@@ -79,7 +80,13 @@ enum StudioPanel {
   console,
 
   /// The guides and the classes of the language.
-  reference;
+  reference,
+
+  /// A classic skin's windows as one picture, to draw art across.
+  windows;
+
+  /// Whether it is drawn on, with the drawing editor's tools.
+  bool get isDrawn => this == windows;
 
   /// The id of its tab; no file of a skin is named like this.
   String get tabId => "::$name";
@@ -158,6 +165,10 @@ class SkinStudioController extends ChangeNotifier {
         ..._layersSaving(path),
       },
       marks: _marksSaving(path),
+      windowArt: path == _windows ? _artLayers : _savedArtLayers,
+      windowArtToggled: [
+        ...path == _windows ? _artToggled : _savedArtToggled,
+      ],
       openPaths: openPaths,
       activePath: _active,
       breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
@@ -201,6 +212,7 @@ class SkinStudioController extends ChangeNotifier {
     if (_neverSaved) return markSaved();
     _savedLayers = _layersSaving(path);
     _savedMarks = _marksSaving(path);
+    if (path == _windows) _keepArtSaved();
     _disk
       ..addAll(_moved)
       ..removeWhere((key, _) => !project.files.exists(key));
@@ -249,6 +261,9 @@ class SkinStudioController extends ChangeNotifier {
     _savedLayers = Map.of(_layers);
     _marks.addAll(saved.marks);
     _savedMarks = Map.of(_marks);
+    _artLayers = saved.windowArt;
+    _artToggled = saved.windowArtToggled.toSet();
+    _keepArtSaved();
     for (final path in saved.openPaths) {
       final kept = _tabFor(path);
       if (kept != null && !_open.contains(kept)) _open.add(kept);
@@ -318,6 +333,8 @@ class SkinStudioController extends ChangeNotifier {
     project,
     layers: Map.of(_layers),
     marks: Map.of(_marks),
+    windowArt: _artLayers,
+    windowArtToggled: [..._artToggled],
     openPaths: openPaths,
     activePath: _active,
     breakpoints: [for (final b in debug.breakpoints) (b.file, b.line)],
@@ -548,7 +565,10 @@ class SkinStudioController extends ChangeNotifier {
 
   /// The bitmap of [path] to draw on, kept with its undo steps while the
   /// studio is open; null for a file that is not a readable `.bmp` or `.png`.
-  BitmapDocument? bitmapFor(String path) => _editedFor(path, (bytes) {
+  BitmapDocument? bitmapFor(String path) =>
+      path == _windows ? _windowArt() : _fileBitmap(path);
+
+  BitmapDocument? _fileBitmap(String path) => _editedFor(path, (bytes) {
     final document = BitmapDocument.decode(path, bytes);
     final layers = _layers[path];
     if (document != null && layers != null && !document.loadLayers(layers)) {
@@ -607,6 +627,7 @@ class SkinStudioController extends ChangeNotifier {
   /// Writes the edited bitmap or cursor of [path] to the project. One changed
   /// back to how it was saved gets its own bytes again, and is not unsaved.
   void commit(String path) {
+    if (path == _windows) return _commitArt();
     final document = _edited[path];
     final saved = _savedEdited[path];
     if (document == null) return;
@@ -629,6 +650,163 @@ class SkinStudioController extends ChangeNotifier {
       _dirty.add(path);
     }
     notifyListeners();
+  }
+
+  static final String _windows = StudioPanel.windows.tabId;
+
+  // The art drawn across a classic skin's windows: the picture while it is
+  // drawn on, its layers as last drawn and as saved, and the parts switched
+  // from how they start.
+  BitmapDocument? _art;
+  List<SkinLayer> _artLayers = const [];
+  List<SkinLayer> _savedArtLayers = const [];
+  Set<String> _artToggled = {};
+  Set<String> _savedArtToggled = const {};
+
+  BitmapDocument? _windowArt() {
+    if (project.kind != SkinKind.classic) return null;
+    final kept = _art;
+    if (kept != null) return kept;
+    final art = BitmapDocument.filled(
+      classicArtWidth,
+      classicArtHeight,
+      0,
+      isPng: true,
+    );
+    if (_artLayers.isNotEmpty && !art.loadLayers(_artLayers)) {
+      scheduleMicrotask(
+        () => _problem.value = (path: _windows, file: _windows, unread: true),
+      );
+    }
+    return _art = art;
+  }
+
+  /// The ids of the parts of the windows that take the art.
+  Set<String> get artShown => classicArtShown(_artToggled);
+
+  /// Shows what a skin is opened to where no file of it is: a classic skin's
+  /// windows as one picture.
+  void openStartingView() {
+    if (project.kind == SkinKind.classic && _open.isEmpty) {
+      openPanel(StudioPanel.windows);
+    }
+  }
+
+  /// The windows that take the art.
+  Set<ClassicWindow> get artWindows => classicArtWindows(_artToggled);
+
+  /// Gives [window] the art, or leaves all of it with its own pictures. What
+  /// was chosen for its sprites is kept.
+  void setArtWindow(ClassicWindow window, {required bool on}) {
+    final id = classicArtWindowId(window);
+    final toggled = {..._artToggled};
+    on ? toggled.remove(id) : toggled.add(id);
+    if (setEquals(toggled, _artToggled)) return;
+    _artToggled = toggled;
+    _commitArt();
+  }
+
+  /// The parts switched on, in windows that are on or off.
+  Set<String> get artChosen => classicArtShown({
+    for (final id in _artToggled)
+      if (!ClassicWindow.values.any((w) => classicArtWindowId(w) == id)) id,
+  });
+
+  /// Gives the parts [ids] the art, or back their own pictures.
+  void setArtParts(Set<String> ids, {required bool on}) {
+    final toggled = {..._artToggled};
+    for (final part in classicArtParts) {
+      if (!ids.contains(part.id) || part.fixed) continue;
+      // Kept as what differs from how the part starts.
+      on == part.shared ? toggled.add(part.id) : toggled.remove(part.id);
+    }
+    if (setEquals(toggled, _artToggled)) return;
+    _artToggled = toggled;
+    _commitArt();
+  }
+
+  /// What the windows show at each pixel of the art: the art over the
+  /// bitmaps as they are without it, and under the parts that are off. [title]
+  /// is the song shown as loaded.
+  int Function(int x, int y) Function() seenWindows({required String title}) {
+    WindowsAround? around;
+    ArtResponse? response;
+    var revision = -1;
+    return () {
+      final art = _windowArt()!;
+      final beneath = around ??= windowsAround(
+        (sheet) {
+          final path = sheetPath(sheet);
+          return path == null ? null : _fileBitmap(path);
+        },
+        shown: artShown,
+        listColor: listColors.normalBg.toARGB32(),
+        title: title,
+      );
+      if (revision != art.revision) {
+        revision = art.revision;
+        response = ArtResponse(art);
+      }
+      final over = response!;
+      return (x, y) {
+        final at = y * classicArtWidth + x;
+        final cover = beneath.cover[at];
+        return cover >>> 24 != 0 ? cover : over.over(at, beneath.backdrop[at]);
+      };
+    };
+  }
+
+  // Keeps the art and cuts it into the bitmaps.
+  void _commitArt() {
+    final art = _windowArt();
+    if (art == null) return;
+    final blank = !art.layered && art.toRgba().every((byte) => byte == 0);
+    _artLayers = blank ? const [] : art.saveLayers();
+    _sliceArt(art);
+    if (_sameLayers(_orNull(_artLayers), _orNull(_savedArtLayers)) &&
+        setEquals(_artToggled, _savedArtToggled)) {
+      _dirty.remove(_windows);
+    } else {
+      _dirty.add(_windows);
+    }
+    notifyListeners();
+  }
+
+  static List<SkinLayer>? _orNull(List<SkinLayer> layers) =>
+      layers.isEmpty ? null : layers;
+
+  void _sliceArt(BitmapDocument art) {
+    final response = ArtResponse(art);
+    final shown = artShown;
+    final sheets = <String, List<ClassicArtPlacement>>{};
+    for (final part in classicArtParts) {
+      for (final placement in part.placements) {
+        final list = sheets.putIfAbsent(placement.sheet, () => []);
+        if (shown.contains(part.id)) list.add(placement);
+      }
+    }
+    for (final MapEntry(key: sheet, value: placements) in sheets.entries) {
+      final path = sheetPath(sheet);
+      final document = path == null ? null : _fileBitmap(path);
+      if (path == null || document == null) continue;
+      final layer = sliceWindowArt(
+        response,
+        placements,
+        original: document.beneathWindowArt,
+        width: document.width,
+        height: document.height,
+      );
+      final had = document.layers.where((l) => l.windowArt).firstOrNull;
+      if (listEquals(layer, had?.pixels)) continue;
+      document.setWindowArt(layer);
+      commit(path);
+    }
+  }
+
+  void _keepArtSaved() {
+    _savedArtLayers = _artLayers;
+    _savedArtToggled = _artToggled;
+    _dirty.remove(_windows);
   }
 
   // A picture's layers are under its path, a cursor frame's under its path
@@ -1699,6 +1877,7 @@ System.onScriptLoaded() {
     _savedPaths = project.files.paths.toSet();
     _savedLayers = Map.of(_layers);
     _savedMarks = Map.of(_marks);
+    _keepArtSaved();
     _moved.clear();
     _disk
       ..clear()

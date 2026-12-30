@@ -97,6 +97,10 @@ contents. `DiscMonitor` lists them and tells when that changes. Every kind of
 disc is found this way, so a feature for another kind (a video DVD) reads the
 same list and takes the discs that are its own.
 
+**Known artist name**:
+A name MusicBrainz has an artist by, which splitting collaborators therefore
+keeps whole, as in `Above & Beyond` (`ArtistCheck`).
+
 **Disc ID**:
 The MusicBrainz name of an audio CD, worked out from its table of contents
 (`AudioToc.musicBrainzDiscId`). It finds the album, its tracks and its cover.
@@ -380,6 +384,15 @@ button on the Skins pages of Preferences, where a skin project is
 edited: its files in tabs beside a code editor for Maki scripts, with problems
 from the compiler, completion and a reference of the language
 (`amped_skin_studio`; the app's `SkinStudio` opens and saves its projects).
+
+**Window art** (skin studio):
+What is drawn across a classic skin's main window, equalizer and playlist
+stacked as one picture (Edit windows together), which a classic skin with no
+file open starts on. It is cut into the bitmaps as
+a layer on top of each, so their own pictures stay beneath. A window can be
+switched off whole. One that is on gives its background the art; every other
+**sprite** of it can be switched off, and one drawn in several places, such as
+the equalizer's slider tracks, starts off.
 
 **Code editor**:
 What both studios edit code with (`CodeEditor` in `amped_code_editor`): line

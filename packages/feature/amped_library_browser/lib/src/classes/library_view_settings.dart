@@ -30,6 +30,7 @@ class LibraryViewSettings {
     this.parseCollaborators = false,
     this.splitAmpersands = false,
     this.hideGuestArtists = false,
+    this.verifyArtists = false,
     this.albumArtwork = false,
     this.bookArtwork = false,
     this.podcastArtwork = false,
@@ -94,6 +95,10 @@ class LibraryViewSettings {
   /// Whether artists who are only ever guests on another artist's track are
   /// left out of the artist lists, when [parseCollaborators] is on.
   final bool hideGuestArtists;
+
+  /// Whether an online service is asked which names are one artist's, when
+  /// [parseCollaborators] is on.
+  final bool verifyArtists;
 
   /// Whether the rows of music show the album's artwork before them.
   final bool albumArtwork;
@@ -262,6 +267,7 @@ class LibraryViewSettings {
     bool? parseCollaborators,
     bool? splitAmpersands,
     bool? hideGuestArtists,
+    bool? verifyArtists,
     bool? albumArtwork,
     bool? bookArtwork,
     bool? podcastArtwork,
@@ -291,6 +297,7 @@ class LibraryViewSettings {
     parseCollaborators: parseCollaborators ?? this.parseCollaborators,
     splitAmpersands: splitAmpersands ?? this.splitAmpersands,
     hideGuestArtists: hideGuestArtists ?? this.hideGuestArtists,
+    verifyArtists: verifyArtists ?? this.verifyArtists,
     albumArtwork: albumArtwork ?? this.albumArtwork,
     bookArtwork: bookArtwork ?? this.bookArtwork,
     podcastArtwork: podcastArtwork ?? this.podcastArtwork,
@@ -367,6 +374,7 @@ class LibraryViewSettings {
         parseCollaborators: json["parseCollaborators"] as bool? ?? false,
         splitAmpersands: json["splitAmpersands"] as bool? ?? false,
         hideGuestArtists: json["hideGuestArtists"] as bool? ?? false,
+        verifyArtists: json["verifyArtists"] as bool? ?? false,
         albumArtwork: json["albumArtwork"] as bool? ?? false,
         bookArtwork: json["bookArtwork"] as bool? ?? false,
         podcastArtwork: json["podcastArtwork"] as bool? ?? false,
@@ -505,6 +513,7 @@ class LibraryViewSettings {
       "parseCollaborators": parseCollaborators,
       "splitAmpersands": splitAmpersands,
       "hideGuestArtists": hideGuestArtists,
+      "verifyArtists": verifyArtists,
       "albumArtwork": albumArtwork,
       "bookArtwork": bookArtwork,
       "podcastArtwork": podcastArtwork,
