@@ -184,6 +184,24 @@ void main() {
       expect(textOf(copy), listOf([first]));
     });
 
+    test("a bug in one copy does not stop the next", () async {
+      onClock(recovery.watch);
+      store.isBroken = true;
+      final List<Object> errors = [];
+      runZonedGuarded(() {
+        add(first);
+        clock.elapse(const Duration(seconds: 5));
+      }, (error, _) => errors.add(error));
+      await settle();
+      store.isBroken = false;
+      add(second);
+      clock.elapse(const Duration(seconds: 5));
+      await settle();
+
+      expect(errors, hasLength(1));
+      expect(textOf(copy), listOf([first, second]));
+    });
+
     test("nothing is written once disposed", () async {
       onClock(recovery.watch);
       add(first);
@@ -271,6 +289,22 @@ void main() {
       expect(textOf(copy), listOf([first, second]));
     });
 
+    test("does not delete a copy that is begun meanwhile", () async {
+      await changeAndCopy();
+      final Completer<void> gate = store.removing = Completer<void>();
+      final Future<void> saving = recovery.saved(playlist.revision);
+      await settle();
+      add(second);
+      clock.elapse(const Duration(seconds: 5));
+      await settle();
+
+      gate.complete();
+      await pumped(saving);
+      await settle();
+
+      expect(textOf(copy), listOf([first, second]));
+    });
+
     test("succeeds even if the copy can't be deleted", () async {
       await changeAndCopy();
       store.isStuck = true;
@@ -327,15 +361,31 @@ void main() {
       expect(playlist.isEmpty, isTrue);
     });
 
-    test("that can't be read is a failure, and stays", () async {
+    test("that is empty is deleted when there is nothing to save", () async {
+      copy.writeAsStringSync("#EXTM3U\n");
+
+      expect((await recovery.recover()).isSuccess, isTrue);
+
+      expect(copy.existsSync(), isFalse);
+      expect(begin().isWaiting, isFalse);
+    });
+
+    test("that can't be read is kept under another name", () async {
       copy.writeAsBytesSync([0xC3, 0x28]);
       await playlist.add([second]);
 
       expect((await recovery.recover()).isFailure, isTrue);
 
       expect(locations(), [second]);
-      expect(recovery.isWaiting, isTrue);
-      expect(copy.existsSync(), isTrue);
+      expect(recovery.isWaiting, isFalse);
+      expect(copy.existsSync(), isFalse);
+      expect(
+        File(
+          "${directory.path}/Amped.recovery.unreadable.m3u8",
+        ).readAsBytesSync(),
+        [0xC3, 0x28],
+      );
+      expect(begin().isWaiting, isFalse);
     });
 
     test("is deleted by discard", () async {
@@ -380,13 +430,27 @@ void main() {
   });
 }
 
-/// Settings that can be made to forget nothing.
+/// Settings that can be made to fail, or to wait.
 class _Store extends MemoryKeyValueStore {
+  /// Whether nothing can be forgotten.
   bool isStuck = false;
+
+  /// Whether writing a number runs into a bug.
+  bool isBroken = false;
+
+  /// What forgetting waits for.
+  Completer<void>? removing;
+
+  @override
+  Future<void> setInt(String key, int value) async {
+    if (isBroken) throw StateError("broken");
+    await super.setInt(key, value);
+  }
 
   @override
   Future<void> remove(String key) async {
     if (isStuck) throw const FormatException("stuck");
+    await removing?.future;
     await super.remove(key);
   }
 }

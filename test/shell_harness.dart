@@ -3,6 +3,8 @@ import "dart:io";
 import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/app/desktop_services.dart";
 import "package:amped/src/app/window_platform.dart";
+import "package:amped/src/platform/single_instance.dart";
+import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -29,6 +31,9 @@ class ShellHarness {
   /// of its playlist.
   static Future<ShellHarness> start({
     String? unsavedPlaylist,
+    LaunchRequest? launch,
+    AudioEngine? engine,
+    KeyValueStore? settings,
     FakeVideoEngine? video,
     String? skin,
     bool storeCopy = false,
@@ -47,7 +52,7 @@ class ShellHarness {
           (call) async => dir.path,
         );
     await injector.reset();
-    final store = MemoryKeyValueStore();
+    final KeyValueStore store = settings ?? MemoryKeyValueStore();
     injector
       ..registerSingleton<KeyValueStore>(store)
       ..registerSingleton<AppDirectories>(
@@ -59,7 +64,7 @@ class ShellHarness {
     final host = FakeWindowHost();
     final player = PlayerState(
       store: store,
-      engine: QuietEngine(),
+      engine: engine ?? QuietEngine(),
       video: video,
     );
     final skins = await SkinManager.load(store: store);
@@ -72,6 +77,7 @@ class ShellHarness {
       // mDNS socket the real one looks for devices with.
       cast: SilentCast(),
       storeCopy: storeCopy,
+      launch: launch,
       // Station names that never ask the directory.
       stationNames: FakeStationNames(),
       platform: WindowPlatform(

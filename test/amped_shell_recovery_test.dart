@@ -1,9 +1,12 @@
+import "dart:async";
 import "dart:io";
 
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
+import "shell_fakes.dart";
 import "shell_harness.dart";
 
 void main() {
@@ -82,13 +85,101 @@ void main() {
     expect(copy().readAsStringSync(), contains(lost));
   });
 
-  test("a copy that can't be read stays, and the dialog goes", () async {
-    await start(unsaved: "");
-    copy().writeAsBytesSync([0xC3, 0x28]);
+  test("files that fail to open at the start don't stop it", () async {
+    h = await ShellHarness.start(
+      launch: (paths: ["/music/a.mp3"], add: false),
+      engine: _BrokenEngine(),
+    );
+    addTearDown(h.stop);
+    await h.shell.offerPlaylistRecovery();
 
-    await h.shell.answerPlaylistRecovery(recover: true);
-
-    expect(isAsking(), isFalse);
-    expect(copy().existsSync(), isTrue);
+    expect(await copiesChanges(), isTrue);
   });
+
+  test("it does not wait for an opened file to play", () async {
+    final _StuckEngine engine = _StuckEngine();
+    h = await ShellHarness.start(
+      unsavedPlaylist: "#EXTM3U\n$lost\n",
+      launch: (paths: ["/music/a.mp3"], add: false),
+      engine: engine,
+    );
+    addTearDown(h.stop);
+    await h.shell.offerPlaylistRecovery().timeout(const Duration(seconds: 2));
+
+    expect(engine.wasAsked, isTrue);
+    expect(isAsking(), isTrue);
+    expect(h.player.playlist.length, 1);
+  });
+
+  test("a bug in saving the windows at quit leaves the playlist saved, and "
+      "the copy goes", () async {
+    final _BrokenWindows settings = _BrokenWindows();
+    h = await ShellHarness.start(settings: settings);
+    addTearDown(h.stop);
+    await h.player.playlist.add([lost]);
+    h.shell.dialogManager.open(AmpedDialog.searchPlaylist);
+    settings.isBroken = true;
+
+    await expectLater(h.shell.saveForQuit(), throwsStateError);
+    settings.isBroken = false;
+
+    expect(
+      File("${h.dir.path}/amped/Amped.m3u8").readAsStringSync(),
+      contains(lost),
+    );
+  });
+
+  test(
+    "a copy that can't be read goes aside, and so does the dialog",
+    () async {
+      await start(unsaved: "");
+      copy().writeAsBytesSync([0xC3, 0x28]);
+
+      await h.shell.answerPlaylistRecovery(recover: true);
+
+      expect(isAsking(), isFalse);
+      expect(copy().existsSync(), isFalse);
+    },
+  );
+}
+
+/// Settings that no window's place can be saved in.
+class _BrokenWindows extends MemoryKeyValueStore {
+  bool isBroken = false;
+
+  @override
+  Future<void> setStringList(String key, List<String> value) async {
+    if (isBroken) throw StateError("broken");
+    await super.setStringList(key, value);
+  }
+}
+
+/// An engine that never gets a track going.
+class _StuckEngine extends QuietEngine {
+  bool wasAsked = false;
+
+  @override
+  Future<Duration?> play(
+    String location, {
+    required double volume,
+    required double speed,
+    required void Function() onFinished,
+    Duration? crossfade,
+  }) {
+    wasAsked = true;
+    return Completer<Duration?>().future;
+  }
+}
+
+/// An engine that runs into a bug the first time it is stopped, which opening
+/// a file does before the playlist holds it.
+class _BrokenEngine extends QuietEngine {
+  bool _hasFailed = false;
+
+  @override
+  Future<void> stop() {
+    if (_hasFailed) return super.stop();
+    _hasFailed = true;
+    throw StateError("broken");
+  }
 }

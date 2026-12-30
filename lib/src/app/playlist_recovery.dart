@@ -6,6 +6,8 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 
+import "unreadable_list.dart";
+
 /// The copy of the playlist's unsaved changes, for a run that ends without
 /// saving them. It is written while the app runs and deleted when the playlist
 /// is saved, so one that is there at a start holds what the last run lost.
@@ -52,7 +54,8 @@ class PlaylistRecovery {
   /// Runs from the first change that is not in the copy until it is written.
   Timer? _timer;
 
-  /// Done when every copy begun so far is written.
+  /// Done when every write and deletion of the copy begun so far has ended,
+  /// well or not.
   Future<void> _writing = Future<void>.value();
 
   /// Copies the playlist [delay] after it changes, and now if it differs from
@@ -84,12 +87,24 @@ class PlaylistRecovery {
     if (_timer != null || !_needsCopy) return;
     _timer = Timer(_delay, () {
       _timer = null;
-      _writing = _writeAfter(_writing);
+      unawaited(_inTurn(_copyChanges));
     });
   }
 
-  Future<void> _writeAfter(Future<void> before) async {
+  /// Runs [step] once those before it have ended.
+  Future<T> _inTurn<T>(Future<T> Function() step) async {
+    final Future<void> before = _writing;
+    final Completer<void> done = Completer<void>();
+    _writing = done.future;
     await before;
+    try {
+      return await step();
+    } finally {
+      done.complete();
+    }
+  }
+
+  Future<void> _copyChanges() async {
     if (!_needsCopy) return;
     final Result<void, AppError> written = await _write();
     written.fold(
@@ -131,16 +146,33 @@ class PlaylistRecovery {
 
   /// Replaces the playlist with the copy that waits and makes its entry
   /// current, without starting or stopping playback. The copy stays until the
-  /// playlist is saved.
+  /// playlist is saved, or goes at once if there is nothing to save.
   ///
-  /// One that can't be read is a failure. It goes on waiting, and the playlist
-  /// is left as it was.
+  /// One that can't be read is a failure. It is kept under another name, and
+  /// the playlist is left as it was.
   FutureResult<void, AppError> recover() async {
     final Result<bool, AppError> loaded = await _playlist.load(
       _copy.path,
       trustListTitles: false,
     );
-    return loaded.mapValue(_recovered);
+    if (loaded.isFailure) return _setAside(loaded);
+
+    final Result<void, AppError> recovered = loaded.mapValue(_recovered);
+    // An empty copy, over a playlist that was empty when it was last saved.
+    if (_playlist.revision == _savedRevision) return _delete("recover");
+    return recovered;
+  }
+
+  /// Stops asking about the copy, which gave [failure] when it was read. It
+  /// goes on waiting when it can't be renamed.
+  FutureResult<void, AppError> _setAside(Result<void, AppError> failure) async {
+    final Result<void, AppError> renamed = await Guard.run(
+      () => UnreadableList.setAside(_copy),
+      module: _module,
+      method: "recover",
+    );
+    if (renamed.isSuccess) _isWaiting = false;
+    return failure;
   }
 
   /// Goes on from the copy, now loaded.
@@ -174,13 +206,14 @@ class PlaylistRecovery {
   /// Takes note that the saved list holds the playlist as it was at
   /// [revision], and deletes the copy, unless it waits for an answer or holds
   /// later changes.
-  FutureResult<void, AppError> saved(int revision) async {
+  FutureResult<void, AppError> saved(int revision) {
     _savedRevision = revision;
-    await _writing;
-    if (_isWaiting || _copyRevision > revision) {
-      return const Result<void, AppError>.ok(null);
-    }
-    return _delete("saved");
+    return _inTurn(() async {
+      if (_isWaiting || _copyRevision > _savedRevision) {
+        return const Result<void, AppError>.ok(null);
+      }
+      return _delete("saved");
+    });
   }
 
   FutureResult<void, AppError> _delete(String method) => Guard.run(

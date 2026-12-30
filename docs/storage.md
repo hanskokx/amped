@@ -28,11 +28,12 @@ that is not in it, and deleted once the list is saved. One that is there at a
 start is from a run that ended without saving, such as a crash, and Amped asks
 whether to recover it:
 
-- **Recover** loads it in place of the playlist. It goes with the next save.
+- **Recover** loads it in place of the playlist. It goes with the next save, or
+  at once when there is nothing to save. One that can't be read is renamed to
+  `Amped.recovery.unreadable.m3u8`, and the playlist stays as it is.
 - **Discard** deletes it.
 - Closing the window answers neither. The copy then outlives the next quit and
-  is offered again, and that run's own changes are not copied. The same goes
-  for a copy that can't be read.
+  is offered again, and that run's own changes are not copied.
 
 ## The studios' look
 

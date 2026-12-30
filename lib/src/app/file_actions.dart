@@ -338,10 +338,15 @@ class FileActions {
   }
 
   /// Replaces the playlist with [locations] and plays the first track.
-  Future<void> _play(List<String> locations) async {
+  Future<void> _play(
+    List<String> locations, {
+    void Function()? onListed,
+  }) async {
     if (locations.isEmpty) return;
     player.stop();
-    if (await player.playlist.replace(locations)) {
+    final bool hasEntries = await player.playlist.replace(locations);
+    onListed?.call();
+    if (hasEntries) {
       await player.playIndex(0);
     }
   }
@@ -363,7 +368,12 @@ class FileActions {
 
   /// Opens [paths] handed to the app by Finder, the dock or a drop: skins are
   /// installed, visualizer presets are added, everything else is played ([play]) or added to the playlist.
-  Future<void> openPaths(List<String> paths, {required bool play}) async {
+  /// [onListed] is called once the playlist holds them, before any plays.
+  Future<void> openPaths(
+    List<String> paths, {
+    required bool play,
+    void Function()? onListed,
+  }) async {
     final tracks = <String>[];
     for (final path in paths) {
       if (path.startsWith("amped:")) {
@@ -383,9 +393,10 @@ class FileActions {
     }
     if (tracks.isEmpty) return;
     if (play) {
-      await _play(tracks);
+      await _play(tracks, onListed: onListed);
     } else {
       await player.playlist.add(tracks);
+      onListed?.call();
     }
   }
 

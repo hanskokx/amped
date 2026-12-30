@@ -8,6 +8,7 @@ import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
 
 import "playlist_recovery.dart";
+import "unreadable_list.dart";
 
 /// The playlist and Media Library the app keeps between runs.
 class PlaylistPersistence {
@@ -125,7 +126,8 @@ class PlaylistPersistence {
     final Result<void, AppError> prepared = await Guard.run(
       () async {
         await _directory.create(recursive: true);
-        if (_isUnreadable) await _keepUnreadable();
+        if (_isUnreadable) await UnreadableList.setAside(File(_playlistPath));
+        _isUnreadable = false;
       },
       module: _module,
       method: "savePlaylist",
@@ -168,29 +170,6 @@ class PlaylistPersistence {
         method: "savePlaylist",
       ),
     );
-  }
-
-  /// Gives the saved list that could not be read a name of its own, before
-  /// another takes its place.
-  Future<void> _keepUnreadable() async {
-    final File unreadable = File(_playlistPath);
-    if (await unreadable.exists()) {
-      final int dot = _playlistPath.lastIndexOf(".");
-      final String name = "${_playlistPath.substring(0, dot)}.unreadable";
-      final String extension = _playlistPath.substring(dot);
-      File kept = File("$name$extension");
-      for (int i = 2; await kept.exists(); i++) {
-        kept = File("$name-$i$extension");
-      }
-      await unreadable.rename(kept.path);
-      Arcane.log(
-        "Kept the playlist that could not be read under another name",
-        level: Level.debug,
-        module: _module,
-        method: "savePlaylist",
-      );
-    }
-    _isUnreadable = false;
   }
 
   /// Loads the playlist saved by the last run and makes its saved entry

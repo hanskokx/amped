@@ -1174,7 +1174,7 @@ class AmpedShell extends ChangeNotifier
       _followNotifications();
     });
     unawaited(menuBar.sync());
-    unawaited(_playlistReady = _takePendingFiles());
+    unawaited(_startPlaylist());
     unawaited(vis.load());
     nowPlaying = NowPlaying(
       player,
@@ -1184,8 +1184,29 @@ class AmpedShell extends ChangeNotifier
   }
 
   /// Done when the playlist is restored, and the files Amped was started with
-  /// are in it.
-  late final Future<void> _playlistReady;
+  /// are in it, or could not be opened. It does not wait for one to play.
+  final Completer<void> _playlistReady = Completer<void>();
+
+  void _playlistIsReady() {
+    if (!_playlistReady.isCompleted) _playlistReady.complete();
+  }
+
+  Future<void> _startPlaylist() async {
+    try {
+      await _takePendingFiles();
+    } on Object catch (error, stackTrace) {
+      Arcane.log(
+        "Opening what Amped was started with failed",
+        level: Level.error,
+        module: "AmpedShell",
+        method: "_startPlaylist",
+        stackTrace: stackTrace,
+        metadata: {"error": "$error"},
+      );
+    } finally {
+      _playlistIsReady();
+    }
+  }
 
   Future<void> initializeSystemTrayMenu() => tray.initialize();
 
@@ -1543,7 +1564,7 @@ class AmpedShell extends ChangeNotifier
     dialogs: dialogManager,
     studio: () => studio,
     skinStudio: () => skinStudio,
-    save: _saveForQuit,
+    save: saveForQuit,
     exit: () => exit(0),
   );
 
@@ -1560,13 +1581,10 @@ class AmpedShell extends ChangeNotifier
     );
   }
 
-  Future<void> _saveForQuit() async {
-    // A quit is not a crash, however soon after the start.
-    await startupGuard?.finish();
-    _scripts?.quitting();
-    _saveTimer?.cancel();
-    await dialogManager.rememberAll();
-    await windowState.save();
+  /// Saves what the app keeps between runs, before it exits.
+  @visibleForTesting
+  Future<void> saveForQuit() async {
+    // First, so that nothing that goes wrong below can lose the playlist.
     final saved = await persistence.savePlaylist();
     // TODO(any): Show a dialog to the user, so that they know that the playlist could not be saved.
     saved.fold(
@@ -1575,9 +1593,15 @@ class AmpedShell extends ChangeNotifier
         "Quitting with the playlist not fully saved",
         level: Level.debug,
         module: "AmpedShell",
-        method: "_saveForQuit",
+        method: "saveForQuit",
       ),
     );
+    // A quit is not a crash, however soon after the start.
+    await startupGuard?.finish();
+    _scripts?.quitting();
+    _saveTimer?.cancel();
+    await dialogManager.rememberAll();
+    await windowState.save();
     // Scripts save their settings as they unload.
     modernScripts.stop();
   }
@@ -1615,7 +1639,7 @@ class AmpedShell extends ChangeNotifier
   /// Asks about the playlist changes that the last run did not save, or, when
   /// there are none, begins to keep a copy of this run's.
   Future<void> offerPlaylistRecovery() async {
-    await _playlistReady;
+    await _playlistReady.future;
     if (_disposed) return;
     if (playlistRecovery.isWaiting) {
       dialogManager.open(AmpedDialog.recoverPlaylist);
@@ -1634,7 +1658,7 @@ class AmpedShell extends ChangeNotifier
     answered.fold(
       onSuccess: (_) {},
       onError: (_, _) => Arcane.log(
-        "Leaving the unsaved playlist changes for the next start",
+        "Went on without settling the unsaved playlist changes",
         level: Level.debug,
         module: "AmpedShell",
         method: "answerPlaylistRecovery",
@@ -1878,19 +1902,23 @@ class AmpedShell extends ChangeNotifier
     _launch = null;
     if (launch != null) {
       if (launch.paths.isNotEmpty) {
-        await files.openPaths(launch.paths, play: !launch.add);
+        await files.openPaths(
+          launch.paths,
+          play: !launch.add,
+          onListed: _playlistIsReady,
+        );
       }
       return;
     }
+    final List<String>? paths;
     try {
-      final paths = await ampedChannel.invokeListMethod<String>(
-        "takePendingFiles",
-      );
-      if (paths != null && paths.isNotEmpty) {
-        await files.openPaths(paths, play: true);
-      }
+      paths = await ampedChannel.invokeListMethod<String>("takePendingFiles");
     } on Object {
       // No native file handling on this platform.
+      return;
+    }
+    if (paths != null && paths.isNotEmpty) {
+      await files.openPaths(paths, play: true, onListed: _playlistIsReady);
     }
   }
 

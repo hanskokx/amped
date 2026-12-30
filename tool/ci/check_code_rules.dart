@@ -83,6 +83,7 @@ export "code_rules/rule.dart" show Finding;
 const Set<String> converted = <String>{
   "lib/src/app/playlist_persistence.dart",
   "lib/src/app/playlist_recovery.dart",
+  "lib/src/app/unreadable_list.dart",
   "lib/src/dialogs/recover_playlist_page.dart",
   "packages/feature/amped_playlist/lib/src/classes/playlist_file.dart",
 };
