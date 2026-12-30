@@ -4,7 +4,6 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_library/amped_library.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playback_preferences/amped_playback_preferences.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -18,12 +17,12 @@ import "crossfade_rule.dart";
 import "eq_presets.dart";
 import "equalizer_control.dart";
 import "loading_notice.dart";
-import "opened_track.dart";
 import "play_order.dart";
 import "play_requests.dart";
 import "playback_clock.dart";
 import "playback_options.dart";
 import "playback_outputs.dart";
+import "playback_transport.dart";
 import "progress_tracker.dart";
 import "subtitle_loader.dart";
 import "track_opener.dart";
@@ -130,6 +129,21 @@ class PlayerState extends ArcaneService
       buffering: buffering,
       checkingLogin: _opener.checkingLogin,
     );
+    _transport = PlaybackTransport(
+      playlist: this.playlist,
+      outputs: _outputs,
+      requests: _requests,
+      clock: _clock,
+      order: _order,
+      starter: _starter,
+      opener: _opener,
+      unplayable: _unplayable,
+      progress: _progress,
+      volume: _volume,
+      equalizer: equalizer,
+      options: options,
+      layout: layout,
+    )..addListener(notifyListeners);
     _outputs.addListener(notifyListeners);
     options.addListener(notifyListeners);
     layout.addListener(notifyListeners);
@@ -149,6 +163,7 @@ class PlayerState extends ArcaneService
   late final TrackOpener _opener;
   late final TrackStarter _starter;
   late final UnplayableTracks _unplayable;
+  late final PlaybackTransport _transport;
 
   /// The equalizer's sliders and switches.
   late final EqualizerControl equalizer;
@@ -192,52 +207,21 @@ class PlayerState extends ArcaneService
   set cast(VideoCast? value) => _outputs.cast = value;
 
   /// Sends the track that started to the device the last one played on.
-  VoidCallback? castFollow;
-
-  /// Whether the next track to start goes to the device the last one did.
-  bool _castFollow = false;
+  VoidCallback? get castFollow => _transport.castFollow;
+  set castFollow(VoidCallback? value) => _transport.castFollow = value;
 
   /// The device ended the track by itself.
-  void castFinished() => _onTrackFinished(_requests.current);
+  void castFinished() => _transport.castFinished();
 
   /// Whether the video plays on a device, or is moving between two.
   bool get casting => _outputs.casting;
 
   /// Pauses the playback here, as the track went to a device.
-  void castStarted() {
-    engine.setPaused(true);
-    video?.setPaused(true);
-    notifyListeners();
-  }
+  void castStarted() => _transport.castStarted();
 
   /// Brings the track back here, at [at] and paused as the device had it.
-  void castEnded(Duration at, bool wasPaused) {
-    if (!(playing || paused)) return;
-    final video = this.video;
-    _outputs.setVolume(_volume.localGain);
-    // A station has no position to go back to.
-    final length = playlist.currentEntry?.duration ?? Duration.zero;
-    final seekTo = length > Duration.zero ? at : null;
-    if (video != null && video.active) {
-      if (seekTo != null) video.seek(seekTo);
-      video.setPaused(wasPaused);
-    } else {
-      if (seekTo != null) engine.seek(seekTo);
-      engine.setPaused(wasPaused);
-    }
-    if (seekTo != null) {
-      _clock.elapsedSec = at.inSeconds;
-      _progress.report(at: seekTo);
-    }
-    // Paused at the device, or dropped by it: the buttons say so too.
-    if (wasPaused && playing) {
-      playing = false;
-      paused = true;
-      playIcon = 1;
-      _clock.stop();
-    }
-    notifyListeners();
-  }
+  void castEnded(Duration at, bool wasPaused) =>
+      _transport.castEnded(at, wasPaused: wasPaused);
 
   @override
   bool get videoAutoResume => options.videoAutoResume;
@@ -275,16 +259,6 @@ class PlayerState extends ArcaneService
     if (stopping) stop();
   }
 
-  /// Unloads the playing video, closing the Video window with it when
-  /// [videoAutoClose] is set (`VideoClose`).
-  void _closeVideo() {
-    final video = this.video;
-    if (video == null) return;
-    final wasPlaying = video.active;
-    unawaited(video.stop());
-    if (wasPlaying && videoAutoClose) setVideoOpen(false);
-  }
-
   @override
   void startVisualization() => _outputs.startVisualization();
 
@@ -296,9 +270,11 @@ class PlayerState extends ArcaneService
       _outputs.visualizationSamples;
 
   @override
-  bool playing = false;
+  bool get playing => _transport.playing;
+  set playing(bool value) => _transport.playing = value;
   @override
-  bool paused = false;
+  bool get paused => _transport.paused;
+  set paused(bool value) => _transport.paused = value;
   @override
   bool get shuffle => _order.shuffle;
   set shuffle(bool value) => _order.shuffle = value;
@@ -401,7 +377,8 @@ class PlayerState extends ArcaneService
   String get title => _titles.title;
 
   @override
-  int playIcon = 2;
+  int get playIcon => _transport.playIcon;
+  set playIcon(int value) => _transport.playIcon = value;
 
   @override
   int get preamp => equalizer.preamp;
@@ -470,95 +447,15 @@ class PlayerState extends ArcaneService
   DownloadService? get downloads => _unplayable.downloads;
   set downloads(DownloadService? value) => _unplayable.downloads = value;
 
-  /// The Play button: resumes when paused, restarts the current track when
-  /// playing, otherwise starts the current (or first) track. In shuffle mode
-  /// with no track picked or selected yet, it starts a random track.
+  /// The Play button ([PlaybackTransport.togglePlay]).
   @override
-  void togglePlay() {
-    if (paused) {
-      paused = false;
-      playing = true;
-      playIcon = 0;
-      _outputs.setPaused(false);
-      _clock.start(_tick);
-      notifyListeners();
-      return;
-    }
-    if (playlist.isEmpty) return;
-    if (shuffle && !playlist.hasChosenCurrent && playlist.selected.isEmpty) {
-      unawaited(playIndex(playlist.randomIndex()));
-      return;
-    }
-    unawaited(playIndex(playlist.current < 0 ? 0 : playlist.current));
-  }
+  void togglePlay() => _transport.togglePlay();
 
-  /// Makes entry [index] current and plays it from the start. Unplayable
-  /// entries are skipped, like the original moving on to the next title.
-  ///
-  /// With a [crossfade] length, the playing track fades out over it while
-  /// this one fades in.
+  /// Makes entry [index] current and plays it from the start
+  /// ([PlaybackTransport.playIndex]).
   @override
-  Future<void> playIndex(int index, {Duration? crossfade}) async {
-    if (index < 0 || index >= playlist.length) return;
-    // Skipping away from a track: that is where it was left.
-    if (playing || paused) _progress.report();
-    final request = _requests.begin();
-    _opener.checkingLogin.value = false;
-    // A cast goes on with this track.
-    if (casting || (cast?.connecting ?? false)) {
-      _castFollow = true;
-      cast!.hold();
-    }
-    playlist.setCurrent(index);
-    final entry = playlist.currentEntry!;
-    final started = await _starter.start(
-      entry,
-      request,
-      silent: _castFollow,
-      onFinished: () => _onTrackFinished(request),
-      crossfade: crossfade,
-    );
-    if (!_requests.isCurrent(request)) return;
-    started.fold(
-      onSuccess: (track) => _started(entry, track),
-      onError: (failure, _) => _notStarted(entry, failure),
-    );
-  }
-
-  /// Shows [entry], which plays as [track].
-  void _started(PlaylistEntry entry, StartedTrack track) {
-    switch (track.route) {
-      case TrackRoute.video:
-        if (videoAutoOpen) setVideoOpen(true);
-      case TrackRoute.videoSoundOnly:
-        break;
-      case TrackRoute.audio || TrackRoute.decodedAudio:
-        _closeVideo();
-    }
-    _startedPlaying(entry, track.length);
-    final resumedAt = track.resumedAt;
-    if (resumedAt != null) _resumedAt(resumedAt, track.length);
-  }
-
-  /// Moves on from [entry], which did not start, or stops.
-  void _notStarted(PlaylistEntry entry, TrackStartFailure failure) {
-    switch (failure) {
-      case StartSuperseded():
-        return;
-      // The next entry may want the same login, so neither a Cancel nor a
-      // question put off moves on to it.
-      case StartDeclined():
-        _halt();
-      case StartFailed(:final place):
-        final index = place ?? _unplayable.placeOf(entry);
-        // Another entry was made current without playing it: that one stays.
-        if (place == null && index >= 0 && index != playlist.current) {
-          stop();
-        } else {
-          _skipUnplayable(index);
-        }
-    }
-  }
+  Future<void> playIndex(int index, {Duration? crossfade}) =>
+      _transport.playIndex(index, crossfade: crossfade);
 
   /// Has the user asked for a login the entry being opened needs.
   Future<ShareSignIn> _signIn(
@@ -576,81 +473,6 @@ class PlayerState extends ArcaneService
         ) ??
         ShareSignIn.unavailable;
     return isWanted() ? _starter.signInAnswered(answer) : answer;
-  }
-
-  /// Shows the playback as already [resumeAt] into the [length] long track.
-  void _resumedAt(Duration resumeAt, Duration length) {
-    _progress.resumedAt(resumeAt);
-    // While casting, the ticker follows the device's position, and the app
-    // sends the track there from where the player is.
-    if (casting) cast!.seek(resumeAt);
-    _clock.resumedAt(resumeAt, length);
-    notifyListeners();
-  }
-
-  /// Shows [entry] as playing, [length] long.
-  void _startedPlaying(PlaylistEntry entry, Duration length) {
-    _progress.trackStarted(entry);
-    _unplayable.forget();
-    playlist.updateEntry(entry, duration: length);
-    // Pick up tags changed since the file was cached.
-    unawaited(playlist.refreshTags(entry));
-    playing = true;
-    paused = false;
-    playIcon = 0;
-    _clock.reset();
-    _clock.start(_tick);
-    if (_castFollow) {
-      // It plays on the device; here it only keeps time.
-      _castFollow = false;
-      engine.setPaused(true);
-      video?.setPaused(true);
-      castFollow?.call();
-    }
-    notifyListeners();
-  }
-
-  /// Stops at entry [index], which could not be played, and moves on to
-  /// the one after it — unless the stream that failed has a downloaded
-  /// copy by now, which then plays from its file instead.
-  void _skipUnplayable(int index) {
-    final entry = index >= 0 && index < playlist.length
-        ? playlist.entryAt(index)
-        : null;
-    if (entry != null && _unplayable.shouldPlayDownload(entry)) {
-      _starter.keepStart();
-      unawaited(playIndex(index));
-      return;
-    }
-    // While casting, the device waits for the next track: stopping here would
-    // end the cast, and the one after it would sound on this machine.
-    if (casting) {
-      final next = playlist.nextIndex(shuffle: false, repeat: false);
-      if (next >= 0 && next != index) {
-        unawaited(playIndex(next));
-      } else {
-        stop();
-      }
-      return;
-    }
-    stop();
-    if (entry != null && onUnreadable != null) {
-      final request = _requests.current;
-      unawaited(
-        _unplayable.handled(entry, index).then((handled) {
-          // Another track was chosen while it asked.
-          if (!_requests.isCurrent(request)) return;
-          if (!handled) _playNextAfter(index);
-        }),
-      );
-      return;
-    }
-    _playNextAfter(index);
-  }
-
-  void _playNextAfter(int index) {
-    final next = playlist.nextIndex(shuffle: false, repeat: false);
-    if (next >= 0 && next != index) unawaited(playIndex(next));
   }
 
   /// Whether playback stops when the current track ends (Ctrl+V,
@@ -676,128 +498,22 @@ class PlayerState extends ArcaneService
   /// crossfading.
   static const Duration crossfadeLength = CrossfadeRule.length;
 
-  /// The request whose track already crossfaded, or was found not to, so
-  /// the ticker decides only once per track.
-  int _crossfadeChecked = -1;
-
-  /// Starts the next track fading in under the end of the current one, when
-  /// crossfading is on, the track is long enough, and playback goes on
-  /// after it; [elapsed] and [total] are the current track's.
-  bool _maybeCrossfade(Duration elapsed, Duration total) {
-    final request = _requests.current;
-    if (!crossfade || _crossfadeChecked == request) return false;
-    if (!CrossfadeRule.isDue(elapsed: elapsed, total: total)) return false;
-    _crossfadeChecked = request;
-    if (_order.stopAfterCurrent) return false;
-    final next = _order.afterTrack();
-    if (next < 0) return false;
-    if (!CrossfadeRule.canFadeInto(playlist.entryAt(next).location)) {
-      return false;
-    }
-    Arcane.log(
-      "Crossfading into the next track",
-      level: Level.debug,
-      module: "PlayerState",
-      method: "_maybeCrossfade",
-      metadata: {"index": "$next"},
-    );
-    // The new request supersedes the fading track's end report.
-    final left = total - elapsed;
-    unawaited(
-      playIndex(
-        next,
-        crossfade: left > Duration.zero
-            ? left
-            : const Duration(milliseconds: 1),
-      ),
-    );
-    return true;
-  }
-
   /// How far the position may run past the track length before the track
   /// counts as finished ([PlaybackClock.overrunGrace]).
   static const Duration overrunGrace = PlaybackClock.overrunGrace;
 
-  /// Called by the engine when request [request]'s track ends by itself, and
-  /// by the ticker when the position has run past the track's length. Only
-  /// the first call for the current request moves on.
-  void _onTrackFinished(int request) {
-    if (!_requests.isCurrent(request)) return;
-    _progress.countPlay();
-    _progress.report(finished: true);
-    // Anything that follows (the next track, or a stop) supersedes this
-    // request, so a second end report for the same track is ignored.
-    _requests.supersede();
-    if (_order.stopAfterCurrent) {
-      _order.stopAfterCurrent = false;
-      stop();
-      return;
-    }
-    final next = _order.afterTrack();
-    if (next < 0) {
-      stop();
-    } else {
-      unawaited(playIndex(next));
-    }
-  }
-
   /// The Pause button: toggles pause while a track is playing.
   @override
-  void pause() {
-    if (!playing && !paused) return;
-    paused = !paused;
-    playing = !paused;
-    playIcon = paused ? 1 : 0;
-    _outputs.setPaused(paused);
-    if (paused) {
-      _progress.report();
-      _clock.stop();
-    } else {
-      _clock.start(_tick);
-    }
-    notifyListeners();
-  }
+  void pause() => _transport.pause();
 
-  /// Counts the calls of [stop], which ask for silence: a sign-in that was put
-  /// off is given up then.
-  final ValueNotifier<int> stopRequests = ValueNotifier(0);
+  /// Counts the calls of [stop] ([PlaybackTransport.stopRequests]).
+  ValueNotifier<int> get stopRequests => _transport.stopRequests;
 
   @override
-  void stop() {
-    stopRequests.value++;
-    _halt();
-  }
-
-  /// Stops without [stop] having been asked for, as when a sign-in is put off.
-  void _halt() {
-    if (playing || paused) _progress.report();
-    _requests.supersede();
-    _opener.giveUp();
-    _unplayable.forget();
-    _castFollow = false;
-    unawaited(cast?.stop(silent: true));
-    unawaited(engine.stop());
-    _closeVideo();
-    playing = false;
-    paused = false;
-    _clock.reset();
-    playIcon = 2;
-    _clock.stop();
-    notifyListeners();
-  }
+  void stop() => _transport.stop();
 
   /// Shift+V (`BUTTON4_SHIFT`): fades the volume out, then stops.
-  Future<void> fadeOutAndStop() async {
-    if (!playing) {
-      stop();
-      return;
-    }
-    final request = _requests.current;
-    await _volume.fadeOut(isWanted: () => _requests.isCurrent(request));
-    if (!_requests.isCurrent(request)) return;
-    stop();
-    _outputs.setVolume(_volume.localGain);
-  }
+  Future<void> fadeOutAndStop() => _transport.fadeOutAndStop();
 
   /// Left/Right arrows (`FFWD5S`/`REW5S`): seek by [delta].
   @override
@@ -812,30 +528,20 @@ class PlayerState extends ArcaneService
 
   /// Ctrl+Z / Ctrl+B (`BUTTON1_CTRL` / `BUTTON5_CTRL`): the
   /// first or last track.
-  void firstTrack() => _skipTo(playlist.isEmpty ? -1 : 0);
+  void firstTrack() => _transport.skipTo(playlist.isEmpty ? -1 : 0);
 
-  void lastTrack() => _skipTo(playlist.length - 1);
+  void lastTrack() => _transport.skipTo(playlist.length - 1);
 
   /// Numpad 1/3 (`JUMP10BACK`/`FWD`): ten tracks back or forward.
-  void jumpTracks(int delta) => _skipTo(_order.jump(delta));
+  void jumpTracks(int delta) => _transport.skipTo(_order.jump(delta));
 
   /// Next/previous track: plays it when something was playing, otherwise
   /// just makes it current.
   @override
-  void next() => _skipTo(_order.next());
+  void next() => _transport.skipTo(_order.next());
 
   @override
-  void prev() => _skipTo(_order.previous());
-
-  void _skipTo(int index) {
-    if (index < 0) return;
-    if (playing || paused) {
-      unawaited(playIndex(index));
-    } else {
-      playlist.setCurrent(index);
-      unawaited(equalizer.applyForCurrent());
-    }
-  }
+  void prev() => _transport.skipTo(_order.previous());
 
   @override
   void toggleShuffle() => _order.toggleShuffle();
@@ -943,35 +649,9 @@ class PlayerState extends ArcaneService
   /// Shades or unshades every window that supports it.
   void toggleAllShades() => layout.toggleAllShades();
 
-  /// Follows the playback position: moves on from a track that has ended or is
-  /// about to, counts it, reports its place, and shows it.
-  void _tick() {
-    if (_requests.isLoading) return;
-    final elapsed = _outputs.position;
-    final total = playlist.currentEntry?.duration;
-    if (playing && total != null && total > Duration.zero) {
-      if (PlaybackClock.hasOverrun(elapsed, total)) {
-        Arcane.log(
-          "The track ran past its length; taking it as finished",
-          level: Level.debug,
-          module: "PlayerState",
-          method: "_tick",
-        );
-        _onTrackFinished(_requests.current);
-        return;
-      }
-      if (!_outputs.onVideo && !casting && _maybeCrossfade(elapsed, total)) {
-        return;
-      }
-      if (ProgressTracker.playedEnough(elapsed, total)) _progress.countPlay();
-    }
-    if (playing && _progress.due(elapsed)) _progress.report(at: elapsed);
-    _clock.show(elapsed);
-  }
-
   @override
   void dispose() {
-    if (playing || paused) _progress.report();
+    _transport.dispose();
     _clock.dispose();
     _order.dispose();
     _volume.dispose();
@@ -987,7 +667,6 @@ class PlayerState extends ArcaneService
     playlist.removeListener(notifyListeners);
     playlist.dispose();
     _opener.dispose();
-    stopRequests.dispose();
     super.dispose();
   }
 }

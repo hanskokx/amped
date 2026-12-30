@@ -95,6 +95,7 @@ const Set<String> converted = <String>{
   "lib/src/player/playback_clock.dart",
   "lib/src/player/playback_options.dart",
   "lib/src/player/playback_outputs.dart",
+  "lib/src/player/playback_transport.dart",
   "lib/src/player/progress_tracker.dart",
   "lib/src/player/setting_saver.dart",
   "lib/src/player/subtitle_files.dart",
