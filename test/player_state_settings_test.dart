@@ -231,6 +231,68 @@ void main() {
       expect(player.eqAuto, isTrue);
       expect(engine.eqs.last.enabled, isTrue);
     });
+
+    test("saved bands that are no numbers, or missing, are neutral", () async {
+      await store.setInt("amped.eq_preamp", 99);
+      await store.setStringList("amped.eq_bands", ["10", "loud", "99", "-5"]);
+      await player.loadEqualizer();
+      expect(player.preamp, 63);
+      expect(player.eqBands, [10, 31, 63, 0, 31, 31, 31, 31, 31, 31]);
+      expect(engine.eqs, hasLength(1));
+      expect(notified, 1);
+    });
+
+    test("a preset is one change for the engine and the listeners", () {
+      player.applyEq(20, [for (var i = 0; i < 10; i++) i]);
+      expect(engine.eqs.single.bands, [for (var i = 0; i < 10; i++) i]);
+      expect(notified, 1);
+      // The same preset again is applied, and told, again.
+      player.applyEq(20, [for (var i = 0; i < 10; i++) i]);
+      expect(engine.eqs, hasLength(2));
+      expect(notified, 2);
+    });
+  });
+
+  group("loading at startup", () {
+    test("the listeners hear of every setting but the visualization", () async {
+      await store.setStringList("amped.classic_vis", [
+        "1", "1", "1", "1", "1", "1", "1", "1", //
+      ]);
+      await player.loadClassicVis();
+      expect(player.classicVis, isNot(const ClassicVisOptions()));
+      expect(notified, 0);
+      await player.loadVideoOptions();
+      expect(notified, 1);
+      await player.loadCrossfade();
+      expect(notified, 2);
+      await player.loadAutoResume();
+      expect(notified, 3);
+    });
+
+    test("a saved scale of 3 is loaded as it is, and used as 2", () async {
+      await store.setDouble("amped.ui_scale", 9);
+      final scale = PlayerState.loadUiScale(store);
+      expect(scale, 3);
+      final scaled = PlayerState(store: store, engine: engine, uiScale: scale);
+      expect(scaled.uiScale, 2);
+    });
+
+    test("the Video options come back as they were saved", () async {
+      player
+        ..setVideoAutoOpen(false)
+        ..setVideoAutoClose(false)
+        ..setVideoStopOnClose(false)
+        ..setVideoAutoResume(false)
+        ..toggleVideoAlwaysOnTop();
+      await pumpEventQueue();
+      final restored = PlayerState(store: store, engine: _QuietEngine());
+      await restored.loadVideoOptions();
+      expect(restored.videoAutoOpen, isFalse);
+      expect(restored.videoAutoClose, isFalse);
+      expect(restored.videoStopOnClose, isFalse);
+      expect(restored.videoAutoResume, isFalse);
+      expect(restored.videoAlwaysOnTop, isTrue);
+    });
   });
 
   group("classic visualization", () {

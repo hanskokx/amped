@@ -13,6 +13,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
+import "player_bench.dart";
+
 /// "Plays" every track with a fixed length, and records the volume and the
 /// seeks it is given.
 class _Engine extends AudioEngine {
@@ -846,6 +848,371 @@ void main() {
       ]);
       expect(state.playing, isTrue);
     });
+  });
+
+  group("a device", () {
+    const a = "http://radio.test/a.mp3";
+    const b = "http://radio.test/b.mp3";
+    const clip = "http://radio.test/clip.mp4";
+    const at = Duration(seconds: 50);
+
+    late PlayerBench bench;
+    late PlayerState state;
+    late BenchDevice device;
+    late List<(Duration, bool)> reported;
+
+    setUp(() {
+      bench = PlayerBench();
+      state = bench.player;
+      device = BenchDevice();
+      reported = [];
+      state
+        ..keepsPlace = ((_) => true)
+        ..progressReporter = (entry, position, length, {required finished}) {
+          reported.add((position, finished));
+        };
+    });
+
+    tearDown(() => state.stop());
+
+    /// Plays [location] here, then sends it to the device.
+    Future<void> cast(List<String> locations) async {
+      await bench.playlist.add(locations);
+      await state.playIndex(0);
+      state
+        ..cast = device
+        ..castStarted();
+      bench
+        ..seen.clear()
+        ..audio.pauses.clear()
+        ..video.pauses.clear();
+    }
+
+    /// Ends the cast as the device does it.
+    void end({required bool paused}) {
+      device.active = false;
+      state.castEnded(at, paused);
+    }
+
+    for (final (kind, location) in [("audio", a), ("a video", clip)]) {
+      test("that takes $kind pauses it here and leaves it playing", () async {
+        await bench.playlist.add([location]);
+        await state.playIndex(0);
+        bench.seen.clear();
+        state
+          ..cast = device
+          ..castStarted();
+        expect(bench.audio.pauses, [true]);
+        expect(bench.video.pauses, [true]);
+        expect(bench.seen, hasLength(1));
+        expect((state.playing, state.paused), (true, false));
+      });
+
+      for (final paused in [false, true]) {
+        test("gives $kind back ${paused ? "paused" : "playing"}", () async {
+          await cast([location]);
+          end(paused: paused);
+
+          final video = location == clip;
+          final (used, idle) = video
+              ? (bench.video.seeks, bench.audio.seeks)
+              : (bench.audio.seeks, bench.video.seeks);
+          expect(used, [at]);
+          expect(idle, isEmpty);
+          expect(bench.audio.pauses, video ? isEmpty : [paused]);
+          expect(bench.video.pauses, video ? [paused] : isEmpty);
+          expect(bench.audio.volumes.last, 200 / 255);
+          expect(bench.video.volumes.last, 200 / 255);
+          expect(reported, [(at, false)]);
+          expect(bench.seen, [
+            (
+              playing: !paused,
+              paused: paused,
+              playIcon: paused ? 1 : 0,
+              // The seek bar is left to the ticker.
+              position: 0,
+              elapsedSec: 50,
+            ),
+          ]);
+        });
+      }
+    }
+
+    test("gives a station back with nowhere to seek to", () async {
+      bench.audio.length = Duration.zero;
+      await cast([a]);
+      end(paused: false);
+      expect(bench.audio.seeks, isEmpty);
+      expect(bench.audio.pauses, [false]);
+      expect(reported, isEmpty);
+      expect(bench.now.elapsedSec, 0);
+      expect(bench.seen, hasLength(1));
+      expect(state.playing, isTrue);
+    });
+
+    test("gives a station back paused", () async {
+      bench.audio.length = Duration.zero;
+      await cast([a]);
+      end(paused: true);
+      expect(bench.audio.seeks, isEmpty);
+      expect(bench.audio.pauses, [true]);
+      expect((state.playing, state.paused, state.playIcon), (false, true, 1));
+    });
+
+    test("that plays on after a pause here leaves the buttons "
+        "paused", () async {
+      await cast([a]);
+      state.pause();
+      bench.audio.pauses.clear();
+      end(paused: false);
+      expect(bench.audio.pauses, [false]);
+      expect((state.playing, state.paused, state.playIcon), (false, true, 1));
+    });
+
+    test("that ends with nothing playing changes nothing", () async {
+      await bench.playlist.add([a]);
+      state.cast = device;
+      bench.seen.clear();
+      end(paused: true);
+      expect(bench.seen, isEmpty);
+      expect(bench.audio.volumes, isEmpty);
+      expect(bench.audio.pauses, isEmpty);
+    });
+
+    test("that finishes a track gets the next one", () async {
+      await cast([a, b]);
+      final counted = <String>[];
+      var followed = 0;
+      state
+        ..playCounter = ((entry) => counted.add(entry.location))
+        ..castFollow = (() => followed++);
+
+      state.castFinished();
+      await pumpEventQueue();
+
+      expect(counted, [a]);
+      expect(reported, [(PlayerBench.length, true)]);
+      expect(state.playlist.current, 1);
+      expect(state.playing, isTrue);
+      expect(device.calls, ["hold"]);
+      expect(followed, 1);
+      // Here the track only keeps time.
+      expect(bench.audio.played, [a, b]);
+      expect(bench.audio.startVolumes, [200 / 255, 0]);
+      expect(bench.audio.pauses, [true]);
+      expect(bench.video.pauses, [true]);
+    });
+
+    test("that finishes the last track is let go", () async {
+      await cast([a]);
+      state.castFinished();
+      expect(state.playing, isFalse);
+      expect(device.calls, ["stop silently"]);
+    });
+
+    test("that finishes with Stop after current is let go", () async {
+      await cast([a, b]);
+      state
+        ..toggleStopAfterCurrent()
+        ..castFinished();
+      await pumpEventQueue();
+      expect(state.stopAfterCurrent, isFalse);
+      expect(state.playing, isFalse);
+      expect(bench.audio.played, [a]);
+      expect(device.calls, ["stop silently"]);
+    });
+
+    test("keeps a stream that fails and plays its download", () async {
+      final downloads = BenchDownloads(a);
+      addTearDown(downloads.dispose);
+      bench.unplayable.add(a);
+      var followed = 0;
+      state
+        ..cast = device
+        ..downloads = downloads
+        ..castFollow = (() => followed++);
+      await bench.playlist.add([a, b]);
+      bench.seen.clear();
+
+      state.startNextAt(a, at);
+      bench.hold(Wait.audioPlay, after: 1);
+      await state.playIndex(0);
+      // The second try finds the copy.
+      await pumpEventQueue();
+      expect(bench.reached, isTrue);
+      bench.unplayable.clear();
+      bench.release();
+      await pumpEventQueue();
+
+      expect(bench.audio.played, [a, a]);
+      expect(bench.audio.startVolumes, [0, 0]);
+      expect(device.calls, ["hold", "hold", "seek 50"]);
+      expect(followed, 1);
+      expect(state.stopRequests.value, 0);
+      expect(state.playlist.current, 0);
+      expect((state.playing, state.elapsedSec), (true, 50));
+      // The length, the start and the place: no stop in between.
+      expect(bench.seen, hasLength(3));
+    });
+
+    test("is let go by a last track that can't be played", () async {
+      bench.unplayable.add(b);
+      final asked = <int>[];
+      state.onUnreadable = (entry, index) async {
+        asked.add(index);
+        return true;
+      };
+      await cast([a, b]);
+      await state.playIndex(1);
+      await pumpEventQueue();
+
+      expect(bench.audio.played, [a, b]);
+      expect(device.calls, ["hold", "stop silently"]);
+      expect(state.stopRequests.value, 1);
+      expect(state.playing, isFalse);
+      // The user is not told while casting.
+      expect(asked, isEmpty);
+      // It does not follow the next track any more.
+      await state.playIndex(0);
+      expect(device.calls, ["hold", "stop silently"]);
+      expect(bench.audio.startVolumes.last, 200 / 255);
+    });
+  });
+
+  group("disposing", () {
+    const a = "http://radio.test/a.mp3";
+    late PlayerBench bench;
+    late List<(Duration, bool)> reported;
+
+    setUp(() async {
+      bench = PlayerBench();
+      reported = [];
+      bench.player
+        ..keepsPlace = ((_) => true)
+        ..progressReporter = (entry, position, length, {required finished}) {
+          reported.add((position, finished));
+        };
+      await bench.playlist.add([a]);
+    });
+
+    for (final paused in [false, true]) {
+      test("a player that ${paused ? "is paused" : "plays"} reports its "
+          "place once, and disposes of its parts", () async {
+        final device = BenchDevice()..active = false;
+        bench.player.cast = device;
+        await bench.player.playIndex(0);
+        bench.audio.at = const Duration(seconds: 42);
+        if (paused) bench.player.pause();
+        reported.clear();
+        final stops = bench.audio.stops;
+        bench.seen.clear();
+        device.calls.clear();
+
+        bench.player.dispose();
+
+        expect(reported, [(const Duration(seconds: 42), false)]);
+        expect(bench.audio.stops, stops + 1);
+        expect(bench.audio.disposals, 1);
+        expect(bench.video.disposals, 1);
+        expect(bench.playlist.disposals, 1);
+        expect(bench.seen, isEmpty);
+        // The device is not the player's: it is only no longer followed.
+        expect(device.calls, isEmpty);
+        device
+          ..active = true
+          ..report();
+
+        // Its ticker is gone too.
+        bench.audio.at = const Duration(seconds: 90);
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        expect(reported, hasLength(1));
+      });
+    }
+
+    test("a stopped player reports nothing", () async {
+      await bench.player.playIndex(0);
+      bench.player.stop();
+      reported.clear();
+      bench.player.dispose();
+      expect(reported, isEmpty);
+      expect(bench.playlist.disposals, 1);
+    });
+  });
+
+  group("a video", () {
+    const clip = "http://radio.test/clip.mp4";
+    late PlayerBench bench;
+    late PlayerState state;
+
+    setUp(() async {
+      bench = PlayerBench();
+      state = bench.player;
+      await bench.playlist.add([clip]);
+    });
+
+    tearDown(() => state.stop());
+
+    test("on this machine gets the subtitles beside it", () async {
+      final movie = (File("${dir.path}/film.mkv")..createSync()).path;
+      final subtitles = (File("${dir.path}/film.srt")..createSync()).path;
+      bench.playlist.clear();
+      await bench.playlist.add([movie]);
+
+      await state.playIndex(0);
+      // Looking through the folder takes real time.
+      for (var i = 0; i < 500 && bench.video.subtitleFiles.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      expect(bench.video.subtitleFiles, [subtitles]);
+      expect(bench.remote.fetched, isEmpty);
+    });
+
+    test("from an address has no files beside it", () async {
+      final log = MemoryInterface();
+      Arcane.logger.reset();
+      await Arcane.logger.registerInterface(log);
+      addTearDown(Arcane.logger.reset);
+      bench.remote.beside = ["clip.srt"];
+
+      await state.playIndex(0);
+      await pumpEventQueue();
+
+      expect(bench.video.played, [clip]);
+      expect(bench.remote.listed, isEmpty);
+      expect(bench.video.subtitleFiles, isEmpty);
+      expect(log.text, isNot(contains("Could not look for subtitles")));
+    });
+
+    for (final (what, option, shift) in [
+      ("stops with its window", true, false),
+      ("plays on without its window, by the option", false, false),
+      ("plays on without its window, by Shift", true, true),
+    ]) {
+      test(what, () async {
+        state.setVideoStopOnClose(option);
+        await state.playIndex(0);
+        expect(state.videoOpen, isTrue);
+        final stops = bench.video.stops;
+        bench.seen.clear();
+
+        state.closeVideoWindow(keepPlaying: shift);
+
+        final stopped = option && !shift;
+        expect(state.videoOpen, isFalse);
+        expect(state.videoPlaying, !stopped);
+        expect(bench.video.stops - stops, stopped ? 1 : 0);
+        expect(state.stopRequests.value, stopped ? 1 : 0);
+        // The window goes first, with the video still playing.
+        expect(
+          [for (final seen in bench.seen) seen.playing],
+          [
+            true,
+            if (stopped) false,
+          ],
+        );
+      });
+    }
   });
 }
 

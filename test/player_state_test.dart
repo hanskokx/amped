@@ -483,6 +483,27 @@ void main() {
     expect(player.title, "Amped 1.2.3");
   });
 
+  test("the version shows only while there is no track", () async {
+    final player = PlayerState(store: settings, engine: engine)
+      ..version = "1.2.3";
+    await player.playlist.add(["http://radio.test/a.mp3"]);
+    player.playlist.currentEntry!.title = "A";
+    expect(player.title, "1. A");
+    for (final (length, shown) in [
+      (const Duration(minutes: 3, seconds: 5), "3:05"),
+      (const Duration(hours: 1, minutes: 2, seconds: 3), "1:02:03"),
+    ]) {
+      player.playlist.updateEntry(
+        player.playlist.currentEntry!,
+        duration: length,
+      );
+      expect(player.title, "1. A ($shown)");
+    }
+    expect(player.idleTitle, "Amped 1.2.3");
+    player.playlist.clear();
+    expect(player.title, "Amped 1.2.3");
+  });
+
   test("a station's song titles show while its entry keeps its own", () async {
     const url = "http://45.85.191.114:8012/OldMenRock";
     final station = _StationEngine();
