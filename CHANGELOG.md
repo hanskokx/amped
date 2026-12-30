@@ -19,6 +19,17 @@ Under `## Unreleased`, entries sit in the group of their platform, under a
 the bottom of its group, so a new entry goes at the end of its group. An
 entry with several tags goes under the group of its first tag.
 
+## Unreleased
+
+### [all]
+
+- [all] Modern skins that slide their controls into place as they start no
+  longer stop partway, leaving no buttons to press.
+- [all] Fixed modern skin buttons that did nothing when another button's
+  picture overlapped them.
+- [all] Fixed modern skin buttons covered by an empty, invisible layer.
+- [all] Fixed a modern skin's main window showing only its title bar.
+
 ## 0.9.0
 
 ### [all]

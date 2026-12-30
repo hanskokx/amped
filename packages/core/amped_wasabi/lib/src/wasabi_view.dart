@@ -819,6 +819,9 @@ const double _wasabiButtonHeight = 21;
 Size? _naturalSize(WasabiObject object, WasabiSkinData skin) {
   switch (object.tag) {
     case "layer":
+      // With no picture it has no size of its own (`Layer::getWidth`): an
+      // empty layer a script writes to must not cover the buttons.
+      if (object["image"] == null) return Size.zero;
       return skin.bitmap(object["image"])?.size;
     case "animatedlayer":
       final bitmap = skin.bitmap(object["image"]);
@@ -2063,15 +2066,29 @@ class _ScriptMouse extends StatelessWidget {
   Widget build(BuildContext context) {
     // A shaped layer only takes the mouse over its pixels, which its view
     // decides.
-    final shaped =
-        wasabiShapedLayer(object) &&
-        _WasabiScope.of(context).skin.bitmap(object["image"]) != null;
+    final skin = _WasabiScope.of(context).skin;
+    final image = skin.bitmap(object["image"]);
+    final shaped = wasabiShapedLayer(object) && image != null;
+    // So does a shaped button (see [_ButtonView]), whose picture is often
+    // as large as the window: its wrapper takes no more than it does.
+    final buttonShape =
+        const {"button", "togglebutton", "nstatesbutton"}.contains(
+              object.tag,
+            ) &&
+            object["rectrgn"]?.trim() != "1"
+        ? skin.buttonShape(object)
+        : null;
+    final shapedButton =
+        buttonShape != null && skin.bitmapRegion(buttonShape) != null;
     return MouseRegion(
       // A group only takes the mouse where something in it does (its
       // background or a child), so a scripted group spanning the window
       // does not swallow clicks meant for what is under it. Other objects,
       // image-less mouse-trap layers among them, take it over their box.
       opaque: object.tag != "group" && !shaped && !bare,
+      hitTestBehavior: shapedButton
+          ? HitTestBehavior.deferToChild
+          : HitTestBehavior.opaque,
       onEnter: (_) => scripts.pointer(object, "onEnterArea"),
       onExit: (_) => scripts.pointer(object, "onLeaveArea"),
       onHover: (event) => scripts.pointer(
@@ -2080,7 +2097,7 @@ class _ScriptMouse extends StatelessWidget {
         _inParent(context, event.localPosition),
       ),
       child: Listener(
-        behavior: shaped || bare
+        behavior: shaped || shapedButton || bare
             ? HitTestBehavior.deferToChild
             : HitTestBehavior.translucent,
         onPointerDown: (event) {
@@ -3023,7 +3040,16 @@ class _ButtonViewState extends State<_ButtonView> {
     // Unless it says `rectrgn="1"`, a button takes the mouse only over the
     // pixels of its picture (Act3scene2's E, P and M buttons are three
     // segments of an arc, each as big as the arc's box).
-    final shapeBitmap = skin.bitmap(object["image"]);
+    final shapeBitmap = skin.buttonShape(object);
+    if (object["rectrgn"]?.trim() != "1" &&
+        shapeBitmap != null &&
+        !skin.knowsBitmapRegion(shapeBitmap)) {
+      skin.readBitmapRegion(shapeBitmap).then((_) {
+        if (!mounted) return;
+        setState(() {});
+        scope.scripts?.changed();
+      });
+    }
     final shapeRegion = object["rectrgn"]?.trim() == "1" || shapeBitmap == null
         ? null
         : skin.bitmapRegion(shapeBitmap);
