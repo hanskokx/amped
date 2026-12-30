@@ -42,6 +42,8 @@ import "src/platform/single_instance.dart";
 import "src/player/eq_presets.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
+import "src/player/window_layout_state.dart";
+import "src/player/window_layout_store.dart";
 
 /// What the features of the desktop app say about the saved settings of their
 /// earlier releases.
@@ -116,28 +118,27 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;
 
   final KeyValueStore store = injector<KeyValueStore>();
+  final WindowLayoutState layout = WindowLayoutStore(store: store).read();
   final PlayerState player = PlayerState(
     store: store,
-    windowShade: PlayerState.loadWindowShade(store),
-    alwaysOnTop: PlayerState.loadAlwaysOnTop(store),
-    mainOpen: PlayerState.loadMainOpen(store),
-    eqOpen: PlayerState.loadEqOpen(store),
-    eqShade: PlayerState.loadEqShade(store),
-    plOpen: PlayerState.loadPlOpen(store),
-    plShade: PlayerState.loadPlShade(store),
-    videoOpen: PlayerState.loadVideoOpen(store),
-    libraryOpen: PlayerState.loadLibraryOpen(store),
-    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
-    timeRemaining: PlayerState.loadTimeRemaining(store),
-    uiScale: PlayerState.loadUiScale(store),
+    windowShade: layout.windowShade,
+    alwaysOnTop: layout.alwaysOnTop,
+    videoAlwaysOnTop: layout.videoAlwaysOnTop,
+    mainOpen: layout.mainOpen,
+    eqOpen: layout.eqOpen,
+    eqShade: layout.eqShade,
+    plOpen: layout.plOpen,
+    plShade: layout.plShade,
+    videoOpen: layout.videoOpen,
+    libraryOpen: layout.libraryOpen,
+    albumArtOpen: layout.albumArtOpen,
+    timeRemaining: layout.timeRemaining,
+    uiScale: layout.uiScale,
     video: MediaKitVideoEngine(),
   );
   player.version = (await PackageInfo.fromPlatform()).version;
-  await player.loadVideoOptions();
-  await player.loadEqualizer();
-  await player.loadClassicVis();
-  await player.loadCrossfade();
-  await player.loadAutoResume();
+  player.equalizer.load();
+  player.options.load();
 
   unawaited(player.engine.init());
   // After a start that didn't finish, the saved skin is left off: some skins

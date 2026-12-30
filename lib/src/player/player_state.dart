@@ -15,35 +15,13 @@ import "package:flutter/foundation.dart";
 
 import "audio_engine.dart";
 import "eq_presets.dart";
-import "equalizer.dart";
+import "equalizer_control.dart";
+import "playback_options.dart";
 import "subtitle_files.dart";
 import "video_engine.dart";
-
-const String _kWindowShadeKey = "amped.window_shade";
-const String _kAlwaysOnTopKey = "amped.always_on_top";
-const String _kVideoAlwaysOnTopKey = "amped.video_always_on_top";
-const String _kEqOpenKey = "amped.eq_open";
-const String _kEqShadeKey = "amped.eq_shade";
-const String _kPlOpenKey = "amped.pl_open";
-const String _kMainOpenKey = "amped.main_open";
-const String _kPlShadeKey = "amped.pl_shade";
-const String _kVideoOpenKey = "amped.video_open";
-const String _kVideoAutoOpenKey = "amped.video_autoopen";
-const String _kVideoAutoCloseKey = "amped.video_autoclose";
-const String _kVideoStopCloseKey = "amped.video_stopclose";
-const String _kVideoAutoResumeKey = "amped.video_auto_resume";
-const String _kLibraryOpenKey = "amped.library_open";
-const String _kAlbumArtOpenKey = "amped.albumart_open";
-const String _kTimeRemainingKey = "amped.time_remaining";
-const String _kUiScaleKey = "amped.ui_scale";
-const String _kActiveSkinKey = "amped.active_skin";
-const String _kEqPreampKey = "amped.eq_preamp";
-const String _kEqBandsKey = "amped.eq_bands";
-const String _kEqEnabledKey = "amped.eq_enabled";
-const String _kEqAutoKey = "amped.eq_auto";
-const String _kClassicVisKey = "amped.classic_vis";
-const String _kCrossfadeKey = "amped.crossfade";
-const String _kAutoResumeKey = "amped.auto_resume";
+import "window_layout.dart";
+import "window_layout_state.dart";
+import "window_layout_store.dart";
 
 /// [d] as `m:ss`, or `h:mm:ss` from an hour up.
 @visibleForTesting
@@ -54,14 +32,6 @@ String formatTrackLength(Duration d) {
   return "${s ~/ 3600}:${(s ~/ 60 % 60).toString().padLeft(2, "0")}:$ss";
 }
 
-/// The `amped.window_<name>_w/h` preference keys for a window size.
-String _windowSizeKey(String window, String axis) =>
-    "amped.window_${window}_$axis";
-
-/// The `amped.window_<name>_x/y` preference keys for a window position.
-String _windowPosKey(String window, String axis) =>
-    "amped.window_${window}_$axis";
-
 /// Playback and UI state for the player, mirroring the flags tracked by the
 /// original main window. Playback goes through [AudioEngine]; the
 /// tracks come from [playlist].
@@ -69,39 +39,70 @@ class PlayerState extends ArcaneService
     implements ClassicPlayer, VideoSettings, PlaybackSettings {
   PlayerState({
     required KeyValueStore store,
-    this.windowShade = false,
-    this.alwaysOnTop = false,
-    this.eqOpen = false,
-    this.eqShade = false,
-    this.mainOpen = true,
-    this.plOpen = false,
-    this.plShade = false,
-    this.videoOpen = false,
-    this.libraryOpen = false,
-    this.albumArtOpen = false,
-    this.timeRemaining = false,
+    bool windowShade = false,
+    bool alwaysOnTop = false,
+    bool videoAlwaysOnTop = false,
+    bool eqOpen = false,
+    bool eqShade = false,
+    bool mainOpen = true,
+    bool plOpen = false,
+    bool plShade = false,
+    bool videoOpen = false,
+    bool libraryOpen = false,
+    bool albumArtOpen = false,
+    bool timeRemaining = false,
     double uiScale = 1.0,
     AudioEngine? engine,
     this.video,
     Playlist? playlist,
     RemoteFiles? remoteFiles,
-  }) : _store = store,
-       eqPresets = EqPresets(store),
+  }) : options = PlaybackOptions(store: store),
+       layout = WindowLayout(
+         store: WindowLayoutStore(store: store),
+         initial: WindowLayoutState(
+           windowShade: windowShade,
+           alwaysOnTop: alwaysOnTop,
+           videoAlwaysOnTop: videoAlwaysOnTop,
+           eqOpen: eqOpen,
+           eqShade: eqShade,
+           mainOpen: mainOpen,
+           plOpen: plOpen,
+           plShade: plShade,
+           videoOpen: videoOpen,
+           libraryOpen: libraryOpen,
+           albumArtOpen: albumArtOpen,
+           timeRemaining: timeRemaining,
+           uiScale: uiScale,
+         ),
+       ),
        playlist = playlist ?? Playlist(),
        _remoteFiles = remoteFiles ?? RemoteFiles.shared,
-       _uiScale = uiScale.clamp(1.0, 2.0),
        _engine = engine ?? AudioEngine() {
+    equalizer = EqualizerControl(
+      store: store,
+      engine: _engine,
+      presets: EqPresets(store),
+      playlist: this.playlist,
+    )..addListener(notifyListeners);
+    options.addListener(notifyListeners);
+    layout.addListener(notifyListeners);
     this.playlist.addListener(notifyListeners);
     _engine.streamInfo.addListener(_streamInfoChanged);
     _engine.loading.addListener(_engineLoadingChanged);
     buffering.addListener(_bufferingChanged);
   }
 
-  /// Where the player's settings are saved.
-  final KeyValueStore _store;
+  /// The equalizer's sliders and switches.
+  late final EqualizerControl equalizer;
+
+  /// How playback behaves.
+  final PlaybackOptions options;
+
+  /// Which windows are open, shaded and on top.
+  final WindowLayout layout;
 
   /// The Equalizer presets, saved in the same store.
-  final EqPresets eqPresets;
+  EqPresets get eqPresets => equalizer.presets;
 
   /// Copies the tracks on network shares to this machine to play them.
   final RemoteFiles _remoteFiles;
@@ -284,67 +285,29 @@ class PlayerState extends ArcaneService
     notifyListeners();
   }
 
-  /// Whether a video continues where it was left off without asking
-  /// (`video_auto_resume`).
   @override
-  bool videoAutoResume = true;
-
-  /// Whether the Video window opens when a video starts
-  /// (`config_video_autoopen`).
-  @override
-  bool videoAutoOpen = true;
-
-  /// Whether the Video window closes when the video stops
-  /// (`config_video_autoclose`).
-  @override
-  bool videoAutoClose = true;
-
-  /// Whether closing the Video window stops a playing video
-  /// (`config_video_stopclose`); the sound plays on otherwise.
-  @override
-  bool videoStopOnClose = true;
+  bool get videoAutoResume => options.videoAutoResume;
 
   @override
-  void setVideoAutoResume(bool value) {
-    if (videoAutoResume == value) return;
-    videoAutoResume = value;
-    unawaited(_saveBool(_kVideoAutoResumeKey, value));
-    notifyListeners();
-  }
+  bool get videoAutoOpen => options.videoAutoOpen;
 
   @override
-  void setVideoAutoOpen(bool value) {
-    if (videoAutoOpen == value) return;
-    videoAutoOpen = value;
-    unawaited(_saveBool(_kVideoAutoOpenKey, value));
-    notifyListeners();
-  }
+  bool get videoAutoClose => options.videoAutoClose;
 
   @override
-  void setVideoAutoClose(bool value) {
-    if (videoAutoClose == value) return;
-    videoAutoClose = value;
-    unawaited(_saveBool(_kVideoAutoCloseKey, value));
-    notifyListeners();
-  }
+  bool get videoStopOnClose => options.videoStopOnClose;
 
   @override
-  void setVideoStopOnClose(bool value) {
-    if (videoStopOnClose == value) return;
-    videoStopOnClose = value;
-    unawaited(_saveBool(_kVideoStopCloseKey, value));
-    notifyListeners();
-  }
+  void setVideoAutoResume(bool value) => options.setVideoAutoResume(value);
 
-  /// Restores the saved Video options.
-  Future<void> loadVideoOptions() async {
-    videoAutoResume = _store.getBool(_kVideoAutoResumeKey) ?? true;
-    videoAutoOpen = _store.getBool(_kVideoAutoOpenKey) ?? true;
-    videoAutoClose = _store.getBool(_kVideoAutoCloseKey) ?? true;
-    videoStopOnClose = _store.getBool(_kVideoStopCloseKey) ?? true;
-    videoAlwaysOnTop = _store.getBool(_kVideoAlwaysOnTopKey) ?? false;
-    notifyListeners();
-  }
+  @override
+  void setVideoAutoOpen(bool value) => options.setVideoAutoOpen(value);
+
+  @override
+  void setVideoAutoClose(bool value) => options.setVideoAutoClose(value);
+
+  @override
+  void setVideoStopOnClose(bool value) => options.setVideoStopOnClose(value);
 
   /// Whether the playing track is a video (`video_isVideoPlaying`).
   bool get videoPlaying => video?.active ?? false;
@@ -392,37 +355,39 @@ class PlayerState extends ArcaneService
   /// is the classic player's "repeat track" (PlayQueue.cpp).
   bool manualAdvance = false;
   @override
-  bool eqOpen = false;
+  bool get eqOpen => layout.eqOpen;
   @override
-  bool eqShade = false;
+  bool get eqShade => layout.eqShade;
 
-  /// Whether the main window is shown (`config_mw_open`; Alt+W).
-  bool mainOpen = true;
+  /// Whether the main window is shown.
+  bool get mainOpen => layout.mainOpen;
 
   @override
-  bool plOpen = false;
+  bool get plOpen => layout.plOpen;
   @override
-  bool plShade = false;
+  bool get plShade => layout.plShade;
   @override
-  bool windowShade = false;
+  bool get windowShade => layout.windowShade;
   @override
-  bool alwaysOnTop = false;
-  bool videoOpen = false;
-  bool libraryOpen = false;
+  bool get alwaysOnTop => layout.alwaysOnTop;
 
-  /// Whether the Album Art window is open (gen_classicart `wnd_open`).
-  bool albumArtOpen = false;
+  /// Whether the Video window alone stays on top.
+  bool get videoAlwaysOnTop => layout.videoAlwaysOnTop;
 
-  /// Whether the time display counts down (`config_timeleftmode`).
+  /// Whether the Video window is open.
+  bool get videoOpen => layout.videoOpen;
+
+  /// Whether the Media Library window is open.
+  bool get libraryOpen => layout.libraryOpen;
+
+  /// Whether the Album Art window is open.
+  bool get albumArtOpen => layout.albumArtOpen;
+
   @override
-  bool timeRemaining = false;
-  bool active = true;
+  bool get timeRemaining => layout.timeRemaining;
 
-  double _uiScale = 1.0;
-
-  /// The window scaling factor (1.0, 2.0, or 3.0) from the Window menu.
   @override
-  double get uiScale => _uiScale;
+  double get uiScale => layout.uiScale;
 
   /// 0..255, volume.bmp row index maps `volume * 27 / 255`.
   @override
@@ -498,24 +463,17 @@ class PlayerState extends ArcaneService
   @override
   int playIcon = 2;
 
-  /// The preamp slider: 0 (top, +12 dB) to 63 (bottom, -12 dB), 31 = 0 dB,
-  /// as the original's `config_preamp`.
   @override
-  int preamp = Equalizer.neutral;
+  int get preamp => equalizer.preamp;
 
-  /// The 10 band sliders (70 Hz to 16 kHz), in the preamp's scale
-  /// (`eq_tab`).
   @override
-  final List<int> eqBands = List.filled(10, Equalizer.neutral);
+  List<int> get eqBands => equalizer.bands;
 
-  /// Whether the Equalizer is enabled (the ON button; off at first, as
-  /// `config_use_eq`).
   @override
-  bool eqEnabled = false;
+  bool get eqEnabled => equalizer.enabled;
 
-  /// Whether the Equalizer presets auto-load per song (the AUTO button).
   @override
-  bool eqAuto = false;
+  bool get eqAuto => equalizer.auto;
 
   Timer? _ticker;
 
@@ -697,7 +655,7 @@ class PlayerState extends ArcaneService
     if (request != _playRequest) return;
     // AUTO loads the track's preset before it starts.
     if (eqAuto) {
-      final preset = await _autoPreset(entry);
+      final preset = await equalizer.presetFor(entry);
       if (request != _playRequest) return;
       if (preset != null) applyEq(preset.preamp, preset.bands);
     }
@@ -1057,32 +1015,6 @@ class PlayerState extends ArcaneService
     if (next >= 0 && next != index) unawaited(playIndex(next));
   }
 
-  /// The preset AUTO picks for [entry] ([eqPresets.forTrack]), waiting for
-  /// its tags when its genre is needed; `null` for streams, which have none.
-  /// A source's track (a phone's music library, a server's) has tags, so
-  /// its genre picks a preset as a file's does.
-  Future<EqPreset?> _autoPreset(PlaylistEntry entry) async {
-    if (!entry.hasTags) return null;
-    return eqPresets.forTrack(
-      entry.location,
-      genres: () async {
-        await playlist.tagsRead(entry);
-        return entry.genres;
-      },
-    );
-  }
-
-  /// Applies AUTO's preset for the current entry, when AUTO is still on
-  /// and the entry still current once it is known.
-  Future<void> _autoLoadCurrent() async {
-    final entry = playlist.currentEntry;
-    if (!eqAuto || entry == null) return;
-    final preset = await _autoPreset(entry);
-    if (preset == null || !eqAuto) return;
-    if (!identical(playlist.currentEntry, entry)) return;
-    applyEq(preset.preamp, preset.bands);
-  }
-
   /// Whether playback stops when the current track ends (Ctrl+V,
   /// `BUTTON4_CTRL`).
   bool stopAfterCurrent = false;
@@ -1092,29 +1024,17 @@ class PlayerState extends ArcaneService
     notifyListeners();
   }
 
-  /// Whether a podcast episode or audiobook continues where it was left off
-  /// without asking. When off, the app asks first.
   @override
-  bool autoResume = true;
+  bool get autoResume => options.autoResume;
 
   @override
-  void setAutoResume(bool value) {
-    if (autoResume == value) return;
-    autoResume = value;
-    unawaited(_saveBool(_kAutoResumeKey, value));
-    notifyListeners();
-  }
+  void setAutoResume(bool value) => options.setAutoResume(value);
 
-  /// Restores the saved automatic resuming setting; on unless turned off.
-  Future<void> loadAutoResume() async {
-    autoResume = _store.getBool(_kAutoResumeKey) ?? true;
-    notifyListeners();
-  }
-
-  /// Whether a track fades into the next as it ends (`Enable crossfading`
-  /// in the Audio options, which modern skins bind toggles to).
   @override
-  bool crossfade = false;
+  bool get crossfade => options.crossfade;
+
+  @override
+  void setCrossfade(bool value) => options.setCrossfade(value);
 
   /// How long the end of one track and the start of the next overlap when
   /// crossfading.
@@ -1123,20 +1043,6 @@ class PlayerState extends ArcaneService
   /// The request whose track already crossfaded, or was found not to, so
   /// the ticker decides only once per track.
   int _crossfadeChecked = -1;
-
-  @override
-  void setCrossfade(bool value) {
-    if (crossfade == value) return;
-    crossfade = value;
-    unawaited(_saveBool(_kCrossfadeKey, value));
-    notifyListeners();
-  }
-
-  /// Restores the saved crossfading setting.
-  Future<void> loadCrossfade() async {
-    crossfade = _loadBool(_store, _kCrossfadeKey);
-    notifyListeners();
-  }
 
   /// Starts the next track fading in under the end of the current one, when
   /// crossfading is on, the track is long enough, and playback goes on
@@ -1395,7 +1301,7 @@ class PlayerState extends ArcaneService
       unawaited(playIndex(index));
     } else {
       playlist.setCurrent(index);
-      unawaited(_autoLoadCurrent());
+      unawaited(equalizer.applyForCurrent());
     }
   }
 
@@ -1500,423 +1406,82 @@ class PlayerState extends ArcaneService
   }
 
   @override
-  void setPreamp(int value) {
-    final clamped = value.clamp(0, 63);
-    if (clamped == preamp) return;
-    preamp = clamped;
-    _eqChanged();
-  }
+  void setPreamp(int value) => equalizer.setPreamp(value);
 
   @override
-  void setEqBand(int index, int value) {
-    if (index < 0 || index >= eqBands.length) return;
-    final clamped = value.clamp(0, 63);
-    if (clamped == eqBands[index]) return;
-    eqBands[index] = clamped;
-    _eqChanged();
-  }
+  void setEqBand(int index, int value) => equalizer.setBand(index, value);
 
   @override
-  void setEqEnabled(bool value) {
-    if (eqEnabled == value) return;
-    eqEnabled = value;
-    _eqChanged();
-  }
+  void setEqEnabled(bool value) => equalizer.setEnabled(value);
 
   @override
-  void setEqAuto(bool value) {
-    if (eqAuto == value) return;
-    eqAuto = value;
-    _eqChanged();
-    // Switching AUTO on loads the current track's preset right away.
-    if (value) unawaited(_autoLoadCurrent());
-  }
-
-  /// The main window's classic visualization options.
-  @override
-  ClassicVisOptions classicVis = const ClassicVisOptions();
-
-  void setClassicVis(ClassicVisOptions options) {
-    classicVis = options;
-    unawaited(_saveClassicVis());
-    notifyListeners();
-  }
-
-  /// A click on the visualization: spectrum, oscilloscope, off, ...
-  @override
-  void cycleClassicVis() {
-    const modes = ClassicVisMode.values;
-    setClassicVis(
-      classicVis.copyWith(
-        mode: modes[(classicVis.mode.index + 1) % modes.length],
-      ),
-    );
-  }
-
-  Future<void> _saveClassicVis() async {
-    final o = classicVis;
-    await _store.setStringList(_kClassicVisKey, [
-      "${o.mode.index}",
-      "${o.analyzerStyle.index}",
-      "${o.thinBands ? 1 : 0}",
-      "${o.scopeStyle.index}",
-      "${o.peaks ? 1 : 0}",
-      "${o.falloff}",
-      "${o.peakFalloff}",
-      "${o.refresh}",
-    ]);
-  }
-
-  /// Restores the saved classic visualization options.
-  Future<void> loadClassicVis() async {
-    final saved = _store.getStringList(_kClassicVisKey);
-    if (saved == null || saved.length < 8) return;
-    int at(int i, int max) => (int.tryParse(saved[i]) ?? 0).clamp(0, max);
-    classicVis = ClassicVisOptions(
-      mode: ClassicVisMode.values[at(0, 2)],
-      analyzerStyle: AnalyzerStyle.values[at(1, 2)],
-      thinBands: at(2, 1) == 1,
-      scopeStyle: ScopeStyle.values[at(3, 2)],
-      peaks: at(4, 1) == 1,
-      falloff: at(5, 4),
-      peakFalloff: at(6, 4),
-      refresh: at(7, 4).clamp(1, 4),
-    );
-  }
-
-  /// Sends the EQ settings to the audio engine (`eq_set`), saves them, and
-  /// notifies listeners.
-  void _eqChanged() {
-    _engine.setEqualizer(enabled: eqEnabled, preamp: preamp, bands: eqBands);
-    unawaited(_saveEqualizer());
-    notifyListeners();
-  }
-
-  Future<void> _saveEqualizer() async {
-    await _store.setInt(_kEqPreampKey, preamp);
-    await _store.setStringList(_kEqBandsKey, [
-      for (final band in eqBands) "$band",
-    ]);
-    await _store.setBool(_kEqEnabledKey, eqEnabled);
-    await _store.setBool(_kEqAutoKey, eqAuto);
-  }
-
-  /// Restores the saved EQ settings and hands them to the audio engine.
-  Future<void> loadEqualizer() async {
-    preamp = (_store.getInt(_kEqPreampKey) ?? Equalizer.neutral).clamp(0, 63);
-    final bands = _store.getStringList(_kEqBandsKey) ?? const [];
-    for (var i = 0; i < eqBands.length && i < bands.length; i++) {
-      eqBands[i] = (int.tryParse(bands[i]) ?? Equalizer.neutral).clamp(0, 63);
-    }
-    eqEnabled = _store.getBool(_kEqEnabledKey) ?? false;
-    eqAuto = _store.getBool(_kEqAutoKey) ?? false;
-    _engine.setEqualizer(enabled: eqEnabled, preamp: preamp, bands: eqBands);
-    notifyListeners();
-  }
-
-  void toggleEq() {
-    setEqOpen(!eqOpen);
-  }
-
-  void setEqOpen(bool value) {
-    if (eqOpen == value) return;
-    eqOpen = value;
-    unawaited(_saveEqOpen(value));
-    notifyListeners();
-  }
-
-  void setMainOpen(bool value) {
-    if (mainOpen == value) return;
-    mainOpen = value;
-    unawaited(_saveBool(_kMainOpenKey, value));
-    notifyListeners();
-  }
-
-  static bool loadMainOpen(KeyValueStore store) {
-    return store.getBool(_kMainOpenKey) ?? true;
-  }
-
-  void togglePlaylist() {
-    setPlOpen(!plOpen);
-  }
-
-  void setPlOpen(bool value) {
-    if (plOpen == value) return;
-    plOpen = value;
-    unawaited(_savePlOpen(value));
-    notifyListeners();
-  }
-
-  void setVideoOpen(bool value) {
-    if (videoOpen == value) return;
-    videoOpen = value;
-    unawaited(_saveBool(_kVideoOpenKey, value));
-    notifyListeners();
-  }
-
-  void setLibraryOpen(bool value) {
-    if (libraryOpen == value) return;
-    libraryOpen = value;
-    unawaited(_saveBool(_kLibraryOpenKey, value));
-    notifyListeners();
-  }
-
-  void setAlbumArtOpen(bool value) {
-    if (albumArtOpen == value) return;
-    albumArtOpen = value;
-    unawaited(_saveBool(_kAlbumArtOpenKey, value));
-    notifyListeners();
-  }
-
-  @override
-  void toggleTimeRemaining() {
-    timeRemaining = !timeRemaining;
-    unawaited(_saveBool(_kTimeRemainingKey, timeRemaining));
-    notifyListeners();
-  }
-
-  @override
-  void setTimeRemaining(bool value) {
-    if (timeRemaining == value) return;
-    timeRemaining = value;
-    unawaited(_saveBool(_kTimeRemainingKey, value));
-    notifyListeners();
-  }
+  void setEqAuto(bool value) => equalizer.setAuto(value);
 
   /// Applies an EQ preset (preamp plus the 10 bands).
-  void applyEq(int preampValue, List<int> bands) {
-    preamp = preampValue.clamp(0, 63);
-    for (var i = 0; i < eqBands.length && i < bands.length; i++) {
-      eqBands[i] = bands[i].clamp(0, 63);
-    }
-    _eqChanged();
-  }
+  void applyEq(int preamp, List<int> bands) => equalizer.apply(preamp, bands);
 
   @override
-  void toggleWindowShade() {
-    windowShade = !windowShade;
-    unawaited(_saveWindowShade(windowShade));
-    notifyListeners();
-  }
+  ClassicVisOptions get classicVis => options.classicVis;
 
-  /// Whether the Video window alone stays on top (when [alwaysOnTop] is
-  /// off).
-  bool videoAlwaysOnTop = false;
-
-  /// Always on top for every window; from the Video window's own state, it
-  /// goes to every window (and from every window, to none).
-  @override
-  void toggleAlwaysOnTop() => _setOnTop(all: !alwaysOnTop, video: false);
-
-  /// The Video window's entry: that window alone, or none (from every
-  /// window too).
-  void toggleVideoAlwaysOnTop() {
-    final on = alwaysOnTop || videoAlwaysOnTop;
-    _setOnTop(all: false, video: !on);
-  }
-
-  void _setOnTop({required bool all, required bool video}) {
-    if (alwaysOnTop == all && videoAlwaysOnTop == video) return;
-    alwaysOnTop = all;
-    videoAlwaysOnTop = video;
-    unawaited(_saveAlwaysOnTop(all));
-    unawaited(_saveVideoAlwaysOnTop(video));
-    notifyListeners();
-  }
-
-  Future<void> _saveVideoAlwaysOnTop(bool value) async {
-    await _store.setBool(_kVideoAlwaysOnTopKey, value);
-  }
-
-  void setAlwaysOnTop(bool value) {
-    if (alwaysOnTop == value) return;
-    alwaysOnTop = value;
-    unawaited(_saveAlwaysOnTop(value));
-    notifyListeners();
-  }
+  /// Sets [classicVis].
+  void setClassicVis(ClassicVisOptions value) => options.setClassicVis(value);
 
   @override
-  void setUiScale(double value) {
-    final clamped = value.clamp(1.0, 2.0);
-    if (clamped == _uiScale) return;
-    _uiScale = clamped;
-    unawaited(_saveUiScale(clamped));
-    notifyListeners();
-  }
+  void cycleClassicVis() => options.cycleClassicVis();
 
-  void toggleUiScale() {
-    setUiScale(_uiScale == 1.0 ? 2.0 : 1.0);
-  }
+  /// Sets [eqOpen].
+  void setEqOpen(bool value) => layout.setEqOpen(value);
+
+  /// Sets [mainOpen].
+  void setMainOpen(bool value) => layout.setMainOpen(value);
+
+  /// Sets [plOpen].
+  void setPlOpen(bool value) => layout.setPlOpen(value);
+
+  /// Sets [videoOpen].
+  void setVideoOpen(bool value) => layout.setVideoOpen(value);
+
+  /// Sets [libraryOpen].
+  void setLibraryOpen(bool value) => layout.setLibraryOpen(value);
+
+  /// Sets [albumArtOpen].
+  void setAlbumArtOpen(bool value) => layout.setAlbumArtOpen(value);
 
   @override
-  @override
-  void toggleEqShade() {
-    eqShade = !eqShade;
-    unawaited(_saveEqShade(eqShade));
-    notifyListeners();
-  }
+  void toggleTimeRemaining() => layout.toggleTimeRemaining();
 
   @override
-  void togglePlShade() {
-    plShade = !plShade;
-    unawaited(_savePlShade(plShade));
-    notifyListeners();
-  }
+  void setTimeRemaining(bool value) => layout.setTimeRemaining(value);
+
+  @override
+  void toggleWindowShade() => layout.toggleWindowShade();
+
+  @override
+  void toggleAlwaysOnTop() => layout.toggleAlwaysOnTop();
+
+  /// Puts the Video window alone on top, or none.
+  void toggleVideoAlwaysOnTop() => layout.toggleVideoAlwaysOnTop();
+
+  /// Sets [alwaysOnTop].
+  void setAlwaysOnTop(bool value) => layout.setAlwaysOnTop(value);
+
+  @override
+  void setUiScale(double value) => layout.setUiScale(value);
+
+  /// Switches between the original size and double size.
+  void toggleUiScale() => layout.toggleUiScale();
+
+  @override
+  void toggleEqShade() => layout.toggleEqShade();
+
+  @override
+  void togglePlShade() => layout.togglePlShade();
 
   /// Whether every window that can be shaded (main, EQ, playlist) is shaded.
-  bool get allShadesShaded => windowShade && eqShade && plShade;
+  bool get allShadesShaded => layout.allShadesShaded;
 
   /// Shades or unshades every window that supports it.
-  void toggleAllShades() {
-    final shade = !allShadesShaded;
-    var changed = false;
-    if (windowShade != shade) {
-      windowShade = shade;
-      unawaited(_saveWindowShade(shade));
-      changed = true;
-    }
-    if (eqShade != shade) {
-      eqShade = shade;
-      unawaited(_saveEqShade(shade));
-      changed = true;
-    }
-    if (plShade != shade) {
-      plShade = shade;
-      unawaited(_savePlShade(shade));
-      changed = true;
-    }
-    if (changed) notifyListeners();
-  }
-
-  Future<void> _saveBool(String key, bool value) async {
-    await _store.setBool(key, value);
-  }
-
-  static bool _loadBool(KeyValueStore store, String key) {
-    return store.getBool(key) ?? false;
-  }
-
-  static bool loadVideoOpen(KeyValueStore store) =>
-      _loadBool(store, _kVideoOpenKey);
-
-  static bool loadLibraryOpen(KeyValueStore store) =>
-      _loadBool(store, _kLibraryOpenKey);
-
-  static bool loadAlbumArtOpen(KeyValueStore store) =>
-      _loadBool(store, _kAlbumArtOpenKey);
-
-  static bool loadTimeRemaining(KeyValueStore store) =>
-      _loadBool(store, _kTimeRemainingKey);
-
-  Future<void> _saveWindowShade(bool value) async {
-    await _store.setBool(_kWindowShadeKey, value);
-  }
-
-  Future<void> _saveAlwaysOnTop(bool value) async {
-    await _store.setBool(_kAlwaysOnTopKey, value);
-  }
-
-  Future<void> _saveEqOpen(bool value) async {
-    await _store.setBool(_kEqOpenKey, value);
-  }
-
-  Future<void> _saveEqShade(bool value) async {
-    await _store.setBool(_kEqShadeKey, value);
-  }
-
-  Future<void> _savePlOpen(bool value) async {
-    await _store.setBool(_kPlOpenKey, value);
-  }
-
-  Future<void> _savePlShade(bool value) async {
-    await _store.setBool(_kPlShadeKey, value);
-  }
-
-  Future<void> _saveUiScale(double value) async {
-    await _store.setDouble(_kUiScaleKey, value);
-  }
-
-  static bool loadWindowShade(KeyValueStore store) {
-    return store.getBool(_kWindowShadeKey) ?? false;
-  }
-
-  static bool loadAlwaysOnTop(KeyValueStore store) {
-    return store.getBool(_kAlwaysOnTopKey) ?? false;
-  }
-
-  static bool loadEqOpen(KeyValueStore store, {bool fallback = false}) {
-    return store.getBool(_kEqOpenKey) ?? fallback;
-  }
-
-  static bool loadEqShade(KeyValueStore store) {
-    return store.getBool(_kEqShadeKey) ?? false;
-  }
-
-  static bool loadPlOpen(KeyValueStore store, {bool fallback = false}) {
-    return store.getBool(_kPlOpenKey) ?? fallback;
-  }
-
-  static bool loadPlShade(KeyValueStore store) {
-    return store.getBool(_kPlShadeKey) ?? false;
-  }
-
-  static double loadUiScale(KeyValueStore store) {
-    return (store.getDouble(_kUiScaleKey) ?? 1.0).clamp(1.0, 3.0);
-  }
-
-  /// The name of the active skin, or `null` when the default (Base) applies.
-  static String? loadActiveSkin(KeyValueStore store) {
-    return store.getString(_kActiveSkinKey);
-  }
-
-  /// Persists the active skin name; `null` restores the default.
-  static Future<void> saveActiveSkin(KeyValueStore store, String? name) async {
-    if (name == null) {
-      await store.remove(_kActiveSkinKey);
-    } else {
-      await store.setString(_kActiveSkinKey, name);
-    }
-  }
-
-  /// Loads the saved top-left position of the window named [window]
-  /// (`"main"`, `"eq"`, or `"pl"`), or `null` when never moved.
-  static (double, double)? loadWindowPos(KeyValueStore store, String window) {
-    final x = store.getDouble(_windowPosKey(window, "x"));
-    final y = store.getDouble(_windowPosKey(window, "y"));
-    if (x == null || y == null) return null;
-    return (x, y);
-  }
-
-  /// Persists the top-left position of the window named [window].
-  static Future<void> saveWindowPos(
-    KeyValueStore store,
-    String window,
-    double x,
-    double y,
-  ) async {
-    await store.setDouble(_windowPosKey(window, "x"), x);
-    await store.setDouble(_windowPosKey(window, "y"), y);
-  }
-
-  /// Loads the saved size (width, height) of the window named [window], or
-  /// `null` when never resized.
-  static (double, double)? loadWindowSize(KeyValueStore store, String window) {
-    final w = store.getDouble(_windowSizeKey(window, "w"));
-    final h = store.getDouble(_windowSizeKey(window, "h"));
-    if (w == null || h == null) return null;
-    return (w, h);
-  }
-
-  /// Persists the size (width, height) of the window named [window].
-  static Future<void> saveWindowSize(
-    KeyValueStore store,
-    String window,
-    double w,
-    double h,
-  ) async {
-    await store.setDouble(_windowSizeKey(window, "w"), w);
-    await store.setDouble(_windowSizeKey(window, "h"), h);
-  }
+  void toggleAllShades() => layout.toggleAllShades();
 
   /// Follows the playback position for the display and seek bar.
   void _startTicker() {
@@ -1984,6 +1549,9 @@ class PlayerState extends ArcaneService
     unawaited(_engine.stop());
     _engine.dispose();
     video?.dispose();
+    equalizer.dispose();
+    options.dispose();
+    layout.dispose();
     playlist.removeListener(notifyListeners);
     playlist.dispose();
     buffering.removeListener(_bufferingChanged);

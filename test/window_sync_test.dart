@@ -246,8 +246,8 @@ void main() {
     }
     dialogs.windows[AmpedDialog.about] = _Controller();
     player
-      ..eqOpen = true
-      ..plOpen = true;
+      ..setEqOpen(true)
+      ..setPlOpen(true);
     sync.follow();
     final open = {...dock.visible};
     expect(open, containsAll([SkinWindow.eq, SkinWindow.pl]));

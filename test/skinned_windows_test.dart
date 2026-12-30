@@ -119,7 +119,7 @@ void main() {
 
   test("the video window can stay on top alone", () {
     expect(windows.staysOnTop(SkinWindow.video), isFalse);
-    player.videoAlwaysOnTop = true;
+    player.toggleVideoAlwaysOnTop();
     expect(windows.staysOnTop(SkinWindow.video), isTrue);
     expect(windows.staysOnTop(SkinWindow.eq), isFalse);
   });

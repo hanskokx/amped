@@ -655,11 +655,11 @@ void main() {
         store: settings,
         engine: overrun,
       );
-      await restored.loadCrossfade();
+      restored.options.load();
       expect(restored.crossfade, isTrue);
       player.setCrossfade(false);
       await pumpEventQueue();
-      await restored.loadCrossfade();
+      restored.options.load();
       expect(restored.crossfade, isFalse);
     });
   });
@@ -670,7 +670,7 @@ void main() {
         store: settings,
         engine: _OverrunEngine(),
       );
-      await player.loadAutoResume();
+      player.options.load();
       expect(player.autoResume, isTrue);
       player.setAutoResume(false);
       await pumpEventQueue();
@@ -678,16 +678,17 @@ void main() {
         store: settings,
         engine: _OverrunEngine(),
       );
-      await restored.loadAutoResume();
+      restored.options.load();
       expect(restored.autoResume, isFalse);
     });
 
     test("video resuming is its own setting, on by default", () async {
+      final settings = MemoryKeyValueStore();
       final player = PlayerState(
         store: settings,
         engine: _OverrunEngine(),
       );
-      await player.loadVideoOptions();
+      player.options.load();
       expect(player.videoAutoResume, isTrue);
       player.setVideoAutoResume(false);
       await pumpEventQueue();
@@ -695,7 +696,7 @@ void main() {
         store: settings,
         engine: _OverrunEngine(),
       );
-      await restored.loadVideoOptions();
+      restored.options.load();
       expect(restored.videoAutoResume, isFalse);
       // The video setting leaves audio resuming alone.
       expect(restored.autoResume, isTrue);

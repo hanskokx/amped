@@ -212,7 +212,7 @@ void main() {
   });
 
   test("with auto-resume on, the place it was left is taken", () async {
-    player.autoResume = true;
+    player.setAutoResume(true);
     sources.resume["episode"] = const Duration(minutes: 5);
 
     expect(
@@ -330,7 +330,7 @@ void main() {
         postponeSignIn: postponed.add,
       );
       sources.resume["episode"] = const Duration(minutes: 5);
-      player.autoResume = false;
+      player.setAutoResume(false);
     });
 
     Future<void> show(WidgetTester tester) async {

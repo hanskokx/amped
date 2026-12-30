@@ -27,6 +27,8 @@ import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "../player/video_engine.dart";
+import "../player/window_layout_state.dart";
+import "../player/window_layout_store.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
 import "device_bridge.dart";
@@ -77,15 +79,19 @@ Future<void> runAmpedMobile() async {
   if (platform == HostPlatform.ios) {
     videoEngine.movedFiles = await DeviceBridge().movedVideos();
   }
+  final WindowLayoutState layout = WindowLayoutStore(
+    store: store,
+  ).readHandheld();
   final PlayerState player = PlayerState(
     store: store,
-    eqOpen: PlayerState.loadEqOpen(store, fallback: true),
-    plOpen: PlayerState.loadPlOpen(store, fallback: true),
-    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
-    timeRemaining: PlayerState.loadTimeRemaining(store),
-    windowShade: PlayerState.loadWindowShade(store),
-    eqShade: PlayerState.loadEqShade(store),
-    plShade: PlayerState.loadPlShade(store),
+    eqOpen: layout.eqOpen,
+    plOpen: layout.plOpen,
+    albumArtOpen: layout.albumArtOpen,
+    timeRemaining: layout.timeRemaining,
+    windowShade: layout.windowShade,
+    eqShade: layout.eqShade,
+    plShade: layout.plShade,
+    videoAlwaysOnTop: layout.videoAlwaysOnTop,
     video: videoEngine,
   );
   player.version = (await PackageInfo.fromPlatform()).version;
@@ -102,11 +108,8 @@ Future<void> runAmpedMobile() async {
           )}",
     },
   );
-  await player.loadEqualizer();
-  await player.loadCrossfade();
-  await player.loadAutoResume();
-  await player.loadClassicVis();
-  await player.loadVideoOptions();
+  player.equalizer.load();
+  player.options.load();
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);

@@ -1617,8 +1617,10 @@ class AmpedShell extends ChangeNotifier
     dialogs: dialogManager,
     store: injector<KeyValueStore>(),
     guard: () => startupGuard,
-    saveActiveSkin: (name) =>
-        PlayerState.saveActiveSkin(injector<KeyValueStore>(), name),
+    saveActiveSkin: (name) => injector<KeyValueStore>().setString(
+      SkinManager.activeSkinKey,
+      name,
+    ),
     reportLoadFailure: reportSkinLoadFailure,
   );
 

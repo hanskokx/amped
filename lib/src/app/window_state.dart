@@ -2,12 +2,13 @@ import "dart:async";
 import "dart:math";
 import "dart:ui";
 
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:window_dock/window_dock.dart";
 
-import "../player/player_state.dart";
+import "../player/window_layout_store.dart";
 import "main_window_scale.dart";
 
 /// The skinned windows' sizes, scales and positions: what size each has, how
@@ -71,13 +72,14 @@ class WindowState {
     })
   >
   loadSaved(KeyValueStore store) async {
+    final layouts = WindowLayoutStore(store: store);
     final positions = <SkinWindow, Offset>{};
     final sizes = <SkinWindow, Size>{};
     for (final window in SkinWindow.values) {
-      final pos = PlayerState.loadWindowPos(store, window.key);
+      final pos = layouts.position(window.key);
       if (pos != null) positions[window] = Offset(pos.$1, pos.$2);
       if (window.resizable) {
-        final size = PlayerState.loadWindowSize(store, "${window.key}_base");
+        final size = layouts.size("${window.key}_base");
         if (size != null) {
           final saved = Size(size.$1, size.$2);
           // The Album Art window was sized to its cover, not the grid.
@@ -112,12 +114,22 @@ class WindowState {
       await _store.setDouble("amped.window_${window.key}_y", rect.top);
     }
     await _store.setDouble(mainScaleKey, mainScale);
+    final layouts = WindowLayoutStore(store: _store);
     for (final entry in sizes.entries) {
-      await PlayerState.saveWindowSize(
-        _store,
+      final saved = await layouts.saveSize(
         "${entry.key.key}_base",
         entry.value.width,
         entry.value.height,
+      );
+      saved.fold(
+        onSuccess: (_) {},
+        onError: (_, _) => Arcane.log(
+          "Leaving a window's saved size as it was",
+          level: Level.debug,
+          module: "WindowState",
+          method: "save",
+          metadata: {"window": entry.key.key},
+        ),
       );
     }
   }

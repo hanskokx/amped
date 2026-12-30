@@ -85,6 +85,13 @@ const Set<String> converted = <String>{
   "lib/src/app/playlist_recovery.dart",
   "lib/src/app/unreadable_list.dart",
   "lib/src/dialogs/recover_playlist_page.dart",
+  "lib/src/player/equalizer.dart",
+  "lib/src/player/equalizer_control.dart",
+  "lib/src/player/playback_options.dart",
+  "lib/src/player/setting_saver.dart",
+  "lib/src/player/window_layout.dart",
+  "lib/src/player/window_layout_state.dart",
+  "lib/src/player/window_layout_store.dart",
   "packages/feature/amped_playlist/lib/src/classes/playlist_file.dart",
 };
 

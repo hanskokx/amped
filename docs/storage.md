@@ -35,6 +35,15 @@ whether to recover it:
 - Closing the window answers neither. The copy then outlives the next quit and
   is offered again, and that run's own changes are not copied.
 
+## The player's settings
+
+`EqualizerControl` and `PlaybackOptions` keep their own settings, and
+`WindowLayoutStore` which windows are open, shaded and on top, and their sizes.
+They save as soon as a setting changes, through `SettingSaver`: a setting that
+can't be saved is logged and holds until the app ends. A phone reads the window
+layout with `readHandheld`, which leaves out what only a desktop has, as the
+settings may be a desktop's, restored from a backup.
+
 ## The studios' look
 
 `StudioSettings` (`amped_theme`) keeps the studios' brightness, the code

@@ -333,10 +333,10 @@ void main() {
 
       /// Plays the held track, as far as its wait.
       Future<void> start() async {
-        await add([b, hold.location, c]);
         // AUTO is on from the start, with a genre that has a preset.
+        player.setEqAuto(true);
+        await add([b, hold.location, c]);
         player.playlist.entryAt(1).genres = const ["Rock"];
-        player.eqAuto = true;
         bench.hold(hold.wait, after: hold.after);
         first = player.playIndex(1);
         await pumpEventQueue();
@@ -417,9 +417,9 @@ void main() {
     }
 
     test("the genre of its preset has no preset applied yet", () async {
+      player.setEqAuto(true);
       await add([share, b]);
       player.playlist.entryAt(0).genres = const ["Rock"];
-      player.eqAuto = true;
       bench.hold(Wait.tags, after: 1);
       final first = player.playIndex(0);
       await pumpEventQueue();
