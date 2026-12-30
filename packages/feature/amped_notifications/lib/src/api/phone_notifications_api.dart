@@ -1,8 +1,6 @@
 import "package:amped_core/amped_core.dart";
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 
-import "logged_call.dart";
-
 /// The one notification a phone posts itself, beside the system's media
 /// controls: that Amped needs the user. A call that fails is returned as a
 /// `Result`.
@@ -50,8 +48,8 @@ class SystemPhoneNotificationsApi implements PhoneNotificationsApi {
   /// Not in line with the other calls: the user may leave the question
   /// unanswered for good.
   @override
-  Future<Result<void, AppError>> requestPermission() => _logged(
-    "Could not ask for notification permission",
+  Future<Result<void, AppError>> requestPermission() => _guarded(
+    "requestPermission",
     () async {
       await _plugin
           .resolvePlatformSpecificImplementation<
@@ -68,7 +66,7 @@ class SystemPhoneNotificationsApi implements PhoneNotificationsApi {
 
   @override
   Future<Result<void, AppError>> show(String title) => _call(
-    "Could not show a notification",
+    "show",
     () => _plugin.show(
       id: _id,
       title: title,
@@ -86,26 +84,32 @@ class SystemPhoneNotificationsApi implements PhoneNotificationsApi {
 
   @override
   Future<Result<void, AppError>> withdraw() => _call(
-    "Could not take a notification away",
+    "withdraw",
     () => _plugin.cancel(id: _id),
   );
 
+  /// [call] in line after the calls before it.
   Future<Result<void, AppError>> _call(
-    String message,
+    String method,
     Future<void> Function() call,
   ) {
-    final result = _last.then((_) => _logged(message, call));
+    final result = _last.then((_) => _guarded(method, call));
     _last = result.then((_) {}, onError: (_) {});
     return result;
   }
 
-  Future<Result<void, AppError>> _logged(
-    String message,
+  /// [call] once the plugin is ready, with its failure logged for [method].
+  Future<Result<void, AppError>> _guarded(
+    String method,
     Future<void> Function() call,
-  ) => loggedCall<void>("PhoneNotificationsApi", message, () async {
-    await (_ready ??= _initialize());
-    await call();
-  });
+  ) => Guard.run<void>(
+    () async {
+      await (_ready ??= _initialize());
+      await call();
+    },
+    module: "SystemPhoneNotificationsApi",
+    method: method,
+  );
 
   /// Asks for no permission: that is [requestPermission]'s.
   Future<void> _initialize() async {

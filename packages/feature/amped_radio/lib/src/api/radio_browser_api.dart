@@ -3,7 +3,6 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped_core/amped_core.dart";
-import "package:amped_logging/amped_logging.dart";
 
 import "../classes/radio_station.dart";
 
@@ -31,6 +30,7 @@ class RadioBrowserApi {
 
   /// The genres (the directory's tags) with the most stations.
   Future<Result<List<String>, AppError>> genres() => _call(
+    "genres",
     "/json/tags",
     {
       "order": "stationcount",
@@ -49,21 +49,25 @@ class RadioBrowserApi {
 
   /// The stations most often played.
   Future<Result<List<RadioStation>, AppError>> top() =>
-      _stations({"order": "clickcount"});
+      _stations("top", {"order": "clickcount"});
 
   /// The stations tagged [genre].
   Future<Result<List<RadioStation>, AppError>> byGenre(String genre) =>
-      _stations({"tag": genre, "tagExact": "true", "order": "clickcount"});
+      _stations("byGenre", {
+        "tag": genre,
+        "tagExact": "true",
+        "order": "clickcount",
+      });
 
   /// The stations whose name matches [query].
   Future<Result<List<RadioStation>, AppError>> search(String query) =>
-      _stations({"name": query, "order": "clickcount"});
+      _stations("search", {"name": query, "order": "clickcount"});
 
   /// The station(s) the directory knows at the stream address [url], so a
   /// stream in the playlist can be named. Unlike the lists this asks no
   /// ordering and keeps offline stations, whose name still resolves.
   Future<Result<List<RadioStation>, AppError>> byUrl(String url) =>
-      _call("/json/stations/byurl", {"url": url}, _stationList);
+      _call("byUrl", "/json/stations/byurl", {"url": url}, _stationList);
 
   /// Whether a tag is worth listing: a word, not a stray symbol or a string
   /// of digits.
@@ -71,8 +75,10 @@ class RadioBrowserApi {
       tag.trim().length > 1 && RegExp("[A-Za-z]").hasMatch(tag);
 
   Future<Result<List<RadioStation>, AppError>> _stations(
+    String method,
     Map<String, String> query,
   ) => _call(
+    method,
     "/json/stations/search",
     {"reverse": "true", "hidebroken": "true", "limit": "$limit", ...query},
     _stationList,
@@ -112,22 +118,18 @@ class RadioBrowserApi {
     );
   }
 
+  /// What [parse] makes of the directory's answer at [path]. [method] is the
+  /// public call that asked, for the log.
   Future<Result<T, AppError>> _call<T>(
+    String method,
     String path,
     Map<String, String> query,
     T Function(List<Object?> json) parse,
-  ) async {
-    final result = await guard(() async => parse(await _fetch(path, query)));
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not read the Radio Browser directory",
-        level: Level.warning,
-        module: "RadioBrowserApi",
-        metadata: {"call": path, "error": result.error.message},
-      );
-    }
-    return result;
-  }
+  ) => Guard.run(
+    () async => parse(await _fetch(path, query)),
+    module: "RadioBrowserApi",
+    method: method,
+  );
 
   Future<List<Object?>> _fetch(String path, Map<String, String> query) async {
     final client = _client()..userAgent = "amped";

@@ -83,20 +83,32 @@ class _Notices implements PhoneNotificationsApi {
   @override
   Future<Result<void, AppError>> requestPermission() async {
     calls.add("permission");
-    return guard(() async {});
+    return Guard.run(
+      () async {},
+      module: "_Notices",
+      method: "requestPermission",
+    );
   }
 
   @override
   Future<Result<void, AppError>> show(String title) async {
     shown = title;
     calls.add("show");
-    return guard(() async {});
+    return Guard.run(
+      () async {},
+      module: "_Notices",
+      method: "show",
+    );
   }
 
   @override
   Future<Result<void, AppError>> withdraw() async {
     shown = null;
-    return guard(() async {});
+    return Guard.run(
+      () async {},
+      module: "_Notices",
+      method: "withdraw",
+    );
   }
 }
 

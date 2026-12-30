@@ -5,7 +5,6 @@ import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_disc/amped_disc.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:amped_tags/amped_tags.dart" show lookupUserAgent;
 
 import "../classes/disc_metadata.dart";
@@ -69,56 +68,46 @@ class DiscLookupApi {
   /// know the disc. When several releases share the disc, the first is taken.
   Future<Result<DiscMetadata?, AppError>> lookUp(AudioToc toc) async {
     final id = toc.musicBrainzDiscId;
-    final result = await guard(() async {
-      final response = await _musicBrainzGet(
-        _musicBrainz
-            .resolve("discid/$id")
-            .replace(
-              queryParameters: {
-                "fmt": "json",
-                "inc": "recordings+artist-credits",
-              },
-            ),
-      );
-      if (response.statusCode == 404) return null;
-      if (response.statusCode != 200) {
-        throw HttpException("MusicBrainz answered ${response.statusCode}");
-      }
-      return parseDiscId(utf8.decode(response.body), id);
-    });
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not look the disc up",
-        level: Level.warning,
-        module: "DiscLookupApi",
-        metadata: {"disc": id, "error": result.error.message},
-      );
-    }
-    return result;
+    return Guard.run(
+      () async {
+        final response = await _musicBrainzGet(
+          _musicBrainz
+              .resolve("discid/$id")
+              .replace(
+                queryParameters: {
+                  "fmt": "json",
+                  "inc": "recordings+artist-credits",
+                },
+              ),
+        );
+        if (response.statusCode == 404) return null;
+        if (response.statusCode != 200) {
+          throw HttpException("MusicBrainz answered ${response.statusCode}");
+        }
+        return parseDiscId(utf8.decode(response.body), id);
+      },
+      module: "DiscLookupApi",
+      method: "lookUp",
+    );
   }
 
   /// The front cover of the MusicBrainz release [releaseId], or null when
   /// the archive has none.
   Future<Result<Uint8List?, AppError>> cover(String releaseId) async {
-    final result = await guard(() async {
-      final response = await _http(
-        _coverArt.resolve("release/$releaseId/front-500"),
-      );
-      if (response.statusCode == 404) return null;
-      if (response.statusCode != 200) {
-        throw HttpException("The archive answered ${response.statusCode}");
-      }
-      return response.body;
-    });
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not get the cover",
-        level: Level.warning,
-        module: "DiscLookupApi",
-        metadata: {"release": releaseId, "error": result.error.message},
-      );
-    }
-    return result;
+    return Guard.run(
+      () async {
+        final response = await _http(
+          _coverArt.resolve("release/$releaseId/front-500"),
+        );
+        if (response.statusCode == 404) return null;
+        if (response.statusCode != 200) {
+          throw HttpException("The archive answered ${response.statusCode}");
+        }
+        return response.body;
+      },
+      module: "DiscLookupApi",
+      method: "cover",
+    );
   }
 
   /// Requests to MusicBrainz go one at a time, [interval] apart.

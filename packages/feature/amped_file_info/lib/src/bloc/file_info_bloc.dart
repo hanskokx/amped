@@ -1,7 +1,6 @@
 import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:amped_tags/amped_tags.dart";
 import "package:dart_mappable/dart_mappable.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -59,8 +58,6 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
       api.book(path),
       api.video(path),
     ).wait;
-    if (book.isFailure) _warn("Could not read the audiobook", book.error);
-    if (video.isFailure) _warn("Could not read the video", video.error);
     final shown = video.isSuccess ? video.value : null;
     if (emit.isDone) return;
     emit(
@@ -97,10 +94,7 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
     Emitter<FileInfoState> emit,
   ) async {
     final picked = await api.pickImage();
-    if (picked.isFailure) {
-      _warn("Could not load the image", picked.error);
-      return;
-    }
+    if (picked.isFailure) return;
     final data = picked.value;
     if (data == null || emit.isDone) return;
     await _applyPicture(data, emit, replaceSelected: event.replaceSelected);
@@ -118,9 +112,6 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
     final downloaded = event.audiobook
         ? await api.downloadBookCover(author: event.artist, book: event.album)
         : await api.downloadCover(artist: event.artist, album: event.album);
-    if (downloaded.isFailure) {
-      _warn("Could not download the artwork", downloaded.error);
-    }
     if (emit.isDone) return;
     final data = downloaded.isSuccess ? downloaded.value : null;
     emit(state.copyWith(downloading: false));
@@ -195,10 +186,7 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
     Emitter<FileInfoState> emit,
   ) async {
     final made = await api.fileIcon(cover);
-    if (made.isFailure) {
-      _warn("Could not make the file icon", made.error);
-      return;
-    }
+    if (made.isFailure) return;
     final icon = made.value;
     if (icon == null || emit.isDone) return;
     final picture = EmbeddedPicture(
@@ -241,8 +229,7 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
   ) async {
     final selected = state.selectedPicture;
     if (selected == null) return;
-    final result = await api.exportPicture(state.pictures[selected]);
-    if (result.isFailure) _warn("Could not save the image", result.error);
+    await api.exportPicture(state.pictures[selected]);
   }
 
   Future<void> _onSave(
@@ -270,11 +257,4 @@ class FileInfoBloc extends Bloc<FileInfoEvent, FileInfoState> {
     }
     emit(state.copyWith(saving: false, saved: true));
   }
-
-  void _warn(String message, AppError error) => Arcane.log(
-    message,
-    metadata: {"error": error.message},
-    level: Level.warning,
-    module: "FileInfoBloc",
-  );
 }

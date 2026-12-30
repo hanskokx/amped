@@ -203,14 +203,6 @@ class SkinBrowserBloc extends Bloc<SkinBrowserEvent, SkinBrowserState> {
     );
     final downloaded = await _api.download(skin);
     AppError? failure = downloaded.isFailure ? downloaded.error : null;
-    if (failure != null) {
-      Arcane.log(
-        "Could not download the skin",
-        metadata: {"skin": "${skin.pageUrl}", "error": "$failure"},
-        level: Level.warning,
-        module: "SkinBrowser",
-      );
-    }
     if (failure == null) {
       try {
         await _install(

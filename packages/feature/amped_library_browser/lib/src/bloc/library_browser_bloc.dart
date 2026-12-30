@@ -1,4 +1,3 @@
-import "package:amped_logging/amped_logging.dart";
 import "package:dart_mappable/dart_mappable.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
@@ -51,14 +50,6 @@ class LibraryBrowserBloc
         preferencesRevision: state.preferencesRevision + (preferences ? 1 : 0),
       ),
     );
-    final result = await _api.save(settings);
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not save the Media Library settings",
-        metadata: {"error": result.error.message},
-        level: Level.warning,
-        module: "LibraryBrowserBloc",
-      );
-    }
+    await _api.save(settings);
   }
 }

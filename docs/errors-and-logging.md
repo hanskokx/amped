@@ -32,9 +32,18 @@ could not be reached or timed out (`NetworkError`), refused the sign-in or the
 token (`AuthError`), did not have what was asked for (`NotFoundError`), work
 the caller stopped (`CancelledError`), and anything else
 (`UnexpectedError`). An API that needs more declares its own sealed error
-type. `guard` runs a body and returns its value or an `AppError`; it is the
-boundary where exceptions end, and it classifies sockets, TLS failures, HTTP
-errors and timeouts as `NetworkError`. Errors (bugs) are not caught.
+type.
+
+`Guard.run` runs a body and returns its value or an `AppError`, classifying
+sockets, TLS failures, HTTP errors and timeouts as `NetworkError`. `Guard.sync`
+does the same for a body that returns at once, and `Guard.typed` takes a `map`
+that turns every exception into the API's own error type. Errors (bugs) are not
+caught.
+
+Guard logs each exception it catches, with its stack trace, as a warning, or as
+debug for a `CancelledError`. The message is constant; `module` and `method` say
+who called, and the exception is in the metadata. A caller does not log the
+failure again.
 
 ## Server messages
 

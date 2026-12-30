@@ -18,7 +18,7 @@ class SkinArchiveApi {
     required SkinSort sort,
     required SkinKind kind,
     required int offset,
-  }) => guard(
+  }) => Guard.run(
     () => _library.browse(
       query: query,
       sort: sort,
@@ -26,14 +26,20 @@ class SkinArchiveApi {
       offset: offset,
     ),
     map: _mapException,
+    module: "SkinArchiveApi",
+    method: "browse",
   );
 
   /// Whether the internet answers at all.
   Future<bool> isOnline() => _library.isOnline();
 
   /// The skin's archive.
-  Future<Result<Uint8List, AppError>> download(ArchiveSkin skin) =>
-      guard(() => _library.download(skin), map: _mapException);
+  Future<Result<Uint8List, AppError>> download(ArchiveSkin skin) => Guard.run(
+    () => _library.download(skin),
+    map: _mapException,
+    module: "SkinArchiveApi",
+    method: "download",
+  );
 
   /// A picture of [skin]. This throws when there is none, for an image
   /// loader to show its placeholder.

@@ -1,7 +1,6 @@
 import "dart:io";
 
 import "package:amped_core/amped_core.dart";
-import "package:amped_logging/amped_logging.dart";
 import "package:path_provider/path_provider.dart";
 import "package:url_launcher/url_launcher.dart";
 
@@ -42,17 +41,12 @@ class UpdatesApi {
 
   /// Opens the system's installer for [file]. Whether it opened.
   Future<bool> install(File file) async {
-    final result = await guard(() async => await _install?.call(file) ?? false);
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not open the installer",
-        level: Level.warning,
-        module: "UpdatesApi",
-        metadata: {"location": file.path, "error": result.error.message},
-      );
-      return false;
-    }
-    return result.value;
+    final result = await Guard.run(
+      () async => await _install?.call(file) ?? false,
+      module: "UpdatesApi",
+      method: "install",
+    );
+    return result.isSuccess && result.value;
   }
 
   /// How Amped was installed; null when it can't update this install.
@@ -64,8 +58,8 @@ class UpdatesApi {
     UpdateAsset asset, {
     required InstallKind? kind,
     void Function(double progress)? onProgress,
-  }) async {
-    final result = await guard(() async {
+  }) => Guard.run(
+    () async {
       final file = await _downloader.download(
         asset,
         await _downloads(),
@@ -75,31 +69,19 @@ class UpdatesApi {
         await Process.run("chmod", ["+x", file.path]);
       }
       return file;
-    });
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not download the update",
-        level: Level.warning,
-        module: "UpdatesApi",
-        metadata: {"location": "${asset.url}", "error": result.error.message},
-      );
-    }
-    return result;
-  }
+    },
+    module: "UpdatesApi",
+    method: "download",
+  );
 
   /// Opens [url] (a page, a file or a folder). Whether anything opened.
   Future<bool> open(Uri url) async {
-    final result = await guard(() => _launch(url));
-    if (result.isFailure) {
-      Arcane.log(
-        "Could not open the update",
-        level: Level.warning,
-        module: "UpdatesApi",
-        metadata: {"location": "$url", "error": result.error.message},
-      );
-      return false;
-    }
-    return result.value;
+    final result = await Guard.run(
+      () => _launch(url),
+      module: "UpdatesApi",
+      method: "open",
+    );
+    return result.isSuccess && result.value;
   }
 
   static Future<Directory> _downloadsFolder() async {

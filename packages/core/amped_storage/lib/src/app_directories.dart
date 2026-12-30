@@ -23,10 +23,12 @@ class AppDirectories {
   static FutureResult<AppDirectories, AppError> resolve({
     Future<Directory> Function() support = getApplicationSupportDirectory,
     Future<Directory> Function() temporary = getTemporaryDirectory,
-  }) => guard(
+  }) => Guard.run(
     () async => AppDirectories(
       support: await support(),
       temporary: await temporary(),
     ),
+    module: "AppDirectories",
+    method: "resolve",
   );
 }
