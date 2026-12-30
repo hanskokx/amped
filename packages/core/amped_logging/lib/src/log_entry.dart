@@ -89,19 +89,27 @@ class LogEntry {
   LogEntry cut(int length) => LogEntry(
     time: time,
     level: level,
-    message: _cutText(message, length),
+    message: cutText(message, length),
     metadata: {
       for (final MapEntry<String, Object?> entry in metadata.entries)
         entry.key: _cutValue(entry.value, length, _maxDepth).$1,
     },
     stackTrace: switch (stackTrace) {
       null => null,
-      final String text => _cutText(text, length),
+      final String text => cutText(text, length),
     },
   );
 
-  static String _cutText(String text, int length) =>
-      text.length <= length ? text : "${text.substring(0, length)}…";
+  /// [text], or when it is longer its first [length] characters and "…". An
+  /// emoji that would be cut in two, as it counts as two, is left out.
+  static String cutText(String text, int length) {
+    if (text.length <= length) return text;
+    final bool splits = length > 0 && _isFirstHalf(text.codeUnitAt(length - 1));
+    return "${text.substring(0, splits ? length - 1 : length)}…";
+  }
+
+  /// Whether [unit] is the first of the two that make one character.
+  static bool _isFirstHalf(int unit) => unit & 0xFC00 == 0xD800;
 
   /// [value] in at most [length] characters and [depth] levels, and how many
   /// characters are left. Each item of a map or list takes at least one.
@@ -116,7 +124,7 @@ class LogEntry {
         int left = length - 1;
         for (final MapEntry<Object?, Object?> entry in value.entries) {
           if (left <= 0) break;
-          final String key = _cutText("${entry.key}", left);
+          final String key = cutText("${entry.key}", left);
           final (Object? item, int rest) = _cutValue(
             entry.value,
             left - key.length,
@@ -137,7 +145,7 @@ class LogEntry {
         }
         return (kept, left);
       default:
-        final String text = _cutText("$value", length < 0 ? 0 : length);
+        final String text = cutText("$value", length < 0 ? 0 : length);
         return (text, length - text.length - 1);
     }
   }

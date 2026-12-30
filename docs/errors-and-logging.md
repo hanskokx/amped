@@ -153,7 +153,7 @@ their value replaced whole:
 the environment and the last log lines that fit in its address. `LogReport`
 (`amped_logging`) builds the report from the log entries:
 
-- The environment, unchanged, then the log in a code block: the run before,
+- The environment, not redacted, then the log in a code block: the run before,
   when there is one, and this run. The run before is always labelled, "did not
   end cleanly (crashed or was killed)" or "ended, or stopped in the background".
   On a phone, a crash in the background is labelled as the second.
@@ -162,10 +162,12 @@ the environment and the last log lines that fit in its address. `LogReport`
 - Entries in a row that say the same are one line with a count. One that keeps
   coming back between others is shown 20 times for a run, and the older ones are
   counted.
-- At most 60,000 characters, which GitHub takes in an issue. When there is more,
+- At most 58,000 characters. GitHub takes 65,536 in an issue, and the user
+  pastes the report into a form that is already filled in. When there is more,
   the last 100 lines of a run that crashed are kept first, then everything above
-  debug, then debug lines, the newest first. A run that ended cleanly gets at
-  most 15,000 characters. The report says how many entries were left out.
+  debug, then debug lines, the newest first. A run before that ended cleanly
+  gets at most 15,000 characters, and one that crashed leaves this run 10,000 if
+  it can use them. The report says how many entries were left out.
 
 Each entry goes through `ReportRedactor` on its own, its metadata before the
 line is put together, and one redactor does the whole report, so that a file

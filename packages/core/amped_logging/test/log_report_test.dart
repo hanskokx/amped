@@ -1,3 +1,4 @@
+import "dart:convert";
 import "dart:io";
 
 import "package:amped_logging/amped_logging.dart";
@@ -32,11 +33,12 @@ void main() {
   ];
 
   String build({
+    String about = environment,
     List<LogEntry> current = const [],
     LogRun? previous,
-    int maxCharacters = 60000,
+    int maxCharacters = 58000,
   }) => LogReport.build(
-    environment: environment,
+    environment: about,
     current: current,
     previous: previous,
     maxCharacters: maxCharacters,
@@ -52,7 +54,7 @@ void main() {
 
   group("size", () {
     for (final bool clean in [true, false]) {
-      test("never over 60000 characters, clean: $clean", () {
+      test("never over 58000 characters, clean: $clean", () {
         final String report = build(
           current: entries(5000, "now"),
           previous: LogRun(
@@ -60,8 +62,8 @@ void main() {
             endedCleanly: clean,
           ),
         );
-        expect(report.length, lessThanOrEqualTo(60000));
-        expect(report.length, greaterThan(59000));
+        expect(report.length, lessThanOrEqualTo(58000));
+        expect(report.length, greaterThan(57000));
         expect(report, contains("n=4999."));
         expect(report, contains("entries left out]"));
       });
@@ -84,8 +86,45 @@ void main() {
           endedCleanly: false,
         ),
       );
-      expect(report.length, lessThanOrEqualTo(60000));
+      expect(report.length, lessThanOrEqualTo(58000));
       expect(report, contains("(repeated 3 times)"));
+    });
+
+    for (final int length in [59900, 70000]) {
+      test("never over with an environment of $length characters", () {
+        for (final int limit in [58000, 1000]) {
+          for (final LogRun? previous in [
+            null,
+            LogRun(entries: entries(5000, "before"), endedCleanly: true),
+            LogRun(entries: entries(5000, "before"), endedCleanly: false),
+          ]) {
+            final String report = build(
+              about: "- Amped\n~~~~\n${"y" * length}",
+              current: entries(5000, "now"),
+              previous: previous,
+              maxCharacters: limit,
+            );
+            expect(report.length, lessThanOrEqualTo(limit));
+            expect(report, startsWith("**Environment**\n- Amped\n"));
+            expect(count(report, "~~~~\n"), 2);
+            expect(report, endsWith("~~~~\n"));
+            expect(LogReport.logOf(report), contains("$thisRun\n["));
+            if (previous != null) expect(report, contains("Previous run ("));
+          }
+        }
+      });
+    }
+
+    test("a cut does not split a character in two", () {
+      final String report = build(
+        about: "🎵" * 9000,
+        current: [
+          for (int i = 0; i < 2; i++)
+            entry(i, "${"x" * i}${"🎵" * 9000}", level: "error"),
+        ],
+      );
+      expect(count(report, "…"), 3);
+      expect(utf8.decode(utf8.encode(report)), report);
     });
 
     test("debug lines are dropped before warnings", () {
@@ -132,6 +171,26 @@ void main() {
       expect(now, contains("ERROR now n=4999."));
     });
 
+    for (final String level in ["debug", "error"]) {
+      test("a crashed run's $level lines leave room for this one", () {
+        final String report = build(
+          current: entries(5000, "now"),
+          previous: LogRun(
+            entries: [
+              for (int i = 0; i < 300; i++)
+                entry(i, "$i. ${"word " * 700}", level: level),
+            ],
+            endedCleanly: false,
+          ),
+        );
+        final (String before, String now) = split(report);
+        expect(now.length, greaterThanOrEqualTo(10000));
+        expect(now, contains("n=4999."));
+        expect(before, contains(" 299. word"));
+        expect(report.length, greaterThan(50000));
+      });
+    }
+
     test("a cleanly marked run is included, labelled, with up to 15000 "
         "characters", () {
       final String report = build(
@@ -158,7 +217,7 @@ void main() {
       );
       final (String before, String now) = split(report);
       expect(count(before, "DEBUG old"), 3);
-      expect(now.length, greaterThan(58000));
+      expect(now.length, greaterThan(56000));
     });
 
     test("a crashed run takes what this one does not use", () {
@@ -166,7 +225,7 @@ void main() {
         current: entries(3, "now"),
         previous: LogRun(entries: entries(5000, "old"), endedCleanly: false),
       );
-      expect(split(report).$1.length, greaterThan(58000));
+      expect(split(report).$1.length, greaterThan(56000));
     });
 
     test("none is not mentioned", () {

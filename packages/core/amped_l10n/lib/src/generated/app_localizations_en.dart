@@ -925,7 +925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutReportBugNote =>
-      'The issue page is open, with the latest log lines filled in. The whole log is on your clipboard: paste it into the report if it was cut short. Nothing is sent until you submit it there.';
+      'The issue page is open, with the latest log lines filled in. The log is on your clipboard: paste it into the report if it was cut short. Nothing is sent until you submit it there.';
 
   @override
   String get aboutReportBugFailed =>

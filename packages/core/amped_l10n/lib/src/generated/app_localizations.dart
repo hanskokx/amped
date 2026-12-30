@@ -1642,7 +1642,7 @@ abstract class AppLocalizations {
   /// Shown in the About dialog after Report a bug, where the log went.
   ///
   /// In en, this message translates to:
-  /// **'The issue page is open, with the latest log lines filled in. The whole log is on your clipboard: paste it into the report if it was cut short. Nothing is sent until you submit it there.'**
+  /// **'The issue page is open, with the latest log lines filled in. The log is on your clipboard: paste it into the report if it was cut short. Nothing is sent until you submit it there.'**
   String get aboutReportBugNote;
 
   /// Shown in the About dialog when the browser did not open for Report a bug.

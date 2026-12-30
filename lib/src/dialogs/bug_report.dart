@@ -9,9 +9,8 @@ import "package:url_launcher/url_launcher.dart";
 typedef SkinReport = ({String name, Uri? link});
 
 /// A bug report for the issue tracker: a new issue with the environment and
-/// the tail of the log filled in, and the whole report on the clipboard. The
-/// page is only opened; the report is
-/// posted when the user submits it there.
+/// the tail of the log filled in, and the report on the clipboard. The page is
+/// only opened; the report is posted when the user submits it there.
 abstract final class BugReport {
   /// The short git commit the build was made from, passed at build time with
   /// `--dart-define=AMPED_GIT_COMMIT=$(git rev-parse --short HEAD)`.
@@ -62,7 +61,7 @@ abstract final class BugReport {
     required String logs,
     SkinReport? skin,
   }) {
-    const cut = "[earlier lines cut; the full log is on the clipboard]\n";
+    const cut = "[earlier lines cut; the log is on the clipboard]\n";
     Uri build(String log) => Uri.parse(issues).replace(
       path: "/hanskokx/amped/issues/new",
       queryParameters: {
@@ -83,7 +82,9 @@ abstract final class BugReport {
     var trimmed = false;
     while (uri.toString().length > maxUrlLength && log.length > 1) {
       // Drop the oldest lines, a fifth at a time.
-      final from = (log.length * 0.2).ceil();
+      var from = (log.length * 0.2).ceil();
+      // Not in the middle of a character, such as an emoji, that takes two.
+      if (log.codeUnitAt(from) & 0xFC00 == 0xDC00) from++;
       final next = log.indexOf("\n", from);
       log = next < 0 || next + 1 >= log.length
           ? log.substring(from)
@@ -124,7 +125,7 @@ abstract final class BugReport {
     if (skin != null) {
       Arcane.log(
         "Broken skin reported",
-        metadata: {"skin": skin.name, "link": "${skin.link}"},
+        metadata: {"skin": skin.name, "link": skin.link?.toString()},
         level: Level.info,
         module: "BugReport",
       );

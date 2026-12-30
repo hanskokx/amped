@@ -517,6 +517,18 @@ void main() {
       expect(messages(), isNot(contains("after")));
     });
 
+    test("a cut does not split a character in two", () {
+      const int length = LogEntry.maxLength;
+      final LogEntry cut = LogEntry(
+        time: DateTime(2026),
+        level: "debug",
+        message: "x${"🎵" * length}",
+        metadata: {"a": "x${"🎵" * length}"},
+      ).cut(length);
+      expect(cut.message, "x${"🎵" * (length ~/ 2 - 1)}…");
+      expect(cut.metadata["a"], cut.message);
+    });
+
     test("metadata that contains itself is cut", () {
       final Map<String, Object?> circle = {"count": 1};
       circle["self"] = circle;

@@ -31,7 +31,20 @@ void main() {
     final body = uri.queryParameters["body"]!;
     expect(body, contains("line number 1999 of the log"));
     expect(body, isNot(contains("line number 0 of the log")));
-    expect(body, contains("the full log is on the clipboard"));
+    expect(body, contains("the log is on the clipboard"));
+  });
+
+  test("a line that is cut does not start in the middle of a character", () {
+    for (final start in ["", "x"]) {
+      final uri = BugReport.newIssue(
+        environment: environment,
+        logs: "$start${"🎵" * 9000}",
+      );
+      expect(uri.toString().length, lessThanOrEqualTo(BugReport.maxUrlLength));
+      final body = uri.queryParameters["body"]!;
+      expect(body, contains("🎵"));
+      expect(body, isNot(contains("\uFFFD")));
+    }
   });
 
   test("a broken skin's report names it and asks what is wrong", () {
@@ -109,6 +122,14 @@ void main() {
         expect(text, isNot(contains("annabel")));
       }
       expect("Amped: 1.2.3".allMatches(body), hasLength(1));
+    });
+
+    test("a skin without a link has none in the log", () async {
+      await BugReport.openForApp(
+        locale: "en-US",
+        skin: (name: "Alpha", link: null),
+      );
+      expect(AppLogging.recent.entries.single.metadata["link"], isNull);
     });
 
     test("a skin's name is in the log, its link only in the form", () async {

@@ -1,4 +1,5 @@
 import "dart:collection";
+import "dart:math";
 
 import "log_entry.dart";
 import "log_file.dart";
@@ -13,31 +14,42 @@ abstract final class LogReport {
   /// How many of the last entries of a run that crashed go before all others.
   static const int _crashTail = 100;
 
+  /// What this run may always use, however much one that crashed has to say.
+  static const int _currentShare = 10000;
+
+  /// The most characters of the environment, which is a few lines.
+  static const int _maxEnvironment = 4000;
+
   /// Opens and closes the block the log is in. GitHub reads it as such on its
   /// own, and as text inside the block of backticks that the issue form has.
   static const String _fence = "~~~~";
 
-  /// A report that says [environment] as it is, then what [previous], the run
+  /// What would end the block that the log is in, or open another.
+  static final RegExp _fences = RegExp("`{3,}|~{3,}");
+
+  /// A report that says [environment], without redacting it, then what [previous], the run
   /// before, and [current], this run, logged.
   ///
-  /// It has at most [maxCharacters], if [environment] leaves room for that.
-  /// When the entries need more, the last ones of a run that crashed are kept
-  /// first, then those above debug, then debug ones, and the newest first
-  /// among each. A [previous] that was marked clean gets at most 15,000.
+  /// It has at most [maxCharacters], which leaves room for the form that it is
+  /// pasted into: GitHub takes 65,536 in an issue. A very long [environment] is
+  /// cut. When the entries need more, the last ones of a run that crashed are
+  /// kept first, then those above debug, then debug ones, and the newest first
+  /// among each. Of what is left for entries, a [previous] that was marked
+  /// clean gets at most 15,000, and one that crashed leaves 10,000 to
+  /// [current] if that can use them.
   ///
   /// Only the entries that may fit are redacted, so it is fast on a long log.
   static String build({
     required String environment,
     required List<LogEntry> current,
     LogRun? previous,
-    int maxCharacters = 60000,
+    int maxCharacters = 58000,
   }) {
-    final String opening = "**Environment**\n$environment\n\n$_fence\n";
+    const String heading = "**Environment**\n";
+    const String opening = "\n\n$_fence\n";
     const String closing = "$_fence\n";
-    final _Space space = _Space(
-      maxCharacters - opening.length - closing.length,
-    );
     final ReportRedactor redactor = ReportRedactor();
+    final _RunText now = _RunText("This run", current, redactor);
     final _RunText? before = previous == null
         ? null
         : _RunText(
@@ -46,25 +58,46 @@ abstract final class LogReport {
                 : "Previous run (did not end cleanly (crashed or was killed))",
             previous.entries,
             redactor,
-            previous.endedCleanly ? space.share(_cleanShare) : space,
           );
-    final _RunText now = _RunText("This run", current, redactor, space);
-
-    if (previous != null && !previous.endedCleanly) {
-      before?.keep((_) => true, most: _crashTail);
-    }
-    // The run that ended cleanly has its own share, which this run would
-    // otherwise fill. The rest of one that crashed is older than this run.
-    final List<_RunText> order = previous?.endedCleanly ?? false
-        ? [?before, now]
-        : [now, ?before];
-    for (final _RunText run in order) {
-      run.keep((entry) => !_isDebug(entry));
-    }
-    for (final _RunText run in order) {
-      run.keep(_isDebug);
+    final int left =
+        maxCharacters -
+        heading.length -
+        opening.length -
+        closing.length -
+        now.frameLength -
+        (before?.frameLength ?? 0);
+    // One less, for the "…" of a cut.
+    final String about = LogEntry.cutText(
+      withoutFences(environment),
+      max(0, min(_maxEnvironment, left - 1)),
+    );
+    final _Space space = _Space(left - about.length);
+    if (before == null) {
+      now
+        ..keep(_isNotable, space)
+        ..keep(_isDebug, space);
+    } else if (previous!.endedCleanly) {
+      final _Space share = space.share(_cleanShare - before.frameLength);
+      before.keep(_isNotable, share);
+      now.keep(_isNotable, space);
+      before.keep(_isDebug, share);
+      now.keep(_isDebug, space);
+    } else {
+      final _Space share = space.share(
+        left - about.length - _currentShare,
+      );
+      before.keep((_) => true, share, most: _crashTail);
+      now.keep(_isNotable, space);
+      before.keep(_isNotable, share);
+      now.keep(_isDebug, space);
+      // What this run did not use.
+      before
+        ..keep(_isNotable, space)
+        ..keep(_isDebug, space);
     }
     return [
+      heading,
+      about,
       opening,
       if (before != null) "$before\n",
       now,
@@ -74,6 +107,11 @@ abstract final class LogReport {
 
   /// The log in [report], which [build] made, without the environment.
   static String logOf(String report) => report.split("$_fence\n")[1];
+
+  /// [text] with nothing in it that ends or opens a block of code.
+  static String withoutFences(String text) => text.replaceAll(_fences, "'''");
+
+  static bool _isNotable(LogEntry entry) => !_isDebug(entry);
 
   static bool _isDebug(LogEntry entry) =>
       const {"all", "trace", "debug"}.contains(entry.level);
@@ -112,10 +150,7 @@ class _Space {
 
 /// The text of one run in a report: a title, and the entries that were kept.
 class _RunText {
-  _RunText(this._title, this._entries, this._redactor, this._space) {
-    // Taken now, so that both runs are named however long one of them is.
-    _space.take(_title.length + _leftOut(_entries.length).length + 3);
-  }
+  _RunText(this._title, this._entries, this._redactor);
 
   /// How often a line that does not follow itself is shown.
   static const int _mostAlike = 20;
@@ -123,7 +158,10 @@ class _RunText {
   final String _title;
   final List<LogEntry> _entries;
   final ReportRedactor _redactor;
-  final _Space _space;
+
+  /// The most characters it takes beside the lines that are kept, with the
+  /// empty line after it.
+  int get frameLength => _title.length + _leftOut(_entries.length).length + 2;
 
   /// The lines kept, by the index of the oldest entry in each.
   final SplayTreeMap<int, _Line> _lines = SplayTreeMap<int, _Line>();
@@ -135,48 +173,49 @@ class _RunText {
   /// The text of each entry that was needed, by what it was made from.
   final Map<String, String> _texts = {};
 
-  /// How many entries are in a line or counted by one.
-  int _shown = 0;
-
-  /// Where the unbroken end of the run that is already added starts.
-  late int _end = _entries.length;
+  /// The index of each entry that is in a line or counted by one.
+  final Set<int> _shown = {};
 
   /// Adds the entries that [wanted] accepts, from the newest back, until there
-  /// is no space or [most] lines were added. What is added with [most] is the
-  /// end of the run, and a later call goes on before it, so [wanted] must then
-  /// accept every entry.
-  void keep(bool Function(LogEntry entry) wanted, {int? most}) {
+  /// is no [space] or [most] lines were added. It passes over those that an
+  /// earlier call added.
+  void keep(
+    bool Function(LogEntry entry) wanted,
+    _Space space, {
+    int? most,
+  }) {
     int added = 0;
-    for (int index = _end - 1; index >= 0; index--) {
-      if (_space.isFull) return;
+    for (int index = _entries.length - 1; index >= 0; index--) {
+      if (space.isFull) return;
       final LogEntry entry = _entries[index];
-      if (!wanted(entry)) continue;
+      if (_shown.contains(index) || !wanted(entry)) continue;
       final String text = _textOf(entry);
       final _Line? next = _lines[index + 1];
       final ({int count, int oldest})? alike = _alike[text];
       if (next != null && next.text == text) {
-        if (!_replace(index + 1, index, next.repeated(entry.time))) return;
+        if (!_replace(index + 1, index, next.repeated(entry.time), space))
+          return;
         _alike[text] = (count: alike!.count, oldest: index);
       } else if (alike != null && alike.count == _mostAlike) {
         final int oldest = alike.oldest;
-        if (!_replace(oldest, oldest, _lines[oldest]!.withEarlier())) return;
+        if (!_replace(oldest, oldest, _lines[oldest]!.withEarlier(), space))
+          return;
       } else {
         if (added == most) return;
         final _Line line = _Line(entry.time, text);
-        if (!_space.take(line.length)) return;
+        if (!space.take(line.length)) return;
         _lines[index] = line;
         _alike[text] = (count: (alike?.count ?? 0) + 1, oldest: index);
         added++;
       }
-      _shown++;
-      if (most != null) _end = index;
+      _shown.add(index);
     }
   }
 
   /// Puts [line] at [to] in place of the one at [from], or returns false when
-  /// there is no space for what it is longer.
-  bool _replace(int from, int to, _Line line) {
-    if (!_space.take(line.length - _lines[from]!.length)) return false;
+  /// there is no [space] for what it is longer.
+  bool _replace(int from, int to, _Line line, _Space space) {
+    if (!space.take(line.length - _lines[from]!.length)) return false;
     _lines
       ..remove(from)
       ..[to] = line;
@@ -198,7 +237,7 @@ class _RunText {
 
   @override
   String toString() {
-    final int missing = _entries.length - _shown;
+    final int missing = _entries.length - _shown.length;
     return [
       "$_title\n",
       if (_entries.isEmpty) "(empty)\n",
@@ -227,9 +266,6 @@ class _Line {
 
   static final RegExp _breaks = RegExp(r"[\r\n]+");
   static final RegExp _space = RegExp(r"\s");
-
-  /// What would end the block of code that the log is in.
-  static final RegExp _fences = RegExp("`{3,}|~{3,}");
 
   /// What it says, without the time.
   final String text;
@@ -292,10 +328,9 @@ class _Line {
       line,
       if (stackTrace != null) redactor.text(stackTrace),
     ].join("\n").trimRight();
-    final String cut = all.length <= _maxLength
-        ? all
-        : "${all.substring(0, _maxLength)}…";
-    return cut.replaceAll(_fences, "'''").replaceAll(_breaks, "\n    ");
+    return LogReport.withoutFences(
+      LogEntry.cutText(all, _maxLength),
+    ).replaceAll(_breaks, "\n    ");
   }
 
   static String _quoted(String value) =>

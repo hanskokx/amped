@@ -1201,7 +1201,7 @@
   "@aboutReportBug": {
     "description": "Button in the About dialog that opens a new issue on the issue tracker, with the log filled in."
   },
-  "aboutReportBugNote": "The issue page is open, with the latest log lines filled in. The whole log is on your clipboard: paste it into the report if it was cut short. Nothing is sent until you submit it there.",
+  "aboutReportBugNote": "The issue page is open, with the latest log lines filled in. The log is on your clipboard: paste it into the report if it was cut short. Nothing is sent until you submit it there.",
   "@aboutReportBugNote": {
     "description": "Shown in the About dialog after Report a bug, where the log went."
   },
