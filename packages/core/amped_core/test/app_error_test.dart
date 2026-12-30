@@ -11,6 +11,7 @@ class _RefusedException implements Exception {}
 class _Memory extends LoggingInterface {
   final List<String> lines = [];
   StackTrace? trace;
+  Map<String, Object?>? last;
 
   String get text => lines.join("\n");
 
@@ -28,6 +29,7 @@ class _Memory extends LoggingInterface {
       "[${metadata!["module"]}][${metadata["method"]}] $message",
       '"error": "${metadata["error"]}"',
     ]);
+    last = metadata;
   }
 }
 
@@ -135,6 +137,42 @@ void logging(_Memory Function() memory) {
     );
 
     expect(memory().lines, isEmpty);
+  });
+
+  test("the caller's metadata goes beside the error, not over it", () async {
+    const metadata = {"path": "/json/tags", "error": "mine"};
+    Future<void> check(Future<Object?> Function() call) async {
+      memory().last = null;
+      await call();
+      expect(memory().last, containsPair("path", "/json/tags"));
+      expect(memory().last, containsPair("error", "Exception: x"));
+    }
+
+    await check(
+      () => Guard.run<int>(
+        () async => throw Exception("x"),
+        module: "M",
+        method: "m",
+        metadata: metadata,
+      ),
+    );
+    await check(
+      () async => Guard.sync<int>(
+        () => throw Exception("x"),
+        module: "M",
+        method: "m",
+        metadata: metadata,
+      ),
+    );
+    await check(
+      () => Guard.typed<int, String>(
+        () async => throw Exception("x"),
+        map: (_) => "mine",
+        module: "M",
+        method: "m",
+        metadata: metadata,
+      ),
+    );
   });
 
   test("a cancellation is logged as debug", () async {

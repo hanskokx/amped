@@ -9,6 +9,7 @@ const List<String> secretParameters = [
   "api_key",
   "apikey",
   "token",
+  "auth",
   "access_token",
   "refresh_token",
   "id_token",

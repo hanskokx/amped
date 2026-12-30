@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped_core/amped_core.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:path_provider/path_provider.dart";
 import "package:url_launcher/url_launcher.dart";
 
@@ -45,6 +46,7 @@ class UpdatesApi {
       () async => await _install?.call(file) ?? false,
       module: "UpdatesApi",
       method: "install",
+      metadata: {"file": file.path},
     );
     return result.isSuccess && result.value;
   }
@@ -72,6 +74,7 @@ class UpdatesApi {
     },
     module: "UpdatesApi",
     method: "download",
+    metadata: {"url": redact("${asset.url}")},
   );
 
   /// Opens [url] (a page, a file or a folder). Whether anything opened.
@@ -80,6 +83,7 @@ class UpdatesApi {
       () => _launch(url),
       module: "UpdatesApi",
       method: "open",
+      metadata: {"url": redact("$url")},
     );
     return result.isSuccess && result.value;
   }

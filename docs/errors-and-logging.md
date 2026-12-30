@@ -43,7 +43,10 @@ caught.
 Guard logs each exception it catches, with its stack trace, as a warning, or as
 debug for a `CancelledError`. The message is constant; `module` and `method` say
 who called, and the exception is in the metadata. A caller does not log the
-failure again.
+failure again: what it knows that is needed to diagnose it goes to Guard as
+`metadata`. A bug report replaces the values of `path`, `file`, `url`, `host`
+and `location` whole, so those keys take such values, and a URL goes through
+`redact` first.
 
 ## Server messages
 

@@ -88,6 +88,7 @@ class DiscLookupApi {
       },
       module: "DiscLookupApi",
       method: "lookUp",
+      metadata: {"disc": id},
     );
   }
 
@@ -107,6 +108,7 @@ class DiscLookupApi {
       },
       module: "DiscLookupApi",
       method: "cover",
+      metadata: {"release": releaseId},
     );
   }
 

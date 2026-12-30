@@ -129,6 +129,7 @@ class RadioBrowserApi {
     () async => parse(await _fetch(path, query)),
     module: "RadioBrowserApi",
     method: method,
+    metadata: {"path": path},
   );
 
   Future<List<Object?>> _fetch(String path, Map<String, String> query) async {

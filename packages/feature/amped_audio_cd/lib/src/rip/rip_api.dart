@@ -444,4 +444,7 @@ class RipApi {
 /// Thrown inside [RipApi.rip] to end it at the user's word.
 class _Stopped implements Exception {
   const _Stopped();
+
+  @override
+  String toString() => "The rip was stopped";
 }

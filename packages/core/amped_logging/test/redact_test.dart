@@ -30,6 +30,10 @@ void main() {
       );
     });
 
+    test("masks an auth parameter", () {
+      expect(redact("http://h/a?auth=abc&x=1"), "http://h/a?auth=***&x=1");
+    });
+
     test("masks Subsonic's token, salt and legacy password", () {
       expect(
         redact("http://s/rest/stream?u=bob&t=0123abcd&s=salty&v=1.16&c=amped"),

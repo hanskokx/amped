@@ -1,6 +1,7 @@
 import "dart:typed_data";
 
 import "package:amped_core/amped_core.dart";
+import "package:amped_logging/amped_logging.dart";
 
 import "archive_skin_library.dart";
 
@@ -39,6 +40,7 @@ class SkinArchiveApi {
     map: _mapException,
     module: "SkinArchiveApi",
     method: "download",
+    metadata: {"url": redact("${skin.pageUrl}"), "skin": skin.name},
   );
 
   /// A picture of [skin]. This throws when there is none, for an image
