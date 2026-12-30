@@ -2070,16 +2070,11 @@ class WasabiSkinData {
         final image = bitmaps[name?.toLowerCase()];
         if (image != null) yield image;
       }
-      // A group whose background is only its shape clips what it holds to it.
+      // A group takes the mouse over its background's pixels, and one whose
+      // background is only its shape clips what it holds to it.
       if (child.tag == "group") {
         final shape = bitmaps[child["background"]?.toLowerCase()];
-        if (shape != null &&
-            (child["drawbackground"]?.trim() == "0" ||
-                child.children.any(
-                  (c) => c["sysregion"]?.trim().toLowerCase() == "and",
-                ))) {
-          yield shape;
-        }
+        if (shape != null) yield shape;
       }
       yield* _shapedLayerBitmaps(child, bitmaps);
     }

@@ -1110,6 +1110,15 @@ class _GroupStack extends StatelessWidget {
     // hosts, so the groups around them do not cut them off: a skin reaches
     // past its group by the width of the borders the classic player's
     // playlist had.
+    // A group takes the mouse itself only over its background's pixels
+    // (`Group::getRegion`), unless it says `rectrgn="1"`. A layout's shape is
+    // the window's.
+    final region =
+        background == null ||
+            group.tag == "layout" ||
+            group["rectrgn"]?.trim() == "1"
+        ? null
+        : skin.bitmapRegion(background);
     final bounds = Offset.zero & size;
     var reach = bounds;
     for (final child in group.children) {
@@ -1137,6 +1146,9 @@ class _GroupStack extends StatelessWidget {
               child: _BitmapPaint(
                 bitmap: background,
                 alpha: 255,
+                hitShape: region == null
+                    ? null
+                    : _HitShape(region, Offset.zero, size),
               ),
             ),
           ),
