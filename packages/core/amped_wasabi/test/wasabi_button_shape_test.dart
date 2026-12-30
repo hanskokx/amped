@@ -140,4 +140,68 @@ watched.onEnterArea() {}
 
     expect([for (final action in host.actions) action.action], ["PREV"]);
   });
+
+  testWidgets("a many-state button, and one whose picture a script swaps, "
+      "take the mouse over their pixels", (tester) async {
+    final dir = Directory.systemTemp.createTempSync("wasabi_late_shape");
+    addTearDown(() => dir.deleteSync(recursive: true));
+    await tester.runAsync(() async {
+      File("${dir.path}/left.png").writeAsBytesSync(await _half(left: true));
+      File("${dir.path}/right.png").writeAsBytesSync(await _half(left: false));
+      File("${dir.path}/other.png").writeAsBytesSync(await _half(left: false));
+    });
+    File("${dir.path}/skin.xml").writeAsStringSync("""
+<?xml version="1.0"?>
+<WasabiXML version="1.2">
+<bitmap id="left" file="left.png"/>
+<bitmap id="right" file="right.png"/>
+<bitmap id="states0" file="right.png"/>
+<bitmap id="states1" file="right.png"/>
+<bitmap id="later" file="other.png"/>
+<container id="main"><layout id="normal" w="40" h="60">
+  <button id="a" action="PREV" x="0" y="0" image="left"/>
+  <nstatesbutton id="b" x="0" y="0" nstates="2" image="states"/>
+  <button id="c" action="PLAY" x="0" y="30" image="left"/>
+  <button id="d" action="NEXT" x="0" y="30" image="right"/>
+</layout></container>
+</WasabiXML>""");
+    final skin = (await tester.runAsync(
+      () => WasabiSkinData.load(Directory(dir.path)),
+    ))!;
+    final layout = skin.container("main")!.layout("normal")!;
+    // As a script's `setXmlParam("image", ...)` does.
+    layout.root.children.last.attributes["image"] = "later";
+    final host = FakeHost();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: WasabiLayoutView(
+            skin: skin,
+            layout: layout,
+            host: host,
+            container: "main",
+          ),
+        ),
+      ),
+    );
+    // The swapped picture's pixels are read once it is shown.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    final origin = tester.getTopLeft(find.byType(WasabiLayoutView));
+
+    await tester.tapAt(origin + const Offset(5, 10));
+    await tester.tapAt(origin + const Offset(5, 40));
+
+    expect(
+      [for (final action in host.actions) action.action],
+      [
+        "PREV",
+        "PLAY",
+      ],
+    );
+  });
 }

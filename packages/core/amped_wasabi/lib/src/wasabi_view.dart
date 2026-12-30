@@ -2071,13 +2071,15 @@ class _ScriptMouse extends StatelessWidget {
     final shaped = wasabiShapedLayer(object) && image != null;
     // So does a shaped button (see [_ButtonView]), whose picture is often
     // as large as the window: its wrapper takes no more than it does.
-    final shapedButton =
+    final buttonShape =
         const {"button", "togglebutton", "nstatesbutton"}.contains(
-          object.tag,
-        ) &&
-        object["rectrgn"]?.trim() != "1" &&
-        image != null &&
-        skin.bitmapRegion(image) != null;
+              object.tag,
+            ) &&
+            object["rectrgn"]?.trim() != "1"
+        ? skin.buttonShape(object)
+        : null;
+    final shapedButton =
+        buttonShape != null && skin.bitmapRegion(buttonShape) != null;
     return MouseRegion(
       // A group only takes the mouse where something in it does (its
       // background or a child), so a scripted group spanning the window
@@ -3038,7 +3040,16 @@ class _ButtonViewState extends State<_ButtonView> {
     // Unless it says `rectrgn="1"`, a button takes the mouse only over the
     // pixels of its picture (Act3scene2's E, P and M buttons are three
     // segments of an arc, each as big as the arc's box).
-    final shapeBitmap = skin.bitmap(object["image"]);
+    final shapeBitmap = skin.buttonShape(object);
+    if (object["rectrgn"]?.trim() != "1" &&
+        shapeBitmap != null &&
+        !skin.knowsBitmapRegion(shapeBitmap)) {
+      skin.readBitmapRegion(shapeBitmap).then((_) {
+        if (!mounted) return;
+        setState(() {});
+        scope.scripts?.changed();
+      });
+    }
     final shapeRegion = object["rectrgn"]?.trim() == "1" || shapeBitmap == null
         ? null
         : skin.bitmapRegion(shapeBitmap);
