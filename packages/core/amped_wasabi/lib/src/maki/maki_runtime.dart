@@ -1132,6 +1132,16 @@ class WasabiScriptRuntime extends ChangeNotifier {
     return box.contains(point);
   }
 
+  /// Keeps what `getXmlParam` answers for [keys] while [node] is moved: a
+  /// move or a fade changes where the object is, not its XML parameters
+  /// (`GuiObjectI::onTargetTimer` sets the position alone), and scripts read
+  /// those to move an object back.
+  void _keepXmlParams(WasabiObject node, Iterable<String> keys) {
+    for (final key in keys) {
+      node.attributes.putIfAbsent("#xml$key", () => node.attributes[key] ?? "");
+    }
+  }
+
   /// [node]'s position as Wasabi's `getGuiPosition` gives it (`getGuiX`
   /// and friends, `gotoTarget`): on an axis with `relatx`, `relaty`,
   /// `relatw` or `relath`, the value as the skin writes it (an offset from
@@ -2518,7 +2528,8 @@ class WasabiScriptRuntime extends ChangeNotifier {
       if (button != null) return _gui(wrap(button), member, a);
     }
     String s(int i) => a[i] as String? ?? "";
-    int n(int i) => (a[i] as int?) ?? 0;
+    // Scripts pass a boolean where an int is taken (`setAutoEnter`).
+    int n(int i) => a[i] == true ? 1 : (a[i] == false ? 0 : a[i] as int? ?? 0);
     double d(int i) => (a[i] as double?) ?? 0;
     switch (member) {
       case "getid":
@@ -2539,6 +2550,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
         if (name == "id") return null;
         final known = node.attributes.containsKey(name);
         node.attributes[name] = s(1);
+        node.attributes.remove("#xml$name");
         if (name == "visible") node.attributes["#visible"] = s(1);
         if (name == "groupid" && node["#xfade"] == "1") {
           _showXFadeGroup(node, s(1));
@@ -2551,7 +2563,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
         // A text's string is its `text` parameter, whether the skin or a
         // script (`setText`) put it there.
         if (key == "text" && node["#text"] != null) return node["#text"];
-        return node[key] ?? "";
+        return node["#xml$key"] ?? node[key] ?? "";
       case "getleft":
         // A layout is a window: its place on the screen.
         return (node.parent == null
@@ -2603,6 +2615,7 @@ class WasabiScriptRuntime extends ChangeNotifier {
             node.attributes["w"] == "$w" &&
             node.attributes["h"] == "$h";
         if (unchanged && _resizing.contains(node)) return null;
+        _keepXmlParams(node, const ["x", "y", "w", "h"]);
         node.attributes
           ..["x"] = "${n(0)}"
           ..["y"] = "${n(1)}"
@@ -3156,9 +3169,14 @@ class WasabiScriptRuntime extends ChangeNotifier {
       case "scrolltopercent" when node.tag == "grouplist":
         return null;
       // Group.getNumObjects / enumObject: its children.
-      case "getnumobjects" when node.tag == "group":
+      case "islayout":
+        return node.tag == "layout";
+      // Windows are drawn with per-pixel alpha (see `isDesktopAlphaAvailable`).
+      case "getdesktopalpha" when node.tag == "layout":
+        return true;
+      case "getnumobjects" when node.tag == "group" || node.tag == "layout":
         return _guiChildren(node).length;
-      case "enumobject" when node.tag == "group":
+      case "enumobject" when node.tag == "group" || node.tag == "layout":
         final i = n(0);
         final objects = _guiChildren(node);
         return i >= 0 && i < objects.length ? wrap(objects[i]) : null;
@@ -3341,6 +3359,7 @@ class MakiGuiObject extends MakiObject {
     _target.clear();
     node.attributes.remove("#justshown");
     end.remove("alpha");
+    _runtime._keepXmlParams(node, [...end.keys, "alpha"]);
     for (final MapEntry(key: key, value: to) in end.entries) {
       node.attributes[key] = "${to.round()}";
     }
@@ -3421,6 +3440,10 @@ class MakiGuiObject extends MakiObject {
         ..remove("x")
         ..remove("y");
     }
+    _runtime._keepXmlParams(node, [
+      ...end.keys,
+      if (reverse) ...["x", "y"],
+    ]);
     const tick = 20;
     final total = math.max(0, (_speed * 1000).round());
     // A drawer sliding while the layout is redocking: the window follows

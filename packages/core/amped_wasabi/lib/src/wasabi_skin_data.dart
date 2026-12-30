@@ -846,6 +846,26 @@ class WasabiSkinData {
   /// region is its whole rectangle.
   List<ui.Rect>? bitmapRegion(WasabiBitmap bitmap) => _bitmapRegions[bitmap];
 
+  final Map<WasabiBitmap, Future<void>> _regionReads = {};
+
+  /// Reads the pixels of a [bitmap] not looked at yet (a picture a script
+  /// gave an object), for [bitmapRegion].
+  Future<void> readBitmapRegion(WasabiBitmap bitmap) =>
+      _regionReads[bitmap] ??= alphaRects(
+        bitmap,
+      ).then((rects) => _bitmapRegions[bitmap] = rects);
+
+  /// The picture whose pixels are where the button [object] takes the
+  /// mouse: its `image`, or an `<NStatesButton>`'s first state's.
+  WasabiBitmap? buttonShape(WasabiObject object) {
+    var image = object["image"];
+    if (object.tag == "nstatesbutton") {
+      final states = WasabiNStates(object);
+      if (states.count > 1) image = states.image(image, 0);
+    }
+    return bitmap(image);
+  }
+
   /// Whether the pixels of [bitmap] were looked at, so that a null
   /// [bitmapRegion] means all of them have alpha.
   bool knowsBitmapRegion(WasabiBitmap bitmap) =>
@@ -1788,7 +1808,15 @@ class WasabiSkinData {
             id: child["id"] ?? "normal",
             root: root,
             size: size,
-            region: background == null ? null : await alphaRegion(background),
+            // A background with no visible pixel (a skin that draws its
+            // window with what is on it) gives no shape: an empty one would
+            // cut everything away.
+            region: switch (background == null
+                ? null
+                : await alphaRegion(background)) {
+              final region? when region.isNotEmpty => region,
+              _ => null,
+            },
           ),
         );
       }
@@ -2034,7 +2062,12 @@ class WasabiSkinData {
               child.tag == "nstatesbutton") &&
           child["rectrgn"]?.trim() != "1";
       if (wasabiShapedLayer(child) || shapedButton) {
-        final image = bitmaps[child["image"]?.toLowerCase()];
+        var name = child["image"];
+        if (child.tag == "nstatesbutton") {
+          final states = WasabiNStates(child);
+          if (states.count > 1) name = states.image(name, 0);
+        }
+        final image = bitmaps[name?.toLowerCase()];
         if (image != null) yield image;
       }
       // A group whose background is only its shape clips what it holds to it.
