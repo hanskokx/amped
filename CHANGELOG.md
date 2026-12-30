@@ -32,6 +32,8 @@ entry with several tags goes under the group of its first tag.
   classic skin's own `notfound.bmp`, or else Amped's.
 - [all] Adding an archive that holds several skins now shows them all, so you
   can pick one.
+- [all] Modern skins that slide their controls into place as they start no
+  longer stop partway, leaving no buttons to press.
 
 ### [android]
 
