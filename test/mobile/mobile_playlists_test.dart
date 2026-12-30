@@ -15,6 +15,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 
+import "test_persistence.dart";
+
 KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
@@ -58,6 +60,7 @@ void main() {
       player: phonePlayer,
       skins: _Skins(),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
+      persistence: scratchPersistence(phonePlayer),
     )..supportFolder = () async => root.path;
     await shell.savedPlaylists.open(cache);
   });

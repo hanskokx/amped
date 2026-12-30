@@ -192,8 +192,10 @@ void main() {
         expect(playlist.selected, isEmpty);
         playlist
           ..select({0, 1})
-          ..setCurrent(1)
-          ..moveSelection(-1);
+          ..setCurrent(1);
+        final int before = playlist.revision;
+        playlist.moveSelection(-1);
+        expect(playlist.revision, before);
         expect(playlist.entries.first.location, names[0]);
         playlist.moveSelection(1);
         expect(
@@ -206,7 +208,7 @@ void main() {
           ..select({2, 3})
           ..moveSelection(1);
         expect(playlist.selected, {2, 3});
-        expect(playlist.modified, isTrue);
+        expect(playlist.revision, greaterThan(before));
       },
     );
 
@@ -324,11 +326,13 @@ void main() {
   group("the playlist's file", () {
     late Directory dir;
     late Playlist playlist;
+    late int revision;
 
     setUp(() async {
       dir = Directory.systemTemp.createTempSync("playlist_list_test");
       playlist = Playlist();
       await playlist.add(["https://example.com/kept.mp3"]);
+      revision = playlist.revision;
     });
     tearDown(() => dir.deleteSync(recursive: true));
 
@@ -337,7 +341,7 @@ void main() {
         playlist.entries.single.location,
         "https://example.com/kept.mp3",
       );
-      expect(playlist.modified, isTrue);
+      expect(playlist.revision, revision);
     }
 
     test("a missing list is not found and keeps the entries", () async {
@@ -363,7 +367,7 @@ void main() {
 
       expect(loaded.value, isFalse);
       expect(playlist.isEmpty, isTrue);
-      expect(playlist.modified, isFalse);
+      expect(playlist.revision, greaterThan(revision));
     });
 
     test("a track is loaded as the only entry", () async {
@@ -396,7 +400,6 @@ void main() {
         "#EXTM3U\nhttps://example.com/last.mp3\n",
       );
       expect(dir.listSync(), hasLength(1));
-      expect(playlist.modified, isFalse);
     });
 
     test("a save that waits writes the list as it is at its turn", () async {
@@ -417,32 +420,12 @@ void main() {
       );
     });
 
-    test("an edit made during a save is still to be saved", () async {
-      final saving = playlist.save("${dir.path}/l.m3u");
-      await Future<void>.delayed(Duration.zero);
-      playlist.reverse();
-
-      expect((await saving).isSuccess, isTrue);
-      expect(playlist.modified, isTrue);
-    });
-
     test("a save after a failed one still runs", () async {
       final failed = playlist.save("${dir.path}/missing/l.m3u");
       final saved = playlist.save("${dir.path}/l.m3u");
 
       expect((await failed).isFailure, isTrue);
       expect((await saved).isSuccess, isTrue);
-      expect(playlist.modified, isFalse);
-    });
-
-    test("only a save that worked clears modified", () async {
-      final failed = await playlist.save("${dir.path}/missing/l.m3u");
-      expect(failed.isFailure, isTrue);
-      expect(playlist.modified, isTrue);
-
-      final saved = await playlist.save("${dir.path}/l.m3u");
-      expect(saved.isSuccess, isTrue);
-      expect(playlist.modified, isFalse);
     });
   });
 }

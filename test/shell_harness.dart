@@ -40,7 +40,11 @@ class ShellHarness {
         );
     await injector.reset();
     final store = MemoryKeyValueStore();
-    injector.registerSingleton<KeyValueStore>(store);
+    injector
+      ..registerSingleton<KeyValueStore>(store)
+      ..registerSingleton<AppDirectories>(
+        AppDirectories(support: dir, temporary: dir),
+      );
     // Which skin the shell starts with, otherwise the built-in default.
     if (skin != null) await store.setString(SkinManager.activeSkinKey, skin);
     if (updatesOff) await store.setString("amped.update_mode", "off");

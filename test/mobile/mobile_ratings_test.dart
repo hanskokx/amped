@@ -18,6 +18,8 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "test_persistence.dart";
+
 KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
@@ -137,6 +139,7 @@ void main() {
       player: phonePlayer,
       skins: skins,
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
     await sources.open(source);
   });
@@ -250,6 +253,7 @@ void main() {
       player: phonePlayer,
       skins: skins,
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
     await tester.pumpWidget(
       MaterialApp(

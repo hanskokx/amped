@@ -387,14 +387,15 @@ void main() {
     );
   }
 
-  test("list titles survive loading; only edits mark it modified", () async {
+  test("list titles survive loading; only edits count as a revision", () async {
     final list = File("${dir.path}/l.m3u")
       ..writeAsStringSync("#EXTM3U\n#EXTINF:3,Kept title\na.wav\nb.wav\n");
     file("a.wav");
     file("b.wav");
     final playlist = Playlist();
     expect((await playlist.load(list.path)).value, isTrue);
-    expect(playlist.modified, isFalse);
+    final int loaded = playlist.revision;
+    expect(loaded, isPositive);
     expect(playlist.entries.first.title, "Kept title");
     expect(playlist.entries.first.duration, const Duration(seconds: 3));
     expect(playlist.entries.last.title, "b");
@@ -402,11 +403,12 @@ void main() {
     playlist
       ..setCurrent(1)
       ..select({0});
-    expect(playlist.modified, isFalse);
+    expect(playlist.revision, loaded);
     playlist.reverse();
-    expect(playlist.modified, isTrue);
+    expect(playlist.revision, greaterThan(loaded));
+    final int reversed = playlist.revision;
     await playlist.save("${dir.path}/saved.m3u8");
-    expect(playlist.modified, isFalse);
+    expect(playlist.revision, reversed);
   });
 
   test("reads the channel count from file headers", () {

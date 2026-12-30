@@ -2,45 +2,335 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped/src/app/playlist_persistence.dart";
-import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped_library/amped_library.dart";
+import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  const String first = "https://example.com/a.mp3";
+  const String second = "https://example.com/b.mp3";
+  const String text = "#EXTM3U\n$first\n$second\n";
 
-  const channel = MethodChannel("plugins.flutter.io/path_provider");
-  late Directory dir;
+  late Directory root;
+  late Directory directory;
+  late File saved;
+  late File elsewhere;
+  late MemoryKeyValueStore store;
+  late Playlist playlist;
+  late PlaylistPersistence persistence;
+
+  PlaylistPersistence desktop({
+    KeyValueStore? settings,
+    SavedPlaylists? savedPlaylists,
+    Future<TagCache?> Function()? openTagCache,
+  }) {
+    final MediaLibrary library = MediaLibrary();
+    return PlaylistPersistence(
+      playlist: playlist,
+      store: settings ?? store,
+      directory: directory,
+      openTagCache: openTagCache ?? () async => null,
+      library: library,
+      videoLibrary: MediaLibrary.videos(),
+      savedPlaylists: savedPlaylists ?? SavedPlaylists(),
+      watchFolders: WatchFolders(library: library, store: settings ?? store),
+    );
+  }
+
+  /// What the saved list holds, without its byte-order mark.
+  String savedText() => saved.readAsStringSync().replaceFirst("\uFEFF", "");
+
+  List<String> locations() => [
+    for (final PlaylistEntry entry in playlist.entries) entry.location,
+  ];
 
   setUp(() {
-    dir = Directory.systemTemp.createTempSync("playlist_persistence_test");
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async => dir.path);
+    root = Directory.systemTemp.createTempSync("playlist_persistence_test");
+    directory = Directory("${root.path}/amped");
+    saved = File("${directory.path}/Amped.m3u8");
+    elsewhere = File("${root.path}/elsewhere.m3u8");
+    store = MemoryKeyValueStore();
+    playlist = Playlist();
+    persistence = desktop();
   });
 
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null);
-    dir.deleteSync(recursive: true);
-  });
+  tearDown(() => root.deleteSync(recursive: true));
 
-  test("a quit waits for a save that is still being written", () async {
-    final store = MemoryKeyValueStore();
-    final player = PlayerState(store: store, engine: AudioEngine());
-    final playlist = player.playlist;
-    await playlist.add(["https://example.com/a.mp3"]);
-    final file = File("${dir.path}/l.m3u");
+  group("saving", () {
+    test("an unchanged playlist writes only its position", () async {
+      directory.createSync();
+      saved.writeAsStringSync(text);
+      expect((await persistence.restorePlaylist()).isSuccess, isTrue);
+      saved.deleteSync();
+      playlist.setCurrent(1);
 
-    unawaited(playlist.save(file.path).then((saved) => saved.isSuccess));
-    // The save has its text, so nothing counts as changed any more.
-    await Future<void>.delayed(Duration.zero);
-    expect(playlist.modified, isFalse);
-    await PlaylistPersistence.playlistOnly(player, store).savePlaylist(
-      playlist,
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+      expect(store.getInt("amped.pl_position"), 1);
+      expect(saved.existsSync(), isFalse);
+    });
+
+    test("a changed one writes the file, once", () async {
+      await playlist.add([first, second]);
+
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+      expect(savedText(), text);
+
+      saved.deleteSync();
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+      expect(saved.existsSync(), isFalse);
+    });
+
+    test("a list loaded from another file is written", () async {
+      elsewhere.writeAsStringSync(text);
+      await playlist.add(["https://example.com/old.mp3"]);
+      await persistence.savePlaylist();
+      expect((await playlist.load(elsewhere.path)).value, isTrue);
+
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+      expect(savedText(), text);
+    });
+
+    test("a list just saved to another file is written", () async {
+      await playlist.add([first, second]);
+      expect((await playlist.save(elsewhere.path)).isSuccess, isTrue);
+
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+      expect(savedText(), text);
+    });
+
+    test("a change made during a save is written by the next", () async {
+      await playlist.add([first]);
+      final File temporary = File("${saved.path}.amped-tmp");
+      final saving = persistence.savePlaylist();
+      // The save has its text once either file is there.
+      while (!temporary.existsSync() && !saved.existsSync()) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await playlist.add([second]);
+      expect((await saving).isSuccess, isTrue);
+      expect(savedText(), isNot(contains(second)));
+
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+      expect(savedText(), text);
+    });
+
+    test("two saves at once run one after the other", () async {
+      await playlist.add([
+        for (int i = 0; i < 5000; i++) "https://example.com/$i.mp3",
+      ]);
+      final one = persistence.savePlaylist();
+      final two = persistence.savePlaylist();
+      await playlist.replace([first, second]);
+
+      expect((await one).isSuccess, isTrue);
+      expect((await two).isSuccess, isTrue);
+
+      expect(savedText(), text);
+      expect(directory.listSync(), hasLength(1));
+    });
+
+    test("a quit waits for a save that is still being written", () async {
+      await playlist.add([first, second]);
+      await persistence.savePlaylist();
+      bool written = false;
+      unawaited(
+        playlist
+            .save(elsewhere.path)
+            .then((result) => written = result.isSuccess),
+      );
+
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+      expect(written, isTrue);
+      expect(elsewhere.existsSync(), isTrue);
+    });
+
+    test("a folder that can't be written is a failure, and the next save "
+        "tries again", () async {
+      final File blocker = File(directory.path)..writeAsStringSync("");
+      await playlist.add([first, second]);
+
+      expect((await persistence.savePlaylist()).isFailure, isTrue);
+
+      blocker.deleteSync();
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+      expect(savedText(), text);
+    });
+
+    test("a list that can't be written is a failure, and the next save "
+        "tries again", () async {
+      final Directory blocker = Directory(saved.path)
+        ..createSync(recursive: true);
+      await playlist.add([first, second]);
+
+      expect((await persistence.savePlaylist()).isFailure, isTrue);
+
+      blocker.deleteSync();
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+      expect(savedText(), text);
+    });
+
+    test("a position that can't be saved is a failure, but the playlist is "
+        "written", () async {
+      await playlist.add([first, second]);
+
+      final result = await desktop(settings: _BrokenStore()).savePlaylist();
+
+      expect(result.isFailure, isTrue);
+      expect(savedText(), text);
+    });
+
+    test(
+      "the handheld app's list names files relative to its folder",
+      () async {
+        persistence = PlaylistPersistence.playlistOnly(
+          playlist: playlist,
+          store: store,
+          directory: directory,
+          openTagCache: () async => null,
+        );
+        final File track = File("${directory.path}/Music/a.mp3")
+          ..createSync(recursive: true);
+        await playlist.add([track.path]);
+
+        expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+        expect(
+          File("${directory.path}/Amped.pls").readAsStringSync(),
+          contains("File1=Music/a.mp3\r\n"),
+        );
+        expect((await persistence.restoreLibrary()).isSuccess, isTrue);
+      },
     );
-
-    expect(file.existsSync(), isTrue);
   });
+
+  group("restoring", () {
+    test("a missing list restores nothing and succeeds", () async {
+      expect((await persistence.restorePlaylist()).isSuccess, isTrue);
+
+      expect(playlist.isEmpty, isTrue);
+    });
+
+    test("an empty list restores nothing and succeeds", () async {
+      directory.createSync();
+      saved.writeAsStringSync("#EXTM3U\n");
+      await store.setInt("amped.pl_position", 3);
+
+      expect((await persistence.restorePlaylist()).isSuccess, isTrue);
+
+      expect(playlist.isEmpty, isTrue);
+    });
+
+    test("a list comes back with its saved entry current", () async {
+      directory.createSync();
+      saved.writeAsStringSync(text);
+      await store.setInt("amped.pl_position", 1);
+
+      expect((await persistence.restorePlaylist()).isSuccess, isTrue);
+
+      expect(locations(), [first, second]);
+      expect(playlist.current, 1);
+    });
+
+    test("a position past the end is the last entry", () async {
+      directory.createSync();
+      saved.writeAsStringSync(text);
+      await store.setInt("amped.pl_position", 9);
+
+      expect((await persistence.restorePlaylist()).isSuccess, isTrue);
+
+      expect(playlist.current, 1);
+    });
+
+    test("a position that is no number is the first entry", () async {
+      directory.createSync();
+      saved.writeAsStringSync(text);
+      final KeyValueStore casting = _CastingStore();
+      await casting.setString("amped.pl_position", "junk");
+
+      final result = await desktop(settings: casting).restorePlaylist();
+
+      expect(result.isSuccess, isTrue);
+
+      expect(playlist.current, 0);
+    });
+
+    test("a list that can't be read is a failure, and a quit leaves the file "
+        "alone", () async {
+      directory.createSync();
+      saved.writeAsBytesSync([0xC3, 0x28]);
+
+      expect((await persistence.restorePlaylist()).isFailure, isTrue);
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+      expect(saved.readAsBytesSync(), [0xC3, 0x28]);
+    });
+
+    test("the tag cache is opened once, and only if there is none", () async {
+      final MemoryTagCache cache = MemoryTagCache();
+      int opened = 0;
+      persistence = desktop(
+        openTagCache: () async {
+          opened++;
+          return cache;
+        },
+      );
+
+      await persistence.restorePlaylist();
+      await persistence.restorePlaylist();
+
+      expect(playlist.tagCache, same(cache));
+      expect(opened, 1);
+    });
+  });
+
+  group("the Media Library", () {
+    test("is left alone without a tag cache", () async {
+      expect((await persistence.restoreLibrary()).isSuccess, isTrue);
+    });
+
+    test("is loaded from the tag cache", () async {
+      final MemoryTagCache cache = MemoryTagCache();
+      await cache.createPlaylist("Mine", const []);
+      final SavedPlaylists savedPlaylists = SavedPlaylists();
+      playlist.tagCache = cache;
+
+      final result = await desktop(
+        savedPlaylists: savedPlaylists,
+      ).restoreLibrary();
+
+      expect(result.isSuccess, isTrue);
+      expect(savedPlaylists.playlists.single.name, "Mine");
+    });
+
+    test("that can't be loaded is a failure", () async {
+      playlist.tagCache = MemoryTagCache();
+
+      final result = await desktop(settings: _BrokenStore()).restoreLibrary();
+
+      expect(result.isFailure, isTrue);
+    });
+  });
+}
+
+/// Settings that can be neither read as lists nor written as numbers.
+class _BrokenStore extends MemoryKeyValueStore {
+  @override
+  List<String>? getStringList(String key) =>
+      throw const FormatException("broken");
+
+  @override
+  Future<void> setInt(String key, int value) =>
+      throw const FormatException("broken");
+}
+
+/// Settings that cast what they hold, as the app's do.
+class _CastingStore extends MemoryKeyValueStore {
+  @override
+  int? getInt(String key) => getValue(key) as int?;
 }

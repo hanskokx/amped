@@ -26,6 +26,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "test_persistence.dart";
+
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins(this.current);
 
@@ -98,6 +100,7 @@ void main() {
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
+      persistence: scratchPersistence(player),
     );
   });
 

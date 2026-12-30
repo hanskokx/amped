@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -33,6 +35,7 @@ abstract final class DesktopServices {
     final MediaLibrary library = MediaLibrary();
     final MediaLibrary videoLibrary = MediaLibrary.videos();
     final KeyValueStore store = injector<KeyValueStore>();
+    final Directory directory = injector<AppDirectories>().amped;
     final WatchFolders watchFolders = WatchFolders(
       library: library,
       store: store,
@@ -79,8 +82,11 @@ abstract final class DesktopServices {
       ..registerSingleton<BookmarkSync>(BookmarkSync(bookmarks, sources))
       ..registerSingleton<PlaylistPersistence>(
         PlaylistPersistence(
-          player: player,
-          store: injector<KeyValueStore>(),
+          playlist: player.playlist,
+          store: store,
+          directory: directory,
+          openTagCache: () =>
+              SqliteTagCache.tryOpen("${directory.path}/tags.sqlite"),
           library: library,
           videoLibrary: videoLibrary,
           savedPlaylists: savedPlaylists,

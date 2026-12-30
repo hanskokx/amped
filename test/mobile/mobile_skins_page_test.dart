@@ -16,6 +16,8 @@ import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "test_persistence.dart";
+
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins() : active = _bundled;
 
@@ -109,6 +111,7 @@ void main() {
       player: player,
       skins: skins,
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
+      persistence: scratchPersistence(player),
     );
   });
 

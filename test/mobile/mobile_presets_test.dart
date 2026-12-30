@@ -23,6 +23,8 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
 
+import "test_persistence.dart";
+
 KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
@@ -103,6 +105,7 @@ void main() {
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
+      persistence: scratchPersistence(phonePlayer),
       presetStore: PresetStore(
         folder: () async => Directory("${temp.path}/presets"),
       ),

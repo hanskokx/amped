@@ -381,11 +381,11 @@ void main() {
       expect(store.getInt("amped.pl_save_format"), 0);
     });
 
-    test("Save list that fails leaves the playlist unsaved", () async {
+    test("Save list that fails keeps the playlist", () async {
       await player.playlist.add([touch("j.mp3")]);
       reply = (call) => {"path": "${dir.path}/missing/out.m3u", "format": 0};
       await files.saveList();
-      expect(player.playlist.modified, isTrue);
+      expect(player.playlist.length, 1);
     });
 
     test("Save list does nothing when cancelled", () async {

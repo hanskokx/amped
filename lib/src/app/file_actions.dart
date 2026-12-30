@@ -201,7 +201,7 @@ class FileActions {
     saved.fold(
       onSuccess: (_) {},
       onError: (_, _) => Arcane.log(
-        "The playlist still counts as changed",
+        "Kept the playlist, as the list could not be saved",
         level: Level.debug,
         module: "FileActions",
         method: "saveList",

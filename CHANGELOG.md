@@ -35,6 +35,8 @@ entry with several tags goes under the group of its first tag.
 ### [desktop]
 
 - [desktop] Loading a list that can't be read no longer empties the playlist.
+- [desktop] A playlist you loaded from a file, or saved to one, is still there
+  after you quit.
 
 ### [mobile]
 

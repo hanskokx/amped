@@ -102,6 +102,7 @@ void main() {
     await settle(playlist);
     // The cache is trusted at first, so the list shows up fast...
     expect(playlist.entries.single.title, "Cached");
+    final int loaded = playlist.revision;
 
     await playlist.refreshAllTags();
 
@@ -109,7 +110,7 @@ void main() {
     expect(playlist.entries.single.title, "Changed elsewhere");
     expect((await cache.lookup([path]))[path]?.title, "Changed elsewhere");
     // The changed title is saved with the list on exit.
-    expect(playlist.modified, isTrue);
+    expect(playlist.revision, greaterThan(loaded));
   });
 
   test("the refresh leaves unchanged entries and rows alone", () async {
@@ -118,12 +119,12 @@ void main() {
     final playlist = Playlist(tagCache: cache);
     await playlist.add([path]);
     await settle(playlist);
-    playlist.modified = false;
+    final int added = playlist.revision;
     final before = (await cache.lookup([path]))[path];
 
     await playlist.refreshAllTags();
 
-    expect(playlist.modified, isFalse);
+    expect(playlist.revision, added);
     expect((await cache.lookup([path]))[path], before);
   });
 }

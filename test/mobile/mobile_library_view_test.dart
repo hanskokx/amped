@@ -32,6 +32,8 @@ import "package:flutter/rendering.dart" show RenderParagraph;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "test_persistence.dart";
+
 KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
@@ -189,6 +191,7 @@ void main() {
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
     await sources.open(home);
   });
@@ -479,6 +482,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -497,6 +501,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -660,6 +665,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: FolderMusic(bridge, store: settings),
       bridge: bridge,
     );
@@ -675,6 +681,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -692,6 +699,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -738,6 +746,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: music,
       bridge: bridge,
     );
@@ -1129,6 +1138,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
     );
     await tester.runAsync(next.readLibraryViewSettings);
     expect(next.libraryViewSettings?.sourceId, other);

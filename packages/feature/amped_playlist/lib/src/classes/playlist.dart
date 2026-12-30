@@ -7,7 +7,7 @@ import "dart:math";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart" as core;
 import "package:amped_core/amped_core.dart"
-    show AppError, FutureResult, Guard, NotFoundError, Result;
+    show AppError, FutureResult, Guard, NotFoundError;
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -180,9 +180,11 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   bool _currentChosen = false;
   final Random _random;
 
-  /// Whether the entries changed since the playlist was last saved or loaded
-  /// (`plneedsave`). Moving the current entry or selecting does not count.
-  bool modified = false;
+  /// Grows whenever the entries change, by loading a list too. Whoever saves
+  /// the playlist compares it with the one it last saved (`plneedsave`).
+  /// Moving the current entry, selecting or saving does not count.
+  int get revision => _revision;
+  int _revision = 0;
 
   @override
   List<PlaylistEntry> get entries => List.unmodifiable(_entries);
@@ -311,7 +313,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       _current = first;
       _currentChosen = false;
     }
-    modified = true;
+    _revision++;
     notifyListeners();
     _readTags(added);
     _queueStationNames(added);
@@ -355,10 +357,10 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     if (changed) notifyListeners();
   }
 
-  /// Replaces the playlist with the playlist file at [path] (Load list);
-  /// the result counts as saved, so [modified] is cleared. The list amped
-  /// saved itself on exit is loaded with [trustListTitles] false, since the
-  /// tag cache knows its files' tags better than its titles do.
+  /// Replaces the playlist with the playlist file at [path] (Load list).
+  /// The list amped saved itself on exit is loaded with [trustListTitles]
+  /// false, since the tag cache knows its files' tags better than its titles
+  /// do.
   ///
   /// Returns whether the list held any entries: an empty one is no failure.
   /// One that is missing (a [NotFoundError]) or can't be read is, and leaves
@@ -369,9 +371,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   }) => Guard.run(
     () async {
       await _checkReadable(path);
-      final loaded = await replace([path], trustListTitles: trustListTitles);
-      modified = false;
-      return loaded;
+      return replace([path], trustListTitles: trustListTitles);
     },
     module: "Playlist",
     method: "load",
@@ -849,7 +849,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       _applyTags(entry, tag, reread: reread);
       if (reread != _Reread.none &&
           (entry.title != title || entry.duration != duration)) {
-        modified = true;
+        _revision++;
       }
     }
     notifyListeners();
@@ -1145,7 +1145,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
 
   @override
   void clear() {
-    if (_entries.isNotEmpty) modified = true;
+    if (_entries.isNotEmpty) _revision++;
     _refreshRun++;
     _entries.clear();
     _selected.clear();
@@ -1177,7 +1177,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       ..clear()
       ..addAll(selected.map(_entries.indexOf));
     _current = current == null ? -1 : _entries.indexOf(current);
-    modified = true;
+    _revision++;
     notifyListeners();
   }
 
@@ -1199,7 +1199,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       ..clear()
       ..addAll(sorted.map((i) => i + delta));
     _current = current == null ? -1 : _entries.indexOf(current);
-    modified = true;
+    _revision++;
     notifyListeners();
   }
 
@@ -1405,7 +1405,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   );
 
   void _replaceEntries(List<PlaylistEntry> entries, {PlaylistEntry? current}) {
-    modified = true;
+    _revision++;
     _entries
       ..clear()
       ..addAll(entries);
@@ -1444,9 +1444,8 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   /// latter starts with a byte-order mark. See [PlaylistFile.encode].
   ///
   /// Saves run one after another, and each writes the entries as they are when
-  /// its turn comes. That clears [modified], so an edit made while the file is
-  /// written still counts; a save that fails sets it again, and leaves the old
-  /// file as it was.
+  /// its turn comes. An edit made while the file is written is not in it, and
+  /// a save that fails leaves the old file as it was.
   FutureResult<void, AppError> save(String path) async {
     final before = _pendingSaves;
     final done = Completer<void>();
@@ -1459,8 +1458,7 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
     }
   }
 
-  /// Done when every save asked for so far is. Until then [modified] may be
-  /// clear for entries that are not in a file yet.
+  /// Done when every save asked for so far is.
   Future<void> get pendingSaves => _pendingSaves;
   Future<void> _pendingSaves = Future.value();
 
@@ -1472,13 +1470,10 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
       folder: File(path).parent.path,
       separator: Platform.pathSeparator,
     );
-    modified = false;
-    final Result<void, AppError> written = await PlaylistFile.write(
+    return PlaylistFile.write(
       path,
       extension == "m3u8" ? "\uFEFF$text" : text,
     );
-    if (written.isFailure) modified = true;
-    return written;
   }
 }
 

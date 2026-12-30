@@ -9,6 +9,7 @@ import "package:amped_general_preferences/amped_general_preferences.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
@@ -92,7 +93,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     required this.player,
     required this.skins,
     required this.localizations,
-    PlaylistPersistence? persistence,
+    required this.persistence,
     DeviceBridge? bridge,
     DeviceMusic? music,
     PhoneNotificationsApi? notices,
@@ -109,12 +110,6 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
              channelId: "com.ampedplayer.amped.sign_in",
              channelName: localizations.mobileSignInChannel,
              androidIcon: "ic_stat_amped",
-           ),
-       persistence =
-           persistence ??
-           PlaylistPersistence.playlistOnly(
-             player,
-             injector<KeyValueStore>(),
            ) {
     skins.followShades(isShaded);
     player.addListener(notifyListeners);
@@ -763,7 +758,16 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     // Looks at the sources as their settings say while the app is open; the
     // system does it when it isn't (see BackgroundRefresh).
     sources.startRefreshing();
-    await persistence.restorePlaylist();
+    final restored = await persistence.restorePlaylist();
+    restored.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Started without the saved playlist",
+        level: Level.debug,
+        module: "MobileShell",
+        method: "restore",
+      ),
+    );
     // The tag cache, which keeps them, is open now.
     unawaited(ratings.load());
     unawaited(bookmarkActions.load());
@@ -825,7 +829,16 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   Future<void> save() async {
     _saveTimer?.cancel();
-    await persistence.savePlaylist(player.playlist);
+    final saved = await persistence.savePlaylist();
+    saved.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Leaving the playlist for the next save",
+        level: Level.debug,
+        module: "MobileShell",
+        method: "save",
+      ),
+    );
   }
 
   @override

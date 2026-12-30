@@ -81,6 +81,7 @@ export "code_rules/rule.dart" show Finding;
 /// The folders and files that follow the rules, relative to the root. The list
 /// only grows. An entry that matches no file fails the check.
 const Set<String> converted = <String>{
+  "lib/src/app/playlist_persistence.dart",
   "packages/feature/amped_playlist/lib/src/classes/playlist_file.dart",
 };
 

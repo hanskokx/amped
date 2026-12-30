@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -20,6 +21,7 @@ import "../app/backup_parts.dart";
 import "../app/fallback_cover.dart";
 import "../app/media_session.dart";
 import "../app/now_playing.dart";
+import "../app/playlist_persistence.dart";
 import "../app/skin_tint.dart";
 import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
@@ -109,6 +111,7 @@ Future<void> runAmpedMobile() async {
 
   MobileServices.register(player: player);
   unawaited(followSystemAccent(injector<AppearanceService>()));
+  final Directory directory = injector<AppDirectories>().amped;
   final MobileShell shell = MobileShell(
     player: player,
     skins: await SkinManager.load(
@@ -116,6 +119,13 @@ Future<void> runAmpedMobile() async {
       classicOnly: true,
     ),
     localizations: localizations,
+    persistence: PlaylistPersistence.playlistOnly(
+      playlist: player.playlist,
+      store: store,
+      directory: directory,
+      openTagCache: () =>
+          SqliteTagCache.tryOpen("${directory.path}/tags.sqlite"),
+    ),
   );
   shell.attachSources();
   shell.bridge.listen();

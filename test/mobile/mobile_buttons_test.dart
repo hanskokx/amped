@@ -19,6 +19,8 @@ import "package:amped_tags/amped_tags.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "test_persistence.dart";
+
 KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
@@ -66,6 +68,7 @@ void main() {
       player: phonePlayer,
       skins: _Skins(),
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
   });
 

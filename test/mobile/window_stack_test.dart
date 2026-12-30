@@ -16,6 +16,8 @@ import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 
+import "test_persistence.dart";
+
 KeyValueStore settings = MemoryKeyValueStore();
 
 class _Skins extends ChangeNotifier implements SkinManager {
@@ -417,6 +419,7 @@ void main() {
         player: player,
         skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
         localizations: text,
+        persistence: scratchPersistence(player),
       );
     }
 

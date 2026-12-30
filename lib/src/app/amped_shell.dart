@@ -788,7 +788,7 @@ class AmpedShell extends ChangeNotifier
       support: (await getApplicationSupportDirectory()).path,
       appVersion: player.version,
     ),
-    save: () => persistence.savePlaylist(player.playlist),
+    save: _saveForBackup,
     localizations: localizations,
     pickFile: files.pickBackupFile,
     savePath: files.saveBackupPath,
@@ -1538,6 +1538,19 @@ class AmpedShell extends ChangeNotifier
     exit: () => exit(0),
   );
 
+  Future<void> _saveForBackup() async {
+    final saved = await persistence.savePlaylist();
+    saved.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Backing up the playlist as it was last saved",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "_saveForBackup",
+      ),
+    );
+  }
+
   Future<void> _saveForQuit() async {
     // A quit is not a crash, however soon after the start.
     await startupGuard?.finish();
@@ -1545,7 +1558,17 @@ class AmpedShell extends ChangeNotifier
     _saveTimer?.cancel();
     await dialogManager.rememberAll();
     await windowState.save();
-    await persistence.savePlaylist(player.playlist);
+    final saved = await persistence.savePlaylist();
+    // TODO(any): Show a dialog to the user, so that they know that the playlist could not be saved.
+    saved.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Quitting with the playlist not fully saved",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "_saveForQuit",
+      ),
+    );
     // Scripts save their settings as they unload.
     modernScripts.stop();
   }
@@ -1796,11 +1819,20 @@ class AmpedShell extends ChangeNotifier
   /// the file that launched it).
   Future<void> _takePendingFiles() async {
     // Files opened with the app replace the restored playlist.
-    await persistence.restorePlaylist();
+    final restored = await persistence.restorePlaylist();
+    restored.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Started without the saved playlist",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "_takePendingFiles",
+      ),
+    );
     unawaited(playStats.load());
     unawaited(ratings.load());
     unawaited(bookmarkActions.load());
-    unawaited(persistence.restoreLibrary());
+    unawaited(_restoreLibrary());
     _instance?.onRequest = _onLaunchRequest;
     final launch = _launch;
     _launch = null;
@@ -1820,6 +1852,19 @@ class AmpedShell extends ChangeNotifier
     } on Object {
       // No native file handling on this platform.
     }
+  }
+
+  Future<void> _restoreLibrary() async {
+    final restored = await persistence.restoreLibrary();
+    restored.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Went on without all of the Media Library",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "_restoreLibrary",
+      ),
+    );
   }
 
   /// A later launch's command line: its files, or else bringing the main
