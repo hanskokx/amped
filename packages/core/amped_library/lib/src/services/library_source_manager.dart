@@ -3130,7 +3130,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final generation = remote.generation;
     bool stale() => generation != remote.generation;
     try {
-      final login = await _login(id);
+      final login = await _loginIfReadable(id);
       if (login == null || _disposed || !_remotes.contains(remote)) return;
       if (stale()) return;
       final connection = _connectionTo(remote, login.password);
