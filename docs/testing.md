@@ -84,10 +84,22 @@ its `converted` set, which only grows, against the
 | `log-in-build` | a log in `build` or `paint`, builders inside them included; a callback given to an `on...` argument may log |
 | `top-level` | a variable or function outside a class, other than `main` |
 | `missing-doc` | a type, private ones included, or a public member with no `///` comment, of a public type or of a private one that a public type inherits from |
+| `side-effect` | a platform folder, the injector, a singleton (`I`, `shared`, `instance`), `Platform` or `defaultTargetPlatform`, the clock or an unseeded random source, looked up outside a composition root or `main` |
+| `throw` | throwing anything but an `Error` |
+| `catch` | a `catch` or `catchError` whose innermost function does not return a `Result` |
+| `discarded-result` | a `Result` that nothing takes, `unawaited` and callbacks that return `void` included |
+| `log-name` | a control with a handler and no `logName`, a menu shown without one, or a bare `RadioGroup` in place of `PlatformRadioGroup` |
 
 `// code-rules: allowed (<reason>)` on the line above lets one through. For a
 file's length, it is the file's first line. The reason is required. A converted
 package's `bin/` and `hook/` are checked with its `lib/`.
+
+The composition roots are the files in the check's `compositionRoots`.
+`amped_platform_ui` and `window_dock` may ask which platform it is, and
+`log-name` does not apply inside `amped_platform_ui`. The check does not see a
+`.value` read without a look at the `Result` first, a `Result` kept in a
+variable that nothing reads, or a function that can fail and does not say so;
+review does.
 
 ## Verify everything
 

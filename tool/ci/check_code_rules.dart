@@ -6,8 +6,8 @@
 //     dart run tool/ci/check_code_rules.dart
 //
 // The rules are in docs/architecture.md ("Code rules") and
-// docs/errors-and-logging.md ("Logging"). Reported, in the files under
-// [converted]:
+// docs/errors-and-logging.md ("Results", "Logging"). Reported, in the files
+// under [converted]:
 //
 // * `file-length`: a file over [maxLines] lines.
 // * `constant-message`: a log message that is not a constant, `Arcane.log`
@@ -22,6 +22,21 @@
 //   public type with no `///` comment, or of a private one that a public type
 //   inherits from. An override inherits its comment, and a setter shares its
 //   getter's.
+// * `side-effect`: looking up what should be passed in, outside
+//   [compositionRoots] and `main`: a platform folder, the injector, a
+//   singleton (a static `I`, `shared` or `instance`; Flutter's bindings may be
+//   used), the system or the environment (`Platform`, but not its separators,
+//   and `defaultTargetPlatform`), the clock, or a random source without a seed.
+//   The packages that own a platform may ask which it is.
+// * `throw`: a throw of anything but an `Error`.
+// * `catch`: a `catch`, or a future's `catchError`, whose innermost function
+//   does not return a `Result`.
+// * `discarded-result`: a `Result`, or a future or list of them, that nothing
+//   takes. That includes `unawaited`, a function returning `void` whose `=>`
+//   gives one, and one given as a callback that returns `void`.
+// * `log-name`: a control with a handler and no `logName`, a menu shown without
+//   one, and Flutter's `RadioGroup`, which takes none. Not in
+//   amped_platform_ui, whose controls are built from each other.
 //
 // A helper that takes a message and passes it on marks the parameter
 // `@mustBeConst` (`package:meta`, also in Flutter's foundation library).
@@ -39,13 +54,17 @@ import "dart:io";
 
 import "package:analyzer/dart/analysis/analysis_context_collection.dart";
 import "package:analyzer/dart/analysis/results.dart";
-import "package:analyzer/dart/ast/ast.dart";
-import "package:analyzer/dart/ast/token.dart";
-import "package:analyzer/dart/ast/visitor.dart";
-import "package:analyzer/dart/element/element.dart";
 
 import "check_localizations.dart"
     show includedPaths, packageDirs, productionFiles;
+import "code_rules/declaration_rules.dart";
+import "code_rules/log_name_rule.dart";
+import "code_rules/logging_rules.dart";
+import "code_rules/result_rules.dart";
+import "code_rules/rule.dart";
+import "code_rules/side_effect_rule.dart";
+
+export "code_rules/rule.dart" show Finding;
 
 /// The folders and files that follow the rules, relative to the root. The list
 /// only grows. An entry that matches no file fails the check.
@@ -62,9 +81,6 @@ const Set<String> compositionRoots = <String>{
   "lib/src/mobile/mobile_services.dart",
 };
 
-/// The most lines a file may have.
-const int maxLines = 500;
-
 /// What to do about a finding of each rule.
 const Map<String, String> remedies = <String, String>{
   "file-length":
@@ -76,315 +92,33 @@ const Map<String, String> remedies = <String, String>{
   "log-in-build": "Log where the change is made, not where it is drawn.",
   "top-level": "Move it into the class whose job it is.",
   "missing-doc": "Say in a /// comment what it does and what callers need.",
+  "side-effect":
+      "Take it as a constructor parameter, and look it up in a composition "
+      "root. Pass a value that changes as a function.",
+  "throw": "Return a Result with the error. Throw only for a bug.",
+  "catch":
+      "Catch with Guard (amped_core), or in a function that returns a Result.",
+  "discarded-result": "Handle both cases, with fold or match.",
+  "log-name":
+      "Give it a logName, a fixed name such as playlist.save. A RadioGroup is "
+      "a PlatformRadioGroup, which takes one.",
 };
-
-/// A comment that lets the line below it through.
-final RegExp _allowance = RegExp(r"^//\s*code-rules:\s*allowed\s*\(\s*[^\s)]");
-
-/// One place that breaks a rule.
-class Finding {
-  const Finding(this.path, this.line, this.rule);
-
-  final String path;
-  final int line;
-
-  /// The rule's name, a key of [remedies].
-  final String rule;
-
-  @override
-  String toString() => "$path:$line: $rule";
-}
-
-class _Visitor extends RecursiveAstVisitor<void> {
-  _Visitor(this.path, this.unit);
-
-  final String path;
-  final ResolvedUnitResult unit;
-  final List<Finding> found = <Finding>[];
-  late final List<String> _lines = unit.content.split("\n");
-
-  int _lineOf(int offset) => unit.lineInfo.getLocation(offset).lineNumber;
-
-  void _report(AstNode node, String rule) {
-    final start = node is AnnotatedNode
-        ? node.firstTokenAfterCommentAndMetadata.offset
-        : node.offset;
-    final line = _lineOf(start);
-    // The node's own documentation and annotations are looked past.
-    final firstLine = _lineOf(node.offset);
-    for (var i = line - 2; i >= 0; i--) {
-      final text = _lines[i].trim();
-      if (_allowance.hasMatch(text)) return;
-      if (i + 1 < firstLine && !text.startsWith("//")) break;
-    }
-    found.add(Finding(path, line, rule));
-  }
-
-  void _checkLength() {
-    final count = _lines.last.isEmpty ? _lines.length - 1 : _lines.length;
-    if (count <= maxLines || _allowance.hasMatch(_lines.first.trim())) return;
-    found.add(Finding(path, maxLines + 1, "file-length"));
-  }
-
-  // Log messages.
-
-  static bool _isFrom(Element? element, String package) {
-    final uri = element?.library?.uri;
-    return uri != null &&
-        uri.scheme == "package" &&
-        uri.pathSegments.first == package;
-  }
-
-  /// Whether callers of a helper are told to give [parameter] a constant.
-  static bool _isMarked(FormalParameterElement parameter) =>
-      parameter.metadata.hasMustBeConst &&
-      parameter.type.isDartCoreString &&
-      // A closure's callers are not known, so the mark says nothing there.
-      (parameter.enclosingElement?.name ?? "").isNotEmpty;
-
-  /// Whether [parameter] is the text of `Arcane.log`, of the logger behind it,
-  /// of another function that logs, or of a helper that passes it on.
-  static bool _isMessage(FormalParameterElement parameter) {
-    if (_isMarked(parameter)) return true;
-    final function = parameter.enclosingElement;
-    return switch ((function?.name, parameter.name)) {
-      ("log", "message") =>
-        function?.library?.uri.toString() == "dart:developer" ||
-            const {
-                  "Arcane",
-                  "ArcaneLogger",
-                }.contains(function?.enclosingElement?.name) &&
-                _isFrom(function, "arcane_framework"),
-      ("debugPrintStack", "label") => _isFrom(function, "flutter"),
-      _ => false,
-    };
-  }
-
-  static bool _isConstant(Expression message) {
-    if (message is SimpleIdentifier) {
-      final element = message.element;
-      if (element is FormalParameterElement && _isMarked(element)) return true;
-    }
-    return message.computeConstantValue()?.value != null;
-  }
-
-  @override
-  void visitArgumentList(ArgumentList node) {
-    for (final argument in node.arguments) {
-      final parameter = argument.correspondingParameter?.baseElement;
-      if (parameter == null || !_isMessage(parameter)) continue;
-      final call = node.parent ?? node;
-      if (!_isConstant(argument.argumentExpression)) {
-        _report(call, "constant-message");
-      }
-      if (_isDrawing(call)) _report(call, "log-in-build");
-    }
-    super.visitArgumentList(node);
-  }
-
-  @override
-  void visitSimpleIdentifier(SimpleIdentifier node) {
-    final parent = node.parent;
-    if (node.name == "debugPrint") {
-      // An assignment's target has no element of its own.
-      final assigned = node.thisOrAncestorOfType<AssignmentExpression>();
-      final element = node.element ?? assigned?.writeElement;
-      if (_isFrom(element, "flutter")) _report(node, "constant-message");
-    } else if (parent is! MethodInvocation || parent.methodName != node) {
-      final element = node.element?.baseElement;
-      if (element is ExecutableElement &&
-          // Also named where it is called: see [visitConstructorReference].
-          element is! ConstructorElement &&
-          element.formalParameters.any(_isMessage)) {
-        _report(node, "constant-message");
-      }
-    }
-    super.visitSimpleIdentifier(node);
-  }
-
-  @override
-  void visitConstructorReference(ConstructorReference node) {
-    final constructor = node.constructorName.element?.baseElement;
-    if (constructor?.formalParameters.any(_isMessage) ?? false) {
-      _report(node, "constant-message");
-    }
-    super.visitConstructorReference(node);
-  }
-
-  /// `super.message` passes the message on without an argument list.
-  @override
-  void visitSuperFormalParameter(SuperFormalParameter node) {
-    final parameter = node.declaredFragment?.element;
-    if (parameter is SuperFormalParameterElement && !_isMarked(parameter)) {
-      final forwardedTo = parameter.superConstructorParameter?.baseElement;
-      if (forwardedTo != null && _isMessage(forwardedTo)) {
-        _report(node, "constant-message");
-      }
-    }
-    super.visitSuperFormalParameter(node);
-  }
-
-  /// Names in a comment, or in an import's `show`, use nothing.
-  @override
-  void visitComment(Comment node) {}
-
-  @override
-  void visitShowCombinator(ShowCombinator node) {}
-
-  @override
-  void visitHideCombinator(HideCombinator node) {}
-
-  /// Whether [method] draws: a widget's or state's `build`, or the `paint` of a
-  /// painter or a render object.
-  static bool _draws(MethodDeclaration method) {
-    final contexts = switch (method.name.lexeme) {
-      "build" => const {"BuildContext"},
-      "paint" => const {"Canvas", "PaintingContext"},
-      _ => const <String>{},
-    };
-    final parameters = method.declaredFragment?.element.formalParameters;
-    return parameters != null &&
-        parameters.any((each) => contexts.contains(each.type.element?.name));
-  }
-
-  /// Whether [call] runs while a widget is built or painted. A closure given to
-  /// an argument such as `onTap` runs later, on an event; one given to a
-  /// `builder` draws, wherever it is in the method.
-  static bool _isDrawing(AstNode call) {
-    var inClosure = false;
-    var decided = false;
-    for (AstNode? node = call; node != null; node = node.parent) {
-      if (node is FunctionExpression) inClosure = true;
-      if (node is MethodDeclaration) return _draws(node);
-      if (node is NamedArgument && inClosure && !decided) {
-        final name = node.name.lexeme;
-        if (RegExp("^on[A-Z]").hasMatch(name)) return false;
-        decided = name == "builder" || name.endsWith("Builder");
-      }
-    }
-    return false;
-  }
-
-  // Declarations.
-
-  static bool _isPublic(Token? name) =>
-      name == null || !name.lexeme.startsWith("_");
-
-  void _checkDoc(AnnotatedNode node) {
-    final lines = node.documentationComment?.tokens ?? const <Token>[];
-    final says = lines.any(
-      (line) => line.lexeme.replaceFirst("///", "").trim().isNotEmpty,
-    );
-    if (!says) _report(node, "missing-doc");
-  }
-
-  /// The private types that a public one of the library takes members from.
-  late final Set<InterfaceElement> _inherited = {
-    for (final type in <InterfaceElement>[
-      ...unit.libraryElement.classes,
-      ...unit.libraryElement.enums,
-      ...unit.libraryElement.mixins,
-      ...unit.libraryElement.extensionTypes,
-    ])
-      if (!type.isPrivate)
-        for (final supertype in type.allSupertypes)
-          if (supertype.element.isPrivate) supertype.element,
-  };
-
-  /// Checks [type] and, when they can be reached elsewhere, its members.
-  void _checkType(CompilationUnitMember type) {
-    _checkDoc(type);
-    final (Token? name, List<ClassMember> members) = switch (type) {
-      ClassDeclaration(:final namePart, :final body) => (
-        namePart.typeName,
-        body.members,
-      ),
-      EnumDeclaration(:final namePart, :final body) => (
-        namePart.typeName,
-        body.members,
-      ),
-      MixinDeclaration(:final name, :final body) => (name, body.members),
-      ExtensionDeclaration(:final name, :final body) => (name, body.members),
-      ExtensionTypeDeclaration(:final namePart, :final body) => (
-        namePart.typeName,
-        body.members,
-      ),
-      _ => (null, const <ClassMember>[]),
-    };
-    if (name == null) return;
-    final isPublic = _isPublic(name);
-    if (!isPublic && !_inherited.contains(type.declaredFragment?.element)) {
-      return;
-    }
-    if (type is EnumDeclaration) type.body.constants.forEach(_checkDoc);
-    if (type is ClassDeclaration) _checkDeclaredFields(type.namePart);
-    if (type is EnumDeclaration) _checkDeclaredFields(type.namePart);
-    final getters = <String>{
-      for (final member in members)
-        if (member is MethodDeclaration && member.isGetter) member.name.lexeme,
-    };
-    for (final member in members) {
-      // Constructors and static members are not inherited.
-      final reachable = isPublic || _isInheritable(member);
-      if (reachable && _needsDoc(member, getters)) _checkDoc(member);
-    }
-  }
-
-  /// Checks the fields that a primary constructor declares.
-  void _checkDeclaredFields(ClassNamePart namePart) {
-    if (namePart is! PrimaryConstructorDeclaration) return;
-    for (final parameter in namePart.formalParameters.parameters) {
-      if (parameter.constFinalOrVarKeyword != null &&
-          _isPublic(parameter.name) &&
-          !_overrides(parameter)) {
-        _checkDoc(parameter);
-      }
-    }
-  }
-
-  static bool _overrides(AnnotatedNode node) =>
-      node.metadata.any((annotation) => annotation.name.name == "override");
-
-  static bool _isInheritable(ClassMember member) => switch (member) {
-    FieldDeclaration(:final isStatic) => !isStatic,
-    MethodDeclaration(:final isStatic) => !isStatic,
-    _ => false,
-  };
-
-  static bool _needsDoc(ClassMember member, Set<String> getters) =>
-      !_overrides(member) &&
-      switch (member) {
-        ConstructorDeclaration(:final name) => _isPublic(name),
-        FieldDeclaration(:final fields) => fields.variables.any(
-          (variable) => _isPublic(variable.name),
-        ),
-        MethodDeclaration(:final name, :final isSetter) =>
-          _isPublic(name) && !(isSetter && getters.contains(name.lexeme)),
-        PrimaryConstructorBody() => false,
-      };
-
-  @override
-  void visitCompilationUnit(CompilationUnit node) {
-    _checkLength();
-    for (final declaration in node.declarations) {
-      switch (declaration) {
-        case FunctionDeclaration(:final name) when name.lexeme == "main":
-          break;
-        case FunctionDeclaration() || TopLevelVariableDeclaration():
-          _report(declaration, "top-level");
-        default:
-          _checkType(declaration);
-      }
-    }
-    super.visitCompilationUnit(node);
-  }
-}
 
 /// The rules that [unit], at [path], breaks, in the order of the file.
 List<Finding> check(String path, ResolvedUnitResult unit) {
-  final visitor = _Visitor(path, unit);
-  unit.unit.accept(visitor);
-  return visitor.found..sort((a, b) => a.line.compareTo(b.line));
+  final rules = <Rule>[
+    DeclarationRules(path, unit),
+    LoggingRules(path, unit),
+    // Resolving what the rest is made with is what a composition root is for.
+    if (!compositionRoots.contains(path)) SideEffectRule(path, unit),
+    ResultRules(path, unit),
+    if (!path.startsWith("$controlsPackage/")) LogNameRule(path, unit),
+  ];
+  for (final rule in rules) {
+    unit.unit.accept(rule);
+  }
+  return [for (final rule in rules) ...rule.found]
+    ..sort((a, b) => a.line.compareTo(b.line));
 }
 
 bool _matches(String entry, String path) =>

@@ -65,7 +65,9 @@ workflow.
   is added to it. `tool/ci/platform_widgets_baseline.txt` only shrinks.
 - Code listed in `converted` in `tool/ci/check_code_rules.dart` keeps the code
   rules: file length, constant log messages, no logging in `build`, nothing at
-  the top level of a file, and dartdoc. That list only grows.
+  the top level of a file, dartdoc, no lookups outside a composition root, no
+  thrown exceptions, stray catches or discarded `Result`s, and a `logName` on
+  every control. That list only grows.
 - The localization gate (`tool/ci/check_localizations.dart`) fails on a catalog
   key nothing reads and on a user-facing string that is a literal; its
   `allowedStrings` and `unlocalizedPackages` lists only shrink.
