@@ -25,6 +25,7 @@ void main() {
     KeyValueStore? settings,
     SavedPlaylists? savedPlaylists,
     Future<TagCache?> Function()? openTagCache,
+    Duration otherSavesLimit = const Duration(seconds: 5),
   }) {
     final MediaLibrary library = MediaLibrary();
     return PlaylistPersistence(
@@ -41,6 +42,7 @@ void main() {
         store: settings ?? store,
         directory: directory,
       ),
+      otherSavesLimit: otherSavesLimit,
     );
   }
 
@@ -154,6 +156,41 @@ void main() {
 
       expect(written, isTrue);
       expect(elsewhere.existsSync(), isTrue);
+    });
+
+    test("a quit saves the list and ends though another save hangs", () async {
+      persistence = desktop(otherSavesLimit: const Duration(milliseconds: 50));
+      await playlist.add([first]);
+      IOOverrides.runWithIOOverrides(
+        () => unawaited(playlist.save(elsewhere.path)),
+        _HungFiles(elsewhere.path),
+      );
+      await playlist.add([second]);
+
+      final result = await persistence.savePlaylist().timeout(
+        const Duration(seconds: 5),
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(savedText(), text);
+    });
+
+    test("a save that ends late leaves later changes unsaved", () async {
+      final Completer<void> release = Completer<void>();
+      await playlist.add([first]);
+      final late = IOOverrides.runWithIOOverrides(
+        () => persistence.savePlaylist(),
+        _HungFiles(saved.path, until: release.future),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await playlist.add([second]);
+      release.complete();
+      expect((await late).isSuccess, isTrue);
+      expect(savedText(), isNot(contains(second)));
+
+      expect((await persistence.savePlaylist()).isSuccess, isTrue);
+
+      expect(savedText(), text);
     });
 
     test("a folder that can't be written is a failure, and the next save "
@@ -417,4 +454,32 @@ class _BrokenStore extends MemoryKeyValueStore {
 class _CastingStore extends MemoryKeyValueStore {
   @override
   int? getInt(String key) => getValue(key) as int?;
+}
+
+/// Files as they are, but for one that does not answer before [until], or
+/// ever without it, as on a network share that is gone.
+final class _HungFiles extends IOOverrides {
+  _HungFiles(this._path, {Future<void>? until})
+    : _until = until ?? Completer<void>().future;
+
+  final String _path;
+  final Future<void> _until;
+
+  @override
+  File createFile(String path) => path == _path
+      ? _HungFile(super.createFile(path), _until)
+      : super.createFile(path);
+}
+
+class _HungFile extends Fake implements File {
+  _HungFile(this._file, this._until);
+
+  final File _file;
+  final Future<void> _until;
+
+  @override
+  Directory get parent => _file.parent;
+
+  @override
+  Future<bool> exists() => _until.then((_) => _file.exists());
 }

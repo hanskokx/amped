@@ -19,7 +19,9 @@ the desktop and `Amped.pls` on a phone, with its current entry in
 a phone a second after each change. The position is not written before the list
 is restored, unless the playlist changed. A saved list that can't be read is
 renamed to `Amped.unreadable.m3u8` (or `.pls`; `-2` and so on when there is one)
-before another is written in its place.
+before another is written in its place. Once the list is written, a save of the
+playlist to another file that is still under way gets 5 seconds to end, so that
+one to a network share that is gone can't hold up a quit.
 
 On the desktop `PlaylistRecovery` also keeps a copy of changes that are not
 saved yet, `Amped.recovery.m3u8`, with its current entry in

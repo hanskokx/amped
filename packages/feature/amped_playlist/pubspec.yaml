@@ -29,6 +29,7 @@ dependencies:
     sdk: flutter
   flutter_bloc: ^9.0.0
   intl: any
+  path: ^1.9.1
   window_dock:
     path: ../../core/window_dock
 

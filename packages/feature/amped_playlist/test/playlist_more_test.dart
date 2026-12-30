@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:io";
 import "dart:math";
 
@@ -403,21 +404,39 @@ void main() {
     });
 
     test("a save that waits writes the list as it is at its turn", () async {
-      final first = playlist.save("${dir.path}/first.m3u");
-      final second = playlist.save("${dir.path}/second.m3u");
-      await Future<void>.delayed(Duration.zero);
+      final path = "${dir.path}/l.m3u";
+      final first = playlist.save(path);
+      final second = playlist.save(path);
       await playlist.replace(["https://example.com/last.mp3"]);
-      await first;
-      await second;
 
+      expect((await first).isSuccess, isTrue);
+      expect((await second).isSuccess, isTrue);
       expect(
-        File("${dir.path}/first.m3u").readAsStringSync(),
-        contains("kept.mp3"),
-      );
-      expect(
-        File("${dir.path}/second.m3u").readAsStringSync(),
+        File(path).readAsStringSync(),
         "#EXTM3U\nhttps://example.com/last.mp3\n",
       );
+    });
+
+    test("a save that hangs holds up only those to the same file", () async {
+      final hung = "${dir.path}/hung.m3u";
+      IOOverrides.runWithIOOverrides(
+        () => unawaited(playlist.save(hung)),
+        _HungFiles(hung),
+      );
+      var sameFile = false;
+      unawaited(
+        playlist.save("${dir.path}/./hung.m3u").then((_) => sameFile = true),
+      );
+      var allDone = false;
+      unawaited(playlist.pendingSaves.then((_) => allDone = true));
+
+      final other = await playlist
+          .save("${dir.path}/l.m3u")
+          .timeout(const Duration(seconds: 5));
+
+      expect(other.isSuccess, isTrue);
+      expect(sameFile, isFalse);
+      expect(allDone, isFalse);
     });
 
     test("a save after a failed one still runs", () async {
@@ -428,4 +447,29 @@ void main() {
       expect((await saved).isSuccess, isTrue);
     });
   });
+}
+
+/// Files as they are, but for one that never answers, as on a network share
+/// that is gone.
+final class _HungFiles extends IOOverrides {
+  _HungFiles(this._path);
+
+  final String _path;
+
+  @override
+  File createFile(String path) => path == _path
+      ? _HungFile(super.createFile(path))
+      : super.createFile(path);
+}
+
+class _HungFile extends Fake implements File {
+  _HungFile(this._file);
+
+  final File _file;
+
+  @override
+  Directory get parent => _file.parent;
+
+  @override
+  Future<bool> exists() => Completer<bool>().future;
 }

@@ -13,6 +13,7 @@ import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:audio_metadata_reader/audio_metadata_reader.dart";
 import "package:flutter/foundation.dart";
+import "package:path/path.dart" as p;
 
 import "../contracts/station_names.dart";
 import "playlist_file.dart";
@@ -1443,24 +1444,40 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   /// original's Save playlist does: `.pls`, or `.m3u`/`.m3u8`, of which the
   /// latter starts with a byte-order mark. See [PlaylistFile.encode].
   ///
-  /// Saves run one after another, and each writes the entries as they are when
-  /// its turn comes. An edit made while the file is written is not in it, and
-  /// a save that fails leaves the old file as it was.
+  /// Saves to one file run one after another, and each writes the entries as
+  /// they are when its turn comes. Those to other files don't wait for it, as
+  /// one on a network share that is gone may never end. An edit made while the
+  /// file is written is not in it, and a save that fails leaves the old file
+  /// as it was.
   FutureResult<void, AppError> save(String path) async {
-    final before = _pendingSaves;
+    final file = _saveKey(path);
+    final before = _pendingSaves[file];
     final done = Completer<void>();
-    _pendingSaves = done.future;
-    await before;
+    _pendingSaves[file] = done.future;
+    if (before != null) await before;
     try {
       return await _save(path);
     } finally {
+      // Another save to the file may wait for this one by now.
+      if (identical(_pendingSaves[file], done.future)) {
+        unawaited(_pendingSaves.remove(file));
+      }
       done.complete();
     }
   }
 
-  /// Done when every save asked for so far is.
-  Future<void> get pendingSaves => _pendingSaves;
-  Future<void> _pendingSaves = Future.value();
+  /// Done when every save asked for so far is, which may be never: see [save].
+  Future<void> get pendingSaves async {
+    await Future.wait(_pendingSaves.values);
+  }
+
+  /// The last save asked for of each file that has one under way, by
+  /// [_saveKey].
+  final Map<String, Future<void>> _pendingSaves = {};
+
+  /// One key for the ways to write [path], whatever its case, since many file
+  /// systems ignore that.
+  static String _saveKey(String path) => p.canonicalize(path).toLowerCase();
 
   FutureResult<void, AppError> _save(String path) async {
     final extension = extensionOf(path);

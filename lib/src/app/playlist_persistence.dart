@@ -15,6 +15,7 @@ class PlaylistPersistence {
   /// Keeps the playlist as `Amped.m3u8` in [directory], and what the Media
   /// Library holds in the tag cache. [openTagCache] opens that cache, and
   /// gives null when it can't. [recovery] is told what the saved list holds.
+  /// [savePlaylist] waits up to [otherSavesLimit] for saves to other files.
   PlaylistPersistence({
     required this._playlist,
     required this._store,
@@ -25,6 +26,7 @@ class PlaylistPersistence {
     required SavedPlaylists this._savedPlaylists,
     required WatchFolders this._watchFolders,
     required PlaylistRecovery this._recovery,
+    this._otherSavesLimit = const Duration(seconds: 5),
   }) : _fileName = "Amped.m3u8";
 
   /// Keeps only the playlist, for the handheld app, which has no Media
@@ -41,6 +43,7 @@ class PlaylistPersistence {
        _savedPlaylists = null,
        _watchFolders = null,
        _recovery = null,
+       _otherSavesLimit = const Duration(seconds: 5),
        _fileName = "Amped.pls";
 
   static const String _module = "PlaylistPersistence";
@@ -55,6 +58,7 @@ class PlaylistPersistence {
   final SavedPlaylists? _savedPlaylists;
   final WatchFolders? _watchFolders;
   final PlaylistRecovery? _recovery;
+  final Duration _otherSavesLimit;
 
   /// The playlist's file name in [_directory].
   final String _fileName;
@@ -99,9 +103,13 @@ class PlaylistPersistence {
   /// is a failure all the same. Without a restored list or a change, there is
   /// nothing of this run to save, and both stay as they are. A saved list that
   /// could not be restored is kept under another name.
+  ///
+  /// Saves of the playlist to other files that are under way then get some time
+  /// to end, as the app may exit after this.
   FutureResult<void, AppError> savePlaylist() async {
     final Result<void, AppError> position = await _savePosition();
     final Result<void, AppError> list = await _saveList();
+    await _finishOtherSaves();
     return list.isFailure ? list : position;
   }
 
@@ -117,8 +125,6 @@ class PlaylistPersistence {
   }
 
   FutureResult<void, AppError> _saveList() async {
-    // A quit must not cut short a save under way, whichever file it writes.
-    await _playlist.pendingSaves;
     if (_playlist.revision == _savedRevision) {
       return const Result<void, AppError>.ok(null);
     }
@@ -151,6 +157,18 @@ class PlaylistPersistence {
     await _holdsSaved(revision);
     return written;
   }
+
+  /// Waits for the saves under way, so that a quit doesn't cut them short, but
+  /// not for good: one to a network share that is gone may never end.
+  Future<void> _finishOtherSaves() => _playlist.pendingSaves.timeout(
+    _otherSavesLimit,
+    onTimeout: () => Arcane.log(
+      "Not waiting any longer for the playlist's other saves",
+      level: Level.warning,
+      module: _module,
+      method: "savePlaylist",
+    ),
+  );
 
   /// Goes on with a saved list that holds the playlist as it was at
   /// [revision].
