@@ -4,7 +4,8 @@ import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_window_stack.dart";
 import "package:amped/src/mobile/mobile_window_stack_view.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
+import "package:amped/src/player/window_layout_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -15,6 +16,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+
+import "test_persistence.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -399,11 +402,10 @@ void main() {
     late AppLocalizations text;
 
     MobileShell makeShell(ClassicSkinData skin) {
-      final player = PlayerState(
+      final player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: AudioEngine(),
-        eqOpen: true,
-        plOpen: true,
+        layout: const WindowLayoutState(eqOpen: true, plOpen: true),
       );
       MobileServices.register(
         player: player,
@@ -417,6 +419,7 @@ void main() {
         player: player,
         skins: _Skins(ClassicSkin(const SkinInfo(name: "Base"), skin)),
         localizations: text,
+        persistence: scratchPersistence(player),
       );
     }
 

@@ -1,6 +1,7 @@
 import "package:amped/src/mobile/cast_dimmer.dart";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/player/album_art.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -24,7 +25,7 @@ void main() {
     bridge = _Bridge();
     casting = ValueNotifier(true);
     presses = 0;
-    player = PlayerState(store: MemoryKeyValueStore());
+    player = PlayerAssembly.create(store: MemoryKeyValueStore());
   });
 
   Future<void> start(WidgetTester tester) async {

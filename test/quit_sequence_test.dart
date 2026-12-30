@@ -97,6 +97,30 @@ void main() {
     expect(atExit, '{"clean":true}');
   });
 
+  test("a bug in the save does not keep the app from exiting, and the log "
+      "says that the run went wrong", () async {
+    final Directory folder = Directory.systemTemp.createTempSync("amped_quit");
+    addTearDown(() {
+      Arcane.logger.reset();
+      folder.deleteSync(recursive: true);
+    });
+    AppLogging.openFile(folder, writer: "app");
+    String? atExit;
+
+    final QuitSequence quitting = QuitSequence(
+      dialogs: dialogs,
+      studio: () => null,
+      skinStudio: () => null,
+      save: () async => throw StateError("broken"),
+      exit: () =>
+          atExit = File("${folder.path}/app.current.a.log").readAsStringSync(),
+    );
+    await quitting.quit();
+
+    expect(atExit, contains("broken"));
+    expect(atExit, isNot(contains('"clean":true')));
+  });
+
   test("a studio with no unsaved work does not hold the quit", () async {
     final quitting = sequence(_Studio(unsaved: false, leave: true));
 

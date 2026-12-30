@@ -5,7 +5,7 @@ import "package:flutter_test/flutter_test.dart";
 
 void main() {
   test("subtitles are matched by the video's name, with language tags", () {
-    final found = matchSubtitles(
+    final found = SubtitleFiles.match(
       "Heat (1995).mkv",
       [
         "Heat (1995).srt",
@@ -42,7 +42,9 @@ void main() {
       File("${dir.path}/Other.srt").createSync();
       Directory("${dir.path}/Subs").createSync();
       File("${dir.path}/Subs/Movie.de.srt").createSync();
-      final found = await localSubtitles("${dir.path}/Movie.mkv");
+      final found = (await SubtitleFiles.beside(
+        "${dir.path}/Movie.mkv",
+      )).value;
       expect(
         [for (final f in found) f.title],
         ["Movie.en.srt", "Movie.de.srt"],
@@ -50,4 +52,22 @@ void main() {
       expect(found.last.location, "${dir.path}/Subs/Movie.de.srt");
     },
   );
+
+  test("a folder that can't be read is an error", () async {
+    final found = await SubtitleFiles.beside("/no/such/folder/Movie.mkv");
+    expect(found.isFailure, isTrue);
+  });
+
+  test("a Subs folder that can't be read leaves the others", () async {
+    final dir = Directory.systemTemp.createTempSync("subs");
+    final subs = Directory("${dir.path}/Subs")..createSync();
+    addTearDown(() {
+      Process.runSync("chmod", ["700", subs.path]);
+      dir.deleteSync(recursive: true);
+    });
+    File("${dir.path}/Movie.srt").createSync();
+    Process.runSync("chmod", ["000", subs.path]);
+    final found = await SubtitleFiles.beside("${dir.path}/Movie.mkv");
+    expect([for (final file in found.value) file.title], ["Movie.srt"]);
+  }, skip: Platform.isWindows ? "chmod is not on Windows" : false);
 }

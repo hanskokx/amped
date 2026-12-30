@@ -64,6 +64,10 @@ final class AmpedDialog {
   /// What to do after a start that didn't finish.
   static const startupRecovery = AmpedDialog("startupRecovery");
 
+  /// Whether to bring back the playlist changes that the last run did not
+  /// save.
+  static const recoverPlaylist = AmpedDialog("recoverPlaylist");
+
   /// Copying an audio CD to MP3 files.
   static const ripDisc = AmpedDialog("ripDisc");
 

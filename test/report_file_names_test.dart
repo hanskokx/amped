@@ -21,7 +21,7 @@ void main() {
       ...SourceLocation.videoEngineExtensions,
       ...handheldExtensions,
       ...coverFileExtensions,
-      ...subtitleExtensions.map((suffix) => suffix.substring(1)),
+      ...SubtitleFiles.extensions.map((suffix) => suffix.substring(1)),
       for (final type in SkinFileType.values)
         for (final suffix in [type.suffix, ...type.aliases])
           suffix.substring(1),

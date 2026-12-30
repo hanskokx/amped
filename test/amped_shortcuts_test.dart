@@ -7,6 +7,7 @@ import "package:amped/src/app/quit_sequence.dart";
 import "package:amped/src/app/skinned_windows.dart";
 import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
@@ -195,7 +196,10 @@ void main() {
 
   setUp(() async {
     _log.clear();
-    player = PlayerState(store: MemoryKeyValueStore(), engine: _Quiet());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: _Quiet(),
+    );
     shell = _Shell(player);
     await player.playlist.add(["/a.mp3", "/b.mp3", "/c.mp3"]);
   });
@@ -511,7 +515,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.numpad1);
       await press(tester, LogicalKeyboardKey.numpad3);
       await press(tester, LogicalKeyboardKey.keyV, control: true);
-      expect(player.stopAfterCurrent, isTrue);
+      expect(player.order.stopAfterCurrent, isTrue);
       expect(player.playing, isFalse);
     });
 

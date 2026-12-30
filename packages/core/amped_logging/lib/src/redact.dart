@@ -76,8 +76,29 @@ final RegExp _field = RegExp(
 /// `Token="abc"` inside Jellyfin's `Authorization` header.
 final RegExp _quotedToken = RegExp(r'(Token=")[^"]*(")', caseSensitive: false);
 
-/// `https://user:password@host`.
-final RegExp _userInfo = RegExp(r"(\b\w+://[^/\s:@]*:)[^/\s@]+(@)");
+/// The start of an address up to its password: `https://user:`. The user name
+/// may hold an `@`, and on a network share a `/`, after a Windows domain. On
+/// anything else, digits up to a `/` are a port.
+final RegExp _login = RegExp(
+  r"\b(?:(?:smb|webdavs?|davs?)://[^:\r\n]*:|\w+://[^/:\r\n]*:(?!\d+/))",
+  caseSensitive: false,
+);
+
+final RegExp _line = RegExp(r"[^\r\n]+");
+
+/// Masks `password` in `https://user:password@host`. A typed address may hold
+/// characters that should have been encoded, a `/` or an `@` too, so nothing
+/// marks where the password ends: all up to the last `@` of the line goes, and
+/// with it the host when another `@` follows. Better too much than a password.
+String _maskLogins(String text) => text.replaceAllMapped(_line, (m) {
+  final line = m[0]!;
+  final end = line.lastIndexOf("@");
+  if (end < 0) return line;
+  final login = _login.firstMatch(line.substring(0, end));
+  return login == null || login.end == end
+      ? line
+      : line.replaceRange(login.end, end, redacted);
+});
 
 /// [text] with every credential in it masked: token and key query
 /// parameters, Subsonic's `t`/`s`/`p`, `Authorization` headers and
@@ -87,10 +108,9 @@ final RegExp _userInfo = RegExp(r"(\b\w+://[^/\s:@]*:)[^/\s@]+(@)");
 /// before it is logged or shown: a request URL is signed with the login.
 String redact(String text) {
   if (text.isEmpty) return text;
-  var result = text
+  var result = _maskLogins(text)
       .replaceAllMapped(_secretQuery, (m) => "${m[1]}=$redacted")
       .replaceAllMapped(_quotedToken, (m) => "${m[1]}$redacted${m[2]}")
-      .replaceAllMapped(_userInfo, (m) => "${m[1]}$redacted${m[2]}")
       .replaceAllMapped(
         _authorization,
         (m) => "${m[1]}${m[2] == null ? "" : "${m[2]} "}$redacted",

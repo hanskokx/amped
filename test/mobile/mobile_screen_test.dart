@@ -7,7 +7,8 @@ import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_window_stack_view.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
+import "package:amped/src/player/window_layout_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -20,6 +21,8 @@ import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+
+import "test_persistence.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -65,11 +68,13 @@ void main() {
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
-      eqOpen: true,
-      plOpen: true,
+      layout: const WindowLayoutState(
+        eqOpen: true,
+        plOpen: true,
+      ),
     );
     MobileServices.register(
       player: phonePlayer,
@@ -85,6 +90,7 @@ void main() {
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
   });
 
@@ -485,11 +491,13 @@ PointList=0,0, 100,0, 100,14, 0,14
       regions: regions,
       regionPaths: {for (final e in regions.entries) e.key: e.value.toPath()!},
     );
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
-      eqOpen: true,
-      plOpen: true,
+      layout: const WindowLayoutState(
+        eqOpen: true,
+        plOpen: true,
+      ),
     );
     MobileServices.register(
       player: phonePlayer,
@@ -503,6 +511,7 @@ PointList=0,0, 100,0, 100,14, 0,14
       player: phonePlayer,
       skins: _Skins(ClassicSkin(const SkinInfo(name: "Shaped"), data)),
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
     await pump(tester);
 

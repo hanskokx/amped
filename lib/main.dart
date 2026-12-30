@@ -40,8 +40,10 @@ import "src/platform/file_types.dart";
 import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
 import "src/player/eq_presets.dart";
+import "src/player/player_assembly.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
+import "src/player/window_layout_store.dart";
 
 /// What the features of the desktop app say about the saved settings of their
 /// earlier releases.
@@ -116,28 +118,14 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;
 
   final KeyValueStore store = injector<KeyValueStore>();
-  final PlayerState player = PlayerState(
+  final PlayerState player = PlayerAssembly.create(
     store: store,
-    windowShade: PlayerState.loadWindowShade(store),
-    alwaysOnTop: PlayerState.loadAlwaysOnTop(store),
-    mainOpen: PlayerState.loadMainOpen(store),
-    eqOpen: PlayerState.loadEqOpen(store),
-    eqShade: PlayerState.loadEqShade(store),
-    plOpen: PlayerState.loadPlOpen(store),
-    plShade: PlayerState.loadPlShade(store),
-    videoOpen: PlayerState.loadVideoOpen(store),
-    libraryOpen: PlayerState.loadLibraryOpen(store),
-    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
-    timeRemaining: PlayerState.loadTimeRemaining(store),
-    uiScale: PlayerState.loadUiScale(store),
+    layout: WindowLayoutStore(store: store).read(),
     video: MediaKitVideoEngine(),
   );
   player.version = (await PackageInfo.fromPlatform()).version;
-  await player.loadVideoOptions();
-  await player.loadEqualizer();
-  await player.loadClassicVis();
-  await player.loadCrossfade();
-  await player.loadAutoResume();
+  player.equalizer.load();
+  player.options.load();
 
   unawaited(player.engine.init());
   // After a start that didn't finish, the saved skin is left off: some skins
@@ -192,6 +180,7 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(shell.initializeSystemTrayMenu());
     unawaited(shell.offerStartupRecovery());
+    unawaited(shell.offerPlaylistRecovery());
     unawaited(shell.backup.showOutcome());
   });
   unawaited(registerFileTypes());

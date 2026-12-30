@@ -11,6 +11,46 @@ On Linux `SystemSecureStore` keeps each secret as base64. The plugin puts them
 all in one JSON text, and GNOME Keyring loses a secret with a backslash in it
 when its keyring has no password.
 
+## The playlist
+
+`PlaylistPersistence` keeps the playlist in the app's folder, as `Amped.m3u8` on
+the desktop and `Amped.pls` on a phone, with its current entry in
+`amped.pl_position`. The desktop writes them when it quits and before a backup,
+a phone a second after each change. The position is not written before the list
+is restored, unless the playlist changed. A saved list that can't be read is
+renamed to `Amped.unreadable.m3u8` (or `.pls`; `-2` and so on when there is one)
+before another is written in its place. Once the list is written, a save of the
+playlist to another file that is still under way gets 5 seconds to end, so that
+one to a network share that is gone can't hold up a quit.
+
+On the desktop `PlaylistRecovery` also keeps a copy of changes that are not
+saved yet, `Amped.recovery.m3u8`, with its current entry in
+`amped.pl_recovery_position`. It is written 5 seconds after the first change
+that is not in it, and deleted once the list is saved. One that is there at a
+start is from a run that ended without saving, such as a crash, and Amped asks
+whether to recover it:
+
+- **Recover** loads it in place of the playlist. It goes with the next save, or
+  at once when there is nothing to save. One that can't be read is renamed to
+  `Amped.recovery.unreadable.m3u8`, and the playlist stays as it is.
+- **Discard** deletes it.
+- Closing the window answers neither. The copy then outlives the next quit and
+  is offered again, and that run's own changes are not copied.
+
+## The player's settings
+
+`EqualizerControl` and `PlaybackOptions` keep their own settings, and
+`WindowLayoutStore` which windows are open, shaded and on top, the scale they
+are drawn at and whether the time shown is what remains. They save as soon as a
+setting changes, through `SettingSaver`: a setting that can't be saved is logged
+and holds until the app ends. A phone reads the window layout with
+`readHandheld`, which leaves out what only a desktop has, as the settings may be
+a desktop's, restored from a backup.
+
+Where the desktop's windows are, how large the resizable ones are and the main
+window's own scale do not go through `SettingSaver`. `WindowState.save` writes
+them, the sizes with `WindowLayoutStore.saveSize`, which returns a `Result`.
+
 ## Artist names asked about
 
 The library database (the tag cache's) keeps what MusicBrainz said of each name

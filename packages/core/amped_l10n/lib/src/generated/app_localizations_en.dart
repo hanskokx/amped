@@ -1388,6 +1388,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startupRecoveryKeep => 'Keep Amped Classic';
 
   @override
+  String get recoverPlaylistTitle => 'Recover playlist?';
+
+  @override
+  String get recoverPlaylistMessage =>
+      'Amped did not save your playlist last time. Recover the changes?';
+
+  @override
+  String get recoverPlaylistRecover => 'Recover';
+
+  @override
+  String get recoverPlaylistDiscard => 'Discard';
+
+  @override
   String get libraryEditSource => 'Edit';
 
   @override

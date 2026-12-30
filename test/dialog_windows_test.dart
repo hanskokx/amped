@@ -23,6 +23,7 @@ void main() {
     "resume",
     "bugReport",
     "startupRecovery",
+    "recoverPlaylist",
     "update",
     "searchPlaylist",
     "artwork",

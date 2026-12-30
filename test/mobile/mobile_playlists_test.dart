@@ -4,7 +4,7 @@ import "package:amped/src/mobile/mobile_files.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -14,6 +14,8 @@ import "package:amped_skins/amped_skins.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
+
+import "test_persistence.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -41,7 +43,7 @@ void main() {
     Playlist.soLoudPlaysSystemAudio = true;
     root = await Directory.systemTemp.createTemp("playlists");
     final cache = await SqliteTagCache.open("${root.path}/tags.sqlite");
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
       playlist: Playlist()..tagCache = cache,
@@ -58,6 +60,7 @@ void main() {
       player: phonePlayer,
       skins: _Skins(),
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
+      persistence: scratchPersistence(phonePlayer),
     )..supportFolder = () async => root.path;
     await shell.savedPlaylists.open(cache);
   });

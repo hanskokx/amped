@@ -57,11 +57,25 @@ class QuitSequence {
   }
 
   /// Saves what the app keeps, marks the log as that of a run that did not
-  /// crash, and quits, unless it must [hold] first.
+  /// crash, and quits, unless it must [hold] first. A bug in the save leaves
+  /// the log unmarked, and the app quits all the same.
   Future<void> quit() async {
     if (hold()) return;
-    await _save();
-    AppLogging.markClean();
-    _exit();
+    try {
+      await _save();
+      AppLogging.markClean();
+    } on Object catch (error, stackTrace) {
+      // The exit would end the app before anything else could log it.
+      Arcane.log(
+        "Quitting without everything saved",
+        level: Level.error,
+        module: "QuitSequence",
+        method: "quit",
+        stackTrace: stackTrace,
+        metadata: {"error": "$error"},
+      );
+    } finally {
+      _exit();
+    }
   }
 }

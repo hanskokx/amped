@@ -3,6 +3,7 @@ import "dart:io";
 
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -20,11 +21,14 @@ import "../app/backup_parts.dart";
 import "../app/fallback_cover.dart";
 import "../app/media_session.dart";
 import "../app/now_playing.dart";
+import "../app/playlist_persistence.dart";
 import "../app/skin_tint.dart";
 import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
+import "../player/player_assembly.dart";
 import "../player/player_state.dart";
 import "../player/video_engine.dart";
+import "../player/window_layout_store.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
 import "device_bridge.dart";
@@ -75,15 +79,9 @@ Future<void> runAmpedMobile() async {
   if (platform == HostPlatform.ios) {
     videoEngine.movedFiles = await DeviceBridge().movedVideos();
   }
-  final PlayerState player = PlayerState(
+  final PlayerState player = PlayerAssembly.create(
     store: store,
-    eqOpen: PlayerState.loadEqOpen(store, fallback: true),
-    plOpen: PlayerState.loadPlOpen(store, fallback: true),
-    albumArtOpen: PlayerState.loadAlbumArtOpen(store),
-    timeRemaining: PlayerState.loadTimeRemaining(store),
-    windowShade: PlayerState.loadWindowShade(store),
-    eqShade: PlayerState.loadEqShade(store),
-    plShade: PlayerState.loadPlShade(store),
+    layout: WindowLayoutStore(store: store).readHandheld(),
     video: videoEngine,
   );
   player.version = (await PackageInfo.fromPlatform()).version;
@@ -100,15 +98,13 @@ Future<void> runAmpedMobile() async {
           )}",
     },
   );
-  await player.loadEqualizer();
-  await player.loadCrossfade();
-  await player.loadAutoResume();
-  await player.loadClassicVis();
-  await player.loadVideoOptions();
+  player.equalizer.load();
+  player.options.load();
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);
   unawaited(followSystemAccent(injector<AppearanceService>()));
+  final Directory directory = injector<AppDirectories>().amped;
   final MobileShell shell = MobileShell(
     player: player,
     skins: await SkinManager.load(
@@ -116,6 +112,13 @@ Future<void> runAmpedMobile() async {
       classicOnly: true,
     ),
     localizations: localizations,
+    persistence: PlaylistPersistence.playlistOnly(
+      playlist: player.playlist,
+      store: store,
+      directory: directory,
+      openTagCache: () =>
+          SqliteTagCache.tryOpen("${directory.path}/tags.sqlite"),
+    ),
   );
   shell.attachSources();
   shell.bridge.listen();

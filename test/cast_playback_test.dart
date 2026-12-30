@@ -3,6 +3,7 @@ import "dart:typed_data";
 import "package:amped/src/app/cast_playback.dart";
 import "package:amped/src/app/fallback_cover.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -60,7 +61,10 @@ void main() {
   final fallback = Uint8List.fromList([9, 9, 9]);
 
   setUp(() {
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     chromecast = _Cast();
     cover = null;
     found = true;

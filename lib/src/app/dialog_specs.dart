@@ -19,6 +19,7 @@ import "../dialogs/about_window.dart";
 import "../dialogs/bug_report_page.dart";
 import "../dialogs/clear_library_page.dart";
 import "../dialogs/edit_metadata_page.dart";
+import "../dialogs/recover_playlist_page.dart";
 import "../dialogs/remote_login_page.dart";
 import "../dialogs/remove_source_page.dart";
 import "../dialogs/restore_backup_page.dart";
@@ -311,6 +312,17 @@ void registerAmpedDialogs(DialogRegistry registry) {
           skin: shell.skins.skippedSkin?.name ?? "",
           canReset: shell.skippedSkinHasSettings,
           onAnswer: (choice) => unawaited(shell.answerStartupRecovery(choice)),
+        ),
+      ),
+    )
+    ..register(
+      AmpedDialog.recoverPlaylist,
+      DialogSpec(
+        size: const Size(480, 180),
+        title: (text) => text.recoverPlaylistTitle,
+        body: (shell, _) => RecoverPlaylistPage(
+          onAnswer: (recover) =>
+              unawaited(shell.answerPlaylistRecovery(recover: recover)),
         ),
       ),
     )

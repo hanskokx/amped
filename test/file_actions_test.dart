@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/eqf.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -55,7 +56,7 @@ void main() {
     dir = Directory.systemTemp.createTempSync("file_actions_test");
     engine = _Engine();
     store = MemoryKeyValueStore();
-    player = PlayerState(store: store, engine: engine);
+    player = PlayerAssembly.create(store: store, engine: engine);
     skins = [];
     projects = [];
     presets = [];
@@ -347,6 +348,25 @@ void main() {
       expect(player.playlist.current, 0);
     });
 
+    test("Load list keeps the playlist when the list is gone", () async {
+      final a = touch("kept.mp3");
+      final b = touch("current.mp3");
+      await player.playlist.add([a, b]);
+      player.playlist.setCurrent(1);
+      reply = (call) => ["${dir.path}/missing.m3u"];
+      await files.loadList();
+      expect(player.playlist.entries.map((e) => e.location), [a, b]);
+      expect(player.playlist.current, 1);
+    });
+
+    test("Load list with an empty list empties the playlist", () async {
+      await player.playlist.add([touch("old.mp3")]);
+      final list = touch("empty.m3u", "#EXTM3U\n".codeUnits);
+      reply = (call) => [list];
+      await files.loadList();
+      expect(player.playlist.isEmpty, isTrue);
+    });
+
     test("Load list does nothing when cancelled", () async {
       reply = (call) => <String>[];
       await files.loadList();
@@ -360,6 +380,13 @@ void main() {
       await files.saveList();
       expect(File(target).existsSync(), isTrue);
       expect(store.getInt("amped.pl_save_format"), 0);
+    });
+
+    test("Save list that fails keeps the playlist", () async {
+      await player.playlist.add([touch("j.mp3")]);
+      reply = (call) => {"path": "${dir.path}/missing/out.m3u", "format": 0};
+      await files.saveList();
+      expect(player.playlist.length, 1);
     });
 
     test("Save list does nothing when cancelled", () async {

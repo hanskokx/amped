@@ -3,7 +3,7 @@ import "dart:io";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/tag_actions.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -26,7 +26,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async => reply(call));
     final store = MemoryKeyValueStore();
-    final player = PlayerState(store: store, engine: AudioEngine());
+    final player = PlayerAssembly.create(store: store, engine: AudioEngine());
     final localizations = lookupAppLocalizations(const Locale("en"));
     tags = TagActions(
       player: player,

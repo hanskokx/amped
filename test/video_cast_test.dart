@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -168,7 +169,7 @@ void main() {
       final clip = (File("${dir.path}/clip.mp4")..createSync()).path;
       video = _Video();
       device = _Device();
-      player = PlayerState(
+      player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: _Audio(),
         video: video,

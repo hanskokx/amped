@@ -1,6 +1,8 @@
+import "dart:async";
 import "dart:io";
 import "dart:math";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -191,8 +193,10 @@ void main() {
         expect(playlist.selected, isEmpty);
         playlist
           ..select({0, 1})
-          ..setCurrent(1)
-          ..moveSelection(-1);
+          ..setCurrent(1);
+        final int before = playlist.revision;
+        playlist.moveSelection(-1);
+        expect(playlist.revision, before);
         expect(playlist.entries.first.location, names[0]);
         playlist.moveSelection(1);
         expect(
@@ -205,7 +209,7 @@ void main() {
           ..select({2, 3})
           ..moveSelection(1);
         expect(playlist.selected, {2, 3});
-        expect(playlist.modified, isTrue);
+        expect(playlist.revision, greaterThan(before));
       },
     );
 
@@ -319,4 +323,153 @@ void main() {
     final playlist = Playlist();
     expect(await playlist.add(["${dir.path}/missing_dir/"]), anyOf(-1, 0));
   });
+
+  group("the playlist's file", () {
+    late Directory dir;
+    late Playlist playlist;
+    late int revision;
+
+    setUp(() async {
+      dir = Directory.systemTemp.createTempSync("playlist_list_test");
+      playlist = Playlist();
+      await playlist.add(["https://example.com/kept.mp3"]);
+      revision = playlist.revision;
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    void expectKept() {
+      expect(
+        playlist.entries.single.location,
+        "https://example.com/kept.mp3",
+      );
+      expect(playlist.revision, revision);
+    }
+
+    test("a missing list is not found and keeps the entries", () async {
+      final loaded = await playlist.load("${dir.path}/missing.m3u");
+
+      expect(loaded.error, isA<NotFoundError>());
+      expectKept();
+    });
+
+    test("a list that is no text is an error and keeps the entries", () async {
+      final list = File("${dir.path}/l.m3u8")..writeAsBytesSync([0xC3, 0x28]);
+
+      final loaded = await playlist.load(list.path);
+
+      expect(loaded.error, isA<UnexpectedError>());
+      expectKept();
+    });
+
+    test("an empty list is no failure and empties the playlist", () async {
+      final list = File("${dir.path}/l.m3u")..writeAsStringSync("#EXTM3U\n");
+
+      final loaded = await playlist.load(list.path);
+
+      expect(loaded.value, isFalse);
+      expect(playlist.isEmpty, isTrue);
+      expect(playlist.revision, greaterThan(revision));
+    });
+
+    test("a track is loaded as the only entry", () async {
+      final track = File("${dir.path}/a.wav")..writeAsBytesSync([0xC3, 0x28]);
+
+      final loaded = await playlist.load(track.path);
+
+      expect(loaded.value, isTrue);
+      expect(playlist.entries.single.location, track.path);
+    });
+
+    test("overlapping saves are written one after another", () async {
+      await playlist.add([
+        for (var i = 0; i < 5000; i++) "https://example.com/$i.mp3",
+      ]);
+      final path = "${dir.path}/l.m3u";
+
+      final first = playlist.save(path);
+      // The first save has its text by now.
+      await Future<void>.delayed(Duration.zero);
+      await playlist.replace(["https://example.com/last.mp3"]);
+      final second = playlist.save(path);
+      final third = playlist.save(path);
+
+      expect((await first).isSuccess, isTrue);
+      expect((await second).isSuccess, isTrue);
+      expect((await third).isSuccess, isTrue);
+      expect(
+        File(path).readAsStringSync(),
+        "#EXTM3U\nhttps://example.com/last.mp3\n",
+      );
+      expect(dir.listSync(), hasLength(1));
+    });
+
+    test("a save that waits writes the list as it is at its turn", () async {
+      final path = "${dir.path}/l.m3u";
+      final first = playlist.save(path);
+      final second = playlist.save(path);
+      await playlist.replace(["https://example.com/last.mp3"]);
+
+      expect((await first).isSuccess, isTrue);
+      expect((await second).isSuccess, isTrue);
+      expect(
+        File(path).readAsStringSync(),
+        "#EXTM3U\nhttps://example.com/last.mp3\n",
+      );
+    });
+
+    test("a save that hangs holds up only those to the same file", () async {
+      final hung = "${dir.path}/hung.m3u";
+      IOOverrides.runWithIOOverrides(
+        () => unawaited(playlist.save(hung)),
+        _HungFiles(hung),
+      );
+      var sameFile = false;
+      unawaited(
+        playlist.save("${dir.path}/./hung.m3u").then((_) => sameFile = true),
+      );
+      var allDone = false;
+      unawaited(playlist.pendingSaves.then((_) => allDone = true));
+
+      final other = await playlist
+          .save("${dir.path}/l.m3u")
+          .timeout(const Duration(seconds: 5));
+
+      expect(other.isSuccess, isTrue);
+      expect(sameFile, isFalse);
+      expect(allDone, isFalse);
+    });
+
+    test("a save after a failed one still runs", () async {
+      final failed = playlist.save("${dir.path}/missing/l.m3u");
+      final saved = playlist.save("${dir.path}/l.m3u");
+
+      expect((await failed).isFailure, isTrue);
+      expect((await saved).isSuccess, isTrue);
+    });
+  });
+}
+
+/// Files as they are, but for one that never answers, as on a network share
+/// that is gone.
+final class _HungFiles extends IOOverrides {
+  _HungFiles(this._path);
+
+  final String _path;
+
+  @override
+  File createFile(String path) => path == _path
+      ? _HungFile(super.createFile(path))
+      : super.createFile(path);
+}
+
+class _HungFile extends Fake implements File {
+  _HungFile(this._file);
+
+  final File _file;
+
+  @override
+  Directory get parent => _file.parent;
+
+  @override
+  Future<bool> exists() => Completer<bool>().future;
 }

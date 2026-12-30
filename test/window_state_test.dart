@@ -6,6 +6,15 @@ import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
+/// A store that can't write how large the Playlist Editor is.
+class _NoPlaylistSize extends MemoryKeyValueStore {
+  @override
+  Future<void> setDouble(String key, double value) async {
+    if (key == "amped.window_pl_base_w") throw const FormatException("full");
+    await super.setDouble(key, value);
+  }
+}
+
 void main() {
   const screen = Rect.fromLTWH(0, 0, 1600, 1000);
   late MemoryKeyValueStore store;
@@ -239,6 +248,33 @@ void main() {
       expect(saved.positions.containsKey(SkinWindow.notifier), isFalse);
       expect(saved.sizes[SkinWindow.pl], const Size(350, 290));
       expect(saved.mainScale, 1.5);
+    });
+
+    test("a size that can't be saved does not keep the others from "
+        "it", () async {
+      final sizes = _NoPlaylistSize();
+      state = WindowState(
+        dock: dock,
+        store: sizes,
+        skin: () => skin,
+        isShaded: shaded.contains,
+        ownNotifier: () => ownNotifier,
+        ownNotifierOrigin: (size) => Offset.zero,
+        changed: () => changes++,
+        savedPositions: {},
+        sizes: {
+          SkinWindow.pl: const Size(350, 290),
+          SkinWindow.library: const Size(600, 406),
+        },
+        scale: 1,
+        mainScale: 1,
+        workAreas: () => [screen],
+      );
+
+      await state.save();
+
+      final saved = await WindowState.loadSaved(sizes);
+      expect(saved.sizes.keys, [SkinWindow.library]);
     });
 
     test("nothing saved gives nothing", () async {

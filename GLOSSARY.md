@@ -144,6 +144,11 @@ Why an API call failed, as a value: the server could not be reached, refused
 the sign-in, or did not have what was asked for. An API that needs more
 declares its own sealed error type.
 
+**Recovery copy**:
+The playlist's unsaved changes, which the desktop app keeps on disk while it
+runs (`PlaylistRecovery`), so that they can be offered back after a run that
+ended without saving, such as a crash.
+
 **Server playlist**:
 A playlist that a source's server keeps (`HasMusicPlaylists`), as opposed to
 a saved playlist, which is the app's own. It is listed when the app starts, and
@@ -236,6 +241,11 @@ The reason a server gave for refusing a request, shown to the user unchanged.
 The client says what it knows only when there is none.
 
 ### Playback
+
+**Part** (of the player):
+A class that does one job of the player, such as the volume or the order of the
+tracks. `PlayerState` is handed all of them (`PlayerParts`) and forwards to
+them.
 
 **Download**:
 An offline copy of a track from a Source, stored on this machine. Playback uses

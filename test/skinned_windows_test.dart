@@ -2,6 +2,7 @@ import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/skinned_windows.dart";
 import "package:amped/src/app/window_geometry.dart";
 import "package:amped/src/app/window_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
 import "package:amped_l10n/amped_l10n.dart";
@@ -39,7 +40,7 @@ void main() {
   setUp(() {
     host = FakeWindowHost();
     final store = MemoryKeyValueStore();
-    player = PlayerState(store: store, engine: QuietEngine());
+    player = PlayerAssembly.create(store: store, engine: QuietEngine());
     dock = DockManager(primary: SkinWindow.main, workAreas: host.areas);
     closed = [];
     open = {SkinWindow.main};
@@ -119,7 +120,7 @@ void main() {
 
   test("the video window can stay on top alone", () {
     expect(windows.staysOnTop(SkinWindow.video), isFalse);
-    player.videoAlwaysOnTop = true;
+    player.toggleVideoAlwaysOnTop();
     expect(windows.staysOnTop(SkinWindow.video), isTrue);
     expect(windows.staysOnTop(SkinWindow.eq), isFalse);
   });

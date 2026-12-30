@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -12,6 +14,7 @@ import "../player/player_vis_source.dart";
 import "artist_check_setup.dart";
 import "download_setup.dart";
 import "playlist_persistence.dart";
+import "playlist_recovery.dart";
 
 /// Builds the services the desktop app shares and registers them with the
 /// injector, so nothing has to be handed from one object to the next to
@@ -34,6 +37,7 @@ abstract final class DesktopServices {
     final MediaLibrary library = MediaLibrary();
     final MediaLibrary videoLibrary = MediaLibrary.videos();
     final KeyValueStore store = injector<KeyValueStore>();
+    final Directory directory = injector<AppDirectories>().amped;
     final WatchFolders watchFolders = WatchFolders(
       library: library,
       store: store,
@@ -50,6 +54,12 @@ abstract final class DesktopServices {
       onTracks: (tracks) => player.keepSourceTags(tracks),
       // Where the user left off in episodes is kept beside the tags.
       progressStore: player.tagCacheAs<ProgressStore>,
+    );
+
+    final PlaylistRecovery recovery = PlaylistRecovery(
+      playlist: player.playlist,
+      store: store,
+      directory: directory,
     );
 
     setUpDownloads(sources, store);
@@ -79,14 +89,19 @@ abstract final class DesktopServices {
       )
       ..registerSingleton<Bookmarks>(bookmarks)
       ..registerSingleton<BookmarkSync>(BookmarkSync(bookmarks, sources))
+      ..registerSingleton<PlaylistRecovery>(recovery)
       ..registerSingleton<PlaylistPersistence>(
         PlaylistPersistence(
-          player: player,
-          store: injector<KeyValueStore>(),
+          playlist: player.playlist,
+          store: store,
+          directory: directory,
+          openTagCache: () =>
+              SqliteTagCache.tryOpen("${directory.path}/tags.sqlite"),
           library: library,
           videoLibrary: videoLibrary,
           savedPlaylists: savedPlaylists,
           watchFolders: watchFolders,
+          recovery: recovery,
         ),
       )
       ..registerSingleton<VisHost>(

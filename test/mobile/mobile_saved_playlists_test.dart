@@ -2,7 +2,7 @@ import "dart:ui" show Locale;
 
 import "package:amped/src/mobile/mobile_saved_playlists.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -20,7 +20,10 @@ void main() {
     store = SavedPlaylists();
     messages = [];
     saving = MobileSavedPlaylists(
-      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      player: PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+      ),
       playlists: store,
       localizations: text,
       showMessage: messages.add,

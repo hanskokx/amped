@@ -5,7 +5,7 @@ import "package:amped/src/app/skinned_windows.dart";
 import "package:amped/src/app/window_geometry.dart";
 import "package:amped/src/app/window_state.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart" show WasabiLayout;
@@ -84,7 +84,10 @@ void main() {
     geometry = _Geometry();
     calls = [];
     layouts = ModernLayouts(
-      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      player: PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+      ),
       windowState: windowState,
       dock: dock,
       geometry: geometry,

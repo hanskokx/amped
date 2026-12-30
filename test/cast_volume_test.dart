@@ -1,8 +1,11 @@
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter_test/flutter_test.dart";
+
+import "player_bench.dart";
 
 class _Device extends VideoCast {
   final List<double> volumes = [];
@@ -47,7 +50,10 @@ void main() {
   late PlayerState player;
 
   setUp(() {
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
   });
 
   test("the phone's volume buttons set the device's volume", () {
@@ -101,29 +107,25 @@ void main() {
   });
 
   test("a place kept while casting is the device's", () async {
-    final device = _Device()..position = const Duration(minutes: 40);
+    final device = _Device()..position = const Duration(seconds: 40);
     final reported = <Duration>[];
-    player
-      ..cast = device
+    final bench = PlayerBench();
+    final player = bench.player
       ..keepsPlace = ((_) => true)
       ..progressReporter = (entry, at, length, {required finished}) =>
           reported.add(at);
-    await player.playlist.add(["/no/book.m4b"]);
-    player.playlist
-      ..setCurrent(0)
-      ..updateEntry(
-        player.playlist.currentEntry!,
-        duration: const Duration(hours: 1),
-      );
+    addTearDown(player.stop);
+    await bench.playlist.add(["http://radio.test/book.mp3"]);
+    await player.playIndex(0);
     player
-      ..playing = true
+      ..cast = device
       ..pause();
-    expect(reported, [const Duration(minutes: 40)]);
+    expect(reported, [const Duration(seconds: 40)]);
 
     device.active = false;
-    player.castEnded(const Duration(minutes: 41), true);
+    player.castEnded(const Duration(seconds: 41), true);
 
-    expect(reported.last, const Duration(minutes: 41));
+    expect(reported.last, const Duration(seconds: 41));
   });
 
   group("while casting, the player's volume is the device's", () {

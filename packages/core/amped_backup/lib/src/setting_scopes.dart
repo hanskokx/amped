@@ -47,6 +47,7 @@ const Map<String, SettingScope> _keys = {
   "amped.update_opened": SettingScope.never,
   "amped.postponed_sign_in": SettingScope.never,
   "amped.library_refreshed": SettingScope.never,
+  "amped.pl_recovery_position": SettingScope.never,
   "amped.invalid": SettingScope.never,
   "downloads.queue": SettingScope.never,
   "downloads.pending": SettingScope.never,

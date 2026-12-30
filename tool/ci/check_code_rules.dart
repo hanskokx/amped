@@ -80,7 +80,44 @@ export "code_rules/rule.dart" show Finding;
 
 /// The folders and files that follow the rules, relative to the root. The list
 /// only grows. An entry that matches no file fails the check.
-const Set<String> converted = <String>{};
+const Set<String> converted = <String>{
+  "lib/src/app/playlist_persistence.dart",
+  "lib/src/app/playlist_recovery.dart",
+  "lib/src/app/unreadable_list.dart",
+  "lib/src/dialogs/recover_playlist_page.dart",
+  "lib/src/player/crossfade_rule.dart",
+  "lib/src/player/eqf.dart",
+  "lib/src/player/equalizer.dart",
+  "lib/src/player/equalizer_control.dart",
+  "lib/src/player/loading_notice.dart",
+  "lib/src/player/opened_track.dart",
+  "lib/src/player/play_order.dart",
+  "lib/src/player/play_requests.dart",
+  "lib/src/player/playback_clock.dart",
+  "lib/src/player/playback_options.dart",
+  "lib/src/player/playback_outputs.dart",
+  "lib/src/player/playback_transport.dart",
+  "lib/src/player/player_assembly.dart",
+  "lib/src/player/player_delegates.dart",
+  "lib/src/player/player_layout_delegate.dart",
+  "lib/src/player/player_parts.dart",
+  "lib/src/player/player_state.dart",
+  "lib/src/player/player_tag_cache.dart",
+  "lib/src/player/player_vis_source.dart",
+  "lib/src/player/progress_tracker.dart",
+  "lib/src/player/setting_saver.dart",
+  "lib/src/player/subtitle_files.dart",
+  "lib/src/player/subtitle_loader.dart",
+  "lib/src/player/track_opener.dart",
+  "lib/src/player/track_starter.dart",
+  "lib/src/player/track_titles.dart",
+  "lib/src/player/unplayable_tracks.dart",
+  "lib/src/player/volume_control.dart",
+  "lib/src/player/window_layout.dart",
+  "lib/src/player/window_layout_state.dart",
+  "lib/src/player/window_layout_store.dart",
+  "packages/feature/amped_playlist/lib/src/classes/playlist_file.dart",
+};
 
 /// The files whose code may look things up and hand them down: the entry
 /// points and what registers the services.
@@ -91,6 +128,7 @@ const Set<String> compositionRoots = <String>{
   "lib/src/mobile/background_refresh.dart",
   "lib/src/mobile/mobile_app.dart",
   "lib/src/mobile/mobile_services.dart",
+  "lib/src/player/player_assembly.dart",
 };
 
 /// What to do about a finding of each rule.

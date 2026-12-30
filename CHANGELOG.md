@@ -36,12 +36,21 @@ entry with several tags goes under the group of its first tag.
 - [all] Parse collaborators also splits artist names on `/` and `•`.
 - [all] A new option uses MusicBrainz to keep names such as "Above & Beyond"
   whole when Parse collaborators is on.
+- [all] Stopping, pausing or skipping a video or audiobook no longer loses your
+  place in it.
+- [all] An episode or audiobook that can't be played no longer takes on the place
+  of the track before it, which could mark it as heard.
 
 ### [desktop]
 
 - [desktop] The skin studio can edit a classic skin's main window, equalizer
   and playlist as one picture, so a photo can span all three, over the
   sprites you choose. Classic skins open to this view.
+- [desktop] Loading a list that can't be read no longer empties the playlist.
+- [desktop] A playlist you loaded from a file, or saved to one, is still there
+  after you quit.
+- [desktop] After a crash, Amped offers to bring back the playlist changes that
+  were not saved.
 
 ### [mobile]
 

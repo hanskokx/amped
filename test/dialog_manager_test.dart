@@ -3,6 +3,7 @@ import "package:amped/src/app/dialog_registry.dart";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/features/preferences/screens/preferences_sidebar.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
@@ -133,7 +134,7 @@ void main() {
   setUp(() {
     host = FakeWindowHost();
     store = MemoryKeyValueStore();
-    player = PlayerState(store: store, engine: QuietEngine());
+    player = PlayerAssembly.create(store: store, engine: QuietEngine());
     dock = DockManager(primary: SkinWindow.main, workAreas: host.areas);
     events = [];
     mayClose = true;

@@ -70,6 +70,7 @@ import "modern_video.dart";
 import "now_playing.dart";
 import "playlist_generate_items.dart";
 import "playlist_persistence.dart";
+import "playlist_recovery.dart";
 import "preferences_pages.dart";
 import "quit_sequence.dart";
 import "radio_favorite_items.dart";
@@ -715,6 +716,9 @@ class AmpedShell extends ChangeNotifier
   /// The playlist and Media Library kept between runs.
   final PlaylistPersistence persistence = injector<PlaylistPersistence>();
 
+  /// The copy of the playlist changes that are not saved yet.
+  final PlaylistRecovery playlistRecovery = injector<PlaylistRecovery>();
+
   /// Opening, adding and saving files, and the prompts and drops around it.
   @override
   late final FileActions files = FileActions(
@@ -789,7 +793,7 @@ class AmpedShell extends ChangeNotifier
       support: (await getApplicationSupportDirectory()).path,
       appVersion: player.version,
     ),
-    save: () => persistence.savePlaylist(player.playlist),
+    save: _saveForBackup,
     localizations: localizations,
     pickFile: files.pickBackupFile,
     savePath: files.saveBackupPath,
@@ -1171,13 +1175,38 @@ class AmpedShell extends ChangeNotifier
       _followNotifications();
     });
     unawaited(menuBar.sync());
-    unawaited(_takePendingFiles());
+    unawaited(_startPlaylist());
     unawaited(vis.load());
     nowPlaying = NowPlaying(
       player,
       ampedChannel,
       readCover: covers.readCoverBytes,
     );
+  }
+
+  /// Done when the playlist is restored, and the files Amped was started with
+  /// are in it, or could not be opened. It does not wait for one to play.
+  final Completer<void> _playlistReady = Completer<void>();
+
+  void _playlistIsReady() {
+    if (!_playlistReady.isCompleted) _playlistReady.complete();
+  }
+
+  Future<void> _startPlaylist() async {
+    try {
+      await _takePendingFiles();
+    } on Object catch (error, stackTrace) {
+      Arcane.log(
+        "Opening what Amped was started with failed",
+        level: Level.error,
+        module: "AmpedShell",
+        method: "_startPlaylist",
+        stackTrace: stackTrace,
+        metadata: {"error": "$error"},
+      );
+    } finally {
+      _playlistIsReady();
+    }
   }
 
   Future<void> initializeSystemTrayMenu() => tray.initialize();
@@ -1239,6 +1268,7 @@ class AmpedShell extends ChangeNotifier
       timer.cancel();
     }
     _saveTimer?.cancel();
+    playlistRecovery.dispose();
     unawaited(_notificationChanges?.cancel());
     unawaited(notifications.close());
     visualization.dispose();
@@ -1535,18 +1565,44 @@ class AmpedShell extends ChangeNotifier
     dialogs: dialogManager,
     studio: () => studio,
     skinStudio: () => skinStudio,
-    save: _saveForQuit,
+    save: saveForQuit,
     exit: () => exit(0),
   );
 
-  Future<void> _saveForQuit() async {
+  Future<void> _saveForBackup() async {
+    final saved = await persistence.savePlaylist();
+    saved.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Backing up the playlist as it was last saved",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "_saveForBackup",
+      ),
+    );
+  }
+
+  /// Saves what the app keeps between runs, before it exits.
+  @visibleForTesting
+  Future<void> saveForQuit() async {
+    // First, so that nothing that goes wrong below can lose the playlist.
+    final saved = await persistence.savePlaylist();
+    // TODO(any): Show a dialog to the user, so that they know that the playlist could not be saved.
+    saved.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Quitting with the playlist not fully saved",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "saveForQuit",
+      ),
+    );
     // A quit is not a crash, however soon after the start.
     await startupGuard?.finish();
     _scripts?.quitting();
     _saveTimer?.cancel();
     await dialogManager.rememberAll();
     await windowState.save();
-    await persistence.savePlaylist(player.playlist);
     // Scripts save their settings as they unload.
     modernScripts.stop();
   }
@@ -1562,8 +1618,10 @@ class AmpedShell extends ChangeNotifier
     dialogs: dialogManager,
     store: injector<KeyValueStore>(),
     guard: () => startupGuard,
-    saveActiveSkin: (name) =>
-        PlayerState.saveActiveSkin(injector<KeyValueStore>(), name),
+    saveActiveSkin: (name) => injector<KeyValueStore>().setString(
+      SkinManager.activeSkinKey,
+      name,
+    ),
     reportLoadFailure: reportSkinLoadFailure,
   );
 
@@ -1580,6 +1638,37 @@ class AmpedShell extends ChangeNotifier
   /// After a safe start: goes on as [choice] says.
   Future<void> answerStartupRecovery(StartupRecoveryChoice choice) =>
       startupRecovery.answer(choice);
+
+  /// Asks about the playlist changes that the last run did not save, or, when
+  /// there are none, begins to keep a copy of this run's.
+  Future<void> offerPlaylistRecovery() async {
+    await _playlistReady.future;
+    if (_disposed) return;
+    if (playlistRecovery.isWaiting) {
+      dialogManager.open(AmpedDialog.recoverPlaylist);
+    } else {
+      playlistRecovery.watch();
+    }
+  }
+
+  /// Brings back the changes that the last run did not save, or drops them,
+  /// and keeps a copy of this run's from now on.
+  Future<void> answerPlaylistRecovery({required bool recover}) async {
+    dialogManager.close(AmpedDialog.recoverPlaylist);
+    final answered = recover
+        ? await playlistRecovery.recover()
+        : await playlistRecovery.discard();
+    answered.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Went on without settling the unsaved playlist changes",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "answerPlaylistRecovery",
+      ),
+    );
+    if (!_disposed) playlistRecovery.watch();
+  }
 
   // --- Visualization ----------------------------------------------------------
 
@@ -1797,30 +1886,56 @@ class AmpedShell extends ChangeNotifier
   /// the file that launched it).
   Future<void> _takePendingFiles() async {
     // Files opened with the app replace the restored playlist.
-    await persistence.restorePlaylist();
+    final restored = await persistence.restorePlaylist();
+    restored.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Started without the saved playlist",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "_takePendingFiles",
+      ),
+    );
     unawaited(playStats.load());
     unawaited(ratings.load());
     unawaited(bookmarkActions.load());
-    unawaited(persistence.restoreLibrary());
+    unawaited(_restoreLibrary());
     _instance?.onRequest = _onLaunchRequest;
     final launch = _launch;
     _launch = null;
     if (launch != null) {
       if (launch.paths.isNotEmpty) {
-        await files.openPaths(launch.paths, play: !launch.add);
+        await files.openPaths(
+          launch.paths,
+          play: !launch.add,
+          onListed: _playlistIsReady,
+        );
       }
       return;
     }
+    final List<String>? paths;
     try {
-      final paths = await ampedChannel.invokeListMethod<String>(
-        "takePendingFiles",
-      );
-      if (paths != null && paths.isNotEmpty) {
-        await files.openPaths(paths, play: true);
-      }
+      paths = await ampedChannel.invokeListMethod<String>("takePendingFiles");
     } on Object {
       // No native file handling on this platform.
+      return;
     }
+    if (paths != null && paths.isNotEmpty) {
+      await files.openPaths(paths, play: true, onListed: _playlistIsReady);
+    }
+  }
+
+  Future<void> _restoreLibrary() async {
+    final restored = await persistence.restoreLibrary();
+    restored.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Went on without all of the Media Library",
+        level: Level.debug,
+        module: "AmpedShell",
+        method: "_restoreLibrary",
+      ),
+    );
   }
 
   /// A later launch's command line: its files, or else bringing the main

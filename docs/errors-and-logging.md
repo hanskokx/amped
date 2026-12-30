@@ -206,7 +206,8 @@ that opened the file last writes to it (`LogClaim`).
 
 `AppLogging.markClean` notes that a run may end where it is: `QuitSequence`
 calls it before the exit, and a phone's app when it goes out of sight, where the
-system may end it. Any other code that ends the app calls it first.
+system may end it. Any other code that ends the app calls it first. A quit whose
+save throws an `Error` logs it and exits without the mark.
 `markRunning` takes it back when the phone's app is resumed.
 
 Some ordinary ends still read as "did not end cleanly":

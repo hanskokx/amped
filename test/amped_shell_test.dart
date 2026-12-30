@@ -222,7 +222,7 @@ void main() {
       expect(open.width, greaterThanOrEqualTo(275));
       expect(open.height, greaterThanOrEqualTo(116));
       // Shaded: the width follows, the height stays as it was just before.
-      h.player.plShade = true;
+      h.player.togglePlShade();
       expect(h.shell.isShaded(playlist), isTrue);
       final before = sizes[playlist]!;
       h.shell.resize(playlist, Size(before.width + 100, 600));
@@ -233,8 +233,8 @@ void main() {
   );
 
   test("shading is read from the player", () {
-    h.player.windowShade = true;
-    h.player.eqShade = true;
+    h.player.toggleWindowShade();
+    h.player.toggleEqShade();
     expect(h.shell.isShaded(SkinWindow.main), isTrue);
     expect(h.shell.isShaded(SkinWindow.eq), isTrue);
     expect(h.shell.isShaded(SkinWindow.video), isFalse);

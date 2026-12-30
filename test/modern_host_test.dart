@@ -2,6 +2,7 @@ import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/app/shell_classic_host.dart";
 import "package:amped/src/app/window_hosts.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_logging/amped_logging.dart";
@@ -27,7 +28,10 @@ class _FakeShell implements ModernShell {
   _FakeShell({PlayerState? player})
     : player =
           player ??
-          PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+          PlayerAssembly.create(
+            store: MemoryKeyValueStore(),
+            engine: AudioEngine(),
+          );
 
   @override
   final _FakeClassicHost classic = _FakeClassicHost();
@@ -44,7 +48,13 @@ class _FakeShell implements ModernShell {
 
 /// Records the transport calls a skin's buttons make, without playing.
 class _SpyPlayer extends PlayerState {
-  _SpyPlayer() : super(store: MemoryKeyValueStore(), engine: AudioEngine());
+  _SpyPlayer()
+    : super(
+        PlayerAssembly.parts(
+          store: MemoryKeyValueStore(),
+          engine: AudioEngine(),
+        ),
+      );
 
   final List<String> calls = [];
 
@@ -116,7 +126,10 @@ void main() {
 
   test("the visualization stays shown in the skin while fullscreen", () {
     final vis = TestVisHost(
-      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+      ),
     )..start();
     expect(ShellWasabiHost.visComponentVisible(vis), isTrue);
     vis.setFullscreen(true);
@@ -130,7 +143,10 @@ void main() {
 
   test("stopping while fullscreen leaves fullscreen", () {
     final vis = TestVisHost(
-      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+      ),
     )..start();
     vis.setFullscreen(true);
     vis.stop();

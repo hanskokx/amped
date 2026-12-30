@@ -85,8 +85,9 @@ It does not reach for a global, a singleton, the injector, a platform folder,
 the operating system's identity, the environment, the clock or a random source.
 
 - **Composition roots** may: `main()`, the mobile entry point, the background
-  refresh isolate, `DesktopServices.register`, `MobileServices.register`, and
-  `AppInjector.init`. They resolve values and hand them down.
+  refresh isolate, `DesktopServices.register`, `MobileServices.register`,
+  `AppInjector.init`, and `PlayerAssembly`, which builds the player. They
+  resolve values and hand them down.
 - **Widgets** may read `BuildContext` (theme, localizations, services). A
   widget reads at its boundary and passes values to what it builds.
 - **Logging** is the one global: `Arcane.log` is called directly.
@@ -225,7 +226,7 @@ What each feature owns:
 | `amped_radio` | the radio explorer and the Media Library's Radio section: the Radio Browser directory, search, genres, favorites (`RadioBloc`, `RadioFlow`) |
 | `amped_remote_sources` | the source form: saving, editing, removing, signing in (`RemoteSourceFormBloc`); the step-by-step setup of a Samba or WebDAV share (`ShareSetupBloc`, `ShareSetupPage`), whose tests and protocol code are `amped_library`'s (`ShareProbe`, `ShareSource`); the Add podcast dialog: searching and subscribing (`AddPodcastBloc`, `AddPodcastFlow`) |
 | `amped_library_browser` | the Media Library window and how it was left (`LibraryBrowserBloc`); the podcast matches that stand in for it when a search finds nothing and the plus button beside the search field, which reach the app through `PodcastDiscovery`; the table and logo grid of the radio pages (`StationPage`) |
-| `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |
+| `amped_playlist` | `Playlist`, playlist files (`PlaylistFile`), Jump to file (`PlaylistSearchBloc`) |
 | `amped_system_tray` | the tray's mode, mini player and `TrayController` (`SystemTrayBloc`) |
 | `amped_video_cast` | the Chromecast session and its button; a service |
 | `amped_general_preferences` | the General page of Preferences (`generalPreferences`): the theme and the tint, saved by `AppearanceService`; and the Studio page (`studioPreferences`), saved by `StudioSettings` (both `amped_theme`) |
@@ -245,6 +246,9 @@ These are open and are the next work, in no particular order.
 
 - The packages not yet in `converted` in `tool/ci/check_code_rules.dart` do not
   yet follow the [code rules](#code-rules).
+- In `lib/src/player/`, the engines (`audio_engine.dart`, `video_engine.dart`,
+  `network_stream.dart`), the presets (`eq_presets.dart`) and the cover art
+  (`album_art.dart`, `cover_files.dart`, `online_art.dart`) are not converted.
 - `AmpedShell` and `MobileShell` still take services from the injector. They
   are not composition roots: when `lib/` is converted, `main()` and the mobile
   entry point resolve those services and pass them in.

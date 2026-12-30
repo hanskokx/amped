@@ -251,6 +251,7 @@ void main() {
       await settle(playlist);
       expect(playlist.entries.map((e) => e.sampleRate), [48000, 48000]);
 
+      final int loaded = playlist.revision;
       playlist.select({0});
       await playlist.rebuildSelectedTitles();
 
@@ -262,7 +263,7 @@ void main() {
       expect(first.duration, const Duration(seconds: 1));
       expect(cache.rows[a]!.sampleRate, 44100);
       expect(cache.rows[a]!.artist, isNull);
-      expect(playlist.modified, isTrue);
+      expect(playlist.revision, greaterThan(loaded));
       // The unselected entry is left alone.
       expect(second.title, "Listed B");
       expect(second.sampleRate, 48000);

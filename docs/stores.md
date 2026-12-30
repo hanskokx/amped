@@ -69,6 +69,8 @@ Detection is in place. Still to do:
 
 - A build signed and sandboxed for the store; the Release workflow makes only
   the disk image. Check what the sandbox takes away before submitting.
+- Saving a list writes an `.amped-tmp` file beside it first (`PlaylistFile.write`),
+  which a sandbox may not allow for a path the user picked.
 - Try a TestFlight build: no Buy Me a Coffee button in the menu or Preferences,
   no update settings, no update check.
 - Read Apple's current review rules on self-updating and outside payments. The

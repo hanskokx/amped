@@ -157,9 +157,20 @@ class FileActions {
     );
     if (paths.isEmpty) return;
     final playlist = player.playlist;
-    if (!await playlist.load(paths.single)) return;
-    playlist.setCurrent(
-      player.shuffle ? Random().nextInt(playlist.length) : 0,
+    final loaded = await playlist.load(paths.single);
+    loaded.fold(
+      onSuccess: (hasEntries) {
+        if (!hasEntries) return;
+        playlist.setCurrent(
+          player.shuffle ? Random().nextInt(playlist.length) : 0,
+        );
+      },
+      onError: (_, _) => Arcane.log(
+        "Kept the playlist, as the list could not be loaded",
+        level: Level.debug,
+        module: "FileActions",
+        method: "loadList",
+      ),
     );
   }
 
@@ -186,16 +197,16 @@ class FileActions {
     if (result == null) return;
     final (String path, int chosen) = result;
     await _store.setInt("amped.pl_save_format", chosen);
-    try {
-      await player.playlist.save(path);
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not save the playlist",
-        metadata: {"error": "$error"},
-        level: Level.warning,
+    final saved = await player.playlist.save(path);
+    saved.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Kept the playlist, as the list could not be saved",
+        level: Level.debug,
         module: "FileActions",
-      );
-    }
+        method: "saveList",
+      ),
+    );
   }
 
   FileType get bookmarkFiles => (localizations.bookmarkFiles, ["json"]);
@@ -327,10 +338,15 @@ class FileActions {
   }
 
   /// Replaces the playlist with [locations] and plays the first track.
-  Future<void> _play(List<String> locations) async {
+  Future<void> _play(
+    List<String> locations, {
+    void Function()? onListed,
+  }) async {
     if (locations.isEmpty) return;
     player.stop();
-    if (await player.playlist.replace(locations)) {
+    final bool hasEntries = await player.playlist.replace(locations);
+    onListed?.call();
+    if (hasEntries) {
       await player.playIndex(0);
     }
   }
@@ -352,7 +368,12 @@ class FileActions {
 
   /// Opens [paths] handed to the app by Finder, the dock or a drop: skins are
   /// installed, visualizer presets are added, everything else is played ([play]) or added to the playlist.
-  Future<void> openPaths(List<String> paths, {required bool play}) async {
+  /// [onListed] is called once the playlist holds them, before any plays.
+  Future<void> openPaths(
+    List<String> paths, {
+    required bool play,
+    void Function()? onListed,
+  }) async {
     final tracks = <String>[];
     for (final path in paths) {
       if (path.startsWith("amped:")) {
@@ -372,9 +393,10 @@ class FileActions {
     }
     if (tracks.isEmpty) return;
     if (play) {
-      await _play(tracks);
+      await _play(tracks, onListed: onListed);
     } else {
       await player.playlist.add(tracks);
+      onListed?.call();
     }
   }
 

@@ -1,5 +1,6 @@
 import "package:amped/src/app/modern_host.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -12,7 +13,10 @@ void main() {
   late int changes;
 
   setUp(() {
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     stored = {};
     changes = 0;
     config = WasabiConfigValues(
@@ -40,14 +44,14 @@ void main() {
     // Anexa's button stores its cfgval, 2.
     config.setValue(repeat, 2);
     expect(player.repeat, isTrue);
-    expect(player.manualAdvance, isFalse);
+    expect(player.order.manualAdvance, isFalse);
     expect(config.value(repeat), 1);
     // Amped Modern's NStatesButton stores -1 for the track.
     config.setValue(repeat, -1);
-    expect(player.repeat && player.manualAdvance, isTrue);
+    expect(player.repeat && player.order.manualAdvance, isTrue);
     expect(config.value(repeat), -1);
     config.setValue(repeat, 0);
-    expect(player.repeat || player.manualAdvance, isFalse);
+    expect(player.repeat || player.order.manualAdvance, isFalse);
     expect(config.value(repeat), 0);
   });
 

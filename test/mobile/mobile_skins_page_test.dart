@@ -4,7 +4,7 @@ import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_skins_page.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -15,6 +15,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+
+import "test_persistence.dart";
 
 class _Skins extends ChangeNotifier implements SkinManager {
   _Skins() : active = _bundled;
@@ -92,7 +94,7 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     root = await Directory.systemTemp.createTemp("skins_page");
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
     );
@@ -109,6 +111,7 @@ void main() {
       player: player,
       skins: skins,
       localizations: await AppLocalizations.delegate.load(const Locale("en")),
+      persistence: scratchPersistence(player),
     );
   });
 

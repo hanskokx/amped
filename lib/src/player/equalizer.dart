@@ -27,10 +27,11 @@ abstract final class Equalizer {
 
   static const int _fitBands = 64;
 
-  /// The limiter's trim level (`EQ10_TRIM_CODE`, -0.6 dB) and release
-  /// (`EQ10_TRIM_RELEASE`), applied while the EQ runs (`config_eq_limiter`,
-  /// on by default).
+  /// The limiter's trim level (`EQ10_TRIM_CODE`, -0.6 dB), applied while the
+  /// EQ runs (`config_eq_limiter`, on by default).
   static const double limiterThresholdDb = -0.6;
+
+  /// The limiter's release (`EQ10_TRIM_RELEASE`).
   static const Duration limiterRelease = Duration(milliseconds: 700);
 
   /// The preamp gains (`eq_lookup1`), by original slider value.

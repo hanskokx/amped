@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/app/cover_art.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -27,7 +28,10 @@ void main() {
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync("cover_art");
-    player = PlayerState(store: MemoryKeyValueStore(), engine: QuietEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: QuietEngine(),
+    );
     calls = [];
     saved = [];
     savedPictures = [];

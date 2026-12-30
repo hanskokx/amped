@@ -3,6 +3,9 @@ import "dart:io";
 import "package:amped/src/app/amped_shell.dart";
 import "package:amped/src/app/desktop_services.dart";
 import "package:amped/src/app/window_platform.dart";
+import "package:amped/src/platform/single_instance.dart";
+import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -25,7 +28,13 @@ class ShellHarness {
   final PlayerState player;
   final Directory dir;
 
+  /// Starts the shell, with [unsavedPlaylist] as what a run that crashed left
+  /// of its playlist.
   static Future<ShellHarness> start({
+    String? unsavedPlaylist,
+    LaunchRequest? launch,
+    AudioEngine? engine,
+    KeyValueStore? settings,
     FakeVideoEngine? video,
     String? skin,
     bool storeCopy = false,
@@ -33,21 +42,30 @@ class ShellHarness {
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("shell_harness");
+    if (unsavedPlaylist != null) {
+      File("${dir.path}/amped/Amped.recovery.m3u8")
+        ..createSync(recursive: true)
+        ..writeAsStringSync(unsavedPlaylist);
+    }
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel("plugins.flutter.io/path_provider"),
           (call) async => dir.path,
         );
     await injector.reset();
-    final store = MemoryKeyValueStore();
-    injector.registerSingleton<KeyValueStore>(store);
+    final KeyValueStore store = settings ?? MemoryKeyValueStore();
+    injector
+      ..registerSingleton<KeyValueStore>(store)
+      ..registerSingleton<AppDirectories>(
+        AppDirectories(support: dir, temporary: dir),
+      );
     // Which skin the shell starts with, otherwise the built-in default.
     if (skin != null) await store.setString(SkinManager.activeSkinKey, skin);
     if (updatesOff) await store.setString("amped.update_mode", "off");
     final host = FakeWindowHost();
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: store,
-      engine: QuietEngine(),
+      engine: engine ?? QuietEngine(),
       video: video,
     );
     final skins = await SkinManager.load(store: store);
@@ -60,6 +78,7 @@ class ShellHarness {
       // mDNS socket the real one looks for devices with.
       cast: SilentCast(),
       storeCopy: storeCopy,
+      launch: launch,
       // Station names that never ask the directory.
       stationNames: FakeStationNames(),
       platform: WindowPlatform(

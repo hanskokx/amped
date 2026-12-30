@@ -1,124 +1,245 @@
 import "dart:async";
 import "dart:io";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
-import "package:path_provider/path_provider.dart";
 
-import "../player/player_state.dart";
+import "playlist_recovery.dart";
+import "unreadable_list.dart";
 
 /// The playlist and Media Library the app keeps between runs.
 class PlaylistPersistence {
+  /// Keeps the playlist as `Amped.m3u8` in [directory], and what the Media
+  /// Library holds in the tag cache. [openTagCache] opens that cache, and
+  /// gives null when it can't. [recovery] is told what the saved list holds.
+  /// [savePlaylist] waits up to [otherSavesLimit] for saves to other files.
   PlaylistPersistence({
-    required this._player,
+    required this._playlist,
     required this._store,
-    required this._library,
-    required this._videoLibrary,
-    required this._savedPlaylists,
-    required this._watchFolders,
+    required this._directory,
+    required this._openTagCache,
+    required MediaLibrary this._library,
+    required MediaLibrary this._videoLibrary,
+    required SavedPlaylists this._savedPlaylists,
+    required WatchFolders this._watchFolders,
+    required PlaylistRecovery this._recovery,
+    this._otherSavesLimit = const Duration(seconds: 5),
   }) : _fileName = "Amped.m3u8";
 
   /// Keeps only the playlist, for the handheld app, which has no Media
   /// Library. It is saved as a `.pls` file, which names the files below its
   /// own folder relative to it: iOS moves the app's folder when it updates
   /// the app.
-  PlaylistPersistence.playlistOnly(this._player, this._store)
-    : _library = null,
-      _videoLibrary = null,
-      _savedPlaylists = null,
-      _watchFolders = null,
-      _fileName = "Amped.pls";
+  PlaylistPersistence.playlistOnly({
+    required this._playlist,
+    required this._store,
+    required this._directory,
+    required this._openTagCache,
+  }) : _library = null,
+       _videoLibrary = null,
+       _savedPlaylists = null,
+       _watchFolders = null,
+       _recovery = null,
+       _otherSavesLimit = const Duration(seconds: 5),
+       _fileName = "Amped.pls";
 
-  final PlayerState _player;
+  static const String _module = "PlaylistPersistence";
+  static const String _positionKey = "amped.pl_position";
+
+  final Playlist _playlist;
   final KeyValueStore _store;
+  final Directory _directory;
+  final Future<TagCache?> Function() _openTagCache;
   final MediaLibrary? _library;
   final MediaLibrary? _videoLibrary;
   final SavedPlaylists? _savedPlaylists;
   final WatchFolders? _watchFolders;
+  final PlaylistRecovery? _recovery;
+  final Duration _otherSavesLimit;
 
-  /// The playlist's file name in the settings folder.
+  /// The playlist's file name in [_directory].
   final String _fileName;
 
-  /// Where the playlist is kept between runs (`Amped.m3u8` in the
-  /// settings folder). A list saved as `the old playlist file`, its name before the
-  /// rename, moves there.
-  Future<String> _playlistPath() async {
-    // TODO(any): Abstract out the directory, so that it can be mocked in tests.
-    final Directory support = await getApplicationSupportDirectory();
-    return "${support.path}/amped/$_fileName";
+  /// The [Playlist.revision] that the saved list holds. A new playlist, which
+  /// is empty, needs no saving.
+  int _savedRevision = 0;
+
+  /// Whether the playlist here is the saved one: that was restored, or this
+  /// one was saved over it. Until then, the saved position is of a list that
+  /// is not here.
+  bool _hasSavedList = false;
+
+  /// Whether the file at [_playlistPath] could not be read, and has to be kept
+  /// when the playlist is saved.
+  bool _isUnreadable = false;
+
+  /// Where the playlist is kept between runs.
+  String get _playlistPath => "${_directory.path}/$_fileName";
+
+  /// Loads the Media Library from the tag cache's database, when it is open.
+  FutureResult<void, AppError> restoreLibrary() => Guard.run(
+    () async {
+      final TagCache? cache = _playlist.tagCache;
+      if (cache == null) return;
+
+      await _library?.open(cache);
+      await _videoLibrary?.open(cache);
+      await _savedPlaylists?.open(cache);
+      await _watchFolders?.restore();
+    },
+    module: _module,
+    method: "restoreLibrary",
+  );
+
+  /// Saves the current entry and, when the list is not the one last saved or
+  /// restored here, the playlist, as `config_write` does on exit
+  /// (`config_pilp`, `plneedsave`). Loading the playlist from another file, or
+  /// saving it to one, does not make it the saved one.
+  ///
+  /// The playlist is written even if its current entry can't be saved, which
+  /// is a failure all the same. Without a restored list or a change, there is
+  /// nothing of this run to save, and both stay as they are. A saved list that
+  /// could not be restored is kept under another name.
+  ///
+  /// Saves of the playlist to other files that are under way then get some time
+  /// to end, as the app may exit after this.
+  FutureResult<void, AppError> savePlaylist() async {
+    final Result<void, AppError> position = await _savePosition();
+    final Result<void, AppError> list = await _saveList();
+    await _finishOtherSaves();
+    return list.isFailure ? list : position;
   }
 
-  /// Where tags read from files are cached (`tags.sqlite` in the settings
-  /// folder).
-  static Future<String> _tagCachePath() async {
-    // TODO(any): Abstract out the directory, so that it can be mocked in tests.
-    final Directory support = await getApplicationSupportDirectory();
-    return "${support.path}/amped/tags.sqlite";
-  }
-
-  /// Loads the Media Library from the tag cache's database.
-  Future<void> restoreLibrary() async {
-    // TODO(any): Pass in the TagCache instance, so that it can be mocked in tests.
-    final TagCache? cache = _player.playlist.tagCache;
-    if (cache == null) return;
-
-    await _library?.open(cache);
-    await _videoLibrary?.open(cache);
-    await _savedPlaylists?.open(cache);
-    await _watchFolders?.restore();
-  }
-
-  /// Saves the current entry and, when the list changed, the playlist, as
-  /// `config_write` does on exit (`config_pilp`, `plneedsave`).
-  Future<void> savePlaylist(Playlist playlist) async {
-    try {
-      await _store.setInt("amped.pl_position", playlist.current);
-
-      if (!playlist.modified) return;
-
-      // TODO(any): Save the playlist in a background isolate, so that the UI doesn't freeze.
-      // TODO(any): Pass in the directory to save to, so that the playlist can be saved in a different location (e.g. for "Save Playlist As..."), or to make it easier to test.
-      final String path = await _playlistPath();
-      await Directory(File(path).parent.path).create(recursive: true);
-      await playlist.save(path);
-    } on Object catch (error) {
-      // TODO(any): Show a dialog to the user, so that they know that the playlist could not be saved.
-      Arcane.log(
-        "Could not save the playlist",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "PlaylistPersistence",
-      );
+  FutureResult<void, AppError> _savePosition() async {
+    if (!_hasSavedList && _playlist.revision == _savedRevision) {
+      return const Result<void, AppError>.ok(null);
     }
+    return Guard.run(
+      () => _store.setInt(_positionKey, _playlist.current),
+      module: _module,
+      method: "savePlaylist",
+    );
+  }
+
+  FutureResult<void, AppError> _saveList() async {
+    if (_playlist.revision == _savedRevision) {
+      return const Result<void, AppError>.ok(null);
+    }
+
+    final Result<void, AppError> prepared = await Guard.run(
+      () async {
+        await _directory.create(recursive: true);
+        if (_isUnreadable) await UnreadableList.setAside(File(_playlistPath));
+        _isUnreadable = false;
+      },
+      module: _module,
+      method: "savePlaylist",
+    );
+    if (prepared.isFailure) return prepared;
+
+    // TODO(any): Save the playlist in a background isolate, so that the UI doesn't freeze.
+    // Read before the save, so that an edit made while the file is written is
+    // left for the next one.
+    final int revision = _playlist.revision;
+    Arcane.log(
+      "Saving the playlist",
+      level: Level.debug,
+      module: _module,
+      method: "savePlaylist",
+      metadata: {"entries": _playlist.length, "revision": revision},
+    );
+    final Result<void, AppError> written = await _playlist.save(_playlistPath);
+    if (written.isFailure) return written;
+
+    await _holdsSaved(revision);
+    return written;
+  }
+
+  /// Waits for the saves under way, so that a quit doesn't cut them short, but
+  /// not for good: one to a network share that is gone may never end.
+  Future<void> _finishOtherSaves() => _playlist.pendingSaves.timeout(
+    _otherSavesLimit,
+    onTimeout: () => Arcane.log(
+      "Not waiting any longer for the playlist's other saves",
+      level: Level.warning,
+      module: _module,
+      method: "savePlaylist",
+    ),
+  );
+
+  /// Goes on with a saved list that holds the playlist as it was at
+  /// [revision].
+  Future<void> _holdsSaved(int revision) async {
+    _savedRevision = revision;
+    _hasSavedList = true;
+    final PlaylistRecovery? recovery = _recovery;
+    if (recovery == null) return;
+
+    final Result<void, AppError> told = await recovery.saved(revision);
+    told.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "Leaving the copy of the playlist, though it is saved",
+        level: Level.debug,
+        module: _module,
+        method: "savePlaylist",
+      ),
+    );
   }
 
   /// Loads the playlist saved by the last run and makes its saved entry
   /// current, without playing it. Its titles come from the tag cache (the
   /// saved ones only show until then), and then every file is read again
   /// in the background so that tags changed since are picked up.
-  Future<void> restorePlaylist() async {
-    final Playlist playlist = _player.playlist;
-    // TODO(any): Pass in the SqliteTagCache instance, so that it can be mocked in tests.
-    playlist.tagCache ??= await SqliteTagCache.tryOpen(await _tagCachePath());
-    try {
-      // TODO(any): Pass in the directory to load from, so that the playlist can be loaded from a different location (e.g. for "Load Playlist..."), or to make it easier to test.
-      final String path = await _playlistPath();
-      if (!File(path).existsSync() ||
-          !await playlist.load(path, trustListTitles: false)) {
-        return;
-      }
-      final int position = _store.getInt("amped.pl_position") ?? 0;
-      playlist.setCurrent(position.clamp(0, playlist.length - 1));
-      unawaited(playlist.refreshAllTags());
-    } on Object catch (error) {
+  ///
+  /// None is saved before the first run ends, which is no failure.
+  FutureResult<void, AppError> restorePlaylist() async {
+    _playlist.tagCache ??= await _openTagCache();
+    if (!File(_playlistPath).existsSync()) {
       Arcane.log(
-        "Could not load the playlist",
-        metadata: {"error": "$error"},
-        level: Level.warning,
-        module: "PlaylistPersistence",
+        "There is no saved playlist",
+        level: Level.debug,
+        module: _module,
+        method: "restorePlaylist",
       );
+      _hasSavedList = true;
+      return const Result<void, AppError>.ok(null);
     }
+
+    final Result<bool, AppError> loaded = await _playlist.load(
+      _playlistPath,
+      trustListTitles: false,
+    );
+    if (loaded.isFailure) {
+      _isUnreadable = true;
+      return loaded;
+    }
+    // Read before anything else can change the entries that were just loaded.
+    final int revision = _playlist.revision;
+    final Result<void, AppError> restored = loaded.mapValue(_restored);
+    await _holdsSaved(revision);
+    return restored;
+  }
+
+  /// Goes on from the saved list, now loaded.
+  void _restored(bool hasEntries) {
+    Arcane.log(
+      "Restored the playlist",
+      level: Level.debug,
+      module: _module,
+      method: "restorePlaylist",
+      metadata: {"entries": _playlist.length},
+    );
+    if (!hasEntries) return;
+
+    // Read as it is, since getInt throws an Error for junk.
+    final Object? position = _store.getValue(_positionKey);
+    _playlist.setCurrent(
+      position is int ? position.clamp(0, _playlist.length - 1) : 0,
+    );
+    unawaited(_playlist.refreshAllTags());
   }
 }

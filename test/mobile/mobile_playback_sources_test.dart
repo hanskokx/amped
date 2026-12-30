@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped/src/mobile/mobile_playback_sources.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_downloads/amped_downloads.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -140,7 +141,10 @@ void main() {
   late MobilePlaybackSources playback;
 
   setUp(() {
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     sources = _Sources();
     ratings = _Ratings();
     stats = _Stats();
@@ -212,7 +216,7 @@ void main() {
   });
 
   test("with auto-resume on, the place it was left is taken", () async {
-    player.autoResume = true;
+    player.setAutoResume(true);
     sources.resume["episode"] = const Duration(minutes: 5);
 
     expect(
@@ -248,7 +252,7 @@ void main() {
   test("the playing item's rating is loaded once", () async {
     playback.loadPlayingRating();
     expect(sources.loaded, isEmpty);
-    final playing = PlayerState(
+    final playing = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: _PlayingEngine(),
     );
@@ -330,7 +334,7 @@ void main() {
         postponeSignIn: postponed.add,
       );
       sources.resume["episode"] = const Duration(minutes: 5);
-      player.autoResume = false;
+      player.setAutoResume(false);
     });
 
     Future<void> show(WidgetTester tester) async {

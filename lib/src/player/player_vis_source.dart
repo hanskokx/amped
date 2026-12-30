@@ -5,10 +5,12 @@ import "player_state.dart";
 
 /// What the visualization draws from, taken from the [player].
 class PlayerVisSource extends ChangeNotifier implements VisSource {
+  /// Follows [player].
   PlayerVisSource(this.player) {
     player.addListener(notifyListeners);
   }
 
+  /// The player whose track is drawn.
   final PlayerState player;
 
   @override

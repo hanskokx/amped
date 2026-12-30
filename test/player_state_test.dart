@@ -2,7 +2,10 @@ import "dart:io";
 import "dart:math";
 
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/crossfade_rule.dart";
 import "package:amped/src/player/eq_presets.dart";
+import "package:amped/src/player/playback_clock.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -111,7 +114,7 @@ void main() {
         (File("${dir.path}/$name.mp3")..createSync()).path,
     ];
     engine = _FakeEngine();
-    player = PlayerState(store: settings, engine: engine);
+    player = PlayerAssembly.create(store: settings, engine: engine);
     await player.playlist.add(files);
   });
 
@@ -193,14 +196,14 @@ void main() {
     settings = MemoryKeyValueStore();
     player.setVolume(120);
     player.toggleMute();
-    expect(player.muted, isTrue);
+    expect(player.volumeControl.muted, isTrue);
     player.toggleMute();
     expect(player.volume, 120);
   });
 
   /// A shuffling player whose random picks come from `Random(seed)`.
   Future<PlayerState> seededPlayer(int seed) async {
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: settings,
       engine: engine,
       playlist: Playlist(random: Random(seed)),
@@ -327,7 +330,7 @@ void main() {
       "seeks to the offered position, and not when none is offered",
       () async {
         final overrun = _OverrunEngine();
-        final player = PlayerState(
+        final player = PlayerAssembly.create(
           store: settings,
           engine: overrun,
         );
@@ -355,7 +358,7 @@ void main() {
   group("Reporting progress", () {
     test("tells where a source track was left, and that it ended", () async {
       final overrun = _OverrunEngine();
-      final player = PlayerState(store: settings, engine: overrun);
+      final player = PlayerAssembly.create(store: settings, engine: overrun);
       addTearDown(player.stop);
       const location = "amped-source://abs/item%7C1";
       await player.playlist.add([location, files.first]);
@@ -380,7 +383,7 @@ void main() {
       expect(reports, hasLength(2));
       // Playing it to the end.
       await player.playIndex(0);
-      overrun.fakePosition = _OverrunEngine.length + PlayerState.overrunGrace;
+      overrun.fakePosition = _OverrunEngine.length + PlaybackClock.overrunGrace;
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(reports.last, (location, _OverrunEngine.length, true));
       // Nothing more is said once it ended.
@@ -396,7 +399,7 @@ void main() {
 
     setUp(() async {
       overrun = _OverrunEngine();
-      player = PlayerState(store: settings, engine: overrun);
+      player = PlayerAssembly.create(store: settings, engine: overrun);
       await player.playlist.add(files);
       await player.playIndex(0);
     });
@@ -413,13 +416,13 @@ void main() {
     });
 
     test("a position past the length moves on to the next track", () async {
-      overrun.fakePosition = _OverrunEngine.length + PlayerState.overrunGrace;
+      overrun.fakePosition = _OverrunEngine.length + PlaybackClock.overrunGrace;
       await tick();
       expect(overrun.played, [files[0], files[1]]);
     });
 
     test("the engine's end report after an overrun is ignored", () async {
-      overrun.fakePosition = _OverrunEngine.length + PlayerState.overrunGrace;
+      overrun.fakePosition = _OverrunEngine.length + PlaybackClock.overrunGrace;
       await tick();
       overrun.finishCallbacks.first();
       await pumpEventQueue();
@@ -435,7 +438,7 @@ void main() {
 
     test("repeat track plays the finished track again", () async {
       player.repeatValue = -1;
-      expect(player.repeat && player.manualAdvance, isTrue);
+      expect(player.repeat && player.order.manualAdvance, isTrue);
       overrun.finishCallbacks.last();
       await pumpEventQueue();
       overrun.finishCallbacks.last();
@@ -444,7 +447,7 @@ void main() {
     });
 
     test("manual advance without repeat stops at the track's end", () async {
-      player.manualAdvance = true;
+      player.order.manualAdvance = true;
       overrun.finishCallbacks.last();
       await pumpEventQueue();
       expect(overrun.played, [files[0]]);
@@ -462,9 +465,9 @@ void main() {
   test("Repeat's config value is off, the playlist or the track", () {
     expect(player.repeatValue, 0);
     player.repeatValue = 1;
-    expect((player.repeat, player.manualAdvance), (true, false));
+    expect((player.repeat, player.order.manualAdvance), (true, false));
     player.repeatValue = -1;
-    expect((player.repeat, player.manualAdvance), (true, true));
+    expect((player.repeat, player.order.manualAdvance), (true, true));
     expect(player.repeatValue, -1);
     // R toggles repeat alone, as the classic player's FILE_REPEAT does.
     player.toggleRepeat();
@@ -472,21 +475,42 @@ void main() {
     player.toggleRepeat();
     expect(player.repeatValue, -1);
     player.repeatValue = 0;
-    expect((player.repeat, player.manualAdvance), (false, false));
+    expect((player.repeat, player.order.manualAdvance), (false, false));
   });
 
   test("an empty playlist's title is the program name and version", () {
-    final player = PlayerState(store: settings, engine: engine);
+    final player = PlayerAssembly.create(store: settings, engine: engine);
     expect(player.title, "Amped");
 
     player.version = "1.2.3";
     expect(player.title, "Amped 1.2.3");
   });
 
+  test("the version shows only while there is no track", () async {
+    final player = PlayerAssembly.create(store: settings, engine: engine)
+      ..version = "1.2.3";
+    await player.playlist.add(["http://radio.test/a.mp3"]);
+    player.playlist.currentEntry!.title = "A";
+    expect(player.title, "1. A");
+    for (final (length, shown) in [
+      (const Duration(minutes: 3, seconds: 5), "3:05"),
+      (const Duration(hours: 1, minutes: 2, seconds: 3), "1:02:03"),
+    ]) {
+      player.playlist.updateEntry(
+        player.playlist.currentEntry!,
+        duration: length,
+      );
+      expect(player.title, "1. A ($shown)");
+    }
+    expect(player.idleTitle, "Amped 1.2.3");
+    player.playlist.clear();
+    expect(player.title, "Amped 1.2.3");
+  });
+
   test("a station's song titles show while its entry keeps its own", () async {
     const url = "http://45.85.191.114:8012/OldMenRock";
     final station = _StationEngine();
-    final player = PlayerState(store: settings, engine: station);
+    final player = PlayerAssembly.create(store: settings, engine: station);
     addTearDown(player.stop);
     await player.playlist.add([url]);
     final entry = player.playlist.entries.single
@@ -520,12 +544,12 @@ void main() {
     late _OverrunEngine overrun;
     late PlayerState player;
     const length = _OverrunEngine.length;
-    const fade = PlayerState.crossfadeLength;
+    const fade = CrossfadeRule.length;
 
     setUp(() async {
       settings = MemoryKeyValueStore();
       overrun = _OverrunEngine();
-      player = PlayerState(store: settings, engine: overrun)
+      player = PlayerAssembly.create(store: settings, engine: overrun)
         ..setCrossfade(true);
       await player.playlist.add(files);
       await player.playIndex(0);
@@ -538,7 +562,7 @@ void main() {
 
     test("is off at first", () {
       expect(
-        PlayerState(store: settings, engine: overrun).crossfade,
+        PlayerAssembly.create(store: settings, engine: overrun).crossfade,
         isFalse,
       );
     });
@@ -578,7 +602,7 @@ void main() {
     });
 
     test("does not fade with manual advance alone", () async {
-      player.manualAdvance = true;
+      player.order.manualAdvance = true;
       overrun.fakePosition = length - fade;
       await tick();
       expect(overrun.played, [files[0]]);
@@ -630,51 +654,52 @@ void main() {
     });
 
     test("is remembered", () async {
-      final restored = PlayerState(
+      final restored = PlayerAssembly.create(
         store: settings,
         engine: overrun,
       );
-      await restored.loadCrossfade();
+      restored.options.load();
       expect(restored.crossfade, isTrue);
       player.setCrossfade(false);
       await pumpEventQueue();
-      await restored.loadCrossfade();
+      restored.options.load();
       expect(restored.crossfade, isFalse);
     });
   });
 
   group("Automatic resuming", () {
     test("is on by default and remembered when turned off", () async {
-      final player = PlayerState(
+      final player = PlayerAssembly.create(
         store: settings,
         engine: _OverrunEngine(),
       );
-      await player.loadAutoResume();
+      player.options.load();
       expect(player.autoResume, isTrue);
       player.setAutoResume(false);
       await pumpEventQueue();
-      final restored = PlayerState(
+      final restored = PlayerAssembly.create(
         store: settings,
         engine: _OverrunEngine(),
       );
-      await restored.loadAutoResume();
+      restored.options.load();
       expect(restored.autoResume, isFalse);
     });
 
     test("video resuming is its own setting, on by default", () async {
-      final player = PlayerState(
+      final settings = MemoryKeyValueStore();
+      final player = PlayerAssembly.create(
         store: settings,
         engine: _OverrunEngine(),
       );
-      await player.loadVideoOptions();
+      player.options.load();
       expect(player.videoAutoResume, isTrue);
       player.setVideoAutoResume(false);
       await pumpEventQueue();
-      final restored = PlayerState(
+      final restored = PlayerAssembly.create(
         store: settings,
         engine: _OverrunEngine(),
       );
-      await restored.loadVideoOptions();
+      restored.options.load();
       expect(restored.videoAutoResume, isFalse);
       // The video setting leaves audio resuming alone.
       expect(restored.autoResume, isTrue);

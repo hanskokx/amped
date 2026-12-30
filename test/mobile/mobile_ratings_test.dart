@@ -3,7 +3,7 @@ import "package:amped/src/mobile/mobile_menu_sheet.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -17,6 +17,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:window_dock/window_dock.dart" show NativeMenuItem;
+
+import "test_persistence.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -124,7 +126,7 @@ void main() {
     skins = _Skins(
       ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
     );
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
       playlist: Playlist()..tagCache = MemoryTagCache(),
@@ -137,6 +139,7 @@ void main() {
       player: phonePlayer,
       skins: skins,
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
     await sources.open(source);
   });
@@ -238,7 +241,7 @@ void main() {
     await tester.runAsync(() async {
       await sources.restore();
     });
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
     );
@@ -250,6 +253,7 @@ void main() {
       player: phonePlayer,
       skins: skins,
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
     await tester.pumpWidget(
       MaterialApp(

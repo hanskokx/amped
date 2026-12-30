@@ -2,6 +2,7 @@ import "dart:ui" show Size;
 
 import "package:amped/src/mobile/mobile_window_state.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_skins/amped_skins.dart";
@@ -23,7 +24,7 @@ void main() {
 
   setUp(() {
     settings = MemoryKeyValueStore();
-    player = PlayerState(store: settings, engine: AudioEngine());
+    player = PlayerAssembly.create(store: settings, engine: AudioEngine());
     changes = 0;
     state = MobileWindowState(
       player: player,

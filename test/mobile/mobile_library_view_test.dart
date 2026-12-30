@@ -13,7 +13,7 @@ import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_sources_page.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -31,6 +31,8 @@ import "package:amped_storage/amped_storage.dart";
 import "package:flutter/rendering.dart" show RenderParagraph;
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+
+import "test_persistence.dart";
 
 KeyValueStore settings = MemoryKeyValueStore();
 
@@ -174,7 +176,7 @@ void main() {
     )).id;
     home = await add("Home");
     other = await add("Away");
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
       playlist: Playlist()..tagCache = MemoryTagCache(),
@@ -189,6 +191,7 @@ void main() {
         ClassicSkin(const SkinInfo(name: "Base"), await loadBaseSkin()),
       ),
       localizations: text,
+      persistence: scratchPersistence(phonePlayer),
     );
     await sources.open(home);
   });
@@ -479,6 +482,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -497,6 +501,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -660,6 +665,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: FolderMusic(bridge, store: settings),
       bridge: bridge,
     );
@@ -675,6 +681,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -692,6 +699,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: MusicAppLibrary(bridge, exportFolder: () async => "/tmp"),
       bridge: bridge,
     );
@@ -738,6 +746,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
       music: music,
       bridge: bridge,
     );
@@ -1129,6 +1138,7 @@ void main() {
       player: shell.player,
       skins: shell.skins,
       localizations: text,
+      persistence: scratchPersistence(shell.player),
     );
     await tester.runAsync(next.readLibraryViewSettings);
     expect(next.libraryViewSettings?.sourceId, other);

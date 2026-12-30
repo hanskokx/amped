@@ -2,7 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_vis/amped_vis.dart";
 import "package:amped_visualization/amped_visualization.dart";
@@ -26,7 +26,10 @@ void main() {
 
   TestVisHost newHost({AssetBundle? bundle, Map<String, Object>? saved}) {
     final host = TestVisHost(
-      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+      ),
       store: settings = saved == null ? settings : MemoryKeyValueStore(saved),
       presets: store(bundle: bundle),
     );

@@ -56,7 +56,8 @@ and navigation (`DialogRegistry`, `DialogManager`, `DialogRequests`,
 `TrayPopup`), playback around the player (`CastPlayback`, `NowPlaying`,
 `SongTitleNotices`), library and tags (`LibraryActions`, `TagActions`,
 `FileActions`), skins and visualization (`SkinInstaller`, `VisController`,
-`VisStudio`, `SkinStudio`) and the life cycle (`StartupRecovery`, `QuitSequence`).
+`VisStudio`, `SkinStudio`) and the life cycle (`StartupRecovery`, `PlaylistRecovery`,
+`QuitSequence`).
 
 Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 `MobileSheets`, `MobilePresets`, `MobileVisualizer`, `MobileNavigator`,
@@ -132,6 +133,35 @@ cast ends. Connecting takes the device's level and sends none.
 A muted Chromecast counts as level 0, and setting a level unmutes it. Near an
 end, the system volume is kept one step short of it, so that the buttons still
 report a press toward the end.
+
+## The parts of the player
+
+`PlayerState` (`lib/src/player/`) is what the rest of the app sees of the
+player. It holds no state: it forwards to its parts through the mixins in
+`player_delegates.dart` and `player_layout_delegate.dart`, and notifies when one
+of them changed. `PlayerAssembly` builds the parts and hands them over as
+`PlayerParts`.
+
+- **Transport.** `PlaybackTransport` plays, pauses, stops and moves between
+  tracks. `PlayOrder` says which track is next, `CrossfadeRule` whether it may
+  cross over, and `PlayRequests` whether a slow load is still wanted.
+- **Starting a track.** `TrackOpener` finds what an entry is played from, asks
+  for a missing login and picks the engine; `TrackStarter` settles the place and
+  the preset and starts it. Each returns a `Result`, whose failure says whether
+  playback moves on. `UnplayableTracks` settles what follows one that can't be
+  played, and `SubtitleLoader` gives a video the subtitles beside it.
+- **Sound.** `PlaybackOutputs` holds the two engines and the cast device,
+  `VolumeControl` the volume of whichever plays, and `EqualizerControl` the
+  equalizer.
+- **What is shown.** `PlaybackClock` (the position, and seeking), `TrackTitles`
+  and `LoadingNotice`.
+- **What is kept.** `ProgressTracker` reports the place in a track and what
+  counts as played. `PlaybackOptions` and `WindowLayout` save their settings
+  ([storage.md](storage.md#the-players-settings)).
+
+A part is handed the parts it works on and never reaches for `PlayerState`. New
+behavior goes into the part whose job it is, or into a new one that
+`PlayerAssembly` builds; a public member also needs its line in a delegate.
 
 ## Contracts between the shell and the rest of the app
 
