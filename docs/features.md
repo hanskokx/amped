@@ -297,6 +297,24 @@ each panel and table offers the same entry (`LibraryView.onPanelArtwork`), so
 hidden artwork can be brought back where it was. The item menu offers Refresh to a track
 of a server that is neither a podcast nor an audiobook (music, a movie, a
 show), which reloads that source, as podcasts and books already had.
+
+## Artist names
+
+With Parse collaborators on, `ArtistNames` (`amped_library`) splits an artist
+tag. `;`, `w/`, `feat`, `ft` and `featuring` always split. The other separators
+may also be part of a name (`Above & Beyond`, `AC/DC`), so a run of parts that
+is a known artist name stays whole.
+
+`ArtistCheck` (`amped_library`) is what knows them. While the user has "Use an
+online service to improve guest artist detection" on, the library view hands it the artist
+tags it shows, and it asks MusicBrainz about each run that would split, one at
+a time behind `MusicBrainzGate` (`amped_tags`), which CD and tag lookups go
+through first. A name matches only when MusicBrainz has an artist with that
+name or alias. `MediaLibrary.artistNames` consults `ArtistCheck.shared`, which
+`DesktopServices` and `MobileServices` set; the phone's background refresh has
+none. A failed request ends the run until new tags arrive or the app starts
+again. No artist name is logged.
+
 ## Discs
 
 `amped_disc` (core) knows which discs are in the drives: `DiscMonitor` lists

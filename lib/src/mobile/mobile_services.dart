@@ -5,6 +5,7 @@ import "package:amped_theme/amped_theme.dart";
 import "package:flutter/foundation.dart";
 import "package:path_provider/path_provider.dart";
 
+import "../app/artist_check_setup.dart";
 import "../app/download_setup.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
@@ -67,6 +68,7 @@ abstract final class MobileServices {
     );
     _replace<Bookmarks>(bookmarks);
     _replace<BookmarkSync>(BookmarkSync(bookmarks, manager));
+    setUpArtistCheck(player);
   }
 
   /// The services widgets read from the context, in `ArcaneApp`.

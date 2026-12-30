@@ -195,7 +195,11 @@ class BitmapLayer {
     this.locked = false,
     this.blend = LayerBlend.normal,
     this.style,
+    this.windowArt = false,
   });
+
+  /// Whether the studio writes it, from the art drawn across the windows.
+  final bool windowArt;
 
   final Uint32List pixels;
 
@@ -258,6 +262,7 @@ class BitmapLayer {
     group: ungrouped ? null : group ?? this.group,
     blend: blend ?? this.blend,
     style: dropStyle ? null : style ?? this.style,
+    windowArt: windowArt,
   );
 }
 
@@ -675,6 +680,79 @@ class BitmapDocument implements EditedFile {
       bytes[at + 2] = p.r.toInt();
     }
     return bytes;
+  }
+
+  /// What is seen with the layers over [backdrop], a picture of this size.
+  Uint32List over(Uint32List backdrop) {
+    final out = Uint32List.fromList(backdrop);
+    _compose(0, _layers.length, 0, out);
+    return out;
+  }
+
+  /// Whether every layer mixes with those under it in a way that is a straight
+  /// line from black to white.
+  bool get mixesEvenly => _layers.every(
+    (l) =>
+        l.style == null &&
+        (l.blend == LayerBlend.normal ||
+            l.blend == LayerBlend.multiply ||
+            l.blend == LayerBlend.screen),
+  );
+
+  /// What is seen without the layer of window art.
+  Uint32List get beneathWindowArt {
+    if (!_layers.any((l) => l.windowArt)) return _composite;
+    final own = [
+      for (final layer in _layers)
+        if (!layer.windowArt) layer,
+    ];
+    final out = own.length == 1 && own.single.opacity == 1
+        ? own.single.pixels
+        : Uint32List(width * height);
+    if (!identical(out, own.first.pixels)) {
+      final all = _layers;
+      _layers = own;
+      _compose(0, own.length, 0, out);
+      _layers = all;
+      if (!isPng) _blacken(out);
+    }
+    return out;
+  }
+
+  /// Puts [pixels] on top as the layer of window art, in place of the one
+  /// there was; null takes it away. It is no step to undo, and the
+  /// steps before keep it too, as the art they were made under is still drawn.
+  void setWindowArt(Uint32List? pixels) {
+    final layer = pixels == null
+        ? null
+        : BitmapLayer(pixels, locked: true, windowArt: true);
+    final had = _layers.any((l) => l.windowArt);
+    if (layer == null && !had) return;
+    List<BitmapLayer> withArt(List<BitmapLayer> layers) => [
+      for (final l in layers)
+        if (!l.windowArt) l,
+      ?layer,
+    ];
+    final onArt = _layers[_active].windowArt;
+    _layers = withArt(_layers);
+    if (onArt || _active >= _layers.length) _active = 0;
+    for (final steps in [_undo, _redo]) {
+      for (var i = 0; i < steps.length; i++) {
+        final step = steps[i];
+        final layers = withArt(step.layers);
+        steps[i] = (
+          layers: layers,
+          active: min(step.active, layers.length - 1),
+          width: step.width,
+          height: step.height,
+          origin: step.origin,
+          workPath: step.workPath,
+          picked: step.picked,
+        );
+      }
+    }
+    _leaveMask();
+    _revision++;
   }
 
   bool contains(int x, int y) => x >= 0 && y >= 0 && x < width && y < height;
@@ -2476,6 +2554,7 @@ class BitmapDocument implements EditedFile {
         art: layer.art?.toJson(),
         blend: layer.blend == LayerBlend.normal ? null : layer.blend.name,
         style: layer.style?.toJson(),
+        windowArt: layer.windowArt,
       ),
   ];
 
@@ -2607,6 +2686,7 @@ class BitmapDocument implements EditedFile {
           art: layer.art == null
               ? null
               : LayerArt.fromJson(layer.art!, width, height),
+          windowArt: layer.windowArt,
         ),
       );
     }

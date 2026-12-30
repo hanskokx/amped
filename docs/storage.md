@@ -44,6 +44,13 @@ can't be saved is logged and holds until the app ends. A phone reads the window
 layout with `readHandheld`, which leaves out what only a desktop has, as the
 settings may be a desktop's, restored from a backup.
 
+## Artist names asked about
+
+The library database (the tag cache's) keeps what MusicBrainz said of each name
+in `artist_names` (`ArtistNameStore`), and keeps it when the tag schema
+changes. A name that was an artist's is kept for good; one that was not is
+asked again after 180 days. A backup leaves it out.
+
 ## The studios' look
 
 `StudioSettings` (`amped_theme`) keeps the studios' brightness, the code

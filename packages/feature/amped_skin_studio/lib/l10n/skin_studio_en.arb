@@ -2548,5 +2548,41 @@
   "skinStudioNewToStudio": "New to the studio? The reference explains every file.",
   "@skinStudioNewToStudio": {
     "description": "Line on an empty pane, pointing newcomers to the reference."
+  },
+  "skinStudioEditWindows": "Edit windows together",
+  "@skinStudioEditWindows": {
+    "description": "Command and button that open a classic skin's windows as one picture to draw across."
+  },
+  "skinStudioWindowsTab": "Windows",
+  "@skinStudioWindowsTab": {
+    "description": "Title of the tab with a classic skin's windows as one picture."
+  },
+  "skinStudioWindowArtLayer": "Window art",
+  "@skinStudioWindowArtLayer": {
+    "description": "Name of the layer of a bitmap that holds what was drawn across the windows."
+  },
+  "skinStudioSprites": "Sprites",
+  "@skinStudioSprites": {
+    "description": "Panel that picks which sprites take the art drawn across the windows."
+  },
+  "skinStudioAllSprites": "All sprites",
+  "@skinStudioAllSprites": {
+    "description": "Switch for every sprite at once."
+  },
+  "skinStudioMainWindow": "Main window",
+  "@skinStudioMainWindow": {
+    "description": "Group of a classic skin's main window sprites."
+  },
+  "skinStudioEqualizerWindow": "Equalizer",
+  "@skinStudioEqualizerWindow": {
+    "description": "Group of a classic skin's equalizer sprites."
+  },
+  "skinStudioPlaylistWindow": "Playlist",
+  "@skinStudioPlaylistWindow": {
+    "description": "Group of a classic skin's playlist sprites."
+  },
+  "skinStudioSharedSprite": "Shared by several places",
+  "@skinStudioSharedSprite": {
+    "description": "Note on a sprite whose one picture is drawn in several places, so it cannot show the art of each."
   }
 }

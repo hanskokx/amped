@@ -146,6 +146,9 @@ abstract interface class LayoutHost {
   void setLayout(MusicLayout layout);
 
   Picks get picks;
+
+  /// Whether how names split is still being read, so picks are left be.
+  bool get namesUnsettled;
   Panels get panels;
 
   /// How the view is sorted, laid out and filtered, including how the split

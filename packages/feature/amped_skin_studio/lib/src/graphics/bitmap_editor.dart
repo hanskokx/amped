@@ -73,8 +73,17 @@ class BitmapEditor extends StatefulWidget {
     this.pickPicture,
     this.onPlaceFailed,
     this.onPlaced,
+    this.seen,
+    this.fixedSize = false,
     super.key,
   });
+
+  /// What is seen at each pixel, asked for as the canvas is built, where
+  /// there is more to see than the picture; null for the picture itself.
+  final int Function(int x, int y) Function()? seen;
+
+  /// Whether the canvas keeps its size.
+  final bool fixedSize;
 
   /// Told what the editor can do, while this is the active pane's.
   final EditorCommands? commands;
@@ -685,7 +694,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
           widget.onChanged();
         case PaintTool.picker:
           final (px, py) = _at(event.localPosition);
-          _paint.color = _doc.pixel(px, py);
+          _paint.color = widget.seen?.call()(px, py) ?? _doc.pixel(px, py);
         case PaintTool.hotspot:
           _hotspot = _within(x, y);
         case PaintTool.pen:
@@ -1530,7 +1539,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
       if (widget.pickPicture != null)
         StudioCommandId.placeImage: run(() => unawaited(_place())),
       // A cursor's frames are all of one size.
-      if (widget.onHotspot == null)
+      if (widget.onHotspot == null && !widget.fixedSize)
         StudioCommandId.canvasSize: run(() => unawaited(_resizeCanvas())),
       StudioCommandId.hueSaturation: run(
         () => unawaited(_hueSaturation()),
@@ -2676,6 +2685,7 @@ class _BitmapEditorState extends State<BitmapEditor> {
                                         picture.revision,
                                     ]),
                                     hotspot: _hotspot ?? widget.hotspot,
+                                    seen: widget.seen?.call(),
                                   ),
                                   foregroundPainter: SelectionPainter(
                                     selection: _selection,

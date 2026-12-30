@@ -27,6 +27,9 @@ people who uploaded them and are shown, and put in ripped files, for the disc's
 owner only. Amped asks both with a User-Agent that names the app and nothing
 about the user, and asks MusicBrainz for one request a second.
 
+With "Use an online service to improve guest artist detection" on, Amped also searches
+MusicBrainz for the artist names that collaborator parsing would split.
+
 ## Names and logos
 
 The names and logos of Audiobookshelf, Jellyfin, Navidrome, Plex and SoundCloud

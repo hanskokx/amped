@@ -16,6 +16,7 @@ import "dart:isolate";
 import "package:chromaprint_dart/chromaprint_dart.dart";
 import "package:pcm_decoder/pcm_decoder.dart";
 
+import "musicbrainz_gate.dart";
 import "path_hints.dart";
 import "tag_model.dart";
 
@@ -430,6 +431,7 @@ class TagLookup {
     required this.fingerprint,
     required this.http,
     this.maxRecordings = 3,
+    this.gate,
     Future<void> Function(Duration)? wait,
   }) : _wait = wait ?? Future<void>.delayed;
 
@@ -437,6 +439,9 @@ class TagLookup {
   final String apiKey;
   final Fingerprinter fingerprint;
   final LookupHttp http;
+
+  /// Where MusicBrainz requests wait their turn with the app's others.
+  final MusicBrainzGate? gate;
 
   /// How many matched recordings to fetch from MusicBrainz.
   final int maxRecordings;
@@ -487,7 +492,10 @@ class TagLookup {
     for (var attempt = 0; ; attempt++) {
       final LookupResponse response;
       try {
-        response = await http(uri, form: form);
+        final gate = this.gate;
+        response = gate != null && uri.host == "musicbrainz.org"
+            ? await gate.run(() => http(uri, form: form))
+            : await http(uri, form: form);
       } on TagLookupException {
         rethrow;
       } on Object catch (error) {
@@ -512,7 +520,7 @@ class TagLookup {
 
 /// The User-Agent sent to AcoustID and MusicBrainz: the app, nothing about
 /// the user.
-const String lookupUserAgent = "amped/0.1.0";
+const String lookupUserAgent = "amped/0.1.0 ( https://www.amped-player.com )";
 
 /// [LookupHttp] over `dart:io`.
 Future<LookupResponse> ioLookupHttp(
@@ -556,4 +564,5 @@ Future<TagLookupResult> lookUpTags(
   apiKey: acoustIdApiKey,
   fingerprint: chromaprintFingerprint,
   http: ioLookupHttp,
+  gate: MusicBrainzGate.shared,
 ).call(path, cachedFingerprint: cachedFingerprint);

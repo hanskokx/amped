@@ -217,6 +217,22 @@ abstract interface class RatingStore {
   Future<void> saveRatings(List<String> locations, int stars);
 }
 
+/// What an online service said of a name: whether it is one artist's, and
+/// when it was asked.
+typedef ArtistAnswer = ({bool known, DateTime checkedAt});
+
+/// The answers about artist names, by folded name, kept so that each is asked
+/// once. A [TagCache] that also implements this keeps them.
+abstract interface class ArtistNameStore {
+  Future<Map<String, ArtistAnswer>> artistNames();
+
+  Future<void> saveArtistName(
+    String name, {
+    required bool known,
+    required DateTime checkedAt,
+  });
+}
+
 /// A [TagCache] in a map, for tests.
 class MemoryTagCache
     implements
@@ -227,7 +243,8 @@ class MemoryTagCache
         ProgressStore,
         PlayStatsStore,
         RatingStore,
-        BookmarkStore {
+        BookmarkStore,
+        ArtistNameStore {
   /// The bookmarks, by id.
   final Map<int, Bookmark> marks = {};
 
@@ -311,6 +328,19 @@ class MemoryTagCache
       value > 0 ? stars[location] = value : stars.remove(location);
     }
   }
+
+  /// The answers about artist names, by folded name.
+  final Map<String, ArtistAnswer> names = {};
+
+  @override
+  Future<Map<String, ArtistAnswer>> artistNames() async => Map.of(names);
+
+  @override
+  Future<void> saveArtistName(
+    String name, {
+    required bool known,
+    required DateTime checkedAt,
+  }) async => names[name] = (known: known, checkedAt: checkedAt);
 
   /// The play counts, by location.
   final Map<String, PlayStat> plays = {};
@@ -450,7 +480,8 @@ class SqliteTagCache
         ProgressStore,
         PlayStatsStore,
         RatingStore,
-        BookmarkStore {
+        BookmarkStore,
+        ArtistNameStore {
   SqliteTagCache._(this._isolate, this._requests, this._replies);
 
   /// The most the rows may take up before the oldest read are removed:
@@ -628,6 +659,19 @@ class SqliteTagCache
   Future<void> saveRatings(List<String> locations, int stars) async {
     if (locations.isEmpty) return;
     await _send(_RatingSet(locations, stars));
+  }
+
+  @override
+  Future<Map<String, ArtistAnswer>> artistNames() async =>
+      await _send(const _NameList()) as Map<String, ArtistAnswer>;
+
+  @override
+  Future<void> saveArtistName(
+    String name, {
+    required bool known,
+    required DateTime checkedAt,
+  }) async {
+    await _send(_NameSet(name, known, checkedAt));
   }
 
   @override
@@ -842,6 +886,18 @@ class _RatingSet extends _Request {
 
   final List<String> locations;
   final int stars;
+}
+
+class _NameList extends _Request {
+  const _NameList();
+}
+
+class _NameSet extends _Request {
+  const _NameSet(this.name, this.known, this.checkedAt);
+
+  final String name;
+  final bool known;
+  final DateTime checkedAt;
 }
 
 class _BookmarkList extends _Request {
@@ -1067,6 +1123,11 @@ void _serve((SendPort, String, int) args) {
           ));
         case _RatingSet(:final locations, :final stars):
           _setRatings(db, locations, stars);
+          replies.send((requestId, null));
+        case _NameList():
+          replies.send((requestId, _selectArtistNames(db)));
+        case _NameSet(:final name, :final known, :final checkedAt):
+          _setArtistName(db, name, known: known, checkedAt: checkedAt);
           replies.send((requestId, null));
         case _LibraryList():
           replies.send((
@@ -1300,6 +1361,41 @@ void _ensureRatingsTable(Database db) => db.execute("""
           location TEXT NOT NULL PRIMARY KEY,
           rating INTEGER NOT NULL
         )""");
+
+void _ensureArtistNamesTable(Database db) => db.execute("""
+        CREATE TABLE IF NOT EXISTS artist_names (
+          name TEXT NOT NULL PRIMARY KEY,
+          known INTEGER NOT NULL,
+          checked_at INTEGER NOT NULL
+        )""");
+
+Map<String, ArtistAnswer> _selectArtistNames(Database db) {
+  _ensureArtistNamesTable(db);
+  return {
+    for (final row in db.select("SELECT * FROM artist_names"))
+      row["name"] as String: (
+        known: row["known"] == 1,
+        checkedAt: DateTime.fromMillisecondsSinceEpoch(
+          row["checked_at"] as int,
+          isUtc: true,
+        ),
+      ),
+  };
+}
+
+void _setArtistName(
+  Database db,
+  String name, {
+  required bool known,
+  required DateTime checkedAt,
+}) {
+  _ensureArtistNamesTable(db);
+  db.execute("INSERT OR REPLACE INTO artist_names VALUES (?, ?, ?)", [
+    name,
+    known ? 1 : 0,
+    checkedAt.millisecondsSinceEpoch,
+  ]);
+}
 
 /// Saves or removes ratings. The table (the user's own, so kept when the tag
 /// schema changes) is made when something is first rated, so a database

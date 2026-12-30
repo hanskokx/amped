@@ -1,4 +1,5 @@
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_library_browser/amped_library_browser.dart";
@@ -62,6 +63,7 @@ void main() {
     Size window = const Size(1100, 700),
     LibraryViewSettings? settings,
     MediaLibrary? tracks,
+    bool pick = true,
   }) async {
     played = [];
     enqueued = [];
@@ -112,7 +114,8 @@ void main() {
         ),
       ),
     );
-    await pickSource(tester, "Music");
+    // Picking a source lets go of what was picked in it.
+    if (pick) await pickSource(tester, "Music");
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
   }
@@ -222,6 +225,92 @@ void main() {
       });
     }
   }
+
+  group("artist verification", () {
+    late List<String> asked;
+    late MemoryTagCache store;
+
+    setUp(() {
+      asked = [];
+      store = MemoryTagCache();
+      ArtistCheck.shared = ArtistCheck(
+        lookup: (name) async {
+          asked.add(name);
+          return const Result.ok(true);
+        },
+        store: () => store,
+      );
+      addTearDown(() => ArtistCheck.shared = null);
+    });
+
+    Future<void> showDuo(
+      WidgetTester tester, {
+      required bool verify,
+      Set<String> artists = const {},
+    }) {
+      final library = MediaLibrary();
+      library.fill(
+        (add, _) async => add([
+          const TrackTags(
+            "a",
+            artist: "Above & Beyond",
+            album: "One",
+            title: "Sun",
+          ),
+          const TrackTags("b", artist: "Other", album: "Two", title: "Moon"),
+        ]),
+      );
+      return show(
+        tester,
+        layout: MusicLayout.split,
+        tracks: library,
+        pick: artists.isEmpty,
+        settings: LibraryViewSettings(
+          musicLayout: MusicLayout.split,
+          parseCollaborators: true,
+          splitAmpersands: true,
+          verifyArtists: verify,
+          sourceId: "m",
+          artists: artists,
+          treeWidth: 120,
+          browserWidth: 200,
+        ),
+      );
+    }
+
+    testWidgets("off, the names split and nothing is asked", (tester) async {
+      await showDuo(tester, verify: false);
+      expect(find.text("Beyond"), findsWidgets);
+      expect(asked, isEmpty);
+    });
+
+    testWidgets("on, the list regroups once the name is known", (tester) async {
+      await showDuo(tester, verify: true);
+      expect(asked, ["Above & Beyond"]);
+      expect(find.text("Above"), findsNothing);
+      expect(find.text("Above & Beyond"), findsWidgets);
+    });
+
+    testWidgets("a kept name is still picked after a restart", (tester) async {
+      await store.saveArtistName(
+        "above&beyond",
+        known: true,
+        checkedAt: DateTime.now(),
+      );
+      await showDuo(tester, verify: true, artists: {"Above & Beyond"});
+      expect(find.text("Sun"), findsWidgets);
+      // Still picked, so the other artist's track stays left out.
+      expect(find.text("Moon"), findsNothing);
+    });
+
+    testWidgets("a picked artist that is gone is no longer picked", (
+      tester,
+    ) async {
+      await showDuo(tester, verify: true, artists: {"Beyond"});
+      expect(find.text("Sun"), findsWidgets);
+      expect(saved.last.artists, isEmpty);
+    });
+  });
 
   testWidgets("the covers are shown with the artwork option", (tester) async {
     await show(tester, layout: MusicLayout.covers);

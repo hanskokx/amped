@@ -11,6 +11,7 @@ import "package:flutter/foundation.dart";
 import "../player/player_state.dart";
 import "../player/player_tag_cache.dart";
 import "../player/player_vis_source.dart";
+import "artist_check_setup.dart";
 import "download_setup.dart";
 import "playlist_persistence.dart";
 import "playlist_recovery.dart";
@@ -62,6 +63,7 @@ abstract final class DesktopServices {
     );
 
     setUpDownloads(sources, store);
+    setUpArtistCheck(player);
     final Bookmarks bookmarks = Bookmarks(
       player.tagCacheAs<BookmarkStore>,
       sources: sources,
