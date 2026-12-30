@@ -1057,7 +1057,7 @@ abstract class LibraryBrowserLocalizations {
   /// Switch: check with an online service which names are one artist, when parsing collaborators is enabled.
   ///
   /// In en, this message translates to:
-  /// **'Use an online service to verify artist names'**
+  /// **'Use an online service to improve guest artist detection'**
   String get mediaLibraryPrefsVerifyArtists;
 
   /// Subtitle of the artist verification switch: what is sent, to whom, and why.

@@ -55,7 +55,8 @@ class LegalPage extends StatelessComponent {
             "sends the artist and album names; AcoustID and MusicBrainz when "
             "you look up tags, which sends an audio fingerprint, the track "
             "length and the matching recording IDs; MusicBrainz again if you "
-            'turn on "Use an online service to verify artist names", which '
+            'turn on "Use an online service to improve guest artist '
+            'detection", which '
             "sends the artist names in your library, including those from "
             "servers you have added; and the Internet Archive "
             "(archive.org) and gnome-look.org, through its OpenDesktop service, "

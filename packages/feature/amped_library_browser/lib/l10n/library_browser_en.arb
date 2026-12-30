@@ -756,7 +756,7 @@
   "@mediaLibraryPrefsSplitAmpersands": {
     "description": "Switch: split artist names at ampersands when parsing collaborators is enabled."
   },
-  "mediaLibraryPrefsVerifyArtists": "Use an online service to verify artist names",
+  "mediaLibraryPrefsVerifyArtists": "Use an online service to improve guest artist detection",
   "@mediaLibraryPrefsVerifyArtists": {
     "description": "Switch: check with an online service which names are one artist, when parsing collaborators is enabled."
   },

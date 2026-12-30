@@ -305,7 +305,7 @@ may also be part of a name (`Above & Beyond`, `AC/DC`), so a run of parts that
 is a known artist name stays whole.
 
 `ArtistCheck` (`amped_library`) is what knows them. While the user has "Use an
-online service to verify artist names" on, the library view hands it the artist
+online service to improve guest artist detection" on, the library view hands it the artist
 tags it shows, and it asks MusicBrainz about each run that would split, one at
 a time behind `MusicBrainzGate` (`amped_tags`), which CD and tag lookups go
 through first. A name matches only when MusicBrainz has an artist with that

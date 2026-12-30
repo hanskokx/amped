@@ -650,7 +650,7 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get mediaLibraryPrefsVerifyArtists =>
-      'Use an online service to verify artist names';
+      'Use an online service to improve guest artist detection';
 
   @override
   String get mediaLibraryPrefsVerifyArtistsHint =>
