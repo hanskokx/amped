@@ -2,6 +2,7 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/subtitle_files.dart";
 import "package:amped/src/player/video_engine.dart";
@@ -61,7 +62,10 @@ void main() {
   setUp(() async {
     dir = Directory.systemTemp.createTempSync("player_playback_test");
     engine = _Engine();
-    player = PlayerState(store: MemoryKeyValueStore(), engine: engine);
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: engine,
+    );
     await player.playlist.add([
       for (final name in ["a", "b"])
         (File("${dir.path}/$name.mp3")..createSync()).path,
@@ -194,7 +198,7 @@ void main() {
 
     test("a video starts there", () async {
       final video = _Video();
-      final state = PlayerState(
+      final state = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: engine,
         video: video,
@@ -213,7 +217,10 @@ void main() {
 
     test("the downloaded copy of a stream that fails starts there", () async {
       final failing = _FailingEngine(1);
-      final state = PlayerState(store: MemoryKeyValueStore(), engine: failing);
+      final state = PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: failing,
+      );
       addTearDown(state.stop);
       await state.playlist.add([location(0)]);
       state.downloads = _FakeDownloads(location(0), "${dir.path}/copy.mp3");
@@ -252,7 +259,7 @@ void main() {
       audio = _Engine();
       video = _Video();
       remote = _Remote();
-      state = PlayerState(
+      state = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: audio,
         video: video,
@@ -791,7 +798,10 @@ void main() {
   group("a stream that fails", () {
     test("falls back to the downloaded copy", () async {
       final failing = _FailingEngine(1);
-      final state = PlayerState(store: MemoryKeyValueStore(), engine: failing);
+      final state = PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: failing,
+      );
       await state.playlist.add([
         (File("${dir.path}/a.mp3")..createSync()).path,
         (File("${dir.path}/b.mp3")..createSync()).path,
@@ -813,7 +823,7 @@ void main() {
       "a copy that will not play either does not try a third time",
       () async {
         final failing = _FailingEngine(99);
-        final state = PlayerState(
+        final state = PlayerAssembly.create(
           store: MemoryKeyValueStore(),
           engine: failing,
         );
@@ -840,7 +850,10 @@ void main() {
 
     test("is moved on from when there is no download", () async {
       final failing = _FailingEngine(1);
-      final state = PlayerState(store: MemoryKeyValueStore(), engine: failing);
+      final state = PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: failing,
+      );
       await state.playlist.add([
         (File("${dir.path}/a.mp3")..createSync()).path,
         (File("${dir.path}/b.mp3")..createSync()).path,
@@ -1067,7 +1080,7 @@ void main() {
         ..toggleStopAfterCurrent()
         ..castFinished();
       await pumpEventQueue();
-      expect(state.stopAfterCurrent, isFalse);
+      expect(state.order.stopAfterCurrent, isFalse);
       expect(state.playing, isFalse);
       expect(bench.audio.played, [a]);
       expect(device.calls, ["stop silently"]);

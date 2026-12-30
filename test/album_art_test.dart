@@ -5,6 +5,7 @@ import "dart:ui" show Size;
 
 import "package:amped/src/player/album_art.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
@@ -97,7 +98,10 @@ void main() {
       for (final name in ["a", "b", "c"])
         (File("${dir.path}/$name.mp3")..createSync()).path,
     ];
-    player = PlayerState(store: MemoryKeyValueStore(), engine: _FakeEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: _FakeEngine(),
+    );
     await player.playlist.add([...files, "http://example.com/stream"]);
     reads = [];
     pending = {};

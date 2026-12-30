@@ -6,7 +6,8 @@ import "package:amped/src/mobile/mobile_menu_guide.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
+import "package:amped/src/player/window_layout_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -85,11 +86,13 @@ void main() {
     settings = MemoryKeyValueStore();
     injector.registerSingleton<KeyValueStore>(settings);
     text = await AppLocalizations.delegate.load(const Locale("en"));
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
-      eqOpen: true,
-      plOpen: true,
+      layout: const WindowLayoutState(
+        eqOpen: true,
+        plOpen: true,
+      ),
     );
     MobileServices.register(
       player: phonePlayer,

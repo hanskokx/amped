@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/app/media_session.dart";
 import "package:amped/src/app/now_playing.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
@@ -57,7 +58,10 @@ void main() {
   setUp(() async {
     dir = Directory.systemTemp.createTempSync("now_playing");
     engine = _Engine();
-    player = PlayerState(store: MemoryKeyValueStore(), engine: engine);
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: engine,
+    );
     session = _Session();
     covers = [];
     nowPlaying = NowPlaying(

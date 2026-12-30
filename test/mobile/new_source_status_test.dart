@@ -4,7 +4,7 @@ import "package:amped/src/mobile/mobile_library_view.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -106,7 +106,7 @@ void main() {
       credentials: _Credentials(),
       remoteFactory: (config, password) => _Server(),
     );
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
       playlist: Playlist()..tagCache = MemoryTagCache(),

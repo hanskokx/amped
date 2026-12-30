@@ -40,9 +40,9 @@ import "src/platform/file_types.dart";
 import "src/platform/legacy_data.dart";
 import "src/platform/single_instance.dart";
 import "src/player/eq_presets.dart";
+import "src/player/player_assembly.dart";
 import "src/player/player_state.dart";
 import "src/player/video_engine.dart";
-import "src/player/window_layout_state.dart";
 import "src/player/window_layout_store.dart";
 
 /// What the features of the desktop app say about the saved settings of their
@@ -118,22 +118,9 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   WasabiPointerClaim.claim = WindowDragArea.claimPointer;
 
   final KeyValueStore store = injector<KeyValueStore>();
-  final WindowLayoutState layout = WindowLayoutStore(store: store).read();
-  final PlayerState player = PlayerState(
+  final PlayerState player = PlayerAssembly.create(
     store: store,
-    windowShade: layout.windowShade,
-    alwaysOnTop: layout.alwaysOnTop,
-    videoAlwaysOnTop: layout.videoAlwaysOnTop,
-    mainOpen: layout.mainOpen,
-    eqOpen: layout.eqOpen,
-    eqShade: layout.eqShade,
-    plOpen: layout.plOpen,
-    plShade: layout.plShade,
-    videoOpen: layout.videoOpen,
-    libraryOpen: layout.libraryOpen,
-    albumArtOpen: layout.albumArtOpen,
-    timeRemaining: layout.timeRemaining,
-    uiScale: layout.uiScale,
+    layout: WindowLayoutStore(store: store).read(),
     video: MediaKitVideoEngine(),
   );
   player.version = (await PackageInfo.fromPlatform()).version;

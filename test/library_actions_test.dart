@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/library_actions.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -48,7 +49,7 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async => reply(call));
     final store = MemoryKeyValueStore();
     final cache = await SqliteTagCache.open("${dir.path}/tags.sqlite");
-    player = PlayerState(
+    player = PlayerAssembly.create(
       store: store,
       engine: QuietEngine(),
       playlist: Playlist()..tagCache = cache,

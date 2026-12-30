@@ -3,6 +3,7 @@ import "dart:io";
 import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/eqf.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -55,7 +56,7 @@ void main() {
     dir = Directory.systemTemp.createTempSync("file_actions_test");
     engine = _Engine();
     store = MemoryKeyValueStore();
-    player = PlayerState(store: store, engine: engine);
+    player = PlayerAssembly.create(store: store, engine: engine);
     skins = [];
     projects = [];
     presets = [];

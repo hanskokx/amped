@@ -4,7 +4,7 @@ import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_skins_page.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -94,7 +94,7 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     root = await Directory.systemTemp.createTemp("skins_page");
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
     );

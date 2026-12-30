@@ -2,7 +2,7 @@ import "dart:async";
 
 import "package:amped/src/mobile/mobile_system_volume.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_video_cast/amped_video_cast.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -50,7 +50,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test("the rounded volume the phone echoes is not sent on", () async {
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
     );
@@ -73,7 +73,7 @@ void main() {
   });
 
   test("near its ends the phone keeps a step for its buttons", () async {
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
     );

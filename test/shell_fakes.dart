@@ -6,6 +6,7 @@ import "package:amped/src/app/video_window.dart";
 import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
@@ -159,7 +160,7 @@ class FakeDialogManager implements DialogManager {
 /// The part of the shell the video widgets read.
 class FakeVideoShell extends ChangeNotifier implements AmpedShell {
   FakeVideoShell({VideoEngine? video})
-    : player = PlayerState(
+    : player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: QuietEngine(),
         video: video,

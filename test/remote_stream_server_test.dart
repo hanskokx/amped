@@ -2,7 +2,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -125,7 +125,7 @@ void main() {
     test("the player streams a video from a share, with no copy", () async {
       final video = _Video();
       final audio = _Audio();
-      final player = PlayerState(
+      final player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: audio,
         video: video,

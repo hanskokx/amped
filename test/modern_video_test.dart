@@ -1,5 +1,6 @@
 import "package:amped/src/app/modern_video.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -25,7 +26,10 @@ void main() {
   late ModernVideo video;
 
   setUp(() {
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     scripts = _Scripts();
     runtime = scripts;
     changed = 0;

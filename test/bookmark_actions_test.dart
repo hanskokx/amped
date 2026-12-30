@@ -3,6 +3,7 @@ import "dart:ui" show Locale;
 
 import "package:amped/src/app/bookmark_actions.dart";
 import "package:amped/src/app/bookmark_menu.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -18,7 +19,12 @@ import "until.dart";
 /// Writes down where it is told to start.
 class _Player extends PlayerState {
   _Player(this.calls)
-    : super(store: MemoryKeyValueStore(), engine: QuietEngine());
+    : super(
+        PlayerAssembly.parts(
+          store: MemoryKeyValueStore(),
+          engine: QuietEngine(),
+        ),
+      );
 
   final List<String> calls;
 

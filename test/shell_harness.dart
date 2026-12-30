@@ -5,6 +5,7 @@ import "package:amped/src/app/desktop_services.dart";
 import "package:amped/src/app/window_platform.dart";
 import "package:amped/src/platform/single_instance.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -62,7 +63,7 @@ class ShellHarness {
     if (skin != null) await store.setString(SkinManager.activeSkinKey, skin);
     if (updatesOff) await store.setString("amped.update_mode", "off");
     final host = FakeWindowHost();
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: store,
       engine: engine ?? QuietEngine(),
       video: video,

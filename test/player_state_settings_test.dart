@@ -1,5 +1,7 @@
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/window_layout_state.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -27,7 +29,10 @@ void main() {
 
   setUp(() {
     engine = _QuietEngine();
-    player = PlayerState(store: MemoryKeyValueStore(), engine: engine);
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: engine,
+    );
     notified = 0;
     player.addListener(() => notified++);
   });
@@ -120,13 +125,15 @@ void main() {
   });
 
   test("the player starts with the layout it is given", () {
-    final started = PlayerState(
+    final started = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: _QuietEngine(),
-      videoAlwaysOnTop: true,
-      eqOpen: true,
-      mainOpen: false,
-      uiScale: 3,
+      layout: const WindowLayoutState(
+        videoAlwaysOnTop: true,
+        eqOpen: true,
+        mainOpen: false,
+        uiScale: 3,
+      ),
     );
     addTearDown(started.dispose);
     expect(started.videoAlwaysOnTop, isTrue);

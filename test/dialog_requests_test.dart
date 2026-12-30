@@ -4,6 +4,7 @@ import "package:amped/src/app/backup_actions.dart";
 import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/dialog_requests.dart";
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -52,7 +53,10 @@ void main() {
 
   setUp(() async {
     dialogs = _Dialogs();
-    player = PlayerState(store: MemoryKeyValueStore(), engine: QuietEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: QuietEngine(),
+    );
     requests = DialogRequests(player: player, dialogs: dialogs);
     await player.playlist.add(["/a.mp3", "/b.mp3", "http://radio.example/s"]);
   });

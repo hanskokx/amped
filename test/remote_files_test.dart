@@ -2,7 +2,7 @@ import "dart:convert";
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/foundation.dart";
@@ -116,7 +116,7 @@ void main() {
   group("progress", () {
     test("the player shows buffering while it fetches", () async {
       final engine = _RecordingEngine();
-      final player = PlayerState(
+      final player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: engine,
         remoteFiles: remote,
@@ -133,7 +133,7 @@ void main() {
 
   test("the player plays a copy of a track on a share", () async {
     final engine = _RecordingEngine();
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: engine,
       remoteFiles: remote,

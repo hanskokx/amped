@@ -13,6 +13,7 @@ import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/album_art.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" hide VideoWindow;
 import "package:amped_core/amped_core.dart" show AppDestination, AppNavigator;
@@ -175,7 +176,10 @@ class _Sources extends Fake implements LibrarySourceManager {}
 /// Everything the menus read, with the player and the skin real.
 class _Host implements MenuHost {
   _Host(this.tray)
-    : player = PlayerState(store: MemoryKeyValueStore(), engine: _Quiet());
+    : player = PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: _Quiet(),
+      );
 
   @override
   final _Tray tray;

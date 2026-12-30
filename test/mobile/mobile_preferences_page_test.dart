@@ -7,7 +7,7 @@ import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/mobile/mobile_sources_page.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_downloads/amped_downloads.dart";
@@ -74,7 +74,7 @@ void main() {
     }
     injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     text = await AppLocalizations.delegate.load(const Locale("en"));
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
     );

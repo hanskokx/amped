@@ -5,6 +5,7 @@ import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_core/amped_core.dart";
@@ -47,7 +48,7 @@ class MobileHarness {
     final store = MemoryKeyValueStore();
     injector.registerSingleton<KeyValueStore>(store);
     final cache = await SqliteTagCache.open("${dir.path}/tags.sqlite");
-    final player = PlayerState(
+    final player = PlayerAssembly.create(
       store: store,
       engine: QuietEngine(),
       video: video,

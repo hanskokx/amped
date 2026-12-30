@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -119,7 +120,7 @@ void main() {
     clip = file("clip.mp4");
     audio = _FakeAudio();
     video = _FakeVideo();
-    player = PlayerState(
+    player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: audio,
       video: video,
@@ -273,7 +274,10 @@ void main() {
   });
 
   test("without a video engine a video file does not play", () async {
-    final plain = PlayerState(store: MemoryKeyValueStore(), engine: audio);
+    final plain = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: audio,
+    );
     await plain.playlist.add([clip]);
     await plain.playIndex(0);
     expect(audio.played, isEmpty);

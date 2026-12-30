@@ -1,5 +1,5 @@
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -85,7 +85,7 @@ void main() {
 
     test("an m4b of a source plays in the video engine from its address, "
         "resuming where it was left", () async {
-      final player = PlayerState(
+      final player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: audio,
         video: video,
@@ -103,7 +103,7 @@ void main() {
 
     test("a local file is offered where it was left, and reports how far it "
         "got", () async {
-      final player = PlayerState(
+      final player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: audio,
         video: video,
@@ -131,7 +131,7 @@ void main() {
     });
 
     test("an mp3 of a source stays with the audio engine", () async {
-      final player = PlayerState(
+      final player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: audio,
         video: video,

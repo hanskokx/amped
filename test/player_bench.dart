@@ -1,6 +1,7 @@
 import "dart:async";
 
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/subtitle_files.dart";
 import "package:amped/src/player/video_engine.dart";
@@ -47,7 +48,7 @@ class PlayerBench {
     audio = BenchAudio(this);
     video = BenchVideo(this);
     remote = BenchRemote(this);
-    player = PlayerState(
+    player = PlayerAssembly.create(
       store: store,
       engine: audio,
       video: video,

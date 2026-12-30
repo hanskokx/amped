@@ -1,7 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_vis_source.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -46,7 +46,7 @@ Future<VisHost> showPage(WidgetTester tester) async {
   final store = MemoryKeyValueStore();
   injector.registerSingleton<KeyValueStore>(store);
   final vis = TestVisHost(
-    PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+    PlayerAssembly.create(store: MemoryKeyValueStore(), engine: AudioEngine()),
     store: store,
     presets: PresetStore(folder: () async => Directory("${temp.path}/p")),
   );

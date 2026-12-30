@@ -86,6 +86,7 @@ const Set<String> converted = <String>{
   "lib/src/app/unreadable_list.dart",
   "lib/src/dialogs/recover_playlist_page.dart",
   "lib/src/player/crossfade_rule.dart",
+  "lib/src/player/eqf.dart",
   "lib/src/player/equalizer.dart",
   "lib/src/player/equalizer_control.dart",
   "lib/src/player/loading_notice.dart",
@@ -96,6 +97,13 @@ const Set<String> converted = <String>{
   "lib/src/player/playback_options.dart",
   "lib/src/player/playback_outputs.dart",
   "lib/src/player/playback_transport.dart",
+  "lib/src/player/player_assembly.dart",
+  "lib/src/player/player_delegates.dart",
+  "lib/src/player/player_layout_delegate.dart",
+  "lib/src/player/player_parts.dart",
+  "lib/src/player/player_state.dart",
+  "lib/src/player/player_tag_cache.dart",
+  "lib/src/player/player_vis_source.dart",
   "lib/src/player/progress_tracker.dart",
   "lib/src/player/setting_saver.dart",
   "lib/src/player/subtitle_files.dart",
@@ -120,6 +128,7 @@ const Set<String> compositionRoots = <String>{
   "lib/src/mobile/background_refresh.dart",
   "lib/src/mobile/mobile_app.dart",
   "lib/src/mobile/mobile_services.dart",
+  "lib/src/player/player_assembly.dart",
 };
 
 /// What to do about a finding of each rule.

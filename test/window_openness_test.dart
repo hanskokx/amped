@@ -2,6 +2,7 @@ import "package:amped/src/app/modern_video.dart";
 import "package:amped/src/app/vis_controller.dart";
 import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_notifications/amped_notifications.dart";
 import "package:amped_skin/amped_skin.dart";
@@ -48,7 +49,10 @@ void main() {
 
   setUp(() {
     settings = MemoryKeyValueStore();
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     video = _Video();
     vis = _Vis();
     calls = [];

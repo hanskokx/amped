@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped/src/player/video_engine.dart";
 import "package:amped_library/amped_library.dart";
@@ -104,7 +105,7 @@ void main() {
     dir = Directory.systemTemp.createTempSync("decoded_audio_test");
     audio = _FakeAudio();
     decoder = _FakeDecoder();
-    player = PlayerState(
+    player = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: audio,
       video: decoder,
@@ -186,7 +187,10 @@ void main() {
   test("without a decoder they are skipped", () async {
     final ape = file("a.ape");
     final mp3 = file("b.mp3");
-    final bare = PlayerState(store: MemoryKeyValueStore(), engine: audio);
+    final bare = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: audio,
+    );
     await bare.playlist.add([ape, mp3]);
     await bare.playIndex(0);
     // The next one starts in the background.

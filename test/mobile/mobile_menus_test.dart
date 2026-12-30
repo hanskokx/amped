@@ -6,6 +6,7 @@ import "package:amped/src/mobile/mobile_menus.dart";
 import "package:amped/src/mobile/mobile_saved_playlists.dart";
 import "package:amped/src/mobile/mobile_window_state.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart" show ClassicMenu;
 import "package:amped_l10n/amped_l10n.dart";
@@ -63,7 +64,10 @@ void main() {
   setUp(() {
     offersCoffee = false;
     offersCast = false;
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     windows = MobileWindowState(
       player: player,
       skins: _Skins(),

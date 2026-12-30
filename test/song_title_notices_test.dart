@@ -4,6 +4,7 @@ import "dart:ui" show Locale;
 
 import "package:amped/src/app/song_title_notices.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -20,7 +21,10 @@ void main() {
   late SongTitleNotices notices;
 
   setUp(() {
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     title = ValueNotifier(null);
     notices = SongTitleNotices(
       player: player,

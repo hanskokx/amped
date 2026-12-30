@@ -11,6 +11,7 @@ import "package:amped/src/app/window_openness.dart";
 import "package:amped/src/dialogs/bug_report.dart";
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -144,7 +145,10 @@ class _Sources extends Fake implements LibrarySourceManager {
 
 class _Menus implements AppLibraryMenus {
   _Menus()
-    : player = PlayerState(store: MemoryKeyValueStore(), engine: _Quiet());
+    : player = PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: _Quiet(),
+      );
 
   @override
   final AppLocalizations localizations = lookupAppLocalizations(
@@ -475,7 +479,9 @@ void main() {
     SourceLocation.shareCheck = (location) => location.contains("nas");
     addTearDown(() => SourceLocation.shareCheck = null);
     for (final (source, offered) in [("plex", true), ("nas", false)]) {
-      final menus = _MediaOnly(PlayerState(store: MemoryKeyValueStore()));
+      final menus = _MediaOnly(
+        PlayerAssembly.create(store: MemoryKeyValueStore()),
+      );
       await menus.player.playlist.add([SourceLocation.build(source, "a.mp3")]);
       menus.player.playing = true;
       expect(AmpedMenus.cast(menus).enabled, offered, reason: source);

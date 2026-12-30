@@ -3,7 +3,7 @@ import "dart:io";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/mobile_device_music.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_playlist/amped_playlist.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -39,7 +39,10 @@ void main() {
     needed = 0;
     device = MobileDeviceMusic(
       bridge: bridge,
-      player: PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      player: PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+      ),
       sources: _Sources(),
       music: null,
       keepTags: (_) async {},

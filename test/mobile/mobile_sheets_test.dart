@@ -1,6 +1,7 @@
 import "package:amped/src/mobile/mobile_menu_sheet.dart" show TouchMenuSection;
 import "package:amped/src/mobile/mobile_sheets.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -21,7 +22,7 @@ void main() {
 
   setUp(() {
     settings = MemoryKeyValueStore();
-    player = PlayerState(store: settings, engine: AudioEngine());
+    player = PlayerAssembly.create(store: settings, engine: AudioEngine());
     messages = [];
     shown = [];
     sheets = MobileSheets(

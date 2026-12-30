@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:amped/src/mobile/postponed_sign_in.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
@@ -140,7 +141,7 @@ void main() {
   setUp(() async {
     store = MemoryKeyValueStore();
     engine = _Engine();
-    player = PlayerState(store: store, engine: engine);
+    player = PlayerAssembly.create(store: store, engine: engine);
     sources = _Sources()..add("nas", RemoteSourceType.smb);
     notices = _Notices();
     inFront = false;

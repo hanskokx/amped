@@ -2,7 +2,7 @@ import "package:amped/src/app/dialog_manager.dart";
 import "package:amped/src/app/vis_controller.dart";
 import "package:amped/src/common/amped_dialog.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
@@ -38,7 +38,10 @@ void main() {
     idleVideo = false;
     taken = 0;
     vis = TestVisHost(
-      PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine()),
+      PlayerAssembly.create(
+        store: MemoryKeyValueStore(),
+        engine: AudioEngine(),
+      ),
     );
   });
 

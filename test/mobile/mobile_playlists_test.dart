@@ -4,7 +4,7 @@ import "package:amped/src/mobile/mobile_files.dart";
 import "package:amped/src/mobile/mobile_services.dart";
 import "package:amped/src/mobile/mobile_shell.dart";
 import "package:amped/src/player/audio_engine.dart";
-import "package:amped/src/player/player_state.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped_core/amped_core.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_library/amped_library.dart";
@@ -43,7 +43,7 @@ void main() {
     Playlist.soLoudPlaysSystemAudio = true;
     root = await Directory.systemTemp.createTemp("playlists");
     final cache = await SqliteTagCache.open("${root.path}/tags.sqlite");
-    final phonePlayer = PlayerState(
+    final phonePlayer = PlayerAssembly.create(
       store: MemoryKeyValueStore(),
       engine: AudioEngine(),
       playlist: Playlist()..tagCache = cache,

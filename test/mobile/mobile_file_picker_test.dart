@@ -4,6 +4,7 @@ import "dart:io";
 import "package:amped/src/mobile/device_bridge.dart";
 import "package:amped/src/mobile/mobile_file_picker.dart";
 import "package:amped/src/player/audio_engine.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
 import "package:amped_storage/amped_storage.dart";
@@ -82,7 +83,10 @@ void main() {
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync("file_picker_test");
-    player = PlayerState(store: MemoryKeyValueStore(), engine: AudioEngine());
+    player = PlayerAssembly.create(
+      store: MemoryKeyValueStore(),
+      engine: AudioEngine(),
+    );
     bridge = _Bridge();
     messages = [];
     played = [];

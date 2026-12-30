@@ -4,6 +4,7 @@ import "package:amped/src/app/file_actions.dart";
 import "package:amped/src/app/video_window.dart";
 import "package:amped/src/app/window_state.dart";
 import "package:amped/src/common/amped_dialog.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart"
     show ClassicSkin, ClassicSkinData, videoWindowInsets;
@@ -75,7 +76,7 @@ void main() {
       host = FakeWindowHost();
       final store = MemoryKeyValueStore();
       engine = FakeVideoEngine();
-      player = PlayerState(
+      player = PlayerAssembly.create(
         store: store,
         engine: QuietEngine(),
         video: engine,

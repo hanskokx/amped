@@ -1,5 +1,6 @@
 import "package:amped/src/main_window/presets_window.dart";
 import "package:amped/src/player/eq_presets.dart";
+import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart";
@@ -145,7 +146,7 @@ void main() {
     late PlayerState player;
 
     setUp(() {
-      player = PlayerState(
+      player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: QuietEngine(),
         playlist: Playlist(),
