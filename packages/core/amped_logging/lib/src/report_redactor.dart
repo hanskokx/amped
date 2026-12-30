@@ -29,8 +29,9 @@ import "source_excerpt.dart";
 /// - `password`, `token`, `secret`, `cookie`, `authorization`, `api_key`,
 ///   `session_id`, `auth`, `login` and their like: credentials.
 ///
-/// `skin` and `script` keep their value, without the folder it is in: a skin's error cannot be fixed without
-/// it. Log such a name under those keys, never under `name`.
+/// `skin` and `script` keep their value, without the folder it is in: a skin's
+/// error cannot be fixed without it. Log such a name under those keys, never
+/// under `name`.
 class ReportRedactor {
   /// The number of each file named so far.
   final Map<String, int> _files = {};
@@ -40,10 +41,14 @@ class ReportRedactor {
   final Map<String, String> _known = {};
 
   /// [input] with every path, file name, address and credential in it replaced
-  /// by a placeholder, and without the source that an exception quotes. Stack
-  /// frames in Dart code stay as they are.
+  /// by a placeholder, and without the source that an exception quotes or the
+  /// values it gives for an SQL statement. Stack frames in Dart code stay as
+  /// they are.
   String text(String input) => _known[input] ??=
-      SourceExcerpt.mask(redact(input), _frame.hasMatch).replaceAllMapped(
+      SourceExcerpt.mask(
+        redact(_withoutValues(input)),
+        _frame.hasMatch,
+      ).replaceAllMapped(
         _lines,
         (line) => _frame.hasMatch(line[0]!) ? line[0]! : _line(line[0]!),
       );
@@ -100,6 +105,9 @@ class ReportRedactor {
     r"|(?<!\w)_\w+@\d+(?!\.\w|[\w@-])"
     r"|(?<=\bon channel )[\w.-]+(?:/[\w.-]+)*",
   );
+
+  /// What a `SqliteException` puts between a statement and its values.
+  static const String _parameters = ", parameters: ";
 
   /// The places a private value can start.
   static final RegExp _start = RegExp(
@@ -206,6 +214,31 @@ class ReportRedactor {
 
   static const int _firstMark = 0xE000;
   static const int _lastMark = 0xF8FF;
+
+  /// [input] without the values that a `SqliteException` lists after its
+  /// statement, such as a playlist's name. A value may hold anything, line
+  /// breaks included, so all goes up to the next stack frame.
+  static String _withoutValues(String input) {
+    final StringBuffer out = StringBuffer();
+    int done = 0;
+    while (true) {
+      final int found = input.indexOf(_parameters, done);
+      if (found < 0) break;
+      final int start = found + _parameters.length;
+      out
+        ..write(input.substring(done, start))
+        ..write("<values>");
+      final Match? frame = _lines
+          .allMatches(input, start)
+          .where((line) => line.start > start && _frame.hasMatch(line[0]!))
+          .firstOrNull;
+      if (frame == null) return "$out";
+      out.write("\n");
+      done = frame.start;
+    }
+    out.write(input.substring(done));
+    return "$out";
+  }
 
   /// One line with everything private replaced.
   String _line(String input) {

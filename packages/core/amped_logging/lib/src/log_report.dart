@@ -27,8 +27,8 @@ abstract final class LogReport {
   /// What would end the block that the log is in, or open another.
   static final RegExp _fences = RegExp("`{3,}|~{3,}");
 
-  /// A report that says [environment], without redacting it, then what [previous], the run
-  /// before, and [current], this run, logged.
+  /// A report that says [environment], without redacting it, then what
+  /// [previous], the run before, and [current], this run, logged.
   ///
   /// It has at most [maxCharacters], which leaves room for the form that it is
   /// pasted into: GitHub takes 65,536 in an issue. A very long [environment] is

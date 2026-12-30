@@ -259,6 +259,57 @@ void main() {
     });
   });
 
+  group("the values of an SQL statement", () {
+    const failed = "SqliteException(5): while executing, database is locked";
+    const cases = {
+      "TagCacheException: $failed\n"
+              "  Causing statement: INSERT INTO playlists (name) VALUES (?), "
+              "parameters: Road trip":
+          "TagCacheException: $failed\n"
+          "  Causing statement: INSERT INTO playlists (name) VALUES (?), "
+          "parameters: <values>",
+      "$failed\n"
+              "  Causing statement: UPDATE playlists SET name = ? WHERE id = ?, "
+              "parameters: Road trip, 7":
+          "$failed\n"
+          "  Causing statement: UPDATE playlists SET name = ? WHERE id = ?, "
+          "parameters: <values>",
+      "$failed\n"
+              "  Causing statement: INSERT INTO bookmark_folders (name, kind) "
+              "VALUES (?, ?), parameters: Bedtime, music":
+          "$failed\n"
+          "  Causing statement: INSERT INTO bookmark_folders (name, kind) "
+          "VALUES (?, ?), parameters: <values>",
+      "$failed\n"
+              "  Causing statement:         INSERT INTO discs (disc_id, edits) "
+              "VALUES (?, ?)\n"
+              "        ON CONFLICT(disc_id) DO UPDATE SET edits = excluded.edits\n"
+              "        , parameters: Wn8eRBtfLDfM0qjYPdxrz.Zjs_U-, {}":
+          "$failed\n"
+          "  Causing statement:         INSERT INTO discs (disc_id, edits) "
+          "VALUES (?, ?)\n"
+          "        ON CONFLICT(disc_id) DO UPDATE SET edits = excluded.edits\n"
+          "        , parameters: <values>",
+      "a, parameters: Road\ntrip\r\nhome": "a, parameters: <values>",
+      "a, parameters: \nRoad trip": "a, parameters: <values>",
+      "a, parameters: Road\ntrip\n"
+              "#0      A.b (package:amped/a.dart:3:5)\n"
+              "b, parameters: Bedtime\nmusic":
+          "a, parameters: <values>\n"
+          "#0      A.b (package:amped/a.dart:3:5)\n"
+          "b, parameters: <values>",
+      "a, parameters: FormatException: Road\ntrip": "a, parameters: <values>",
+    };
+    check(cases);
+
+    test("go in metadata too", () {
+      expect(
+        ReportRedactor().metadata({"error": "a, parameters: Road\ntrip"}),
+        {"error": "a, parameters: <values>"},
+      );
+    });
+  });
+
   group("metadata", () {
     test("credentials go whole, at any depth", () {
       const keys = [

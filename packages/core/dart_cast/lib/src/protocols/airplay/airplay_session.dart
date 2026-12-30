@@ -133,7 +133,7 @@ class AirPlaySession extends CastSession {
       _client = null;
       stateMachine.transitionTo(SessionState.disconnected);
       throw NeedsPairingException(
-        'AirPlay device "${device.name}" requires pairing. '
+        "The AirPlay device requires pairing. "
         "Call pairSetup(pin) first.",
       );
     }
@@ -214,7 +214,7 @@ class AirPlaySession extends CastSession {
       _client = null;
       stateMachine.transitionTo(SessionState.disconnected);
       throw NeedsPairingException(
-        'AirPlay pairing failed for "${device.name}": ${e.message}',
+        "AirPlay pairing failed: ${e.message}",
       );
     } catch (e) {
       // Network error — don't discard credentials

@@ -26,6 +26,13 @@ CastDevice deviceFor(FakeAirPlayDevice d, String features) => CastDevice(
   metadata: {"features": features},
 );
 
+/// The exception is logged as it is, and the user named the device.
+final needsPairing = isA<NeedsPairingException>().having(
+  (error) => "$error",
+  "text",
+  isNot(contains("Living Room")),
+);
+
 const v1Features = "0x1";
 // bits 38 (v2), 43 (system/transient pairing), 49 (video v2)
 const v2Features = "0x0,0x20840";
@@ -326,20 +333,20 @@ void main() {
             deviceFor(device, v2NoPairing),
             credentials: creds,
           );
-      await expectLater(s.connect(), throwsA(isA<NeedsPairingException>()));
+      await expectLater(s.connect(), throwsA(needsPairing));
       expect(s.state, SessionState.disconnected);
     });
 
     test("no credentials and no transient support need pairing", () async {
       final s = session = AirPlaySession(deviceFor(device, v2NoPairing));
-      await expectLater(s.connect(), throwsA(isA<NeedsPairingException>()));
+      await expectLater(s.connect(), throwsA(needsPairing));
       expect(s.state, SessionState.disconnected);
     });
 
     test("a 403 on /info forces the encrypted path", () async {
       device.plain = (r) => r.path == "/info" ? PlainReply(403) : v1Plain(r);
       final s = session = AirPlaySession(deviceFor(device, "0x1"));
-      await expectLater(s.connect(), throwsA(isA<NeedsPairingException>()));
+      await expectLater(s.connect(), throwsA(needsPairing));
     });
 
     test("pairSetup stores the credentials", () async {
@@ -359,7 +366,7 @@ void main() {
       () async {
         device.accessory.failAtStep = 1;
         final s = session = AirPlaySession(deviceFor(device, v2Features));
-        await expectLater(s.connect(), throwsA(isA<NeedsPairingException>()));
+        await expectLater(s.connect(), throwsA(needsPairing));
       },
     );
   });

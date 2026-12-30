@@ -151,8 +151,13 @@ their value replaced whole:
 - The lines a `FormatException` quotes from its source are replaced. The log on
   disk keeps them, so code that parses a stored credential logs the exception's
   type, not its text.
+- The values a `SqliteException` lists after its statement are replaced, up to
+  the next stack frame.
 - A name never goes in a log message or in the text of an exception, where
-  nothing marks it.
+  nothing marks it. A `SourceFailure` keeps the name of a source as its
+  `subject`, for the screen, and leaves it out of its English.
+- What a skin's script passes on, such as an action's `param`, is not logged: it
+  can hold the playing title.
 
 ### What a bug report holds
 

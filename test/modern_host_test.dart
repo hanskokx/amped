@@ -4,6 +4,7 @@ import "package:amped/src/app/window_hosts.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_classic_skin/amped_classic_skin.dart";
+import "package:amped_logging/amped_logging.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:amped_wasabi/amped_wasabi.dart";
@@ -78,6 +79,18 @@ void main() {
       ),
     );
     expect(shell.classic.aboutShown, 1);
+  });
+
+  test("an unknown action is logged without what the skin gave it", () async {
+    final log = MemoryInterface();
+    await Arcane.logger.registerInterface(log);
+    addTearDown(Arcane.logger.reset);
+    // A script can set a button's `param` to the playing title.
+    ShellWasabiHost(_FakeShell()).runAction(
+      const WasabiAction("NOWPLAYING_SHARE", "Secret Song", container: "main"),
+    );
+    expect(log.text, contains("NOWPLAYING_SHARE"));
+    expect(log.text, isNot(contains("Secret Song")));
   });
 
   test("Wasabi 5 playlist buttons open the classic playlist menus", () {

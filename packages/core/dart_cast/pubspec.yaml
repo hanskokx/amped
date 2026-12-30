@@ -1,6 +1,6 @@
 name: dart_cast
-description: dart_cast 0.7.4 (https://pub.dev/packages/dart_cast, MIT) with four patches - CastMedia.contentType, so tracks go to a Chromecast as audio; SubtitleConverter.injectTimestampMap, which wrote a literal $1 in place of the WEBVTT line; an FCast protocol (FcastSession) upstream does not have; and a Chromecast that stops answering heartbeats is given up. Drop this copy when upstream has all of these.
-version: 0.7.4+amped.2
+description: dart_cast 0.7.4 (https://pub.dev/packages/dart_cast, MIT) with five patches - CastMedia.contentType, so tracks go to a Chromecast as audio; SubtitleConverter.injectTimestampMap, which wrote a literal $1 in place of the WEBVTT line; an FCast protocol (FcastSession) upstream does not have; a Chromecast that stops answering heartbeats is given up; and exceptions do not name the device, as they are logged. Drop this copy when upstream has all of these.
+version: 0.7.4+amped.3
 publish_to: none
 
 resolution: workspace

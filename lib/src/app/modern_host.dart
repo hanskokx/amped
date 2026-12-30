@@ -440,9 +440,13 @@ class ShellWasabiHost implements WasabiHost {
       case "REPEAT" || "TOGGLE_REPEAT":
         player.toggleRepeat();
       default:
+        // A script can put anything in the param, such as the playing title.
         Arcane.log(
           "Unhandled skin action",
-          metadata: {"action": action.action, "param": action.param},
+          metadata: {
+            "action": action.action,
+            "hasParam": action.param != null,
+          },
           level: Level.warning,
           module: "ModernHost",
         );
