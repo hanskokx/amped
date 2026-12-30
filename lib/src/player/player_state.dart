@@ -27,7 +27,9 @@ import "playback_outputs.dart";
 import "progress_tracker.dart";
 import "subtitle_loader.dart";
 import "track_opener.dart";
+import "track_starter.dart";
 import "track_titles.dart";
+import "unplayable_tracks.dart";
 import "video_engine.dart";
 import "volume_control.dart";
 import "window_layout.dart";
@@ -93,7 +95,6 @@ class PlayerState extends ArcaneService
       resolveSource: SourceLocation.resolve,
       video: video,
     );
-    _subtitles = SubtitleLoader(remoteFiles: files);
     equalizer = EqualizerControl(
       store: store,
       engine: this.engine,
@@ -106,6 +107,17 @@ class PlayerState extends ArcaneService
       outputs: _outputs,
       requests: _requests,
     );
+    _starter = TrackStarter(
+      playlist: this.playlist,
+      opener: _opener,
+      subtitles: SubtitleLoader(remoteFiles: files),
+      equalizer: equalizer,
+      outputs: _outputs,
+      volume: _volume,
+      requests: _requests,
+      progress: _progress,
+    );
+    _unplayable = UnplayableTracks(playlist: this.playlist);
     _clock = PlaybackClock(playlist: this.playlist, outputs: _outputs)
       ..addListener(notifyListeners);
     _order = PlayOrder(playlist: this.playlist)..addListener(notifyListeners);
@@ -135,7 +147,8 @@ class PlayerState extends ArcaneService
   late final TrackTitles _titles;
   late final LoadingNotice _loading;
   late final TrackOpener _opener;
-  late final SubtitleLoader _subtitles;
+  late final TrackStarter _starter;
+  late final UnplayableTracks _unplayable;
 
   /// The equalizer's sliders and switches.
   late final EqualizerControl equalizer;
@@ -402,34 +415,24 @@ class PlayerState extends ArcaneService
   @override
   bool get eqAuto => equalizer.auto;
 
-  /// The location whose stream failed and fell back to its downloaded copy
-  /// once already, so a copy that will not play either does not send the
-  /// track round in a circle. Cleared when a track starts.
-  String? _fellBackTo;
-
   /// Asked before a track of a remote source plays: where to start it
-  /// instead of at the beginning (an episode the user left off), or null.
-  /// Set by the app, which asks the user whether to continue there.
-  Future<Duration?> Function(PlaylistEntry entry)? resumeOffer;
-
-  /// Where the next [playIndex] starts, when it plays the entry at that
-  /// location.
-  ({String location, Duration at})? _startNext;
-
-  /// What [_startNext] held for the entry being played, kept for the retry
-  /// from its downloaded copy.
-  ({String location, Duration at})? _startingAt;
+  /// ([TrackStarter.resumeOffer]).
+  Future<Duration?> Function(PlaylistEntry entry)? get resumeOffer =>
+      _starter.resumeOffer;
+  set resumeOffer(Future<Duration?> Function(PlaylistEntry entry)? value) =>
+      _starter.resumeOffer = value;
 
   /// Has the next [playIndex] of an entry at [location] start [at] that
   /// position, without asking [resumeOffer]. Playing any entry clears it.
   void startNextAt(String location, Duration at) =>
-      _startNext = (location: location, at: at);
+      _starter.startNextAt(location, at);
 
-  /// Asked when [entry], the track at the index, can't be opened. Returns
-  /// whether it dealt with that (asked for the permission to read it and
-  /// tried again, or told the user it is missing), so playback stops where
-  /// it is rather than skipping on to tracks that fail the same way.
-  Future<bool> Function(PlaylistEntry entry, int index)? onUnreadable;
+  /// Asked when a track can't be opened ([UnplayableTracks.onUnreadable]).
+  Future<bool> Function(PlaylistEntry entry, int index)? get onUnreadable =>
+      _unplayable.onUnreadable;
+  set onUnreadable(
+    Future<bool> Function(PlaylistEntry entry, int index)? value,
+  ) => _unplayable.onUnreadable = value;
 
   /// Told where the user is in a track that keeps its place
   /// ([ProgressTracker.progressReporter]).
@@ -462,10 +465,10 @@ class PlayerState extends ArcaneService
   set keepsPlace(bool Function(String location)? value) =>
       _progress.keepsPlace = value;
 
-  /// The offline downloads, to fall back to a downloaded copy when a
-  /// streamed track fails to play. Set by the app once the downloads exist;
-  /// null until then, and then nothing falls back.
-  DownloadService? downloads;
+  /// The offline downloads, to fall back to a downloaded copy
+  /// ([UnplayableTracks.downloads]).
+  DownloadService? get downloads => _unplayable.downloads;
+  set downloads(DownloadService? value) => _unplayable.downloads = value;
 
   /// The Play button: resumes when paused, restarts the current track when
   /// playing, otherwise starts the current (or first) track. In shuffle mode
@@ -497,8 +500,6 @@ class PlayerState extends ArcaneService
   @override
   Future<void> playIndex(int index, {Duration? crossfade}) async {
     if (index < 0 || index >= playlist.length) return;
-    final startNext = _startNext;
-    _startNext = null;
     // Skipping away from a track: that is where it was left.
     if (playing || paused) _progress.report();
     final request = _requests.begin();
@@ -510,111 +511,56 @@ class PlayerState extends ArcaneService
     }
     playlist.setCurrent(index);
     final entry = playlist.currentEntry!;
-    // A source track's tags are in the cache; the notification wants them.
-    if (entry.isSource) await playlist.tagsRead(entry);
-    if (!_requests.isCurrent(request)) return;
-    _startingAt = startNext?.location == entry.location ? startNext : null;
-    final resumeAt =
-        _startingAt?.at ??
-        (_progress.keeps(entry) ? await resumeOffer?.call(entry) : null);
-    if (!_requests.isCurrent(request)) return;
-    // AUTO loads the track's preset before it starts.
-    if (eqAuto) {
-      final preset = await equalizer.presetFor(entry);
-      if (!_requests.isCurrent(request)) return;
-      if (preset != null) applyEq(preset.preamp, preset.bands);
-    }
-    _opening = (entry: entry, index: index);
-    final opened =
-        (await _opener.open(
-          entry,
-          isWanted: () => _requests.isCurrent(request),
-        )).fold(
-          onSuccess: (track) => track,
-          onError: (failure, _) {
-            _notOpened(entry, request, failure);
-            return null;
-          },
-        );
-    if (opened == null || !_requests.isCurrent(request)) return;
-    final place = _opening!.index;
-    final video = this.video;
-    var location = opened.location;
-    final soundOnly = opened.route == TrackRoute.videoSoundOnly;
-    // Such a route is given only with a video engine.
-    if (video != null && (soundOnly || opened.route == TrackRoute.video)) {
-      // Its sound does not go through SoLoud, so there is nothing to fade.
-      await engine.stop();
-      if (!_requests.isCurrent(request)) return;
-      videoSoundOnly.value = soundOnly;
-      final length = await video.play(
-        opened.videoLocation,
-        volume: _castFollow ? 0 : _volume.localGain,
-        speed: playbackSpeed,
-        onFinished: () => _onTrackFinished(request),
-      );
-      _requests.loaded(request);
-      if (!_requests.isCurrent(request)) return;
-      if (length == null) {
-        _skipUnplayable(place);
-        return;
-      }
-      if (videoAutoOpen && !soundOnly) setVideoOpen(true);
-      if (!soundOnly) {
-        unawaited(
-          _addSubtitleFiles(
-            opened.share ?? entry.location,
-            video,
-            request,
-            ask: opened.share == null,
-          ),
-        );
-      }
-      _startedPlaying(entry, length);
-      if (resumeAt != null && resumeAt < length) {
-        video.seek(resumeAt);
-        _resumedAt(resumeAt, length);
-      }
-      return;
-    }
-    if (opened.route == TrackRoute.decodedAudio) {
-      final sound = await video?.extractAudio(location);
-      if (!_requests.isCurrent(request)) return;
-      if (sound == null) {
-        _requests.loaded(request);
-        _skipUnplayable(place);
-        return;
-      }
-      location = sound;
-    }
-    final length = await engine.play(
-      location,
-      volume: _castFollow ? 0 : _volume.localGain,
-      speed: playbackSpeed,
+    final started = await _starter.start(
+      entry,
+      request,
+      silent: _castFollow,
       onFinished: () => _onTrackFinished(request),
       crossfade: crossfade,
     );
-    _requests.loaded(request);
     if (!_requests.isCurrent(request)) return;
-    if (length == null) {
-      _skipUnplayable(place);
-      return;
+    started.fold(
+      onSuccess: (track) => _started(entry, track),
+      onError: (failure, _) => _notStarted(entry, failure),
+    );
+  }
+
+  /// Shows [entry], which plays as [track].
+  void _started(PlaylistEntry entry, StartedTrack track) {
+    switch (track.route) {
+      case TrackRoute.video:
+        if (videoAutoOpen) setVideoOpen(true);
+      case TrackRoute.videoSoundOnly:
+        break;
+      case TrackRoute.audio || TrackRoute.decodedAudio:
+        _closeVideo();
     }
-    _closeVideo();
-    _startedPlaying(entry, length);
-    if (resumeAt != null && resumeAt < length) {
-      engine.seek(resumeAt);
-      _resumedAt(resumeAt, length);
+    _startedPlaying(entry, track.length);
+    final resumedAt = track.resumedAt;
+    if (resumedAt != null) _resumedAt(resumedAt, track.length);
+  }
+
+  /// Moves on from [entry], which did not start, or stops.
+  void _notStarted(PlaylistEntry entry, TrackStartFailure failure) {
+    switch (failure) {
+      case StartSuperseded():
+        return;
+      // The next entry may want the same login, so neither a Cancel nor a
+      // question put off moves on to it.
+      case StartDeclined():
+        _halt();
+      case StartFailed(:final place):
+        final index = place ?? _unplayable.placeOf(entry);
+        // Another entry was made current without playing it: that one stays.
+        if (place == null && index >= 0 && index != playlist.current) {
+          stop();
+        } else {
+          _skipUnplayable(index);
+        }
     }
   }
 
-  /// The entry that [playIndex] last had opened, and where it was in the
-  /// playlist then, or when its login had been asked for.
-  ({PlaylistEntry entry, int index})? _opening;
-
-  /// Has the user asked for a login the entry being opened needs. One that is
-  /// given once another entry has been made current counts as declined: that
-  /// one is not played over.
+  /// Has the user asked for a login the entry being opened needs.
   Future<ShareSignIn> _signIn(
     String location,
     Object error, {
@@ -629,47 +575,8 @@ class PlayerState extends ArcaneService
           onChecking: onChecking,
         ) ??
         ShareSignIn.unavailable;
-    if (!isWanted()) return answer;
-    final entry = _opening!.entry;
-    _opening = (entry: entry, index: _placeOf(entry));
-    if (answer != ShareSignIn.signedIn ||
-        identical(playlist.currentEntry, entry)) {
-      return answer;
-    }
-    Arcane.log(
-      "A login was given, but another entry is current by now",
-      level: Level.debug,
-      module: "PlayerState",
-      method: "_signIn",
-    );
-    return ShareSignIn.cancelled;
+    return isWanted() ? _starter.signInAnswered(answer) : answer;
   }
-
-  /// Moves on from [entry], which was not opened for [request], or stops.
-  void _notOpened(PlaylistEntry entry, int request, TrackOpenFailure failure) {
-    if (!_requests.isCurrent(request)) return;
-    switch (failure) {
-      case TrackSuperseded():
-        return;
-      // The next entry may want the same login, so neither a Cancel nor a
-      // question put off moves on to it.
-      case TrackSignInDeclined():
-        _halt();
-      case TrackCannotOpen():
-        _requests.loaded(request);
-        final index = _placeOf(entry);
-        // Another entry was made current without playing it: that one stays.
-        if (index >= 0 && index != playlist.current) {
-          stop();
-        } else {
-          _skipUnplayable(index);
-        }
-    }
-  }
-
-  /// Where [entry] is in the playlist now, or -1 when it was taken out.
-  int _placeOf(PlaylistEntry entry) =>
-      playlist.entries.indexWhere((e) => identical(e, entry));
 
   /// Shows the playback as already [resumeAt] into the [length] long track.
   void _resumedAt(Duration resumeAt, Duration length) {
@@ -684,7 +591,7 @@ class PlayerState extends ArcaneService
   /// Shows [entry] as playing, [length] long.
   void _startedPlaying(PlaylistEntry entry, Duration length) {
     _progress.trackStarted(entry);
-    _fellBackTo = null;
+    _unplayable.forget();
     playlist.updateEntry(entry, duration: length);
     // Pick up tags changed since the file was cached.
     unawaited(playlist.refreshTags(entry));
@@ -707,21 +614,13 @@ class PlayerState extends ArcaneService
   /// the one after it — unless the stream that failed has a downloaded
   /// copy by now, which then plays from its file instead.
   void _skipUnplayable(int index) {
-    if (index >= 0 && index < playlist.length) {
-      final entry = playlist.entryAt(index);
-      if (_fellBackTo != entry.location &&
-          downloads?.localPathOf(entry.location) != null) {
-        _fellBackTo = entry.location;
-        _startNext = _startingAt;
-        Arcane.log(
-          "The stream failed; playing the downloaded copy instead",
-          level: Level.info,
-          module: "PlayerState",
-          metadata: {"location": entry.location},
-        );
-        unawaited(playIndex(index));
-        return;
-      }
+    final entry = index >= 0 && index < playlist.length
+        ? playlist.entryAt(index)
+        : null;
+    if (entry != null && _unplayable.shouldPlayDownload(entry)) {
+      _starter.keepStart();
+      unawaited(playIndex(index));
+      return;
     }
     // While casting, the device waits for the next track: stopping here would
     // end the cast, and the one after it would sound on this machine.
@@ -735,11 +634,10 @@ class PlayerState extends ArcaneService
       return;
     }
     stop();
-    final handler = onUnreadable;
-    if (handler != null && index >= 0 && index < playlist.length) {
+    if (entry != null && onUnreadable != null) {
       final request = _requests.current;
       unawaited(
-        handler(playlist.entryAt(index), index).then((handled) {
+        _unplayable.handled(entry, index).then((handled) {
           // Another track was chosen while it asked.
           if (!_requests.isCurrent(request)) return;
           if (!handled) _playNextAfter(index);
@@ -843,31 +741,6 @@ class PlayerState extends ArcaneService
     }
   }
 
-  /// Adds the subtitle files beside the video at [location], on this machine
-  /// or on a share, as tracks to choose from.
-  Future<void> _addSubtitleFiles(
-    String location,
-    VideoEngine video,
-    int request, {
-    required bool ask,
-  }) async {
-    final added = await _subtitles.add(
-      location,
-      video,
-      ask: ask,
-      isWanted: () => _requests.isCurrent(request),
-    );
-    added.fold(
-      onSuccess: (_) {},
-      onError: (_, _) => Arcane.log(
-        "The video plays without the subtitle files beside it",
-        level: Level.debug,
-        module: "PlayerState",
-        method: "_addSubtitleFiles",
-      ),
-    );
-  }
-
   /// The Pause button: toggles pause while a track is playing.
   @override
   void pause() {
@@ -900,7 +773,7 @@ class PlayerState extends ArcaneService
     if (playing || paused) _progress.report();
     _requests.supersede();
     _opener.giveUp();
-    _fellBackTo = null;
+    _unplayable.forget();
     _castFollow = false;
     unawaited(cast?.stop(silent: true));
     unawaited(engine.stop());
