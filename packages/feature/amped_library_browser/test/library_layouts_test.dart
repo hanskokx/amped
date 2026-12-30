@@ -257,6 +257,7 @@ void main() {
             album: "One",
             title: "Sun",
           ),
+          const TrackTags("b", artist: "Other", album: "Two", title: "Moon"),
         ]),
       );
       return show(
@@ -298,8 +299,8 @@ void main() {
       );
       await showDuo(tester, verify: true, artists: {"Above & Beyond"});
       expect(find.text("Sun"), findsWidgets);
-      expect(saved.where((s) => s.artists.isEmpty), isEmpty);
-      expect(find.text("Above & Beyond"), findsWidgets);
+      // Still picked, so the other artist's track stays left out.
+      expect(find.text("Moon"), findsNothing);
     });
 
     testWidgets("a picked artist that is gone is no longer picked", (
