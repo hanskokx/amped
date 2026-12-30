@@ -30,7 +30,7 @@ class Download {
   });
 
   /// The webOS build, listed in the webOS App Museum rather than attached to a
-  /// release. It stays at [webOsVersion]: no more updates are planned.
+  /// release. It is at [webOsVersion], which the releases here may be ahead of.
   static final Download webOs = Download(
     name: "webOS App Museum",
     url: Uri.parse(Links.webOsMuseum),
@@ -41,7 +41,7 @@ class Download {
     format: PackageFormat.museum,
   );
 
-  static const String webOsVersion = "0.7.1";
+  static const String webOsVersion = "0.9.0";
 
   bool get isUniversal => arch == null;
   bool get isSource => format == PackageFormat.source;
