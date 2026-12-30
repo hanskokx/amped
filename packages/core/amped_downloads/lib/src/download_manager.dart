@@ -28,6 +28,7 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
     this.maxConcurrent = 2,
     this.settings,
     this.isMetered,
+    this.describeError,
   }) : _downloader = downloader ?? HttpDownloader() {
     settings?.addListener(_pump);
   }
@@ -49,6 +50,10 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
   /// Whether the connection is one data is paid for on; null where the
   /// device can't say.
   final Future<bool> Function()? isMetered;
+
+  /// What the user reads about a download that failed with an error, which is
+  /// kept as [DownloadRecord.error]. Null keeps the error's own text.
+  final String Function(Object error)? describeError;
 
   /// How long a held download waits before the connection is asked about
   /// again.
@@ -315,7 +320,10 @@ class DownloadManager extends ChangeNotifier implements DownloadService {
       final current = _records[location];
       if (current != null && !_cancelled.contains(location)) {
         _update(
-          current.copyWith(status: DownloadStatus.failed, error: "$error"),
+          current.copyWith(
+            status: DownloadStatus.failed,
+            error: describeError?.call(error) ?? "$error",
+          ),
         );
       }
     } finally {

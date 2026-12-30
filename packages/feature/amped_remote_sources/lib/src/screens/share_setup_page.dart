@@ -491,7 +491,7 @@ class _Outcome extends StatelessWidget {
       ShareProblem.folderNotFound => l10n.shareProblemNoFolder,
       ShareProblem.folderForbidden => l10n.shareProblemForbidden,
       ShareProblem.other => l10n.shareProblemOther,
-    }, failure.detail);
+    }, failure.reason?.describe(AppLocalizations.of(context)) ?? "");
   }
 }
 

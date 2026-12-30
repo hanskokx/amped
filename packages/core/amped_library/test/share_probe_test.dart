@@ -211,6 +211,19 @@ void main() {
       );
     });
 
+    test("a missing folder is named for the screen, not in the text", () {
+      const failure = ShareFailure(
+        ShareStep.folder,
+        ShareProblem.folderNotFound,
+        SourceFailure.problem(
+          SourceProblem.fileNotFound,
+          subject: "Dad's Music",
+        ),
+      );
+      expect(failure.reason?.subject, "Dad's Music");
+      expect("$failure", isNot(contains("Dad")));
+    });
+
     test("is null when a Samba server will not list its shares", () async {
       share.failures["/"] = StateError("no share list");
       expect(await probe().signIn(_at("smb://nas")), isNull);

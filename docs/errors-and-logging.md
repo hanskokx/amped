@@ -155,7 +155,8 @@ their value replaced whole:
   the next stack frame.
 - A name never goes in a log message or in the text of an exception, where
   nothing marks it. A `SourceFailure` keeps the name of a source as its
-  `subject`, for the screen, and leaves it out of its English.
+  `subject`, for the screen, and leaves it out of its English. So a screen shows
+  `failure.describe(localizations)`, never the exception's text.
 - What a skin's script passes on, such as an action's `param`, is not logged: it
   can hold the playing title.
 

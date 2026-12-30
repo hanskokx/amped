@@ -107,6 +107,9 @@ class DownloadRecord {
 
   /// The size when the server said it.
   final int? totalBytes;
+
+  /// Why the download failed, in words for the user. They may name a source, so
+  /// they are never logged.
   final String? error;
 
   bool get isDone => status == DownloadStatus.done;
