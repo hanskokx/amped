@@ -78,6 +78,21 @@ void main() {
       expect(redact("smb://bob:hunter2@nas/share"), "smb://bob:***@nas/share");
     });
 
+    test("masks a password that is not encoded, up to the host", () {
+      for (final login in ["bob:my pass", "bob:p@ss", "bob lee:p:ss"]) {
+        final name = login.split(":").first;
+        expect(
+          redact("no smb://$login@nas/share/a b.mp3"),
+          "no smb://$name:***@nas/share/a b.mp3",
+        );
+      }
+    });
+
+    test("leaves an address after a path alone", () {
+      const text = "http://nas:80/a: ask bob@nas";
+      expect(redact(text), text);
+    });
+
     test("masks every URL in an exception message", () {
       final error = Exception(
         "Connection closed, uri = http://h/a?X-Plex-Token=abc&b=1 "

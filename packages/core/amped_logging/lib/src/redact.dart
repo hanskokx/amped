@@ -76,8 +76,10 @@ final RegExp _field = RegExp(
 /// `Token="abc"` inside Jellyfin's `Authorization` header.
 final RegExp _quotedToken = RegExp(r'(Token=")[^"]*(")', caseSensitive: false);
 
-/// `https://user:password@host`.
-final RegExp _userInfo = RegExp(r"(\b\w+://[^/\s:@]*:)[^/\s@]+(@)");
+/// `https://user:password@host`. A typed address may hold a space or an `@`
+/// that is not encoded, so the password goes on to the last `@` before the
+/// path.
+final RegExp _userInfo = RegExp(r"(\b\w+://[^/:@\r\n]*:)[^/\r\n]+(@)");
 
 /// [text] with every credential in it masked: token and key query
 /// parameters, Subsonic's `t`/`s`/`p`, `Authorization` headers and
