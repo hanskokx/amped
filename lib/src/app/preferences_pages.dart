@@ -62,12 +62,12 @@ List<PreferenceGroup> skinFileGroups(
 PreferencesRegistry registerPreferencePages(AmpedShell shell) {
   final navigation = shell.preferences;
   final skinIcons = canShowSkinIcons
-      ? SkinIcons(injector<KeyValueStore>())
+      ? SkinIcons(Injector.instance<KeyValueStore>())
       : null;
   final registry = PreferencesRegistry()
     ..add(
       generalPageSpec(
-        appearance: injector<AppearanceService>(),
+        appearance: Injector.instance<AppearanceService>(),
         more: (localizations) => [
           ...trayPreferences(
             state: shell.systemTray.state,
@@ -154,7 +154,7 @@ PreferencesRegistry registerPreferencePages(AmpedShell shell) {
     ..add(videoPageSpec(settings: shell.player));
   // The studios in a browser keep Amped's own look.
   if (!kIsWeb) {
-    registry.add(studioPageSpec(settings: injector<StudioSettings>()));
+    registry.add(studioPageSpec(settings: Injector.instance<StudioSettings>()));
   }
   // Only where discs can be read is there anything to rip.
   if (shell.audioCd != null) {

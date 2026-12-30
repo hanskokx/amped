@@ -519,6 +519,47 @@ void main() {
     expect(manager.needsLogin("${bookSourcePrefix}home"), isTrue);
   });
 
+  test("a store of logins that can't be read holds up no podcast", () async {
+    final store = MemoryKeyValueStore();
+    await store.setString(
+      "amped.library_sources",
+      jsonEncode([
+        for (final type in [
+          RemoteSourceType.navidrome,
+          RemoteSourceType.podcast,
+        ])
+          RemoteSourceConfig(
+            id: type.name,
+            type: type,
+            name: type.name,
+            server: "https://${type.name}",
+            user: "ann",
+            settings: const SourceSettings(refreshInBackground: true),
+          ).toJson(),
+      ]),
+    );
+    credentials.instead = () async => throw const SourceException.problem(
+      SourceProblem.passwordStoreUnavailable,
+    );
+    final read = <String>[];
+    manager = LibrarySourceManager(
+      store: store,
+      credentials: credentials,
+      local: MediaLibrary(readTags: (files) async => const []),
+      remoteFactory: (config, password) {
+        read.add(config.id);
+        return _Remote(server, config);
+      },
+    );
+    addTearDown(manager.dispose);
+    await manager.restore();
+
+    await manager.refreshDue();
+
+    expect(read, ["podcast"]);
+    expect(server.reads, 1);
+  });
+
   test("without a place for videos, none are read", () async {
     await start(RemoteSourceType.plex, withVideos: false);
     server.down = refused;

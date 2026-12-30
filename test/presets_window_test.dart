@@ -23,9 +23,11 @@ Widget localizedApp(Widget child) => MaterialApp(
 void main() {
   late ClassicSkinData skin;
 
-  setUp(() => injector.registerOnce<KeyValueStore>(MemoryKeyValueStore()));
+  setUp(
+    () => Injector.instance.registerOnce<KeyValueStore>(MemoryKeyValueStore()),
+  );
 
-  tearDown(() => injector.reset());
+  tearDown(() => Injector.instance.reset());
 
   Future<void> pump(WidgetTester tester, PresetsMode mode) async {
     skin = (await tester.runAsync(loadBaseSkin))!;

@@ -13,8 +13,6 @@ environment:
 
 dependencies:
   arcane_framework: ^3.0.0-dev.1
-  flutter:
-    sdk: flutter
   get_it: ^9.3.0
 
 dev_dependencies:

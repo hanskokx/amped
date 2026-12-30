@@ -969,17 +969,26 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
 
   static String _credentialKey(String id) => "source:$id";
 
-  /// The saved login of the source [id]. A podcast feed has no sign-in, so
-  /// it needs none saved: a missing login is no reason to ask for one.
-  Future<RemoteLogin?> _login(String id) async {
-    final saved = await credentials.read(_credentialKey(id));
-    if (saved != null) return saved;
-    return _find(id)?.config.type == RemoteSourceType.podcast
-        ? const RemoteLogin(podcastUser, "")
-        : null;
+  /// The saved login of the source [id], or null when there is none. Throws a
+  /// [SourceException] when the store of logins can't be read. A podcast feed
+  /// has no sign-in, so none is saved for it.
+  Future<RemoteLogin?> _login(String id) async =>
+      _find(id)?.config.type == RemoteSourceType.podcast
+      ? const RemoteLogin(podcastUser, "")
+      : await credentials.read(_credentialKey(id));
+
+  /// [_login], but null also when the store of logins can't be read, for what
+  /// does without.
+  Future<RemoteLogin?> _loginIfReadable(String id) async {
+    try {
+      return await _login(id);
+    } on SourceException {
+      return null;
+    }
   }
 
   /// The saved password of the source [id], or null when there is none.
+  /// Throws a [SourceException] when the store of logins can't be read.
   /// Never to be shown or logged.
   Future<String?> savedPassword(String id) async =>
       (await _login(id))?.password;
@@ -1098,10 +1107,6 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       user: podcastUser,
       settings: settings,
     );
-    await credentials.write(
-      _credentialKey(config.id),
-      const RemoteLogin(podcastUser, ""),
-    );
     _remotes.add(_track(_Remote(config)));
     notifyListeners();
     await _save();
@@ -1145,7 +1150,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final subscribers = <RemoteSourceConfig>[];
     for (final remote in _remotes) {
       final config = remote.config;
-      final login = await _login(config.id);
+      final login = await _loginIfReadable(config.id);
       if (login == null) continue;
       final candidate = remoteFactory(config, login.password);
       try {
@@ -1382,7 +1387,8 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       };
 
   /// Changes a source. [password] null keeps the saved one. Throws when the
-  /// changed source can't be used, and then changes nothing.
+  /// changed source can't be used, or the store of logins can't be when the
+  /// change needs it, and then changes nothing.
   ///
   /// What the change makes stale is read again, which can take long; without
   /// [awaitReread] this ends once the change is saved.
@@ -1410,24 +1416,24 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
       account: account,
       kind: kind,
     );
-    final saved = await _login(id);
-    var newPassword = password ?? saved?.password ?? "";
+    final loginChanged =
+        password != null || browserSignIn || changed.user != remote.config.user;
+    final reconnect = loginChanged || changed.server != remote.config.server;
+    var newPassword =
+        password ?? (reconnect ? (await _login(id))?.password : null) ?? "";
     if (browserSignIn && remote.config.type == RemoteSourceType.soundcloud) {
       // The client secret stays; the tokens are asked for anew.
       final secret = SoundCloudCredentials.parse(newPassword).secret;
       final tokens = await pkceFor(changed.user, secret).signIn(browserOpener);
       newPassword = SoundCloudCredentials(secret, tokens: tokens).encode();
     }
-    final reconnect =
-        changed.server != remote.config.server ||
-        changed.user != remote.config.user ||
-        password != null ||
-        browserSignIn;
     if (reconnect) await check(changed, newPassword);
-    await credentials.write(
-      _credentialKey(id),
-      RemoteLogin(changed.user, newPassword),
-    );
+    if (loginChanged) {
+      await credentials.write(
+        _credentialKey(id),
+        RemoteLogin(changed.user, newPassword),
+      );
+    }
     final settingsChanged = changed.settings != remote.config.settings;
     // A source that was read, or tried, is on screen: nothing else asks for
     // it again once it is saved, so it is read again here.
@@ -1556,7 +1562,14 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     Object error,
   ) async {
     final config = _find(id)!.config;
-    final saved = await _login(id);
+    final RemoteLogin? stored;
+    try {
+      stored = await _login(id);
+    } on SourceException catch (failure) {
+      // What is saved may be right, so nothing is asked that would replace it.
+      return _signInFailed(id, failure);
+    }
+    final saved = stored;
     final guest = config.user.isEmpty;
     final clear = error is RemoteAuthException;
     // The login to start with, and why it was refused.
@@ -1619,7 +1632,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     Arcane.log(
       "Could not check the login of a network share",
       // An error from a share may quote its URL, password and all.
-      metadata: {"source": id, "error": redactError(failure)},
+      metadata: {"source": id, "error": Redaction.redactError(failure)},
       level: Level.warning,
       module: "LibrarySourceManager",
     );
@@ -1689,18 +1702,24 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     }
   }
 
-  /// Saves the sign-in that [remote] refreshed while it was used.
+  /// Saves the sign-in that [remote] refreshed while it was used. It is whole,
+  /// and the server no longer takes the one before it, so it is saved even when
+  /// that can't be read. A failure is only logged, by the store.
   Future<void> _keepRefreshed(String id, RemoteLibrarySource remote) async {
     final refreshed = remote is RefreshesCredentials
         ? (remote as RefreshesCredentials).refreshedPassword
         : null;
     final remoteSource = _find(id);
     if (refreshed == null || remoteSource == null) return;
-    final login = await _login(id);
-    await credentials.write(
-      _credentialKey(id),
-      RemoteLogin(login?.user ?? remoteSource.config.user, refreshed),
-    );
+    final login = await _loginIfReadable(id);
+    try {
+      await credentials.write(
+        _credentialKey(id),
+        RemoteLogin(login?.user ?? remoteSource.config.user, refreshed),
+      );
+    } on SourceException {
+      return;
+    }
   }
 
   /// Throws when [config] can't be connected to with [password].
@@ -3111,7 +3130,7 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
     final generation = remote.generation;
     bool stale() => generation != remote.generation;
     try {
-      final login = await _login(id);
+      final login = await _loginIfReadable(id);
       if (login == null || _disposed || !_remotes.contains(remote)) return;
       if (stale()) return;
       final connection = _connectionTo(remote, login.password);

@@ -52,12 +52,12 @@ class ShellHarness {
           const MethodChannel("plugins.flutter.io/path_provider"),
           (call) async => dir.path,
         );
-    await injector.reset();
+    await Injector.instance.reset();
     final KeyValueStore store = settings ?? MemoryKeyValueStore();
-    injector
+    Injector.instance
       ..registerSingleton<KeyValueStore>(store)
       ..registerSingleton<AppDirectories>(
-        AppDirectories(support: dir, temporary: dir),
+        AppDirectories(support: dir),
       );
     // Which skin the shell starts with, otherwise the built-in default.
     if (skin != null) await store.setString(SkinManager.activeSkinKey, skin);
@@ -97,7 +97,7 @@ class ShellHarness {
 
   Future<void> stop() async {
     shell.dispose();
-    await injector.reset();
+    await Injector.instance.reset();
     // A background write (tags, covers) can land while it is deleted.
     for (var attempt = 0; attempt < 5; attempt++) {
       try {

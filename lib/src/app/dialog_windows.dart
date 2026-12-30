@@ -37,7 +37,7 @@ class DialogWindowContent extends StatelessWidget {
     if (!spec.themed) return body;
     if (!spec.skinned) {
       return AppearanceScope(
-        appearance: injector<AppearanceService>(),
+        appearance: Injector.instance<AppearanceService>(),
         builder: (_, light, dark, mode) => _DialogApp(
           localizations: localizations,
           theme: light,

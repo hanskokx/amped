@@ -5,14 +5,12 @@ import "package:flutter_test/flutter_test.dart";
 import "package:path_provider/path_provider.dart";
 
 void main() {
-  test("resolve gives both folders, and amped under support", () async {
+  test("resolve gives the support folder, and amped under it", () async {
     final result = await AppDirectories.resolve(
       support: () async => Directory("/s"),
-      temporary: () async => Directory("/t"),
     );
 
     expect(result.value.support.path, "/s");
-    expect(result.value.temporary.path, "/t");
     expect(result.value.amped.path, "/s${Platform.pathSeparator}amped");
   });
 

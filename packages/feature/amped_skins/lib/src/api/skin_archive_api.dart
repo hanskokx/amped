@@ -40,7 +40,7 @@ class SkinArchiveApi {
     map: _mapException,
     module: "SkinArchiveApi",
     method: "download",
-    metadata: {"url": redact("${skin.pageUrl}"), "skin": skin.name},
+    metadata: {"url": Redaction.redact("${skin.pageUrl}"), "skin": skin.name},
   );
 
   /// A picture of [skin]. This throws when there is none, for an image

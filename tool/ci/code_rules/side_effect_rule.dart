@@ -60,7 +60,6 @@ class SideEffectRule extends Rule {
     final owner = element.enclosingElement;
     if (owner is LibraryElement) {
       return isFrom(element, "path_provider") ||
-          name == "injector" && isFrom(element, "amped_core") ||
           name == "defaultTargetPlatform" &&
               isFrom(element, "flutter") &&
               !_ownsPlatform;

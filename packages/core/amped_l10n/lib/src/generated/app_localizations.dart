@@ -3222,6 +3222,12 @@ abstract class AppLocalizations {
   /// **'No saved password for {source}.'**
   String sourceNoSavedPassword(String source);
 
+  /// Why a source failed or was not saved: the system's store of passwords, such as the keychain or keyring, is locked or missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Amped can\'t use the system\'s password storage. Unlock it and try again.'**
+  String get sourcePasswordStoreUnavailable;
+
   /// Why a track of a source did not play. {location} is where the track was.
   ///
   /// In en, this message translates to:

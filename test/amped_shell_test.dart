@@ -15,6 +15,7 @@ import "package:amped_skin/amped_skin.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
+import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:window_dock/window_dock.dart";
 
@@ -132,7 +133,7 @@ void main() {
     );
     expect(bookmarks.all.single.location, "amped-source://theirs/42");
 
-    await injector<KeyValueStore>().setString(
+    await Injector.instance<KeyValueStore>().setString(
       "amped.library_sources",
       jsonEncode([
         RemoteSourceConfig(
@@ -388,7 +389,8 @@ void main() {
 
     setUp(() async {
       // No login is saved, so the share itself is never connected to.
-      await injector<KeyValueStore>().setString(
+      FlutterSecureStorage.setMockInitialValues({});
+      await Injector.instance<KeyValueStore>().setString(
         "amped.library_sources",
         jsonEncode([
           RemoteSourceConfig(

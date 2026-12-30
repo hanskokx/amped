@@ -127,7 +127,7 @@ void main() {
     });
 
     test("that can't be saved holds, and is logged", () async {
-      final MemoryInterface log = MemoryInterface();
+      final MemoryInterface log = MemoryInterface(now: DateTime.now);
       Arcane.logger.reset();
       await Arcane.logger.registerInterface(log);
       addTearDown(Arcane.logger.reset);

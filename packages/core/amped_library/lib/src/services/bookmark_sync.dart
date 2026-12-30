@@ -222,7 +222,7 @@ class BookmarkSync {
     "Could not $what",
     metadata: {
       "source": _sources.nameOf(sourceId) ?? sourceId,
-      "error": redactError(error),
+      "error": Redaction.redactError(error),
     },
     level: Level.warning,
     module: "BookmarkSync",

@@ -116,11 +116,15 @@ const Set<String> converted = <String>{
   "lib/src/player/window_layout.dart",
   "lib/src/player/window_layout_state.dart",
   "lib/src/player/window_layout_store.dart",
+  "packages/core/amped_core",
+  "packages/core/amped_logging",
+  "packages/core/amped_storage",
   "packages/feature/amped_playlist/lib/src/classes/playlist_file.dart",
 };
 
 /// The files whose code may look things up and hand them down: the entry
-/// points and what registers the services.
+/// points and what registers the services, and the two files of amped_storage
+/// that own a lookup.
 const Set<String> compositionRoots = <String>{
   "lib/main.dart",
   "lib/src/app/app_injector.dart",
@@ -129,6 +133,9 @@ const Set<String> compositionRoots = <String>{
   "lib/src/mobile/mobile_app.dart",
   "lib/src/mobile/mobile_services.dart",
   "lib/src/player/player_assembly.dart",
+  "packages/core/amped_logging/lib/src/app_logging.dart",
+  "packages/core/amped_storage/lib/src/app_directories.dart",
+  "packages/core/amped_storage/lib/src/key_value_store.dart",
 };
 
 /// What to do about a finding of each rule.

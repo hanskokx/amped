@@ -86,8 +86,9 @@ the operating system's identity, the environment, the clock or a random source.
 
 - **Composition roots** may: `main()`, the mobile entry point, the background
   refresh isolate, `DesktopServices.register`, `MobileServices.register`,
-  `AppInjector.init`, and `PlayerAssembly`, which builds the player. They
-  resolve values and hand them down.
+  `AppInjector.init`, `PlayerAssembly`, which builds the player, and
+  `AppLogging`, which puts the log together. They resolve values and hand them
+  down.
 - **Widgets** may read `BuildContext` (theme, localizations, services). A
   widget reads at its boundary and passes values to what it builds.
 - **Logging** is the one global: `Arcane.log` is called directly.
@@ -100,11 +101,11 @@ A service keeps its static `I`, but only a composition root reaches for it.
 
 Two types carry what would otherwise be looked up:
 
-- `AppDirectories` (`amped_storage`): the support and temporary folders,
-  resolved once per isolate at a composition root and registered by
-  `AppInjector`. `amped_storage` depends on `path_provider` for it. Converted
-  code takes the folders from here and does not ask the platform itself; code
-  not yet converted still does in places.
+- `AppDirectories` (`amped_storage`): the support folder, resolved once per
+  isolate at a composition root and registered by `AppInjector`.
+  `amped_storage` depends on `path_provider` for it. Converted code takes the
+  folder from here and does not ask the platform itself; code not yet converted
+  still does in places.
 - `HostPlatform` (`amped_core`): which system this is, handed to code that
   branches on it.
 
@@ -164,7 +165,8 @@ There is exactly one `ArcaneApp`, at the top of the app and outside the window
 views. Arcane keeps one process-wide registry, so a second `ArcaneApp` would
 overwrite it and clear it when any window closed.
 
-One project-wide `get_it` container, reached as `injector` from `amped_core`.
+One project-wide `get_it` container, reached as `Injector.instance` from
+`amped_core`.
 `AppInjector.init()` runs at startup in the desktop and the phone entry points
 and registers the settings store and the secret store. Core packages register
 their services at startup; `DesktopServices.register`

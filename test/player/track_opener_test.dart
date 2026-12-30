@@ -56,7 +56,7 @@ void main() {
     final phone = MediaFiles.soLoudPlaysSystemAudio;
     MediaFiles.soLoudPlaysSystemAudio = false;
     addTearDown(() => MediaFiles.soLoudPlaysSystemAudio = phone);
-    log = MemoryInterface();
+    log = MemoryInterface(now: DateTime.now);
     Arcane.logger.reset();
     await Arcane.logger.registerInterface(log);
     addTearDown(Arcane.logger.reset);

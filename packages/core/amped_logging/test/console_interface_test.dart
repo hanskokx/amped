@@ -8,7 +8,7 @@ void main() {
   setUp(() async {
     lines = [];
     Arcane.logger.reset();
-    Arcane.logger.interceptors.add(redactingInterceptor);
+    Arcane.logger.interceptors.add(const RedactingInterceptor());
     await Arcane.logger.registerInterface(
       ConsoleInterface(output: lines.add),
     );
@@ -65,7 +65,7 @@ void main() {
   test("debugPrint goes through the console, masked", () async {
     await AppLogging.init();
     Arcane.logger.reset();
-    Arcane.logger.interceptors.add(redactingInterceptor);
+    Arcane.logger.interceptors.add(const RedactingInterceptor());
     await Arcane.logger.registerInterface(ConsoleInterface(output: lines.add));
     debugPrint("Could not open http://s/rest/stream?u=bob&t=abc&s=salt");
     final text = lines.join("\n");

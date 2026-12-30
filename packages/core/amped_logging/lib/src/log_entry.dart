@@ -53,6 +53,7 @@ class LogEntry {
     final Object? json;
     try {
       json = jsonDecode(line);
+      // code-rules: allowed (a line cut short by a crash is skipped)
     } on FormatException {
       return null;
     }

@@ -5,9 +5,9 @@ void main() {
   late MemoryInterface memory;
 
   setUp(() async {
-    memory = MemoryInterface(maxCharacters: 400);
+    memory = MemoryInterface(now: DateTime.now, maxCharacters: 400);
     Arcane.logger.reset();
-    Arcane.logger.interceptors.add(redactingInterceptor);
+    Arcane.logger.interceptors.add(const RedactingInterceptor());
     await Arcane.logger.registerInterface(memory);
   });
 

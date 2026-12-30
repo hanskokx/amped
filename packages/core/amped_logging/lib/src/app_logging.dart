@@ -18,9 +18,11 @@ import "redacting_interceptor.dart";
 /// [Arcane.log]; this only sets where they go.
 abstract class AppLogging {
   /// The latest log events, masked, for a bug report.
-  static final MemoryInterface recent = MemoryInterface();
+  static final MemoryInterface recent = MemoryInterface(
+    now: DateTime.now,
+  );
 
-  /// Registers the console and [redactingInterceptor], which masks tokens and
+  /// Registers the console and [RedactingInterceptor], which masks tokens and
   /// secrets in every event, and routes `debugPrint`, framework errors and
   /// unhandled errors through [Arcane.log] so what Flutter itself reports is
   /// masked and kept too. Amped code never calls `debugPrint`. A release
@@ -28,10 +30,11 @@ abstract class AppLogging {
   /// [LoggingBlocObserver].
   static Future<void> init() async {
     Arcane.logger.reset();
-    Arcane.logger.interceptors.add(redactingInterceptor);
+    Arcane.logger.interceptors.add(const RedactingInterceptor());
     await Arcane.logger.registerInterface(
       ConsoleInterface(
         minimumLevel: kReleaseMode ? Level.warning : Level.debug,
+        colors: defaultTargetPlatform != TargetPlatform.iOS,
       ),
     );
     recent.clear();
@@ -62,19 +65,27 @@ abstract class AppLogging {
     }
     _file = null;
     _folder = null;
+    final Result<FileLog, AppError> opened = _start(directory, writer);
+    if (opened.isFailure) return;
+    _file = opened.value;
+    _folder = directory;
+  }
+
+  /// Opens the file of [writer] in [directory], with what [recent] holds in it,
+  /// and registers it. A bug here is a failure too: it must not keep the app
+  /// from starting.
+  static Result<FileLog, AppError> _start(Directory directory, String writer) {
     try {
       final Result<FileLog, AppError> opened = FileLog.open(
         directory,
         writer: writer,
+        now: DateTime.now,
       );
-      if (opened.isFailure) return;
-      final FileLog file = opened.value;
-      recent.entries.forEach(file.add);
-      unawaited(Arcane.logger.registerInterface(file));
-      _file = file;
-      _folder = directory;
+      if (opened.isFailure) return opened;
+      recent.entries.forEach(opened.value.add);
+      unawaited(Arcane.logger.registerInterface(opened.value));
+      return opened;
     } on Object catch (error, stackTrace) {
-      // A bug here must not keep the app from starting.
       Arcane.log(
         "Could not open the log file",
         metadata: {"writer": writer, "error": "$error"},
@@ -83,6 +94,7 @@ abstract class AppLogging {
         method: "openFile",
         stackTrace: stackTrace,
       );
+      return Result.error(UnexpectedError("$error", cause: error));
     }
   }
 
@@ -122,9 +134,15 @@ abstract class AppLogging {
   }
 
   static void _routeDebugPrint() {
+    // code-rules: allowed (replaced here, so what Flutter prints is logged)
     debugPrint = (String? message, {int? wrapWidth}) {
       if (message != null) {
-        Arcane.log(message, module: "Flutter", skipAutodetection: true);
+        Arcane.log(
+          "Debug print",
+          module: "Flutter",
+          skipAutodetection: true,
+          metadata: {"text": message},
+        );
       }
     };
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {

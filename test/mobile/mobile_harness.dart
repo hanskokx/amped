@@ -44,9 +44,9 @@ class MobileHarness {
           const MethodChannel("plugins.flutter.io/path_provider"),
           (call) async => dir.path,
         );
-    await injector.reset();
+    await Injector.instance.reset();
     final store = MemoryKeyValueStore();
-    injector.registerSingleton<KeyValueStore>(store);
+    Injector.instance.registerSingleton<KeyValueStore>(store);
     final cache = await SqliteTagCache.open("${dir.path}/tags.sqlite");
     final player = PlayerAssembly.create(
       store: store,
@@ -78,7 +78,7 @@ class MobileHarness {
 
   Future<void> stop() async {
     shell.dispose();
-    await injector.reset();
+    await Injector.instance.reset();
     // A background write (tags, covers) can land while it is deleted.
     for (var attempt = 0; attempt < 5; attempt++) {
       try {

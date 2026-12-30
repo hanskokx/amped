@@ -40,6 +40,9 @@ entry with several tags goes under the group of its first tag.
   place in it.
 - [all] An episode or audiobook that can't be played no longer takes on the place
   of the track before it, which could mark it as heard.
+- [all] Changing a server while the system's password storage is locked no
+  longer erases its saved password, and a source whose password can't be saved
+  says so.
 
 ### [desktop]
 

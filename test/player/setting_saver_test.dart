@@ -9,7 +9,7 @@ void main() {
   late MemoryInterface log;
 
   setUp(() async {
-    log = MemoryInterface();
+    log = MemoryInterface(now: DateTime.now);
     Arcane.logger.reset();
     await Arcane.logger.registerInterface(log);
   });

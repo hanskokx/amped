@@ -32,7 +32,7 @@ void main() {
             const MethodChannel("plugins.flutter.io/path_provider"),
             (call) async => folder.path,
           );
-      final log = MemoryInterface();
+      final log = MemoryInterface(now: DateTime.now);
       await Arcane.logger.registerInterface(log);
       final store = MemoryKeyValueStore();
       await store.setString(
@@ -58,7 +58,7 @@ void main() {
         Arcane.logger.reset();
         sources.dispose();
         downloads.dispose();
-        await injector.reset();
+        await Injector.instance.reset();
         folder.deleteSync(recursive: true);
       });
 

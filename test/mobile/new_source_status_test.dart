@@ -91,10 +91,10 @@ void main() {
   final libraryText = lookupLibraryBrowserLocalizations(const Locale("en"));
 
   setUp(() async {
-    if (injector.isRegistered<KeyValueStore>()) {
-      await injector.unregister<KeyValueStore>();
+    if (Injector.instance.isRegistered<KeyValueStore>()) {
+      await Injector.instance.unregister<KeyValueStore>();
     }
-    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    Injector.instance.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
     _Server.loads = 0;
     _Server.gate = Completer<void>();

@@ -426,11 +426,11 @@ void main() {
     late ClassicSkinData skin;
 
     setUp(() async {
-      if (injector.isRegistered<KeyValueStore>()) {
-        await injector.unregister<KeyValueStore>();
+      if (Injector.instance.isRegistered<KeyValueStore>()) {
+        await Injector.instance.unregister<KeyValueStore>();
       }
       settings = MemoryKeyValueStore();
-      injector.registerSingleton<KeyValueStore>(settings);
+      Injector.instance.registerSingleton<KeyValueStore>(settings);
       text = await AppLocalizations.delegate.load(const Locale("en"));
       skin = await loadBaseSkin();
       shell = makeShell(skin);

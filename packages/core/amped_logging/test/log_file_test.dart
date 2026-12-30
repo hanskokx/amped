@@ -140,7 +140,10 @@ void main() {
           () => LogFile.open(dir, writer: "app"),
           throwsA(isA<FileSystemException>()),
         );
-        expect(FileLog.open(dir, writer: "app").isFailure, isTrue);
+        expect(
+          FileLog.open(dir, writer: "app", now: DateTime.now).isFailure,
+          isTrue,
+        );
         expect(names(), before);
         expect(messages(), ["crashed"]);
         LogFile.open(dir, writer: "background").close();
@@ -435,11 +438,15 @@ void main() {
   });
 
   group("FileLog", () {
-    FileLog open() => FileLog.open(dir, writer: "app").value;
+    FileLog open() => FileLog.open(dir, writer: "app", now: DateTime.now).value;
 
     test("a folder that cannot be written is an error, not a throw", () {
       final File taken = named("taken")..createSync();
-      final result = FileLog.open(Directory(taken.path), writer: "app");
+      final result = FileLog.open(
+        Directory(taken.path),
+        writer: "app",
+        now: DateTime.now,
+      );
       expect(result.isFailure, isTrue);
       expect(result.error, isA<AppError>());
     });
@@ -448,7 +455,10 @@ void main() {
       final FileLog log = open()..add(entry("before"));
       final Directory blocker = Directory("${dir.path}/app.previous.a.log")
         ..createSync();
-      expect(FileLog.open(dir, writer: "app").isFailure, isTrue);
+      expect(
+        FileLog.open(dir, writer: "app", now: DateTime.now).isFailure,
+        isTrue,
+      );
       log
         ..add(entry("after"))
         ..close();
@@ -504,7 +514,10 @@ void main() {
 
     test("a write that fails stops the file, not the app", () async {
       final FileLog log = open();
-      final MemoryInterface memory = MemoryInterface(maxCharacters: 1 << 30);
+      final MemoryInterface memory = MemoryInterface(
+        now: DateTime.now,
+        maxCharacters: 1 << 30,
+      );
       await Arcane.logger.registerInterface(log);
       await Arcane.logger.registerInterface(memory);
       Arcane.log("before");

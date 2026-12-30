@@ -69,10 +69,10 @@ void main() {
   String? shared;
 
   setUp(() async {
-    if (injector.isRegistered<KeyValueStore>()) {
-      await injector.unregister<KeyValueStore>();
+    if (Injector.instance.isRegistered<KeyValueStore>()) {
+      await Injector.instance.unregister<KeyValueStore>();
     }
-    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    Injector.instance.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
     temp = Directory.systemTemp.createTempSync("amped_mobile_presets");
     calls.clear();
@@ -595,8 +595,8 @@ void main() {
     final plugin = shell.vis.plugins.first;
     final module = plugin.modules.single as VisTitledModule;
     final before = module.showTitle;
-    Future<String?> saved() async =>
-        injector<KeyValueStore>().getString("amped.vis_config.${plugin.id}");
+    Future<String?> saved() async => Injector.instance<KeyValueStore>()
+        .getString("amped.vis_config.${plugin.id}");
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: shell.navigatorKey,

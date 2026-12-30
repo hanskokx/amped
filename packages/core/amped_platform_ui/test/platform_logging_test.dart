@@ -9,7 +9,7 @@ import "pump.dart";
 enum _Format { flac, mp3 }
 
 void main() {
-  final memory = MemoryInterface();
+  final memory = MemoryInterface(now: DateTime.now);
 
   setUpAll(() async {
     Arcane.logger.reset();

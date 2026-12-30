@@ -41,11 +41,13 @@ Arcane.log(
 - `FileLog` writes events to a capped log file that outlives a crash;
   `AppLogging.openFile` registers it. `AppLogging.report` builds a bug report
   from it and from memory.
-- `redactingInterceptor` masks tokens, passwords and secret URLs in every
-  event before any interface sees it. `redact` and `redactError`, which do
-  the masking, are exported for anything else that shows a URL or an error.
+- `RedactingInterceptor` masks tokens, passwords and secret URLs in every event
+  before any interface sees it. `Redaction.redact` and `Redaction.redactError`,
+  which do the masking, are exported for anything else that shows a URL or an
+  error.
 - `AppLogging.init` registers the console and memory, and routes `debugPrint`,
-  framework errors and unhandled errors through `Arcane.log`.
+  framework errors and unhandled errors through `Arcane.log`. What
+  `debugPrint` is given goes in the metadata, under `text`.
 
 Messages are fixed text; the values they are about go in `metadata`, so logs
 can be searched and secrets masked.

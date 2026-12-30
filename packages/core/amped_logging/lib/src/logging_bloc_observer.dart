@@ -88,7 +88,10 @@ class LoggingBlocObserver extends BlocObserver {
       level: Level.error,
       module: "LoggingBlocObserver",
       method: "onError",
-      metadata: {"bloc": "${bloc.runtimeType}", "error": redactError(error)},
+      metadata: {
+        "bloc": "${bloc.runtimeType}",
+        "error": Redaction.redactError(error),
+      },
       stackTrace: stackTrace,
       skipAutodetection: true,
     );

@@ -9,8 +9,8 @@ import "package:flutter_test/flutter_test.dart";
 void main() {
   test("registering the services sets up the artist check, off", () async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    await injector.reset();
-    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    await Injector.instance.reset();
+    Injector.instance.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     ArtistCheck.shared = null;
     addTearDown(() => ArtistCheck.shared = null);
     MobileServices.register(

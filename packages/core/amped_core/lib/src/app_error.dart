@@ -10,6 +10,7 @@ import "package:arcane_framework/arcane_framework.dart";
 /// An API that needs more than these can declare its own sealed error type;
 /// these cover what every API can run into.
 sealed class AppError {
+  /// Describes the failure in [message], with the [cause] it came from.
   const AppError(this.message, {this.cause});
 
   /// What happened, for the log. Not a message for the user.
@@ -21,26 +22,31 @@ sealed class AppError {
 
 /// The server could not be reached, or did not answer in time.
 class NetworkError extends AppError {
+  /// A failed connection, described in [message].
   const NetworkError(super.message, {super.cause});
 }
 
 /// The server refused the sign-in or the token.
 class AuthError extends AppError {
+  /// A refused sign-in, described in [message].
   const AuthError(super.message, {super.cause});
 }
 
 /// What was asked for is not there.
 class NotFoundError extends AppError {
+  /// Something missing, named in [message].
   const NotFoundError(super.message, {super.cause});
 }
 
 /// The caller stopped the work before it finished.
 class CancelledError extends AppError {
+  /// Work that was stopped, described in [message].
   const CancelledError(super.message, {super.cause});
 }
 
 /// Anything else that went wrong.
 class UnexpectedError extends AppError {
+  /// Any other failure, described in [message].
   const UnexpectedError(super.message, {super.cause});
 }
 
@@ -55,7 +61,8 @@ class UnexpectedError extends AppError {
 /// any key but `error`. A bug report is public: a path, an address or the name
 /// of anything of the user's goes under one of the keys that `ReportRedactor`
 /// (`amped_logging`) replaces whole, a skin's under `skin`, and a track's title
-/// nowhere. A URL is passed through `redact` (`amped_logging`) first.
+/// nowhere. A URL is passed through `Redaction.redact` (`amped_logging`)
+/// first.
 abstract final class Guard {
   /// Runs [body], with an [AppError] for any exception it throws.
   ///

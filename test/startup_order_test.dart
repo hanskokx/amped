@@ -15,7 +15,7 @@ void main() {
       final registered = source.indexOf(register);
       expect(registered, isNonNegative);
       expect(
-        source.indexOf("injector<AppearanceService>()"),
+        source.indexOf("Injector.instance<AppearanceService>()"),
         greaterThan(registered),
       );
     });

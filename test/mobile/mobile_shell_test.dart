@@ -52,7 +52,7 @@ void main() {
 
   testWidgets("sources that load have their bookmarks synced", (tester) async {
     await start(tester);
-    final sources = injector<LibrarySourceManager>();
+    final sources = Injector.instance<LibrarySourceManager>();
     expect(sources.onSourceLoaded, isNotNull);
     expect(sources.onSourceChanged, isNotNull);
     expect(h.shell.bookmarks.onPositionsChanged, isNotNull);
@@ -171,7 +171,7 @@ void main() {
       );
       expect(bookmarks.all.single.location, "amped-source://theirs/42");
 
-      await injector<KeyValueStore>().setString(
+      await Injector.instance<KeyValueStore>().setString(
         "amped.library_sources",
         jsonEncode([
           RemoteSourceConfig(
@@ -257,7 +257,7 @@ void main() {
     h.player.playlist.setCurrent(0);
     h.shell.postponedSignIn.postpone(location);
     await tester.pump();
-    final store = injector<KeyValueStore>();
+    final store = Injector.instance<KeyValueStore>();
     expect(store.getString(PostponedSignIn.storeKey), location);
 
     go([

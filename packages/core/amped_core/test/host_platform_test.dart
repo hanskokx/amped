@@ -8,15 +8,10 @@ void main() {
     expect(HostPlatform.current().name, Platform.operatingSystem);
   });
 
-  test("desktop and mobile split the five", () {
-    expect(HostPlatform.values.where((p) => p.isDesktop), [
-      HostPlatform.macos,
-      HostPlatform.windows,
-      HostPlatform.linux,
+  test("only Android and iOS are mobile", () {
+    expect(HostPlatform.values.where((p) => p.isMobile), [
+      HostPlatform.android,
+      HostPlatform.ios,
     ]);
-    expect(
-      HostPlatform.values.every((p) => p.isDesktop != p.isMobile),
-      isTrue,
-    );
   });
 }

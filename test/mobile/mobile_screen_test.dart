@@ -62,10 +62,10 @@ void main() {
   late AppLocalizations text;
 
   setUp(() async {
-    if (injector.isRegistered<KeyValueStore>()) {
-      await injector.unregister<KeyValueStore>();
+    if (Injector.instance.isRegistered<KeyValueStore>()) {
+      await Injector.instance.unregister<KeyValueStore>();
     }
-    injector.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
+    Injector.instance.registerSingleton<KeyValueStore>(MemoryKeyValueStore());
     settings = MemoryKeyValueStore();
     text = await AppLocalizations.delegate.load(const Locale("en"));
     final phonePlayer = PlayerAssembly.create(
@@ -160,7 +160,8 @@ void main() {
     final base = shell.skins.current.classicData;
     final skins = shell.skins as _Skins
       ..show(ClassicSkin(const SkinInfo(name: baseSkinName), base));
-    final appearance = injector<AppearanceService>()..setTint(AmpedTint.skin);
+    final appearance = Injector.instance<AppearanceService>()
+      ..setTint(AmpedTint.skin);
     await tester.pumpWidget(AmpedMobileApp(shell: shell));
     await tester.pumpAndSettle();
 
@@ -266,7 +267,7 @@ void main() {
     shell.setVisOpen(true);
     await Future<void>.delayed(Duration.zero);
     expect(
-      injector<KeyValueStore>().getBool("amped.mobile_vis_open"),
+      Injector.instance<KeyValueStore>().getBool("amped.mobile_vis_open"),
       isTrue,
     );
     await shell.loadVisOpen();

@@ -8,7 +8,7 @@ import "package:amped_storage/amped_storage.dart";
 ///
 /// Safe to call again: what is registered stays.
 abstract class AppInjector {
-  /// Registers the app's folders, the platform, the settings and the secrets.
+  /// Registers the app's folder, the platform, the settings and the secrets.
   /// [migrations] is what the features that run in this app say about the saved
   /// settings of their earlier releases: the desktop app and the phone app each
   /// pass their own, and they run, before anything reads a setting, each time
@@ -20,11 +20,11 @@ abstract class AppInjector {
   }) async {
     final KeyValueStore settings = await SharedPreferencesStore.open();
     await migrateSettings(settings, migrations);
-    injector
+    Injector.instance
       ..registerOnce<AppDirectories>(directories)
       ..registerOnce<HostPlatform>(platform)
       ..registerOnce<KeyValueStore>(settings)
-      ..registerOnce<SecureStore>(SystemSecureStore());
+      ..registerOnce<SecureStore>(SystemSecureStore(platform: platform));
   }
 
   /// The folders in [resolved]. The app cannot run without them, so a failure

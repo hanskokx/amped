@@ -2513,6 +2513,10 @@
       }
     }
   },
+  "sourcePasswordStoreUnavailable": "Amped can't use the system's password storage. Unlock it and try again.",
+  "@sourcePasswordStoreUnavailable": {
+    "description": "Why a source failed or was not saved: the system's store of passwords, such as the keychain or keyring, is locked or missing."
+  },
   "sourceRemoved": "The source of {location} was removed.",
   "@sourceRemoved": {
     "description": "Why a track of a source did not play. {location} is where the track was.",

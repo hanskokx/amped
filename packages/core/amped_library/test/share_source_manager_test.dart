@@ -11,13 +11,22 @@ import "fake_share.dart";
 
 class _Credentials implements RemoteCredentialStore {
   final Map<String, RemoteLogin> logins = {};
+  bool unreadable = false;
+  bool unwritable = false;
+
+  static const _locked = SourceException.problem(
+    SourceProblem.passwordStoreUnavailable,
+  );
 
   @override
-  Future<RemoteLogin?> read(String server) async => logins[server];
+  Future<RemoteLogin?> read(String server) async =>
+      unreadable ? throw _locked : logins[server];
 
   @override
-  Future<void> write(String server, RemoteLogin login) async =>
-      logins[server] = login;
+  Future<void> write(String server, RemoteLogin login) async {
+    if (unwritable) throw _locked;
+    logins[server] = login;
+  }
 
   @override
   Future<void> delete(String server) async => logins.remove(server);
@@ -108,6 +117,66 @@ void main() {
     final config = await add();
     expect(await manager.savedPassword(config.id), "p@ss");
     expect(await manager.savedPassword("gone"), isNull);
+  });
+
+  group("while the store of logins can't be used", () {
+    test("a failed read keeps the saved login", () async {
+      final config = await add();
+      credentials.unreadable = true;
+
+      await manager.edit(config.id, name: "Renamed");
+      await expectLater(
+        manager.edit(config.id, server: "smb://other/Music"),
+        throwsA(isA<SourceException>()),
+      );
+
+      expect(manager.remotes.single.name, "Renamed");
+      expect(manager.remotes.single.server, "smb://nas/Music");
+      expect(
+        credentials.logins["source:${config.id}"],
+        const RemoteLogin("ann", "p@ss"),
+      );
+    });
+
+    test("nobody is asked for a login that may be saved", () async {
+      final config = await add();
+      final location = SourceLocation.build(config.id, "Artist/Album/a.mp3");
+      var asked = 0;
+      manager.loginPrompt = (_) async {
+        asked++;
+        return const RemoteLogin("ann", "other");
+      };
+      credentials.unreadable = true;
+
+      final answer = await manager.signInToShare(
+        location,
+        const RemoteAuthException("no"),
+      );
+
+      expect(answer, ShareSignIn.unavailable);
+      expect(asked, 0);
+    });
+
+    test("a source whose login can't be saved is not added", () async {
+      credentials.unwritable = true;
+
+      await expectLater(add(), throwsA(isA<SourceException>()));
+
+      expect(manager.remotes, isEmpty);
+    });
+
+    test("a password that can't be saved changes nothing", () async {
+      final config = await add();
+      credentials.unwritable = true;
+
+      await expectLater(
+        manager.edit(config.id, name: "Other", password: "new"),
+        throwsA(isA<SourceException>()),
+      );
+
+      expect(manager.remotes.single.name, "NAS");
+      expect(await manager.savedPassword(config.id), "p@ss");
+    });
   });
 
   test("adds nothing when the check fails", () async {

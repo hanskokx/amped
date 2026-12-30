@@ -4,8 +4,12 @@
 
 Settings go through `KeyValueStore` and credentials through `SecureStore`
 (`amped_storage`), both registered in the injector, so tests use the in-memory
-fakes. Code reaches stored values only through these two: the settings plugin
-and the secure storage plugin stay behind them.
+fakes. `SecureStore` returns a `Result`: a store that is locked or missing is an
+error, not a secret that was never saved, so what is there is not written over
+with less. Neither its errors nor its log lines quote what the system said, which
+can hold a secret. A source that can't read or save its login says
+`SourceProblem.passwordStoreUnavailable`. Code reaches stored values only through
+these two: the settings plugin and the secure storage plugin stay behind them.
 
 On Linux `SystemSecureStore` keeps each secret as base64. The plugin puts them
 all in one JSON text, and GNOME Keyring loses a secret with a backslash in it

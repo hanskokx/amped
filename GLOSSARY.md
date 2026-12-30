@@ -47,8 +47,8 @@ changes to notify about, or work that belongs to no single feature. It holds
 no feature's logic.
 
 **Injector**:
-The project-wide dependency container, reached as `injector` from
-`amped_core`. Pieces are handed their dependencies rather than building them,
+The project-wide dependency container, reached as
+`Injector.instance` from `amped_core`. Pieces are handed their dependencies rather than building them,
 so tests swap implementations without touching the piece.
 
 **Composition root**:

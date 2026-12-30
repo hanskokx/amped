@@ -86,7 +86,7 @@ class RemoteFiles {
     }
     if (location.user != null) return factory(location);
     final server = location.server;
-    var login = await store?.read(server);
+    var login = await _savedLogin(server);
     var asked = false;
     while (true) {
       try {
@@ -95,7 +95,7 @@ class RemoteFiles {
               ? location
               : location.withLogin(login.user, login.password),
         );
-        if (asked && login != null) await store?.write(server, login);
+        if (asked && login != null) await _saveLogin(server, login);
         return system;
       } on RemoteAuthException catch (failure) {
         final question = prompt;
@@ -114,6 +114,28 @@ class RemoteFiles {
     }
   }
 
+  /// The login saved for [server], or null when there is none or it can't be
+  /// read now: the server is then tried without it.
+  Future<RemoteLogin?> _savedLogin(String server) async {
+    try {
+      return await store?.read(server);
+    } on SourceException {
+      return null;
+    }
+  }
+
+  /// Saves the [login] that [server] took, but not over one that can't be
+  /// read. The connection is made either way, so a failure, which the store
+  /// logged, only means that the user is asked again.
+  Future<void> _saveLogin(String server, RemoteLogin login) async {
+    try {
+      await store?.read(server);
+      await store?.write(server, login);
+    } on SourceException {
+      return;
+    }
+  }
+
   /// Asks one question at a time. If another caller got the server to
   /// accept a different login meanwhile, that one is used without asking.
   Future<RemoteLogin?> _ask(
@@ -123,7 +145,7 @@ class RemoteFiles {
     String message,
   ) {
     final turn = _asking.then((_) async {
-      final saved = await store?.read(server);
+      final saved = await _savedLogin(server);
       if (saved != null && saved != failed) return saved;
       return ask(
         RemoteLoginRequest(

@@ -53,6 +53,8 @@ extension SourceFailureText on SourceFailure {
       SourceProblem.noSavedPassword => l10n.sourceNoSavedPassword(
         service ?? "",
       ),
+      SourceProblem.passwordStoreUnavailable =>
+        l10n.sourcePasswordStoreUnavailable,
       SourceProblem.sourceRemoved => l10n.sourceRemoved(service ?? ""),
       SourceProblem.unsupportedScheme => l10n.sourceUnsupportedScheme(
         service ?? "",

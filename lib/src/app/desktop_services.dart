@@ -32,12 +32,12 @@ abstract final class DesktopServices {
     required PlayerState player,
     required SkinManager skins,
   }) {
-    if (injector.isRegistered<PlayerState>()) return;
+    if (Injector.instance.isRegistered<PlayerState>()) return;
 
     final MediaLibrary library = MediaLibrary();
     final MediaLibrary videoLibrary = MediaLibrary.videos();
-    final KeyValueStore store = injector<KeyValueStore>();
-    final Directory directory = injector<AppDirectories>().amped;
+    final KeyValueStore store = Injector.instance<KeyValueStore>();
+    final Directory directory = Injector.instance<AppDirectories>().amped;
     final WatchFolders watchFolders = WatchFolders(
       library: library,
       store: store,
@@ -69,7 +69,7 @@ abstract final class DesktopServices {
       sources: sources,
     );
 
-    injector
+    Injector.instance
       ..registerSingleton<AppearanceService>(AppearanceService(store))
       ..registerSingleton<StudioSettings>(
         StudioSettings(store, fonts: kIsWeb ? null : SupportFontStore()),
@@ -107,24 +107,24 @@ abstract final class DesktopServices {
       ..registerSingleton<VisHost>(
         VisHost(
           PlayerVisSource(player),
-          store: injector<KeyValueStore>(),
+          store: Injector.instance<KeyValueStore>(),
         ),
       );
     // The studios in a browser keep Amped's own look.
-    if (!kIsWeb) StudioSettings.shared = injector<StudioSettings>();
+    if (!kIsWeb) StudioSettings.shared = Injector.instance<StudioSettings>();
   }
 
   /// The services widgets read from the context, in `ArcaneApp`.
   static List<ArcaneService> get services => [
-    injector<PlayerState>(),
-    injector<SkinManager>(),
-    injector<MediaLibrary>(),
-    injector<WatchFolders>(),
-    injector<SavedPlaylists>(),
-    injector<LibrarySourceManager>(),
-    injector<PlayStats>(),
-    injector<Ratings>(),
-    injector<Bookmarks>(),
-    injector<VisHost>(),
+    Injector.instance<PlayerState>(),
+    Injector.instance<SkinManager>(),
+    Injector.instance<MediaLibrary>(),
+    Injector.instance<WatchFolders>(),
+    Injector.instance<SavedPlaylists>(),
+    Injector.instance<LibrarySourceManager>(),
+    Injector.instance<PlayStats>(),
+    Injector.instance<Ratings>(),
+    Injector.instance<Bookmarks>(),
+    Injector.instance<VisHost>(),
   ];
 }

@@ -75,6 +75,7 @@ class LogFile {
       _rotate(directory, writer);
       _deleteStrays(directory, writer);
       return LogFile._(directory, writer, maxBytes ~/ 2, run, lock);
+      // code-rules: allowed (it is thrown on; FileLog.open makes a Result of it)
     } on Object {
       lock.closeSync();
       rethrow;
@@ -248,6 +249,7 @@ class LogFile {
   static void _tryDelete(File file) {
     try {
       file.deleteSync();
+      // code-rules: allowed (the log cannot log its own failure)
     } on FileSystemException {
       return;
     }
@@ -299,6 +301,7 @@ class _Part {
     final List<int> bytes;
     try {
       bytes = file.readAsBytesSync();
+      // code-rules: allowed (the log cannot log its own failure)
     } on FileSystemException {
       return null;
     }
@@ -329,6 +332,7 @@ class _Part {
     final RandomAccessFile opened;
     try {
       opened = file.openSync();
+      // code-rules: allowed (the log cannot log its own failure)
     } on FileSystemException {
       return 0;
     }
@@ -339,6 +343,7 @@ class _Part {
         {_runKey: final int run} => run,
         _ => 0,
       };
+      // code-rules: allowed (the log cannot log its own failure)
     } on FileSystemException {
       return 0;
     } finally {
@@ -353,6 +358,7 @@ class _Part {
   static Object? _decode(String line) {
     try {
       return jsonDecode(line);
+      // code-rules: allowed (a line cut short by a crash is skipped)
     } on FormatException {
       return null;
     }

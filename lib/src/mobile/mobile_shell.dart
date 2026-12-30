@@ -279,7 +279,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
             interval: const Duration(hours: 1),
           ),
       api: api ?? UpdatesApi(install: (file) => bridge.installApk(file.path)),
-      store: injector<KeyValueStore>(),
+      store: Injector.instance<KeyValueStore>(),
       announce: (_) => unawaited(_showUpdate()),
     );
     _updatesChanged = updates.stream.listen((_) => notifyListeners());
@@ -309,26 +309,27 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// favorites. Built when its section is first opened.
   RadioBloc get radio => _radio ??= RadioBloc(
     directory: RadioBrowserApi(),
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
   );
 
   RadioBloc? _radio;
 
   /// The remote sources (Plex, Jellyfin...) of the Media Library.
-  final LibrarySourceManager sources = injector<LibrarySourceManager>();
+  final LibrarySourceManager sources =
+      Injector.instance<LibrarySourceManager>();
 
   /// The offline copies of remote items.
   late final DownloadManager? downloads =
-      injector.isRegistered<DownloadManager>()
-      ? injector<DownloadManager>()
+      Injector.instance.isRegistered<DownloadManager>()
+      ? Injector.instance<DownloadManager>()
       : null;
 
   /// The star ratings: those of a server that keeps them are on it, the
   /// rest beside the tags.
-  final Ratings ratings = injector<Ratings>();
+  final Ratings ratings = Injector.instance<Ratings>();
 
   /// What the user keeps to get back to.
-  final Bookmarks bookmarks = injector<Bookmarks>();
+  final Bookmarks bookmarks = Injector.instance<Bookmarks>();
 
   /// Bookmarking what is picked or playing, and opening bookmarks. A bookmark
   /// is of one source's item, so no other source is asked about.
@@ -359,14 +360,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   );
 
   /// The playlists kept by name, in the tag cache's database.
-  final SavedPlaylists savedPlaylists = injector<SavedPlaylists>();
+  final SavedPlaylists savedPlaylists = Injector.instance<SavedPlaylists>();
 
   /// How often things were played, for the Media Library's statistics.
-  final PlayStats playStats = injector<PlayStats>();
+  final PlayStats playStats = Injector.instance<PlayStats>();
 
   /// How the Media Library was left.
   late final LibraryBrowserBloc libraryBrowser = LibraryBrowserBloc(
-    LibraryBrowserApi(injector<KeyValueStore>()),
+    LibraryBrowserApi(Injector.instance<KeyValueStore>()),
   );
 
   /// How the Media Library was left; null if it never was.
@@ -638,7 +639,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
     player: player,
     sources: sources,
     localizations: localizations,
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     notices: _notices,
     canAsk: () => playbackSources.canAsk,
     showMessage: showMessage,
@@ -657,7 +658,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
 
   /// Which skins a backup takes along.
   late final BackupSettings backupSettings = BackupSettings(
-    injector<KeyValueStore>(),
+    Injector.instance<KeyValueStore>(),
   );
 
   /// "Back up" and "Restore".
@@ -890,7 +891,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   late final MobileWindowState windowState = MobileWindowState(
     player: player,
     skins: skins,
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     changed: notifyListeners,
   );
 
@@ -931,7 +932,7 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// The visualization presets, and when they run.
   late final VisHost vis = VisHost(
     PlayerVisSource(player),
-    store: injector<KeyValueStore>(),
+    store: Injector.instance<KeyValueStore>(),
     presets: _presetStore,
   );
   late final MobileVisualizer visualizer = MobileVisualizer(this);

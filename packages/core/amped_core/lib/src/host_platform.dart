@@ -19,11 +19,9 @@ enum HostPlatform {
   linux;
 
   /// The system this is, by the name `dart:io` gives it. Throws on any other
-  /// system, and in a web build.
+  /// system, and in a web build. Only a composition root asks.
+  // code-rules: allowed (this is the lookup the rest of the code is handed)
   static HostPlatform current() => values.byName(Platform.operatingSystem);
-
-  /// Whether this is macOS, Windows or Linux.
-  bool get isDesktop => !isMobile;
 
   /// Whether this is Android or iOS.
   bool get isMobile => this == android || this == ios;

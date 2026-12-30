@@ -5,7 +5,7 @@ void main() {
   group("redact", () {
     test("masks a Plex token and keeps the rest of the URL", () {
       expect(
-        redact(
+        Redaction.redact(
           "http://nas:32400/library/parts/1/file.flac?X-Plex-Token=abc123",
         ),
         "http://nas:32400/library/parts/1/file.flac?X-Plex-Token=***",
@@ -14,75 +14,94 @@ void main() {
 
     test("masks a token among other parameters", () {
       expect(
-        redact("http://h/a?x=1&X-Plex-Token=abc&y=2"),
+        Redaction.redact("http://h/a?x=1&X-Plex-Token=abc&y=2"),
         "http://h/a?x=1&X-Plex-Token=***&y=2",
       );
     });
 
     test("masks Jellyfin's api_key and Audiobookshelf's token", () {
       expect(
-        redact("http://j/Audio/1/stream?api_key=secret"),
+        Redaction.redact("http://j/Audio/1/stream?api_key=secret"),
         endsWith("=***"),
       );
       expect(
-        redact("http://a/api/items/1/cover?token=eyJhbGciOi.x.y&w=1"),
+        Redaction.redact("http://a/api/items/1/cover?token=eyJhbGciOi.x.y&w=1"),
         "http://a/api/items/1/cover?token=***&w=1",
       );
     });
 
     test("masks an auth parameter", () {
-      expect(redact("http://h/a?auth=abc&x=1"), "http://h/a?auth=***&x=1");
+      expect(
+        Redaction.redact("http://h/a?auth=abc&x=1"),
+        "http://h/a?auth=***&x=1",
+      );
     });
 
     test("masks Subsonic's token, salt and legacy password", () {
       expect(
-        redact("http://s/rest/stream?u=bob&t=0123abcd&s=salty&v=1.16&c=amped"),
+        Redaction.redact(
+          "http://s/rest/stream?u=bob&t=0123abcd&s=salty&v=1.16&c=amped",
+        ),
         "http://s/rest/stream?u=bob&t=***&s=***&v=1.16&c=amped",
       );
-      expect(redact("http://s/rest/ping?u=bob&p=enc:7365"), contains("p=***"));
+      expect(
+        Redaction.redact("http://s/rest/ping?u=bob&p=enc:7365"),
+        contains("p=***"),
+      );
     });
 
     test("leaves t, s and p alone on a URL that is not Subsonic's", () {
-      expect(redact("http://h/a?t=1&s=2&p=3"), "http://h/a?t=1&s=2&p=3");
+      expect(
+        Redaction.redact("http://h/a?t=1&s=2&p=3"),
+        "http://h/a?t=1&s=2&p=3",
+      );
     });
 
     test("masks Authorization headers of every kind", () {
       expect(
-        redact("Authorization: Bearer abc.def"),
+        Redaction.redact("Authorization: Bearer abc.def"),
         "Authorization: Bearer ***",
       );
       expect(
-        redact("Authorization: OAuth 2-99999"),
+        Redaction.redact("Authorization: OAuth 2-99999"),
         "Authorization: OAuth ***",
       );
       expect(
-        redact("{Authorization: Basic dXNlcjpwdw==}"),
+        Redaction.redact("{Authorization: Basic dXNlcjpwdw==}"),
         isNot(contains("dXNl")),
       );
       expect(
-        redact('Authorization: MediaBrowser Client="Amped", Token="tok123"'),
+        Redaction.redact(
+          'Authorization: MediaBrowser Client="Amped", Token="tok123"',
+        ),
         isNot(contains("tok123")),
       );
     });
 
     test("masks token headers and fields", () {
-      expect(redact("X-Plex-Token: abc"), "X-Plex-Token: ***");
-      expect(redact('{"access_token":"abc","x":1}'), isNot(contains("abc")));
+      expect(Redaction.redact("X-Plex-Token: abc"), "X-Plex-Token: ***");
       expect(
-        redact("{X-Plex-Token: abc, Accept: json}"),
+        Redaction.redact('{"access_token":"abc","x":1}'),
+        isNot(contains("abc")),
+      );
+      expect(
+        Redaction.redact("{X-Plex-Token: abc, Accept: json}"),
         isNot(contains("abc")),
       );
     });
 
     test("masks credentials inside a URL's user info", () {
-      expect(redact("smb://bob:hunter2@nas/share"), "smb://bob:***@nas/share");
+      expect(
+        Redaction.redact("smb://bob:hunter2@nas/share"),
+        "smb://bob:***@nas/share",
+      );
     });
 
     test("masks a password that is not encoded, up to the host", () {
       for (final login in ["bob:my pass", "bob:p@ss", "bob lee:p:ss"]) {
         final name = login.split(":").first;
         expect(
-          redact("no smb://$login@nas/share/a b.mp3"),
+          Redaction.redact("no smb://$login@nas/share/a b.mp3"),
           "no smb://$name:***@nas/share/a b.mp3",
         );
       }
@@ -113,9 +132,9 @@ void main() {
       ),
     ]) {
       test("masks a password with $what", () {
-        expect(redact(text), masked);
-        expect(redact(masked), masked);
-        expect(redact("$text\n$text"), "$masked\n$masked");
+        expect(Redaction.redact(text), masked);
+        expect(Redaction.redact(masked), masked);
+        expect(Redaction.redact("$text\n$text"), "$masked\n$masked");
       });
     }
 
@@ -127,7 +146,7 @@ void main() {
         "smb://nas/Music/a@b.mp3",
         "http://h/a and a@b",
       ]) {
-        expect(redact(text), text);
+        expect(Redaction.redact(text), text);
       }
     });
 
@@ -141,8 +160,8 @@ void main() {
         "a@",
         "http://a:1/@",
       ]) {
-        redact(part * 50000);
-        redact("smb://${part * 50000}");
+        Redaction.redact(part * 50000);
+        Redaction.redact("smb://${part * 50000}");
       }
       expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
     });
@@ -152,7 +171,7 @@ void main() {
         "Connection closed, uri = http://h/a?X-Plex-Token=abc&b=1 "
         "then http://h/b?api_key=xyz",
       );
-      final text = redactError(error);
+      final text = Redaction.redactError(error);
       expect(text, isNot(contains("abc")));
       expect(text, isNot(contains("xyz")));
       expect(text, contains("b=1"));
@@ -172,7 +191,7 @@ void main() {
         "password=abc&x=1": "password=***&x=1",
       };
       for (final MapEntry(key: input, value: expected) in cases.entries) {
-        expect(redact(input), expected, reason: input);
+        expect(Redaction.redact(input), expected, reason: input);
       }
     });
 
@@ -186,21 +205,21 @@ void main() {
         '{"Authorization":"Secret"}',
       ];
       for (final line in lines) {
-        expect(redact(line), isNot(contains("Secret")), reason: line);
-        expect(redact(line), contains("***"), reason: line);
+        expect(Redaction.redact(line), isNot(contains("Secret")), reason: line);
+        expect(Redaction.redact(line), contains("***"), reason: line);
       }
     });
 
     test("a long run of spaces does not hold the app up", () {
       final text = "authorization:${" " * 100000}";
-      expect(redact(text) == text, isTrue);
-      expect(redact("${text}Secret").contains("Secret"), isFalse);
+      expect(Redaction.redact(text) == text, isTrue);
+      expect(Redaction.redact("${text}Secret").contains("Secret"), isFalse);
     }, timeout: const Timeout(Duration(seconds: 10)));
 
     test("leaves ordinary text and empty text alone", () {
-      expect(redact(""), "");
+      expect(Redaction.redact(""), "");
       expect(
-        redact("Could not scan /Music/Tokens"),
+        Redaction.redact("Could not scan /Music/Tokens"),
         "Could not scan /Music/Tokens",
       );
     });

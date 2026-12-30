@@ -508,7 +508,7 @@ class VisHost extends ArcaneService implements VisContext {
   static int _listedOrder(PresetVisPlugin a, PresetVisPlugin b) {
     final own = PresetStore.isUserPreset(a);
     if (own != PresetStore.isUserPreset(b)) return own ? 1 : -1;
-    final byName = compareLogical(a.description, b.description);
+    final byName = LogicalOrder.compare(a.description, b.description);
     return byName != 0 ? byName : a.id.compareTo(b.id);
   }
 

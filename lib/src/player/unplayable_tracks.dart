@@ -41,7 +41,7 @@ class UnplayableTracks {
       level: Level.info,
       module: _module,
       method: "shouldPlayDownload",
-      metadata: {"location": redact(entry.location)},
+      metadata: {"location": Redaction.redact(entry.location)},
     );
     return true;
   }

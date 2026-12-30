@@ -46,7 +46,7 @@ who called, and the exception is in the metadata. A caller does not log the
 failure again: what it knows that is needed to diagnose it goes to Guard as
 `metadata`, under the keys that
 [What a bug report leaves out](#what-a-bug-report-leaves-out) lists. A URL goes
-through `redact` first.
+through `Redaction.redact` first.
 
 ## Server messages
 
@@ -105,10 +105,11 @@ in `lib/`.
 - Nothing per frame, per tick or per drag update, and nothing in `build`. Log
   the start and the end.
 - A file with nothing that acts or fails logs nothing.
-- Secrets go through `redact`. Tokens and secrets are masked by the redacting
-  interceptor before any interface sees them. The resolved URL of a share
-  source's item holds the password: it is never saved, and it and any error that
-  may quote it are logged only through `redact` and `redactError`.
+- Secrets go through `Redaction.redact`. Tokens and secrets are masked by the
+  redacting interceptor before any interface sees them. The resolved URL of a
+  share source's item holds the password: it is never saved, and it and any
+  error that may quote it are logged only through `Redaction.redact` and
+  `Redaction.redactError`.
 
 Shared places do much of the work:
 

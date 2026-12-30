@@ -64,7 +64,10 @@ Future<void> runAmpedMobile() async {
     platform: platform,
     migrations: mobileSettingsMigrations,
   );
-  await restoreAtStartup(injector<KeyValueStore>(), mobileSettingsMigrations);
+  await restoreAtStartup(
+    Injector.instance<KeyValueStore>(),
+    mobileSettingsMigrations,
+  );
   await BackgroundRefresh.initialize();
   final Locale locale = basicLocaleListResolution(
     WidgetsBinding.instance.platformDispatcher.locales,
@@ -74,7 +77,7 @@ Future<void> runAmpedMobile() async {
     locale,
   );
 
-  final KeyValueStore store = injector<KeyValueStore>();
+  final KeyValueStore store = Injector.instance<KeyValueStore>();
   final videoEngine = MediaKitVideoEngine();
   if (platform == HostPlatform.ios) {
     videoEngine.movedFiles = await DeviceBridge().movedVideos();
@@ -103,12 +106,12 @@ Future<void> runAmpedMobile() async {
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);
-  unawaited(followSystemAccent(injector<AppearanceService>()));
-  final Directory directory = injector<AppDirectories>().amped;
+  unawaited(followSystemAccent(Injector.instance<AppearanceService>()));
+  final Directory directory = Injector.instance<AppDirectories>().amped;
   final MobileShell shell = MobileShell(
     player: player,
     skins: await SkinManager.load(
-      store: injector<KeyValueStore>(),
+      store: Injector.instance<KeyValueStore>(),
       classicOnly: true,
     ),
     localizations: localizations,
@@ -190,8 +193,8 @@ Future<Future<void> Function()?> _startMediaSession(MobileShell shell) async {
     final MobileHomeWidgets? widgets = Platform.isAndroid
         ? MobileHomeWidgets(
             skins: shell.skins,
-            appearance: injector<AppearanceService>(),
-            setting: injector<HomeWidgetStyleSetting>(),
+            appearance: Injector.instance<AppearanceService>(),
+            setting: Injector.instance<HomeWidgetStyleSetting>(),
           )
         : null;
     widgets?.start();
@@ -287,7 +290,7 @@ class _AmpedMobileAppState extends State<AmpedMobileApp> {
   @override
   Widget build(BuildContext context) {
     final skins = widget.shell.skins;
-    final appearance = injector<AppearanceService>();
+    final appearance = Injector.instance<AppearanceService>();
     return SkinTintSync(
       appearance: appearance,
       listenables: () => [skins],
