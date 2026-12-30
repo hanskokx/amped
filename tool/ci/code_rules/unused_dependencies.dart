@@ -24,7 +24,7 @@ class UnusedDependencies {
       pattern.allMatches(text).map((match) => match.group(1)!);
 
   /// Where the packages are, by name, as `pub get` left it.
-  Map<String, Uri> _packages() {
+  Map<String, Uri> packages() {
     final file = File("${root.path}/.dart_tool/package_config.json");
     final config = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     return {
@@ -60,7 +60,7 @@ class UnusedDependencies {
 
     final lines = pubspec.readAsLinesSync();
     final options = File("${pubspec.parent.path}/analysis_options.yaml");
-    final packages = _packages();
+    final packages = this.packages();
     final inCode = usedIn(code);
     final inTests = {
       ...inCode,

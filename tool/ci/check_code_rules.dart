@@ -1,7 +1,9 @@
 // Fails when converted code breaks one of the code rules.
 //
 // Run from the repository root, after `flutter pub get` (it resolves the
-// workspace with the analyzer package, so it needs the package config):
+// workspace with the analyzer package, so it needs the package config), and
+// build_runner (code that names a missing file can't be judged, so once
+// anything is converted, one anywhere in the workspace fails the check):
 //
 //     dart run tool/ci/check_code_rules.dart
 //
@@ -71,6 +73,7 @@ import "code_rules/logging_rules.dart";
 import "code_rules/result_rules.dart";
 import "code_rules/rule.dart";
 import "code_rules/side_effect_rule.dart";
+import "code_rules/unresolved_code.dart";
 import "unused_code.dart";
 
 export "code_rules/rule.dart" show Finding;
@@ -209,7 +212,14 @@ Future<void> main() async {
     } finally {
       await collection.dispose();
     }
-    findings.addAll(await const UnusedCode().check(root, converted: converted));
+    try {
+      findings.addAll(
+        await const UnusedCode().check(root, converted: converted),
+      );
+    } on UnresolvedCode catch (error) {
+      stderr.writeln(error);
+      exit(2);
+    }
   }
 
   if (findings.isNotEmpty) {

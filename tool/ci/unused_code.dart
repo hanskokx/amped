@@ -11,7 +11,8 @@
 //
 // All the hand-written and generated code of the workspace is read, with its
 // tools and the website, since a use can be anywhere. Converted code counts as
-// a user only if it is used itself; all other code counts.
+// a user only if it is used itself; all other code counts. So a file whose
+// imports or parts are missing stops the check: what it uses would look unused.
 //
 // The website has its own dependencies, which are not fetched for this check.
 // What it calls on a value of an unknown type counts as a use of every member
@@ -24,6 +25,7 @@ import "package:analyzer/dart/ast/ast.dart";
 import "package:analyzer/dart/element/element.dart";
 
 import "code_rules/rule.dart";
+import "code_rules/unresolved_code.dart";
 import "code_rules/unused_dependencies.dart";
 import "code_rules/usage.dart";
 import "code_rules/usage_collector.dart";
@@ -66,6 +68,8 @@ class UnusedCode {
     multiLine: true,
   );
 
+  static final RegExp _lastSeparator = RegExp(r"[/\\]$");
+
   static String _nameOf(FileSystemEntity entity) =>
       entity.path.split(Platform.pathSeparator).last;
 
@@ -85,6 +89,9 @@ class UnusedCode {
   }
 
   /// What nothing uses among the files under [root] that [converted] names.
+  ///
+  /// Throws an [UnresolvedCode] when a file of the workspace names one that is
+  /// missing, as generated ones are before build_runner has run.
   Future<List<Finding>> check(
     Directory root, {
     required Set<String> converted,
@@ -115,6 +122,13 @@ class UnusedCode {
 
     final usage = Usage();
     final usedFiles = <String>{};
+    final dependencies = UnusedDependencies(root);
+    final fetched = {
+      for (final package in dependencies.packages().values)
+        Directory.fromUri(package).absolute.path
+            .replaceFirst(_lastSeparator, ""),
+    };
+    final missing = <String>[];
     final judged = <String>[];
     // Named one by one, the files share an analysis context, and the SDK and
     // Flutter are read once rather than for each package.
@@ -132,6 +146,10 @@ class UnusedCode {
           throw StateError("Could not analyze ${relative(path)}.");
         }
         final file = relative(path);
+        final owner = _ownerOf(File(path), pubspecs);
+        if (owner == null || fetched.contains(owner.parent.path)) {
+          missing.addAll(UnresolvedCode.placesIn(file, unit));
+        }
         final isGenerated = _generated.hasMatch(file);
         unit.unit.accept(
           UsageCollector(
@@ -157,6 +175,8 @@ class UnusedCode {
       await collection.dispose();
     }
 
+    if (missing.isNotEmpty) throw UnresolvedCode(missing);
+
     _readBuilders(files, pubspecs, usage, usedFiles);
 
     final unusedFiles = [
@@ -170,7 +190,7 @@ class UnusedCode {
         if (!unusedFiles.contains(finding.path)) finding,
       for (final pubspec in pubspecs)
         if (_isConvertedPubspec(relative(pubspec.path), converted))
-          ...UnusedDependencies(root).check(
+          ...dependencies.check(
             relative(pubspec.path),
             pubspec,
             code: code.where((file) => _ownerOf(file, pubspecs) == pubspec),

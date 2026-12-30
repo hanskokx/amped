@@ -115,8 +115,13 @@ or `website/`, but not in a test:
   `@visibleForTesting` are never found. Generated code is not found either, but
   it does not keep alive the class it is made for.
 - A font or a native library that nothing imports, such as `cupertino_icons`,
-  needs `# code-rules: allowed (<reason>)` above it in the pubspec. The app's
-  pubspec is checked once all of `lib` is converted.
+  needs `# code-rules: allowed (<reason>)` above it in the pubspec. So does a
+  federated plugin's implementation for one platform, which Flutter registers
+  by itself, and a package that is only run, with `dart run <package>`. The
+  app's pubspec is checked once all of `lib` is converted.
+- A file of the workspace whose import, export or part is missing stops the
+  check, as what it uses would look unused. Run build_runner first. The
+  website's packages are exempt, as their dependencies are not fetched.
 
 These rules read the whole workspace, which adds about half a minute as soon as
 anything is converted.

@@ -5,6 +5,7 @@ library;
 
 import "package:flutter_test/flutter_test.dart";
 
+import "../../tool/ci/code_rules/unresolved_code.dart";
 import "unused_code_fixture.dart";
 
 void main() {
@@ -409,6 +410,50 @@ void main() {
         ),
         isEmpty,
       );
+    });
+  });
+
+  group("code that does not resolve", () {
+    Matcher unresolved(List<String> places) => throwsA(
+      isA<UnresolvedCode>()
+          .having((error) => error.places, "places", places)
+          .having((error) => "$error", "text", contains("build_runner")),
+    );
+
+    test("a part that was not generated stops the check", () async {
+      await expectLater(
+        findingsIn("part 'code.mapper.dart';\nclass A {}"),
+        unresolved(["$one/lib/src/code.dart:2: code.mapper.dart"]),
+      );
+      await expectLater(
+        findingsIn("part 'code.g.dart';\nclass A {}"),
+        unresolved(["$one/lib/src/code.dart:2: code.g.dart"]),
+      );
+    });
+
+    test("so do imports and exports, in code not converted too", () async {
+      const files = {
+        "$two/lib/a.dart":
+            "import 'gone.dart';\nexport 'package:nowhere/a.dart';",
+        "lib/b.dart":
+            "import 'dart:io' if (dart.library.js_interop) 'gone.dart';",
+      };
+      await expectLater(
+        findingsIn("", files: files),
+        unresolved([
+          "lib/b.dart:1: gone.dart",
+          "$two/lib/a.dart:1: gone.dart",
+          "$two/lib/a.dart:2: package:nowhere/a.dart",
+        ]),
+      );
+    });
+
+    test("a package outside the workspace may lack its dependencies", () async {
+      const files = {
+        "website/pubspec.yaml": "name: website\n",
+        "website/lib/a.dart": "import 'package:jaspr/jaspr.dart';",
+      };
+      expect(await findingsIn("", files: files), isEmpty);
     });
   });
 
