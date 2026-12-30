@@ -2621,13 +2621,9 @@
   "@mobilePreferencesAudioSummary": {
     "description": "One line under Audio in the phone Preferences section menu."
   },
-  "mobilePreferencesLibrarySummary": "How the library sorts and filters",
+  "mobilePreferencesLibrarySummary": "Media sources, sorting and filtering",
   "@mobilePreferencesLibrarySummary": {
     "description": "One line under Media Library in the phone Preferences section menu."
-  },
-  "mobilePreferencesSourcesSummary": "Folders, servers and online accounts",
-  "@mobilePreferencesSourcesSummary": {
-    "description": "One line under Media Sources in the phone Preferences section menu."
   },
   "mlMenuDownload": "{count, plural, =1{Download} other{Download {count} items}}",
   "@mlMenuDownload": {

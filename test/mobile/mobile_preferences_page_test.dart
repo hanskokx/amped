@@ -123,19 +123,21 @@ void main() {
   }
 
   test(
-    "the phone's pages are General, Media Sources, Media Library, Audio, "
-    "Downloads and Backup, with no video, notifications, tray or updates",
+    "the phone's pages are General, Media Library with Media Sources under "
+    "it, Audio, Downloads and Backup, with no video, notifications, tray or "
+    "updates",
     () {
       final pages = [for (final spec in shell.preferencePages.pages) spec.page];
 
       expect(pages, [
         generalPage,
-        mediaSourcesPreferences,
         mediaLibraryPage,
+        mediaSourcesPreferences,
         audioPage,
         downloadsPreferences,
         backupPage,
       ]);
+      expect(shell.preferencePages.depthOf(mediaSourcesPreferences), 1);
       expect(shell.preferences.page, generalPage);
     },
   );
@@ -171,6 +173,11 @@ void main() {
     return tester.widget<Text>(names.first).data!;
   }
 
+  Finder entry(String title) => find.widgetWithText(
+    PlatformPopupMenuItem<PreferencesPage>,
+    title,
+  );
+
   testWidgets("narrow, it is one flat list, each section under its own "
       "header", (tester) async {
     await pump(tester, 400);
@@ -200,7 +207,12 @@ void main() {
       "section's takes its place", (tester) async {
     await pump(tester, 400);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(entry(libraryText.mediaLibraryPreferences));
+    await tester.pumpAndSettle();
+    // Well into the section, past its own name.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(pinned(tester), libraryText.mediaLibraryPreferences);
 
@@ -209,20 +221,41 @@ void main() {
     expect(pinned(tester), generalText.generalPreferencesTitle);
   });
 
-  Finder entry(String title) => find.widgetWithText(
-    PlatformPopupMenuItem<PreferencesPage>,
-    title,
-  );
+  testWidgets("narrow, the sources are the first thing in the Media Library "
+      "section", (tester) async {
+    await pump(tester, 400);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(entry(text.libraryMediaSources), findsNothing);
+    await tester.tap(entry(libraryText.mediaLibraryPreferences));
+    await tester.pumpAndSettle();
+
+    final sources = tester.getTopLeft(find.text(text.mobileManageSources)).dy;
+    expect(sources, greaterThan(tester.getBottomLeft(overlay).dy));
+    final groups = find.byType(MobilePreferencesGroupView).evaluate();
+    final ids = [
+      for (final element in groups)
+        (element.widget as MobilePreferencesGroupView).group.id,
+    ];
+    final libraryIds = mediaLibraryPreferences(
+      settings: () => const LibraryViewSettings(),
+      onChange: (_) {},
+      localizations: text,
+      platform: PreferencePlatform.mobile,
+    ).map((group) => group.id);
+    expect(ids, containsAllInOrder(["sources", libraryIds.first]));
+  }, variant: withoutHomeWidgets);
 
   testWidgets("the one header over the list is the button; the other "
       "sections' names are plain", (tester) async {
     await pump(tester, 400);
 
-    // General's, over the list. Media Sources' is further down, in the flow.
+    // General's, over the list. Media Library's is further down, in the flow.
     expect(button, findsOneWidget);
     expect(header(generalText.generalPreferencesTitle), findsOneWidget);
-    expect(header(text.libraryMediaSources), findsNothing);
-    expect(find.text(text.libraryMediaSources), findsOneWidget);
+    expect(header(libraryText.mediaLibraryPreferences), findsNothing);
+    expect(find.text(libraryText.mediaLibraryPreferences), findsOneWidget);
     expect(find.byIcon(Icons.unfold_more), findsOneWidget);
 
     await tester.tap(button);
@@ -239,9 +272,11 @@ void main() {
       "as it arrives, and not before", (tester) async {
     await pump(tester, 400);
 
-    // Scroll until Media Sources' name is just under the header.
+    // Scroll until Media Library's name is just under the header.
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
+    final ahead = tester.getTopLeft(
+      find.text(libraryText.mediaLibraryPreferences),
+    );
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -251,11 +286,13 @@ void main() {
     // Both names are in the header while the change is made, and the old
     // one has gone up and out as far as the new one has come up.
     expect(header(generalText.generalPreferencesTitle), findsOneWidget);
-    expect(header(text.libraryMediaSources), findsOneWidget);
+    expect(header(libraryText.mediaLibraryPreferences), findsOneWidget);
     final old = tester
         .getTopLeft(header(generalText.generalPreferencesTitle))
         .dy;
-    final arriving = tester.getTopLeft(header(text.libraryMediaSources)).dy;
+    final arriving = tester
+        .getTopLeft(header(libraryText.mediaLibraryPreferences))
+        .dy;
     expect(old, lessThan(arriving));
     expect(arriving - old, closeTo(56, 1));
     // The name in the list steps aside: there is one, not two.
@@ -266,7 +303,7 @@ void main() {
           find
               .descendant(
                 of: find.byWidget(widget),
-                matching: find.text(text.libraryMediaSources),
+                matching: find.text(libraryText.mediaLibraryPreferences),
               )
               .evaluate()
               .isNotEmpty,
@@ -280,7 +317,9 @@ void main() {
     await pump(tester, 400);
 
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
+    final ahead = tester.getTopLeft(
+      find.text(libraryText.mediaLibraryPreferences),
+    );
     final rest = tester.getTopLeft(header(generalText.generalPreferencesTitle));
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
@@ -289,7 +328,7 @@ void main() {
     position.jumpTo(ahead.dy - top - 60 - 20);
     await tester.pump();
     await tester.pump();
-    expect(header(text.libraryMediaSources), findsOneWidget);
+    expect(header(libraryText.mediaLibraryPreferences), findsOneWidget);
     expect(
       tester.getTopLeft(header(generalText.generalPreferencesTitle)),
       rest,
@@ -301,7 +340,9 @@ void main() {
     await pump(tester, 400);
 
     final top = tester.getTopLeft(overlay).dy;
-    final ahead = tester.getTopLeft(find.text(text.libraryMediaSources));
+    final ahead = tester.getTopLeft(
+      find.text(libraryText.mediaLibraryPreferences),
+    );
     final position = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -310,7 +351,7 @@ void main() {
       position.jumpTo(ahead.dy - top - distance);
       await tester.pump();
       await tester.pump();
-      final both = find.text(text.libraryMediaSources);
+      final both = find.text(libraryText.mediaLibraryPreferences);
       expect(both, findsNWidgets(2));
       final inList = tester.getTopLeft(both.first);
       final inHeader = tester.getTopLeft(both.last);
@@ -329,10 +370,10 @@ void main() {
     // Not the section the header is for: it is already the title.
     expect(entry(generalText.generalPreferencesTitle), findsNothing);
     expect(entry(libraryText.mediaLibraryPreferences), findsOneWidget);
-    expect(entry(text.libraryMediaSources), findsOneWidget);
+    expect(entry(playbackText.audio), findsOneWidget);
     for (final title in [
       libraryText.mediaLibraryPreferences,
-      text.libraryMediaSources,
+      playbackText.audio,
     ]) {
       expect(
         find.descendant(of: entry(title), matching: find.byType(Icon)),
@@ -340,7 +381,7 @@ void main() {
       );
     }
     // Under the header, across the width of its row.
-    final menu = tester.getSize(entry(text.libraryMediaSources));
+    final menu = tester.getSize(entry(libraryText.mediaLibraryPreferences));
     expect(menu.width, closeTo(400 - 32, 1));
   });
 
@@ -365,11 +406,11 @@ void main() {
 
     await tester.tap(button);
     await tester.pumpAndSettle();
-    await tester.tap(entry(text.libraryMediaSources));
+    await tester.tap(entry(libraryText.mediaLibraryPreferences));
     await tester.pumpAndSettle();
 
     // Its name is at the top, in the header.
-    expect(pinned(tester), text.libraryMediaSources);
+    expect(pinned(tester), libraryText.mediaLibraryPreferences);
   });
 
   testWidgets("the last section is scrolled to as far as the list goes, "

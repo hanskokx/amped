@@ -38,6 +38,10 @@ entry with several tags goes under the group of its first tag.
   and playlist as one picture, so a photo can span all three, over the
   sprites you choose. Classic skins open to this view.
 
+### [mobile]
+
+- [mobile] In Preferences, Media Sources is now at the top of Media Library.
+
 ### [web]
 
 - [web] Tapping a piece in the classic skin guide now names it and marks it in
