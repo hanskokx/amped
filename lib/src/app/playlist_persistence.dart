@@ -82,7 +82,16 @@ class PlaylistPersistence {
       // TODO(any): Pass in the directory to save to, so that the playlist can be saved in a different location (e.g. for "Save Playlist As..."), or to make it easier to test.
       final String path = await _playlistPath();
       await Directory(File(path).parent.path).create(recursive: true);
-      await playlist.save(path);
+      final saved = await playlist.save(path);
+      saved.fold(
+        onSuccess: (_) {},
+        onError: (_, _) => Arcane.log(
+          "The playlist still counts as changed",
+          level: Level.debug,
+          module: "PlaylistPersistence",
+          method: "savePlaylist",
+        ),
+      );
     } on Object catch (error) {
       // TODO(any): Show a dialog to the user, so that they know that the playlist could not be saved.
       Arcane.log(
@@ -105,13 +114,23 @@ class PlaylistPersistence {
     try {
       // TODO(any): Pass in the directory to load from, so that the playlist can be loaded from a different location (e.g. for "Load Playlist..."), or to make it easier to test.
       final String path = await _playlistPath();
-      if (!File(path).existsSync() ||
-          !await playlist.load(path, trustListTitles: false)) {
-        return;
-      }
-      final int position = _store.getInt("amped.pl_position") ?? 0;
-      playlist.setCurrent(position.clamp(0, playlist.length - 1));
-      unawaited(playlist.refreshAllTags());
+      // None is saved before the first run ends, which is no failure.
+      if (!File(path).existsSync()) return;
+      final loaded = await playlist.load(path, trustListTitles: false);
+      loaded.fold(
+        onSuccess: (hasEntries) {
+          if (!hasEntries) return;
+          final int position = _store.getInt("amped.pl_position") ?? 0;
+          playlist.setCurrent(position.clamp(0, playlist.length - 1));
+          unawaited(playlist.refreshAllTags());
+        },
+        onError: (_, _) => Arcane.log(
+          "Started without the saved playlist",
+          level: Level.debug,
+          module: "PlaylistPersistence",
+          method: "restorePlaylist",
+        ),
+      );
     } on Object catch (error) {
       Arcane.log(
         "Could not load the playlist",

@@ -1,6 +1,7 @@
 import "dart:io";
 import "dart:math";
 
+import "package:amped_core/amped_core.dart";
 import "package:amped_library/amped_library.dart";
 import "package:amped_media_source/amped_media_source.dart";
 import "package:amped_playlist/amped_playlist.dart";
@@ -318,5 +319,70 @@ void main() {
   test("a folder that cannot be read adds nothing", () async {
     final playlist = Playlist();
     expect(await playlist.add(["${dir.path}/missing_dir/"]), anyOf(-1, 0));
+  });
+
+  group("the playlist's file", () {
+    late Directory dir;
+    late Playlist playlist;
+
+    setUp(() async {
+      dir = Directory.systemTemp.createTempSync("playlist_list_test");
+      playlist = Playlist();
+      await playlist.add(["https://example.com/kept.mp3"]);
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    void expectKept() {
+      expect(
+        playlist.entries.single.location,
+        "https://example.com/kept.mp3",
+      );
+      expect(playlist.modified, isTrue);
+    }
+
+    test("a missing list is not found and keeps the entries", () async {
+      final loaded = await playlist.load("${dir.path}/missing.m3u");
+
+      expect(loaded.error, isA<NotFoundError>());
+      expectKept();
+    });
+
+    test("a list that is no text is an error and keeps the entries", () async {
+      final list = File("${dir.path}/l.m3u8")..writeAsBytesSync([0xC3, 0x28]);
+
+      final loaded = await playlist.load(list.path);
+
+      expect(loaded.error, isA<UnexpectedError>());
+      expectKept();
+    });
+
+    test("an empty list is no failure and empties the playlist", () async {
+      final list = File("${dir.path}/l.m3u")..writeAsStringSync("#EXTM3U\n");
+
+      final loaded = await playlist.load(list.path);
+
+      expect(loaded.value, isFalse);
+      expect(playlist.isEmpty, isTrue);
+      expect(playlist.modified, isFalse);
+    });
+
+    test("a track is loaded as the only entry", () async {
+      final track = File("${dir.path}/a.wav")..writeAsBytesSync([0xC3, 0x28]);
+
+      final loaded = await playlist.load(track.path);
+
+      expect(loaded.value, isTrue);
+      expect(playlist.entries.single.location, track.path);
+    });
+
+    test("only a save that worked clears modified", () async {
+      final failed = await playlist.save("${dir.path}/missing/l.m3u");
+      expect(failed.isFailure, isTrue);
+      expect(playlist.modified, isTrue);
+
+      final saved = await playlist.save("${dir.path}/l.m3u");
+      expect(saved.isSuccess, isTrue);
+      expect(playlist.modified, isFalse);
+    });
   });
 }

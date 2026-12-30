@@ -225,7 +225,7 @@ What each feature owns:
 | `amped_radio` | the radio explorer and the Media Library's Radio section: the Radio Browser directory, search, genres, favorites (`RadioBloc`, `RadioFlow`) |
 | `amped_remote_sources` | the source form: saving, editing, removing, signing in (`RemoteSourceFormBloc`); the step-by-step setup of a Samba or WebDAV share (`ShareSetupBloc`, `ShareSetupPage`), whose tests and protocol code are `amped_library`'s (`ShareProbe`, `ShareSource`); the Add podcast dialog: searching and subscribing (`AddPodcastBloc`, `AddPodcastFlow`) |
 | `amped_library_browser` | the Media Library window and how it was left (`LibraryBrowserBloc`); the podcast matches that stand in for it when a search finds nothing and the plus button beside the search field, which reach the app through `PodcastDiscovery`; the table and logo grid of the radio pages (`StationPage`) |
-| `amped_playlist` | `Playlist`, Jump to file (`PlaylistSearchBloc`) |
+| `amped_playlist` | `Playlist`, playlist files (`PlaylistFile`), Jump to file (`PlaylistSearchBloc`) |
 | `amped_system_tray` | the tray's mode, mini player and `TrayController` (`SystemTrayBloc`) |
 | `amped_video_cast` | the Chromecast session and its button; a service |
 | `amped_general_preferences` | the General page of Preferences (`generalPreferences`): the theme and the tint, saved by `AppearanceService`; and the Studio page (`studioPreferences`), saved by `StudioSettings` (both `amped_theme`) |

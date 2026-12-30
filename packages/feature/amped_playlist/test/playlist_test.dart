@@ -393,7 +393,7 @@ void main() {
     file("a.wav");
     file("b.wav");
     final playlist = Playlist();
-    expect(await playlist.load(list.path), isTrue);
+    expect((await playlist.load(list.path)).value, isTrue);
     expect(playlist.modified, isFalse);
     expect(playlist.entries.first.title, "Kept title");
     expect(playlist.entries.first.duration, const Duration(seconds: 3));

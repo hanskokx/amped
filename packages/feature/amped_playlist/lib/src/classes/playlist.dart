@@ -6,6 +6,8 @@ import "dart:math";
 
 import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_core/amped_core.dart" as core;
+import "package:amped_core/amped_core.dart"
+    show AppError, FutureResult, Guard, NotFoundError, Result;
 import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_media_source/amped_media_source.dart";
@@ -13,6 +15,7 @@ import "package:audio_metadata_reader/audio_metadata_reader.dart";
 import "package:flutter/foundation.dart";
 
 import "../contracts/station_names.dart";
+import "playlist_file.dart";
 
 /// One playlist entry: a local file or a URL.
 class PlaylistEntry implements ClassicPlaylistEntry {
@@ -99,7 +102,7 @@ class PlaylistEntry implements ClassicPlaylistEntry {
   /// Whether a saved list records [title]: always with a length, and without
   /// one, as a station is, when it says more than the location does. A saved
   /// title is kept over the tags, so a stand-in isn't saved.
-  bool get _savesTitle => duration != null || title != _defaultTitle(location);
+  bool get savesTitle => duration != null || title != _defaultTitle(location);
 
   static String _defaultTitle(String location) {
     final remote = RemoteLocation.tryParse(location);
@@ -356,10 +359,36 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   /// the result counts as saved, so [modified] is cleared. The list amped
   /// saved itself on exit is loaded with [trustListTitles] false, since the
   /// tag cache knows its files' tags better than its titles do.
-  Future<bool> load(String path, {bool trustListTitles = true}) async {
-    final loaded = await replace([path], trustListTitles: trustListTitles);
-    modified = false;
-    return loaded;
+  ///
+  /// Returns whether the list held any entries: an empty one is no failure.
+  /// One that is missing (a [NotFoundError]) or can't be read is, and leaves
+  /// the playlist as it was.
+  FutureResult<bool, AppError> load(
+    String path, {
+    bool trustListTitles = true,
+  }) => Guard.run(
+    () async {
+      await _checkReadable(path);
+      final loaded = await replace([path], trustListTitles: trustListTitles);
+      modified = false;
+      return loaded;
+    },
+    module: "Playlist",
+    method: "load",
+    map: (exception) => exception is PathNotFoundException
+        ? NotFoundError("$exception", cause: exception)
+        : null,
+  );
+
+  /// Fails when the file at [path] can't be opened or, for a playlist file,
+  /// is not text: [readList] makes an empty list of such a file.
+  static Future<void> _checkReadable(String path) async {
+    final file = File(path);
+    if (isList(path)) {
+      await file.readAsString();
+    } else {
+      await (await file.open()).close();
+    }
   }
 
   /// Hands the items [location] stands for to [found], in batches: a folder
@@ -1411,51 +1440,25 @@ class Playlist extends ChangeNotifier implements ClassicPlaylist {
   }) => ListFiles.parse(text, isPls: isPls, folder: folder, resolve: resolve);
 
   /// Writes the playlist to [path] in the format its extension names, as the
-  /// original's Save playlist does:
+  /// original's Save playlist does: `.pls`, or `.m3u`/`.m3u8`, of which the
+  /// latter starts with a byte-order mark. See [PlaylistFile.encode].
   ///
-  /// * `.pls`: `FileN=` (relative to the list's folder), with `TitleN=` and
-  ///   `LengthN=` for entries whose length is known, then `NumberOfEntries`
-  ///   and `Version=2` (`saveplsfn`);
-  /// * `.m3u`/`.m3u8`: `#EXTM3U`, then each absolute path, preceded by
-  ///   `#EXTINF:length,title` when the length is known; `.m3u8` is UTF-8
-  ///   with a byte-order mark (`savem3ufn`).
-  ///
-  /// Saving clears [modified].
-  Future<void> save(String path) async {
-    final buffer = StringBuffer();
-    if (extensionOf(path) == "pls") {
-      final folder = File(path).parent.path + Platform.pathSeparator;
-      String relative(String location) => location.startsWith(folder)
-          ? location.substring(folder.length)
-          : location;
-      buffer.write("[playlist]\r\n");
-      for (final (i, entry) in _entries.indexed) {
-        final n = i + 1;
-        buffer.write("File$n=${relative(entry.location)}\r\n");
-        if (entry._savesTitle) {
-          // -1 says the length isn't known.
-          buffer
-            ..write("Title$n=${entry.title}\r\n")
-            ..write("Length$n=${entry.duration?.inSeconds ?? -1}\r\n");
-        }
-      }
-      buffer
-        ..write("NumberOfEntries=${_entries.length}\r\n")
-        ..write("Version=2\r\n");
-    } else {
-      if (extensionOf(path) == "m3u8") buffer.write("\uFEFF");
-      buffer.write("#EXTM3U\n");
-      for (final entry in _entries) {
-        if (entry._savesTitle) {
-          buffer.write(
-            "#EXTINF:${entry.duration?.inSeconds ?? -1},${entry.title}\n",
-          );
-        }
-        buffer.write("${entry.location}\n");
-      }
-    }
-    await File(path).writeAsString(buffer.toString());
-    modified = false;
+  /// Saving clears [modified]; a save that fails doesn't, and leaves the old
+  /// file as it was.
+  FutureResult<void, AppError> save(String path) async {
+    final extension = extensionOf(path);
+    final text = PlaylistFile.encode(
+      _entries,
+      pls: extension == "pls",
+      folder: File(path).parent.path,
+      separator: Platform.pathSeparator,
+    );
+    final Result<void, AppError> written = await PlaylistFile.write(
+      path,
+      extension == "m3u8" ? "\uFEFF$text" : text,
+    );
+    if (written.isSuccess) modified = false;
+    return written;
   }
 }
 

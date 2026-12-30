@@ -347,6 +347,25 @@ void main() {
       expect(player.playlist.current, 0);
     });
 
+    test("Load list keeps the playlist when the list is gone", () async {
+      final a = touch("kept.mp3");
+      final b = touch("current.mp3");
+      await player.playlist.add([a, b]);
+      player.playlist.setCurrent(1);
+      reply = (call) => ["${dir.path}/missing.m3u"];
+      await files.loadList();
+      expect(player.playlist.entries.map((e) => e.location), [a, b]);
+      expect(player.playlist.current, 1);
+    });
+
+    test("Load list with an empty list empties the playlist", () async {
+      await player.playlist.add([touch("old.mp3")]);
+      final list = touch("empty.m3u", "#EXTM3U\n".codeUnits);
+      reply = (call) => [list];
+      await files.loadList();
+      expect(player.playlist.isEmpty, isTrue);
+    });
+
     test("Load list does nothing when cancelled", () async {
       reply = (call) => <String>[];
       await files.loadList();
@@ -360,6 +379,13 @@ void main() {
       await files.saveList();
       expect(File(target).existsSync(), isTrue);
       expect(store.getInt("amped.pl_save_format"), 0);
+    });
+
+    test("Save list that fails leaves the playlist unsaved", () async {
+      await player.playlist.add([touch("j.mp3")]);
+      reply = (call) => {"path": "${dir.path}/missing/out.m3u", "format": 0};
+      await files.saveList();
+      expect(player.playlist.modified, isTrue);
     });
 
     test("Save list does nothing when cancelled", () async {

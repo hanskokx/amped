@@ -157,9 +157,20 @@ class FileActions {
     );
     if (paths.isEmpty) return;
     final playlist = player.playlist;
-    if (!await playlist.load(paths.single)) return;
-    playlist.setCurrent(
-      player.shuffle ? Random().nextInt(playlist.length) : 0,
+    final loaded = await playlist.load(paths.single);
+    loaded.fold(
+      onSuccess: (hasEntries) {
+        if (!hasEntries) return;
+        playlist.setCurrent(
+          player.shuffle ? Random().nextInt(playlist.length) : 0,
+        );
+      },
+      onError: (_, _) => Arcane.log(
+        "Kept the playlist, as the list could not be loaded",
+        level: Level.debug,
+        module: "FileActions",
+        method: "loadList",
+      ),
     );
   }
 
@@ -186,16 +197,16 @@ class FileActions {
     if (result == null) return;
     final (String path, int chosen) = result;
     await _store.setInt("amped.pl_save_format", chosen);
-    try {
-      await player.playlist.save(path);
-    } on Object catch (error) {
-      Arcane.log(
-        "Could not save the playlist",
-        metadata: {"error": "$error"},
-        level: Level.warning,
+    final saved = await player.playlist.save(path);
+    saved.fold(
+      onSuccess: (_) {},
+      onError: (_, _) => Arcane.log(
+        "The playlist still counts as changed",
+        level: Level.debug,
         module: "FileActions",
-      );
-    }
+        method: "saveList",
+      ),
+    );
   }
 
   FileType get bookmarkFiles => (localizations.bookmarkFiles, ["json"]);
