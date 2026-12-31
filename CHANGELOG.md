@@ -55,6 +55,12 @@ entry with several tags goes under the group of its first tag.
 - [desktop] After a crash, Amped offers to bring back the playlist changes that
   were not saved.
 
+### [macos]
+
+- [macos] Amped no longer quits at once on launch: the website's disk images
+  are signed without the hardened runtime that macOS holds against the app's
+  own libraries.
+
 ### [mobile]
 
 - [mobile] In Preferences, Media Sources is now at the top of Media Library.
