@@ -61,6 +61,12 @@ entry with several tags goes under the group of its first tag.
   time displays count half as fast. The main window, the playlist window,
   classic skins and the tray's mini player follow it.
 
+### [macos]
+
+- [macos] Amped no longer quits at once on launch: the website's disk images
+  are signed without the hardened runtime that macOS holds against the app's
+  own libraries.
+
 ### [mobile]
 
 - [mobile] In Preferences, Media Sources is now at the top of Media Library.
