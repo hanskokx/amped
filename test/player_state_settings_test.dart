@@ -65,12 +65,16 @@ void main() {
     expectTold(1, () => player.setVideoStopOnClose(false));
     expectTold(1, () => player.setAutoResume(false));
     expectTold(1, () => player.setCrossfade(true));
+    expectTold(1, () => player.setKeepPitch(false));
+    expectTold(1, () => player.setActualTime(true));
     expect(player.videoAutoResume, isFalse);
     expect(player.videoAutoOpen, isFalse);
     expect(player.videoAutoClose, isFalse);
     expect(player.videoStopOnClose, isFalse);
     expect(player.autoResume, isFalse);
     expect(player.crossfade, isTrue);
+    expect(player.keepPitch, isFalse);
+    expect(player.actualTime, isTrue);
 
     final mode = player.classicVis.mode;
     expectTold(1, player.cycleClassicVis);
