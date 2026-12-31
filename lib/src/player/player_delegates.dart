@@ -335,6 +335,18 @@ mixin OptionsDelegate
   void setCrossfade(bool value) => options.setCrossfade(value);
 
   @override
+  bool get keepPitch => options.keepPitch;
+
+  @override
+  void setKeepPitch(bool value) => options.setKeepPitch(value);
+
+  @override
+  bool get actualTime => options.actualTime;
+
+  @override
+  void setActualTime(bool value) => options.setActualTime(value);
+
+  @override
   ClassicVisOptions get classicVis => options.classicVis;
 
   /// Sets [classicVis].

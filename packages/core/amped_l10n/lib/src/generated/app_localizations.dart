@@ -1027,6 +1027,18 @@ abstract class AppLocalizations {
   /// **'Crossfade between tracks'**
   String get crossfade;
 
+  /// Preferences switch: keep a track's pitch when its playback speed changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the pitch when changing speed'**
+  String get keepPitch;
+
+  /// Preferences switch: show the real (wall-clock) seconds a track takes instead of the track's own seconds in the time displays.
+  ///
+  /// In en, this message translates to:
+  /// **'Show real time instead of track time'**
+  String get actualTime;
+
   /// Title of the window that asks whether to continue a podcast episode where it was left off.
   ///
   /// In en, this message translates to:

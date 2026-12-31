@@ -74,8 +74,9 @@ workflow.
 - Every changelog entry starts with the platforms it affects, and the
   Unreleased entries sit in their platform's group; `tool/ci/check_changelog.dart`
   fails otherwise (see the Changelog section of CONTRIBUTING.md).
-- Test coverage never drops below `tool/ci/coverage_threshold.txt`; when tests
-  raise coverage, the floor rises to match.
+- Test coverage never drops below `tool/ci/coverage_threshold.txt`, which does
+  not rise as coverage grows; new code is written test-first, so its tests keep
+  coverage above the floor.
 - Every package uses `arcane_analysis`: a dev dependency plus an
   `analysis_options.yaml` that includes
   `package:arcane_analysis/analysis_options.yaml`. A new package adopts it in

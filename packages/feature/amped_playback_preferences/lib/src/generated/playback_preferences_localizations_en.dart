@@ -43,6 +43,14 @@ class PlaybackPreferencesLocalizationsEn
       'Shows how much of the track is left, counting down, instead of how much has played.';
 
   @override
+  String get keepPitchHint =>
+      'When off, faster speeds raise the pitch and slower speeds lower it.';
+
+  @override
+  String get actualTimeHint =>
+      'Counts the real seconds a track takes at the current speed, instead of the track\'s own seconds.';
+
+  @override
   String get videoPreferencesHint =>
       'How video starts, resumes and plays back.';
 

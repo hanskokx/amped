@@ -99,6 +99,12 @@ class WasabiPreviewHost extends ChangeNotifier implements WasabiHost {
   int get positionMs => 61000;
 
   @override
+  int get shownPositionMs => positionMs;
+
+  @override
+  int get shownRemainingMs => lengthMs - positionMs;
+
+  @override
   bool get timeRemaining => false;
 
   @override

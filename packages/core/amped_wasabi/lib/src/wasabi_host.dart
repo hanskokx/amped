@@ -129,6 +129,16 @@ abstract class WasabiHost implements Listenable {
   /// The playing position in milliseconds, or -1 when stopped.
   int get positionMs;
 
+  /// The position the time displays show in milliseconds: [positionMs], or
+  /// the real (wall-clock) position while the actual-time setting is on.
+  /// The seek slider and the script API keep [positionMs].
+  int get shownPositionMs;
+
+  /// The remaining time the time displays show in milliseconds: the track's
+  /// own remaining over the playback speed while the actual-time setting is
+  /// on, 0 when the length is unknown.
+  int get shownRemainingMs;
+
   /// Whether the timer shows the remaining time.
   bool get timeRemaining;
 

@@ -89,6 +89,12 @@ class AudioEngine {
   /// The EQ preamp's gain while the EQ is active, else 1.
   double _preamp = 1;
 
+  /// The playback rate the current track plays at, 1 being normal.
+  double _speed = 1;
+
+  /// Whether [keepPitch] is on.
+  bool _keepPitchEnabled = true;
+
   /// How many visualizations want samples ([startVisualization]).
   int _visUsers = 0;
   StreamSubscription<AudioVisualizationData>? _visSubscription;
@@ -262,6 +268,7 @@ class AudioEngine {
       }),
     );
     _volume = volume;
+    _speed = speed;
     if (crossfade != null && crossfade > Duration.zero) {
       final handle = _soloud.play(source, volume: 0);
       _handle = handle;
@@ -605,17 +612,30 @@ class AudioEngine {
 
   /// [speed] is the playback rate, 1 being normal.
   void setSpeed(double speed) {
+    _speed = speed;
     if (_playing) _soloud.setRelativePlaySpeed(_handle!, speed);
     if (crossfading) _soloud.setRelativePlaySpeed(_outgoingHandle!, speed);
     if (_ready) _keepPitch(speed);
   }
 
+  /// Whether changing the playback speed keeps the pitch of the track. When
+  /// off, faster speeds raise the pitch and slower speeds lower it. Setting
+  /// it while a track plays applies at once.
+  bool get keepPitch => _keepPitchEnabled;
+
+  set keepPitch(bool value) {
+    if (_keepPitchEnabled == value) return;
+    _keepPitchEnabled = value;
+    if (_ready) _keepPitch(_speed);
+  }
+
   /// SoLoud's speed control resamples, which moves the pitch with it. A
-  /// shift of the opposite size on the mix brings the pitch back.
+  /// shift of the opposite size on the mix brings the pitch back, while
+  /// [keepPitch] is on and the speed is not normal.
   void _keepPitch(double speed) {
     try {
       final shift = _soloud.filters.pitchShiftFilter;
-      if (speed == 1) {
+      if (speed == 1 || !_keepPitchEnabled) {
         if (shift.isActive) shift.deactivate();
         return;
       }

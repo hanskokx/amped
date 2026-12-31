@@ -129,6 +129,9 @@ Future<void> runAmped([List<String> arguments = const []]) async {
   player.version = (await PackageInfo.fromPlatform()).version;
   player.equalizer.load();
   player.options.load();
+  // The pitch shift follows the saved setting; a change while playing applies
+  // at once, so this only sets the starting point.
+  player.engine.keepPitch = player.options.keepPitch;
 
   unawaited(player.engine.init());
   // After a start that didn't finish, the saved skin is left off: some skins

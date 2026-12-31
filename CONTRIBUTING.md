@@ -157,5 +157,6 @@ affects Android, `play_notes.py` together.
 Pull requests must keep total test coverage at or above the floor in
 `tool/ci/coverage_threshold.txt`; CI runs `dart run tool/ci/coverage.dart --check`.
 Run `dart run tool/ci/coverage.dart --report 30` to see the files with the most
-uncovered lines. When you add tests that raise coverage, raise the floor to
-match. The goal is 90%.
+uncovered lines. The floor stays where it is; it does not rise when coverage
+does. New code is written test-first, so its tests arrive with it and keep
+coverage above the floor. The goal is 90%.

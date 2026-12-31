@@ -46,6 +46,9 @@ void main() {
       expect(host.songInfoText, "192kbps stereo 44.1kHz");
       expect(host.visRunning, isFalse);
       expect(host.readPrivate("Skin/config", "Opt"), "1");
+      // The preview has no playback speed, so it shows the track's own time.
+      expect(host.shownPositionMs, host.positionMs);
+      expect(host.shownRemainingMs, host.lengthMs - host.positionMs);
 
       // What the skin does by itself on starting stays here.
       host.writePrivate("Skin/config", "Opt", "0");

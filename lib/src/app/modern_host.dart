@@ -243,6 +243,15 @@ class ShellWasabiHost implements WasabiHost {
   }
 
   @override
+  int get shownPositionMs {
+    final player = shell.player;
+    return player.playing || player.paused ? player.shownElapsedSec * 1000 : -1;
+  }
+
+  @override
+  int get shownRemainingMs => shell.player.shownRemainingSec * 1000;
+
+  @override
   bool get timeRemaining => shell.player.timeRemaining;
 
   @override

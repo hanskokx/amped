@@ -506,6 +506,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get crossfade => 'Crossfade between tracks';
 
   @override
+  String get keepPitch => 'Keep the pitch when changing speed';
+
+  @override
+  String get actualTime => 'Show real time instead of track time';
+
+  @override
   String get resumeTitle => 'Resume playback';
 
   @override
@@ -1909,13 +1915,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sourceServerAnswered(String answer, String request) {
-    String _temp0 = intl.Intl.selectLogic(
-      request,
-      {
-        'none': 'The server answered $answer.',
-        'other': 'The server answered $answer to $request.',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(request, {
+      'none': 'The server answered $answer.',
+      'other': 'The server answered $answer to $request.',
+    });
     return '$_temp0';
   }
 
