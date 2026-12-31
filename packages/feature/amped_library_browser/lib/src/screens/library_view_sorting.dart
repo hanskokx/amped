@@ -38,6 +38,11 @@ extension on LibraryViewState {
     _remember();
   });
 
+  void _setVideoThumbnails(bool show) => _update(() {
+    _viewSettings.videoThumbnails = show;
+    _remember();
+  });
+
   void _setVideoFilter(VideoFilter filter) => _update(() {
     _viewSettings.videoFilter = filter;
     _picks.selected = {};

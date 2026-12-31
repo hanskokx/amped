@@ -267,6 +267,13 @@ void main() {
       expect(await bridge.musicArtwork("1"), Uint8List.fromList([1, 2]));
     });
 
+    test("reads a frame of a video", () async {
+      reply = (_) => Uint8List.fromList([3, 4]);
+      expect(await bridge.videoFrame("/videos/a.mp4"), [3, 4]);
+      expect(calls.single.method, "videoFrame");
+      expect(calls.single.arguments, {"path": "/videos/a.mp4"});
+    });
+
     test("a tag write answered wrongly is refused", () async {
       reply = (_) => {"path": 1};
       await expectLater(

@@ -139,6 +139,9 @@ abstract interface class LayoutHost {
   /// Leaves out what was watched, or not.
   void setHideWatched(bool hide);
 
+  /// Shows a frame of the video itself for videos without a poster, or not.
+  void setVideoThumbnails(bool show);
+
   /// Shows only the videos of [filter].
   void setVideoFilter(VideoFilter filter);
 

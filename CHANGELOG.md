@@ -47,6 +47,8 @@ entry with several tags goes under the group of its first tag.
   speed changes; off, faster speeds raise the pitch and slower ones lower it.
 - [all] The Media Library lists a folder's files while it is still walking the
   folder, instead of showing none of them until the walk is done.
+- [all] A video's details show its length and picture size, read from the video
+  itself.
 
 ### [android]
 
@@ -84,6 +86,17 @@ entry with several tags goes under the group of its first tag.
 - [mobile] A server's videos now appear in the Media Library's Videos section:
   the movies and shows of a Plex or Jellyfin server are listed as sources,
   beside the video folders, as on the desktop.
+- [mobile] The View sheet of videos lists the filters and the video order as
+  rows, like the music's, with a switch for hiding what was watched.
+- [mobile] The full-screen video's subtitles button shows only when the video
+  has subtitles, and lists the subtitle choices alone.
+- [mobile] A double tap on the windowed video fills the screen, like its
+  full-screen button.
+- [mobile] Dragging the video window's corner makes it taller or shorter.
+- [mobile] A picked video's info calls it a local file with a movie's picture,
+  and leaves out its content address, which no one can use.
+- [mobile] A new switch in the View sheet of videos shows a frame of the video
+  itself in place of the poster when a video has none.
 
 ### [web]
 

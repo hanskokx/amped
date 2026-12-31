@@ -23,4 +23,5 @@ export "src/tag_lookup.dart";
 export "src/tag_model.dart";
 export "src/tag_saver.dart";
 export "src/video_info.dart";
+export "src/video_probe.dart";
 export "src/vorbis_comment.dart";

@@ -1,5 +1,6 @@
 import "package:amped_library/amped_library.dart";
 
+import "../generated/library_browser_localizations.dart";
 import "library_view_tracks.dart";
 
 /// How the Media Library lays out music: the artists, their albums and the
@@ -128,6 +129,29 @@ List<TrackTags> filterVideos(
       if (keep(byShow[t.artist]!)) t,
   ];
 }
+
+/// The name [sort] goes by in the library's lists, menus and sheets.
+String videoSortLabel(LibraryBrowserLocalizations l10n, VideoSort sort) =>
+    switch (sort) {
+      VideoSort.name => l10n.mlVideoSortName,
+      VideoSort.watched => l10n.mlVideoSortWatched,
+      VideoSort.aired => l10n.mlVideoSortAired,
+      VideoSort.added => l10n.mlVideoSortAdded,
+    };
+
+/// The name [filter] goes by in the library's lists, menus and sheets: what
+/// is being watched is "Watching" of the shows, and "In progress" of the
+/// movies and the videos.
+String videoFilterLabel(
+  LibraryBrowserLocalizations l10n,
+  VideoFilter filter, {
+  required bool shows,
+}) => switch (filter) {
+  VideoFilter.all => l10n.mlVideoFilterAll,
+  VideoFilter.watching =>
+    shows ? l10n.mlVideoFilterWatching : l10n.mlVideoFilterInProgress,
+  VideoFilter.unwatched => l10n.mlVideoFilterUnwatched,
+};
 
 /// How thick the lines of the dividers between panels are.
 const double dividerLine = 2;

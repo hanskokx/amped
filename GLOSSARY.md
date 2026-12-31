@@ -669,6 +669,12 @@ podcast list, and the audiobook authors, series and books) has its own, kept
 in the library's settings and chosen in Preferences, so a show panel can be
 covers while the season panel stays a list.
 
+**Video thumbnail**:
+A frame read from a video itself, shown as the video's cover when it has no
+poster. A phone reads one from the video and keeps it on disk; the library's
+`videoThumbnails` setting, in the View sheet, says whether videos without a
+poster show them.
+
 ### The app
 
 **Shell**:

@@ -199,6 +199,20 @@ class DeviceBridge {
   Future<Uint8List?> musicArtwork(String id) =>
       channel.invokeMethod<Uint8List>("musicArtwork", {"id": id});
 
+  /// A JPEG frame of the video at [path], a content address or a file path,
+  /// or null when no frame could be read.
+  Future<Uint8List?> videoFrame(String path) async {
+    try {
+      return await channel.invokeMethod<Uint8List>("videoFrame", {
+        "path": path,
+      });
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// iOS: asks for a folder in Files and copies its files with [extensions]
   /// under [destination]. Null when none was picked; `failed` counts the
   /// files that couldn't be copied.

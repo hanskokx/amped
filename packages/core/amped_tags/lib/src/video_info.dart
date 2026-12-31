@@ -10,6 +10,7 @@ import "mkv_chapters.dart";
 import "mp4_chapters.dart";
 import "tag_bytes.dart";
 import "tag_io.dart";
+import "video_probe.dart";
 
 /// What is known about a movie or an episode. Plain data, so it can cross
 /// isolates. A field nothing names is null.
@@ -32,6 +33,8 @@ class VideoInfo {
     this.certificate,
     this.chapters = const [],
     this.poster,
+    this.duration,
+    this.resolution,
   });
 
   /// The series of an episode; null for a movie.
@@ -60,6 +63,12 @@ class VideoInfo {
 
   /// The bytes of the poster beside the file, else of its own cover.
   final Uint8List? poster;
+
+  /// How long the video runs, read from the file itself.
+  final Duration? duration;
+
+  /// The picture's pixel size, read from the file itself.
+  final VideoSize? resolution;
 }
 
 /// What is known about the video at [path], from the `.nfo` beside it (as
@@ -69,6 +78,7 @@ VideoInfo? readVideo(String path) {
   var tags = const <String, String>{};
   var chapters = const <Chapter>[];
   Uint8List? cover;
+  VideoProbe probe = (length: null, size: null);
   try {
     final raf = File(path).openSync();
     try {
@@ -80,8 +90,10 @@ VideoInfo? readVideo(String path) {
         };
         cover = readFilePictures(path).pictures.firstOrNull?.data;
         chapters = readMp4Chapters(raf);
+        probe = probeMp4(raf);
       } else {
         chapters = readMkvChapters(raf);
+        probe = probeMkv(raf);
       }
     } finally {
       raf.closeSync();
@@ -180,6 +192,8 @@ VideoInfo? readVideo(String path) {
     certificate: text("mpaa"),
     chapters: chapters,
     poster: _poster(stem, folder) ?? cover,
+    duration: probe.length,
+    resolution: probe.size,
   );
 }
 

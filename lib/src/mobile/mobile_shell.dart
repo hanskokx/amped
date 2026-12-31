@@ -80,6 +80,7 @@ import "postponed_sign_in.dart";
 import "source_choice_dialog.dart";
 import "video_folders.dart";
 import "video_keep_awake.dart";
+import "video_thumbnails.dart";
 
 /// The app on a phone or tablet: the player's windows on one screen. It is what the classic windows ask things
 /// of, as the desktop's shell is.
@@ -504,6 +505,14 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// What the app asks of the phone's system.
   final DeviceBridge bridge;
 
+  /// Frames of videos without a poster, read from the videos themselves and
+  /// kept on disk, for the library when the user asked for video
+  /// thumbnails.
+  late final VideoThumbnails videoThumbnails = VideoThumbnails(
+    folder: () async => "${await supportFolder()}/video_thumbnails",
+    readFrame: bridge.videoFrame,
+  );
+
   /// The music on the phone itself, and the access it needs.
   late final MobileDeviceMusic device = MobileDeviceMusic(
     bridge: bridge,
@@ -643,10 +652,19 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
   /// addresses, covers and how far an episode was heard.
   void attachSources() => playbackSources.attach();
 
-  /// The cover of what is at [location], for the system's media controls.
+  /// The cover of what is at [location], for the library and the system's
+  /// media controls: the poster when it has one, and for a video without
+  /// one, a frame of the video itself when the library is set to show video
+  /// thumbnails.
   Future<Uint8List?> readCover(String location) async {
     if (SourceLocation.isSource(location)) return artworkOf(location);
-    return await readArtwork(location) ?? await readCoverFile(location);
+    final cover = await readArtwork(location) ?? await readCoverFile(location);
+    if (cover != null) return cover;
+    if (MediaFiles.isVideo(location) &&
+        (libraryViewSettings?.videoThumbnails ?? false)) {
+      return videoThumbnails.frameOf(location);
+    }
+    return null;
   }
 
   /// Which skins a backup takes along.
@@ -1035,6 +1053,12 @@ class MobileShell extends ChangeNotifier implements ClassicHost {
         onFullscreen: showFullscreenVideo,
       ),
     ),
+  );
+
+  /// The subtitle choices of the playing video, for the full-screen
+  /// controls' subtitles button.
+  void showVideoSubtitles() => unawaited(
+    showItems(AmpedMenus.videoSubtitles(player, localizations)),
   );
 
   /// Fills the screen with the playing video.

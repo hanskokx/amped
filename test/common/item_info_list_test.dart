@@ -39,6 +39,34 @@ void main() {
     expect(find.byTooltip(text.itemInfoCopy), findsWidgets);
   });
 
+  testWidgets("a picked file's content address is not shown", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ItemInfoList(
+            items: [
+              ItemInfo(
+                location: "content://media/external/video/1",
+                source: "Local file",
+                title: "Home video",
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final text = AppLocalizations.of(tester.element(find.byType(Scaffold)));
+
+    expect(find.text("Home video"), findsOneWidget);
+    expect(find.text(text.itemInfoSourceLocal), findsOneWidget);
+    expect(find.text("content://media/external/video/1"), findsNothing);
+    expect(find.byIcon(Icons.movie), findsOneWidget);
+  });
+
   testWidgets("several items are pages, swiped or stepped through", (
     tester,
   ) async {

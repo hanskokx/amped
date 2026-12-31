@@ -49,7 +49,9 @@ class ViewSpec {
     required this.colors,
     this.layouts,
     this.sortChoices = const [],
+    this.videoSortChoices = const [],
     this.filters,
+    this.filterChoices = const [],
     this.toggles = const [],
     this.sortAscending,
     this.onFlipSort,
@@ -64,8 +66,15 @@ class ViewSpec {
   /// The columns to sort by, with the direction on the one sorted by.
   final List<NativeMenuItem> sortChoices;
 
+  /// How movies, shows and videos are ordered, as rows of their own.
+  final List<NativeMenuItem> videoSortChoices;
+
   /// Filters such as hiding what was listened to.
   final Widget? filters;
+
+  /// Which movies, shows and videos are listed, as rows under the Filters
+  /// heading.
+  final List<NativeMenuItem> filterChoices;
 
   /// Filters that are switched on and off, as rows with a switch.
   final List<ViewToggle> toggles;
@@ -135,8 +144,35 @@ class ViewSpec {
                         onPicked: close,
                       ),
                     ],
-                    if (filters != null || toggles.isNotEmpty)
+                    if (videoSortChoices.isNotEmpty) ...[
+                      _SheetHeading(l10n.mlTouchViewSortVideos),
+                      for (final choice in videoSortChoices)
+                        SheetRow(
+                          key: ValueKey("view-video-sort:${choice.label}"),
+                          colors: colors,
+                          label: choice.label,
+                          on: choice.checked,
+                          onTap: () {
+                            close();
+                            choice.onSelected?.call();
+                          },
+                        ),
+                    ],
+                    if (filterChoices.isNotEmpty ||
+                        filters != null ||
+                        toggles.isNotEmpty)
                       _SheetHeading(l10n.mlTouchViewFilters),
+                    for (final choice in filterChoices)
+                      SheetRow(
+                        key: ValueKey("view-filter:${choice.label}"),
+                        colors: colors,
+                        label: choice.label,
+                        on: choice.checked,
+                        onTap: () {
+                          close();
+                          choice.onSelected?.call();
+                        },
+                      ),
                     for (final toggle in toggles)
                       SheetSwitch(
                         key: ValueKey("view-toggle:${toggle.label}"),

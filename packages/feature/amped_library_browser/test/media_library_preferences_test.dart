@@ -484,6 +484,13 @@ void main() {
     },
   );
 
+  test("videoThumbnails is off by default and saved", () async {
+    final store = MemoryKeyValueStore();
+    expect(LibraryViewSettings.load(store).videoThumbnails, isFalse);
+    await const LibraryViewSettings(videoThumbnails: true).save(store);
+    expect(LibraryViewSettings.load(store).videoThumbnails, isTrue);
+  });
+
   test("nameDisplay moves the article only when asked", () {
     final atEnd = nameDisplay(const ["the", "a", "an"], atEnd: true);
     expect(atEnd("The XX"), "XX, The");

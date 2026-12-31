@@ -115,7 +115,8 @@ class ItemInfo {
           : config.type.title(text);
       return text.itemInfoSourceNamed(type, config.name);
     }
-    return location.contains("://")
+    // A picked file's content address is a local file, not a stream.
+    return location.contains("://") && !location.startsWith("content://")
         ? text.itemInfoSourceStream
         : text.itemInfoSourceLocal;
   }
@@ -235,6 +236,8 @@ class _ItemInfoCard extends StatelessWidget {
         break;
     }
     if (SourceLocation.isSource(item.location)) return Icons.cloud_outlined;
+    // Picked audio is copied to a real path, so a content address is a video.
+    if (item.location.startsWith("content://")) return Icons.movie;
     if (item.location.contains("://")) return Icons.podcasts;
     return Icons.audio_file_outlined;
   }
@@ -259,8 +262,10 @@ class _ItemInfoCard extends StatelessWidget {
         (Icons.dns_outlined, text.itemInfoServer, item.server!),
       if (item.description case final description? when description.isNotEmpty)
         (Icons.notes, text.itemInfoDescription, description),
-      // A source's own address says nothing to a person.
-      if (!SourceLocation.isSource(item.location))
+      // A source's own address says nothing to a person, and a picked
+      // file's content address is not one a person can use.
+      if (!SourceLocation.isSource(item.location) &&
+          !item.location.startsWith("content://"))
         (Icons.link, text.fileInfoAddress, item.location),
     ];
     return PlatformCard(

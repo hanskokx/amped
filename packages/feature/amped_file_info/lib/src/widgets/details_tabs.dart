@@ -163,21 +163,30 @@ List<(String, String?)> videoRows(
   VideoInfo video,
   AppLocalizations localizations,
   FileInfoLocalizations l10n,
-) => [
-  (l10n.showLabel, video.show),
-  (l10n.seasonLabel, video.season),
-  (l10n.episodeLabel, video.episode),
-  (l10n.airDateLabel, video.aired),
-  // An episode's air date says its year.
-  (localizations.tagYear, video.aired == null ? video.year : null),
-  (l10n.taglineLabel, video.tagline),
-  (l10n.directorLabel, video.director),
-  (l10n.writersLabel, video.writers),
-  (l10n.studioLabel, video.studio),
-  (localizations.tagGenre, video.genre),
-  (l10n.ratingLabel, video.rating),
-  (l10n.certificateLabel, video.certificate),
-];
+) {
+  final duration = video.duration;
+  final resolution = video.resolution;
+  return [
+    (l10n.showLabel, video.show),
+    (l10n.seasonLabel, video.season),
+    (l10n.episodeLabel, video.episode),
+    (l10n.airDateLabel, video.aired),
+    // An episode's air date says its year.
+    (localizations.tagYear, video.aired == null ? video.year : null),
+    (l10n.taglineLabel, video.tagline),
+    (l10n.directorLabel, video.director),
+    (l10n.writersLabel, video.writers),
+    (l10n.studioLabel, video.studio),
+    (localizations.tagGenre, video.genre),
+    (l10n.ratingLabel, video.rating),
+    (l10n.certificateLabel, video.certificate),
+    (localizations.mlColumnLength, duration == null ? null : _clock(duration)),
+    (
+      l10n.resolutionLabel,
+      resolution == null ? null : "${resolution.width}x${resolution.height}",
+    ),
+  ];
+}
 
 /// The file's title, unless it only says the book's name again (with the
 /// series or edition after it); one that names a part or chapter stays.

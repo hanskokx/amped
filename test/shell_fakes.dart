@@ -104,11 +104,13 @@ class FakeVideoEngine extends VideoEngine {
     notifyListeners();
   }
 
-  @override
-  List<TrackOption> get subtitles => const [
+  /// The subtitle tracks the engine offers; empty for a video without any.
+  List<TrackOption> subtitleTracks = const [
     TrackOption(id: "s1", language: "en"),
     TrackOption(id: "s2", title: "Forced", supported: false),
   ];
+  @override
+  List<TrackOption> get subtitles => subtitleTracks;
   String? subtitle;
   @override
   String? get subtitleId => subtitle;

@@ -513,6 +513,7 @@ class LibraryViewState extends State<LibraryView> {
     _viewSettings.browserWidth = max(minPaneWidth, saved.browserWidth);
     _viewSettings.hideWatched = saved.hideWatched;
     _viewSettings.hideListened = saved.hideListened;
+    _viewSettings.videoThumbnails = saved.videoThumbnails;
     _viewSettings.coverSizes = {...saved.coverSizes};
     _viewSettings.videoFilter = saved.videoFilter;
     _viewSettings.podcastLayout = saved.podcastLayout;
@@ -577,6 +578,7 @@ class LibraryViewState extends State<LibraryView> {
         _viewSettings.videoFilter != saved.videoFilter ||
         _viewSettings.hideWatched != saved.hideWatched ||
         _viewSettings.hideListened != saved.hideListened ||
+        _viewSettings.videoThumbnails != saved.videoThumbnails ||
         oldWidget.settings.parseCollaborators != saved.parseCollaborators ||
         oldWidget.settings.splitAmpersands != saved.splitAmpersands ||
         oldWidget.settings.hideGuestArtists != saved.hideGuestArtists ||
@@ -593,6 +595,7 @@ class LibraryViewState extends State<LibraryView> {
       _viewSettings.videoFilter = saved.videoFilter;
       _viewSettings.hideWatched = saved.hideWatched;
       _viewSettings.hideListened = saved.hideListened;
+      _viewSettings.videoThumbnails = saved.videoThumbnails;
     });
   }
 
@@ -616,6 +619,7 @@ class LibraryViewState extends State<LibraryView> {
       browserWidth: _viewSettings.browserWidth,
       hideWatched: _viewSettings.hideWatched,
       hideListened: _viewSettings.hideListened,
+      videoThumbnails: _viewSettings.videoThumbnails,
       coverSizes: _viewSettings.coverSizes,
       videoFilter: _viewSettings.videoFilter,
       podcastLayout: _viewSettings.podcastLayout,

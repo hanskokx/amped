@@ -114,10 +114,11 @@ void main() {
       WidgetTester tester, {
       required int position,
       required int total,
+      String location = "http://radio.example/stream",
       Future<Uint8List?> Function(String)? cover,
     }) async {
       final popped = <Object?>[];
-      final entry = PlaylistEntry("http://radio.example/stream")
+      final entry = PlaylistEntry(location)
         ..trackTitle = "Live"
         ..artist = "DJ"
         ..album = "Mix";
@@ -158,9 +159,23 @@ void main() {
       expect(find.text("Live"), findsOneWidget);
       expect(find.text("DJ"), findsOneWidget);
       expect(find.text("Mix"), findsOneWidget);
+      expect(find.text("http://radio.example/stream"), findsOneWidget);
       await tester.tap(find.text(text.close));
       await tester.pumpAndSettle();
       expect(popped, [true]);
+    });
+
+    testWidgets("a picked file's content address is not shown", (
+      tester,
+    ) async {
+      await open(
+        tester,
+        position: 1,
+        total: 1,
+        location: "content://media/external/video/1",
+      );
+      expect(find.text("Live"), findsOneWidget);
+      expect(find.text("content://media/external/video/1"), findsNothing);
     });
 
     testWidgets("goes on with Next while there are more", (tester) async {

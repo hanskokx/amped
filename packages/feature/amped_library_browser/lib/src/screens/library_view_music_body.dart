@@ -4,6 +4,7 @@ import "package:amped_classic_skin/amped_classic_skin.dart";
 import "package:amped_library/amped_library.dart";
 import "package:flutter/widgets.dart";
 import "package:material_ui/material_ui.dart" show Icons;
+import "package:window_dock/window_dock.dart";
 
 import "../classes/library_view_settings.dart";
 import "../generated/library_browser_localizations.dart";
@@ -569,12 +570,7 @@ class CompactMusic extends StatelessWidget {
         ? <MenuEntry>[
             for (final sort in VideoSort.values)
               MenuEntry(
-                label: switch (sort) {
-                  VideoSort.name => l10n.mlVideoSortName,
-                  VideoSort.watched => l10n.mlVideoSortWatched,
-                  VideoSort.aired => l10n.mlVideoSortAired,
-                  VideoSort.added => l10n.mlVideoSortAdded,
-                },
+                label: videoSortLabel(l10n, sort),
                 active: host.viewSettings.videoSort == sort,
                 onTap: () => host.viewSettings.setVideoSort(sort),
               ),
@@ -584,14 +580,7 @@ class CompactMusic extends StatelessWidget {
             ),
             for (final filter in VideoFilter.values)
               MenuEntry(
-                label: switch (filter) {
-                  VideoFilter.all => l10n.mlVideoFilterAll,
-                  VideoFilter.watching =>
-                    video
-                        ? l10n.mlVideoFilterWatching
-                        : l10n.mlVideoFilterInProgress,
-                  VideoFilter.unwatched => l10n.mlVideoFilterUnwatched,
-                },
+                label: videoFilterLabel(l10n, filter, shows: video),
                 active: host.viewSettings.videoFilter == filter,
                 onTap: () => host.setVideoFilter(filter),
               ),
@@ -691,12 +680,46 @@ class MusicSearchRow extends StatelessWidget {
               music: true,
               arrow: false,
             ),
+      videoSortChoices: isMovies || video
+          ? [
+              for (final sort in VideoSort.values)
+                NativeMenuItem(
+                  label: videoSortLabel(l10n, sort),
+                  checked: host.viewSettings.videoSort == sort,
+                  onSelected: () => host.viewSettings.setVideoSort(sort),
+                ),
+            ]
+          : const [],
       sortAscending: host.viewSettings.musicSortAscending,
       onFlipSort: () => host.update(() {
         host.viewSettings.musicSortAscending =
             !host.viewSettings.musicSortAscending;
         host.viewSettings.remember();
       }),
+      filterChoices: isMovies || video
+          ? [
+              for (final filter in VideoFilter.values)
+                NativeMenuItem(
+                  label: videoFilterLabel(l10n, filter, shows: video),
+                  checked: host.viewSettings.videoFilter == filter,
+                  onSelected: () => host.setVideoFilter(filter),
+                ),
+            ]
+          : const [],
+      toggles: isMovies || video
+          ? [
+              ViewToggle(
+                label: l10n.mlHideWatched,
+                value: host.viewSettings.hideWatched,
+                onChanged: host.setHideWatched,
+              ),
+              ViewToggle(
+                label: l10n.mlVideoThumbnails,
+                value: host.viewSettings.videoThumbnails,
+                onChanged: host.setVideoThumbnails,
+              ),
+            ]
+          : const [],
       tools: host.tools(
         host.sortButton(
           isMovies

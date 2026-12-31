@@ -401,11 +401,17 @@ void main() {
     late MobileShell shell;
     late AppLocalizations text;
 
-    MobileShell makeShell(ClassicSkinData skin) {
+    MobileShell makeShell(
+      ClassicSkinData skin, {
+      WindowLayoutState layout = const WindowLayoutState(
+        eqOpen: true,
+        plOpen: true,
+      ),
+    }) {
       final player = PlayerAssembly.create(
         store: MemoryKeyValueStore(),
         engine: AudioEngine(),
-        layout: const WindowLayoutState(eqOpen: true, plOpen: true),
+        layout: layout,
       );
       MobileServices.register(
         player: player,
@@ -871,6 +877,40 @@ void main() {
       expect(
         rect(tester, _library).height,
         moreOrLessEquals(rect(tester, _main).height * 2),
+      );
+    });
+
+    testWidgets("the video window resizes from its corner", (tester) async {
+      shell = makeShell(
+        skin,
+        layout: const WindowLayoutState(
+          eqOpen: true,
+          plOpen: true,
+          videoOpen: true,
+        ),
+      );
+      await pump(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey("resize-video")));
+      await tester.pumpAndSettle();
+      final scale = scaleOf(tester);
+      // No video plays: as tall as a 16:9 picture asks.
+      expect(
+        rect(tester, SkinWindow.video).height,
+        moreOrLessEquals(202 * scale),
+      );
+
+      await stretch(tester, SkinWindow.video, const Offset(0, 100));
+      expect(
+        rect(tester, SkinWindow.video).height,
+        moreOrLessEquals(202 * scale + 100, epsilon: 2 * scale),
+      );
+      expect(shell.windows.sizeOf(SkinWindow.video), isNotNull);
+
+      // No shorter than the least resizable window.
+      await stretch(tester, SkinWindow.video, const Offset(0, -1000));
+      expect(
+        rect(tester, SkinWindow.video).height,
+        moreOrLessEquals(116 * scale),
       );
     });
 

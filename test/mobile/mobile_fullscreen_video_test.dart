@@ -81,6 +81,20 @@ void main() {
     expect(orientations.last, <String>[]);
   });
 
+  testWidgets("a double tap fills the screen", (tester) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.tap(picture);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(picture);
+    await tester.pumpAndSettle();
+    expect(fullscreen, findsOneWidget);
+    // Ends the player's clock, which would outlast the test.
+    harness.player.stop();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets("the controls have a way out", (tester) async {
     await start(tester);
     await pumpPicture(tester);
@@ -192,5 +206,52 @@ void main() {
     expect(find.byTooltip("Play"), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     expect(find.byTooltip("Play"), findsNothing);
+  });
+
+  testWidgets("the subtitles button offers off and the subtitle tracks", (
+    tester,
+  ) async {
+    await start(tester);
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump();
+    await tester.tap(find.byTooltip("Subtitles"));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    // Off and the fake's track it can show, and nothing else: no audio
+    // tracks, no full screen — this is the subtitles' own list. The
+    // unsupported track is out, as a phone's menu leaves out what it cannot
+    // act on.
+    expect(find.text("Off"), findsOneWidget);
+    expect(find.text("en"), findsOneWidget);
+    expect(find.text("Forced (Unsupported)"), findsNothing);
+    expect(find.text("Fullscreen"), findsNothing);
+    // Picking a track chooses it.
+    await tester.tap(find.text("en"));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    expect(video.calls, contains("subtitle s1"));
+    // Ends the controls' clock, which would outlast the test.
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets("the subtitles button is gone when the video has none", (
+    tester,
+  ) async {
+    await start(tester);
+    video.subtitleTracks = const [];
+    await pumpPicture(tester);
+    await play(tester);
+    await tester.fling(picture, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump();
+    expect(find.byTooltip("Subtitles"), findsNothing);
+    // The other controls stay.
+    expect(find.byTooltip("Pause"), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
   });
 }

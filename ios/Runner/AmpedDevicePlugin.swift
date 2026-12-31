@@ -96,6 +96,8 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
     case "forgetVideoFolder":
       forgetVideoFolder(id: arguments["id"] as? String ?? "")
       result(nil)
+    case "videoFrame":
+      videoFrame(path: arguments["path"] as? String ?? "", result)
     case "pickMedia":
       pickMedia(
         videoExtensions: arguments["videoExtensions"] as? [String] ?? [],
@@ -489,6 +491,34 @@ final class AmpedDevicePlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate
         found = videos
       }
       DispatchQueue.main.async { result(found) }
+    }
+  }
+
+  /// A JPEG frame of the video at [path], for the library to show when a
+  /// video has no poster. Nil when no frame could be read.
+  private func videoFrame(path: String, _ result: @escaping FlutterResult) {
+    // Reading a frame decodes video, off the main thread. The file is one
+    /// the app holds open, a picked video or one of a picked folder.
+    DispatchQueue.global(qos: .userInitiated).async {
+      let asset = AVURLAsset(url: URL(fileURLWithPath: path))
+      let generator = AVAssetImageGenerator(asset: asset)
+      generator.appliesPreferredTrackTransform = true
+      generator.maximumSize = CGSize(width: 960, height: 960)
+      var data: Data?
+      do {
+        let frame = try generator.copyCGImage(at: .zero, actualTime: nil)
+        data = UIImage(cgImage: frame).jpegData(compressionQuality: 0.85)
+      } catch {
+        // Gone, no longer granted, or not a video.
+        NSLog("Amped could not read a frame of %@", path)
+      }
+      DispatchQueue.main.async {
+        if let data {
+          result(FlutterStandardTypedData(bytes: data))
+        } else {
+          result(nil)
+        }
+      }
     }
   }
 
