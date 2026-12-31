@@ -20,6 +20,8 @@ class PlaybackOptions extends ChangeNotifier {
   static const String _videoStopOnCloseKey = "amped.video_stopclose";
   static const String _autoResumeKey = "amped.auto_resume";
   static const String _crossfadeKey = "amped.crossfade";
+  static const String _keepPitchKey = "amped.keep_pitch";
+  static const String _actualTimeKey = "amped.actual_time";
   static const String _classicVisKey = "amped.classic_vis";
 
   final KeyValueStore _store;
@@ -31,6 +33,8 @@ class PlaybackOptions extends ChangeNotifier {
   bool _videoStopOnClose = true;
   bool _autoResume = true;
   bool _crossfade = false;
+  bool _keepPitch = true;
+  bool _actualTime = false;
   ClassicVisOptions _classicVis = const ClassicVisOptions();
 
   /// Whether a video continues where it was left off without asking
@@ -56,6 +60,15 @@ class PlaybackOptions extends ChangeNotifier {
   /// Whether a track fades into the next as it ends (`Enable crossfading`
   /// in the Audio options, which modern skins bind toggles to).
   bool get crossfade => _crossfade;
+
+  /// Whether changing the playback speed keeps the pitch of the track
+  /// (`keep_pitch`). When off, faster speeds raise the pitch and slower
+  /// speeds lower it.
+  bool get keepPitch => _keepPitch;
+
+  /// Whether the time displays count the real (wall-clock) seconds the track
+  /// takes instead of the track's own (`actual_time`).
+  bool get actualTime => _actualTime;
 
   /// The main window's classic visualization options.
   ClassicVisOptions get classicVis => _classicVis;
@@ -102,6 +115,20 @@ class PlaybackOptions extends ChangeNotifier {
     _changed(_crossfadeKey, value, "setCrossfade");
   }
 
+  /// Sets [keepPitch].
+  void setKeepPitch(bool value) {
+    if (_keepPitch == value) return;
+    _keepPitch = value;
+    _changed(_keepPitchKey, value, "setKeepPitch");
+  }
+
+  /// Sets [actualTime].
+  void setActualTime(bool value) {
+    if (_actualTime == value) return;
+    _actualTime = value;
+    _changed(_actualTimeKey, value, "setActualTime");
+  }
+
   /// Sets [classicVis]. The same options again are saved, and notify, again.
   void setClassicVis(ClassicVisOptions options) {
     Arcane.log(
@@ -135,6 +162,8 @@ class PlaybackOptions extends ChangeNotifier {
     _videoStopOnClose = _store.getBool(_videoStopOnCloseKey) ?? true;
     _autoResume = _store.getBool(_autoResumeKey) ?? true;
     _crossfade = _store.getBool(_crossfadeKey) ?? false;
+    _keepPitch = _store.getBool(_keepPitchKey) ?? true;
+    _actualTime = _store.getBool(_actualTimeKey) ?? false;
     final List<String>? saved = _store.getStringList(_classicVisKey);
     if (saved != null && saved.length >= 8) _classicVis = _decode(saved);
     notifyListeners();

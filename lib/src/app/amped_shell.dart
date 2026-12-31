@@ -1264,7 +1264,7 @@ class AmpedShell extends ChangeNotifier
           "${identityHashCode(entry)}|${entry?.playingTitle}|${entry?.artist}|"
           "${entry?.album}|${player.playing}|${player.paused}|${player.shuffle}|${player.repeatValue}|"
           "${player.playlist.isEmpty}",
-      elapsedSec: player.elapsedSec,
+      elapsedSec: player.shownElapsedSec,
     );
   }
 

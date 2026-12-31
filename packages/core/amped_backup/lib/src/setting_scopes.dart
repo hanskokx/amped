@@ -69,6 +69,7 @@ const Map<String, SettingScope> _keys = {
   "amped.video_always_on_top": SettingScope.samePlatform,
 
   "amped.active_skin": SettingScope.portable,
+  "amped.actual_time": SettingScope.portable,
   "amped.albumart": SettingScope.portable,
   "amped.albumart_lock_aspect": SettingScope.portable,
   "amped.albumart_open": SettingScope.portable,
@@ -90,6 +91,7 @@ const Map<String, SettingScope> _keys = {
   "amped.eq_shade": SettingScope.portable,
   "amped.frames": SettingScope.portable,
   "amped.homeWidgetStyle": SettingScope.portable,
+  "amped.keep_pitch": SettingScope.portable,
   "amped.library_open": SettingScope.portable,
   "amped.library_sources": SettingScope.portable,
   "amped.library_view": SettingScope.portable,

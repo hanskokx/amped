@@ -70,6 +70,18 @@ void main() {
       set: (options, value) => options.setCrossfade(value),
       read: (options) => options.crossfade,
     ),
+    (
+      key: "amped.keep_pitch",
+      initial: true,
+      set: (options, value) => options.setKeepPitch(value),
+      read: (options) => options.keepPitch,
+    ),
+    (
+      key: "amped.actual_time",
+      initial: false,
+      set: (options, value) => options.setActualTime(value),
+      read: (options) => options.actualTime,
+    ),
   ];
 
   for (final option in switches) {

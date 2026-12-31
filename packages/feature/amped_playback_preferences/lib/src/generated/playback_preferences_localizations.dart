@@ -148,6 +148,18 @@ abstract class PlaybackPreferencesLocalizations {
   /// **'Shows how much of the track is left, counting down, instead of how much has played.'**
   String get timeRemainingHint;
 
+  /// Subtitle of the keep-pitch switch in Preferences: what turning it off does.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, faster speeds raise the pitch and slower speeds lower it.'**
+  String get keepPitchHint;
+
+  /// Subtitle of the actual-time switch in Preferences: what the time displays count when it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts the real seconds a track takes at the current speed, instead of the track\'s own seconds.'**
+  String get actualTimeHint;
+
   /// Line under the Video page title.
   ///
   /// In en, this message translates to:

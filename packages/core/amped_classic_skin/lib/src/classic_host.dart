@@ -104,6 +104,14 @@ abstract interface class ClassicPlayer implements Listenable {
   int get position;
   int get elapsedSec;
   int get durationSec;
+
+  /// The elapsed, remaining and track length seconds the time displays show:
+  /// the track's own seconds, or the real (wall-clock) seconds while the
+  /// actual-time setting is on. The seek bar keeps the track's own.
+  int get shownElapsedSec;
+  int get shownRemainingSec;
+  int get shownDurationSec;
+
   int get bitrate;
   int get mixrate;
   int get playIcon;

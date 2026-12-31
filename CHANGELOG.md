@@ -43,6 +43,8 @@ entry with several tags goes under the group of its first tag.
 - [all] Changing a server while the system's password storage is locked no
   longer erases its saved password, and a source whose password can't be saved
   says so.
+- [all] Preferences > Audio has a switch for keeping a track's pitch when its
+  speed changes; off, faster speeds raise the pitch and slower ones lower it.
 
 ### [desktop]
 
@@ -54,6 +56,10 @@ entry with several tags goes under the group of its first tag.
   after you quit.
 - [desktop] After a crash, Amped offers to bring back the playlist changes that
   were not saved.
+- [desktop] Preferences > Audio has a switch to show the real (wall-clock)
+  time a track takes instead of the track's own seconds: at double speed the
+  time displays count half as fast. The main window, the playlist window,
+  classic skins and the tray's mini player follow it.
 
 ### [mobile]
 

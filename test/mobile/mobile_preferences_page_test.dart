@@ -157,7 +157,7 @@ void main() {
     ]);
     expect(
       groups.expand((group) => group.items).map((item) => item.id),
-      ["autoResume", "crossfade", "timeRemaining"],
+      ["autoResume", "crossfade", "keepPitch", "timeRemaining", "actualTime"],
     );
   });
 

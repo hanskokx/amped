@@ -21,7 +21,11 @@ class _Settings extends ChangeNotifier
   @override
   bool crossfade = false;
   @override
+  bool keepPitch = true;
+  @override
   bool timeRemaining = false;
+  @override
+  bool actualTime = false;
 
   @override
   void setVideoAutoResume(bool value) {
@@ -60,8 +64,20 @@ class _Settings extends ChangeNotifier
   }
 
   @override
+  void setKeepPitch(bool value) {
+    keepPitch = value;
+    notifyListeners();
+  }
+
+  @override
   void setTimeRemaining(bool value) {
     timeRemaining = value;
+    notifyListeners();
+  }
+
+  @override
+  void setActualTime(bool value) {
+    actualTime = value;
     notifyListeners();
   }
 }
@@ -81,22 +97,26 @@ void main() {
   final l = lookupAppLocalizations(const Locale("en"));
   final l10n = lookupPlaybackPreferencesLocalizations(const Locale("en"));
 
-  testWidgets("the Audio page changes the three audio settings", (
+  testWidgets("the Audio page changes the five audio settings", (
     tester,
   ) async {
     final settings = _Settings();
     await _show(tester, AudioPage(settings: settings));
 
     final boxes = find.byType(Checkbox);
-    expect(boxes, findsNWidgets(3));
+    expect(boxes, findsNWidgets(5));
     await tester.tap(boxes.at(0));
     await tester.tap(boxes.at(1));
     await tester.tap(boxes.at(2));
+    await tester.tap(boxes.at(3));
+    await tester.tap(boxes.at(4));
     await tester.pump();
 
     expect(settings.autoResume, isTrue);
     expect(settings.crossfade, isTrue);
+    expect(settings.keepPitch, isFalse);
     expect(settings.timeRemaining, isTrue);
+    expect(settings.actualTime, isTrue);
   });
 
   testWidgets("the Audio page is headed Audio, over its two groups", (
@@ -172,7 +192,9 @@ void main() {
     expect(groups.first.items.map((item) => item.id), ["autoResume"]);
     expect(groups.last.items.map((item) => item.id), [
       "crossfade",
+      "keepPitch",
       "timeRemaining",
+      "actualTime",
     ]);
   });
 

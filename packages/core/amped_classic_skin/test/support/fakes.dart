@@ -156,6 +156,17 @@ class FakePlayer extends ChangeNotifier implements ClassicPlayer {
   @override
   (Float32List, Float32List)? visualizationSamples;
 
+  /// The fake never turns the actual-time setting on, so what the time
+  /// displays show is the track's own seconds.
+  @override
+  int get shownElapsedSec => elapsedSec;
+
+  @override
+  int get shownRemainingSec => (durationSec - elapsedSec).clamp(0, 1 << 30);
+
+  @override
+  int get shownDurationSec => durationSec;
+
   void changed() => notifyListeners();
 
   @override

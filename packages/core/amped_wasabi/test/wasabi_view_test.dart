@@ -59,6 +59,12 @@ class FakeHost extends ChangeNotifier implements WasabiHost {
   int get positionMs => 61000;
 
   @override
+  int get shownPositionMs => positionMs;
+
+  @override
+  int get shownRemainingMs => lengthMs - positionMs;
+
+  @override
   bool timeRemaining = false;
 
   @override

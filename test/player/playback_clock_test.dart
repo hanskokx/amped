@@ -159,6 +159,88 @@ void main() {
     });
   });
 
+  group("the real count", () {
+    test("matches the track's own seconds at normal speed", () {
+      clock.show(const Duration(seconds: 50));
+      expect(clock.realSec, 50);
+    });
+
+    test("counts half as fast at double speed", () {
+      outputs.setSpeed(2);
+      clock.show(const Duration(seconds: 10));
+      expect(clock.realSec, 5);
+      clock.show(const Duration(seconds: 30));
+      expect(clock.realSec, 15);
+      expect(clock.elapsedSec, 30);
+    });
+
+    test("counts twice as slow at half speed", () {
+      outputs.setSpeed(0.5);
+      clock.show(const Duration(seconds: 10));
+      expect(clock.realSec, 20);
+    });
+
+    test("adds nothing while the position stands still", () {
+      outputs.setSpeed(2);
+      clock
+        ..show(const Duration(seconds: 10))
+        // A pause: the position does not move, so nothing is added.
+        ..show(const Duration(seconds: 10));
+      expect(clock.realSec, 5);
+      clock.show(const Duration(seconds: 30));
+      expect(clock.realSec, 15);
+    });
+
+    test("re-anchors on a backward jump without a seek", () {
+      outputs.setSpeed(2);
+      clock
+        ..show(const Duration(seconds: 30))
+        // No seek moved the track back: the count only re-anchors.
+        ..show(const Duration(seconds: 10));
+      expect(clock.realSec, 15);
+      clock.show(const Duration(seconds: 30));
+      expect(clock.realSec, 25);
+    });
+
+    test("moves by the jump on a seek, both ways", () {
+      outputs.setSpeed(2);
+      clock.show(const Duration(seconds: 30));
+      clock.seekTo(const Duration(seconds: 10));
+      expect(clock.realSec, 5);
+      clock.seekTo(const Duration(seconds: 50));
+      expect(clock.realSec, 25);
+    });
+
+    test("moves by the jump when the elapsed seconds are set", () {
+      outputs.setSpeed(2);
+      clock.show(const Duration(seconds: 30));
+      clock.elapsedSec = 10;
+      expect(clock.realSec, 5);
+    });
+
+    test("starts over with the track", () {
+      outputs.setSpeed(2);
+      clock.show(const Duration(seconds: 30));
+      clock.reset();
+      expect(clock.realSec, 0);
+    });
+
+    test("starts a resumed track at the real time it stands for", () {
+      outputs.setSpeed(2);
+      clock.resumedAt(const Duration(seconds: 25), length);
+      expect(clock.realSec, 12.5);
+      clock.show(const Duration(seconds: 45));
+      expect(clock.realSec, 22.5);
+    });
+
+    test("follows the speed from the moment it changes", () {
+      clock.show(const Duration(seconds: 10));
+      outputs.setSpeed(2);
+      clock.show(const Duration(seconds: 30));
+      expect(clock.realSec, 20);
+    });
+  });
+
   test("a track has overrun half a second past its length", () {
     const Duration end = Duration(milliseconds: 100500);
     expect(PlaybackClock.hasOverrun(end, length), isTrue);

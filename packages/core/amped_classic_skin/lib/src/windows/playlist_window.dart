@@ -427,10 +427,9 @@ class _PlMainLayoutState extends State<_PlMainLayout>
     final width = _size.width;
     final height = _size.height;
     final bodyHeight = height - 20 - 38;
-    final elapsed = player.elapsedSec;
     final shown = player.timeRemaining
-        ? (player.durationSec - elapsed).clamp(0, 1 << 30)
-        : elapsed;
+        ? player.shownRemainingSec
+        : player.shownElapsedSec;
     final normal = skin.cursor(SkinCursor.plNormal);
     final playlist = _playlist;
     // Keep the scroll position valid as entries come and go.

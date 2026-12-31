@@ -927,10 +927,9 @@ String _infoText(
 }
 
 int _displaySeconds(ClassicPlayer player) {
-  final elapsed = player.elapsedSec;
   return player.timeRemaining
-      ? (player.durationSec - elapsed).clamp(0, 1 << 30)
-      : elapsed;
+      ? player.shownRemainingSec
+      : player.shownElapsedSec;
 }
 
 /// The song title field (154 x 6 px of text inside the song-name area).
