@@ -69,6 +69,7 @@ workspace:
   - packages/core/file_drop
   - packages/core/pcm_decoder
   - packages/core/skin_preview
+  - packages/core/webos_video
   - packages/core/window_dock
 
 dependencies:
@@ -212,6 +213,8 @@ dependencies:
       url: https://github.com/hanskokx/flutter_webos_ce.git
       path: packages/webos_bus
       ref: 9c4cb673df3f129d0b6e633e754d2d7404fa2558
+  webos_video:
+    path: packages/core/webos_video
   window_dock:
     path: packages/core/window_dock
   workmanager: ^0.10.10

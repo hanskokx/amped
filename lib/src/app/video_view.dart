@@ -261,20 +261,35 @@ class VideoPicture extends StatelessWidget {
     final video = this.video;
     if (video == null) return _idle;
     return ListenableBuilder(
-      listenable: Listenable.merge([video, video.textureId, ?soundOnly]),
+      listenable: Listenable.merge([
+        video,
+        video.textureId,
+        video.picture,
+        ?soundOnly,
+      ]),
       builder: (context, _) {
         if (!video.active || (soundOnly?.value ?? false)) return _idle;
         final id = video.textureId.value;
+        final image = video.picture.value;
         final size = video.videoSize;
         // Black until the first frame is ready.
-        if (id == null || size == null) return const SizedBox.shrink();
+        if ((id == null && image == null) || size == null) {
+          return const SizedBox.shrink();
+        }
         return FittedBox(
           child: SizedBox.fromSize(
             size: size,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Texture(textureId: id, filterQuality: FilterQuality.medium),
+                if (image != null)
+                  RawImage(
+                    image: image,
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.medium,
+                  )
+                else
+                  Texture(textureId: id!, filterQuality: FilterQuality.medium),
                 _DrawnSubtitle(video: video, pictureHeight: size.height),
               ],
             ),

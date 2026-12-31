@@ -30,6 +30,7 @@ import "../app/system_appearance.dart";
 import "../player/eq_presets.dart";
 import "../player/player_state.dart";
 import "../player/video_engine.dart";
+import "../player/webos_video_engine.dart";
 import "background_refresh.dart";
 import "cast_dimmer.dart";
 import "device_bridge.dart";
@@ -93,10 +94,12 @@ Future<void> runAmpedMobile() async {
   );
 
   final KeyValueStore store = injector<KeyValueStore>();
-  final videoEngine = MediaKitVideoEngine();
+  final mediaKit = kIsWebOS ? null : MediaKitVideoEngine();
   if (Platform.isIOS) {
-    videoEngine.movedFiles = await DeviceBridge().movedVideos();
+    mediaKit?.movedFiles = await DeviceBridge().movedVideos();
   }
+  // webOS has no libmpv for media_kit to play through.
+  final VideoEngine videoEngine = mediaKit ?? WebOSVideoEngine();
   final PlayerState player = PlayerState(
     store: store,
     eqOpen: PlayerState.loadEqOpen(store, fallback: true),
@@ -187,7 +190,7 @@ Future<void> runAmpedMobile() async {
   if (Platform.isIOS) {
     // A folder opened again may be found somewhere else.
     shell.videoFolders.onRescanned = () async {
-      videoEngine.movedFiles = await shell.bridge.movedVideos();
+      mediaKit?.movedFiles = await shell.bridge.movedVideos();
     };
   }
   shell.bridge.onFilesOpened = openFiles;

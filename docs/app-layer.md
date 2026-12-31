@@ -106,11 +106,19 @@ and the notice that a share needs a login, is a webOS banner
 (`WebOSNotifications`, posted by the hidden app `flutter_webos_ce` puts beside
 Amped). It has no file chooser either, so
 `WebOSFileSelector` is registered as `file_selector`'s platform: a page that
-walks the user's folders, and picked music is played where it is.
+walks the user's folders, and picked music and video are played where they are.
 Lunacy keeps Android's own folders elsewhere and names them in
 `LUNACY_PDK_MEDIA`; the chooser lists those beside webOS's. The Media Library
 watches folders there as on Android (`FolderMusic`), with no permission to ask,
 and looks again when Amped returns to the front.
+
+webOS has no libmpv, so video plays through `WebOSVideoEngine`: the
+`webos_video` package decodes with FFmpeg (compiled for that build by its
+native-assets hook), the app draws each picture itself, and the sound goes
+through SoLoud, whose position the pictures follow. Decoding is in software,
+and pictures are scaled to fit 640 by 360. It has no subtitles, chapters or
+choice of tracks, does not keep the screen on, and cannot open an `https`
+address.
 
 Passwords are kept in webOS's key manager (`flutter_secure_storage_webos`), and
 each server signed in to is listed in webOS's Accounts app (`WebOSAccounts`),

@@ -55,7 +55,8 @@ class WebOSFileSelector extends FileSelectorPlatform {
   }
 
   /// Which files to show for [groups]: those of their extensions, the sounds
-  /// the app plays when they ask for audio by type, else all of them.
+  /// and videos the app plays when they ask for either by type, else all of
+  /// them.
   static bool Function(String path) _filter(List<XTypeGroup> groups) {
     final extensions = {
       for (final group in groups)
@@ -65,10 +66,14 @@ class WebOSFileSelector extends FileSelectorPlatform {
     if (extensions.isNotEmpty) {
       return (path) => extensions.contains(Playlist.extensionOf(path));
     }
-    final audio = groups.any(
-      (group) => group.mimeTypes?.contains("audio/*") ?? false,
-    );
-    return audio ? isHandheldName : (_) => true;
+    final types = {for (final group in groups) ...?group.mimeTypes};
+    final audio = types.contains("audio/*");
+    final video = types.contains("video/*");
+    if (!audio && !video) return (_) => true;
+    return (path) =>
+        (audio && isHandheldName(path)) ||
+        (video &&
+            Playlist.videoExtensions.contains(Playlist.extensionOf(path)));
   }
 
   @override

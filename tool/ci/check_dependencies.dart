@@ -71,6 +71,7 @@ const Map<String, Layer> layers = <String, Layer>{
   "amped_lame": Layer.core,
   "pcm_decoder": Layer.core,
   "skin_preview": Layer.core,
+  "webos_video": Layer.core,
   "window_dock": Layer.core,
   // Features, and the adapters that plug into them.
   "amped_file_info": Layer.feature,
