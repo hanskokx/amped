@@ -72,9 +72,18 @@ entry with several tags goes under the group of its first tag.
 - [desktop] A watched folder can be said to hold plain videos: they are listed
   under Videos, and the folder's audio files are left out.
 
+### [macos]
+
+- [macos] Amped no longer quits at once on launch: the website's disk images
+  are signed without the hardened runtime that macOS holds against the app's
+  own libraries.
+
 ### [mobile]
 
 - [mobile] In Preferences, Media Sources is now at the top of Media Library.
+- [mobile] A server's videos now appear in the Media Library's Videos section:
+  the movies and shows of a Plex or Jellyfin server are listed as sources,
+  beside the video folders, as on the desktop.
 
 ### [web]
 

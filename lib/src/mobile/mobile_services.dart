@@ -45,6 +45,11 @@ abstract final class MobileServices {
           local: library,
           credentials: SecureCredentialStore(),
           store: Injector.instance<KeyValueStore>(),
+          // The phone's Videos section lists the videos of its servers;
+          // the empty library is the phone's own videos, of which it has
+          // none outside the folders the section lists as sources of their
+          // own. It opens the reading of the servers' videos.
+          localVideos: MediaLibrary.videos(),
           // The playlist takes the titles of source tracks from the tag cache.
           onTracks: (tracks) => player.keepSourceTags(tracks),
           // Where the user left off in episodes is kept beside the tags.

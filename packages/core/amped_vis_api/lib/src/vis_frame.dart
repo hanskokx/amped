@@ -46,6 +46,11 @@ class VisFrame {
 
   static final _Analyzer _analyzer = _Analyzer(windowSize);
 
+  /// [sample] held to -1..1, with silence for what isn't a number.
+  static double _finite(double sample) =>
+      sample.isNaN ? 0 : sample.clamp(-1.0, 1.0);
+
+  /// The last [waveSamples] of [samples], silence first where there are fewer.
   static Float32List _newest(Float32List samples) {
     final out = Float32List(waveSamples);
     final offset = samples.length - waveSamples;
@@ -55,9 +60,6 @@ class VisFrame {
     return out;
   }
 }
-
-/// [sample] held to -1..1, with silence for what isn't a number.
-double _finite(double sample) => sample.isNaN ? 0 : sample.clamp(-1.0, 1.0);
 
 /// The magnitude spectra of two real signals of [size] samples, from one
 /// complex Fourier transform: one signal goes in as the real part and the
@@ -107,8 +109,8 @@ class _Analyzer {
     for (var i = 0; i < size; i++) {
       final a = firstOffset + i, b = secondOffset + i;
       final at = _order[i];
-      _re[at] = a < 0 ? 0 : _finite(first[a]) * _window[i];
-      _im[at] = b < 0 ? 0 : _finite(second[b]) * _window[i];
+      _re[at] = a < 0 ? 0 : VisFrame._finite(first[a]) * _window[i];
+      _im[at] = b < 0 ? 0 : VisFrame._finite(second[b]) * _window[i];
     }
     _transform();
 

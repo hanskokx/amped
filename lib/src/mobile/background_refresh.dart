@@ -116,6 +116,9 @@ class BackgroundRefresh {
           local: MediaLibrary(),
           credentials: SecureCredentialStore(),
           store: await SharedPreferencesStore.open(),
+          // As the app's own manager has it: the phone lists the videos of
+          // its servers, so a share of nothing but videos is refreshed.
+          localVideos: MediaLibrary.videos(),
           onTracks: cache == null
               ? null
               : (tracks) => unawaited(cache!.store(tracks)),

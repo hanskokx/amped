@@ -272,7 +272,7 @@ class WasabiBitmapFont {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamilyFallback: fallbackFontFamilies,
+          fontFamilyFallback: FallbackFonts.families,
           fontSize: systemFontSize,
           height: 1,
           color: const ui.Color(0xFFFFFFFF),

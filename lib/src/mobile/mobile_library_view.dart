@@ -34,11 +34,13 @@ const deviceSectionId = "device";
 const videoFolderSourcePrefix = "$videoSourcePrefix$folderSourcePrefix";
 
 /// The sections of a phone's Media Library: the music on the phone (the
-/// Music library on iOS, the added folders on Android) and the remote
-/// sources. The library view adds the playlists and statistics. With
-/// [onAddSource], each section of servers ends in a row that calls it, and
-/// the "Remote" one is there even with none. [onAddFolder] does the same for
-/// the folders of an Android phone; iOS has no folders in its library.
+/// Music library on iOS, the added folders on Android), the videos (the
+/// folders the user picked, and the videos of the servers, which the manager
+/// lists once they have some), and the remote sources. The library view adds
+/// the playlists and statistics. With [onAddSource], each section of servers
+/// ends in a row that calls it, and the "Remote" one is there even with
+/// none. [onAddFolder] does the same for the folders of an Android phone;
+/// iOS has no folders in its library.
 List<LibrarySourceSection> mobileSections(
   MobileShell shell, {
   VoidCallback? onAddSource,
@@ -72,6 +74,17 @@ List<LibrarySourceSection> mobileSections(
   ];
   final denied = music is MusicAppLibrary && music.allowed == false;
   final addFolder = music is FolderMusic ? onAddFolder : null;
+  final text = shell.localizations;
+  // The manager's tree, read once: the sources of its Videos section sit
+  // with the phone's folders of videos, its other sections below.
+  final managed = shell.sources.sections(
+    localLabel: text.mlSourceLocal,
+    allLabel: text.mlSourceAll,
+    allMoviesLabel: text.mlSourceAllMovies,
+    allShowsLabel: text.mlSourceAllShows,
+    moviesLabel: text.mlSourceMovies,
+    showsLabel: text.mlSourceShows,
+  );
   return [
     if (device.isNotEmpty || denied || addFolder != null)
       LibrarySourceSection(
@@ -102,16 +115,21 @@ List<LibrarySourceSection> mobileSections(
             ),
         ],
       ),
-    ?_videoSection(shell),
-    ..._serverSections(shell, onAddSource),
+    ?_videoSection(shell, managed),
+    ..._serverSections(shell, managed, onAddSource),
     _radioSection(shell),
   ];
 }
 
-/// The folders of videos on the phone: the ones Android watches, listed as
-/// their kind says, and the ones iOS lends through the system's picker. Null
-/// when there is none to list and no way to add one.
-LibrarySourceSection? _videoSection(MobileShell shell) {
+/// The videos of the phone — the folders Android watches, listed as their
+/// kind says, and the ones iOS lends through the system's picker — and the
+/// videos of the servers, which [managed] (the manager's tree) lists once a
+/// server has some to show. Null when there is none to list and no way to add
+/// one.
+LibrarySourceSection? _videoSection(
+  MobileShell shell,
+  List<LibrarySourceSection> managed,
+) {
   final music = shell.music;
   final folders = music is FolderMusic ? music : null;
   // iOS keeps the system's folder picker; Android adds a folder of videos
@@ -134,6 +152,8 @@ LibrarySourceSection? _videoSection(MobileShell shell) {
             ? shell.localizations.mobileNoVideosInFolder
             : shell.localizations.mobileVideoFolderUnreachable,
       ),
+    for (final section in managed)
+      if (section.id == videosSectionId) ...section.sources,
   ];
   if (sources.isEmpty && !canAdd) return null;
   return LibrarySourceSection(
@@ -176,11 +196,7 @@ LibrarySource _watchedVideoSource(
 /// favorites pinned above its genres.
 LibrarySourceSection _radioSection(MobileShell shell) {
   List<NativeMenuItem> stationItems(RadioStation station) =>
-      stationBookmarkItems(
-        shell.localizations,
-        shell.bookmarkActions,
-        station,
-      );
+      stationBookmarkItems(shell.localizations, shell.bookmarkActions, station);
   final text = lookupRadioLocalizations(
     Locale(shell.localizations.localeName.split("_").first),
   );
@@ -212,21 +228,18 @@ LibrarySourceSection _radioSection(MobileShell shell) {
 
 List<LibrarySourceSection> _serverSections(
   MobileShell shell,
+  List<LibrarySourceSection> managed,
   VoidCallback? onAddSource,
 ) {
-  final all = shell.sources.sections(
-    localLabel: shell.localizations.mlSourceLocal,
-    allLabel: shell.localizations.mlSourceAll,
-  );
   // The phone has no Local group here, so the "All" music source leads the
   // remote sources.
   final allMusic = [
-    for (final section in all)
+    for (final section in managed)
       for (final source in section.sources)
         if (source.id == LibrarySourceManager.allMusicSourceId) source,
   ];
   final servers = [
-    for (final section in all)
+    for (final section in managed)
       if (section.kind == LibrarySourceKind.remote)
         LibrarySourceSection(
           id: section.id,
@@ -377,10 +390,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
   }
 
   /// A menu drawn as the main menu is, headed by [title] (what it is of).
-  void _menu(
-    List<NativeMenuItem> items, {
-    Widget? header,
-  }) {
+  void _menu(List<NativeMenuItem> items, {Widget? header}) {
     unawaited(
       shell.showItems(items, icons: _actions.menuIcons, header: header),
     );
@@ -494,10 +504,6 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
         return;
       }
     }
-    // A server's audiobooks are a source of their own.
-    final id = source.id.startsWith(bookSourcePrefix)
-        ? source.id.substring(bookSourcePrefix.length)
-        : source.id;
     if (_videoFolder(source.id) case final folder?) {
       _menu([
         NativeMenuItem(
@@ -516,7 +522,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       ], header: MenuHeading.icon(title: folder.name, icon: Icons.folder));
       return;
     }
-    final server = shell.sources.remotes.where((r) => r.id == id).firstOrNull;
+    // A server's audiobooks and its movies and shows are sources of their
+    // own, of the server they belong to.
+    final server = shell.sources.serverOf(source.id);
     if (server == null) return;
     _menu(
       [
@@ -633,6 +641,12 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     } else if (isBooks) {
       await shell.sources.reload(server);
       await shell.sources.openBooks(server);
+    } else if (id.startsWith(videoSourcePrefix)) {
+      // A server's movies or shows: the server is read anew, as the menu of
+      // the source does on the desktop.
+      if (shell.sources.serverOf(id) case final videoServer?) {
+        await shell.sources.reload(videoServer.id);
+      }
     } else {
       await shell.sources.reload(id);
     }
@@ -645,9 +659,10 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       : shell.sources.checkForNewEpisodes(id, paths: paths);
 
   /// Opens the form of the server the source [id] is of, where it is signed
-  /// in again, as on the desktop.
+  /// in again, as on the desktop. Also for the movies and shows of a server,
+  /// which are of the server itself.
   void _editSource(String id) {
-    if (shell.sources.remoteOf(id) case final server?) {
+    if (shell.sources.serverOf(id) case final server?) {
       _openSources(MobileSourcesPage(shell: shell, editing: server));
     }
   }
@@ -689,10 +704,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
       final Widget content = PlatformTheme(
         // Over a dark theme of the skin's, whatever the app's is.
         data: _theme(
-          dialogTheme(
-            background: colors.normalBg,
-            accent: colors.selectedBg,
-          ),
+          dialogTheme(background: colors.normalBg, accent: colors.selectedBg),
           colors,
         ),
         child: PlatformMaterial(
@@ -796,9 +808,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                         ),
                       ),
                       podcasts: PodcastDiscovery(
-                        details: (podcast) => RemoteSourcesApi(
-                          shell.sources,
-                        ).podcastDetails(podcast.feed),
+                        details: (podcast) =>
+                            RemoteSourcesApi(shell.sources)
+                                .podcastDetails(podcast.feed),
                         search: RemoteSourcesApi(shell.sources).searchPodcasts,
                         onSubscribe: (podcast) => _addPodcast(podcast),
                         onAdd: _addPodcast,
@@ -1029,9 +1041,8 @@ class _TracksHeading extends StatelessWidget {
         {artist, track?.album}.nonNulls.where((s) => s.isNotEmpty).join(" · "),
         [
           if (published != null)
-            MaterialLocalizations.of(
-              context,
-            ).formatMediumDate(published.toLocal()),
+            MaterialLocalizations.of(context)
+                .formatMediumDate(published.toLocal()),
           if (track?.duration ?? known?.duration case final length?)
             formatDuration(length),
         ].join(" · "),
