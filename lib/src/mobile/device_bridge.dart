@@ -4,7 +4,7 @@ import "package:flutter/services.dart";
 /// What the app asks of the phone's own system, which the runners answer over
 /// the `amped/device` channel.
 class DeviceBridge {
-  DeviceBridge([this.channel = const MethodChannel(ampedDeviceChannel)]);
+  DeviceBridge([this.channel = const MethodChannel(DeviceChannel.name)]);
 
   final MethodChannel channel;
 

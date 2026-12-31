@@ -167,7 +167,7 @@ class TextFont {
       text: TextSpan(
         text: char,
         style: const TextStyle(
-          fontFamilyFallback: fallbackFontFamilies,
+          fontFamilyFallback: FallbackFonts.families,
           fontSize: 7,
           height: 1,
           color: ui.Color(0xFFFFFFFF),

@@ -48,7 +48,7 @@ void main() {
 
   testWidgets("the app bundles every fallback font", (tester) async {
     final manifest = await rootBundle.loadString("FontManifest.json");
-    for (final family in fallbackFontFamilies) {
+    for (final family in FallbackFonts.families) {
       expect(manifest, contains(family));
     }
   });
