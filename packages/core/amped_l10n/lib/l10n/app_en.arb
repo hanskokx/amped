@@ -2051,7 +2051,7 @@
   "@mobileFolderSource": {
     "description": "Android app: kind of source that is a folder."
   },
-  "mobileFolderSourceHint": "Music in a folder, kept up to date as it changes",
+  "mobileFolderSourceHint": "Music and videos in a folder, kept up to date as it changes",
   "@mobileFolderSourceHint": {
     "description": "Android app: what a folder source brings."
   },
@@ -2120,9 +2120,9 @@
   "@mobileAllowMusic": {
     "description": "iOS app: row that opens Settings when the Music library was refused."
   },
-  "mobileNeedsAccess": "Amped needs permission to read your music.",
+  "mobileNeedsAccess": "Amped needs permission to read your music and videos.",
   "@mobileNeedsAccess": {
-    "description": "Phone and tablet app: shown when access to music was refused."
+    "description": "Phone and tablet app: shown when access to the phone's media was refused."
   },
   "macSpeexUnsupported": "macOS can't play Speex files.",
   "@macSpeexUnsupported": {

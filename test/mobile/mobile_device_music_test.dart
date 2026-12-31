@@ -13,7 +13,7 @@ class _Bridge implements DeviceBridge {
   int asked = 0;
 
   @override
-  Future<bool> audioAccess() async {
+  Future<bool> mediaAccess({bool audio = true, bool video = false}) async {
     asked++;
     return false;
   }

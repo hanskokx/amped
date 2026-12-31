@@ -282,6 +282,9 @@ class RemoteSourcesLocalizationsEn extends RemoteSourcesLocalizations {
   String get libraryFolderKindShows => 'TV shows';
 
   @override
+  String get libraryFolderKindVideos => 'Videos';
+
+  @override
   String get libraryFolderKindAudiobooks => 'Audiobooks';
 
   @override

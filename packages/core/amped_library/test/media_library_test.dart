@@ -268,6 +268,35 @@ void main() {
     },
   );
 
+  test(
+    "a big folder is listed while it is still being walked",
+    () async {
+      for (var i = 0; i < 100; i++) {
+        File("${dir.path}/c/$i.mp3")
+          ..createSync(recursive: true)
+          ..writeAsStringSync("x");
+      }
+      // What the library holds when each batch of tags is read: the batches
+      // before it are already in, so a folder shows its files as they are
+      // found instead of all at once at the end.
+      final held = <int>[];
+      late MediaLibrary library;
+      library = MediaLibrary(
+        readTags: (files) async {
+          held.add(library.tracks.length);
+          return [for (final f in files) TrackTags(f, title: f)];
+        },
+      );
+      var told = 0;
+      library.addListener(() => told++);
+      await library.add(["${dir.path}/c"]);
+      expect(held, [0, 32, 64, 96]);
+      expect(library.tracks, hasLength(100));
+      // Told of each batch, not only of the end.
+      expect(told, greaterThan(3));
+    },
+  );
+
   Future<MediaLibrary> libraryOf(List<TrackTags> tags) async {
     final folder = Directory("${dir.path}/grouping")..createSync();
     final byPath = <String, TrackTags>{};

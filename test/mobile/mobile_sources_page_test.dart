@@ -22,9 +22,6 @@ class _Bridge extends DeviceBridge {
 
   @override
   Future<List<Map<String, Object?>>> musicSongs() async => const [];
-
-  @override
-  Future<bool> audioAccess() async => false;
 }
 
 void main() {
@@ -122,5 +119,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(h.shell.localizations.mobileFolderSource), findsOneWidget);
+    // Android adds folders of videos through the folder's kind, so the
+    // system's video-folder picker is not offered beside it.
+    expect(find.text(h.shell.localizations.mobileVideoFolder), findsNothing);
   });
 }

@@ -9,7 +9,7 @@ import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_podcast/amped_podcast.dart" show PodcastSearchResult;
 import "package:amped_radio/amped_radio.dart";
 import "package:amped_remote_sources/amped_remote_sources.dart"
-    show AddPodcastFlow, RemoteSourcesApi, removeConfirmation;
+    show AddPodcastFlow, RemoteSourcesApi, folderKindIcon, removeConfirmation;
 import "package:amped_shared_ui/amped_shared_ui.dart";
 import "package:amped_skin/amped_skin.dart";
 import "package:material_ui/material_ui.dart";
@@ -28,6 +28,11 @@ import "video_folders.dart";
 /// The id of the tree's section of the music on the phone itself.
 const deviceSectionId = "device";
 
+/// What the id of a watched folder's videos source starts with: the videos
+/// prefix, then the folder's, so it is told apart from the folder's music
+/// source and from the folders iOS lends.
+const videoFolderSourcePrefix = "$videoSourcePrefix$folderSourcePrefix";
+
 /// The sections of a phone's Media Library: the music on the phone (the
 /// Music library on iOS, the added folders on Android) and the remote
 /// sources. The library view adds the playlists and statistics. With
@@ -37,7 +42,7 @@ const deviceSectionId = "device";
 List<LibrarySourceSection> mobileSections(
   MobileShell shell, {
   VoidCallback? onAddSource,
-  VoidCallback? onAddFolder,
+  Future<bool> Function()? onAddFolder,
 }) {
   final music = shell.music;
   final device = <LibrarySource>[
@@ -97,17 +102,26 @@ List<LibrarySourceSection> mobileSections(
             ),
         ],
       ),
-    _videoSection(shell),
+    ?_videoSection(shell),
     ..._serverSections(shell, onAddSource),
     _radioSection(shell),
   ];
 }
 
-/// The folders of videos on the phone.
-LibrarySourceSection _videoSection(MobileShell shell) => LibrarySourceSection(
-  id: videosSectionId,
-  kind: LibrarySourceKind.videos,
-  sources: [
+/// The folders of videos on the phone: the ones Android watches, listed as
+/// their kind says, and the ones iOS lends through the system's picker. Null
+/// when there is none to list and no way to add one.
+LibrarySourceSection? _videoSection(MobileShell shell) {
+  final music = shell.music;
+  final folders = music is FolderMusic ? music : null;
+  // iOS keeps the system's folder picker; Android adds a folder of videos
+  // through the kind dialog, which offers the video kinds.
+  final canAdd = music is! FolderMusic;
+  final sources = <LibrarySource>[
+    if (folders != null)
+      for (final folder in folders.folders)
+        if (folders.watched.kindFor(folder).takesVideo)
+          _watchedVideoSource(shell, folders, folder),
     for (final folder in shell.videoFolders.folders)
       LibrarySource(
         id: "$videoSourcePrefix${folder.id}",
@@ -120,15 +134,43 @@ LibrarySourceSection _videoSection(MobileShell shell) => LibrarySourceSection(
             ? shell.localizations.mobileNoVideosInFolder
             : shell.localizations.mobileVideoFolderUnreachable,
       ),
-  ],
-  actions: [
-    LibrarySectionAction(
-      shell.localizations.mobileAddVideoFolderRow,
-      () => unawaited(shell.videoFolders.add()),
-      icon: Icons.add,
-    ),
-  ],
-);
+  ];
+  if (sources.isEmpty && !canAdd) return null;
+  return LibrarySourceSection(
+    id: videosSectionId,
+    kind: LibrarySourceKind.videos,
+    sources: sources,
+    actions: [
+      if (canAdd)
+        LibrarySectionAction(
+          shell.localizations.mobileAddVideoFolderRow,
+          () => unawaited(shell.videoFolders.add()),
+          icon: Icons.add,
+        ),
+    ],
+  );
+}
+
+/// The source of the videos of watched [folder], in the videos section: its
+/// own id, so it is told apart from the folder's music source.
+LibrarySource _watchedVideoSource(
+  MobileShell shell,
+  FolderMusic music,
+  String folder,
+) {
+  final kind = music.watched.kindFor(folder);
+  return LibrarySource(
+    id: "$videoFolderSourcePrefix$folder",
+    label: folderName(folder),
+    library: music.videoLibraryOf(folder),
+    icon: folderKindIcon(kind),
+    hasMenu: true,
+    movies: kind == FolderKind.movies,
+    shows: kind == FolderKind.shows,
+    plainVideos: kind != FolderKind.movies && kind != FolderKind.shows,
+    emptyMessage: shell.localizations.mobileNoVideosInFolder,
+  );
+}
 
 /// The radio: one page that lists the directory, with the stations kept as
 /// favorites pinned above its genres.
@@ -433,20 +475,24 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     }
     final text = shell.localizations;
     final music = shell.music;
-    if (music is FolderMusic && source.id.startsWith(folderSourcePrefix)) {
-      final folder = source.id.substring(folderSourcePrefix.length);
-      _menu([
-        NativeMenuItem(
-          label: text.libraryRemoveSource,
-          onSelected: () => unawaited(
-            _confirmRemove(
-              text.mobileRemoveFolderConfirm(source.label),
-              () => music.remove(folder),
+    // A watched folder — its music, or its videos — is removed as a whole.
+    if (music is FolderMusic) {
+      for (final prefix in [videoFolderSourcePrefix, folderSourcePrefix]) {
+        if (!source.id.startsWith(prefix)) continue;
+        final folder = source.id.substring(prefix.length);
+        _menu([
+          NativeMenuItem(
+            label: text.libraryRemoveSource,
+            onSelected: () => unawaited(
+              _confirmRemove(
+                text.mobileRemoveFolderConfirm(source.label),
+                () => music.remove(folder),
+              ),
             ),
           ),
-        ),
-      ], header: MenuHeading.icon(title: source.label, icon: Icons.folder));
-      return;
+        ], header: MenuHeading.icon(title: source.label, icon: Icons.folder));
+        return;
+      }
     }
     // A server's audiobooks are a source of their own.
     final id = source.id.startsWith(bookSourcePrefix)
@@ -573,7 +619,9 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
     final server = isBooks ? id.substring(bookSourcePrefix.length) : id;
     if (_videoFolder(id) != null) {
       await shell.videoFolders.rescan();
-    } else if (id == musicSourceId || id.startsWith(folderSourcePrefix)) {
+    } else if (id == musicSourceId ||
+        id.startsWith(folderSourcePrefix) ||
+        id.startsWith(videoFolderSourcePrefix)) {
       final music = shell.music;
       if (music is MusicAppLibrary && !(music.allowed ?? false)) {
         await music.load();
@@ -663,8 +711,7 @@ class _MobileLibraryViewState extends State<MobileLibraryView> {
                     final sections = mobileSections(
                       shell,
                       onAddSource: _addSource,
-                      onAddFolder: () =>
-                          unawaited(shell.addMusicFolder(context)),
+                      onAddFolder: shell.addMediaFolder,
                     );
                     final music = shell.music;
                     final denied =

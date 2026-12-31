@@ -337,12 +337,19 @@ class LibrarySourceManager extends ArcaneService implements ServerRatings {
   LocalFolderViews? _localFolders;
 
   /// Takes the folders of a phone, whose tracks are in a [library] of their
-  /// own, so their books and episodes are listed and keep their place.
-  void attachFolders(WatchFolders folders, {required MediaLibrary library}) {
+  /// own, so their books and episodes are listed and keep their place. The
+  /// videos of the folders that take them are in [videos], when the app has
+  /// one.
+  void attachFolders(
+    WatchFolders folders, {
+    required MediaLibrary library,
+    MediaLibrary? videos,
+  }) {
     _localFolders?.dispose();
     _follow(
       _localFolders = LocalFolderViews(
         local: library,
+        videos: videos,
         folders: folders,
         progressStore: progressStore,
       ),

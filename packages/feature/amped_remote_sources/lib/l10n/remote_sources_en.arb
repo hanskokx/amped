@@ -342,6 +342,10 @@
   "@libraryFolderKindShows": {
     "description": "A kind of folder."
   },
+  "libraryFolderKindVideos": "Videos",
+  "@libraryFolderKindVideos": {
+    "description": "A kind of folder: video files, listed as plain videos."
+  },
   "libraryFolderKindAudiobooks": "Audiobooks",
   "@libraryFolderKindAudiobooks": {
     "description": "A kind of folder."

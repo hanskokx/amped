@@ -85,11 +85,15 @@ location is the file's `content:` address with the name after a `#`
 read it; on an iPhone it is the file's path, reopened on each launch through a
 saved bookmark.
 
-`VideoFolders` holds the folders of videos, each picked with the system's folder
-picker, which is all the access asked for. The system lists a folder's videos
-(`videoFolderFiles`) on launch and when the app returns to the front, and each
-folder is a source in the Media Library's Videos section. On an iPhone a folder
-that could not be opened is tried again each time it is read.
+`VideoFolders` holds the folders of videos on iPhone and iPad, each picked with
+the system's folder picker, which is all the access asked for. The system lists
+a folder's videos (`videoFolderFiles`) on launch and when the app returns to the
+front, and each folder is a source in the Media Library's Videos section. On an
+iPhone a folder that could not be opened is tried again each time it is read.
+Android adds folders of videos as watched folders instead, through the one
+folder flow: Add folder asks what the folder holds, and a folder whose kind
+takes videos is a source in the Videos section as well as, when its kind takes
+audio, in the device's own section.
 
 On Android, libass cannot see the phone's fonts and falls back to none, so it is
 given a copy of Roboto; a track with a script Roboto lacks is drawn by the app

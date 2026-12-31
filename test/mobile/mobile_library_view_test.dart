@@ -790,6 +790,106 @@ void main() {
     expect(song.existsSync(), isTrue);
   });
 
+  testWidgets("a folder of videos is listed under Videos on Android", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    final music = FolderMusic(bridge, store: settings);
+    final folder = Directory.systemTemp.createTempSync("VideoFolder");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    File("${folder.path}/clip.mp4").writeAsStringSync("x");
+    MobileServices.register(player: shell.player, sources: sources);
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      persistence: scratchPersistence(shell.player),
+      music: music,
+      bridge: bridge,
+    );
+    await tester.runAsync(
+      () => music.add(folder.path, kind: FolderKind.videos),
+    );
+
+    final sections = mobileSections(shell);
+    final section = sections.singleWhere(
+      (s) => s.id == videosSectionId,
+    );
+    expect(section.sources, hasLength(1));
+    final source = section.sources.single;
+    // Its own id, told apart from the folder's music source.
+    expect(source.id, "$videoFolderSourcePrefix${folder.path}");
+    expect(source.label, folderName(folder.path));
+    expect(source.icon, folderKindIcon(FolderKind.videos));
+    expect(source.plainVideos, isTrue);
+    expect(source.movies, isFalse);
+    expect(source.shows, isFalse);
+    expect(source.library!.tracks.single.path, "${folder.path}/clip.mp4");
+    // Android adds folders of videos through the kind dialog, so the section
+    // has no row of its own.
+    expect(section.actions, isEmpty);
+    // A folder of videos takes no audio, so no section lists it as music;
+    // a mixed folder is in both (see below).
+    expect(
+      mobileSources(shell).map((s) => s.id),
+      isNot(contains("$folderSourcePrefix${folder.path}")),
+    );
+  });
+
+  testWidgets("a mixed folder is in the device and the Videos sections", (
+    tester,
+  ) async {
+    final bridge = _Bridge();
+    final music = FolderMusic(bridge, store: settings);
+    final folder = Directory.systemTemp.createTempSync("MixedFolder");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    MobileServices.register(player: shell.player, sources: sources);
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      persistence: scratchPersistence(shell.player),
+      music: music,
+      bridge: bridge,
+    );
+    await tester.runAsync(() => music.add(folder.path));
+
+    final sections = mobileSections(shell);
+    final device = sections.singleWhere((s) => s.id == deviceSectionId);
+    expect(
+      device.sources.map((s) => s.id),
+      contains("$folderSourcePrefix${folder.path}"),
+    );
+    final videos = sections.singleWhere((s) => s.id == videosSectionId);
+    expect(
+      videos.sources.map((s) => s.id),
+      contains("$videoFolderSourcePrefix${folder.path}"),
+    );
+  });
+
+  testWidgets("a folder of music is not listed under Videos", (tester) async {
+    final bridge = _Bridge();
+    final music = FolderMusic(bridge, store: settings);
+    final folder = Directory.systemTemp.createTempSync("MusicFolder");
+    addTearDown(() => folder.deleteSync(recursive: true));
+    MobileServices.register(player: shell.player, sources: sources);
+    shell = MobileShell(
+      player: shell.player,
+      skins: shell.skins,
+      localizations: text,
+      persistence: scratchPersistence(shell.player),
+      music: music,
+      bridge: bridge,
+    );
+    await tester.runAsync(
+      () => music.add(folder.path, kind: FolderKind.music),
+    );
+
+    final sections = mobileSections(shell);
+    // Nothing takes videos: no Videos section at all.
+    expect(sections.where((s) => s.id == videosSectionId), isEmpty);
+  });
+
   testWidgets("on a wide screen the pages keep to a readable width", (
     tester,
   ) async {

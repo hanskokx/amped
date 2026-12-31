@@ -235,9 +235,11 @@ class MobileSourcesView extends StatelessWidget {
                 icon: Icons.folder,
                 title: text.mobileFolderSource,
                 description: text.mobileFolderSourceHint,
-                onTap: () => unawaited(_addFolder(context, music)),
+                onTap: () => unawaited(_addFolder(context)),
               ),
-            if (editing == null)
+            // iOS keeps the system's folder picker for videos; Android adds
+            // them as folders, through the kind dialog the folder opens.
+            if (editing == null && music is! FolderMusic)
               SourceChoice.icon(
                 icon: Icons.video_library,
                 title: text.mobileVideoFolder,
@@ -251,12 +253,9 @@ class MobileSourcesView extends StatelessWidget {
   }
 
   /// Adds a folder. A page that is only for adding closes once it has one.
-  Future<void> _addFolder(BuildContext context, FolderMusic music) async {
-    final before = music.folders.length;
-    await shell.addMusicFolder(context);
-    if (adding && context.mounted && music.folders.length > before) {
-      Navigator.of(context).pop();
-    }
+  Future<void> _addFolder(BuildContext context) async {
+    final added = await shell.addMediaFolder();
+    if (added && adding && context.mounted) Navigator.of(context).pop();
   }
 
   Future<void> _addVideoFolder(BuildContext context) async {

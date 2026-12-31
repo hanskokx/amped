@@ -4,10 +4,13 @@ import "package:material_ui/material_ui.dart";
 
 import "../generated/remote_sources_localizations.dart";
 
-/// The kinds a phone or tablet offers: it plays no video.
+/// The kinds a phone or tablet offers.
 const handheldFolderKinds = [
   FolderKind.mixed,
   FolderKind.music,
+  FolderKind.movies,
+  FolderKind.shows,
+  FolderKind.videos,
   FolderKind.audiobooks,
   FolderKind.podcasts,
 ];
@@ -19,6 +22,7 @@ String folderKindName(RemoteSourcesLocalizations l10n, FolderKind kind) =>
       FolderKind.music => l10n.libraryFolderKindMusic,
       FolderKind.movies => l10n.libraryFolderKindMovies,
       FolderKind.shows => l10n.libraryFolderKindShows,
+      FolderKind.videos => l10n.libraryFolderKindVideos,
       FolderKind.audiobooks => l10n.libraryFolderKindAudiobooks,
       FolderKind.podcasts => l10n.libraryFolderKindPodcasts,
     };
@@ -28,6 +32,7 @@ IconData folderKindIcon(FolderKind kind) => switch (kind) {
   FolderKind.music => Icons.library_music_outlined,
   FolderKind.movies => Icons.movie_outlined,
   FolderKind.shows => Icons.tv,
+  FolderKind.videos => Icons.video_library_outlined,
   FolderKind.audiobooks => Icons.menu_book_outlined,
   FolderKind.podcasts => Icons.podcasts,
 };

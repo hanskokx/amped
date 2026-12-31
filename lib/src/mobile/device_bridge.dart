@@ -139,9 +139,14 @@ class DeviceBridge {
   Future<void> shareFile(String path) =>
       channel.invokeMethod<void>("shareFile", {"path": path});
 
-  /// Android: asks to read audio files, the first time; whether it may.
-  Future<bool> audioAccess() async =>
-      await channel.invokeMethod<bool>("audioAccess") ?? false;
+  /// Android: asks to read the audio, the videos or both in shared storage,
+  /// the first time; whether it may.
+  Future<bool> mediaAccess({bool audio = true, bool video = false}) async =>
+      await channel.invokeMethod<bool>("mediaAccess", {
+        "audio": audio,
+        "video": video,
+      }) ??
+      false;
 
   /// Android: makes a writable app-owned copy of [path], asking the user for
   /// folder access when needed. The copy must be committed or discarded.

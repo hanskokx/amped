@@ -12,6 +12,7 @@ class _Bridge extends DeviceBridge {
   bool allowed = true;
   List<Map<String, Object?>> songs = [];
   String? exported;
+  ({bool audio, bool video})? accessAsked;
 
   @override
   Future<bool> musicAccess() async => allowed;
@@ -19,6 +20,12 @@ class _Bridge extends DeviceBridge {
   Future<List<Map<String, Object?>>> musicSongs() async => songs;
   @override
   Future<String?> musicExport(String id, String folder) async => exported;
+
+  @override
+  Future<bool> mediaAccess({bool audio = true, bool video = false}) async {
+    accessAsked = (audio: audio, video: video);
+    return true;
+  }
 }
 
 void main() {
@@ -102,6 +109,9 @@ void main() {
           accepts: (path) => !path.endsWith(".jpg") && !path.endsWith(".mp4"),
           readTags: (files) async => [for (final f in files) TrackTags(f)],
         ),
+        videos: MediaLibrary.videos(
+          readTags: (files) async => [for (final f in files) TrackTags(f)],
+        ),
       );
     });
     tearDown(() async {
@@ -145,6 +155,67 @@ void main() {
         [for (final f in files) f.substring(root.path.length + 1)],
         ["Rock/a.mp3", "Rock/live/b.m4a"],
       );
+    });
+
+    test("a folder of videos keeps its videos beside its audio", () async {
+      final rock = "${root.path}/Rock";
+      await music.add(rock, kind: FolderKind.videos);
+      // The audio library takes none of it.
+      expect(music.library.tracks, isEmpty);
+      expect(
+        [
+          for (final track in music.videoLibraryOf(rock).tracks)
+            track.path.substring(root.path.length + 1),
+        ],
+        ["Rock/clip.mp4"],
+      );
+    });
+
+    test("a mixed folder lists audio and videos apart", () async {
+      final rock = "${root.path}/Rock";
+      await music.add(rock);
+      expect(names(rock), containsAll(["Rock/a.mp3", "Rock/live/b.m4a"]));
+      expect(
+        [
+          for (final track in music.videoLibraryOf(rock).tracks)
+            track.path.substring(root.path.length + 1),
+        ],
+        ["Rock/clip.mp4"],
+      );
+    });
+
+    test("removing a folder takes its videos away too", () async {
+      final rock = "${root.path}/Rock";
+      await music.add(rock);
+      await music.remove(rock);
+      expect(music.folders, isEmpty);
+      expect(music.videoLibraryOf(rock).tracks, isEmpty);
+    });
+
+    test("starting up asks only for what the folders take", () async {
+      final store = MemoryKeyValueStore();
+      final bridge = _Bridge();
+      final saved = FolderMusic(
+        store: store,
+        _Bridge(),
+        library: MediaLibrary(readTags: (files) async => const []),
+        videos: MediaLibrary.videos(
+          readTags: (files) async => const [],
+        ),
+      );
+      await saved.add("${root.path}/Rock", kind: FolderKind.videos);
+      saved.dispose();
+
+      final again = FolderMusic(
+        store: store,
+        bridge,
+        library: MediaLibrary(readTags: (files) async => const []),
+        videos: MediaLibrary.videos(readTags: (files) async => const []),
+      );
+      addTearDown(again.dispose);
+      await again.load();
+      // The folder is of videos only: no ask for the audio.
+      expect(bridge.accessAsked, (audio: false, video: true));
     });
   });
 }

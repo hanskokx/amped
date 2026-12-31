@@ -45,6 +45,15 @@ entry with several tags goes under the group of its first tag.
   says so.
 - [all] Preferences > Audio has a switch for keeping a track's pitch when its
   speed changes; off, faster speeds raise the pitch and slower ones lower it.
+- [all] The Media Library lists a folder's files while it is still walking the
+  folder, instead of showing none of them until the walk is done.
+
+### [android]
+
+- [android] Folders are added one way: Add folder asks what the folder holds —
+  plain videos are now among the kinds — and asks only for the access those
+  files need. The separate way to add a folder of videos is gone; iPhone and
+  iPad keep theirs.
 
 ### [desktop]
 
@@ -60,6 +69,8 @@ entry with several tags goes under the group of its first tag.
   time a track takes instead of the track's own seconds: at double speed the
   time displays count half as fast. The main window, the playlist window,
   classic skins and the tray's mini player follow it.
+- [desktop] A watched folder can be said to hold plain videos: they are listed
+  under Videos, and the folder's audio files are left out.
 
 ### [mobile]
 

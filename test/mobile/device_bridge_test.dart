@@ -236,11 +236,16 @@ void main() {
       expect(calls.first.arguments, {"path": "/a.mp3"});
     });
 
-    test("asks for access to audio files and the Music library", () async {
-      expect(await bridge.audioAccess(), isFalse);
-      expect(await bridge.musicAccess(), isFalse);
+    test("asks for access to the audio, the videos or both", () async {
+      expect(await bridge.mediaAccess(), isFalse);
+      expect(calls.last.method, "mediaAccess");
+      expect(calls.last.arguments, {"audio": true, "video": false});
+      expect(await bridge.mediaAccess(video: true), isFalse);
+      expect(calls.last.arguments, {"audio": true, "video": true});
+      expect(await bridge.mediaAccess(audio: false, video: true), isFalse);
+      expect(calls.last.arguments, {"audio": false, "video": true});
       reply = (_) => true;
-      expect(await bridge.audioAccess(), isTrue);
+      expect(await bridge.mediaAccess(video: true), isTrue);
       expect(await bridge.musicAccess(), isTrue);
     });
 

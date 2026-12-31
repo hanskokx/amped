@@ -26,7 +26,11 @@ class MobileDeviceMusic {
   }) {
     this.music = music ?? _make(keepTags);
     if (this.music case final FolderMusic folders) {
-      sources.attachFolders(folders.watched, library: folders.library);
+      sources.attachFolders(
+        folders.watched,
+        library: folders.library,
+        videos: folders.videos,
+      );
     }
   }
 
@@ -96,7 +100,11 @@ class MobileDeviceMusic {
     } on Object {
       return false;
     }
-    if (_askedFor.add(entry.location) && await bridge.audioAccess()) {
+    // EACCES: the file is there, and Android won't let Amped read it. A
+    // video asks for the video permission, an audio file for the audio one.
+    final video = MediaFiles.isVideo(entry.location);
+    if (_askedFor.add(entry.location) &&
+        await bridge.mediaAccess(audio: !video, video: video)) {
       unawaited(player.playIndex(index));
     } else {
       _accessNeeded();

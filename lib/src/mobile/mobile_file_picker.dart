@@ -2,10 +2,11 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped_l10n/amped_l10n.dart";
-import "package:amped_library/amped_library.dart";
 import "package:amped_logging/amped_logging.dart";
 import "package:amped_platform_ui/amped_platform_ui.dart";
 import "package:amped_playlist/amped_playlist.dart";
+import "package:amped_remote_sources/amped_remote_sources.dart"
+    show handheldFolderKinds, pickFolderKind;
 import "package:file_selector/file_selector.dart" as picker;
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
@@ -43,16 +44,21 @@ class MobileFilePicker {
   final Future<String> Function() _supportFolder;
   final void Function(String message) _showMessage;
 
-  /// Says that the app may not read audio files, and where to allow it.
+  /// Says that the app may not read the phone's files, and where to allow
+  /// it.
   final VoidCallback _accessNeeded;
   final BuildContext? Function() _context;
 
   /// Replaces the playlist with the tracks and plays them.
   final Future<void> Function(List<String> locations) _play;
 
-  /// Android's folder picker, once the app may read audio files.
-  Future<String?> _pickAndroidFolder() async {
-    if (!await bridge.audioAccess()) {
+  /// Android's folder picker, once the app may read the audio, the videos or
+  /// both that a folder of the kind being added holds.
+  Future<String?> _pickAndroidFolder({
+    bool audio = true,
+    bool video = false,
+  }) async {
+    if (!await bridge.mediaAccess(audio: audio, video: video)) {
       _accessNeeded();
       return null;
     }
@@ -110,12 +116,22 @@ class MobileFilePicker {
     }
   }
 
-  /// Android: adds a folder to the Media Library, watched for changes.
-  Future<void> addMusicFolder([FolderKind kind = FolderKind.mixed]) async {
+  /// Android: asks what a folder holds, then adds it to the Media Library,
+  /// watched for changes, after asking to read the audio, the videos or both
+  /// that a folder of that kind takes. Whether one was added.
+  Future<bool> addMediaFolder() async {
     final folders = _music();
-    if (folders is! FolderMusic) return;
-    final folder = await _pickAndroidFolder();
-    if (folder != null) await folders.add(folder, kind: kind);
+    final context = _context();
+    if (folders is! FolderMusic || context == null) return false;
+    final kind = await pickFolderKind(context, kinds: handheldFolderKinds);
+    if (kind == null) return false;
+    final folder = await _pickAndroidFolder(
+      audio: kind.takesAudio,
+      video: kind.takesVideo,
+    );
+    if (folder == null) return false;
+    await folders.add(folder, kind: kind);
+    return true;
   }
 
   /// The audio and video files the user picks, in one go, that Amped plays:

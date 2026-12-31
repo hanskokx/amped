@@ -401,25 +401,37 @@ class MediaLibrary extends ArcaneService {
 
   /// Adds the audio files of [locations]: files as they are, folders with
   /// everything in them. Files that are already in the library are skipped,
-  /// and tags the cache has are not read from the files again.
+  /// and tags the cache has are not read from the files again. Files are
+  /// listed as they are found, so a big folder shows its files while it is
+  /// still being walked.
   Future<void> add(Iterable<String> locations) async {
     if (_scanning) return;
     _scanning = true;
     _cancelRequested = false;
     _scanned = 0;
     notifyListeners();
+    // Files already in the library are skipped, and so are repeats.
+    final seen = <String>{};
+    final pending = <String>[];
+    Future<void> drain() async {
+      if (pending.isEmpty) return;
+      final batch = pending.toList();
+      pending.clear();
+      await _take(batch);
+    }
+
+    Future<void> found(String file) async {
+      if (!seen.add(file) || _tracks.containsKey(file)) return;
+      pending.add(file);
+      if (pending.length >= _batchSize) await drain();
+    }
+
     try {
-      final files = <String>[];
       for (final location in locations) {
-        files.addAll(await _expand(location));
+        if (_disposed || _cancelRequested) break;
+        await _expand(location, found);
       }
-      // Files already in the library are skipped, and so are repeats.
-      await _take(
-        {
-          for (final file in files)
-            if (!_tracks.containsKey(file)) file,
-        }.toList(),
-      );
+      await drain();
     } finally {
       _scanning = false;
       _cancelRequested = false;
@@ -550,29 +562,39 @@ class MediaLibrary extends ArcaneService {
     }
   }
 
-  Future<List<String>> _expand(String location) async {
+  /// Every file [location] is: the file itself when it is one the library
+  /// takes, and everything under it when it is a folder, each handed to
+  /// [found] as it is walked to.
+  Future<void> _expand(
+    String location,
+    Future<void> Function(String file) found,
+  ) async {
     if (await FileSystemEntity.isDirectory(location)) {
-      final files = <String>[];
-      await _walk(Directory(location), files);
-      files.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-      return files;
+      await _walk(Directory(location), found);
+    } else if (accepts(location)) {
+      await found(location);
     }
-    return accepts(location) ? [location] : const [];
   }
 
-  /// Collects the audio files under [directory] into [files].
+  /// Collects the audio files under [directory], handing each to [found].
   ///
   /// Apple Music's library bundle (`Music Library.musiclibrary`) sits in
   /// ~/Music; macOS asks for "media library" access whenever a process
   /// reads inside it, and asks again on every launch. It holds no audio we
   /// can use, so it is not entered.
-  Future<void> _walk(Directory directory, List<String> files) async {
+  Future<void> _walk(
+    Directory directory,
+    Future<void> Function(String file) found,
+  ) async {
     try {
       await for (final entity in directory.list()) {
+        if (_disposed || _cancelRequested) return;
         if (entity is Directory) {
-          if (!_isProtectedBundle(entity.path)) await _walk(entity, files);
+          if (!_isProtectedBundle(entity.path)) {
+            await _walk(entity, found);
+          }
         } else if (entity is File && accepts(entity.path)) {
-          files.add(entity.path);
+          await found(entity.path);
         }
       }
     } on FileSystemException catch (error) {

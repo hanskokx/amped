@@ -6,15 +6,17 @@ enum FolderKind {
   music,
   movies,
   shows,
+  videos,
   audiobooks,
   podcasts;
 
   /// Whether the folder's audio files are taken.
-  bool get takesAudio => this != movies && this != shows;
+  bool get takesAudio => this != movies && this != shows && this != videos;
 
   /// Whether the folder's audio is music.
   bool get isMusic => this == mixed || this == music;
 
   /// Whether the folder's video files are taken.
-  bool get takesVideo => this == mixed || this == movies || this == shows;
+  bool get takesVideo =>
+      this == mixed || this == movies || this == shows || this == videos;
 }

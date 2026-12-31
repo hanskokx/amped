@@ -31,7 +31,7 @@ import io.flutter.plugin.common.PluginRegistry
 import java.io.File
 import java.util.UUID
 
-/// Answers the `amped/device` channel on Android: audio access, the copies of
+/// Answers the `amped/device` channel on Android: media access, the copies of
 /// the files other apps asked Amped to open, staging tag writes and sharing.
 ///
 /// The generated plugin registrar registers this with every engine, so the
@@ -46,27 +46,36 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
     private var videoExtensions: Set<String> = emptySet()
     private var videoAwake = false
     private var videoFolderResult: MethodChannel.Result? = null
-    private var audioAccessResult: MethodChannel.Result? = null
+    private var mediaAccessResult: MethodChannel.Result? = null
     private var tagWriteResult: MethodChannel.Result? = null
     private var tagWritePath: String? = null
     private var attachedChannel: MethodChannel? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
-    // What reading the audio in shared storage takes.
-    private val audioPermission =
-        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
-        else Manifest.permission.READ_EXTERNAL_STORAGE
+    // What reading the audio and the videos in shared storage takes: one
+    // permission covers both on older releases, two from API 33.
+    private fun storagePermissions(audio: Boolean, video: Boolean): List<String> =
+        when {
+            !audio && !video -> emptyList()
+            Build.VERSION.SDK_INT < 33 ->
+                listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            else ->
+                listOfNotNull(
+                    if (audio) Manifest.permission.READ_MEDIA_AUDIO else null,
+                    if (video) Manifest.permission.READ_MEDIA_VIDEO else null,
+                )
+        }
 
     private val permissionListener =
         PluginRegistry.RequestPermissionsResultListener { requestCode, _, grantResults ->
-            if (requestCode != AUDIO_REQUEST) {
+            if (requestCode != MEDIA_ACCESS_REQUEST) {
                 return@RequestPermissionsResultListener false
             }
-            audioAccessResult?.success(
-                grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED,
+            mediaAccessResult?.success(
+                grantResults.all { it == PackageManager.PERMISSION_GRANTED },
             )
-            audioAccessResult = null
+            mediaAccessResult = null
             true
         }
 
@@ -115,8 +124,8 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         mediaResult = null
         videoFolderResult?.success(null)
         videoFolderResult = null
-        audioAccessResult?.success(false)
-        audioAccessResult = null
+        mediaAccessResult?.success(false)
+        mediaAccessResult = null
         tagWriteResult?.error(
             "tag_write_cancelled",
             "Folder access was not granted.",
@@ -137,7 +146,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
 
     private fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "audioAccess" -> audioAccess(result)
+            "mediaAccess" -> mediaAccess(call, result)
             "prepareTagWrite" ->
                 prepareTagWrite(call.argument<String>("path")!!, result)
             "commitTagWrite" ->
@@ -497,23 +506,27 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             true
         }
 
-    /// Whether reading audio in shared storage is allowed, asking the first
-    /// time. Without a window there is nothing to ask through, so the answer
-    /// is no.
-    private fun audioAccess(result: MethodChannel.Result) {
-        if (context.checkSelfPermission(audioPermission) ==
-            PackageManager.PERMISSION_GRANTED
+    /// Whether reading the audio, the videos or both in shared storage is
+    /// allowed, asking the first time. Without a window there is nothing to
+    /// ask through, so the answer is no.
+    private fun mediaAccess(call: MethodCall, result: MethodChannel.Result) {
+        val audio = call.argument<Boolean>("audio") ?: true
+        val video = call.argument<Boolean>("video") ?: false
+        val wanted = storagePermissions(audio, video)
+        if (wanted.all {
+                context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+            }
         ) {
             result.success(true)
             return
         }
         val current = activity
-        if (current == null || audioAccessResult != null) {
+        if (current == null || mediaAccessResult != null) {
             result.success(false)
             return
         }
-        audioAccessResult = result
-        current.requestPermissions(arrayOf(audioPermission), AUDIO_REQUEST)
+        mediaAccessResult = result
+        current.requestPermissions(wanted.toTypedArray(), MEDIA_ACCESS_REQUEST)
     }
 
     private fun prepareTagWrite(path: String, result: MethodChannel.Result) {
@@ -813,7 +826,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
         /// that a file arrived. Null while no engine runs.
         var channel: MethodChannel? = null
 
-        private const val AUDIO_REQUEST = 7401
+        private const val MEDIA_ACCESS_REQUEST = 7401
         private const val TAG_WRITE_REQUEST = 7402
         private const val MEDIA_PICK_REQUEST = 7404
         private const val VIDEO_FOLDER_REQUEST = 7405
