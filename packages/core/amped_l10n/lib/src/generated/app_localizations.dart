@@ -2691,7 +2691,7 @@ abstract class AppLocalizations {
   /// Android app: what a folder source brings.
   ///
   /// In en, this message translates to:
-  /// **'Music in a folder, kept up to date as it changes'**
+  /// **'Music and videos in a folder, kept up to date as it changes'**
   String get mobileFolderSourceHint;
 
   /// Phone and tablet app: kind of source that is a folder of videos.
@@ -2784,10 +2784,10 @@ abstract class AppLocalizations {
   /// **'Allow access to your music'**
   String get mobileAllowMusic;
 
-  /// Phone and tablet app: shown when access to music was refused.
+  /// Phone and tablet app: shown when access to the phone's media was refused.
   ///
   /// In en, this message translates to:
-  /// **'Amped needs permission to read your music.'**
+  /// **'Amped needs permission to read your music and videos.'**
   String get mobileNeedsAccess;
 
   /// macOS app: shown in the song title when a Speex track is skipped because it can't be decoded there.

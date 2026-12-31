@@ -1562,7 +1562,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mobileFolderSourceHint =>
-      'Music in a folder, kept up to date as it changes';
+      'Music and videos in a folder, kept up to date as it changes';
 
   @override
   String get mobileVideoFolder => 'Video folder';
@@ -1617,7 +1617,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileAllowMusic => 'Allow access to your music';
 
   @override
-  String get mobileNeedsAccess => 'Amped needs permission to read your music.';
+  String get mobileNeedsAccess =>
+      'Amped needs permission to read your music and videos.';
 
   @override
   String get macSpeexUnsupported => 'macOS can\'t play Speex files.';

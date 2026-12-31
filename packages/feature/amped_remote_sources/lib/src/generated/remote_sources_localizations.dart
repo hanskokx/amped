@@ -550,6 +550,12 @@ abstract class RemoteSourcesLocalizations {
   /// **'TV shows'**
   String get libraryFolderKindShows;
 
+  /// A kind of folder: video files, listed as plain videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get libraryFolderKindVideos;
+
   /// A kind of folder.
   ///
   /// In en, this message translates to:

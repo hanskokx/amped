@@ -168,7 +168,7 @@ the list offers to add a source to it.
 
 **Folder kind**:
 What a watched folder or a share source is said to hold (`FolderKind`): music,
-movies, TV shows, audiobooks, podcasts, or mixed (music and videos, the
+movies, TV shows, videos, audiobooks, podcasts, or mixed (music and videos, the
 default). It decides
 which files are taken from the folder and where the Media Library lists them.
 For books, podcasts, movies and shows, what a file's tags don't say comes from
@@ -204,8 +204,10 @@ It is shown with what the `.nfo` beside it says, as Kodi and Jellyfin write
 them, else with its MP4 tags.
 
 **Video folder**:
-On a phone or tablet, a folder of videos the user picked, listed in the Media
-Library's Videos section. Its videos are played where they are.
+On iPhone and iPad, a folder of videos the user picked with the system's folder
+picker, listed in the Media Library's Videos section. Its videos are played
+where they are. On Android, folders of videos are watched folders whose kind is
+Videos, listed in the same section.
 
 **Refresh scope**:
 The sources a Refresh from the empty space of a Media Library view reads anew:

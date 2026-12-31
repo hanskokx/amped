@@ -141,25 +141,38 @@ class MusicAppLibrary extends DeviceMusic {
 }
 
 /// Android: the folders added to the Media Library, watched for changes.
+/// The folders that take videos keep their videos in a library of their
+/// own, beside the audio.
 class FolderMusic extends DeviceMusic {
   FolderMusic(
     this.bridge, {
     required KeyValueStore store,
     MediaLibrary? library,
-  }) : library = library ?? MediaLibrary(accepts: isHandheldName) {
-    watched = WatchFolders(library: this.library, store: store);
+    MediaLibrary? videos,
+  }) : library = library ?? MediaLibrary(accepts: isHandheldName),
+       videos = videos ?? MediaLibrary.videos() {
+    watched = WatchFolders(
+      library: this.library,
+      videos: this.videos,
+      store: store,
+    );
     this.library.addListener(_split);
+    this.videos.addListener(_split);
     watched.addListener(_split);
   }
 
   final DeviceBridge bridge;
 
-  /// The tracks of all the folders.
+  /// The audio tracks of all the folders.
   final MediaLibrary library;
+
+  /// The video files under the folders that take them.
+  final MediaLibrary videos;
   late final WatchFolders watched;
 
   /// Each folder's own tracks, as its source lists them.
   final Map<String, MediaLibrary> _byFolder = {};
+  final Map<String, MediaLibrary> _videosByFolder = {};
 
   List<String> get folders => watched.folders;
 
@@ -167,8 +180,18 @@ class FolderMusic extends DeviceMusic {
     accepts: isHandheldName,
   )..replaceWith(_under(folder));
 
+  /// The video tracks of [folder], as its source lists them.
+  MediaLibrary videoLibraryOf(String folder) =>
+      _videosByFolder[folder] ??= MediaLibrary.videos()
+        ..replaceWith(_videosUnder(folder));
+
   Iterable<TrackTags> _under(String folder) => [
     for (final track in library.tracks)
+      if (track.path.startsWith("$folder/")) track,
+  ];
+
+  Iterable<TrackTags> _videosUnder(String folder) => [
+    for (final track in videos.tracks)
       if (track.path.startsWith("$folder/")) track,
   ];
 
@@ -176,6 +199,10 @@ class FolderMusic extends DeviceMusic {
     _byFolder.removeWhere((folder, _) => !folders.contains(folder));
     for (final MapEntry(:key, :value) in _byFolder.entries) {
       value.replaceWith(_under(key));
+    }
+    _videosByFolder.removeWhere((folder, _) => !folders.contains(folder));
+    for (final MapEntry(:key, :value) in _videosByFolder.entries) {
+      value.replaceWith(_videosUnder(key));
     }
     notifyListeners();
   }
@@ -187,9 +214,19 @@ class FolderMusic extends DeviceMusic {
       // Nothing to ask about until a folder was added. After that, the
       // folders outlive the permission: it is revoked by the system for an
       // app left unused, or by the user, and reading a file then fails with
-      // "permission denied". Ask again, and read the folders once it's back.
-      if (folders.isNotEmpty && await bridge.audioAccess()) {
-        await watched.rescan();
+      // "permission denied". Ask again for what the folders' kinds take,
+      // and read the folders once it's back.
+      if (folders.isNotEmpty) {
+        var audio = false;
+        var video = false;
+        for (final folder in folders) {
+          final kind = watched.kindFor(folder);
+          if (kind.takesAudio) audio = true;
+          if (kind.takesVideo) video = true;
+        }
+        if (await bridge.mediaAccess(audio: audio, video: video)) {
+          await watched.rescan();
+        }
       }
     } on Object catch (error) {
       Arcane.log(
@@ -210,27 +247,38 @@ class FolderMusic extends DeviceMusic {
 
   /// Forgets [folder] and its tracks.
   Future<void> remove(String folder) async {
-    final gone = [for (final track in _under(folder)) track.path];
+    final gone = [
+      for (final track in _under(folder)) track.path,
+      for (final track in _videosUnder(folder)) track.path,
+    ];
     // A folder added inside another keeps what the other holds.
     await watched.remove(folder);
     final kept = [
       for (final path in gone)
         if (!folders.any((other) => path.startsWith("$other/"))) path,
     ];
-    if (kept.isNotEmpty) await library.remove(kept);
+    if (kept.isNotEmpty) {
+      await library.remove(kept);
+      await videos.remove(kept);
+    }
     _split();
   }
 
   @override
   void dispose() {
     library.removeListener(_split);
+    videos.removeListener(_split);
     watched
       ..removeListener(_split)
       ..dispose();
     for (final folder in _byFolder.values) {
       folder.dispose();
     }
+    for (final folder in _videosByFolder.values) {
+      folder.dispose();
+    }
     library.dispose();
+    videos.dispose();
     super.dispose();
   }
 }

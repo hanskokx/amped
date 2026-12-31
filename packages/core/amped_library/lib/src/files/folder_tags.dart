@@ -46,7 +46,7 @@ TrackTags folderTags(
   );
 
   switch (kind) {
-    case FolderKind.movies:
+    case FolderKind.movies || FolderKind.videos:
       return named(title: tags.title ?? stem);
     case FolderKind.audiobooks || FolderKind.podcasts:
       final books = kind == FolderKind.audiobooks;

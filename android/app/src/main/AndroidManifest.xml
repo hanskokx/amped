@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <!-- Playing the music in the folders added to the Media Library. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+    <!-- Playing the videos in the folders added to the Media Library. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32"/>
     <!-- Playing in the background, with the media notification. -->

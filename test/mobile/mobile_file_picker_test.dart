@@ -2,11 +2,13 @@ import "dart:async";
 import "dart:io";
 
 import "package:amped/src/mobile/device_bridge.dart";
+import "package:amped/src/mobile/device_music.dart";
 import "package:amped/src/mobile/mobile_file_picker.dart";
 import "package:amped/src/player/audio_engine.dart";
 import "package:amped/src/player/player_assembly.dart";
 import "package:amped/src/player/player_state.dart";
 import "package:amped_l10n/amped_l10n.dart";
+import "package:amped_library/amped_library.dart";
 import "package:amped_storage/amped_storage.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -14,10 +16,14 @@ import "package:material_ui/material_ui.dart";
 
 class _Bridge implements DeviceBridge {
   bool access = true;
+  ({bool audio, bool video})? accessAsked;
   ({List<String> paths, int failed})? folder;
 
   @override
-  Future<bool> audioAccess() async => access;
+  Future<bool> mediaAccess({bool audio = true, bool video = false}) async {
+    accessAsked = (audio: audio, video: video);
+    return access;
+  }
 
   @override
   Future<({List<String> paths, int failed})?> pickFolder(
@@ -42,6 +48,19 @@ class _Bridge implements DeviceBridge {
     if (fails case final Exception error) throw error;
     return media;
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The folders of Android, as [MobileFilePicker.addMediaFolder] sees them:
+/// only what it adds is recorded.
+class _Folders implements FolderMusic {
+  final added = <(String, FolderKind)>[];
+
+  @override
+  Future<void> add(String folder, {FolderKind kind = FolderKind.mixed}) async =>
+      added.add((folder, kind));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -123,11 +142,93 @@ void main() {
   test(
     "without the music folders of Android, adding a folder does nothing",
     () async {
-      await picker.addMusicFolder();
+      await picker.addMediaFolder();
 
       expect(messages, isEmpty);
     },
   );
+
+  group("adding a folder to the library", () {
+    late _Folders folders;
+    late MobileFilePicker adding;
+
+    setUp(() {
+      folders = _Folders();
+      adding = MobileFilePicker(
+        player: player,
+        bridge: bridge,
+        localizations: lookupAppLocalizations(const Locale("en")),
+        music: () => folders,
+        supportFolder: () async => dir.path,
+        showMessage: messages.add,
+        accessNeeded: () => messages.add("access"),
+        context: () => context,
+        play: (locations) async => played.add(locations),
+      );
+    });
+
+    /// Adds a folder of [kind], answering the kind dialog with its tile.
+    Future<bool> addOf(WidgetTester tester, String kind) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (screen) {
+              context = screen;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      final done = adding.addMediaFolder();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey("folder-kind-$kind")));
+      await tester.pumpAndSettle();
+      return done;
+    }
+
+    testWidgets("a folder of music asks to read audio, then is added", (
+      tester,
+    ) async {
+      picked = [dir.path];
+
+      expect(await addOf(tester, "music"), isTrue);
+      expect(bridge.accessAsked, (audio: true, video: false));
+      expect(folders.added, [(dir.path, FolderKind.music)]);
+      expect(messages, isEmpty);
+    });
+
+    testWidgets("a folder of videos asks to read videos, then is added", (
+      tester,
+    ) async {
+      picked = [dir.path];
+
+      expect(await addOf(tester, "videos"), isTrue);
+      expect(bridge.accessAsked, (audio: false, video: true));
+      expect(folders.added, [(dir.path, FolderKind.videos)]);
+    });
+
+    testWidgets("a folder that is refused is not added", (tester) async {
+      bridge.access = false;
+      picked = [dir.path];
+
+      expect(await addOf(tester, "mixed"), isFalse);
+      expect(bridge.accessAsked, (audio: true, video: true));
+      expect(folders.added, isEmpty);
+      expect(messages, ["access"]);
+    });
+
+    testWidgets("a folder that is no path is said to be unreadable", (
+      tester,
+    ) async {
+      picked = [PlatformException(code: "x")];
+
+      expect(await addOf(tester, "music"), isFalse);
+      expect(folders.added, isEmpty);
+      expect(messages, [
+        lookupAppLocalizations(const Locale("en")).mobileFolderUnreadable,
+      ]);
+    });
+  });
 
   test("with no screen to ask on, a typed URL adds nothing", () async {
     await picker.addUrl();

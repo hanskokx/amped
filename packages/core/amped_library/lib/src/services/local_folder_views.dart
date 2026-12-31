@@ -10,10 +10,11 @@ import "media_library.dart";
 import "watch_folders.dart";
 
 /// The local files by the [FolderKind] of the folder they are in: the music,
-/// the audiobooks, the podcasts, the movies, the TV shows and the videos of
-/// which nothing is said, each as a library of its own. Books, episodes and
-/// movies are named from their folders where their tags say nothing, and
-/// books and podcast episodes show how much of them was played.
+/// the audiobooks, the podcasts, the movies, the TV shows and the plain
+/// videos — of which nothing is said, or said to hold videos — each as a
+/// library of its own. Books, episodes and movies are named from their
+/// folders where their tags say nothing, and books and podcast episodes show
+/// how much of them was played.
 ///
 /// The files stay in [local] and [videos]; what is here follows them.
 class LocalFolderViews extends ArcaneService {
@@ -89,7 +90,10 @@ class LocalFolderViews extends ArcaneService {
     podcasts.replaceWith(audio[FolderKind.podcasts] ?? const []);
     movies.replaceWith(video[FolderKind.movies] ?? const []);
     shows.replaceWith(video[FolderKind.shows] ?? const []);
-    otherVideos.replaceWith(video[FolderKind.mixed] ?? const []);
+    otherVideos.replaceWith([
+      ...?video[FolderKind.mixed],
+      ...?video[FolderKind.videos],
+    ]);
     notifyListeners();
   }
 
