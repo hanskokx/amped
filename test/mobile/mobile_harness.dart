@@ -36,6 +36,7 @@ class MobileHarness {
     bool? airPlay,
     VideoCastController? cast,
     VideoEngine? video,
+    LibrarySourceManager? sources,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dir = Directory.systemTemp.createTempSync("mobile_harness");
@@ -54,7 +55,7 @@ class MobileHarness {
       video: video,
       playlist: Playlist()..tagCache = cache,
     );
-    MobileServices.register(player: player);
+    MobileServices.register(player: player, sources: sources);
     final shell = MobileShell(
       player: player,
       skins: await SkinManager.load(store: store, classicOnly: true),

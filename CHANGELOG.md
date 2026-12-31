@@ -58,6 +58,9 @@ entry with several tags goes under the group of its first tag.
 ### [mobile]
 
 - [mobile] In Preferences, Media Sources is now at the top of Media Library.
+- [mobile] A server's videos now appear in the Media Library's Videos section:
+  the movies and shows of a Plex or Jellyfin server are listed as sources,
+  beside the video folders, as on the desktop.
 
 ### [web]
 

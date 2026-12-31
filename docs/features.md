@@ -179,8 +179,8 @@ another skin stays on Installed.
   does not know the shell.
 - **Phone.** `lib/src/mobile/mobile_preferences_pages.dart` composes the
   phone's pages from the same builders: General, Media Library (a link to the
-  Media Sources page first, and no videos group: a phone has no video
-  library), Audio, Downloads and Backup, in that order. There is no Video or
+  Media Sources page first, and no videos group: a phone has no video library
+  of its own), Audio, Downloads and Backup, in that order. There is no Video or
   Notifications page, and no tray settings: a phone has none of those
   subsystems. `MobilePreferencesPage` shows them as
   one flat list in a column no wider than `maxContentWidth`. Each page's
@@ -462,8 +462,9 @@ are quiet: the library and the error change only once everything was read. The
 user's own try, `retry` with the id of the source in the tree, shows tracks as
 they come. The videos of a server are listed as unavailable only while its
 music is; otherwise they are retried without a word. An app that lists no
-videos (`localVideos` is null, as on a phone) never reads them. A background
-refresh that fails is only logged, and the tracks that were read stay; none is
+videos (`localVideos` is null) never reads them; the phone hands the manager an
+empty videos library, so it reads its servers' videos. A background refresh
+that fails is only logged, and the tracks that were read stay; none is
 started while the source is being read, and a quiet retry that fails after a
 refresh got through changes nothing. `needsLogin` takes the id of a source in
 the tree, as a server may refuse one of these and give another. A server that
