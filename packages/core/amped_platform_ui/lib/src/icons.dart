@@ -19,6 +19,7 @@ IconData platformIconFor(IconData icon, PlatformLook look) {
 }
 
 final Map<IconData, (IconData, IconData, IconData)> _own = {
+  Icons.access_time: (CupertinoIcons.clock, FluentIcons.clock, YaruIcons.clock),
   Icons.border_color: (
     CupertinoIcons.pencil_outline,
     FluentIcons.edit,

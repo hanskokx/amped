@@ -166,6 +166,32 @@ class PlayerState extends ArcaneService
   @override
   int get durationSec => playlist.currentEntry?.duration?.inSeconds ?? 0;
 
+  /// The elapsed seconds the time displays show: the track's own seconds, or
+  /// the real (wall-clock) seconds it has taken while the actual-time setting
+  /// is on.
+  @override
+  int get shownElapsedSec =>
+      options.actualTime ? clock.realSec.floor() : clock.elapsedSec;
+
+  /// The remaining seconds the time displays show: the track's own seconds
+  /// left, over the playback speed while the actual-time setting is on.
+  @override
+  int get shownRemainingSec {
+    final left = durationSec - clock.elapsedSec;
+    final speed = outputs.speed;
+    if (!options.actualTime || speed <= 0) return left.clamp(0, 1 << 30);
+    return (left / speed).floor().clamp(0, 1 << 30);
+  }
+
+  /// The track length seconds the time displays show: the track's own length,
+  /// over the playback speed while the actual-time setting is on.
+  @override
+  int get shownDurationSec {
+    final speed = outputs.speed;
+    if (!options.actualTime || speed <= 0) return durationSec;
+    return (durationSec / speed).floor();
+  }
+
   /// The current track's bitrate (kbps) and sample rate (kHz), 0 when unknown.
   @override
   int get bitrate => playlist.currentEntry?.bitrate ?? 0;

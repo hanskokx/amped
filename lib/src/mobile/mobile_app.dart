@@ -103,6 +103,7 @@ Future<void> runAmpedMobile() async {
   );
   player.equalizer.load();
   player.options.load();
+  player.engine.keepPitch = player.options.keepPitch;
   unawaited(player.engine.init());
 
   MobileServices.register(player: player);

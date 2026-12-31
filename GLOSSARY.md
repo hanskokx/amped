@@ -275,6 +275,12 @@ What a cast device is, as far as it says, which picks its icon in the cast
 list (`CastDeviceKind`): a TV, a speaker or a group of them for a Chromecast,
 and a receiver for FCast, which does not say.
 
+**Real time** (of a track):
+The real (wall-clock) seconds the track has taken at the playback speed,
+counted from the file position over the speed. The time displays count real
+seconds instead of the track's own when the actual-time setting is on; at
+normal speed the two are the same.
+
 ### Backups
 
 **Backup**:

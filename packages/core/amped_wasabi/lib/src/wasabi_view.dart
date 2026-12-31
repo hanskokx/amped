@@ -992,17 +992,18 @@ WasabiBitmap wasabiFrameBitmap(WasabiObject object, WasabiBitmap bitmap) {
 }
 
 /// What a `<text display="time">` shows: the elapsed (or remaining) time as
-/// `m:ss`, or what its `timeroffstyle` says while stopped. Scripts that read
-/// the text (Avalon's timer script reformats it) get the same string.
+/// `m:ss`, or what its `timeroffstyle` says while stopped. The values follow
+/// the actual-time setting: the track's own seconds, or the real
+/// (wall-clock) seconds. Scripts that read the text (Avalon's timer script
+/// reformats it) get the same string.
 String wasabiTimeText(WasabiHost host, WasabiObject object) {
   String minSec(int seconds) {
     final s = seconds.abs();
     return "${s ~/ 60}:${(s % 60).toString().padLeft(2, "0")}";
   }
 
-  final position = host.positionMs;
-  final length = host.lengthMs;
-  final remaining = host.timeRemaining && length > 0;
+  final position = host.shownPositionMs;
+  final remaining = host.timeRemaining && host.lengthMs > 0;
   if (position < 0) {
     // Stopped: what `timeroffstyle` says.
     final sign = host.timeRemaining ? "-" : "";
@@ -1014,7 +1015,7 @@ String wasabiTimeText(WasabiHost host, WasabiObject object) {
       _ => "",
     };
   }
-  final seconds = remaining ? (length - position) ~/ 1000 : position ~/ 1000;
+  final seconds = remaining ? host.shownRemainingMs ~/ 1000 : position ~/ 1000;
   return "${remaining ? "-" : ""}${minSec(seconds)}";
 }
 

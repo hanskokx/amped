@@ -36,6 +36,14 @@
   "@timeRemainingHint": {
     "description": "Subtitle of the time remaining switch in Preferences: what the time display shows when it is on."
   },
+  "keepPitchHint": "When off, faster speeds raise the pitch and slower speeds lower it.",
+  "@keepPitchHint": {
+    "description": "Subtitle of the keep-pitch switch in Preferences: what turning it off does."
+  },
+  "actualTimeHint": "Counts the real seconds a track takes at the current speed, instead of the track's own seconds.",
+  "@actualTimeHint": {
+    "description": "Subtitle of the actual-time switch in Preferences: what the time displays count when it is on."
+  },
   "videoPreferencesHint": "How video starts, resumes and plays back.",
   "@videoPreferencesHint": {
     "description": "Line under the Video page title."

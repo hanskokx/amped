@@ -665,6 +665,14 @@
   "@crossfade": {
     "description": "Preferences switch: fade a track out while the next one fades in."
   },
+  "keepPitch": "Keep the pitch when changing speed",
+  "@keepPitch": {
+    "description": "Preferences switch: keep a track's pitch when its playback speed changes."
+  },
+  "actualTime": "Show real time instead of track time",
+  "@actualTime": {
+    "description": "Preferences switch: show the real (wall-clock) seconds a track takes instead of the track's own seconds in the time displays."
+  },
   "resumeTitle": "Resume playback",
   "@resumeTitle": {
     "description": "Title of the window that asks whether to continue a podcast episode where it was left off."
