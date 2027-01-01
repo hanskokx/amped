@@ -64,9 +64,27 @@ void main() {
     copy.writeAsStringSync(listOf(entries));
   }
 
-  /// Lets reads and writes that were started on [clock] end.
+  /// Gives reads and writes that were started on [clock] a fixed number of
+  /// turns to end. Enough for a check that nothing is written; for one that
+  /// something is, wait for it with [settleUntil].
   Future<void> settle() async {
     for (int i = 0; i < 40; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      clock.flushMicrotasks();
+    }
+  }
+
+  /// Keeps giving reads and writes that were started on [clock] turns to end
+  /// until [done] holds. They do real file I/O that the fake clock does not
+  /// control, and on a loaded machine it can outlast [settle]'s fixed turns,
+  /// so a check that something happens waits for what it checks. Fails the
+  /// test when [done] does not hold within ten seconds.
+  Future<void> settleUntil(bool Function() done) async {
+    final DateTime deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (!done()) {
+      if (DateTime.now().isAfter(deadline)) {
+        fail("what the test waited for did not happen within 10 s");
+      }
       await Future<void>.delayed(const Duration(milliseconds: 2));
       clock.flushMicrotasks();
     }
@@ -119,7 +137,7 @@ void main() {
       expect(copy.existsSync(), isFalse);
 
       clock.elapse(const Duration(milliseconds: 100));
-      await settle();
+      await settleUntil(() => copy.existsSync());
       expect(textOf(copy), listOf([first, second]));
       expect(store.getInt(positionKey), 1);
       expect(store.getInt("amped.pl_position"), isNull);
@@ -132,7 +150,7 @@ void main() {
       clock.elapse(const Duration(seconds: 3));
       add(second);
       clock.elapse(const Duration(seconds: 2));
-      await settle();
+      await settleUntil(() => copy.existsSync());
       expect(textOf(copy), listOf([first, second]));
 
       copy.deleteSync();
@@ -147,7 +165,7 @@ void main() {
         add("https://example.com/$i.mp3");
         clock.elapse(const Duration(seconds: 1));
       }
-      await settle();
+      await settleUntil(() => copy.existsSync());
 
       expect(copy.existsSync(), isTrue);
     });
@@ -156,10 +174,12 @@ void main() {
       onClock(recovery.watch);
       add(first);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(() => copy.existsSync());
       add(second);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(
+        () => copy.existsSync() && textOf(copy) == listOf([first, second]),
+      );
 
       expect(textOf(copy), listOf([first, second]));
     });
@@ -179,7 +199,7 @@ void main() {
       await playlist.add([first]);
       onClock(recovery.watch);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(() => copy.existsSync());
 
       expect(textOf(copy), listOf([first]));
     });
@@ -196,7 +216,7 @@ void main() {
       store.isBroken = false;
       add(second);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(() => copy.existsSync());
 
       expect(errors, hasLength(1));
       expect(textOf(copy), listOf([first, second]));
@@ -222,7 +242,7 @@ void main() {
       blocker.deleteSync();
       add(second);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(() => copy.existsSync());
 
       expect(textOf(copy), listOf([first, second]));
     });
@@ -233,7 +253,7 @@ void main() {
       onClock(recovery.watch);
       add(first);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(() => copy.existsSync());
       expect(copy.existsSync(), isTrue);
     }
 
@@ -282,7 +302,7 @@ void main() {
       final int older = playlist.revision;
       add(second);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(() => copy.existsSync());
 
       await pumped(recovery.saved(older));
 
@@ -300,7 +320,7 @@ void main() {
 
       gate.complete();
       await pumped(saving);
-      await settle();
+      await settleUntil(() => copy.existsSync());
 
       expect(textOf(copy), listOf([first, second]));
     });
@@ -423,7 +443,7 @@ void main() {
       onClock(recovery.watch);
       add(first);
       clock.elapse(const Duration(seconds: 5));
-      await settle();
+      await settleUntil(() => copy.existsSync());
 
       expect(textOf(copy), listOf([first]));
     });
