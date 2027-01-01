@@ -19,20 +19,12 @@ Under `## Unreleased`, entries sit in the group of their platform, under a
 the bottom of its group, so a new entry goes at the end of its group. An
 entry with several tags goes under the group of its first tag.
 
-## Unreleased
+## 0.9.1
 
 ### [all]
 
 - [all] Logs survive a crash, and Report a bug includes them, with file names,
   folders and server addresses removed.
-- [all] Modern skins that slide their controls into place as they start no
-  longer stop partway, leaving no buttons to press.
-- [all] Fixed modern skin buttons that did nothing when another button's
-  picture overlapped them.
-- [all] Fixed modern skin buttons covered by an empty, invisible layer.
-- [all] Fixed a modern skin's main window showing only its title bar.
-- [all] Fixed modern skin window titles that read :COMPONENTNAME instead of
-  the window's name.
 - [all] Parse collaborators also splits artist names on `/` and `•`.
 - [all] A new option uses MusicBrainz to keep names such as "Above & Beyond"
   whole when Parse collaborators is on.
@@ -73,6 +65,14 @@ entry with several tags goes under the group of its first tag.
   classic skins and the tray's mini player follow it.
 - [desktop] A watched folder can be said to hold plain videos: they are listed
   under Videos, and the folder's audio files are left out.
+- [desktop] Modern skins that slide their controls into place as they start no
+  longer stop partway, leaving no buttons to press.
+- [desktop] Fixed modern skin buttons that did nothing when another button's
+  picture overlapped them.
+- [desktop] Fixed modern skin buttons covered by an empty, invisible layer.
+- [desktop] Fixed a modern skin's main window showing only its title bar.
+- [desktop] Fixed modern skin window titles that read :COMPONENTNAME instead of
+  the window's name.
 
 ### [macos]
 
