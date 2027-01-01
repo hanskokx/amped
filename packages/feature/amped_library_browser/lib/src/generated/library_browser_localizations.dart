@@ -214,6 +214,12 @@ abstract class LibraryBrowserLocalizations {
   /// **'Leave out movies and episodes that were watched, and the seasons and shows made of them'**
   String get mlHideWatchedTip;
 
+  /// Toggle in the Media Library's View sheet that shows a frame of the video itself for videos without a poster.
+  ///
+  /// In en, this message translates to:
+  /// **'Video thumbnails'**
+  String get mlVideoThumbnails;
+
   /// Toggle in the Media Library that leaves out the podcast episodes and audiobook parts that were listened to.
   ///
   /// In en, this message translates to:
@@ -1425,6 +1431,12 @@ abstract class LibraryBrowserLocalizations {
   /// In en, this message translates to:
   /// **'Sort by'**
   String get mlTouchViewSort;
+
+  /// Phone app: heading in the Media Library's View sheet above the way movies, shows and videos are ordered, as Name, Recently watched, Recently aired and Recently added.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort videos by'**
+  String get mlTouchViewSortVideos;
 
   /// Entry in the rating menu that clears an item's rating.
   ///

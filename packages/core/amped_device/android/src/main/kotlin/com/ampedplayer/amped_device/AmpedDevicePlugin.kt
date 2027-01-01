@@ -7,6 +7,8 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.net.wifi.WifiManager
@@ -28,6 +30,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
 
@@ -191,6 +194,7 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
                 result.success(null)
             }
             "installApk" -> installApk(File(call.argument<String>("path")!!), result)
+            "videoFrame" -> videoFrame(call.argument<String>("path")!!, result)
             else -> result.notImplemented()
         }
     }
@@ -443,6 +447,45 @@ class AmpedDevicePlugin : FlutterPlugin, ActivityAware {
             }
         }
         return found
+    }
+
+    /// A JPEG frame of the video at [address], a content address or a file
+    /// path, for the library to show when a video has no poster. Null when
+    /// no frame could be read.
+    private fun videoFrame(address: String, result: MethodChannel.Result) {
+        // Reading a frame decodes video, which a cloud provider makes slow.
+        Thread {
+            val frame =
+                try {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        if (address.startsWith("content://")) {
+                            retriever.setDataSource(context, Uri.parse(address))
+                        } else {
+                            retriever.setDataSource(address)
+                        }
+                        val bitmap =
+                            retriever.getFrameAtTime(
+                                0,
+                                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                            )
+                        if (bitmap == null) {
+                            null
+                        } else {
+                            val out = ByteArrayOutputStream()
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                            out.toByteArray()
+                        }
+                    } finally {
+                        retriever.release()
+                    }
+                } catch (e: Exception) {
+                    // Gone, no longer granted, or not a video.
+                    Log.w("AmpedDevice", "Could not read a frame of a video", e)
+                    null
+                }
+            Handler(Looper.getMainLooper()).post { result.success(frame) }
+        }.start()
     }
 
     private fun forgetVideoFolder(tree: Uri) {

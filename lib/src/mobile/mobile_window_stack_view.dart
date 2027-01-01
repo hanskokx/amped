@@ -179,8 +179,11 @@ class _MobileWindowStackViewState extends State<MobileWindowStackView> {
               fills: layout.fill,
               width: width(window),
             ),
-            SkinWindow.video => WindowSpec.fixed(
-              mobileVideoHeight(main.width, player.video?.videoSize),
+            SkinWindow.video => WindowSpec.resizable(
+              minHeight: SkinWindow.minResizableSize.height,
+              height: mobileVideoHeight(main.width, player.video?.videoSize),
+              resized: height(window),
+              width: width(window),
             ),
             _ => WindowSpec.fixed(_shell.baseSize(window).height),
           },
@@ -779,7 +782,10 @@ class _StackedWindow extends StatelessWidget {
     // Their bottom edges have nothing else, so all of one takes a drag.
     final wholeEdge =
         library || window == SkinWindow.vis || window == SkinWindow.albumArt;
-    final resizable = wholeEdge || window == SkinWindow.pl && !shaded;
+    final resizable =
+        wholeEdge ||
+        window == SkinWindow.video ||
+        window == SkinWindow.pl && !shaded;
     // The Media Library draws its own frame, which stops growing before the
     // player's windows do.
     final libraryScale = MobileLibraryFrame.scaleFor(size.width * scale);

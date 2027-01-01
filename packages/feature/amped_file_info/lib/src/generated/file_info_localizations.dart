@@ -808,6 +808,12 @@ abstract class FileInfoLocalizations {
   /// **'Rated'**
   String get certificateLabel;
 
+  /// Video field: the picture's size in pixels, such as 1920x1080.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get resolutionLabel;
+
   /// Video group heading: what happens.
   ///
   /// In en, this message translates to:

@@ -73,6 +73,9 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
       'Leave out movies and episodes that were watched, and the seasons and shows made of them';
 
   @override
+  String get mlVideoThumbnails => 'Video thumbnails';
+
+  @override
   String get mlHideListened => 'Hide listened to';
 
   @override
@@ -855,6 +858,9 @@ class LibraryBrowserLocalizationsEn extends LibraryBrowserLocalizations {
 
   @override
   String get mlTouchViewSort => 'Sort by';
+
+  @override
+  String get mlTouchViewSortVideos => 'Sort videos by';
 
   @override
   String get noRating => 'No rating';

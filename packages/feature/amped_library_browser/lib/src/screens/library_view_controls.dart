@@ -66,8 +66,10 @@ class SearchRow extends StatelessWidget {
     this.compact = false,
     this.localizations,
     this.sortChoices = const [],
+    this.videoSortChoices = const [],
     this.sortAscending,
     this.onFlipSort,
+    this.filterChoices = const [],
     this.toggles = const [],
   });
 
@@ -76,8 +78,16 @@ class SearchRow extends StatelessWidget {
   final bool compact;
   final AppLocalizations? localizations;
   final List<NativeMenuItem> sortChoices;
+
+  /// In the sheet on a phone: how movies, shows and videos are ordered, as
+  /// rows of their own.
+  final List<NativeMenuItem> videoSortChoices;
   final bool? sortAscending;
   final VoidCallback? onFlipSort;
+
+  /// On a phone: which movies, shows and videos are listed, as rows under
+  /// the Filters heading.
+  final List<NativeMenuItem> filterChoices;
 
   /// On a phone: filters shown in the sheet as rows with a switch, in place
   /// of [trailing].
@@ -147,7 +157,9 @@ class SearchRow extends StatelessWidget {
                                   ? leading as LayoutButtons
                                   : null,
                               sortChoices: sortChoices,
+                              videoSortChoices: videoSortChoices,
                               filters: toggles.isEmpty ? trailing : null,
+                              filterChoices: filterChoices,
                               toggles: toggles,
                               sortAscending: sortAscending,
                               onFlipSort: onFlipSort,
@@ -618,18 +630,8 @@ class VideoControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = LibraryBrowserLocalizations.of(context);
-    final sortName = switch (sort) {
-      VideoSort.name => l.mlVideoSortName,
-      VideoSort.watched => l.mlVideoSortWatched,
-      VideoSort.aired => l.mlVideoSortAired,
-      VideoSort.added => l.mlVideoSortAdded,
-    };
-    final filterName = switch (filter) {
-      VideoFilter.all => l.mlVideoFilterAll,
-      VideoFilter.watching =>
-        shows ? l.mlVideoFilterWatching : l.mlVideoFilterInProgress,
-      VideoFilter.unwatched => l.mlVideoFilterUnwatched,
-    };
+    final sortName = videoSortLabel(l, sort);
+    final filterName = videoFilterLabel(l, filter, shows: shows);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -644,12 +646,7 @@ class VideoControls extends StatelessWidget {
             choices: [
               for (final own in VideoSort.values)
                 NativeMenuItem(
-                  label: switch (own) {
-                    VideoSort.name => l.mlVideoSortName,
-                    VideoSort.watched => l.mlVideoSortWatched,
-                    VideoSort.aired => l.mlVideoSortAired,
-                    VideoSort.added => l.mlVideoSortAdded,
-                  },
+                  label: videoSortLabel(l, own),
                   checked: own == sort,
                   onSelected: () => onSort(own),
                 ),
@@ -666,14 +663,7 @@ class VideoControls extends StatelessWidget {
             choices: [
               for (final own in VideoFilter.values)
                 NativeMenuItem(
-                  label: switch (own) {
-                    VideoFilter.all => l.mlVideoFilterAll,
-                    VideoFilter.watching =>
-                      shows
-                          ? l.mlVideoFilterWatching
-                          : l.mlVideoFilterInProgress,
-                    VideoFilter.unwatched => l.mlVideoFilterUnwatched,
-                  },
+                  label: videoFilterLabel(l, own, shows: shows),
                   checked: own == filter,
                   onSelected: () => onFilter(own),
                 ),

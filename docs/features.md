@@ -243,11 +243,13 @@ panel is a list, a list with a cover before each row or a grid of covers; a
 panel not in the map is a list, and the podcast and audiobook panels follow
 the older artwork switches (podcast artwork, book artwork) until chosen, the
 music panels the music-artwork switch. Desktop only, since a phone has no
-panels. Crossfade, the time-remaining display, keeping a track's pitch when
-its speed changes and showing real (wall-clock) time instead of the track's
-own seconds are `PlaybackSettings` on both platforms; the real seconds are
-counted on the desktop's time displays alone. How settings are stored and
-migrated is in [storage.md](storage.md).
+panels. `videoThumbnails` (default off) is a phone-only switch: a video
+without a poster shows a frame read from the video itself, kept on disk so
+each video is decoded once. Crossfade, the time-remaining display, keeping a
+track's pitch when its speed changes and showing real (wall-clock) time
+instead of the track's own seconds are `PlaybackSettings` on both platforms;
+the real seconds are counted on the desktop's time displays alone. How
+settings are stored and migrated is in [storage.md](storage.md).
 
 **Adding a preference.** Add the setting to the narrow settings contract the
 feature reads (and to `PlayerState` or the other implementer), add the item to

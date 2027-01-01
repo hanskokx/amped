@@ -49,6 +49,10 @@ class ViewSettings {
   bool hideWatched = false;
   bool hideListened = false;
 
+  /// Whether videos without a poster show a frame of the video itself in
+  /// their place, on a phone, which can read one from the video.
+  bool videoThumbnails = false;
+
   /// How wide the covers are, by what is shown ("music", "books",
   /// "podcasts", "movies", "shows").
   Map<String, double> coverSizes = {};

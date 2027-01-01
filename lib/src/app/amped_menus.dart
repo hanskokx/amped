@@ -984,6 +984,39 @@ abstract final class AmpedMenus {
     ];
   }
 
+  /// The subtitle choices of the playing video: off, and its subtitle
+  /// tracks. The phone's full-screen controls show this from their
+  /// subtitles button; [videoTracks] adds the audio tracks and full screen
+  /// for the windowed video.
+  static List<NativeMenuItem> videoSubtitles(
+    PlayerState player,
+    AppLocalizations l,
+  ) {
+    final video = player.video;
+    final subtitles = video?.subtitles ?? const <TrackOption>[];
+    String name(TrackOption track, int index) {
+      final label = track.label(l.videoSubtitleTrack(index + 1));
+      return track.supported ? label : "$label (${l.videoTrackUnsupported})";
+    }
+
+    return [
+      NativeMenuItem(
+        label: l.videoSubtitlesOff,
+        checkable: true,
+        checked: video?.subtitleId == null,
+        onSelected: () => video?.selectSubtitle(null),
+      ),
+      for (var i = 0; i < subtitles.length; i++)
+        NativeMenuItem(
+          label: name(subtitles[i], i),
+          enabled: subtitles[i].supported,
+          checkable: true,
+          checked: video?.subtitleId == subtitles[i].id,
+          onSelected: () => video?.selectSubtitle(subtitles[i].id),
+        ),
+    ];
+  }
+
   static List<NativeMenuItem> albumArt(
     MediaMenus shell, {
     required bool lockAspect,

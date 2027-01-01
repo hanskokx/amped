@@ -85,6 +85,10 @@
   "@mlHideWatchedTip": {
     "description": "Tooltip of the toggle that hides what was watched."
   },
+  "mlVideoThumbnails": "Video thumbnails",
+  "@mlVideoThumbnails": {
+    "description": "Toggle in the Media Library's View sheet that shows a frame of the video itself for videos without a poster."
+  },
   "mlHideListened": "Hide listened to",
   "@mlHideListened": {
     "description": "Toggle in the Media Library that leaves out the podcast episodes and audiobook parts that were listened to."
@@ -1032,6 +1036,10 @@
   "mlTouchViewSort": "Sort by",
   "@mlTouchViewSort": {
     "description": "Phone app: heading in the Media Library's View sheet above the columns to sort by."
+  },
+  "mlTouchViewSortVideos": "Sort videos by",
+  "@mlTouchViewSortVideos": {
+    "description": "Phone app: heading in the Media Library's View sheet above the way movies, shows and videos are ordered, as Name, Recently watched, Recently aired and Recently added."
   },
   "noRating": "No rating",
   "@noRating": {

@@ -190,6 +190,11 @@ class _MobileTrackDetailsState extends State<MobileTrackDetails> {
     final entry = widget.entry;
     final length = entry.duration;
     final title = entry.trackTitle ?? entry.playingTitle;
+    // A source's own address says nothing to a person, and a picked file's
+    // content address is not one a person can use.
+    final address = entry.isSource || entry.location.startsWith("content://")
+        ? null
+        : entry.location;
     final rows = [
       // A stream with no name is titled by its address, shown below.
       (text.tagTitle, title == entry.location ? null : title),
@@ -198,8 +203,7 @@ class _MobileTrackDetailsState extends State<MobileTrackDetails> {
       (text.mlColumnLength, length == null ? null : _clock(length)),
       (text.fileInfoSource, widget.info?.source),
       (text.itemInfoServer, widget.info?.server),
-      // A source's own address says nothing to a person.
-      (text.fileInfoAddress, entry.isSource ? null : entry.location),
+      (text.fileInfoAddress, address),
     ];
     final last = widget.position >= widget.total;
     return PlatformScaffold(

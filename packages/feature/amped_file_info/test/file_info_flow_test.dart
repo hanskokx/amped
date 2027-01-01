@@ -241,6 +241,8 @@ void main() {
         director: "Ron Howard",
         cast: "Alden Ehrenreich (Han Solo)",
         plot: "Han meets Chewbacca.",
+        duration: Duration(minutes: 1, seconds: 30),
+        resolution: (width: 1920, height: 1080),
       ),
       lookup: (path, {cachedFingerprint = ""}) => Future.error("unused"),
     );
@@ -253,6 +255,10 @@ void main() {
       "Alden Ehrenreich (Han Solo)",
       "Plot",
       "Han meets Chewbacca.",
+      "Length",
+      "1:30",
+      "Resolution",
+      "1920x1080",
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }

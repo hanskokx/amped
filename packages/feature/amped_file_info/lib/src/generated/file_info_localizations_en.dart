@@ -431,6 +431,9 @@ class FileInfoLocalizationsEn extends FileInfoLocalizations {
   String get certificateLabel => 'Rated';
 
   @override
+  String get resolutionLabel => 'Resolution';
+
+  @override
   String get plotLabel => 'Plot';
 
   @override

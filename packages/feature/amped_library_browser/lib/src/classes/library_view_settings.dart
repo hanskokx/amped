@@ -45,6 +45,7 @@ class LibraryViewSettings {
     this.videoFilter = VideoFilter.all,
     this.coverSizes = const {},
     this.hideWatched = false,
+    this.videoThumbnails = false,
     this.treeWidth = 0,
     this.browserWidth = 0,
     this.hideListened = false,
@@ -140,6 +141,10 @@ class LibraryViewSettings {
   /// Whether what was watched (movies, shows) or listened to (podcasts,
   /// audiobooks) is left out.
   final bool hideWatched;
+
+  /// Whether videos without a poster show a frame of the video itself in
+  /// their place, on a phone, which can read one from the video.
+  final bool videoThumbnails;
 
   /// How wide the tree of sources and the list of artists were dragged to
   /// (0: as they start).
@@ -263,6 +268,7 @@ class LibraryViewSettings {
     VideoSort? videoSort,
     VideoFilter? videoFilter,
     bool? hideWatched,
+    bool? videoThumbnails,
     bool? hideListened,
     bool? parseCollaborators,
     bool? splitAmpersands,
@@ -312,6 +318,7 @@ class LibraryViewSettings {
     videoFilter: videoFilter ?? this.videoFilter,
     coverSizes: coverSizes,
     hideWatched: hideWatched ?? this.hideWatched,
+    videoThumbnails: videoThumbnails ?? this.videoThumbnails,
     treeWidth: treeWidth,
     browserWidth: browserWidth,
     hideListened: hideListened ?? this.hideListened,
@@ -408,6 +415,7 @@ class LibraryViewSettings {
           orElse: () => VideoFilter.all,
         ),
         hideWatched: json["hideWatched"] as bool? ?? false,
+        videoThumbnails: json["videoThumbnails"] as bool? ?? false,
         treeWidth: switch (json["treeWidth"]) {
           final num width when width > 0 && width < 5000 => width.toDouble(),
           _ => 0,
@@ -528,6 +536,7 @@ class LibraryViewSettings {
       "videoFilter": videoFilter.name,
       "coverSizes": coverSizes,
       "hideWatched": hideWatched,
+      "videoThumbnails": videoThumbnails,
       "treeWidth": treeWidth,
       "browserWidth": browserWidth,
       "hideListened": hideListened,

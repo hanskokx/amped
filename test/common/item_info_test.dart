@@ -37,6 +37,13 @@ void main() {
     );
   });
 
+  test("a picked file's content address is a local file", () {
+    expect(
+      ItemInfo.sourceLabel("content://media/external/video/1", text, sources),
+      text.itemInfoSourceLocal,
+    );
+  });
+
   test("a track of a source that is gone has an unknown source", () {
     final location = SourceLocation.build("gone", "1");
 

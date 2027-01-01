@@ -67,11 +67,15 @@ Pieces of the phone shell: `MobileWindowState`, `WindowStack`, `MobileMenus`,
 ### Video on a phone
 
 `MobileVideoWindow` is the classic Video window in the window stack, as tall as
-the picture's shape asks, without the 1x and 2x buttons. A swipe up on it
-(`MobileVideoGestures`) or its full-screen button pushes
-`MobileFullscreenVideo`, which asks the screen to turn to the picture's shape
+the picture's shape asks at first and resizable from its corner, without the
+1x and 2x buttons. A swipe up on it (`MobileVideoGestures`), a double tap, or
+its full-screen button pushes `MobileFullscreenVideo`, which asks the screen to
+turn to the picture's shape
 (an iPad that allows multitasking ignores that) and leaves on a swipe down, on
-Back, by the exit button in its controls, or when no video plays any more.
+Back, by the exit button in its controls, or when no video plays any more. In
+full screen the subtitles button appears only when the video has subtitles,
+and its list holds the subtitle choices alone; the windowed video lists the
+audio and subtitle tracks, and full screen, on a long press.
 `VideoKeepAwake` holds the screen on while one plays
 (`DeviceBridge.setVideoAwake`). A video plays on when the app goes out of sight
 or the phone locks. On an iPhone a video takes the audio session over, so
@@ -83,7 +87,9 @@ sounds are copied into the app. A picked video is not copied. On Android its
 location is the file's `content:` address with the name after a `#`
 (`playableAddress` drops it for the player), and the app keeps the permission to
 read it; on an iPhone it is the file's path, reopened on each launch through a
-saved bookmark.
+saved bookmark. A video whose address is a `content:` one is described as a
+local file with a movie's picture, and its info leaves the address out, since
+no one can open it.
 
 `VideoFolders` holds the folders of videos on iPhone and iPad, each picked with
 the system's folder picker, which is all the access asked for. The system lists

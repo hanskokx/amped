@@ -12,8 +12,8 @@ import "mobile_shell.dart";
 /// swipe's direction, is a swipe.
 bool isSwipe(double travel, double velocity) => travel >= 48 || velocity >= 300;
 
-/// The gestures on the phone's windowed video: a swipe up fills the screen,
-/// a long press lists the tracks.
+/// The gestures on the phone's windowed video: a swipe up or a double tap
+/// fills the screen, a long press lists the tracks.
 class MobileVideoGestures extends StatefulWidget {
   const MobileVideoGestures({
     required this.shell,
@@ -41,6 +41,7 @@ class _MobileVideoGesturesState extends State<MobileVideoGestures> {
         widget.shell.showFullscreenVideo();
       }
     },
+    onDoubleTap: widget.shell.showFullscreenVideo,
     onLongPress: widget.shell.showVideoTracks,
     child: widget.child,
   );
@@ -151,6 +152,8 @@ class _MobileFullscreenVideoState extends State<MobileFullscreenVideo> {
     final player = shell.player;
     final text = shell.localizations;
     final length = player.durationSec.toDouble();
+    // The subtitles button only when the video has subtitles to pick.
+    final subtitles = player.video?.subtitles ?? const [];
     return ColoredBox(
       color: Colors.black,
       child: GestureDetector(
@@ -221,11 +224,12 @@ class _MobileFullscreenVideoState extends State<MobileFullscreenVideo> {
                                 icon: const PlatformGlyph(Icons.skip_next),
                                 onPressed: () => _act(player.next),
                               ),
-                              PlatformIconButton(
-                                tooltip: text.videoSubtitles,
-                                icon: const PlatformGlyph(Icons.subtitles),
-                                onPressed: shell.showVideoTracks,
-                              ),
+                              if (subtitles.isNotEmpty)
+                                PlatformIconButton(
+                                  tooltip: text.videoSubtitles,
+                                  icon: const PlatformGlyph(Icons.subtitles),
+                                  onPressed: shell.showVideoSubtitles,
+                                ),
                               PlatformIconButton(
                                 tooltip: text.mobileExitFullScreen,
                                 icon: const PlatformGlyph(

@@ -594,6 +594,10 @@
   "@certificateLabel": {
     "description": "Video field: the age rating, such as PG-13."
   },
+  "resolutionLabel": "Resolution",
+  "@resolutionLabel": {
+    "description": "Video field: the picture's size in pixels, such as 1920x1080."
+  },
   "plotLabel": "Plot",
   "@plotLabel": {
     "description": "Video group heading: what happens."

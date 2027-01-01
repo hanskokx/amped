@@ -128,6 +128,8 @@ class StateHost implements LayoutHost {
   @override
   void setHideWatched(bool hide) => _state._setHideWatched(hide);
   @override
+  void setVideoThumbnails(bool show) => _state._setVideoThumbnails(show);
+  @override
   void setVideoFilter(VideoFilter filter) => _state._setVideoFilter(filter);
   @override
   void setLayout(MusicLayout layout) => _state._setLayout(layout);
